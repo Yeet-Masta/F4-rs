@@ -97,41 +97,41 @@ address,status,rust_path,note
 0x1412c8bb0,dropped,,nothing in the executable refers to it
 0x1412c8c60,todo,,
 0x1412c8d80,todo,,
-0x1412c8e20,todo,,
-0x1412c8f90,todo,,
+0x1412c8e20,ported,f4_script::registrations::animation::Animations::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412c8f90,ported,f4_script::registrations::animation::Animations::forget_animations,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412c9100,dropped,,nothing in the executable refers to it
 0x1412c9190,todo,,
 0x1412c92d0,todo,,
-0x1412c93a0,todo,,
-0x1412c9510,todo,,
+0x1412c93a0,ported,f4_script::registrations::animation::Animations::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412c9510,ported,f4_script::registrations::animation::Animations::forget_animations,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412c9770,todo,,
 0x1412c9950,todo,,
 0x1412c9ed0,dropped,,nothing in the executable refers to it
 0x1412c9f10,dropped,,nothing in the executable refers to it
-0x1412c9fa0,todo,,
-0x1412ca100,todo,,
-0x1412ca160,todo,,
-0x1412ca360,todo,,
-0x1412ca560,todo,,
+0x1412c9fa0,generated,f4_script::registrations::Registrations,
+0x1412ca100,ported,f4_script::registrations::animation::Animations::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412ca160,ported,f4_script::registrations::animation::Animations::wait,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412ca360,ported,f4_script::registrations::animation::Animations::register,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412ca560,ported,f4_script::registrations::animation::Animations::unregister,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412ca670,dropped,,nothing in the executable refers to it
-0x1412ca700,todo,,
+0x1412ca700,ported,f4_script::registrations::animation::Animations::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412caa50,todo,,
 0x1412cab20,todo,,
 0x1412caef0,dropped,,nothing in the executable refers to it
-0x1412caf30,todo,,
-0x1412cb080,todo,,
-0x1412cb290,todo,,
-0x1412cb380,todo,,
-0x1412cb4e0,todo,,
+0x1412caf30,ported,f4_script::registrations::animation::Animations::wait,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412cb080,ported,f4_script::registrations::animation::Animations::wait,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412cb290,ported,f4_script::registrations::animation::Animations::register,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412cb380,ported,f4_script::registrations::animation::Animations::unregister,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412cb4e0,ported,f4_script::registrations::animation::Animations::forget_animations,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412cb620,todo,,
 0x1412cb710,todo,,
-0x1412cba80,todo,,
+0x1412cba80,generated,f4_script::registrations::Registrations,
 0x1412cbbf0,todo,,
-0x1412cbd10,todo,,
-0x1412cbe00,todo,,
+0x1412cbd10,ported,f4_script::registrations::animation::Animations::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412cbe00,ported,f4_script::registrations::animation::Animations::heard_mut,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412cc130,dropped,,nothing in the executable refers to it
-0x1412cc1a0,todo,,
-0x1412cc1d0,todo,,
+0x1412cc1a0,ported,f4_script::registrations::animation::Animations::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412cc1d0,ported,f4_script::registrations::animation::Animations::forget_animations,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412cc220,todo,,
 0x1412cc340,dropped,,nothing in the executable refers to it
 0x1412cc390,dropped,,nothing in the executable refers to it
@@ -159,21 +159,21 @@ address,status,rust_path,note
 0x1412ccd60,dropped,,nothing in the executable refers to it
 0x1412ccdc0,dropped,,nothing in the executable refers to it
 0x1412ccde0,dropped,,nothing in the executable refers to it
-0x1412cce20,todo,,
+0x1412cce20,crate,,std: Vec and HashMap
 0x1412ccf40,dropped,,nothing that the game calls leads to it
-0x1412cd030,todo,,
-0x1412cd160,todo,,
-0x1412cd450,todo,,
+0x1412cd030,crate,,std: Vec and HashMap
+0x1412cd160,ported,f4_script::registrations::animation::Animations::forget_animations,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412cd450,crate,,std: Vec and HashMap
 0x1412cd650,generated,,
-0x1412cd6f0,todo,,
+0x1412cd6f0,crate,,std: Vec and HashMap
 0x1412cd880,dropped,,nothing in the executable refers to it
 0x1412cd8f0,dropped,,nothing in the executable refers to it
 0x1412cd950,dropped,,nothing in the executable refers to it
 0x1412cd9e0,dropped,,nothing in the executable refers to it
-0x1412cdab0,todo,,
+0x1412cdab0,crate,,std: Vec and HashMap
 0x1412cdb50,todo,,
 0x1412cdcf0,todo,,
-0x1412cddd0,todo,,
+0x1412cddd0,generated,f4_script::registrations::Registrations,
 0x1412cdf10,dropped,,nothing that the game calls leads to it
 0x1412cdfc0,todo,,
 0x1412ce090,todo,,
@@ -182,16 +182,16 @@ address,status,rust_path,note
 0x1412ce330,dropped,,nothing in the executable refers to it
 0x1412ce3a0,generated,,
 0x1412ce440,dropped,,nothing in the executable refers to it
-0x1412ce4c0,todo,,
-0x1412ce5b0,todo,,
-0x1412ce6c0,todo,,
+0x1412ce4c0,crate,,std: Vec and HashMap
+0x1412ce5b0,crate,,std: Vec and HashMap
+0x1412ce6c0,crate,,std: Vec and HashMap
 0x1412ce7b0,dropped,,nothing in the executable refers to it
 0x1412ce830,dropped,,nothing in the executable refers to it
 0x1412ce8b0,dropped,,nothing in the executable refers to it
 0x1412ce930,dropped,,nothing in the executable refers to it
-0x1412ce960,todo,,
-0x1412ceb20,todo,,
-0x1412ced10,todo,,
+0x1412ce960,crate,,std: Vec and HashMap
+0x1412ceb20,crate,,std: Vec and HashMap
+0x1412ced10,crate,,std: Vec and HashMap
 0x1412ceec0,dropped,,nothing in the executable refers to it
 0x1412cef50,dropped,,nothing in the executable refers to it
 0x1412cefe0,dropped,,nothing in the executable refers to it
@@ -217,7 +217,7 @@ address,status,rust_path,note
 0x1412cf9b0,dropped,,nothing in the executable refers to it
 0x1412cfa10,dropped,,nothing in the executable refers to it
 0x1412cfa40,dropped,,nothing in the executable refers to it
-0x1412cfaa0,todo,,
+0x1412cfaa0,generated,f4_script::registrations::Registrations,
 0x1412cfb00,dropped,,nothing in the executable refers to it
 0x1412cfb60,dropped,,nothing in the executable refers to it
 0x1412cfc70,generated,,
@@ -233,7 +233,7 @@ address,status,rust_path,note
 0x1412d0240,dropped,,nothing in the executable refers to it
 0x1412d0260,dropped,,nothing in the executable refers to it
 0x1412d02a0,dropped,,nothing in the executable refers to it
-0x1412d02f0,todo,,
+0x1412d02f0,crate,,std: Vec and HashMap
 0x1412d0360,dropped,,nothing in the executable refers to it
 0x1412d03b0,dropped,,nothing in the executable refers to it
 0x1412d0420,dropped,,nothing in the executable refers to it
@@ -251,7 +251,7 @@ address,status,rust_path,note
 0x1412d0bc0,dropped,,nothing in the executable refers to it
 0x1412d0c10,dropped,,nothing in the executable refers to it
 0x1412d0c60,dropped,,nothing in the executable refers to it
-0x1412d0ce0,todo,,
+0x1412d0ce0,ported,f4_script::registrations::animation::said_by,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412d0df0,dropped,,nothing in the executable refers to it
 0x1412d0e60,dropped,,nothing in the executable refers to it
 0x1412d0ec0,dropped,,nothing in the executable refers to it
@@ -266,13 +266,13 @@ address,status,rust_path,note
 0x1412d1300,dropped,,nothing in the executable refers to it
 0x1412d1360,generated,,
 0x1412d13c0,dropped,,nothing in the executable refers to it
-0x1412d1420,todo,,
+0x1412d1420,generated,f4_script::registrations::Registrations,
 0x1412d14c0,dropped,,nothing in the executable refers to it
 0x1412d1570,dropped,,nothing in the executable refers to it
 0x1412d1600,dropped,,nothing in the executable refers to it
 0x1412d1670,dropped,,nothing in the executable refers to it
-0x1412d16b0,todo,,
-0x1412d1940,todo,,
+0x1412d16b0,ported,f4_script::registrations::animation::Animations::register,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412d1940,ported,f4_script::registrations::animation::Animations::wait,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412d19f0,dropped,,nothing in the executable refers to it
 0x1412d1a30,dropped,,nothing in the executable refers to it
 0x1412d1a70,dropped,,nothing in the executable refers to it
@@ -341,21 +341,21 @@ address,status,rust_path,note
 0x1412d2f00,dropped,,nothing in the executable refers to it
 0x1412d2f10,dropped,,nothing in the executable refers to it
 0x1412d2f20,dropped,,nothing in the executable refers to it
-0x1412d2f30,todo,,
-0x1412d3040,todo,,
+0x1412d2f30,crate,,std: Vec and HashMap
+0x1412d3040,crate,,std: Vec and HashMap
 0x1412d3150,merged,,0x1412d3040
 0x1412d3280,dropped,,nothing in the executable refers to it
 0x1412d32f0,dropped,,nothing in the executable refers to it
-0x1412d3350,todo,,
+0x1412d3350,crate,,std: Vec and HashMap
 0x1412d33a0,dropped,,nothing in the executable refers to it
-0x1412d33f0,todo,,
+0x1412d33f0,crate,,std: Vec and HashMap
 0x1412d3440,dropped,,nothing in the executable refers to it
 0x1412d3460,dropped,,nothing in the executable refers to it
 0x1412d3480,dropped,,nothing in the executable refers to it
 0x1412d34a0,dropped,,nothing in the executable refers to it
 0x1412d34c0,generated,,
 0x1412d35c0,generated,,
-0x1412d36d0,todo,,
+0x1412d36d0,ported,f4_script::registrations::animation::Animations::unregister,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412d37e0,generated,,
 0x1412d3860,dropped,,nothing in the executable refers to it
 0x1412d38b0,dropped,,nothing in the executable refers to it
@@ -363,8 +363,8 @@ address,status,rust_path,note
 0x1412d3950,dropped,,nothing in the executable refers to it
 0x1412d3a60,dropped,,nothing in the executable refers to it
 0x1412d3ab0,dropped,,nothing in the executable refers to it
-0x1412d3b30,todo,,
-0x1412d3c80,todo,,
+0x1412d3b30,crate,,std: Vec and HashMap
+0x1412d3c80,crate,,std: Vec and HashMap
 0x1412d3dd0,merged,,0x1412d3c80
 0x1412d3f20,dropped,,nothing that the game calls leads to it
 0x1412d3fb0,dropped,,nothing that the game calls leads to it
@@ -788,13 +788,13 @@ address,status,rust_path,note
 0x1412e86a0,merged,,0x1412d3fb0
 0x1412e8730,merged,,0x1412d3fb0
 0x1412e8910,todo,,
-0x1412e8940,todo,,
-0x1412e8980,todo,,
+0x1412e8940,generated,f4_script::registrations::Registrations,
+0x1412e8980,generated,f4_script::registrations::Registrations,
 0x1412e8a20,todo,,
 0x1412e8b10,todo,,
-0x1412e8d80,todo,,
-0x1412e8e60,todo,,
-0x1412e8f40,todo,,
+0x1412e8d80,ported,f4_script::registrations::audience::Crowd::register,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412e8e60,ported,f4_script::registrations::audience::Crowd::unregister,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412e8f40,ported,f4_script::registrations::audience::Audience::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412e9030,todo,,
 0x1412e91b0,dropped,,nothing in the executable refers to it
 0x1412e9210,dropped,,nothing in the executable refers to it
@@ -806,7 +806,7 @@ address,status,rust_path,note
 0x1412e9610,generated,,
 0x1412e9670,dropped,,nothing in the executable refers to it
 0x1412e96c0,dropped,,nothing in the executable refers to it
-0x1412e9710,todo,,
+0x1412e9710,ported,f4_script::registrations::audience::Audience::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412e97d0,todo,,
 0x1412e9930,dropped,,nothing in the executable refers to it
 0x1412e99a0,dropped,,nothing in the executable refers to it
@@ -834,65 +834,65 @@ address,status,rust_path,note
 0x1412ea3c0,dropped,,nothing in the executable refers to it
 0x1412ea410,dropped,,nothing in the executable refers to it
 0x1412ea440,merged,,0x1412e1d90
-0x1412ea470,todo,,
-0x1412ea580,todo,,
-0x1412ea640,todo,,
-0x1412ea690,todo,,
-0x1412ea6e0,todo,,
+0x1412ea470,generated,f4_script::registrations::Registrations,
+0x1412ea580,generated,f4_script::registrations::Registrations,
+0x1412ea640,dropped,,Nobody registers here: each part of the game hands over what happens in it
+0x1412ea690,dropped,,Nobody registers here: each part of the game hands over what happens in it
+0x1412ea6e0,generated,f4_script::registrations::Registrations,
 0x1412ea820,todo,,
 0x1412ea9b0,todo,,
-0x1412eab50,todo,,
-0x1412eac80,todo,,
-0x1412eadb0,todo,,
-0x1412eae70,todo,,
-0x1412eaf00,todo,,
-0x1412eb000,todo,,
-0x1412eb040,todo,,
-0x1412eb070,todo,,
-0x1412eb150,todo,,
-0x1412eb230,todo,,
-0x1412eb2f0,todo,,
-0x1412eb380,todo,,
-0x1412eb480,todo,,
-0x1412eb4b0,todo,,
-0x1412eb570,todo,,
-0x1412eb630,todo,,
-0x1412eb710,todo,,
-0x1412eb7a0,todo,,
-0x1412ebac0,todo,,
-0x1412ebcd0,todo,,
-0x1412ebea0,todo,,
-0x1412ebfa0,todo,,
+0x1412eab50,ported,f4_script::registrations::violence::Hits::register,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412eac80,ported,f4_script::registrations::violence::Hits::unregister,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412eadb0,ported,f4_script::registrations::violence::Hits::unregister_all,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412eae70,ported,f4_script::registrations::functions::is_target,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412eaf00,ported,f4_script::registrations::functions::is_somebody,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412eb000,ported,f4_script::registrations::functions::register_for_hit,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412eb040,ported,f4_script::registrations::functions::register_for_hit,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412eb070,ported,f4_script::registrations::violence::MagicEffects::register,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412eb150,ported,f4_script::registrations::violence::MagicEffects::unregister,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412eb230,ported,f4_script::registrations::violence::MagicEffects::unregister_all,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412eb2f0,ported,f4_script::registrations::functions::is_target,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412eb380,ported,f4_script::registrations::functions::is_somebody,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412eb480,ported,f4_script::registrations::functions::register_for_magic_effect,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412eb4b0,ported,f4_script::registrations::violence::Radiation::register,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412eb570,ported,f4_script::registrations::violence::Radiation::unregister,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412eb630,ported,f4_script::registrations::violence::Radiation::unregister_all,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412eb710,ported,f4_script::registrations::functions::is_target,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412eb7a0,ported,f4_script::registrations::violence::Hits::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412ebac0,ported,f4_script::registrations::violence::MagicEffects::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412ebcd0,ported,f4_script::registrations::violence::Radiation::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412ebea0,ported,f4_script::registrations::filtered::Filtered::forget_thing,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412ebfa0,ported,f4_script::registrations::filtered::Filtered::rename,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412ec210,todo,,
-0x1412ec3e0,todo,,
-0x1412ec4f0,todo,,
+0x1412ec3e0,ported,f4_script::registrations::violence::is_from,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412ec4f0,ported,f4_script::registrations::violence::is_by,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412ec570,dropped,,nothing in the executable refers to it
-0x1412ec5b0,todo,,
+0x1412ec5b0,ported,f4_script::registrations::violence::is_by,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412ec760,dropped,,nothing in the executable refers to it
-0x1412ec830,todo,,
+0x1412ec830,ported,f4_script::registrations::violence::HitFilter::fits,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412ec9e0,todo,,
 0x1412ecc20,todo,,
 0x1412ecde0,dropped,,nothing in the executable refers to it
-0x1412ece70,todo,,
+0x1412ece70,ported,f4_script::registrations::violence::Hits::register,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412ecff0,dropped,,nothing in the executable refers to it
 0x1412ed080,dropped,,nothing in the executable refers to it
 0x1412ed110,todo,,
 0x1412ed1f0,dropped,,nothing that the game calls leads to it
 0x1412ed270,todo,,
-0x1412ed410,todo,,
+0x1412ed410,ported,f4_script::registrations::filtered::Filtered::retain_filters,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412ed650,dropped,,nothing in the executable refers to it
 0x1412ed720,dropped,,nothing in the executable refers to it
 0x1412ed7d0,dropped,,nothing in the executable refers to it
-0x1412ed870,todo,,
+0x1412ed870,ported,f4_script::registrations::violence::MagicEffects::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412ed930,todo,,
 0x1412ed9f0,dropped,,nothing in the executable refers to it
-0x1412eda80,todo,,
-0x1412edb50,todo,,
-0x1412edc80,todo,,
+0x1412eda80,ported,f4_script::registrations::violence::MagicEffects::register,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412edb50,ported,f4_script::registrations::violence::MagicEffects::unregister,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412edc80,ported,f4_script::registrations::violence::MagicEffects::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412eddb0,todo,,
 0x1412ede80,dropped,,nothing that the game calls leads to it
 0x1412edf00,todo,,
-0x1412ee0c0,todo,,
+0x1412ee0c0,ported,f4_script::registrations::filtered::Filtered::retain_filters,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412ee260,dropped,,nothing in the executable refers to it
 0x1412ee2d0,dropped,,nothing in the executable refers to it
 0x1412ee380,dropped,,nothing that the game calls leads to it
@@ -906,9 +906,9 @@ address,status,rust_path,note
 0x1412ee7c0,dropped,,nothing in the executable refers to it
 0x1412ee7f0,dropped,,nothing in the executable refers to it
 0x1412ee890,dropped,,nothing in the executable refers to it
-0x1412ee960,todo,,
-0x1412eea80,todo,,
-0x1412eed60,todo,,
+0x1412ee960,ported,f4_script::registrations::violence::MagicEffects::unregister,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412eea80,ported,f4_script::registrations::violence::Hits::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412eed60,ported,f4_script::registrations::violence::Hits::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412ef0f0,dropped,,nothing that the game calls leads to it
 0x1412ef1a0,todo,,
 0x1412ef2d0,dropped,,nothing in the executable refers to it
@@ -921,30 +921,30 @@ address,status,rust_path,note
 0x1412ef590,dropped,,nothing in the executable refers to it
 0x1412ef5c0,dropped,,nothing in the executable refers to it
 0x1412ef5f0,dropped,,nothing in the executable refers to it
-0x1412ef700,todo,,
-0x1412ef8b0,todo,,
+0x1412ef700,ported,f4_script::registrations::violence::MagicEffects::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412ef8b0,ported,f4_script::registrations::violence::MagicEffects::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412efa10,dropped,,nothing that the game calls leads to it
 0x1412efac0,todo,,
 0x1412efbf0,dropped,,nothing in the executable refers to it
 0x1412efc80,dropped,,nothing in the executable refers to it
 0x1412efd20,dropped,,nothing in the executable refers to it
-0x1412efd70,todo,,
+0x1412efd70,ported,f4_script::registrations::violence::Radiation::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412efef0,todo,,
 0x1412effa0,dropped,,nothing in the executable refers to it
 0x1412f0010,dropped,,nothing in the executable refers to it
-0x1412f0080,todo,,
-0x1412f01c0,todo,,
+0x1412f0080,ported,f4_script::registrations::violence::Radiation::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412f01c0,ported,f4_script::registrations::violence::Radiation::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412f0300,dropped,,nothing that the game calls leads to it
 0x1412f03b0,todo,,
 0x1412f04e0,dropped,,nothing in the executable refers to it
 0x1412f0570,dropped,,nothing that the game calls leads to it
-0x1412f06f0,todo,,
-0x1412f0810,todo,,
+0x1412f06f0,ported,f4_script::registrations::violence::Hits::register,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412f0810,ported,f4_script::registrations::violence::Hits::unregister,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412f0900,dropped,,nothing in the executable refers to it
 0x1412f0990,dropped,,nothing in the executable refers to it
 0x1412f0a40,dropped,,nothing in the executable refers to it
-0x1412f0af0,todo,,
-0x1412f0c20,todo,,
+0x1412f0af0,ported,f4_script::registrations::violence::Hits::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412f0c20,ported,f4_script::registrations::violence::MagicEffects::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412f0d40,dropped,,nothing in the executable refers to it
 0x1412f0dd0,dropped,,nothing in the executable refers to it
 0x1412f0e70,dropped,,nothing in the executable refers to it
@@ -995,35 +995,35 @@ address,status,rust_path,note
 0x1412f3650,dropped,,nothing in the executable refers to it
 0x1412f3700,dropped,,nothing in the executable refers to it
 0x1412f3780,dropped,,nothing in the executable refers to it
-0x1412f3800,todo,,
-0x1412f3a10,todo,,
-0x1412f3be0,todo,,
-0x1412f3dd0,todo,,
-0x1412f4020,todo,,
+0x1412f3800,ported,f4_script::registrations::filtered::Filtered::register,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412f3a10,ported,f4_script::registrations::filtered::Filtered::register,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412f3be0,ported,f4_script::registrations::filtered::Filtered::register,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412f3dd0,ported,f4_script::registrations::filtered::Filtered::register,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412f4020,ported,f4_script::registrations::filtered::Filtered::register,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412f4210,dropped,,nothing in the executable refers to it
 0x1412f4240,dropped,,nothing in the executable refers to it
 0x1412f42c0,dropped,,nothing in the executable refers to it
 0x1412f42e0,dropped,,nothing in the executable refers to it
 0x1412f4350,dropped,,nothing in the executable refers to it
-0x1412f44a0,todo,,
-0x1412f46a0,todo,,
+0x1412f44a0,ported,f4_script::registrations::violence::Hits::unregister,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412f46a0,ported,f4_script::registrations::violence::MagicEffects::unregister,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412f48a0,dropped,,nothing in the executable refers to it
 0x1412f4a60,dropped,,nothing in the executable refers to it
 0x1412f4bf0,dropped,,nothing in the executable refers to it
-0x1412f4d80,todo,,
-0x1412f4e70,todo,,
+0x1412f4d80,crate,,std: Vec and HashMap
+0x1412f4e70,crate,,std: Vec and HashMap
 0x1412f4f70,merged,,0x1412f4e70
-0x1412f5070,todo,,
+0x1412f5070,crate,,std: Vec and HashMap
 0x1412f5160,merged,,0x1412f5070
 0x1412f5250,merged,,0x1412f5070
-0x1412f5340,todo,,
-0x1412f5530,todo,,
+0x1412f5340,ported,f4_script::registrations::filtered::Filtered::unregister_all,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412f5530,ported,f4_script::registrations::filtered::Filtered::unregister_all,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412f5760,merged,,0x1412f5530
-0x1412f5990,todo,,
-0x1412f5ba0,todo,,
-0x1412f5da0,todo,,
-0x1412f5f50,todo,,
-0x1412f6150,todo,,
+0x1412f5990,ported,f4_script::registrations::violence::MagicEffects::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412f5ba0,ported,f4_script::registrations::filtered::Filtered::forget_thing,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412f5da0,ported,f4_script::registrations::filtered::Filtered::forget_thing,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412f5f50,ported,f4_script::registrations::filtered::Filtered::forget_thing,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412f6150,ported,f4_script::registrations::violence::Hits::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412f6360,merged,,0x1412f5530
 0x1412f6590,merged,,0x1412f5340
 0x1412f6800,dropped,,nothing that the game calls leads to it
@@ -1041,15 +1041,15 @@ address,status,rust_path,note
 0x1412f7020,dropped,,nothing in the executable refers to it
 0x1412f7050,dropped,,nothing in the executable refers to it
 0x1412f70e0,dropped,,nothing in the executable refers to it
-0x1412f71e0,todo,,
+0x1412f71e0,ported,f4_script::registrations::violence::is_by,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412f7290,todo,,
 0x1412f7410,dropped,,nothing that the game calls leads to it
 0x1412f74b0,todo,,
 0x1412f7590,todo,,
 0x1412f7680,merged,,0x1412f74b0
-0x1412f7760,todo,,
+0x1412f7760,ported,f4_script::registrations::filtered::Filtered::rename,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412f78c0,dropped,,nothing that the game calls leads to it
-0x1412f7960,todo,,
+0x1412f7960,ported,f4_script::registrations::filtered::Filtered::filters_mut,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412f7ad0,dropped,,nothing that the game calls leads to it
 0x1412f7b70,dropped,,nothing that the game calls leads to it
 0x1412f7c40,dropped,,nothing that the game calls leads to it
@@ -1068,23 +1068,23 @@ address,status,rust_path,note
 0x1412f8500,dropped,,nothing in the executable refers to it
 0x1412f85a0,dropped,,nothing in the executable refers to it
 0x1412f8610,dropped,,nothing in the executable refers to it
-0x1412f8680,todo,,
-0x1412f8790,todo,,
-0x1412f88b0,todo,,
-0x1412f8a00,todo,,
-0x1412f8b50,todo,,
-0x1412f8d10,todo,,
-0x1412f8ed0,todo,,
+0x1412f8680,ported,f4_script::registrations::filtered::Filtered::clean,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412f8790,ported,f4_script::registrations::filtered::Filtered::clean,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412f88b0,ported,f4_script::registrations::filtered::Filtered::clean,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412f8a00,ported,f4_script::registrations::filtered::Filtered::clean,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412f8b50,ported,f4_script::registrations::filtered::Filtered::clean,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412f8d10,ported,f4_script::registrations::filtered::Filtered::clean,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412f8ed0,ported,f4_script::registrations::filtered::Filtered::clean,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412f9060,merged,,0x1412f8b50
-0x1412f9220,todo,,
-0x1412f9370,todo,,
+0x1412f9220,ported,f4_script::registrations::filtered::Filtered::clean,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412f9370,ported,f4_script::registrations::filtered::Filtered::clean,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412f94e0,merged,,0x1412f8b50
-0x1412f96a0,todo,,
+0x1412f96a0,ported,f4_script::registrations::filtered::Filtered::rename,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412f9850,merged,,0x1412f96a0
 0x1412f9a00,dropped,,nothing in the executable refers to it
 0x1412f9a30,dropped,,nothing in the executable refers to it
-0x1412f9a60,todo,,
-0x1412f9b80,todo,,
+0x1412f9a60,crate,,std: Vec and HashMap
+0x1412f9b80,crate,,std: Vec and HashMap
 0x1412f9d00,merged,,0x1412f9b80
 0x1412f9e80,merged,,0x1412d9ee0
 0x1412f9fa0,merged,,0x1412d9ee0
@@ -1106,10 +1106,10 @@ address,status,rust_path,note
 0x1412fbb70,todo,,
 0x1412fbcc0,todo,,
 0x1412fbe50,dropped,,nothing in the executable refers to it
-0x1412fbef0,todo,,
-0x1412fc050,todo,,
+0x1412fbef0,crate,,std: Vec and HashMap
+0x1412fc050,crate,,std: Vec and HashMap
 0x1412fc200,merged,,0x1412fc050
-0x1412fc3b0,todo,,
+0x1412fc3b0,crate,,std: Vec and HashMap
 0x1412fc550,merged,,0x1412fc3b0
 0x1412fc6f0,merged,,0x1412fc3b0
 0x1412fc890,dropped,,nothing in the executable refers to it
@@ -1118,9 +1118,9 @@ address,status,rust_path,note
 0x1412fca40,dropped,,nothing in the executable refers to it
 0x1412fcad0,dropped,,nothing in the executable refers to it
 0x1412fcb60,dropped,,nothing in the executable refers to it
-0x1412fcbf0,todo,,
+0x1412fcbf0,ported,f4_script::registrations::filtered::Filtered::unregister_all,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412fcd60,merged,,0x1412fcbf0
-0x1412fced0,todo,,
+0x1412fced0,ported,f4_script::registrations::filtered::Filtered::unregister_all,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412fd0b0,dropped,,nothing in the executable refers to it
 0x1412fd150,dropped,,nothing in the executable refers to it
 0x1412fd200,dropped,,nothing that the game calls leads to it
@@ -1169,7 +1169,7 @@ address,status,rust_path,note
 0x1412ff730,dropped,,nothing in the executable refers to it
 0x1412ff750,dropped,,nothing in the executable refers to it
 0x1412ff770,dropped,,nothing in the executable refers to it
-0x1412ff790,todo,,
+0x1412ff790,generated,f4_script::registrations::Registrations,
 0x1412ff800,merged,,0x1412ff790
 0x1412ff870,merged,,0x1412ff790
 0x1412ff910,dropped,,nothing in the executable refers to it
@@ -1195,7 +1195,7 @@ address,status,rust_path,note
 0x1413000a0,dropped,,nothing in the executable refers to it
 0x141300120,merged,,0x1412dce50
 0x1413001a0,dropped,,nothing in the executable refers to it
-0x141300780,todo,,
+0x141300780,generated,f4_script::registrations::Registrations,
 0x141300800,merged,,0x141300780
 0x141300880,merged,,0x141300780
 0x141300930,dropped,,nothing in the executable refers to it
@@ -1327,7 +1327,7 @@ address,status,rust_path,note
 0x141303650,dropped,,nothing in the executable refers to it
 0x141303660,dropped,,nothing in the executable refers to it
 0x1413036e0,dropped,,nothing in the executable refers to it
-0x141303820,todo,,
+0x141303820,crate,,std: Vec and HashMap
 0x141303930,merged,,0x1412d3040
 0x141303a40,merged,,0x1412d3040
 0x141303b50,merged,,0x1412d3040
@@ -1349,9 +1349,9 @@ address,status,rust_path,note
 0x141304290,dropped,,nothing in the executable refers to it
 0x1413042b0,dropped,,nothing in the executable refers to it
 0x1413042d0,dropped,,nothing in the executable refers to it
-0x1413042f0,todo,,
-0x141304340,todo,,
-0x141304390,todo,,
+0x1413042f0,generated,f4_script::registrations::Registrations,
+0x141304340,generated,f4_script::registrations::Registrations,
+0x141304390,generated,f4_script::registrations::Registrations,
 0x1413043e0,dropped,,nothing in the executable refers to it
 0x1413044a0,dropped,,nothing in the executable refers to it
 0x141304540,generated,,
@@ -1379,7 +1379,7 @@ address,status,rust_path,note
 0x1413053a0,dropped,,nothing in the executable refers to it
 0x1413053f0,dropped,,nothing in the executable refers to it
 0x141305440,dropped,,nothing in the executable refers to it
-0x1413055a0,todo,,
+0x1413055a0,crate,,std: Vec and HashMap
 0x141305740,merged,,0x1412d3c80
 0x141305890,merged,,0x1412d3c80
 0x1413059e0,merged,,0x1412d3c80
@@ -1406,7 +1406,7 @@ address,status,rust_path,note
 0x141306910,generated,,
 0x141306920,generated,,
 0x141306930,generated,,
-0x141306940,todo,,
+0x141306940,ported,f4_script::registrations::violence::Radiation::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x141306960,generated,,
 0x141306970,generated,,
 0x141306980,dropped,,nothing in the executable refers to it
@@ -2245,43 +2245,43 @@ address,status,rust_path,note
 0x1413264d0,merged,,0x1412d3fb0
 0x141326560,merged,,0x1412d3fb0
 0x141326740,todo,,
-0x141326980,todo,,
-0x141326a50,todo,,
-0x141326af0,todo,,
-0x141326b50,todo,,
-0x141326bb0,todo,,
+0x141326980,generated,f4_script::registrations::Registrations,
+0x141326a50,generated,f4_script::registrations::Registrations,
+0x141326af0,dropped,,Nobody registers here: each part of the game hands over what happens in it
+0x141326b50,dropped,,Nobody registers here: each part of the game hands over what happens in it
+0x141326bb0,generated,f4_script::registrations::Registrations,
 0x141326cb0,todo,,
 0x141326e10,todo,,
-0x141327160,todo,,
-0x1413273c0,todo,,
-0x141327540,todo,,
-0x141327600,todo,,
-0x141327640,todo,,
-0x141327ad0,todo,,
-0x141327e20,todo,,
-0x141328570,todo,,
+0x141327160,ported,f4_script::registrations::item::Items::add,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413273c0,ported,f4_script::registrations::item::Items::remove,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141327540,ported,f4_script::registrations::item::Items::remove_all,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141327600,ported,f4_script::registrations::functions::add_item_filter,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141327640,ported,f4_script::registrations::item::ItemHappening::events,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141327ad0,ported,f4_script::registrations::item::ItemHappening::events,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141327e20,ported,f4_script::registrations::item::ItemHappening::events,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141328570,ported,f4_script::registrations::item::ItemHappening::events,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x141328a50,todo,,
-0x141328c00,todo,,
+0x141328c00,ported,f4_script::registrations::item::lets_item_through,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x141328cf0,dropped,,nothing in the executable refers to it
 0x141328d80,dropped,,nothing in the executable refers to it
-0x141328dc0,todo,,
-0x141329080,todo,,
-0x1413291c0,todo,,
+0x141328dc0,ported,f4_script::registrations::item::Items::add,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141329080,ported,f4_script::registrations::item::Items::remove,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413291c0,ported,f4_script::registrations::item::Items::wants,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1413292c0,todo,,
 0x141329370,todo,,
 0x1413293f0,todo,,
 0x1413297a0,dropped,,nothing in the executable refers to it
-0x141329800,todo,,
+0x141329800,ported,f4_script::registrations::item::lets_item_through,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1413298c0,dropped,,nothing in the executable refers to it
 0x141329930,dropped,,nothing that the game calls leads to it
 0x1413299e0,todo,,
 0x141329aa0,todo,,
 0x141329bb0,dropped,,nothing in the executable refers to it
-0x141329c30,todo,,
-0x141329d60,todo,,
-0x141329f30,todo,,
-0x14132a090,todo,,
-0x14132a1c0,todo,,
+0x141329c30,ported,f4_script::registrations::item::ItemHappening::events,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141329d60,ported,f4_script::registrations::item::ItemHappening::events,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141329f30,ported,f4_script::registrations::item::Items::wants,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x14132a090,ported,f4_script::registrations::item::ItemHappening::events,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x14132a1c0,ported,f4_script::registrations::item::ItemHappening::events,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x14132a320,dropped,,nothing in the executable refers to it
 0x14132a380,dropped,,nothing in the executable refers to it
 0x14132a3d0,todo,,
@@ -2315,7 +2315,7 @@ address,status,rust_path,note
 0x14132bd70,dropped,,nothing in the executable refers to it
 0x14132bd90,dropped,,nothing in the executable refers to it
 0x14132bdc0,dropped,,nothing in the executable refers to it
-0x14132be60,todo,,
+0x14132be60,ported,f4_script::registrations::item::lets_item_through,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x14132bf20,dropped,,nothing that the game calls leads to it
 0x14132bfc0,dropped,,nothing that the game calls leads to it
 0x14132c060,todo,,
@@ -2327,7 +2327,7 @@ address,status,rust_path,note
 0x14132c490,dropped,,nothing in the executable refers to it
 0x14132c510,dropped,,nothing in the executable refers to it
 0x14132c590,dropped,,nothing in the executable refers to it
-0x14132c610,todo,,
+0x14132c610,crate,,std: Vec and HashMap
 0x14132c7e0,dropped,,nothing in the executable refers to it
 0x14132c8c0,dropped,,nothing in the executable refers to it
 0x14132c960,merged,,0x1412fd2e0
@@ -2414,7 +2414,7 @@ address,status,rust_path,note
 0x14132f490,generated,,
 0x14132f4a0,generated,,
 0x14132f4b0,generated,,
-0x14132f4c0,todo,,
+0x14132f4c0,ported,f4_script::registrations::item::ItemHappening::events,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x14132f4d0,dropped,,nothing in the executable refers to it
 0x14132f4e0,dropped,,nothing in the executable refers to it
 0x14132f4f0,dropped,,nothing in the executable refers to it
@@ -2456,33 +2456,33 @@ address,status,rust_path,note
 0x14132fbf0,dropped,,nothing in the executable refers to it
 0x14132fd00,dropped,,nothing in the executable refers to it
 0x14132fd50,dropped,,nothing in the executable refers to it
-0x14132fda0,todo,,
+0x14132fda0,generated,f4_script::registrations::Registrations,
 0x14132fe50,dropped,,nothing in the executable refers to it
-0x14132fea0,todo,,
-0x141330130,todo,,
+0x14132fea0,ported,f4_script::registrations::sight::Sights::update,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141330130,generated,f4_script::registrations::Registrations,
 0x141330230,todo,,
 0x141330320,todo,,
 0x141330490,todo,,
-0x141330690,todo,,
-0x141330750,todo,,
-0x141330810,todo,,
-0x1413308f0,todo,,
-0x1413309d0,todo,,
-0x141330a90,todo,,
-0x141330b30,todo,,
-0x141330c50,todo,,
+0x141330690,ported,f4_script::registrations::sight::Sights::register,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141330750,ported,f4_script::registrations::sight::Sights::register,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141330810,ported,f4_script::registrations::sight::Sights::register,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413308f0,ported,f4_script::registrations::sight::Sights::register,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413309d0,ported,f4_script::registrations::sight::Sights::unregister,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141330a90,ported,f4_script::registrations::sight::Sights::unregister_all,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141330b30,ported,f4_script::registrations::sight::Sights::forget_thing,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141330c50,ported,f4_script::registrations::sight::Sights::rename,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x141330d20,todo,,
 0x141330eb0,todo,,
-0x141331080,todo,,
-0x1413311d0,todo,,
+0x141331080,ported,f4_script::registrations::sight::Sights::register,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413311d0,ported,f4_script::registrations::sight::Sights::register,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x141331360,todo,,
 0x141331370,todo,,
 0x141331500,todo,,
 0x141331780,todo,,
-0x141331950,todo,,
+0x141331950,ported,f4_script::registrations::sight::Watched::look,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x141331a40,todo,,
 0x141331bb0,todo,,
-0x141331ca0,todo,,
+0x141331ca0,ported,f4_script::registrations::sight::Watched::look,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x141331d80,todo,,
 0x141331de0,todo,,
 0x141331e70,todo,,
@@ -2492,8 +2492,8 @@ address,status,rust_path,note
 0x141332210,dropped,,nothing in the executable refers to it
 0x1413322d0,todo,,
 0x141332450,todo,,
-0x1413325e0,todo,,
-0x141332720,todo,,
+0x1413325e0,ported,f4_script::registrations::sight::Watched::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141332720,ported,f4_script::registrations::sight::Watched::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x141332940,dropped,,nothing in the executable refers to it
 0x1413329b0,dropped,,nothing in the executable refers to it
 0x141332a40,dropped,,nothing in the executable refers to it
@@ -2509,10 +2509,10 @@ address,status,rust_path,note
 0x141333290,dropped,,nothing in the executable refers to it
 0x141333350,dropped,,nothing in the executable refers to it
 0x1413334e0,dropped,,nothing in the executable refers to it
-0x141333660,todo,,
-0x141333890,todo,,
-0x141333a70,todo,,
-0x141333c80,todo,,
+0x141333660,ported,f4_script::registrations::sight::Sights::unregister,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141333890,ported,f4_script::registrations::sight::Sights::register,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141333a70,ported,f4_script::registrations::sight::Sights::unregister_all,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141333c80,ported,f4_script::registrations::sight::Sights::forget_thing,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x141333e70,dropped,,nothing in the executable refers to it
 0x141333f10,dropped,,nothing in the executable refers to it
 0x141333f90,dropped,,nothing in the executable refers to it
@@ -2530,9 +2530,9 @@ address,status,rust_path,note
 0x141334700,dropped,,nothing in the executable refers to it
 0x141334740,dropped,,nothing in the executable refers to it
 0x141334780,dropped,,nothing in the executable refers to it
-0x141334830,todo,,
-0x1413348d0,todo,,
-0x141334960,todo,,
+0x141334830,generated,f4_script::registrations::Registrations,
+0x1413348d0,generated,f4_script::registrations::Registrations,
+0x141334960,generated,f4_script::registrations::Registrations,
 0x1413349e0,dropped,,nothing in the executable refers to it
 0x141334a40,generated,,
 0x141334b30,dropped,,nothing in the executable refers to it
@@ -2545,7 +2545,7 @@ address,status,rust_path,note
 0x141334c70,dropped,,nothing in the executable refers to it
 0x141334cc0,dropped,,nothing in the executable refers to it
 0x141334d20,dropped,,nothing in the executable refers to it
-0x141334d50,todo,,
+0x141334d50,generated,f4_script::registrations::Registrations,
 0x141334dd0,dropped,,nothing in the executable refers to it
 0x141334e10,generated,,
 0x141334f30,dropped,,nothing in the executable refers to it
@@ -2562,7 +2562,7 @@ address,status,rust_path,note
 0x141335370,generated,,
 0x1413353d0,generated,,
 0x141335440,generated,,
-0x1413354a0,todo,,
+0x1413354a0,generated,f4_script::registrations::Registrations,
 0x141335560,dropped,,nothing in the executable refers to it
 0x1413355d0,dropped,,nothing in the executable refers to it
 0x141335620,dropped,,nothing in the executable refers to it
@@ -2575,8 +2575,8 @@ address,status,rust_path,note
 0x141335910,todo,,
 0x1413359c0,todo,,
 0x141335a70,todo,,
-0x141335b80,todo,,
-0x141335b90,todo,,
+0x141335b80,generated,f4_script::registrations::sight::Sight,
+0x141335b90,generated,f4_script::registrations::sight::Sight,
 0x141335ba0,dropped,,nothing in the executable refers to it
 0x141335bb0,dropped,,nothing in the executable refers to it
 0x141335bd0,dropped,,nothing in the executable refers to it
@@ -2589,7 +2589,7 @@ address,status,rust_path,note
 0x141336040,generated,,
 0x1413360a0,generated,,
 0x141336100,generated,,
-0x141336110,todo,,
+0x141336110,ported,f4_script::registrations::sight::Watched::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x141336130,dropped,,nothing in the executable refers to it
 0x141336140,dropped,,nothing in the executable refers to it
 0x141336150,dropped,,nothing in the executable refers to it
@@ -2608,36 +2608,36 @@ address,status,rust_path,note
 0x141336440,dropped,,nothing in the executable refers to it
 0x141336580,dropped,,nothing in the executable refers to it
 0x1413365d0,dropped,,nothing in the executable refers to it
-0x141336620,todo,,
-0x141336740,todo,,
-0x141336810,todo,,
-0x141336890,todo,,
-0x141336910,todo,,
+0x141336620,generated,f4_script::registrations::Registrations,
+0x141336740,generated,f4_script::registrations::Registrations,
+0x141336810,dropped,,Nobody registers here: each part of the game hands over what happens in it
+0x141336890,dropped,,Nobody registers here: each part of the game hands over what happens in it
+0x141336910,generated,f4_script::registrations::Registrations,
 0x141336a40,todo,,
 0x141336ca0,todo,,
-0x141336f50,todo,,
-0x141337010,todo,,
-0x1413370d0,todo,,
-0x1413371c0,todo,,
-0x141337270,todo,,
-0x141337360,todo,,
-0x141337420,todo,,
-0x1413374e0,todo,,
-0x1413375d0,todo,,
-0x141337600,todo,,
-0x1413376c0,todo,,
-0x1413377a0,todo,,
+0x141336f50,ported,f4_script::registrations::menu::Menus::register,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141337010,ported,f4_script::registrations::menu::Menus::unregister,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413370d0,ported,f4_script::registrations::menu::Menus::unregister_from_menus,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413371c0,ported,f4_script::registrations::menu::Menus::register_for_looks,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141337270,ported,f4_script::registrations::menu::Menus::unregister_for_looks,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141337360,ported,f4_script::registrations::menu::Tutorials::register,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141337420,ported,f4_script::registrations::menu::Tutorials::unregister,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413374e0,ported,f4_script::registrations::menu::Tutorials::unregister_all,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413375d0,ported,f4_script::registrations::functions::menu,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141337600,ported,f4_script::registrations::menu::Menus::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413376c0,ported,f4_script::registrations::menu::Menus::tell_looks,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413377a0,ported,f4_script::registrations::menu::Tutorials::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x141337860,todo,,
 0x141337ae0,dropped,,nothing in the executable refers to it
-0x141337b30,todo,,
-0x141337c20,todo,,
+0x141337b30,ported,f4_script::registrations::menu::Menus::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141337c20,ported,f4_script::registrations::menu::Tutorials::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x141337da0,todo,,
 0x141337e50,dropped,,nothing in the executable refers to it
 0x141337ec0,todo,,
-0x141337fb0,todo,,
-0x1413380f0,todo,,
-0x141338250,todo,,
-0x141338390,todo,,
+0x141337fb0,ported,f4_script::registrations::menu::Menus::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413380f0,ported,f4_script::registrations::menu::Menus::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141338250,ported,f4_script::registrations::menu::Tutorials::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141338390,ported,f4_script::registrations::menu::Tutorials::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1413384d0,dropped,,nothing that the game calls leads to it
 0x141338580,todo,,
 0x1413386b0,dropped,,nothing in the executable refers to it
@@ -2650,8 +2650,8 @@ address,status,rust_path,note
 0x141338b00,todo,,
 0x141338cb0,dropped,,nothing in the executable refers to it
 0x141338d10,dropped,,nothing in the executable refers to it
-0x141338dd0,todo,,
-0x141338f40,todo,,
+0x141338dd0,ported,f4_script::registrations::menu::Menus::tell_looks,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141338f40,ported,f4_script::registrations::menu::Menus::tell_looks,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1413390b0,dropped,,nothing in the executable refers to it
 0x141339110,dropped,,nothing in the executable refers to it
 0x1413391a0,dropped,,nothing in the executable refers to it
@@ -2678,7 +2678,7 @@ address,status,rust_path,note
 0x14133a210,merged,,0x1412f4020
 0x14133a400,merged,,0x1412f4020
 0x14133a600,merged,,0x1412f4e70
-0x14133a700,todo,,
+0x14133a700,ported,f4_script::registrations::menu::Menus::unregister_from_menus,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x14133a8d0,merged,,0x1412f6a20
 0x14133a970,dropped,,nothing in the executable refers to it
 0x14133aa00,dropped,,nothing in the executable refers to it
@@ -2698,8 +2698,8 @@ address,status,rust_path,note
 0x14133b380,dropped,,nothing in the executable refers to it
 0x14133b420,dropped,,nothing in the executable refers to it
 0x14133b490,merged,,0x1412f9370
-0x14133b600,todo,,
-0x14133b750,todo,,
+0x14133b600,ported,f4_script::registrations::menu::Menus::unregister,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x14133b750,ported,f4_script::registrations::menu::Tutorials::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x14133b8a0,merged,,0x1412f9370
 0x14133ba10,merged,,0x141317470
 0x14133bb40,todo,,
@@ -2712,7 +2712,7 @@ address,status,rust_path,note
 0x14133c510,dropped,,nothing in the executable refers to it
 0x14133c5b0,merged,,0x141317c50
 0x14133c730,dropped,,nothing in the executable refers to it
-0x14133c7c0,todo,,
+0x14133c7c0,ported,f4_script::registrations::menu::Menus::unregister_from_menus,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x14133c960,dropped,,nothing in the executable refers to it
 0x14133ca00,dropped,,nothing in the executable refers to it
 0x14133caa0,dropped,,nothing in the executable refers to it
@@ -2759,14 +2759,14 @@ address,status,rust_path,note
 0x14133e2d0,generated,,
 0x14133e3c0,generated,,
 0x14133e470,dropped,,nothing in the executable refers to it
-0x14133e510,todo,,
+0x14133e510,ported,f4_script::registrations::menu::Menus::register_for_looks,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x14133e6c0,merged,,0x14133e510
 0x14133e870,merged,,0x1412d3040
 0x14133e980,dropped,,nothing in the executable refers to it
 0x14133e9e0,generated,,
 0x14133eac0,merged,,0x1412d33f0
 0x14133eb10,dropped,,nothing in the executable refers to it
-0x14133eb30,todo,,
+0x14133eb30,generated,f4_script::registrations::Registrations,
 0x14133eb80,merged,,0x14131ae90
 0x14133ec80,dropped,,nothing in the executable refers to it
 0x14133ece0,generated,,
@@ -2774,7 +2774,7 @@ address,status,rust_path,note
 0x14133ee00,dropped,,nothing in the executable refers to it
 0x14133ee40,merged,,0x1412d3c80
 0x14133ef90,merged,,0x1412d3fb0
-0x14133f050,todo,,
+0x14133f050,ported,f4_script::registrations::menu::Menus::unregister_for_looks,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x14133f1f0,merged,,0x14133f050
 0x14133f390,generated,,
 0x14133f420,generated,,
@@ -2809,14 +2809,14 @@ address,status,rust_path,note
 0x14133fb80,dropped,,nothing in the executable refers to it
 0x14133fc10,todo,,
 0x14133fcd0,dropped,,nothing in the executable refers to it
-0x14133fd50,todo,,
+0x14133fd50,generated,f4_script::registrations::Registrations,
 0x14133fe10,dropped,,nothing in the executable refers to it
-0x14133fe70,todo,,
+0x14133fe70,ported,f4_script::registrations::wait::Waits::wait_for_walk,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x141340000,todo,,
 0x141340230,todo,,
-0x141340430,todo,,
-0x141340540,todo,,
-0x141340740,todo,,
+0x141340430,generated,f4_script::registrations::Registrations,
+0x141340540,ported,f4_script::registrations::wait::Waits::end_walk,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141340740,crate,,std: Vec and HashMap
 0x141340890,dropped,,nothing in the executable refers to it
 0x1413408e0,dropped,,nothing in the executable refers to it
 0x141340940,dropped,,nothing that the game calls leads to it
@@ -2824,14 +2824,14 @@ address,status,rust_path,note
 0x141340a80,dropped,,nothing in the executable refers to it
 0x141340ae0,dropped,,nothing in the executable refers to it
 0x141340b40,dropped,,nothing that the game calls leads to it
-0x141340c20,todo,,
+0x141340c20,crate,,std: Vec and HashMap
 0x141340e10,dropped,,nothing in the executable refers to it
 0x1413410e0,generated,,
 0x141341290,dropped,,nothing in the executable refers to it
 0x141341380,dropped,,nothing that the game calls leads to it
 0x141341440,generated,,
 0x141341490,dropped,,nothing in the executable refers to it
-0x141341510,todo,,
+0x141341510,generated,f4_script::registrations::Registrations,
 0x1413415b0,dropped,,nothing in the executable refers to it
 0x141341610,dropped,,nothing in the executable refers to it
 0x141341650,dropped,,nothing in the executable refers to it
@@ -2857,12 +2857,12 @@ address,status,rust_path,note
 0x141341a90,generated,,
 0x141341aa0,dropped,,nothing in the executable refers to it
 0x141341ab0,merged,,0x14133e510
-0x141341c60,todo,,
+0x141341c60,crate,,std: Vec and HashMap
 0x141341d70,dropped,,nothing in the executable refers to it
 0x141341dc0,dropped,,nothing in the executable refers to it
 0x141341de0,generated,,
 0x141341e40,dropped,,nothing in the executable refers to it
-0x141341ea0,todo,,
+0x141341ea0,crate,,std: Vec and HashMap
 0x141342030,merged,,0x1412d3f20
 0x141342150,merged,,0x14133f050
 0x1413422f0,dropped,,"measures how long scripts take, which the port leaves out"
@@ -3038,38 +3038,38 @@ address,status,rust_path,note
 0x1413494c0,dropped,,"measures how long scripts take, which the port leaves out"
 0x1413496c0,dropped,,nothing in the executable refers to it
 0x1413496f0,merged,,0x1412e1d90
-0x141349720,todo,,
-0x141349820,todo,,
-0x1413498f0,todo,,
-0x141349b80,todo,,
-0x141349d60,todo,,
-0x141349f00,todo,,
-0x14134a290,todo,,
+0x141349720,generated,f4_script::registrations::Registrations,
+0x141349820,generated,f4_script::registrations::Registrations,
+0x1413498f0,ported,f4_script::registrations::wait::Waits::wait_for_stage,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141349b80,ported,f4_script::registrations::wait::Waits::stop_waiting_for_stage,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141349d60,ported,f4_script::registrations::wait::Waits::end_stage_part,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141349f00,ported,f4_script::registrations::wait::Waits::end_quest_wait,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x14134a290,ported,f4_script::registrations::wait::Waits::end_story,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x14134a450,todo,,
 0x14134a690,todo,,
-0x14134ae70,todo,,
-0x14134b0d0,todo,,
-0x14134b360,todo,,
+0x14134ae70,generated,f4_script::registrations::Registrations,
+0x14134b0d0,ported,f4_script::registrations::wait::Waits::wait_for_quest,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x14134b360,ported,f4_script::registrations::wait::Waits::wait_for_story,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x14134b5e0,todo,,
 0x14134b750,todo,,
-0x14134b820,todo,,
-0x14134b960,todo,,
-0x14134ba60,todo,,
+0x14134b820,ported,f4_script::registrations::wait::Waits::wait_for_stage,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x14134b960,ported,f4_script::registrations::wait::Waits::stop_waiting_for_stage,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x14134ba60,ported,f4_script::registrations::wait::Waits::end_stage_part,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x14134bc40,todo,,
 0x14134bd90,todo,,
 0x14134bf40,dropped,,nothing that the game calls leads to it
-0x14134bff0,todo,,
+0x14134bff0,ported,f4_script::registrations::wait::Waits::end_quest_wait,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x14134c1a0,todo,,
 0x14134c280,todo,,
-0x14134c3e0,todo,,
-0x14134c600,todo,,
-0x14134c720,todo,,
+0x14134c3e0,ported,f4_script::registrations::wait::Waits::wait_for_stage,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x14134c600,ported,f4_script::registrations::wait::Waits::stop_waiting_for_stage,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x14134c720,ported,f4_script::registrations::wait::Waits::end_stage_part,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x14134c840,todo,,
 0x14134c8e0,todo,,
-0x14134cba0,todo,,
+0x14134cba0,ported,f4_script::registrations::wait::Waits::end_story,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x14134cc90,todo,,
 0x14134cd70,todo,,
-0x14134cef0,todo,,
+0x14134cef0,ported,f4_script::registrations::wait::quest_shutdown,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x14134d000,dropped,,nothing in the executable refers to it
 0x14134d080,dropped,,nothing in the executable refers to it
 0x14134d110,dropped,,nothing in the executable refers to it
@@ -3093,11 +3093,11 @@ address,status,rust_path,note
 0x14134df50,dropped,,nothing in the executable refers to it
 0x14134dfc0,dropped,,nothing in the executable refers to it
 0x14134e030,dropped,,nothing in the executable refers to it
-0x14134e0a0,todo,,
-0x14134e1b0,todo,,
+0x14134e0a0,crate,,std: Vec and HashMap
+0x14134e1b0,crate,,std: Vec and HashMap
 0x14134e2d0,merged,,0x1412d9ee0
 0x14134e3f0,merged,,0x14134e0a0
-0x14134e500,todo,,
+0x14134e500,crate,,std: Vec and HashMap
 0x14134e6e0,merged,,0x1412da1e0
 0x14134e870,merged,,0x1412da1e0
 0x14134ea00,merged,,0x14134e500
@@ -3157,9 +3157,9 @@ address,status,rust_path,note
 0x141351250,dropped,,nothing in the executable refers to it
 0x1413512c0,dropped,,nothing in the executable refers to it
 0x141351300,dropped,,nothing in the executable refers to it
-0x141351340,todo,,
-0x1413513e0,todo,,
-0x141351470,todo,,
+0x141351340,ported,f4_script::registrations::wait::Waits::wait_for_story,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413513e0,ported,f4_script::registrations::wait::Waits::wait_for_stage,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141351470,ported,f4_script::registrations::wait::Waits::wait_for_quest,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x141351530,dropped,,nothing in the executable refers to it
 0x141351580,dropped,,nothing in the executable refers to it
 0x1413515d0,dropped,,nothing in the executable refers to it
@@ -3262,20 +3262,20 @@ address,status,rust_path,note
 0x141353a70,generated,,
 0x141353a90,dropped,,does nothing
 0x141353aa0,generated,,
-0x141353b60,todo,,
-0x141353c00,todo,,
-0x141353c90,todo,,
-0x141353cd0,todo,,
-0x141353d10,todo,,
+0x141353b60,generated,f4_script::registrations::Registrations,
+0x141353c00,generated,f4_script::registrations::Registrations,
+0x141353c90,dropped,,Nobody registers here: each part of the game hands over what happens in it
+0x141353cd0,dropped,,Nobody registers here: each part of the game hands over what happens in it
+0x141353d10,generated,f4_script::registrations::Registrations,
 0x141353d20,todo,,
 0x141353d30,todo,,
-0x141353d60,todo,,
-0x141353d70,todo,,
-0x141353d80,todo,,
-0x141353e70,todo,,
+0x141353d60,ported,f4_script::registrations::audience::Crowd::register,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141353d70,ported,f4_script::registrations::audience::Crowd::unregister,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141353d80,ported,f4_script::registrations::audience::Audience::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141353e70,ported,f4_script::registrations::audience::Audience::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x141353f60,todo,,
-0x141354080,todo,,
-0x141354200,todo,,
+0x141354080,ported,f4_script::registrations::audience::Audience::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141354200,ported,f4_script::registrations::audience::Audience::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x141354310,dropped,,nothing in the executable refers to it
 0x141354380,dropped,,nothing in the executable refers to it
 0x141354400,dropped,,nothing in the executable refers to it
@@ -3325,15 +3325,15 @@ address,status,rust_path,note
 0x1413559f0,dropped,,nothing in the executable refers to it
 0x141355a40,dropped,,nothing in the executable refers to it
 0x141355a90,dropped,,nothing in the executable refers to it
-0x141355b00,todo,,
+0x141355b00,generated,f4_script::registrations::Registrations,
 0x141355b60,dropped,,nothing in the executable refers to it
-0x141355ba0,todo,,
+0x141355ba0,ported,f4_script::registrations::wait::Waits::wait_for_sound,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x141355e40,todo,,
 0x141356070,todo,,
-0x141356240,todo,,
-0x141356380,todo,,
-0x1413565c0,todo,,
-0x1413565e0,todo,,
+0x141356240,generated,f4_script::registrations::Registrations,
+0x141356380,ported,f4_script::registrations::wait::Waits::end_sound,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413565c0,ported,f4_script::registrations::wait::Waits::end_sound,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413565e0,ported,f4_script::registrations::wait::Waits::end_sound,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1413566c0,merged,,0x1412d9230
 0x1413567c0,dropped,,nothing that the game calls leads to it
 0x141356860,dropped,,nothing in the executable refers to it
@@ -3347,9 +3347,9 @@ address,status,rust_path,note
 0x141357090,generated,,
 0x1413571c0,dropped,,nothing that the game calls leads to it
 0x141357280,generated,,
-0x141357330,todo,,
+0x141357330,generated,f4_script::registrations::Registrations,
 0x1413573b0,dropped,,nothing in the executable refers to it
-0x141357420,todo,,
+0x141357420,ported,f4_script::registrations::wait::Waits::wait_for_sound,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1413574b0,merged,,0x1412ddcf0
 0x1413575a0,merged,,0x1412d20f0
 0x141357630,dropped,,nothing in the executable refers to it
@@ -6518,68 +6518,68 @@ address,status,rust_path,note
 0x1413d6470,merged,,0x1413a25a0
 0x1413d6600,dropped,,nothing in the executable refers to it
 0x1413d6650,dropped,,nothing in the executable refers to it
-0x1413d66c0,todo,,
+0x1413d66c0,ported,f4_script::registrations::functions::add_item_filter,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1413d6830,todo,,
 0x1413d69b0,dropped,,nothing in the executable refers to it
 0x1413d69d0,todo,,
 0x1413d6bf0,dropped,,nothing in the executable refers to it
 0x1413d6c30,todo,,
-0x1413d6cd0,todo,,
-0x1413d6d60,todo,,
+0x1413d6cd0,ported,f4_script::registrations::functions::cancel_timer,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413d6d60,ported,f4_script::registrations::functions::cancel_timer_in_world,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1413d6df0,todo,,
 0x1413d6f80,todo,,
 0x1413d7030,todo,,
-0x1413d7080,todo,,
+0x1413d7080,ported,f4_script::registrations::functions::register_for_animation,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1413d7210,ported,f4_script::machine::events::functions::Execution::listen_to_script,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
-0x1413d74a0,todo,,
-0x1413d7640,todo,,
-0x1413d77e0,todo,,
-0x1413d79c0,todo,,
-0x1413d7ba0,todo,,
-0x1413d7dd0,todo,,
-0x1413d8000,todo,,
-0x1413d8310,todo,,
-0x1413d8440,todo,,
-0x1413d8680,todo,,
-0x1413d8820,todo,,
-0x1413d8950,todo,,
-0x1413d8a80,todo,,
-0x1413d8bb0,todo,,
+0x1413d74a0,ported,f4_script::registrations::functions::register_for_detection,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413d7640,ported,f4_script::registrations::functions::register_for_lost_detection,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413d77e0,ported,f4_script::registrations::functions::register_for_sight,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413d79c0,ported,f4_script::registrations::functions::register_for_lost_sight,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413d7ba0,ported,f4_script::registrations::functions::register_for_nearer,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413d7dd0,ported,f4_script::registrations::functions::register_for_farther,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413d8000,ported,f4_script::registrations::functions::register_for_hit,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413d8310,ported,f4_script::registrations::functions::register_for_looks,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413d8440,ported,f4_script::registrations::functions::register_for_magic_effect,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413d8680,ported,f4_script::registrations::functions::register_for_menu,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413d8820,ported,f4_script::registrations::functions::register_for_sleep,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413d8950,ported,f4_script::registrations::functions::register_for_teleport,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413d8a80,ported,f4_script::registrations::functions::register_for_wait,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413d8bb0,ported,f4_script::registrations::functions::register_for_radiation,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1413d8d50,ported,f4_script::machine::events::functions::Execution::listen_remotely,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x1413d8fa0,todo,,
 0x1413d9140,dropped,,nothing in the executable refers to it
-0x1413d91b0,todo,,
-0x1413d9340,todo,,
-0x1413d93d0,todo,,
+0x1413d91b0,ported,f4_script::registrations::functions::register_for_tutorial,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413d9340,ported,f4_script::registrations::functions::remove_all_item_filters,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413d93d0,ported,f4_script::registrations::functions::remove_item_filter,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1413d9460,ported,f4_script::machine::events::functions::Execution::call_own,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x1413d9590,todo,,
 0x1413d9660,todo,,
 0x1413d9800,todo,,
-0x1413d98a0,todo,,
-0x1413d99f0,todo,,
+0x1413d98a0,ported,f4_script::registrations::functions::start_timer,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413d99f0,ported,f4_script::registrations::functions::start_timer_in_world,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1413d9b40,todo,,
 0x1413d9bd0,ported,f4_script::machine::events::functions::Execution::call_own,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
-0x1413d9c60,todo,,
-0x1413d9d20,todo,,
-0x1413d9de0,todo,,
-0x1413d9e70,todo,,
+0x1413d9c60,ported,f4_script::registrations::functions::unregister_for_all_hits,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413d9d20,ported,f4_script::registrations::functions::unregister_for_all_magic_effects,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413d9de0,ported,f4_script::registrations::functions::unregister_for_all_menus,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413d9e70,ported,f4_script::registrations::functions::unregister_for_all_radiation,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1413d9f00,ported,f4_script::machine::events::functions::Execution::call_own,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x1413d9f90,todo,,
-0x1413da020,todo,,
+0x1413da020,ported,f4_script::registrations::functions::unregister_for_animation,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1413da160,ported,f4_script::machine::events::functions::Execution::call_own,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
-0x1413da2e0,todo,,
-0x1413da440,todo,,
-0x1413da660,todo,,
-0x1413da6f0,todo,,
-0x1413da870,todo,,
-0x1413da9e0,todo,,
-0x1413dab40,todo,,
-0x1413dabd0,todo,,
-0x1413dac60,todo,,
-0x1413dacf0,todo,,
+0x1413da2e0,ported,f4_script::registrations::functions::unregister_for_distance,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413da440,ported,f4_script::registrations::functions::unregister_for_hit,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413da660,ported,f4_script::registrations::functions::unregister_for_looks,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413da6f0,ported,f4_script::registrations::functions::unregister_for_sight,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413da870,ported,f4_script::registrations::functions::unregister_for_magic_effect,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413da9e0,ported,f4_script::registrations::functions::unregister_for_menu,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413dab40,ported,f4_script::registrations::functions::unregister_for_sleep,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413dabd0,ported,f4_script::registrations::functions::unregister_for_teleport,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413dac60,ported,f4_script::registrations::functions::unregister_for_wait,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1413dacf0,ported,f4_script::registrations::functions::unregister_for_radiation,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1413dae20,ported,f4_script::machine::events::functions::Execution::call_own,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x1413daf50,todo,,
-0x1413dafe0,todo,,
+0x1413dafe0,ported,f4_script::registrations::functions::unregister_for_tutorial,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1413db070,todo,,
 0x1413dd6f0,dropped,,nothing in the executable refers to it
 0x1413dd770,dropped,,nothing in the executable refers to it
@@ -9354,9 +9354,9 @@ address,status,rust_path,note
 0x1414520a0,ported,f4_platform::settings::current::CurrentSettings::set,crates/f4-oracle/tests/start/console.rs::the_console_and_scripts_do_the_same
 0x1414521e0,ported,f4_platform::settings::current::CurrentSettings::set,crates/f4-oracle/tests/start/console.rs::the_console_and_scripts_do_the_same
 0x141452320,ported,f4_platform::settings::current::CurrentSettings::set,crates/f4-oracle/tests/start/console.rs::the_console_and_scripts_do_the_same
-0x141452460,todo,,
-0x141452490,todo,,
-0x1414524c0,todo,,
+0x141452460,ported,f4_script::registrations::functions::wait,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141452490,ported,f4_script::registrations::functions::wait_in_world,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1414524c0,ported,f4_script::registrations::functions::wait_with_menus,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1414524f0,todo,,
 0x141452570,todo,,
 0x1414525f0,todo,,
@@ -9922,39 +9922,39 @@ address,status,rust_path,note
 0x14146be00,dropped,,nothing in the executable refers to it
 0x14146be50,dropped,,nothing in the executable refers to it
 0x14146bea0,dropped,,nothing in the executable refers to it
-0x14146c010,todo,,
+0x14146c010,generated,f4_script::registrations::Registrations,
 0x14146c0a0,dropped,,nothing in the executable refers to it
-0x14146c110,todo,,
+0x14146c110,generated,f4_script::registrations::Registrations,
 0x14146c120,todo,,
 0x14146c130,todo,,
-0x14146c160,todo,,
-0x14146c170,todo,,
-0x14146c180,todo,,
+0x14146c160,ported,f4_script::registrations::audience::Crowd::register,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x14146c170,ported,f4_script::registrations::audience::Crowd::unregister,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x14146c180,ported,f4_script::registrations::audience::Audience::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x14146c220,todo,,
 0x14146c330,dropped,,nothing in the executable refers to it
 0x14146c390,dropped,,nothing in the executable refers to it
 0x14146c480,dropped,,nothing in the executable refers to it
 0x14146c4f0,dropped,,nothing in the executable refers to it
 0x14146c510,generated,,
-0x14146c580,todo,,
+0x14146c580,generated,f4_script::registrations::Registrations,
 0x14146c630,todo,,
 0x14146c770,dropped,,nothing in the executable refers to it
 0x14146c7c0,dropped,,nothing in the executable refers to it
-0x14146c810,todo,,
-0x14146ca00,todo,,
-0x14146ca80,todo,,
-0x14146cbb0,todo,,
+0x14146c810,generated,f4_script::registrations::Registrations,
+0x14146ca00,generated,f4_script::registrations::Registrations,
+0x14146ca80,ported,f4_script::timers::Timers::update,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x14146cbb0,generated,f4_script::registrations::Registrations,
 0x14146cdf0,todo,,
 0x14146d2a0,todo,,
-0x14146d670,todo,,
-0x14146d820,todo,,
-0x14146d9d0,todo,,
-0x14146db90,todo,,
-0x14146de50,todo,,
-0x14146df10,todo,,
-0x14146dfc0,todo,,
-0x14146e290,todo,,
-0x14146e360,todo,,
+0x14146d670,ported,f4_script::timers::Timers::wait,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x14146d820,ported,f4_script::timers::Timers::wait_with_menus,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x14146d9d0,ported,f4_script::timers::Timers::wait_in_world,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x14146db90,ported,f4_script::timers::Timers::start,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x14146de50,ported,f4_script::timers::Timers::cancel,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x14146df10,ported,f4_script::timers::Timers::cancel_all,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x14146dfc0,ported,f4_script::timers::Timers::start_in_world,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x14146e290,ported,f4_script::timers::Timers::cancel_in_world,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x14146e360,ported,f4_script::timers::Timers::cancel_all,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x14146e420,todo,,
 0x14146e560,todo,,
 0x14146e680,todo,,
@@ -9962,8 +9962,8 @@ address,status,rust_path,note
 0x14146e990,todo,,
 0x14146ebf0,todo,,
 0x14146ef50,dropped,,nothing that the game calls leads to it
-0x14146f030,todo,,
-0x14146f1c0,todo,,
+0x14146f030,ported,f4_script::timers::Timers::update,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x14146f1c0,ported,f4_script::timers::ScriptTimers::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x14146f490,todo,,
 0x14146f6e0,todo,,
 0x14146f910,todo,,
@@ -9988,7 +9988,7 @@ address,status,rust_path,note
 0x141470650,merged,,0x1412c6090
 0x1414706e0,todo,,
 0x1414707f0,todo,,
-0x141470900,todo,,
+0x141470900,ported,f4_script::timers::queue::Queue::remove_all,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x141470a60,dropped,,nothing in the executable refers to it
 0x141470b60,dropped,,nothing in the executable refers to it
 0x141470c60,dropped,,nothing in the executable refers to it
@@ -10018,7 +10018,7 @@ address,status,rust_path,note
 0x141471a40,dropped,,nothing in the executable refers to it
 0x141471ac0,dropped,,nothing in the executable refers to it
 0x141471b40,dropped,,nothing in the executable refers to it
-0x141471b80,todo,,
+0x141471b80,ported,f4_script::timers::queue::Queue::remove,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x141471c90,todo,,
 0x141471d00,generated,,
 0x141471d60,dropped,,nothing in the executable refers to it
@@ -10073,7 +10073,7 @@ address,status,rust_path,note
 0x141472f30,generated,,
 0x141472fa0,generated,,
 0x141473010,generated,,
-0x141473080,todo,,
+0x141473080,generated,f4_script::registrations::Registrations,
 0x141473130,generated,,
 0x141473190,dropped,,nothing in the executable refers to it
 0x141473210,dropped,,nothing in the executable refers to it
@@ -10100,17 +10100,17 @@ address,status,rust_path,note
 0x141473c80,generated,,
 0x141473d00,dropped,,nothing in the executable refers to it
 0x141473d40,dropped,,nothing in the executable refers to it
-0x141473d80,todo,,
-0x141473e80,todo,,
+0x141473d80,ported,f4_script::timers::queue::Queue::move_down,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x141473e80,ported,f4_script::timers::queue::Queue::move_down,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x141473f90,dropped,,nothing in the executable refers to it
 0x141473fc0,dropped,,nothing in the executable refers to it
-0x141473ff0,todo,,
-0x1414740b0,todo,,
+0x141473ff0,ported,f4_script::timers::queue::Queue::move_up,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1414740b0,ported,f4_script::timers::queue::Queue::move_up,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x141474180,dropped,,nothing in the executable refers to it
 0x1414741e0,dropped,,nothing in the executable refers to it
 0x141474230,dropped,,nothing in the executable refers to it
 0x141474290,dropped,,nothing in the executable refers to it
-0x141474300,todo,,
+0x141474300,ported,f4_script::timers::queue::Queue::pop,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x141474390,dropped,,nothing that the game calls leads to it
 0x141474410,dropped,,nothing in the executable refers to it
 0x141474460,dropped,,nothing in the executable refers to it
@@ -10258,33 +10258,33 @@ address,status,rust_path,note
 0x14147a260,dropped,,nothing in the executable refers to it
 0x14147a360,dropped,,nothing in the executable refers to it
 0x14147a390,merged,,0x1412e1d90
-0x14147a3c0,todo,,
+0x14147a3c0,generated,f4_script::registrations::Registrations,
 0x14147a470,dropped,,nothing in the executable refers to it
-0x14147a4c0,todo,,
-0x14147a590,todo,,
+0x14147a4c0,ported,f4_script::registrations::distance::Distances::update,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x14147a590,generated,f4_script::registrations::Registrations,
 0x14147a690,todo,,
 0x14147a800,todo,,
-0x14147a9f0,todo,,
-0x14147aac0,todo,,
-0x14147ab90,todo,,
-0x14147ac50,todo,,
-0x14147acf0,todo,,
-0x14147ad70,todo,,
-0x14147ae90,todo,,
+0x14147a9f0,ported,f4_script::registrations::distance::Distances::register,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x14147aac0,ported,f4_script::registrations::distance::Distances::register,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x14147ab90,ported,f4_script::registrations::distance::Distances::unregister,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x14147ac50,ported,f4_script::registrations::distance::Distances::unregister_all,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x14147acf0,ported,f4_script::registrations::functions::register_for_distance,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x14147ad70,ported,f4_script::registrations::distance::Distances::forget_thing,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x14147ae90,ported,f4_script::registrations::distance::Distances::rename,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x14147af60,todo,,
 0x14147b100,todo,,
-0x14147b260,todo,,
-0x14147b410,todo,,
+0x14147b260,ported,f4_script::registrations::distance::Distances::register,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x14147b410,ported,f4_script::registrations::distance::Watched::check,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x14147b520,todo,,
 0x14147b6c0,todo,,
 0x14147b960,todo,,
 0x14147bae0,todo,,
-0x14147bbd0,todo,,
+0x14147bbd0,ported,f4_script::registrations::distance::Watched::check,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x14147bcc0,dropped,,nothing in the executable refers to it
 0x14147bd80,todo,,
-0x14147bf20,todo,,
+0x14147bf20,ported,f4_script::registrations::distance::Watched::check,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x14147c070,dropped,,nothing in the executable refers to it
-0x14147c120,todo,,
+0x14147c120,ported,f4_script::registrations::distance::Watched::check,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x14147c3e0,dropped,,nothing in the executable refers to it
 0x14147c450,dropped,,nothing in the executable refers to it
 0x14147c4d0,dropped,,nothing in the executable refers to it
@@ -10296,10 +10296,10 @@ address,status,rust_path,note
 0x14147c8b0,merged,,0x1412c6160
 0x14147cb60,dropped,,nothing in the executable refers to it
 0x14147cc30,dropped,,nothing in the executable refers to it
-0x14147cd00,todo,,
+0x14147cd00,ported,f4_script::registrations::distance::Distances::update,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x14147cf90,dropped,,nothing in the executable refers to it
-0x14147d1e0,todo,,
-0x14147d440,todo,,
+0x14147d1e0,ported,f4_script::registrations::distance::Distances::unregister,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x14147d440,ported,f4_script::registrations::distance::Distances::unregister_all,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x14147d6f0,dropped,,nothing in the executable refers to it
 0x14147d790,dropped,,nothing in the executable refers to it
 0x14147d810,dropped,,nothing in the executable refers to it
@@ -10326,7 +10326,7 @@ address,status,rust_path,note
 0x14147e340,dropped,,nothing in the executable refers to it
 0x14147e3b0,dropped,,nothing in the executable refers to it
 0x14147e3f0,dropped,,nothing in the executable refers to it
-0x14147e4b0,todo,,
+0x14147e4b0,generated,,
 0x14147e500,dropped,,nothing in the executable refers to it
 0x14147e570,generated,,
 0x14147e5e0,generated,,
@@ -10335,8 +10335,8 @@ address,status,rust_path,note
 0x14147e730,generated,,
 0x14147e780,generated,,
 0x14147e7d0,generated,,
-0x14147e820,todo,,
-0x14147e8d0,todo,,
+0x14147e820,generated,f4_script::registrations::Registrations,
+0x14147e8d0,generated,f4_script::registrations::Registrations,
 0x14147e970,dropped,,nothing in the executable refers to it
 0x14147e9e0,dropped,,nothing in the executable refers to it
 0x14147ea30,generated,,
@@ -10354,7 +10354,7 @@ address,status,rust_path,note
 0x14147f1a0,generated,,
 0x14147f230,generated,,
 0x14147f290,generated,,
-0x14147f2f0,todo,,
+0x14147f2f0,ported,f4_script::registrations::distance::Watched::check,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x14147f320,generated,,
 0x14147f330,dropped,,nothing in the executable refers to it
 0x14147f340,dropped,,nothing in the executable refers to it
@@ -10377,20 +10377,20 @@ address,status,rust_path,note
 0x14147f7c0,todo,,
 0x14147f7e0,dropped,,nothing in the executable refers to it
 0x14147f800,dropped,,nothing in the executable refers to it
-0x14147f840,todo,,
-0x14147f8e0,todo,,
-0x14147f970,todo,,
-0x14147f9b0,todo,,
-0x14147f9f0,todo,,
+0x14147f840,generated,f4_script::registrations::Registrations,
+0x14147f8e0,generated,f4_script::registrations::Registrations,
+0x14147f970,dropped,,Nobody registers here: each part of the game hands over what happens in it
+0x14147f9b0,dropped,,Nobody registers here: each part of the game hands over what happens in it
+0x14147f9f0,generated,f4_script::registrations::Registrations,
 0x14147fa00,todo,,
 0x14147fa10,todo,,
-0x14147fa40,todo,,
-0x14147fa50,todo,,
-0x14147fa60,todo,,
-0x14147fb50,todo,,
+0x14147fa40,ported,f4_script::registrations::audience::Crowd::register,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x14147fa50,ported,f4_script::registrations::audience::Crowd::unregister,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x14147fa60,ported,f4_script::registrations::audience::Audience::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x14147fb50,ported,f4_script::registrations::audience::Audience::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x14147fc40,todo,,
-0x14147fd60,todo,,
-0x14147fea0,todo,,
+0x14147fd60,ported,f4_script::registrations::audience::Audience::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x14147fea0,ported,f4_script::registrations::audience::Audience::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x14147ff60,dropped,,nothing in the executable refers to it
 0x14147ffd0,dropped,,nothing in the executable refers to it
 0x141480050,dropped,,nothing in the executable refers to it
