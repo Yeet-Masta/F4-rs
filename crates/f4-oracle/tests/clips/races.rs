@@ -186,6 +186,53 @@ impl<'a> Original<'a> {
             is_found.then(|| (GraphId(id), behavior.read(self.game), folders()))
         }
     }
+
+    /// Whether there is a set for somebody, and whether there is one for anybody.
+    fn has(
+        &mut self,
+        race: FormId,
+        role: Role,
+        is_first_person: bool,
+        who: &[Label],
+        what: &[Vec<Label>],
+    ) -> [bool; 2] {
+        type ForSomebody = unsafe extern "win64" fn(
+            Address,
+            u32,
+            *const u32,
+            *const Labeled,
+            *const Scrap<*const Labeled>,
+            bool,
+        ) -> bool;
+        type ForAnybody = unsafe extern "win64" fn(Address, u32, *const u32, bool) -> bool;
+        let functions = functions_of_labeled();
+        let who = Labeled { functions, labels: self.labels(who) };
+        let what: Vec<_> = what.iter().map(|what| Labeled { functions, labels: self.labels(what) }).collect();
+        let what: Vec<_> = what.iter().map(ptr::from_ref).collect();
+        let (sets, role) = (self.sets(), role as u32);
+        // SAFETY: the signatures of both functions `HasSubgraphData`.
+        unsafe {
+            let for_somebody: ForSomebody = self.game.function(0x1_4003_08d0);
+            let for_anybody: ForAnybody = self.game.function(0x1_4003_09c0);
+            [
+                for_somebody(sets, race.0, &role, &raw const who, &Scrap::of(&what), is_first_person),
+                for_anybody(sets, race.0, &role, is_first_person),
+            ]
+        }
+    }
+
+    /// The graph and the folders of a set with this number.
+    fn find_by_id(&self, race: FormId, id: GraphId) -> Found {
+        type Find = unsafe extern "win64" fn(Address, u32, *const u64, *mut Text, *mut Scrap<Text>) -> bool;
+        let (mut behavior, mut folders) = (Text::new(self.game, ""), Scrap::<Text>::empty());
+        // SAFETY: the signature of `RetrieveSubGraphData` for a list of names.
+        let is_found = unsafe {
+            let find: Find = self.game.function(0x1_4003_0b50);
+            find(self.sets(), race.0, &id.0, &raw mut behavior, &raw mut folders)
+        };
+        let folders = || folders.items().iter().map(|folder| folder.read(self.game)).collect();
+        is_found.then(|| (id, behavior.read(self.game), folders()))
+    }
 }
 
 fn functions_of_labeled() -> &'static [Address; 0x80] {
@@ -366,9 +413,17 @@ fn made_up_races_share_their_sets_in_any_order() {
                 let (race, role, is_first) = (FormId(below(5) + 1), ROLES[below(3) as usize], below(4) == 0);
                 let (who, what) = (some_labels(), vec![some_labels(), some_labels()]);
                 let has_target = |label: Label| what.iter().any(|labels| labels.contains(&label));
-                let ours = ours(races.find(race, role, is_first, |label| who.contains(&label), has_target));
+                let ours = self::ours(races.find(race, role, is_first, |label| who.contains(&label), has_target));
                 let theirs = original.find(race, role, is_first, &who, &what);
                 assert!(same(&ours, &theirs), "{race:?} {role:?} {who:?} {what:?}: {ours:?}, {theirs:?}\n{races:#?}");
+                let for_anybody = races.sets_of(race).any(|set| (set.role, set.is_first_person) == (role, is_first));
+                assert_eq!(original.has(race, role, is_first, &who, &what), [ours.is_some(), for_anybody]);
+                // Another race may not have it.
+                if let Some((id, ..)) = ours {
+                    let other = FormId(below(5) + 1);
+                    let (ours, theirs) = (self::ours(races.find_by_id(other, id)), original.find_by_id(other, id));
+                    assert!(same(&ours, &theirs), "{other:?} {id}: {ours:?}, {theirs:?}");
+                }
                 found += usize::from(ours.is_some());
             }
         });
