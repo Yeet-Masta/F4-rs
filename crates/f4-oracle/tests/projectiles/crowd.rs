@@ -361,12 +361,7 @@ fn many_move_in_the_same_order() {
 
     let mut game = game();
     prepare(&mut game);
-    // SAFETY: each takes the projectile as its first argument, and looks at no other.
-    unsafe {
-        game.replace(0x140fc5870, stage::stick as *const _);
-        game.replace(0x140fc4b80, stage::drop_off as *const _);
-        game.replace(0x140fc5160, stage::impale as *const _);
-    }
+    let _starts = stage::note_hits(&mut game);
     let mut random = Random::new(3);
     let rules = Rules::default();
     let is_person = [true, false, true, true];

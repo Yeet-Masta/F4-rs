@@ -187,6 +187,8 @@ bitflags! {
         const RICOCHETED = 1 << 19;
         /// It goes through up to three things.
         const PENETRATES = 1 << 20;
+        /// A perk of its shooter's keeps it from getting weaker with what it goes through.
+        const KEEPS_POWER = 1 << 28;
         /// The flames of this shot burn on, so that what they hit counts anew.
         const IS_FED = 1 << 21;
         /// It touched water.

@@ -109,6 +109,7 @@ fn grenades_and_mines_do_the_same() {
             stage.perks = vec![(MINE_NOTICES, 1, around.player_chance), (THROWS_FASTER, 0, speed_factor)];
             stage.shooter = stage::handle(&game, address(shooter));
             stage.with_model = theirs;
+            stage.flying = theirs;
             stage.has_grenade = true;
         });
         let people: Vec<_> = (0..3).filter(|&index| is_person[index]).map(|index| references[index]).collect();

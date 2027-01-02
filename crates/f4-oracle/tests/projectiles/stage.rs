@@ -99,7 +99,7 @@ pub enum Seen {
     Ended,
     Shown { owner: Option<usize>, point: Vec3, normal: Vec3 },
     Pushed { point: Vec3, direction: Vec3 },
-    Hurt { owner: usize },
+    Hurt { owner: usize, distance: f32 },
     Splashed { point: Vec3, size: f32 },
     Triggered { owner: usize },
     Exploded { place: Vec3, scale: f32, struck: Option<usize>, cause: Option<usize> },
@@ -123,7 +123,7 @@ impl Seen {
             Self::Ended => ("Ended", [None; 2]),
             Self::Shown { owner, .. } => ("Shown", [owner, None]),
             Self::Pushed { .. } => ("Pushed", [None; 2]),
-            Self::Hurt { owner } => ("Hurt", [Some(owner), None]),
+            Self::Hurt { owner, .. } => ("Hurt", [Some(owner), None]),
             Self::Splashed { .. } => ("Splashed", [None; 2]),
             Self::Triggered { owner } => ("Triggered", [Some(owner), None]),
             Self::Exploded { struck, cause, .. } => ("Exploded", [struck, cause]),
@@ -150,7 +150,7 @@ impl Seen {
             Self::Exploded { place, scale, .. } => place.extend(scale).to_array().to_vec(),
             Self::Thrown { velocity: vector } | Self::Spun { spin: vector } => vector.to_array().to_vec(),
             Self::Damped(damping) => damping.to_vec(),
-            Self::Stretched(part) => vec![part],
+            Self::Stretched(part) | Self::Hurt { distance: part, .. } => vec![part],
             _ => Vec::new(),
         }
     }
@@ -198,6 +198,8 @@ pub struct Stage {
     pub line: [[f32; 4]; 2],
     /// Where the weapon is: its place, heading and pitch.
     pub muzzle: Option<(Vec3, [f32; 2])>,
+    /// The projectile.
+    pub flying: usize,
     /// Whether it is a grenade, for which others call the same functions.
     pub has_grenade: bool,
     /// Whether the things that were hit have a model, and so something to stick in.
@@ -748,12 +750,33 @@ extern "win64" fn push(_projectile: usize, point: usize, direction: usize, _body
     note(Seen::Pushed { point: vector(point), direction: direction_of(vector(direction)) });
 }
 
-extern "win64" fn hurt(_queue: usize, _projectile: usize, person: usize) {
-    note(Seen::Hurt { owner: index_of(person).unwrap() });
+extern "win64" fn hurt(_queue: usize, projectile: usize, person: usize) {
+    /// `Projectile::GetDistanceDamageMult`, which looks for the distance if a weapon fired.
+    const WEAKENED_BY_DISTANCE: usize = 0x140fce320;
+    const WEAPON: usize = 0x238;
+    let distance = if projectile == 0 {
+        0.0
+    } else {
+        put(projectile, WEAPON, 1_usize);
+        // SAFETY: the address and signature of the function, in a game that the test has mapped.
+        let distance = unsafe {
+            let function: extern "win64" fn(usize, usize) -> f32 = std::mem::transmute(WEAKENED_BY_DISTANCE);
+            function(projectile, person)
+        };
+        put(projectile, WEAPON, 0_usize);
+        distance
+    };
+    note(Seen::Hurt { owner: index_of(person).unwrap(), distance });
 }
 
-extern "win64" fn hurt_without_shooter(_queue: usize, person: usize, _hit: usize) {
-    note(Seen::Hurt { owner: index_of(person).unwrap() });
+/// Without a shooter, the original does not say which projectile it was.
+extern "win64" fn hurt_without_shooter(queue: usize, person: usize, _hit: usize) {
+    hurt(queue, STAGE.with_borrow(|stage| stage.flying), person);
+}
+
+/// Stands in for `CalcWeaponRangeDamageMult`, and says for which distance it is asked.
+extern "win64" fn same_distance(_shooter: usize, _weapon: usize, distance: f32) -> f32 {
+    distance
 }
 
 extern "win64" fn send_hit(target: *const usize) {
@@ -781,7 +804,7 @@ extern "win64" fn blink(_projectile: usize) {
 
 /// Stands in for `MissileProjectile::ProcessStick`, which a test of its own compares: notes that something sticks, and
 /// lets it end with the one that it sticks in.
-pub extern "win64" fn stick(projectile: usize) {
+extern "win64" fn stick(projectile: usize) {
     const SIZE_OF_IMPACT: usize = 0x60;
     const STRUCK: usize = 0x20;
     const BODY: usize = 0x28;
@@ -794,13 +817,15 @@ pub extern "win64" fn stick(projectile: usize) {
     let struck: u32 = get(impact, STRUCK);
     let has_body = get::<usize>(impact, BODY) != 0;
     let is_person = STAGE.with_borrow_mut(|stage| {
+        let index = stage.handles.iter().position(|&handle| handle == struck);
+        let is_child = index.and_then(|index| stage.traits.get(index)).is_some_and(|traits| traits.is_child);
+        let is_person = index.is_some_and(|index| get::<u8>(stage.references[index], TYPE) == PERSON);
         // The original does it twice if something went through two things at once.
-        if has_body && !stage.stuck.contains(&projectile) {
+        if has_body && !(is_person && is_child) && !stage.stuck.contains(&projectile) {
             stage.stuck.push(projectile);
             stage.seen.push(Seen::Stuck);
         }
-        let person = stage.handles.iter().position(|&handle| handle == struck).map(|index| stage.references[index]);
-        person.is_some_and(|person| get::<u8>(person, TYPE) == PERSON)
+        is_person
     });
     if is_person || (!has_body && struck != 0) {
         end(projectile);
@@ -810,12 +835,12 @@ pub extern "win64" fn stick(projectile: usize) {
     }
 }
 
-pub extern "win64" fn drop_off(_projectile: usize) -> bool {
+extern "win64" fn drop_off(_projectile: usize) -> bool {
     note(Seen::Dropped);
     true
 }
 
-pub extern "win64" fn impale(projectile: usize) {
+extern "win64" fn impale(projectile: usize) {
     const STICKS: u32 = 4;
     if STAGE.with_borrow(|stage| stage.has_lost_limb) {
         note(Seen::Impaled);
@@ -825,8 +850,41 @@ pub extern "win64" fn impale(projectile: usize) {
     }
 }
 
+/// The start of one of the game's functions. It is put back once this goes, so that another test finds it.
+pub struct Start {
+    address: usize,
+    code: [u8; 32],
+}
+
+impl Start {
+    fn of(address: usize) -> Self {
+        Self { address, code: get(address, 0) }
+    }
+}
+
+impl Drop for Start {
+    fn drop(&mut self) {
+        put(self.address, 0, self.code);
+    }
+}
+
+/// Only notes what comes after the hits of missiles and arrows. [`hits`](crate::hits) compares that.
+pub fn note_hits(game: &mut Game) -> [Start; 3] {
+    const STICK: usize = 0x140fc5870;
+    const DROP_OFF: usize = 0x140fc4b80;
+    const IMPALE: usize = 0x140fc5160;
+    let starts = [STICK, DROP_OFF, IMPALE].map(Start::of);
+    // SAFETY: each takes the projectile as its first argument, and looks at no other.
+    unsafe {
+        game.replace(STICK, stick as *const c_void);
+        game.replace(DROP_OFF, drop_off as *const c_void);
+        game.replace(IMPALE, impale as *const c_void);
+    }
+    starts
+}
+
 /// What is always answered here, by the address of the original's function.
-const ANSWERED: [(usize, *const c_void); 92] = [
+const ANSWERED: [(usize, *const c_void); 93] = [
     (0x140fcd4a0, nothing as *const c_void), // Projectile::Update3D
     (0x141d72e40, count_met as *const c_void),
     (0x141d72e60, one_met as *const c_void),
@@ -902,6 +960,7 @@ const ANSWERED: [(usize, *const c_void); 92] = [
     (0x140d5bbb0, splash as *const c_void),
     (0x140fd58a0, show as *const c_void),
     (0x140fd6170, push as *const c_void),
+    (0x140661ac0, same_distance as *const c_void),
     (0x140d5f9e0, hurt as *const c_void),
     (0x140d58e50, hurt_without_shooter as *const c_void),
     (0x140fbea70, nothing as *const c_void), // HitData::InitializeHitData

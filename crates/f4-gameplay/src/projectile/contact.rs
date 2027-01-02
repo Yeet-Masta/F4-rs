@@ -488,7 +488,8 @@ impl Projectile {
             .map(from_here)
             .fold(f32::MAX, f32::min);
         let is_behind = key.is_some() && nearest_of_it < f32::MAX && nearest < nearest_of_it;
-        if self.state.contains(State::PENETRATES) && is_behind { f32::MAX } else { self.distance }
+        let loses_power = self.state.contains(State::PENETRATES) && !self.state.contains(State::KEEPS_POWER);
+        if loses_power && is_behind { f32::MAX } else { self.distance }
     }
 
     /// Lets somebody with a perk for it throw the shot back at the one who fired it.

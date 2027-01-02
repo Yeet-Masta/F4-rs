@@ -306,12 +306,7 @@ impl Class {
 
         let mut game = game();
         stage::prepare(&mut game);
-        // SAFETY: each takes the projectile as its first argument, and looks at no other.
-        unsafe {
-            game.replace(0x140fc5870, stage::stick as *const _);
-            game.replace(0x140fc4b80, stage::drop_off as *const _);
-            game.replace(0x140fc5160, stage::impale as *const _);
-        }
+        let _starts = stage::note_hits(&mut game);
         let known = [false, true].map(|is_person| [(); 4].map(|()| stage::reference(&game, is_person)));
         let rules = Rules::default();
         let mut random = Random::new(1);
@@ -345,11 +340,14 @@ impl Class {
                 (bit::MISSES, State::MISSES_ON_PURPOSE, 6),
                 (bit::ONLY_TARGET, State::ONLY_TARGET, 6),
                 (bit::PENETRATES, State::PENETRATES, 3),
+                (0, State::KEEPS_POWER, 3),
                 (bit::IGNORES_NEAR, State::IGNORES_NEAR, 4),
             ];
             let chosen: Vec<_> = options.into_iter().filter(|(.., one_in)| random.below(*one_in) == 0).collect();
             let theirs_state = chosen.iter().fold(0, |all, (bit, ..)| all | bit);
-            let state = chosen.iter().fold(State::empty(), |all, (_, state, _)| all | *state);
+            let mut state = chosen.iter().fold(State::empty(), |all, (_, state, _)| all | *state);
+            // That is a perk, and so of somebody.
+            state.set(State::KEEPS_POWER, state.contains(State::KEEPS_POWER) && shooter.is_some_and(|index| is_person[index]));
 
             let [heading, pitch] = angles;
             let forward = Vec3::new(heading.sin() * pitch.cos(), heading.cos() * pitch.cos(), -pitch.sin());
@@ -368,7 +366,13 @@ impl Class {
             let body = stage::set(&game, around.walls.clone(), references.clone(), around.has_lost_limb);
             stage::STAGE.with_borrow_mut(|stage| {
                 stage.traits.clone_from(&around.traits);
-                stage.perks = vec![(MINE_NOTICES, 1, around.player_chance), (SHIELD_BOUNCES, 0, around.shield_chance)];
+                let keeps_power = state.contains(State::KEEPS_POWER);
+                stage.perks = vec![
+                    (MINE_NOTICES, 1, around.player_chance),
+                    (SHIELD_BOUNCES, 0, around.shield_chance),
+                    (KEEPS_POWER, 1, f32::from(u8::from(keeps_power))),
+                ];
+                stage.flying = theirs;
                 stage.shooter = stage::handle(&game, address(shooter));
                 stage.water = around.water;
                 stage.muzzle = Some((origin, angles));
@@ -480,6 +484,8 @@ impl Class {
 /// What perks are asked about: whether a mine notices the player, and how often shields let arrows fall down.
 const MINE_NOTICES: u32 = 3;
 const SHIELD_BOUNCES: u32 = 0x28;
+/// And whether a shot gets weaker with what it goes through.
+const KEEPS_POWER: u32 = 0x93;
 
 const MISSILES: [&str; 10] =
     ["Ended", "Shown", "Pushed", "Hurt", "Splashed", "Triggered", "Exploded", "Stuck", "Dropped", "Impaled"];

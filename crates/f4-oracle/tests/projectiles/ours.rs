@@ -294,7 +294,7 @@ pub fn seen_by_ours(around: &Around, events: &[Event]) -> Vec<Seen> {
                 if let (true, Some(owner)) = (hit.hurts, owner)
                     && around.is_person[owner]
                 {
-                    seen.push(Seen::Hurt { owner });
+                    seen.push(Seen::Hurt { owner, distance: hit.distance });
                 }
                 if hit.shows {
                     seen.push(Seen::Shown { owner, point: contact.point, normal: contact.normal });
