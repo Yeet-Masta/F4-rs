@@ -205,7 +205,6 @@ impl<'a, O: Others> Footing<'a, O> {
             Some(Layers::CHARACTER) => {
                 treatment.can_carry = false;
                 treatment.gives_way = self.pass_by(touch, surface);
-                treatment.rise = surface.normal.z;
             }
             Some(Layers::BIPED_ALONE) => {
                 treatment.can_carry = false;

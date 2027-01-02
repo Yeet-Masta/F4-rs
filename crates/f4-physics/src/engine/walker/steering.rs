@@ -4,7 +4,7 @@ use glam::{Mat3, Vec3};
 
 /// What somebody wants, and what they walk on. Lengths are in meters.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Steering {
+pub struct Approach {
     /// Where they look.
     pub forward: Vec3,
     /// The direction up.
@@ -32,7 +32,7 @@ pub enum Wanted {
     World(Vec3),
 }
 
-impl Steering {
+impl Approach {
     /// The velocity that they get, or nothing if they look straight up or down.
     pub fn velocity(&self) -> Option<Vec3> {
         let right = self.forward.cross(self.up);
@@ -61,7 +61,7 @@ impl Steering {
 mod tests {
     use super::*;
 
-    const WALK: Steering = Steering {
+    const WALK: Approach = Approach {
         forward: Vec3::Y,
         up: Vec3::Z,
         ground: Vec3::Z,
@@ -76,21 +76,21 @@ mod tests {
     fn a_wish_follows_the_slope() {
         assert!(WALK.velocity().unwrap().abs_diff_eq(Vec3::Y * 2.0, 1e-6));
         // One goes up as fast as on even ground.
-        let uphill = Steering { ground: Vec3::new(0.0, -0.6, 0.8), ..WALK };
+        let uphill = Approach { ground: Vec3::new(0.0, -0.6, 0.8), ..WALK };
         assert!(uphill.velocity().unwrap().abs_diff_eq(Vec3::new(0.0, 1.6, 1.2), 1e-6));
     }
 
     #[test]
     fn velocity_changes_by_so_much_at_most() {
-        let slow = Steering { most_change: 0.5, ground_velocity: Vec3::X, ..WALK };
+        let slow = Approach { most_change: 0.5, ground_velocity: Vec3::X, ..WALK };
         // Without moving, one goes backward on a belt at first.
         let velocity = slow.velocity().unwrap();
         assert!((velocity.distance(slow.velocity) - 0.5).abs() < 1e-6 && velocity.x > 0.0, "{velocity}");
-        assert!(Steering { gain: 0.25, ..WALK }.velocity().unwrap().abs_diff_eq(Vec3::Y * 0.5, 1e-6));
+        assert!(Approach { gain: 0.25, ..WALK }.velocity().unwrap().abs_diff_eq(Vec3::Y * 0.5, 1e-6));
     }
 
     #[test]
     fn nobody_walks_who_looks_straight_up() {
-        assert_eq!(Steering { forward: Vec3::Z, ..WALK }.velocity(), None);
+        assert_eq!(Approach { forward: Vec3::Z, ..WALK }.velocity(), None);
     }
 }

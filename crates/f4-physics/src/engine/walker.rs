@@ -21,6 +21,8 @@ pub mod footing;
 mod shape;
 pub mod steering;
 mod surfaces;
+#[cfg(test)]
+mod tests;
 
 use glam::Vec3;
 

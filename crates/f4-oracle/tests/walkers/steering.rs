@@ -2,7 +2,7 @@
 
 use f4_core::random::Random;
 use f4_oracle::game::game;
-use f4_physics::engine::walker::steering::{Steering, Wanted};
+use f4_physics::engine::walker::steering::{Approach, Wanted};
 use glam::{Vec3, Vec4};
 
 use crate::both::any_vector;
@@ -30,7 +30,7 @@ fn velocities_change_in_the_same_way() {
     let mut largest = 0.0_f32;
     for case in 0..100_000 {
         let wish = any_vector(&mut random) * 5.0;
-        let steering = Steering {
+        let steering = Approach {
             forward: if random.below(50) == 0 { Vec3::Z } else { any_vector(&mut random).normalize_or(Vec3::Y) },
             up: Vec3::Z,
             ground: (any_vector(&mut random) + Vec3::Z * 1.5).normalize(),

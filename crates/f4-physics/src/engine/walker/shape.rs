@@ -13,7 +13,7 @@ use crate::{
     body::Filter,
     engine::{Engine, Waking, contact::PieceKey},
     query::{Hit, Near, Sought, Sweep},
-    shape::Shape,
+    shape::{Part, Shape},
 };
 
 /// A shape that is pushed through the world by its own rules.
@@ -351,21 +351,21 @@ impl ShapeWalker {
         self.position + glide(&self.surfaces(engine, 0.0), &wish).way
     }
 
-    /// Takes a shape for each part, so that touches can say which it was.
+    /// The parts of its shape with their numbers and places, so that touches can say which it was. Without parts, or if one
+    /// has another size there, it is a single one without a number.
     fn parts(&self) -> Vec<(Option<u32>, &Shape, Pose)> {
         let pose = Pose { position: self.position * METER, rotation: self.rotation };
-        match &*self.shape {
-            Shape::Compound(parts) => (0..)
-                .zip(parts)
-                .filter(|(_, part)| part.place.scale == 1.0)
-                .map(|(number, part)| {
-                    let position = pose.position + pose.rotation * part.place.translation;
-                    let rotation = pose.rotation * Quat::from_mat3(&part.place.rotation);
-                    (Some(number), &*part.shape, Pose { position, rotation })
-                })
-                .collect(),
-            shape => vec![(None, shape, pose)],
+        let Shape::Compound(parts) = &*self.shape else { return vec![(None, &*self.shape, pose)] };
+        if parts.iter().any(|part| part.place.scale != 1.0) {
+            return vec![(None, &*self.shape, pose)];
         }
+        let mut placed = Vec::with_capacity(parts.len());
+        for (number, Part { shape, place, .. }) in (0..).zip(parts) {
+            let position = pose.position + pose.rotation * place.translation;
+            let rotation = pose.rotation * Quat::from_mat3(&place.rotation);
+            placed.push((Some(number), &**shape, Pose { position, rotation }));
+        }
+        placed
     }
 
     fn sought(&self) -> Sought {

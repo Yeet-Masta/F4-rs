@@ -1,6 +1,10 @@
 //! Shapes that are pushed through the world.
 
-use std::{f32::consts::FRAC_PI_3, sync::Arc};
+use std::{
+    f32::consts::FRAC_PI_3,
+    sync::Arc,
+    time::{Duration, Instant},
+};
 
 use f4_core::random::Random;
 use f4_oracle::game::{Game, game};
@@ -151,4 +155,31 @@ fn people_walk_over_meshes_in_the_same_way() {
             apart.check(&format!("{name} {kind}"), most);
         }
     }
+}
+
+#[test]
+#[ignore = "needs the game's executable and its archives"]
+fn walks_take_about_as_long() {
+    const STEPS: u32 = 300;
+    let game = game();
+    let stairs = samples_of(&game, 9, |name| name.contains("stair"), |body| matches!(*body.shape, Shape::Mesh(_)));
+    let mut random = Random::new(6);
+    let mut times = [Duration::ZERO; 2];
+    for sample in &stairs {
+        let mut both = Both::new(&game);
+        both.add(sample, Pose::default());
+        let start = above(sample, Quat::IDENTITY, &mut random);
+        let mut pair = Pair::new(&mut both, &person(), start, Friction::default());
+        for _ in 0..STEPS {
+            pair.ours.position = pair.theirs.position();
+            pair.set_velocity(Vec3::new(1.0, 1.0, -1.0));
+            let begin = Instant::now();
+            pair.ours.step(&mut both.ours, theirs::SECONDS, &mut (), &mut Vec::new());
+            let middle = Instant::now();
+            pair.theirs.step();
+            times[0] += middle - begin;
+            times[1] += middle.elapsed();
+        }
+    }
+    println!("for a step, ours and theirs: {:?}", times.map(|time| time / (STEPS * stairs.len() as u32)));
 }
