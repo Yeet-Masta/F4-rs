@@ -12,6 +12,7 @@ mod files;
 mod limbs;
 mod motion;
 mod object;
+mod ragdoll;
 
 use std::{
     collections::HashSet,
@@ -22,6 +23,7 @@ use std::{
 
 use glam::{Quat, Vec3, Vec4};
 
+pub use self::ragdoll::{Controls, Ragdoll, Track};
 use self::object::{Object, owned_text};
 use super::{Vector, ask, call};
 use crate::{
