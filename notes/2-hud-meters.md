@@ -44,7 +44,7 @@ Each module has `parts()`, whose pairs go into `hud::kind`. Nobody calls `kind` 
 
 ## Mods
 
-MODS_RESULT
+**FallUI's HUD runs the same under the game's `HUDMenu` and under ours:** the 11 chosen series, and 100 by chance, with its movie. As `2-ui-hud` says, `f4_oracle::imports` needs `_ftime64` and `GetTimeZoneInformation` for it. I had both in a copy only, with one change to the test: FallUI makes names from Flash's numbers of things without a name, which are others in each movie. With these, `F4_MOD=<folder of the mod> cargo test --workspace --test hud_frame all_meters -- --include-ignored` runs it.
 
 What would break mods if it changed, besides the list in `2-ui-hud`: `RadsBar_mc`, `ActionPointSegments_mc` with `AddSegments`, `CritMeterStars_mc` with `SetCritStars`, `LegendaryIcon_mc`, `SkullIcon_mc`, `xptext`, `LevelUPBar`, `LeveUpTextClip` (misspelled in the game's movie as well) with `AnimateText`, `NumberText`, `FatigueWarning_tf`, `FatigueHead_mc`, `RadsNumber_tf`, `RADS_tf`, `RadsIcon_mc`, `ClipCount_tf`, `ReserveCount_tf`, `AvailableCount_tf`, `TypeIcon_mc`, `ClipHolderInternal`, `CLIP_FLASH_CLASS`, `MAX_NUM_CLIPS`, `CLIP_HEIGHT`, `CLIP_SPACER`, `IconFrame`, `bInPowerArmorMode`, and `Percent` of each bar.
 
@@ -54,7 +54,7 @@ All C1, profiles `exe` and `base`.
 
 | Test | What is equal |
 |---|---|
-| `hud_frame`, `the_hud_does_the_same_with_all_meters` | **The game's own `HUDMenu` with 18 parts, and ours, on two movies of the same file.** 10 chosen series and 40 by chance: after each step 22 values of each thing in the movie, sounds, and messages about new levels |
+| `hud_frame`, `the_hud_does_the_same_with_all_meters` | **The game's own `HUDMenu` with 18 parts, and ours, on two movies of the same file.** 11 chosen series and 40 by chance: after each step 22 values of each thing in the movie, sounds, and messages about new levels |
 | `hud_meters`, `the_same_enemy_is_shown` | `HUDTargetHealthModel`: 3,000 series of up to 60 steps with four people who change, and two chosen ones |
 | `radiation_looks_and_sounds_the_same` | `HUDRadiationModel`: 3,000 series. Three values, and each sound that fades or begins |
 | `ammunition_is_counted_the_same` | `HUDAmmoCountModel`: 2,000 series, also what is told about grenades and mines |
@@ -62,12 +62,23 @@ All C1, profiles `exe` and `base`.
 
 - The player and what they have are memory with the few values that are read. Names, levels, hostility and magnitudes are answers from a table.
 - The health of the player in the movie sits where a made-up meter was before, which has all that a meter can have. So the nine old parts stay in `the_hud_does_the_same`, and the new test has eight of them and the ten new ones.
-- **Long runs:** LONG_RUNS
+- **Long runs:** 250 series of the HUD in release with the repaired counter, and 60,000 of each test in `hud_meters`, 15,000 at a time. No difference. An earlier run of 600 found the mistake in the counter.
 - **Memory:** what these tests give to the game is never freed. More than some 40,000 cases at once need more than the 6 GB that a test may have.
 
 **What the comparison found in the first version:** the counter for ammunition took it for a reload that nobody had told anything about reloading yet. It took some 300 series by chance, and has a chosen one now. Also, news about aiming has to wait while there is a target in V.A.T.S.: I had taken that out as useless, and 40,000 series showed a case for it, which is a chosen one now too.
 
-PLANTED
+**Planted errors:** 77, one at a time, each in a copy of the repository: 45 in what the movie shows and 32 in what is counted. All are found now. At first these were missed, and got a chosen series or a better error:
+
+| Planted | What was missing |
+|---|---|
+| The meter for critical hits stays for its usual time after an order to go | A look at it in between |
+| The sound for too few action points is not heard in the cockpit | A series in power armor |
+| The warning about fatigue stays too long | A series with its time |
+| The fists show ammunition | A series with them |
+| A mine has the third picture | The movie has only two, so it shows the second one |
+| News about aiming is read during V.A.T.S. | A series with somebody who is gone |
+
+One more changed nothing that one can see: the meter of an enemy took orders to stay, which nobody else takes. So it does not take them any more.
 
 ## Decisions
 
@@ -97,11 +108,23 @@ Found and **not** fixed:
 
 ## Ledger
 
-LEDGER
+159 rows: 132 `ported`, 22 `generated`, 4 `crate`, 1 `dropped`. They are all rows of the 14 original files of the slice that were open, and `OnPlayerReloaded`, `OnPlayerSetWeaponState` and `ShowFatigueWarningOnHUD`, which `2-ui-hud` left to it. Marked with one list, `cargo xtask mark -`, whose lines have this form:
+
+```text
+ported	f4_ui::hud::meters::target::Chooser::update crates/f4-oracle/tests/hud_meters/target.rs::the_same_enemy_is_shown	0x140ad9b30 0x140ada940 …
+ported	f4_ui::hud::ammo::Supply::update crates/f4-oracle/tests/hud_meters/ammo.rs::ammunition_is_counted_the_same	0x140a19bf0 0x140a19c00
+generated	f4_ui::hud::ammo::AmmunitionCounter	0x140a13e60
+```
+
+One `ported` row is untested: `ForEachEquippedItem` 0x140a1a800 counts the stacks of what is thrown. That is `Inventory::count`, which whoever fills `Throwables::first` has to call. Lazy values of the original (`BSTCachedCalculation`) are marked with the function that uses them.
 
 ## Rules
 
-RULES
+Checked over the whole diff: `own`, `err`, `name`, `pat`, `api`, `type`, `trait`, `conv`, `doc`, `num`, `coll`, `mem`, `closure`, `test`, `unsafe`, `anti`. Repaired: a function that did two things (`Chooser::update`), rules that stood in the test and not in the code (`Person::needs_player`, `talks_to_player`), and an override that did nothing. Left aside:
+
+- `name-no-get-prefix`: `Choice::get` is beside `Choice::set`, as with `Fact::get`.
+- `conv-fromstr-parsing`: `Ticking::new` takes the text of a setting and never fails, as the original ignores what it cannot read.
+- `mem-write-over-format`: numbers are formatted only when another one is shown.
 
 ## What was not tested
 

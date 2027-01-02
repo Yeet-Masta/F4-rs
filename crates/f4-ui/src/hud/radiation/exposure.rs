@@ -265,7 +265,7 @@ mod tests {
         assert_eq!(Ticking::new("1,5,10,17,25,35").steps, [1.0, 5.0, 10.0, 17.0, 25.0, 35.0]);
         assert_eq!(Ticking::new("7,, 2.5x,3").steps, [2.5, 3.0, 7.0]);
         assert_eq!(Ticking::new("4,none,2").steps, [4.0]);
-        assert_eq!(Ticking::new("").steps, []);
+        assert!(Ticking::new("").steps.is_empty());
     }
 
     #[test]

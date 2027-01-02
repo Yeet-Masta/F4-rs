@@ -501,6 +501,14 @@ impl Theirs {
     fn tell(&self, place: Place, offset: usize, receive: usize, event: Address) {
         call!(receive, (Address, Address), self.part(place).wrapping_byte_add(offset), event);
     }
+
+    /// Lets both know of something that the meters show.
+    fn tell_meters(&self, step: &meters::Step, ours: &mut Meters, world: &World) {
+        if let meters::Step::Costs(costs) = step {
+            orders::give(self.menu, 0, Some(meters::costs_data(costs)));
+        }
+        meters::tell_both(step, ours, world, &|place, offset, receive, event| self.tell(place, offset, receive, event));
+    }
 }
 
 impl Drop for Theirs {
@@ -754,14 +762,7 @@ impl Both {
                 let reaction = ours.take(our_movie, &order.message());
                 assert_eq!(orders::give(theirs.menu, 0, Some(orders::data_of(order))), reaction);
             }
-            Step::Meters(step) => {
-                if let meters::Step::Costs(costs) = step {
-                    orders::give(theirs.menu, 0, Some(meters::costs_data(costs)));
-                }
-                meters::tell_both(step, &mut engine.meters, world, &|place, offset, receive, event| {
-                    theirs.tell(place, offset, receive, event);
-                });
-            }
+            Step::Meters(step) => theirs.tell_meters(step, &mut engine.meters, world),
             Step::Stealth(stealth) => {
                 orders::give(theirs.menu, 0, Some(stealth_data(stealth.as_ref())));
                 match stealth {

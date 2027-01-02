@@ -156,12 +156,14 @@ fn give(things: &Things, world: &mut World) {
         let data = if things.is_changed {
             let data = memory(0x140);
             set(data, 8, 1_u32);
-            (set(data, 0x68, takes), set(data, 0x110, flags));
+            set(data, 0x68, takes);
+            set(data, 0x110, flags);
             // What the form says does not count then.
             set(held, 0x2a8, !flags);
             data
         } else {
-            (set(held, 0x200, takes), set(held, 0x2a8, flags));
+            set(held, 0x200, takes);
+            set(held, 0x2a8, flags);
             ptr::null_mut()
         };
         let ammunition = chosen.map_or(ptr::null_mut(), |chosen| {
@@ -186,13 +188,17 @@ fn give(things: &Things, world: &mut World) {
         let mut next: Address = ptr::null_mut();
         for (count, is_worn) in stacks.iter().rev() {
             let stack = memory(0x30);
-            (set(stack, 0x10, next), set(stack, 0x20, *count), set(stack, 0x24, u8::from(*is_worn)));
+            set(stack, 0x10, next);
+            set(stack, 0x20, *count);
+            set(stack, 0x24, u8::from(*is_worn));
             next = stack;
         }
         set(entries, index * 0x10 + 8, next);
     }
-    (set(list, 0, items), set(list, 0x10, ready.len() as u32));
-    (set(inventory, 0x58, entries), set(inventory, 0x68, ready.len() as u32));
+    set(list, 0, items);
+    set(list, 0x10, ready.len() as u32);
+    set(inventory, 0x58, entries);
+    set(inventory, 0x68, ready.len() as u32);
     set(world.player, 0xf8, inventory);
     answers.ready = list as usize;
 }
