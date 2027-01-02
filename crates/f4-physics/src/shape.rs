@@ -256,7 +256,10 @@ impl Corners {
     /// look for the side that touches in each step.
     #[must_use]
     pub fn stretched(self, by: Vec3) -> Self {
-        if by == Vec3::splat(by.x) { self } else { Self { spread: 0, ..self } }
+        /// Factors that differ by less, compared with one of them, only differ by rounding.
+        const SAME: f32 = 1e-5;
+        let is_even = by.abs_diff_eq(Vec3::splat(by.x), by.x.abs() * SAME);
+        if is_even { self } else { Self { spread: 0, ..self } }
     }
 }
 

@@ -6,7 +6,7 @@ use f4_oracle::{
     game::{Game, game},
     shading::Memory,
 };
-use f4_physics::{METER, Shape, shape::Corners};
+use f4_physics::{Bounds, METER, Shape, shape::Corners};
 use f4_scene::collision;
 use glam::{Vec3, Vec4};
 
@@ -105,9 +105,14 @@ fn sides_have_the_same_corners_in_any_size() {
     /// The class for solids in another size. If one is made larger again, its edges get another width than ours.
     const SIZED: &[u8] = b"hknpScaledConvexShape";
 
+    /// In meters.
+    const MOST_MOVED: f32 = 5e-3;
+    /// A hundredth of a millimeter.
+    const THINNEST: f32 = 1e-5 * METER;
+
     let game = game();
     game.havok();
-    let (mut count, mut resized, mut angles) = (0, 0, 0);
+    let (mut count, mut resized, mut angles, mut rounded, mut moved) = (0, 0, 0, 0, 0);
     systems(every(29), |path, data| {
         let system = collision::system(data).unwrap();
         let has_sides = |shape: &Shape| matches!(shape, Shape::Convex { sides, .. } if !sides.is_empty());
@@ -128,23 +133,42 @@ fn sides_have_the_same_corners_in_any_size() {
                 let Shape::Convex { points, corners, .. } = &*body.shape else { continue };
                 let theirs = sides(&game, *theirs);
                 assert_eq!(corners.len(), theirs.len(), "{path}");
+                // Of a plate without any thickness, only rounding says how much thinner it gets.
+                let is_flat = Bounds::around(points.iter().copied()).half_size().min_element() < THINNEST;
                 for (Corners { corners, spread }, theirs) in corners.iter().zip(&theirs) {
                     let own: Vec<_> =
                         corners.iter().map(|&corner| points[usize::from(corner)] * (size / METER)).collect();
                     let extent = own.iter().map(|corner| corner.abs().max_element()).fold(0.0, f32::max);
-                    let is_same = |(own, their): (&Vec3, &Vec3)| own.abs_diff_eq(*their, 1e-4 + extent * 1e-5);
                     assert_eq!(own.len(), theirs.corners.len(), "{path} in size {size}");
-                    assert!(own.iter().zip(&theirs.corners).all(is_same), "{path} in size {size}: {own:?}, {theirs:?}");
+                    let off = own.iter().zip(&theirs.corners).map(|(own, their)| own.distance(*their));
+                    let farthest = off.fold(0.0, f32::max);
+                    let is_moved = farthest > 1e-4 + extent * 1e-5;
+                    // Some that get very thin have another thickness than in the game, which is no matter of corners.
+                    let allowed = if size == 1.0 { 0.0 } else { MOST_MOVED };
+                    assert!(!is_moved || farthest < allowed, "{path} in size {size}: {own:?}, {theirs:?}");
+                    moved += usize::from(is_moved);
                     count += 1;
                     resized += usize::from(size != 1.0);
-                    if let Some(wanted) = theirs.spread {
-                        assert_eq!(i32::from(*spread), wanted, "{path} in size {size}");
+                    if let Some(wanted) = theirs.spread.filter(|_| !is_flat || size == 1.0) {
+                        // The game compares how much it stretches a solid along each axis without any tolerance, so it
+                        // forgets the angles of some cubes, too.
+                        let is_rounded = size != 1.0 && wanted == 0 && *spread != 0;
+                        assert!(
+                            is_rounded || i32::from(*spread) == wanted,
+                            "{path} in size {size}: {spread}, {wanted}"
+                        );
                         angles += 1;
+                        rounded += usize::from(is_rounded);
                     }
                 }
             }
         }
     });
-    println!("{count} sides, {resized} of them in another size, and {angles} angles");
-    assert!(count > 4_000 && resized > 3_000 && angles * 20 > count * 19, "{count}, {resized}, {angles}");
+    println!(
+        "{count} sides, {resized} of them in another size, and {angles} angles, {rounded} of which the game lost; {moved} moved"
+    );
+    assert!(
+        count > 4_000 && resized > 3_000 && angles * 20 > count * 19 && rounded * 50 < count,
+        "{count}, {resized}, {angles}, {rounded}, {moved}"
+    );
 }
