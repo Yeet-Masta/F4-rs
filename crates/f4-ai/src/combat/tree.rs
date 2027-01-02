@@ -323,6 +323,14 @@ impl<M: Mind> Here<'_, M> {
         self.machine.threads[self.thread].node.map(|node| self.forest.node(node))
     }
 
+    /// The node where the first thread began that the node here has started, such as the child that a
+    /// [watching node](Kind::Watch) has chosen.
+    pub fn running_child(&self) -> Option<&Placed<M::Task, M::Question>> {
+        let first = self.machine.threads[self.thread].children.first()?;
+        let frame = self.machine.threads.get(*first)?.frames.first()?;
+        Some(self.forest.node(frame.node))
+    }
+
     /// What the nearest [context](Kind::Context) above remembers.
     pub fn context(&mut self) -> Option<&mut M::Memory> {
         let context = self.machine.threads[self.thread].context?;

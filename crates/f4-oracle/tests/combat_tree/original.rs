@@ -219,7 +219,7 @@ impl Original {
         };
         // SAFETY: the signature of `CombatEventSource::Notify`. Both events are empty.
         unsafe {
-            self.game.function::<unsafe extern "win64" fn(*mut [u64; FIGHTER_SIZE], &u8)>(notify)(self.fighter, &0)
+            self.game.function::<unsafe extern "win64" fn(*mut [u64; FIGHTER_SIZE], &u8)>(notify)(self.fighter, &0);
         };
         // Who was woken stands in the list of threads for this frame now, and the next frame adds everybody to it. So it
         // would run twice, the second time perhaps after it has ended, which the game does not survive.
@@ -340,7 +340,7 @@ fn text(game: &Game, text: &str) -> usize {
     let (mut made, text) = (0, CString::new(text).unwrap());
     // SAFETY: the signature of its constructor from a text, which the game copies.
     unsafe {
-        game.function::<unsafe extern "win64" fn(*mut usize, *const i8)>(0x1_41b4_1d40)(&mut made, text.as_ptr())
+        game.function::<unsafe extern "win64" fn(*mut usize, *const i8)>(0x1_41b4_1d40)(&mut made, text.as_ptr());
     };
     made
 }
@@ -620,9 +620,12 @@ fn resource_remembers(thread: *mut Thread) -> bool {
     /// Looks, and forgets the thread, so that the frame can end.
     extern "win64" fn look(resource: &mut Resource, thread: *const Thread) -> bool {
         let count = resource.interrupted_count as usize;
-        // SAFETY: the resource has a list of that many threads, and the list is never null if there are any.
-        let interrupted =
-            if count == 0 { &mut [] } else { unsafe { std::slice::from_raw_parts_mut(resource.interrupted, count) } };
+        let interrupted = if count == 0 {
+            &mut []
+        } else {
+            // SAFETY: the resource has a list of that many threads.
+            unsafe { std::slice::from_raw_parts_mut(resource.interrupted, count) }
+        };
         // The node that had it and this function hold it. Without others, it goes away with the node.
         let stays = resource.claims_count > 0 || resource.holders > 2;
         let has_it = ptr::eq(resource.owner, thread);

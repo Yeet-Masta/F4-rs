@@ -84,6 +84,9 @@ impl Mind for Fighter {
 
     fn test(&mut self, (): &(), here: &mut Here<'_, Self>) -> bool {
         self.note("ask", here);
+        if let Some(child) = here.running_child() {
+            self.diary.push(format!("while {}", child.name));
+        }
         self.answer
     }
 
@@ -240,14 +243,14 @@ fn what_has_ended_begins_again_in_the_next_frame() {
 fn another_child_takes_over_when_its_turn_comes() {
     let valued = |node: Tree, value| Node { value: Some(value), ..node };
     let first = valued(work("first", 9), Value::Test(Test::Yes(())));
-    let other = valued(work("other", 9), Value::Choice(Number::Fixed(1)));
+    let other = valued(work("ValueNode - other", 9), Value::Choice(Number::Fixed(1)));
     let mut case = Case::one(node("watch", Kind::Watch(0.15), vec![first, other]));
     case.fighter.answer = false;
-    assert_eq!(case.frame(), ["ask watch", "enter other"]);
+    assert_eq!(case.frame(), ["ask watch", "enter ValueNode - other"]);
     case.fighter.answer = true;
     // Only a tenth of a second has passed.
     assert_eq!(case.frame(), [""; 0]);
-    assert_eq!(case.frame(), ["ask watch", "exit after 2", "enter first"]);
+    assert_eq!(case.frame(), ["ask watch", "while ValueNode - other", "exit after 2", "enter first"]);
 }
 
 #[test]
