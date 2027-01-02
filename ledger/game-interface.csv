@@ -8475,33 +8475,33 @@ address,status,rust_path,note
 0x140b37f10,dropped,,nothing in the executable refers to it
 0x140b37fc0,dropped,,nothing in the executable refers to it
 0x140b38010,dropped,,nothing in the executable refers to it
-0x140b38060,todo,,
-0x140b38350,todo,,
-0x140b384e0,todo,,
-0x140b38720,todo,,
-0x140b38730,todo,,
-0x140b38800,todo,,
-0x140b388e0,todo,,
-0x140b38c40,todo,,
-0x140b38c70,todo,,
-0x140b38cd0,todo,,
-0x140b38f50,todo,,
-0x140b38fb0,todo,,
-0x140b39340,todo,,
-0x140b395a0,todo,,
-0x140b39660,todo,,
-0x140b397a0,todo,,
-0x140b398d0,todo,,
-0x140b39970,todo,,
+0x140b38060,ported,f4_ui::menus::level_up::LevelUpMenu::open,crates/f4-oracle/tests/menu_character/level_up.rs::both_menus_show_and_sell_the_same_perks
+0x140b38350,ported,f4_ui::menus::level_up::LevelUpMenu::close,crates/f4-oracle/tests/menu_character/level_up.rs::both_menus_show_and_sell_the_same_perks
+0x140b384e0,ported,f4_ui::menus::level_up::LevelUpMenu::receive,crates/f4-oracle/tests/menu_character/level_up.rs::both_menus_show_and_sell_the_same_perks
+0x140b38720,merged,,0x140b38fb0
+0x140b38730,ported,f4_ui::menus::level_up::LevelUpMenu::update,crates/f4-oracle/tests/menu_character/level_up.rs::both_menus_show_and_sell_the_same_perks
+0x140b38800,ported,f4_ui::menus::level_up::kind,crates/f4-oracle/tests/menu_character/level_up.rs::both_menus_show_and_sell_the_same_perks
+0x140b388e0,ported,f4_ui::menus::level_up::LevelUpMenu::call,crates/f4-oracle/tests/menu_character/level_up.rs::both_menus_show_and_sell_the_same_perks
+0x140b38c40,ported,f4_ui::menus::level_up::LevelUpMenu::wants,crates/f4-oracle/tests/menu_character/level_up.rs::both_menus_show_and_sell_the_same_perks
+0x140b38c70,ported,f4_ui::menus::level_up::LevelUpMenu::carry_out,crates/f4-oracle/tests/menu_character/level_up.rs::both_menus_show_and_sell_the_same_perks
+0x140b38cd0,ported,f4_ui::menus::level_up::LevelUpMenu::press_zoom,crates/f4-oracle/tests/menu_character/level_up.rs::both_menus_show_and_sell_the_same_perks
+0x140b38f50,ported,f4_ui::menus::level_up::invitation::perks_changed,crates/f4-oracle/tests/menu_character/level_up.rs::both_menus_show_and_sell_the_same_perks
+0x140b38fb0,ported,f4_ui::menus::level_up::host::PICTURES,crates/f4-oracle/tests/menu_character/level_up.rs::the_pictures_have_the_names_of_the_game
+0x140b39340,ported,f4_ui::menus::level_up::LevelUpMenu::show_chart,crates/f4-oracle/tests/menu_character/level_up.rs::both_menus_show_and_sell_the_same_perks
+0x140b395a0,ported,f4_ui::menus::level_up::LevelUpMenu::take,crates/f4-oracle/tests/menu_character/level_up.rs::both_menus_show_and_sell_the_same_perks
+0x140b39660,ported,f4_ui::menus::level_up::LevelUpMenu::carry_out,crates/f4-oracle/tests/menu_character/level_up.rs::both_menus_show_and_sell_the_same_perks
+0x140b397a0,ported,f4_ui::menus::level_up::LevelUpMenu::carry_out,crates/f4-oracle/tests/menu_character/level_up.rs::both_menus_show_and_sell_the_same_perks
+0x140b398d0,ported,f4_ui::menus::level_up::host::Change,untested: who carries out the change plays the sound of the perk in the place of the one before
+0x140b39970,ported,f4_ui::menus::level_up::LevelUpMenu::call,crates/f4-oracle/tests/menu_character/level_up.rs::both_menus_show_and_sell_the_same_perks
 0x140b39ae0,dropped,,nothing in the executable refers to it
 0x140b39b20,ported,f4_gameplay::progress::chart::PerkChart::new,crates/f4-oracle/tests/progress.rs::players_choose_from_the_same_chart
-0x140b39c00,todo,,
-0x140b39f00,todo,,
+0x140b39c00,ported,f4_ui::menus::level_up::Choice::members,crates/f4-oracle/tests/menu_character/level_up.rs::both_menus_show_and_sell_the_same_perks
+0x140b39f00,ported,f4_ui::menus::level_up::Choice::members,crates/f4-oracle/tests/menu_character/level_up.rs::both_menus_show_and_sell_the_same_perks
 0x140b3a440,ported,f4_gameplay::progress::chart::PerkChart::new,crates/f4-oracle/tests/progress.rs::players_choose_from_the_same_chart
 0x140b3a570,ported,f4_gameplay::progress::reminder::Reminder::advance,crates/f4-oracle/tests/progress.rs::players_are_reminded_at_the_same_time
-0x140b3a600,todo,,
-0x140b3a610,todo,,
-0x140b3a6c0,todo,,
+0x140b3a600,ported,f4_ui::menus::level_up::invitation::Invitation::level_reached,crates/f4-oracle/tests/menu_character/invitation.rs::the_chart_opens_at_the_same_times
+0x140b3a610,ported,f4_ui::menus::level_up::invitation::Invitation::accept,crates/f4-oracle/tests/menu_character/invitation.rs::the_chart_opens_at_the_same_times
+0x140b3a6c0,ported,f4_ui::menus::level_up::invitation::is_prompted,crates/f4-oracle/tests/menu_character/invitation.rs::the_chart_opens_at_the_same_times
 0x140b3a7d0,dropped,,nothing in the executable refers to it
 0x140b3a850,dropped,,nothing in the executable refers to it
 0x140b3a8d0,dropped,,nothing in the executable refers to it
@@ -8521,7 +8521,7 @@ address,status,rust_path,note
 0x140b3ad90,dropped,,nothing in the executable refers to it
 0x140b3ae30,dropped,,nothing in the executable refers to it
 0x140b3aea0,merged,,0x140b01e70
-0x140b3af40,todo,,
+0x140b3af40,generated,,
 0x140b3afe0,dropped,,nothing in the executable refers to it
 0x140b3b020,dropped,,nothing in the executable refers to it
 0x140b3b0c0,generated,,
@@ -8530,21 +8530,21 @@ address,status,rust_path,note
 0x140b3b300,generated,,
 0x140b3b3c0,dropped,,nothing in the executable refers to it
 0x140b3b3f0,dropped,,nothing in the executable refers to it
-0x140b3b450,todo,,
+0x140b3b450,ported,f4_ui::menus::level_up::invitation::PROMPT,"untested: a text with its setting, which were read"
 0x140b3b510,dropped,,nothing in the executable refers to it
 0x140b3b560,dropped,,nothing in the executable refers to it
 0x140b3b5d0,dropped,,nothing in the executable refers to it
 0x140b3b660,generated,,
 0x140b3b6b0,generated,,
-0x140b3b6f0,todo,,
+0x140b3b6f0,generated,,
 0x140b3b7b0,dropped,,nothing in the executable refers to it
 0x140b3b7e0,generated,,
 0x140b3b880,dropped,,nothing in the executable refers to it
 0x140b3b8f0,dropped,,nothing in the executable refers to it
-0x140b3b970,todo,,
-0x140b3b9e0,todo,,
-0x140b3ba40,todo,,
-0x140b3baa0,todo,,
+0x140b3b970,generated,,
+0x140b3b9e0,generated,,
+0x140b3ba40,generated,,
+0x140b3baa0,merged,,0x140b3a610
 0x140b3bab0,dropped,,nothing in the executable refers to it
 0x140b3bad0,dropped,,nothing in the executable refers to it
 0x140b3bb10,dropped,,nothing in the executable refers to it
@@ -8552,45 +8552,45 @@ address,status,rust_path,note
 0x140b3bb90,dropped,,nothing in the executable refers to it
 0x140b3bc00,dropped,,nothing in the executable refers to it
 0x140b3bc60,dropped,,nothing in the executable refers to it
-0x140b3bca0,todo,,
-0x140b3bd80,todo,,
-0x140b3be60,todo,,
-0x140b3c000,todo,,
-0x140b3c1d0,todo,,
-0x140b3c230,todo,,
-0x140b3c280,todo,,
-0x140b3c330,todo,,
-0x140b3ced0,todo,,
-0x140b3d7a0,todo,,
-0x140b3d880,todo,,
-0x140b3e2c0,todo,,
-0x140b3e300,todo,,
-0x140b3e7f0,todo,,
-0x140b3eb60,todo,,
-0x140b3ef50,todo,,
-0x140b3ef70,todo,,
-0x140b3f2c0,todo,,
-0x140b41160,todo,,
-0x140b41210,todo,,
-0x140b41360,todo,,
+0x140b3bca0,generated,f4_ui::menus::looks::LooksMenu,
+0x140b3bd80,ported,f4_ui::menus::looks::repeat::Repeats::default,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b3be60,ported,f4_ui::menus::looks::repeat::Repeats::takes,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b3c000,ported,f4_ui::menus::looks::repeat::Repeats::press,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b3c1d0,ported,f4_ui::menus::looks::repeat::Repeats::set_sculpting,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b3c230,ported,f4_ui::menus::looks::repeat::Repeats::set_choosing,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b3c280,ported,f4_ui::menus::looks::repeat::Repeats::set_bumpers,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b3c330,ported,f4_ui::menus::looks::LooksMenu::open,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b3ced0,ported,f4_ui::menus::looks::LooksMenu::close,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b3d7a0,ported,f4_ui::menus::looks::LooksMenu::receive,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b3d880,ported,f4_ui::menus::looks::LooksMenu::update,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b3e2c0,ported,f4_ui::menus::looks::input::LooksMenu::take_mouse,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b3e300,ported,f4_ui::menus::looks::input::LooksMenu::take_key,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b3e7f0,ported,f4_ui::menus::looks::input::LooksMenu::move_mouse,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b3eb60,ported,f4_ui::menus::looks::input::LooksMenu::take_stick,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b3ef50,dropped,,nobody sends the event: nothing in the executable tells the listeners of an editor anything
+0x140b3ef70,ported,f4_ui::menus::looks::kind,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b3f2c0,ported,f4_ui::menus::looks::LooksMenu::call,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b41160,ported,f4_ui::menus::looks::LooksMenu::take_preset,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b41210,ported,f4_ui::menus::looks::LooksMenu::aim,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b41360,ported,f4_ui::menus::looks::LooksMenu::open,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
 0x140b41440,todo,,needs the menu for faces
-0x140b41580,todo,,
-0x140b420b0,todo,,
-0x140b42200,todo,,
-0x140b422c0,todo,,
-0x140b42670,todo,,
-0x140b42800,todo,,
-0x140b42890,todo,,
-0x140b42910,todo,,
+0x140b41580,ported,f4_ui::menus::looks::lists::Editor::regions,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b420b0,ported,f4_ui::menus::looks::waiting::Waiting::set_part,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b42200,ported,f4_ui::menus::looks::waiting::Waiting::set_amount,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b422c0,ported,f4_ui::menus::looks::gaze::Gaze::target,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b42670,ported,f4_ui::menus::looks::LooksMenu::build,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b42800,ported,f4_ui::menus::looks::input::LooksMenu::turn_camera,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b42890,ported,f4_ui::menus::looks::input::LooksMenu::turn_head,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b42910,ported,f4_ui::menus::looks::input::LooksMenu::move_cursor,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
 0x140b42aa0,dropped,,nothing in the executable refers to it
 0x140b42ad0,dropped,,nothing in the executable refers to it
-0x140b42af0,todo,,
-0x140b42c00,todo,,
-0x140b42c40,todo,,
+0x140b42af0,ported,f4_ui::menus::looks::choices::Choices::new,"untested: it makes the same editor as the menu, only earlier"
+0x140b42c00,generated,f4_ui::menus::looks::LooksMenu,
+0x140b42c40,ported,f4_ui::menus::looks::opening,crates/f4-ui/src/menus/looks/tests.rs::a_barber_only_works_on_who_sits_there
 0x140b42d90,dropped,,nothing in the executable refers to it
 0x140b42dd0,dropped,,nothing that the game calls leads to it
 0x140b42e30,dropped,,nothing in the executable refers to it
-0x140b42e70,todo,,
+0x140b42e70,ported,f4_ui::menus::looks::lists::Editor::fill_list,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
 0x140b42fb0,dropped,,nothing in the executable refers to it
 0x140b43030,dropped,,nothing in the executable refers to it
 0x140b430e0,dropped,,nothing in the executable refers to it
@@ -8607,7 +8607,7 @@ address,status,rust_path,note
 0x140b434a0,dropped,,nothing in the executable refers to it
 0x140b434f0,dropped,,nothing in the executable refers to it
 0x140b43540,dropped,,nothing in the executable refers to it
-0x140b435b0,todo,,
+0x140b435b0,generated,,
 0x140b436d0,dropped,,nothing that the game calls leads to it
 0x140b43770,dropped,,nothing in the executable refers to it
 0x140b437d0,dropped,,nothing in the executable refers to it
@@ -8616,19 +8616,19 @@ address,status,rust_path,note
 0x140b438f0,merged,,0x1409f0ee0
 0x140b439e0,generated,,
 0x140b43b50,dropped,,nothing in the executable refers to it
-0x140b43be0,todo,,
+0x140b43be0,ported,f4_ui::menus::looks::host::Change,"untested: a bit for collisions, which the documentation of the change tells"
 0x140b43cc0,generated,,
 0x140b43d80,dropped,,nothing in the executable refers to it
 0x140b43ef0,dropped,,nothing in the executable refers to it
 0x140b43f50,dropped,,nothing in the executable refers to it
-0x140b43fd0,todo,,
+0x140b43fd0,generated,,
 0x140b440e0,dropped,,nothing in the executable refers to it
 0x140b44190,merged,,0x1409f2c20
 0x140b44290,dropped,,nothing in the executable refers to it
 0x140b442f0,dropped,,nothing in the executable refers to it
 0x140b44420,dropped,,nothing in the executable refers to it
-0x140b44440,todo,,
-0x140b44460,todo,,
+0x140b44440,ported,f4_ui::menus::looks::answered,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b44460,ported,f4_ui::menus::looks::answered,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
 0x140b44540,generated,,
 0x140b44590,dropped,,nothing in the executable refers to it
 0x140b445e0,dropped,,nothing in the executable refers to it
@@ -8656,23 +8656,23 @@ address,status,rust_path,note
 0x140b44d20,dropped,,nothing in the executable refers to it
 0x140b44d50,generated,,
 0x140b44da0,dropped,,nothing in the executable refers to it
-0x140b44dc0,todo,,
-0x140b44dd0,todo,,
+0x140b44dc0,dropped,,"what the player does is the enum Signal, whose kinds know whether they have a button"
+0x140b44dd0,dropped,,"what the player does is the enum Signal, whose kinds know whether they have a button"
 0x140b44de0,dropped,,nothing in the executable refers to it
 0x140b44e50,dropped,,nothing in the executable refers to it
 0x140b44e80,dropped,,nothing in the executable refers to it
 0x140b44eb0,merged,,0x1409f5800
 0x140b44ec0,merged,,0x1409e6910
-0x140b45210,todo,,
-0x140b45330,todo,,
-0x140b45390,todo,,
-0x140b453f0,todo,,
-0x140b45450,todo,,
-0x140b454d0,todo,,
-0x140b45540,todo,,
-0x140b455d0,todo,,
-0x140b45630,todo,,
-0x140b45650,todo,,
+0x140b45210,generated,,
+0x140b45330,generated,,
+0x140b45390,generated,,
+0x140b453f0,generated,,
+0x140b45450,generated,,
+0x140b454d0,generated,,
+0x140b45540,generated,,
+0x140b455d0,generated,,
+0x140b45630,dropped,,Gives the name of a control. What the player presses comes as plain values
+0x140b45650,dropped,,Gives the name of a control. What the player presses comes as plain values
 0x140b456d0,merged,,0x140a02a40
 0x140b45880,generated,,
 0x140b45990,generated,,
@@ -10589,27 +10589,27 @@ address,status,rust_path,note
 0x140bb8340,ported,f4_ui::menus::scope::ScopeMenu::enter,crates/f4-oracle/tests/hud_compass/scope.rs::both_menus_look_through_the_scope
 0x140bb85b0,dropped,,nothing in the executable refers to it
 0x140bb8600,dropped,,nothing in the executable refers to it
-0x140bb8650,todo,,
-0x140bb8680,todo,,
+0x140bb8650,dropped,,changes are a list that the next stage reads; nobody is called
+0x140bb8680,dropped,,changes are a list that the next stage reads; nobody is called
 0x140bb86b0,dropped,,nothing in the executable refers to it
-0x140bb86e0,todo,,
-0x140bb8780,todo,,
-0x140bb89a0,todo,,
-0x140bb8a70,todo,,
-0x140bb8c10,todo,,
-0x140bb8dc0,todo,,
-0x140bb8e90,todo,,
-0x140bb9160,todo,,
-0x140bb9220,todo,,
-0x140bb9240,todo,,
-0x140bb9260,todo,,
-0x140bb9360,todo,,
-0x140bb9c40,todo,,
-0x140bba170,todo,,
-0x140bba210,todo,,
-0x140bba330,todo,,
-0x140bba600,todo,,
-0x140bba850,todo,,
+0x140bb86e0,generated,,
+0x140bb8780,ported,f4_ui::menus::special::SpecialMenu::open,crates/f4-oracle/tests/menu_character/special.rs::both_menus_lead_to_the_same_player
+0x140bb89a0,ported,f4_ui::menus::special::SpecialMenu::receive,crates/f4-oracle/tests/menu_character/special.rs::both_menus_lead_to_the_same_player
+0x140bb8a70,ported,f4_ui::menus::special::SpecialMenu::update,crates/f4-oracle/tests/menu_character/special.rs::both_menus_lead_to_the_same_player
+0x140bb8c10,ported,f4_ui::menus::special::SpecialMenu::act,crates/f4-oracle/tests/menu_character/special.rs::both_menus_lead_to_the_same_player
+0x140bb8dc0,ported,f4_ui::menus::special::kind,crates/f4-oracle/tests/menu_character/special.rs::both_menus_lead_to_the_same_player
+0x140bb8e90,ported,f4_ui::menus::special::SpecialMenu::call,crates/f4-oracle/tests/menu_character/special.rs::both_menus_lead_to_the_same_player
+0x140bb9160,ported,f4_ui::menus::special::Change,crates/f4-oracle/tests/menu_character/special.rs::both_menus_lead_to_the_same_player
+0x140bb9220,ported,f4_ui::menus::special::keyboard_closed,crates/f4-oracle/tests/menu_character/special.rs::both_menus_lead_to_the_same_player
+0x140bb9240,ported,f4_ui::menus::special::keyboard_closed,crates/f4-oracle/tests/menu_character/special.rs::both_menus_lead_to_the_same_player
+0x140bb9260,ported,f4_ui::menus::special::SpecialMenu::hear,crates/f4-oracle/tests/menu_character/special.rs::both_menus_lead_to_the_same_player
+0x140bb9360,ported,f4_ui::menus::special::SpecialMenu::fill,crates/f4-oracle/tests/menu_character/special.rs::both_menus_lead_to_the_same_player
+0x140bb9c40,ported,f4_ui::menus::special::SpecialMenu::refresh,crates/f4-oracle/tests/menu_character/special.rs::both_menus_lead_to_the_same_player
+0x140bba170,ported,f4_ui::menus::special::Change,untested: who carries out the change plays the sound in the place of the one before
+0x140bba210,ported,f4_ui::menus::special::SpecialMenu::ask_for_reset,crates/f4-oracle/tests/menu_character/special.rs::both_menus_lead_to_the_same_player
+0x140bba330,ported,f4_ui::menus::special::SpecialMenu::accept,crates/f4-oracle/tests/menu_character/special.rs::both_menus_lead_to_the_same_player
+0x140bba600,ported,f4_ui::movie::fonts::FontConfig::read,crates/f4-ui/src/movie/fonts.rs::names_have_only_letters_that_are_allowed
+0x140bba850,ported,f4_ui::menus::special::opening,crates/f4-oracle/tests/menu_character/special.rs::both_menus_lead_to_the_same_player
 0x140bba890,merged,,0x1409f8a10
 0x140bba910,dropped,,nothing in the executable refers to it
 0x140bba9a0,dropped,,nothing in the executable refers to it
@@ -10626,7 +10626,7 @@ address,status,rust_path,note
 0x140bbadd0,dropped,,nothing in the executable refers to it
 0x140bbae60,dropped,,nothing in the executable refers to it
 0x140bbaec0,generated,,
-0x140bbafc0,todo,,
+0x140bbafc0,ported,f4_ui::menus::special::reset_answered,crates/f4-oracle/tests/menu_character/special.rs::both_menus_lead_to_the_same_player
 0x140bbb020,generated,,
 0x140bbb070,generated,,
 0x140bbb0b0,dropped,,nothing in the executable refers to it
@@ -16578,7 +16578,7 @@ address,status,rust_path,note
 0x142a84a00,generated,f4_core::settings::Settings,
 0x142a84a70,generated,,
 0x142a84a90,generated,,
-0x142a84ab0,todo,,
+0x142a84ab0,generated,,
 0x142a84af0,generated,,
 0x142a84b20,generated,,
 0x142a84b50,dropped,,nothing in the executable refers to it
@@ -16620,7 +16620,7 @@ address,status,rust_path,note
 0x142a85580,generated,,
 0x142a855a0,generated,,
 0x142a855c0,generated,,
-0x142a855e0,todo,,
+0x142a855e0,generated,,
 0x142a85620,generated,,
 0x142a85650,generated,,
 0x142a85680,generated,f4_core::settings::Settings,
@@ -17118,7 +17118,7 @@ address,status,rust_path,note
 0x142a8a8d0,generated,,
 0x142a8a8f0,generated,,
 0x142a8a910,generated,,
-0x142a8a930,todo,,
+0x142a8a930,generated,,
 0x142a8a970,generated,f4_core::settings::Settings,
 0x142a8a9d0,generated,f4_core::settings::Settings,
 0x142a8aa30,generated,,
