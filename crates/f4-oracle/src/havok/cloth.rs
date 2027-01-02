@@ -6,7 +6,11 @@
 //! also be had one by one: [`Cloth::begin_step`] takes the bones of the scene, [`Cloth::run`] is a single operator, and
 //! [`Cloth::end_step`] gives bones back to the scene.
 //!
+//! What happens while cloth falls is in `parts`, such as [`Cloth::apply_rule`].
+//!
 //! Lengths are in the units of the game, unlike in the rest of its Havok. What is made here stays as long as the process.
+
+mod parts;
 
 use std::{iter, mem::MaybeUninit, ptr, sync::Once};
 
