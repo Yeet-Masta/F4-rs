@@ -10,7 +10,7 @@ use f4_script::{
     console::{Call, World as _},
 };
 
-use super::{form, named, say, text, whole};
+use super::{form, named, say, search::name_of, text, whole};
 use crate::{
     commands::{Running, answers::Knowledge, scripts::printing},
     quests::{
@@ -71,7 +71,8 @@ pub(super) fn show_all(game: &mut Running<'_>) -> Option<()> {
     for quest in &game.engine.forms.quests {
         let stage = quests.get(quest.id).map_or(0, State::stage);
         let is_on = Progress::of(quest.id, quests) == Progress::Runs;
-        lines.push(format!("{} ({}) -- Stage {stage}", title(&quest.data), if is_on { "On" } else { "Off" }));
+        let name = name_of(quest.name);
+        lines.push(format!("{name} ({}) -- Stage {stage}", if is_on { "On" } else { "Off" }));
     }
     game.lines.extend(lines);
     Some(())
@@ -125,8 +126,9 @@ pub(super) fn show_aliases(game: &mut Running<'_>, call: &Call<'_>) -> Option<()
 
 fn print_aliases(game: &mut Running<'_>, quest: FormId) -> Option<()> {
     let state = game.lent.quests.as_ref()?.quests.get(quest)?;
-    let record = &game.engine.forms.quests.get(quest)?.data;
-    let mut lines = vec![format!("- {} Aliases for quest {}-", record.aliases.len(), quoted(game, quest))];
+    let form = game.engine.forms.quests.get(quest)?;
+    let (name, record) = (name_of(form.name), &form.data);
+    let mut lines = vec![format!("- {} Aliases for quest '{name}' ({quest})-", record.aliases.len())];
     for alias in &record.aliases {
         lines.extend(alias_lines(game, state, record, alias));
     }
@@ -167,17 +169,25 @@ pub(super) fn clear_aliases(game: &mut Running<'_>, call: &Call<'_>) -> Option<(
     Some(())
 }
 
-/// Shows the last entry of the journal about each quest that is finished, or about each that is not.
+/// Shows the entries of the journal about quests that are finished, or about those that are not, without the newest one
+/// of each quest.
 pub(super) fn show_log(game: &mut Running<'_>, call: &Call<'_>) -> Option<()> {
-    let wants_completed = whole(call, 0).unwrap_or_default() != 0;
+    entries_of(game, whole(call, 0).unwrap_or_default() != 0)
+}
+
+fn entries_of(game: &mut Running<'_>, wants_completed: bool) -> Option<()> {
     let quests = &*game.lent.quests.as_ref()?.quests;
-    let mut shown = Vec::new();
-    let mut entries = Vec::new();
+    let (mut seen, mut entries) = (Vec::new(), Vec::new());
     for entry in quests.journal.entries() {
         let is_completed = quests.get(entry.quest).is_some_and(|quest| quest.flags.contains(QuestFlags::COMPLETED));
-        if is_completed == wants_completed && !shown.contains(&entry.quest) {
-            shown.push(entry.quest);
+        if is_completed != wants_completed {
+            continue;
+        }
+        // This looks as if the original wanted only the newest entry of each quest. It shows all but that one.
+        if seen.contains(&entry.quest) {
             entries.push(entry);
+        } else {
+            seen.push(entry.quest);
         }
     }
     let lines = entry_lines(&game.engine.forms, entries.into_iter().rev());
@@ -185,10 +195,10 @@ pub(super) fn show_log(game: &mut Running<'_>, call: &Call<'_>) -> Option<()> {
     Some(())
 }
 
-/// Shows all entries of the journal about a quest.
+/// Shows all entries of the journal about a quest, or those that [`show_log`] shows if there is none.
 pub(super) fn show_full_log(game: &mut Running<'_>, call: &Call<'_>) -> Option<()> {
+    let Some(quest) = form(call, 0) else { return entries_of(game, false) };
     let quests = &*game.lent.quests.as_ref()?.quests;
-    let Some(quest) = form(call, 0) else { return Some(()) };
     let mut entries: Vec<_> = quests.journal.entries().filter(|entry| entry.quest == quest).collect();
     entries.reverse();
     let lines = entry_lines(&game.engine.forms, entries);
@@ -223,7 +233,7 @@ pub(super) fn show_targets(game: &mut Running<'_>) -> Option<()> {
         if targets.is_empty() {
             continue;
         }
-        let name = quest.name.map_or_else(String::new, |name| name.to_string());
+        let name = name_of(quest.name);
         lines.extend([format!("Current quest: {name}"), format!("{} current targets", targets.len())]);
         let led_to = targets.iter().flat_map(|place| {
             let objective = quest.data.objectives.get(place.objective);

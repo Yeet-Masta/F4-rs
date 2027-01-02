@@ -727,10 +727,9 @@ fn the_log_says_the_same_about_what_runs() {
     for count in 0..3 {
         both.carry_out(&place, "DumpPapyrusStacks", 0, &[], None);
         // The port does not say whether a stack stands still for a save, and what it keeps an object for.
-        let plain = |text: String| {
-            text.to_lowercase().replace(" (freeze state: unfrozen)", "").replace("\n\thas unbind object: no", "")
-        };
-        let theirs: Vec<_> = both.original.log().into_iter().map(|(_, text)| plain(text)).collect();
+        let theirs: Vec<_> = both.original.log().into_iter().map(|(_, text)| text.to_lowercase()).collect();
+        let theirs = theirs.join("\n").replace(" (freeze state: unfrozen)", "");
+        let theirs: Vec<_> = theirs.lines().filter(|line| !line.contains("unbind object")).collect();
         let home = &both.home;
         let ours = both.scripts.machine.take_log();
         let ours: Vec<_> = ours.iter().map(|report| report.text(|one| home.describe(one)).to_lowercase()).collect();

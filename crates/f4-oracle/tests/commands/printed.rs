@@ -69,6 +69,8 @@ unsafe fn formatted(format: &str, arguments: &[usize]) -> String {
         // SAFETY: the caller vouches for the arguments. There is room for any number.
         line += &unsafe {
             match letter {
+                // The C library would say `(null)`.
+                b's' if argument == 0 => String::new(),
                 b's' => text(argument as *const u8),
                 b'f' => number(place, f64::from_bits(argument as u64)),
                 _ => number(place, argument as u32),

@@ -95,7 +95,8 @@ fn globals(game: &Running<'_>) -> Vec<(String, f32)> {
     globals.map(|global| (name_of(global.name), value(global.id))).collect()
 }
 
-fn name_of(name: Option<f4_core::name::Name>) -> String {
+/// The name of a form for the editor, or nothing.
+pub(super) fn name_of(name: Option<f4_core::name::Name>) -> String {
     name.map_or_else(String::new, |name| name.to_string())
 }
 
