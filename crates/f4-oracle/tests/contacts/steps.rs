@@ -3,6 +3,7 @@
 use std::{
     collections::{BTreeMap, BTreeSet},
     ptr,
+    time::{Duration, Instant},
 };
 
 use f4_core::random::Random;
@@ -304,6 +305,53 @@ fn compounds_touch_meshes_at_the_same_points() {
     let [floors, movers] = [Kind::Mesh, Kind::Compound].map(|kind| samples(&game, 29, kind));
     let counts = compare_scenes(&mut game, &Scene { floors: &floors, movers: &movers, count: 4, worlds: 60 });
     counts.check(&Limits { by_one: 0.07, other_points: 0.04, other_order: 0.1 });
+}
+
+/// How long the game and our engine take to find the contacts of a step, in microseconds. Only a release build says much.
+#[test]
+#[ignore = "needs the game's executable and its archives"]
+fn contacts_are_found_about_as_fast() {
+    const STEPS: usize = 60;
+    let mut game = game();
+    let [floors, solids, compounds] = [Kind::Mesh, Kind::Solid, Kind::Compound].map(|kind| samples(&game, 61, kind));
+    let largest = floors.iter().max_by_key(|sample| match &*sample.ours.bodies[0].shape {
+        Shape::Mesh(mesh) => mesh.triangles.len(),
+        _ => 0,
+    });
+    let floor = largest.unwrap();
+    theirs::without_solver(&mut game, |game| {
+        for (name, movers) in [("solid", &solids), ("compound", &compounds)] {
+            let mut random = Random::new(3);
+            let mut both = Both::new(game);
+            both.add(floor, Pose { position: Vec3::ZERO, rotation: any_turn(&mut random) });
+            for _ in 0..300 {
+                let sample = &movers[random.below(movers.len() as u32) as usize];
+                let position = any_vector(&mut random) * 2.5 * METER;
+                both.add(sample, Pose { position, rotation: any_turn(&mut random) });
+            }
+            let (mut ours, mut theirs, mut contacts) = (Duration::ZERO, Duration::ZERO, 0);
+            for _ in 0..STEPS {
+                for index in 1..=300 {
+                    if random.below(8) == 0 {
+                        both.set_speed(index, any_vector(&mut random), any_vector(&mut random));
+                    }
+                }
+                let start = Instant::now();
+                both.ours.begin_step(theirs::SECONDS, &mut Vec::new());
+                ours += start.elapsed();
+                contacts += both.ours.contacts().found().len();
+                both.ours.go(|motion| motion.go(theirs::SECONDS));
+                both.ours.finish();
+                let start = Instant::now();
+                let found = theirs::collide(&mut both.theirs);
+                theirs += start.elapsed();
+                theirs::solve(&mut both.theirs, found);
+                theirs::forget();
+            }
+            let [ours, theirs] = [ours, theirs].map(|time| time.as_micros() / STEPS as u128);
+            println!("{name} bodies: {ours} beside {theirs} microseconds for {} contacts", contacts / STEPS);
+        }
+    });
 }
 
 #[test]

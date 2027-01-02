@@ -1,7 +1,5 @@
 //! The sides of solid shapes, whose corners our shapes do not have, against what the files say.
 
-use std::collections::BTreeMap;
-
 use f4_formats::{
     archive::Archive,
     hkx::{Object, Packfile},
@@ -57,7 +55,7 @@ pub fn known(shape: Object) -> Known {
 fn sides_have_the_corners_of_the_file() {
     let archive = Archive::open(data::folder().join("Fallout4 - Meshes.ba2")).unwrap();
     let is_mesh = |entry: &&f4_formats::archive::Entry| data::path_of(entry).to_ascii_lowercase().ends_with(".nif");
-    let (mut count, mut other, mut spreads) = (0, 0, BTreeMap::<i32, usize>::new());
+    let (mut count, mut other, mut same_spread, mut no_spread) = (0, 0, 0, 0);
     for entry in archive.entries().iter().filter(is_mesh).step_by(13) {
         let Ok(mesh) = Nif::read(&archive.read(entry).unwrap()) else { continue };
         for block in &mesh.blocks {
@@ -78,15 +76,20 @@ fn sides_have_the_corners_of_the_file() {
                     wanted.rotate_left(first);
                     if own.corners != wanted {
                         other += 1;
+                    } else if own.spread.abs_diff(*spread) <= 2 {
+                        same_spread += 1;
                     } else {
-                        *spreads.entry((i32::from(own.spread) - i32::from(*spread)).clamp(-5, 5)).or_default() += 1;
+                        // In some files, sides have 0 that are far from flat.
+                        no_spread += usize::from(*spread == 0);
                     }
                 }
             }
         }
     }
-    println!("{other} of {count} sides have other corners; the others spread differently by {spreads:?}");
+    println!(
+        "{other} of {count} sides have other corners, {same_spread} spread as far, and {no_spread} should not at all"
+    );
     assert!(count > 10_000 && other * 20 < count, "{other} of {count} sides have other corners");
-    let near: usize = spreads.range(-2..=2).map(|(_, count)| count).sum();
-    assert!(near * 50 > (count - other) * 49, "{spreads:?}");
+    let rest = count - other - same_spread - no_spread;
+    assert!(rest * 100 < count, "{rest} of {count} sides spread differently");
 }

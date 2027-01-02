@@ -187,6 +187,22 @@ pub fn without_solver<R>(game: &mut Game, action: impl FnOnce(&Game) -> R) -> R 
 
 /// Lets time pass, and returns the contacts that were found.
 pub fn step(world: &mut World) -> Vec<Contact> {
+    FOUND.with_borrow_mut(Vec::clear);
+    let found = collide(world);
+    solve(world, found);
+    FOUND.take()
+}
+
+/// Forgets the contacts that were found since the last time.
+pub fn forget() {
+    FOUND.with_borrow_mut(Vec::clear);
+}
+
+/// What `stepCollide` gives to `stepSolve`.
+pub struct Collided(*mut c_void);
+
+/// The first half of a step, which finds contacts.
+pub fn collide(world: &mut World) -> Collided {
     #[repr(C)]
     struct Step {
         seconds: f32,
@@ -196,20 +212,27 @@ pub fn step(world: &mut World) -> Vec<Contact> {
     }
     const STEP_ALLOCATOR: usize = 0x1_4654_2bf0;
 
-    FOUND.with_borrow_mut(Vec::clear);
-    // SAFETY: the allocator that the game made when it started Havok, and the signatures of `hknpWorld::stepCollide` and
-    // `stepSolve`, which need no queue for threads here.
+    type Collide = unsafe extern "win64" fn(*mut Memory, *const Step, *mut c_void, *mut *mut c_void);
+    let mut data = ptr::null_mut::<c_void>();
+    // SAFETY: the allocator that the game made when it started Havok, and the signature of `hknpWorld::stepCollide`, which
+    // needs no queue for threads here.
     unsafe {
-        let allocator = *world.game.global(STEP_ALLOCATOR);
-        let step = Step { seconds: SECONDS, allocator, threads: 1, other_threads: 0 };
-        let mut data = ptr::null_mut::<c_void>();
-        let memory = &raw mut *world.memory;
-        type Collide = unsafe extern "win64" fn(*mut Memory, *const Step, *mut c_void, *mut *mut c_void);
-        world.game.function::<Collide>(0x1_414b_d2b0)(memory, &raw const step, ptr::null_mut(), &raw mut data);
-        type Solve = unsafe extern "win64" fn(*mut Memory, *mut *mut c_void, *mut c_void);
-        world.game.function::<Solve>(0x1_414b_d500)(memory, &raw mut data, ptr::null_mut());
+        let step =
+            Step { seconds: SECONDS, allocator: *world.game.global(STEP_ALLOCATOR), threads: 1, other_threads: 0 };
+        let collide: Collide = world.game.function(0x1_414b_d2b0);
+        collide(&raw mut *world.memory, &raw const step, ptr::null_mut(), &raw mut data);
     }
-    FOUND.take()
+    Collided(data)
+}
+
+/// The second half.
+pub fn solve(world: &mut World, Collided(mut data): Collided) {
+    type Solve = unsafe extern "win64" fn(*mut Memory, *mut *mut c_void, *mut c_void);
+    // SAFETY: the signature of `hknpWorld::stepSolve`, with what the first half of the same step made.
+    unsafe {
+        let solve: Solve = world.game.function(0x1_414b_d500);
+        solve(&raw mut *world.memory, &raw mut data, ptr::null_mut());
+    }
 }
 
 /// The pairs that the game remembers after a step.
