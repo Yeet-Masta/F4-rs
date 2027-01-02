@@ -4,11 +4,11 @@
 //! file comes from one place, which reads the archives. What the game does with the streams is its own.
 
 use std::{
-    collections::HashMap,
+    collections::{BTreeMap, HashMap},
     ffi::{CString, c_char, c_void},
     path::Path,
     ptr,
-    sync::{LazyLock, OnceLock},
+    sync::{LazyLock, Mutex, OnceLock, PoisonError},
 };
 
 use f4_formats::archive::Archive;
@@ -44,6 +44,22 @@ static FILES: LazyLock<Files> = LazyLock::new(|| {
     Files { archives, places }
 });
 
+/// Files that tests have made, by path in lower case.
+static MADE_UP: Mutex<BTreeMap<String, Vec<u8>>> = Mutex::new(BTreeMap::new());
+
+/// Puts a made-up file beside those of the owner, for the rest of the process.
+///
+/// # Safety
+///
+/// The game must have started its list of files.
+pub unsafe fn add(game: &Game, path: &str, contents: Vec<u8>) {
+    let path = path.to_ascii_lowercase();
+    assert!(!FILES.places.contains_key(&path), "{path} is a file of the owner");
+    // SAFETY: the caller vouches for it.
+    unsafe { list(game, [&*path]) };
+    MADE_UP.lock().unwrap_or_else(PoisonError::into_inner).insert(path, contents);
+}
+
 fn is_add_on(archive: &Path) -> bool {
     archive.file_name().unwrap_or_default().to_string_lossy().starts_with("DLC")
 }
@@ -55,7 +71,10 @@ fn is_own(archive: &Path) -> bool {
 impl Files {
     /// The contents of a file by its path, which may be written in any case.
     fn read(&self, path: &str) -> Option<Vec<u8>> {
-        let &(archive, entry) = self.places.get(&path.to_ascii_lowercase())?;
+        let path = path.to_ascii_lowercase();
+        let Some(&(archive, entry)) = self.places.get(&path) else {
+            return MADE_UP.lock().unwrap_or_else(PoisonError::into_inner).get(&path).cloned();
+        };
         let archive = &self.archives[archive];
         Some(archive.read(&archive.entries()[entry]).unwrap_or_else(|error| stop(format_args!("{path}: {error}"))))
     }
@@ -218,19 +237,32 @@ pub unsafe fn register(game: &Game) {
         functions[SEEK] = unexpected as *const () as usize;
         functions
     });
-    let location = LOCATION.as_ptr().cast::<c_void>();
-
-    // SAFETY: the signatures of `GetWriter`, `Register` and `ReleaseWriter` of `BSResource::SDirectory2`, and of the
-    // constructor of `BSResource::ID`, which has three numbers. The store for graphs has its place of files here.
+    // SAFETY: the store for graphs has its place of files here.
     unsafe {
+        let location = LOCATION.as_ptr().cast::<c_void>();
         (*game.global::<*mut u8>(STORE)).add(LOCATION_IN_STORE).cast::<*const c_void>().write(location);
         game.global::<bool>(LOOKS_FOR_FILES).write(true);
+    }
+    // SAFETY: the caller vouches for the list.
+    unsafe { list(game, paths()) };
+}
+
+/// Puts files on the game's list of those that there are.
+///
+/// # Safety
+///
+/// The game must have started this list.
+unsafe fn list<'a>(game: &Game, paths: impl IntoIterator<Item = &'a str>) {
+    let location = LOCATION.as_ptr().cast::<c_void>();
+    // SAFETY: the signatures of `GetWriter`, `Register` and `ReleaseWriter` of `BSResource::SDirectory2`, and of the
+    // constructor of `BSResource::ID`, which has three numbers.
+    unsafe {
         let mut writer: *const c_void = ptr::null();
         game.function::<unsafe extern "win64" fn(*mut *const c_void)>(0x1_41b7_1750)(&raw mut writer);
         let identify: unsafe extern "win64" fn(*mut [u32; 3], *const c_char) = game.function(0x1_41b6_f0e0);
         type Register = unsafe extern "win64" fn(*const *const c_void, *const [u32; 3], *const c_char, *const c_void);
         let register: Register = game.function(0x1_41b7_17a0);
-        for path in paths() {
+        for path in paths {
             let path = CString::new(path).expect("paths have no zero bytes");
             let mut id = [0; 3];
             identify(&raw mut id, path.as_ptr());

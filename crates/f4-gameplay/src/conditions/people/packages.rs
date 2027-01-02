@@ -2,13 +2,12 @@
 
 use f4_ai::{
     conditions::{ParameterKind::Form, ParameterKind::Number, Question},
-    packages::rules::kind::Kind,
+    packages::{
+        inputs::{Inputs, Value},
+        rules::kind::Kind,
+    },
 };
-use f4_forms::{
-    Link,
-    package::{Input, InputValue, Package},
-    quest::Quest,
-};
+use f4_forms::{Link, package::Package, quest::Quest};
 use f4_world::{ActorKey, ReferenceKey};
 
 use super::{Function, Player, form, number, one, subject};
@@ -43,13 +42,14 @@ pub trait Packages: Player {
     fn noticed_action(&self, actor: ActorKey) -> i32;
 
     /// Whether an input of a package has a value for somebody, such as a reference that is there.
-    fn has_value(&self, input: &Input, user: ReferenceKey, quest: Option<Link<Quest>>) -> bool;
+    fn has_value(&self, inputs: &Inputs, number: u8, user: ReferenceKey, quest: Option<Link<Quest>>) -> bool;
 
     /// Whether something is at the place that an input of a package means for somebody.
     fn is_at(
         &self,
         reference: Option<ReferenceKey>,
-        input: &Input,
+        inputs: &Inputs,
+        number: u8,
         user: ReferenceKey,
         quest: Option<Link<Quest>>,
     ) -> bool;
@@ -163,11 +163,13 @@ fn has_package(world: &impl Packages, question: &Question<'_>) -> bool {
             .is_some_and(|current| Some(current.package) == wanted || current.template == wanted)
 }
 
-/// The input of the package in whose conditions the question is asked that has the number in the first parameter.
-fn input<'a>(question: &Question<'a>) -> Option<&'a Input> {
+/// The inputs of the package in whose conditions the question is asked, and the number in the first parameter, if one of
+/// them has it.
+fn input<'a>(question: &'a Question<'_>) -> Option<(&'a Inputs, u8)> {
     // Only the lowest byte counts.
     let wanted = number(question, 0) as u8;
-    question.scope.inputs?.iter().find(|input| input.number == wanted)
+    let inputs = question.scope.inputs.as_deref()?;
+    inputs.get(wanted).map(|_| (inputs, wanted))
 }
 
 /// Who does the package in whose conditions the question is asked.
@@ -176,49 +178,47 @@ fn user(world: &impl Packages, question: &Question<'_>) -> Option<ReferenceKey> 
 }
 
 fn is_at_place(world: &impl Packages, question: &Question<'_>) -> bool {
-    user(world, question)
-        .zip(input(question))
-        .is_some_and(|(user, place)| world.is_at(question.subject, place, user, question.scope.quest))
+    user(world, question).zip(input(question)).is_some_and(|(user, (inputs, number))| {
+        world.is_at(question.subject, inputs, number, user, question.scope.quest)
+    })
 }
 
 fn lacks_value(world: &impl Packages, question: &Question<'_>) -> bool {
     user(world, question)
         .zip(input(question))
-        .is_some_and(|(user, input)| !world.has_value(input, user, question.scope.quest))
+        .is_some_and(|(user, (inputs, number))| !world.has_value(inputs, number, user, question.scope.quest))
 }
 
 /// The number in an input. What is no number is 0.
 fn number_of_input(question: &Question<'_>) -> f32 {
-    input(question).map_or(0.0, |input| match input.value {
-        InputValue::Int(value) => value as f32,
-        InputValue::Float(value) => value,
-        InputValue::Bool(value) => value.into(),
-        InputValue::Place(_)
-        | InputValue::Reference(_)
-        | InputValue::Target(_)
-        | InputValue::Topic(_)
-        | InputValue::Objects(_) => 0.0,
+    input(question).and_then(|(inputs, number)| inputs.get(number)).map_or(0.0, |value| match *value {
+        Value::Int(value) => value as f32,
+        Value::Float(value) => value,
+        Value::Bool(value) => value.into(),
+        Value::Place(_)
+        | Value::Area(_)
+        | Value::Reference(_)
+        | Value::Target(_)
+        | Value::Topic(_)
+        | Value::Objects(_) => 0.0,
     })
 }
 
 #[cfg(test)]
 mod tests {
+    use std::borrow::Cow;
+
     use f4_ai::conditions::{Argument, Scope};
     use f4_forms::package::PackagePlace;
 
-    use super::{Input, InputValue, Question, number_of_input};
+    use super::{Inputs, Question, Value, number_of_input};
 
     #[test]
     fn inputs_with_a_number_have_it() {
-        let values = [
-            InputValue::Int(-3),
-            InputValue::Float(0.5),
-            InputValue::Bool(true),
-            InputValue::Place(PackagePlace::default()),
-        ];
-        let inputs = [10, 11, 12, 13].into_iter().zip(values).map(|(number, value)| Input { number, value });
-        let inputs: Vec<_> = inputs.collect();
-        let scope = Scope { inputs: Some(&inputs), ..Scope::default() };
+        let values = [Value::Int(-3), Value::Float(0.5), Value::Bool(true), Value::Place(PackagePlace::default())];
+        let mut inputs = Inputs::default();
+        (10..).zip(values).for_each(|(number, value)| inputs.set(number, value));
+        let scope = Scope { inputs: Some(Cow::Borrowed(&inputs)), ..Scope::default() };
         let number = |place: u32| {
             let arguments = [Argument::Number(place), Argument::Nothing];
             number_of_input(&Question { subject: None, target: None, arguments, scope: &scope })

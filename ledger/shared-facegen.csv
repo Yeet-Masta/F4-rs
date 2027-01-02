@@ -43,15 +43,15 @@ address,status,rust_path,note
 0x140667db0,dropped,,nothing in the executable refers to it
 0x140667e10,dropped,,nothing in the executable refers to it
 0x140667e50,ported,f4_ai::faces::Face::speak,crates/f4-oracle/tests/faces_move/faces.rs::faces_blink_feel_and_speak
-0x140668040,todo,,
+0x140668040,ported,f4_ai::faces::lips::Line::is_over,crates/f4-oracle/tests/lips.rs::whole_faces_say_made_up_lines
 0x140668170,ported,f4_ai::faces::blinking::Blink::update,crates/f4-oracle/tests/faces_move/faces.rs::faces_blink_feel_and_speak
 0x1406683c0,ported,f4_ai::faces::blinking::BlinkSettings::strength,crates/f4-oracle/tests/faces_move/faces.rs::faces_blink_feel_and_speak
 0x140668430,ported,f4_ai::faces::Face::new,crates/f4-oracle/tests/faces_move/faces.rs::faces_blink_feel_and_speak
-0x1406685f0,todo,,
+0x1406685f0,generated,,
 0x140668690,todo,,
 0x1406686f0,dropped,,"settings are read when they are needed, so nothing is worked out when one changes"
 0x140668760,dropped,,empty
-0x140668770,todo,,
+0x140668770,dropped,,whoever needs the setting reads it
 0x140668780,ported,f4_ai::faces::Face::forget_line,crates/f4-oracle/tests/faces_move/faces.rs::faces_blink_feel_and_speak
 0x140668800,dropped,,nothing in the executable refers to it
 0x140668840,ported,f4_ai::faces::Face::close_eyes,crates/f4-oracle/tests/faces_move/faces.rs::faces_blink_feel_and_speak
@@ -60,19 +60,19 @@ address,status,rust_path,note
 0x1406689a0,ported,f4_ai::faces::Face::follow_eyes,crates/f4-oracle/tests/faces_move/faces.rs::faces_blink_feel_and_speak
 0x1406689d0,ported,f4_ai::faces::Face::update,crates/f4-oracle/tests/faces_move/faces.rs::faces_blink_feel_and_speak
 0x140668da0,todo,,
-0x140668e70,todo,,
+0x140668e70,ported,f4_ai::faces::Face::begin_line,crates/f4-oracle/tests/lips.rs::whole_faces_say_made_up_lines
 0x140668f30,dropped,,nothing in the executable refers to it
-0x140668fa0,todo,,
-0x140668ff0,todo,,
-0x140669050,todo,,
+0x140668fa0,dropped,,Line::update takes what it needs as arguments
+0x140668ff0,dropped,,"nothing calls it, as its code is in the functions that need it"
+0x140669050,ported,f4_ai::faces::lips::Line::update,crates/f4-oracle/tests/lips.rs::made_up_lines_have_the_same_strengths
 0x140669490,dropped,,nothing in the executable refers to it
 0x1406694c0,dropped,,nothing in the executable refers to it
 0x1406694e0,ported,f4_ai::faces::blinking::BlinkSettings::are_usable,crates/f4-oracle/tests/faces_move/faces.rs::faces_blink_feel_and_speak
 0x140669560,ported,f4_ai::faces::blinking::part,crates/f4-oracle/tests/faces_move/faces.rs::faces_blink_feel_and_speak
 0x1406695e0,ported,f4_ai::faces::blinking::part,crates/f4-oracle/tests/faces_move/faces.rs::faces_blink_feel_and_speak
-0x140669660,todo,,
-0x1406696a0,todo,,
-0x140669840,todo,,
+0x140669660,dropped,,nobody reads what it works out
+0x1406696a0,ported,f4_ai::faces::lips::Line::fade,crates/f4-oracle/tests/lips.rs::made_up_lines_have_the_same_strengths
+0x140669840,ported,f4_ai::faces::lips::Line::fade,crates/f4-oracle/tests/lips.rs::made_up_lines_have_the_same_strengths
 0x140669930,dropped,,nothing in the executable refers to it
 0x1406699b0,dropped,,nothing in the executable refers to it
 0x140669a60,dropped,,nothing in the executable refers to it

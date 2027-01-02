@@ -119,11 +119,7 @@ impl Graph {
                         Source::Property(property) => part.property(property),
                     };
                     let has_changed = bits.is_some_and(|bits| slot.take(bits, binding.kind));
-                    if has_changed && binding.member == Member::IsEnabled {
-                        running.enable_changed = true;
-                        self.enable_changed = true;
-                        self.needs_update = true;
-                    }
+                    running.enable_changed |= has_changed && binding.member == Member::IsEnabled;
                 }
                 (Direction::FromNode, Source::Variable(variable)) => {
                     if let (Some(place), Some(bits)) = (part.variable(variable), slot.give(binding.kind)) {
@@ -133,7 +129,13 @@ impl Graph {
                 (Direction::FromNode, Source::Property(_)) => {}
             }
         }
-        bindings.has_output
+        let has_bindings = !bindings.all.is_empty();
+        let has_output = bindings.has_output;
+        if has_bindings && running.enable_changed {
+            self.enable_changed = true;
+            self.needs_update = true;
+        }
+        has_output
     }
 
     /// Gives a modifier the variable that turns it on and off, and nothing else.
@@ -148,8 +150,8 @@ impl Graph {
             Source::Property(property) => part.property(property),
         };
         let Some(Slot::Bool(slot)) = running.state.slot(Member::IsEnabled) else { return };
-        if bits.is_some_and(|bits| Slot::Bool(slot).take(bits, binding.kind)) {
-            running.enable_changed = true;
+        running.enable_changed |= bits.is_some_and(|bits| Slot::Bool(slot).take(bits, binding.kind));
+        if running.enable_changed {
             self.enable_changed = true;
             self.needs_update = true;
         }
@@ -250,7 +252,7 @@ impl Graph {
                 let generator = one(generator).map(Child::following);
                 generator.into_iter().chain(one(modifier).map(Child::new)).collect()
             }
-            (Kind::Bones { children }, _) => children.iter().map(|child| Child::new(home.node(*child))).collect(),
+            (Kind::Bones { children, .. }, _) => children.iter().map(|child| Child::new(home.node(*child))).collect(),
             (Kind::Cyclic(cyclic), _) => one(&cyclic.blend).map(Child::following).into_iter().collect(),
             (Kind::Modifiers { modifiers, .. }, State::Holder { is_enabled: true, .. }) => {
                 modifiers.iter().map(|modifier| Child::new(home.node(*modifier))).collect()

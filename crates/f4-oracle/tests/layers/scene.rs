@@ -36,7 +36,7 @@ pub fn original_lights(lights: &Lights) -> Vec<[Box<Memory>; 2]> {
     sun.set(0x12c, lights.sun.color);
     sun.set(0x144, lights.sun.strength);
     sun.set(0x170, lights.sun.direction);
-    sun.set(0x17c, lights.sun.color);
+    sun.set(0x17c, lights.sun.effect_color);
     let lamps = lights.lamps.iter().map(|lamp| {
         let mut light = Memory::new();
         light.set(0xa0, lamp.position.extend(1.0));
@@ -99,7 +99,7 @@ prop_compose! {
 prop_compose! {
     /// Up to eight lamps, of which effects take the first four.
     pub fn lights()(
-        color in color(),
+        [color, effect_color] in [color(), color()],
         [strength, image_strength] in prop::array::uniform2(0.0_f32..5.0),
         direction in vector(1.0),
         lamps in prop::collection::vec((vector(100.0), color(), prop::array::uniform3(0.125_f32..5.0)), 0..9),
@@ -108,7 +108,7 @@ prop_compose! {
             Lamp { position, radius: radius * 100.0, color, strength, fade, falloff: [1.0; 3], ..Lamp::default() }
         });
         Lights {
-            sun: Sun { direction: direction.normalize_or(Vec3::X), color, strength, image_strength, glare: 0.0, fog_power: 1.0, has_shadows: false },
+            sun: Sun { direction: direction.normalize_or(Vec3::X), color, effect_color, strength, image_strength, glare: 0.0, fog_power: 1.0, has_shadows: false },
             ambient: Ambient { sides: [[Vec3::ZERO; 2]; 3] },
             lamps: lamps.collect(),
             masks: Vec::new(),

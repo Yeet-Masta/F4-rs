@@ -1,20 +1,34 @@
 //! Walks through the owner's game, drawn without a window.
 
-use std::{collections::BTreeMap, env, fs, path::PathBuf, process};
+use std::{
+    collections::BTreeMap, convert::Infallible, env, f32::consts::TAU, fs, path::PathBuf, process, time::Instant,
+};
 
+use f4_game::{Picture, Screen};
+use f4_physics::{Layers, Pose, Shape, Sought, Sweep};
 use f4_world::ReferenceKey;
+use glam::Vec3;
 
 use super::*;
-use crate::view::script::{Step, follow};
+use crate::view::{
+    costs::Costs,
+    script::{Step, button, follow},
+};
 
 /// A folder without any settings, so that the tests are the same for everybody.
-struct NoSettings(PathBuf);
+pub struct NoSettings(PathBuf);
 
 impl NoSettings {
-    fn new(name: &str) -> Self {
+    pub fn new(name: &str) -> Self {
         let folder = env::temp_dir().join(format!("f4-view-{name}-{}", process::id()));
         fs::create_dir_all(&folder).unwrap();
         Self(folder)
+    }
+
+    pub fn options(&self) -> Options {
+        let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../private/data");
+        let folder = Some(self.0.clone());
+        Options { data: Some(data.into()), settings: folder.clone(), plugins: folder, language: None }
     }
 }
 
@@ -25,20 +39,13 @@ impl Drop for NoSettings {
 }
 
 /// Plays from a cell on, or from a place in it, and does something with the game and its pictures.
-fn play<R>(
+pub fn play<R>(
     name: &str,
     (cell, from): (&str, Option<[f32; 5]>),
     action: impl FnOnce(&mut Running, &mut Windowless<'_, '_, '_, '_>) -> R,
 ) -> R {
     let folder = NoSettings::new(name);
-    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../private/data");
-    let options = Options {
-        data: Some(data.into()),
-        settings: Some(folder.0.clone()),
-        plugins: Some(folder.0.clone()),
-        language: None,
-    };
-    let wish = Wish { options, cell, from, hour: None, guest: None };
+    let wish = Wish { options: folder.options(), start: Start::Cell(cell), from, hour: None, guest: None, hits: None };
     without_window(&mut Vec::new(), &wish, |_, running, screen| Ok(action(running, screen))).unwrap()
 }
 
@@ -74,17 +81,17 @@ fn arrive(running: &mut Running, screen: &mut Windowless<'_, '_, '_, '_>) {
     }
     /// One cell comes or goes in each frame, and there can be a whole grid of them.
     const FRAMES: f32 = 1.0;
-    follow(&[Step::Hold(FRAMES, Vec::new())], running, screen, Path::new("")).unwrap();
+    follow(&mut std::io::sink(), &[Step::Hold(FRAMES, Vec::new())], running, screen, Path::new("")).unwrap();
     screen.viewer.wait();
 }
 
 #[test]
 #[ignore = "needs the owner's game files and a graphics card with Vulkan"]
 fn who_walks_over_borders_has_the_same_around_them_as_who_begins_there() {
-    let steps = script::read("look 120 0\nhold 2 W Shift\nlook 200 0\nhold 2.5 W Shift").unwrap();
+    let steps = script::read("hold 0.05 G\nlook 120 0\nhold 2 W Shift\nlook 200 0\nhold 2.5 W Shift").unwrap();
     let (walked, place) = play("walks", ("SanctuaryExt", None), |running, screen| {
         let before = around(running, screen);
-        follow(&steps, running, screen, Path::new("")).unwrap();
+        follow(&mut std::io::sink(), &steps, running, screen, Path::new("")).unwrap();
         arrive(running, screen);
         let after = around(running, screen);
         assert!(before.keys().filter(|place| !after.contains_key(place)).count() >= 10, "that was not far");
@@ -105,7 +112,7 @@ fn nothing_of_a_room_is_left_behind_its_door() {
         for (door, is_outside) in [(out, true), (back, false)] {
             stand_before(door, running);
             let steps = script::read("hold 0.05 E\nhold 0.05").unwrap();
-            follow(&steps, running, screen, Path::new("")).unwrap();
+            follow(&mut std::io::sink(), &steps, running, screen, Path::new("")).unwrap();
             arrive(running, screen);
             let here = around(running, screen);
             assert_eq!(running.engine.cells.nearby().room().is_none(), is_outside);
@@ -136,6 +143,67 @@ fn doors_outside(running: &Running) -> (ReferenceKey, ReferenceKey) {
 /// Brings the player before a door, so that they look at it.
 fn stand_before(door: ReferenceKey, running: &mut Running) {
     let door = running.engine.references.get(door).unwrap().position;
-    let place = door + glam::Vec3::new(0.0, -100.0, Viewpoint::HEIGHT);
+    let place = door + Vec3::new(0.0, -100.0, Viewpoint::HEIGHT);
     running.viewpoint = Viewpoint { place, heading: 0.0, pitch: 0.0 };
+}
+
+/// A screen that nobody looks at.
+struct Blind;
+
+impl Screen for Blind {
+    type Error = Infallible;
+
+    fn show(&mut self, _: &Picture<'_>) -> Result<(), Infallible> {
+        Ok(())
+    }
+}
+
+/// Walks from a busy place outside and from a room into all directions, and prints how long the game takes for it.
+#[test]
+#[ignore = "needs the owner's game files"]
+fn nobody_falls_through_real_places() {
+    const DIRECTIONS: u8 = 24;
+    const SECONDS: f32 = 10.0;
+    const FRAME: f32 = 1.0 / 60.0;
+    /// A person is this wide. Between two floors, there can be a gap that is less wide.
+    const RADIUS: f32 = 20.0;
+    /// The ground is never farther below the eyes, even while one falls.
+    const DEEP: f32 = 1000.0;
+    let folder = NoSettings::new("walks-on-the-ground");
+    for cell in ["SanctuaryExt02", "Vault111Cryo"] {
+        let wish = Wish {
+            options: folder.options(),
+            start: Start::Cell(cell),
+            from: None,
+            hour: None,
+            guest: None,
+            hits: None,
+        };
+        let game = Game::load(&wish.options).unwrap();
+        let mut running = wish.begin(&mut Vec::new(), &game).unwrap();
+        let (start, mut costs, mut farthest) = (running.viewpoint, Costs::default(), 0.0_f32);
+        for direction in 0..DIRECTIONS {
+            let heading = f32::from(direction) / f32::from(DIRECTIONS) * TAU;
+            running.viewpoint = Viewpoint { heading, pitch: 0.0, ..start };
+            let mut keys = Keys::with(vec![button("W").unwrap()]);
+            for _ in 0..(SECONDS / FRAME) as u32 {
+                let begin = Instant::now();
+                running.frame(FRAME, &mut keys, &mut Blind).unwrap();
+                costs.add(begin.elapsed(), begin.elapsed(), false);
+            }
+            let from = running.viewpoint.place;
+            farthest = farthest.max(from.distance(start.place));
+            let world = &running.solids.world;
+            let layers = world.layers().collides[usize::from(Layers::CHARACTER)] & !world.layers().triggers;
+            let (shape, sought) = (&Shape::Sphere { center: Vec3::ZERO, radius: RADIUS }, Sought::default());
+            let sought = Sought { layers: Some(layers), ..sought };
+            let (from, to) = (Pose { position: from, ..Pose::default() }, from - Vec3::Z * DEEP);
+            let mut below = Vec::new();
+            world.sweep_all(&Sweep { shape, from, to, sought }, &mut below);
+            assert!(!below.is_empty(), "{cell}: there is nothing below {}", from.position);
+        }
+        println!("{cell}: at most {farthest:.0} away, {costs}");
+        assert!(farthest > 500.0, "{farthest}");
+        assert_eq!(running.solids.problems, [""; 0]);
+    }
 }

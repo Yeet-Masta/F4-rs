@@ -8,9 +8,10 @@
 //! look 90 0            turns the eyes to a direction, in degrees: clockwise from north, and down
 //! mouse 100 -20        moves the mouse to the right and down
 //! picture street       writes street.bmp of what one sees then
+//! type getcurrenttime  types a line into the console, and says what that prints
 //! ```
 
-use std::{fs, path::Path, thread, time::Duration};
+use std::{fs, io::Write, path::Path, thread, time::Duration};
 
 use anyhow::{Context, Result, bail};
 use f4_game::{Game, Picture, Screen};
@@ -36,6 +37,8 @@ pub enum Step {
     Mouse([i32; 2]),
     /// A picture is written, with this name.
     Picture(String),
+    /// A line is typed into the console.
+    Type(String),
 }
 
 /// Reads a list of keys.
@@ -57,12 +60,13 @@ fn step(words: &[&str]) -> Result<Option<Step>> {
         ["look", heading, pitch] => Step::Look([heading.parse()?, pitch.parse()?]),
         ["mouse", right, down] => Step::Mouse([right.parse()?, down.parse()?]),
         ["picture", name] => Step::Picture(name.to_owned()),
-        [what, ..] => bail!("{what} is not hold, look, mouse or picture with what belongs to it"),
+        ["type", _, ..] => Step::Type(words[1..].join(" ")),
+        [what, ..] => bail!("{what} is not hold, look, mouse, picture or type with what belongs to it"),
     }))
 }
 
 /// The key with a name. Letters and digits are their own.
-fn button(name: &str) -> Result<Button> {
+pub fn button(name: &str) -> Result<Button> {
     Ok(Button(match name.as_bytes() {
         &[letter @ (b'A'..=b'Z' | b'0'..=b'9')] => letter.into(),
         b"Space" => 0x20,
@@ -78,6 +82,14 @@ fn button(name: &str) -> Result<Button> {
 pub struct Keys {
     down: Vec<Button>,
     moved: [i32; 2],
+}
+
+impl Keys {
+    /// These keys are down all the time.
+    #[cfg(test)]
+    pub fn with(down: Vec<Button>) -> Self {
+        Self { down, ..Self::default() }
+    }
 }
 
 impl Hardware for Keys {
@@ -112,12 +124,16 @@ impl<'v, 'scope, 'env, 'a: 'scope> Windowless<'v, 'scope, 'env, 'a> {
         Self { viewer, card, last: None, has_arrived: false, processor, frame }
     }
 
-    /// Writes the last picture into a `.bmp` file.
-    pub fn write(&self, file: &Path) -> Result<()> {
+    /// The last picture.
+    pub fn read(&self) -> Result<card::Picture> {
         let last = self.last.as_ref().context("there is no picture yet")?;
         let commands = self.card.device.create_command_encoder(&CommandEncoderDescriptor::default());
-        let picture = card::Picture::read(&self.card.device, &self.card.queue, commands, last)?;
-        fs::write(file, picture.bitmap()).with_context(|| format!("cannot write {}", file.display()))
+        card::Picture::read(&self.card.device, &self.card.queue, commands, last)
+    }
+
+    /// Writes the last picture into a `.bmp` file.
+    pub fn write(&self, file: &Path) -> Result<()> {
+        fs::write(file, self.read()?.bitmap()).with_context(|| format!("cannot write {}", file.display()))
     }
 }
 
@@ -137,6 +153,7 @@ impl Screen for Windowless<'_, '_, '_, '_> {
 /// Does what a list says, with a fixed number of frames for each second and as fast as somebody would play. Says how
 /// long they took. Pictures go into a folder.
 pub fn follow(
+    out: &mut impl Write,
     steps: &[Step],
     game: &mut Game,
     screen: &mut Windowless<'_, '_, '_, '_>,
@@ -160,6 +177,11 @@ pub fn follow(
                 (game.viewpoint.heading, game.viewpoint.pitch) = (heading.to_radians(), pitch.to_radians());
             }
             Step::Mouse(moved) => keys.moved = *moved,
+            Step::Type(line) => {
+                for line in game.type_line(line) {
+                    writeln!(out, "{line}")?;
+                }
+            }
             Step::Picture(name) => screen.write(&pictures.join(format!("{name}.bmp")))?,
         }
     }
@@ -172,18 +194,19 @@ mod tests {
 
     #[test]
     fn lists_say_what_to_do() {
-        let list = "# Over the bridge\nhold 2.5 W Shift  # and run\n\nlook 90 -5.5\nmouse -3 4\npicture bridge\nhold 1";
+        let list = "# Over the bridge\nhold 2.5 W Shift  # and run\n\nlook 90 -5.5\nmouse -3 4\npicture bridge\nhold 1\ntype  player.getpos x # where";
         let steps = [
             Step::Hold(2.5, vec![Button(0x57), Button(0xa0)]),
             Step::Look([90.0, -5.5]),
             Step::Mouse([-3, 4]),
             Step::Picture("bridge".to_owned()),
             Step::Hold(1.0, Vec::new()),
+            Step::Type("player.getpos x".to_owned()),
         ];
         assert_eq!(read(list).unwrap(), steps);
         for (wrong, problem) in [
             ("hold 1\nhold 1 F99", "there is no key F99"),
-            ("hold 1\nhold", "hold is not hold, look, mouse or picture with what belongs to it"),
+            ("hold 1\nhold", "hold is not hold, look, mouse, picture or type with what belongs to it"),
             ("hold 1\nlook up 1", "invalid float literal"),
         ] {
             let error = read(wrong).unwrap_err();

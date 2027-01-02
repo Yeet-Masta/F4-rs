@@ -353,18 +353,21 @@ impl<E> fmt::Debug for Native<E> {
 #[derive(Debug)]
 pub struct Natives<E> {
     classes: HashMap<Name, HashMap<Name, Native<E>>>,
+    /// The class and the name of each function, in the order in which they came.
+    order: Vec<(Name, Name)>,
 }
 
 impl<E> Default for Natives<E> {
     fn default() -> Self {
-        Self { classes: HashMap::new() }
+        Self { classes: HashMap::new(), order: Vec::new() }
     }
 }
 
 impl<E> Natives<E> {
     /// The functions of a class, to add some.
     pub fn class<K: Class>(&mut self) -> ClassNatives<'_, E, K> {
-        ClassNatives { functions: self.classes.entry(Name::new(K::NAME)).or_default(), class: PhantomData }
+        let Self { classes, order } = self;
+        ClassNatives { functions: classes.entry(Name::new(K::NAME)).or_default(), order, class: PhantomData }
     }
 
     /// The function of a class with a name.
@@ -373,12 +376,19 @@ impl<E> Natives<E> {
     pub fn get(&self, class: Name, function: Name) -> Option<&Native<E>> {
         self.classes.get(&class)?.get(&function)
     }
+
+    /// All functions, each with its class and its name, in the order in which they were added. One that takes the place
+    /// of another has its place here too.
+    pub fn iter(&self) -> impl Iterator<Item = (Name, Name, &Native<E>)> {
+        self.order.iter().filter_map(|&(class, function)| Some((class, function, self.get(class, function)?)))
+    }
 }
 
 /// The functions of class `K`.
 #[derive(Debug)]
 pub struct ClassNatives<'a, E, K> {
     functions: &'a mut HashMap<Name, Native<E>>,
+    order: &'a mut Vec<(Name, Name)>,
     class: PhantomData<K>,
 }
 
@@ -407,7 +417,10 @@ impl<E, K: Class> ClassNatives<'_, E, K> {
     }
 
     fn add(&mut self, name: &str, native: Native<E>) -> &mut Self {
-        self.functions.insert(Name::new(name), native);
+        let name = Name::new(name);
+        if self.functions.insert(name, native).is_none() {
+            self.order.push((Name::new(K::NAME), name));
+        }
         self
     }
 }
