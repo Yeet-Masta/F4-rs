@@ -105,8 +105,6 @@ pub struct Condition {
     pub is_guard: bool,
     /// They fight.
     pub is_in_combat: bool,
-    /// They fight against a guard.
-    pub fights_guard: bool,
     /// They are alarmed because of a crime.
     pub is_alarmed: bool,
     /// They warn somebody, and do not do more yet.

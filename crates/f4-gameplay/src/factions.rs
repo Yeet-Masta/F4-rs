@@ -180,13 +180,18 @@ impl Factions {
 
 /// Whether there is only one of them, who is not put together from leveled lists.
 fn is_one_of_a_kind(person: &Form<Person>, forms: &Forms) -> bool {
-    const IS_UNIQUE: u32 = 1 << 5;
     let Person { stats, templates, .. } = &person.data;
     let parts = templates.parts.iter().flatten();
     let mut sources = parts.chain([&templates.base]).flatten();
     let is_from_list =
         stats.from_templates != 0 && sources.any(|source| forms.type_of(source.id) == Some(LeveledCharacter::TAG));
-    stats.flags & IS_UNIQUE != 0 && !is_from_list
+    is_unique(person) && !is_from_list
+}
+
+/// Whether there is only one actor with this base.
+pub(crate) fn is_unique(person: &Form<Person>) -> bool {
+    const IS_UNIQUE: u32 = 1 << 5;
+    person.data.stats.flags & IS_UNIQUE != 0
 }
 
 fn set_change(actor: &mut Actor, faction: Link<Faction>, rank: i8) {

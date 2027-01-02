@@ -12,6 +12,7 @@ use super::{
     law::{Comment, Consequence, Deed, Happening, Message, Scene, as_faction, someone_of},
     people::{Cause, Warning},
 };
+use crate::factions::is_unique;
 
 /// What a thief takes.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -763,9 +764,4 @@ fn only_member<'a>(
         }
     }
     (first, None)
-}
-
-fn is_unique(person: &Form<Person>) -> bool {
-    const IS_UNIQUE: u32 = 1 << 5;
-    person.data.stats.flags & IS_UNIQUE != 0
 }

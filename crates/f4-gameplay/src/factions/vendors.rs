@@ -7,10 +7,6 @@ use f4_forms::{
     item::{Key, MiscItem},
 };
 
-/// How long it takes until somebody looks again whether another of their factions sells, in seconds as the AI counts
-/// them.
-pub const SECONDS_BETWEEN_LOOKS: f32 = 20.0;
-
 /// Something that is bought or sold.
 #[derive(Clone, Copy, Debug)]
 pub struct Ware<'a> {

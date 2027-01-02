@@ -37,8 +37,6 @@ settings! {
         comments: i32 = Game("iCrimeCommentNumber", 2),
         /// How often owners only warn a thief.
         steal_warnings: i32 = Game("iStealWarnings", 2),
-        /// How many guards come because of a criminal.
-        guards: i32 = Game("iNumberGuardsCrimeResponse", 4),
         /// Seconds in which one can get away with a crime by killing all witnesses.
         time_to_silence: f32 = Game("fKillWitnessesTimerSetting", 30.0),
         /// Days after which crimes are forgotten.
@@ -243,8 +241,6 @@ pub struct Law {
     pub committed: [u32; CrimeKind::ALL.len()],
     /// How often owners only warned the player about thefts.
     pub theft_warnings: Warnings,
-    /// How often people only warned the player about a hand in their pocket.
-    pub pickpocket_warnings: Warnings,
     /// The last violent crime that somebody saw, until the player gives up.
     pub last_violence: Option<CrimeKey>,
     /// Whether the player gave up since the last violent crime.
@@ -264,7 +260,6 @@ impl Default for Law {
             identity: None,
             committed: [0; CrimeKind::ALL.len()],
             theft_warnings: Warnings::default(),
-            pickpocket_warnings: Warnings::default(),
             last_violence: None,
             tried_to_yield: false,
             consequences: Vec::new(),

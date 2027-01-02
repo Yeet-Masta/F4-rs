@@ -519,6 +519,14 @@ impl Stage {
         });
         for (place, &address) in people.iter().enumerate() {
             set_condition(&self.town.game, address, place, &self.conditions[place]);
+            let [is_forgiven, is_arrested] = [(); 2].map(|()| random.below(2) == 0);
+            self.law.offenses.change(self.keys[place], |offense| {
+                (offense.is_forgiven, offense.is_arrested) = (is_forgiven, is_arrested);
+            });
+            let process = read(address, PROCESS);
+            write(process, IS_FORGIVEN, is_forgiven);
+            write(read(process, HIGH), IS_ARRESTED, is_arrested);
+            write(read(process, MIDDLE), NOTICED_PICKPOCKET, false);
         }
         /// Where the game has the player's handle.
         const PLAYER_HANDLE: usize = 0x1_45aa_4390;
@@ -781,11 +789,15 @@ impl Stage {
                 suffered: offense.suffered.iter().filter_map(|&key| number(key)).collect(),
                 is_thief: offense.is_thief,
                 stole_on: offense.stole_on.map(|date| (date.year << 4 | date.month) << 9 | date.day).unwrap_or(0),
+                is_forgiven: offense.is_forgiven,
+                is_arrested: offense.is_arrested,
+                noticed_pickpocket: offense.noticed_pickpocket,
             }
         });
         let theirs = (0..self.keys.len()).map(|place| {
             let who = self.address(place);
-            let high: Object = read(read::<Object>(who, PROCESS), 0x10);
+            let process = read(who, PROCESS);
+            let high: Object = read(process, HIGH);
             let crime: Object = read(high, 0x550);
             let list = call!(self.town.game, 0x1_4008_b7d0, fn(Object) -> Object, read(who, 0x100));
             let flags: u32 = read(who, OTHER_FLAGS);
@@ -797,6 +809,9 @@ impl Stage {
                 suffered: items(list).into_iter().map(|crime| read(crime, 0x48)).collect(),
                 is_thief: read::<u32>(who, FLAGS) & 1 << 15 != 0,
                 stole_on: read(who, 0x398),
+                is_forgiven: read(process, IS_FORGIVEN),
+                is_arrested: read(high, IS_ARRESTED),
+                noticed_pickpocket: read(read(process, MIDDLE), NOTICED_PICKPOCKET),
             }
         });
         [ours.collect(), theirs.collect()]
@@ -901,7 +916,18 @@ pub struct Feeling {
     suffered: Vec<u32>,
     is_thief: bool,
     stole_on: u32,
+    is_forgiven: bool,
+    is_arrested: bool,
+    noticed_pickpocket: bool,
 }
+
+/// The parts of the mind of somebody who is near.
+const MIDDLE: usize = 8;
+const HIGH: usize = 0x10;
+/// Where the mind and its parts have what [`Feeling`] says.
+const IS_FORGIVEN: usize = 0xe2;
+const IS_ARRESTED: usize = 0x581;
+const NOTICED_PICKPOCKET: usize = 0x4a0;
 
 /// The items of a list of the game, whose nodes have an item and the next node.
 pub fn items(mut node: Object) -> Vec<Object> {

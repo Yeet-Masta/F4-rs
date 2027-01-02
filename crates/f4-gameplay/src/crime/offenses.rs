@@ -25,8 +25,6 @@ pub struct Offense {
     pub is_thief: bool,
     /// The day on which they stole something.
     pub stole_on: Option<Date>,
-    /// How many guards are about to arrest them.
-    pub guards_arresting: u32,
     /// They go with a guard.
     pub is_arrested: bool,
     /// Nobody is to be alarmed because of them any more.
