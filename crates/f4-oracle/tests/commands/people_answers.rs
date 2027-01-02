@@ -74,10 +74,8 @@ fn argument(random: &mut Random, kind: u32) -> Typed {
     }
 }
 
-/// Commands that read behind the end of something, or what is left in memory, if one types a `0` in place of a form.
-/// Nobody can type an idle.
-const CRASHING: [&str; 4] =
-    ["GetObjectiveFailed", "GetObjectiveCompleted", "GetObjectiveDisplayed", "IsLastIdlePlayed"];
+/// Commands that look at what is left in memory if one types a `0` in place of a form.
+const CRASHING: [&str; 3] = ["GetObjectiveFailed", "GetObjectiveCompleted", "GetObjectiveDisplayed"];
 
 /// The kind of a parameter. One command may be asked about any reference, but takes each for an actor.
 fn kind_for(command: &str, kind: u32) -> u32 {

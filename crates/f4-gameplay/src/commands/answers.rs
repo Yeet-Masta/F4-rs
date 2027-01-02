@@ -371,6 +371,10 @@ fn ask_condition<W: Knowledge>(world: &mut W, asked: Asked<'_>) -> Option<f32> {
         // This is the only one that fails for what is no actor.
         return None;
     }
+    if asked.name() == "IsLastIdlePlayed" && asked.form(0).is_none() {
+        // Who has played none has not played this one, although conditions say so.
+        return Some(0.0);
+    }
     let typed = typed_numbers(world, asked);
     let signature = world.signature(&condition(function, typed[0]))?;
     let argument = |place: usize| match signature.parameters[place] {

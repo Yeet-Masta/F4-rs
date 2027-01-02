@@ -254,6 +254,11 @@ impl Objects for Running<'_> {
         Some(MarkerOnMap { is_visible: has(MapMarker::IS_VISIBLE), can_travel: has(MapMarker::CAN_TRAVEL) })
     }
 
+    fn forgives_broken_locks(&self) -> bool {
+        // The player has no perks yet.
+        false
+    }
+
     fn owner_of_itself(&self, reference: ReferenceKey) -> Option<Link<Any>> {
         match self.engine.references.owner(reference, Around::default(), &self.engine.forms)? {
             Who::Base(owner) => Some(owner),
@@ -275,7 +280,6 @@ impl Objects for Running<'_> {
         has_flames(ReferenceKey) -> bool;
         is_water(Link<Any>) -> bool;
         holder(ReferenceKey) -> Option<ReferenceKey>;
-        forgives_broken_locks() -> bool;
         carries(ActorKey, Link<Any>) -> bool;
         may_take(ActorKey, ReferenceKey) -> bool;
         owns(ActorKey, ReferenceKey) -> bool;

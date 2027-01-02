@@ -26,10 +26,15 @@ use f4_platform::{
 };
 use f4_script::console::{Answer, Console, Group, World};
 use f4_world::{
-    Reference,
+    Reference, Scale,
     calendar::Calendar,
     cells::{CellRecords, Place},
+    extra::MapMarker,
+    lock::Lock,
+    ownership::Who,
 };
+
+use glam::Vec3;
 
 use super::asking::COMMANDS;
 
@@ -199,7 +204,35 @@ fn lines_ask_the_running_game() {
     game.go_to(Place::Room(Link::new(FormId(room))), Viewpoint::default());
     game.calendar.hour = 18.25;
 
+    // Two people, of whom one is somebody for herself and the other one of many.
+    for (id, name) in [(0xff00_0001, "CompanionPiper"), (0xff00_0002, "LvlRaider")] {
+        let base = game.engine.forms.named(Name::new(name)).unwrap();
+        let mut person = Reference::actor(FormId(id));
+        person.base = base.link();
+        game.engine.references.add(person).unwrap();
+    }
+
     let mut type_line = |line: &str| game.type_line(line)[1..].to_vec();
+    for (line, answer) in [
+        ("ff000001.getissex female", "GetIsSex >> 1.00"),
+        ("ff000001.getissex male", "GetIsSex >> 0.00"),
+        ("ff000001.getisrace HumanRace", "GetIsRace >> 1.00"),
+        ("ff000001.getisrace GhoulRace", "GetIsRace >> 0.00"),
+        ("ff000002.getisrace HumanRace", "GetIsRace is not there yet."),
+    ] {
+        assert_eq!(type_line(line), [answer], "{line}");
+    }
+
+    let mut is_there = |id: &u32| type_line(&format!("{id:x}.getdisabled")) == ["GetDisabled >> 0.00"];
+    let there: Vec<u32> = expected.keys().copied().filter(|id| is_there(id)).collect();
+    assert!(there.len() > 50, "{}", there.len());
+    let position = |id: u32| Vec3::from_slice(&expected[&id].place);
+    for &id in &there {
+        let distance = position(id).distance(position(there[0]));
+        let answer = format!("GetDistance >> {distance:.2}");
+        assert_eq!(type_line(&format!("{id:x}.getdistance {:x}", there[0])), [answer], "{id:08X}");
+    }
+
     for (id, Thing { base, place: [x, _, z, _, _, turned] }) in &expected {
         for (line, answer) in [
             (format!("prid {id:x}"), None),
@@ -209,7 +242,7 @@ fn lines_ask_the_running_game() {
             ("getisid f".to_owned(), Some("GetIsID >> 0.00".to_owned())),
             (format!("getisreference {id:x}"), Some("GetIsReference >> 1.00".to_owned())),
             (format!("getincell {room:x}"), Some("GetInCell >> 1.00".to_owned())),
-            ("getdistance PlayerRef".to_owned(), None),
+            (format!("getincell {:x}", room ^ 1), None),
         ] {
             let printed = type_line(&line);
             if let Some(answer) = answer {
@@ -224,4 +257,39 @@ fn lines_ask_the_running_game() {
     assert_eq!(type_line("set gamehour to 6.5; getcurrenttime"), ["GetCurrentTime >> 6.50"]);
     assert_eq!(type_line("bat nothing"), ["Batch file could not be found/opened."]);
     assert_eq!(game.calendar.hour, 6.5);
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn lines_say_what_is_special_about_something() {
+    const CHEST: FormId = FormId(0xff00_0001);
+    const OWNER: FormId = FormId(0xff00_0002);
+
+    let mut stage = Stage::new(Forms::default());
+    let references = &mut stage.engine.references;
+    let mut chest = Reference::object(CHEST);
+    chest.set_scale(Scale::from_hundredths(150));
+    let chest = references.add(chest).unwrap();
+    references.add(Reference::actor(OWNER)).unwrap();
+    references.set_linked(chest, None, OWNER.link());
+    references.set_owner(chest, Some(Who::Actor(OWNER)));
+    references.extra.locks.insert(chest, Lock { level: 50, key: None, flags: Lock::IS_LOCKED, failed_tries: 0 });
+    references.extra.map_markers.insert(chest, MapMarker { flags: MapMarker::IS_VISIBLE | MapMarker::CAN_TRAVEL });
+    let mut console = Console::new(COMMANDS.clone());
+    let mut type_line = |line: &str| stage.type_line(&mut console, line)[1..].to_vec();
+    for (line, expected) in [
+        ("prid ff000001", &[][..]),
+        ("getscale", &["GetScale >> 1.50"]),
+        ("getlocked", &["GetLocked >> 1.00"]),
+        ("getlocklevel", &["GetLockLevel >> 50.00"]),
+        ("getmapmarkervisible", &["GetMapMarkerVisible >> 2.00"]),
+        ("getlinkedref", &["GetLinkedRef >> (FF000002)"]),
+        ("getactorrefowner", &[" (FF000002) is the owner."]),
+        ("ff000002.getactorrefowner", &["Not owned by a ref."]),
+        ("isactorrefowner ff000002", &[" (FF000002) is the owner."]),
+        // The number of a form keeps its bits in a variable.
+        ("ref r; set r to getlinkedref; r.getself", &["GetLinkedRef >> (FF000002)", "GetSelf >> (FF000002)"]),
+    ] {
+        assert_eq!(type_line(line), *expected, "{line}");
+    }
 }
