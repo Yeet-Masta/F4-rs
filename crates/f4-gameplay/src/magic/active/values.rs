@@ -5,7 +5,7 @@
 
 use f4_ai::values::{Known, Layer};
 use f4_forms::{
-    FormId, Link,
+    Form, FormId, Link,
     actor_value::{ActorValue, ActorValueKind},
     combat::DamageType,
     magic::{Archetype, Casting, SpellKind},
@@ -135,6 +135,13 @@ impl ValueWork {
     }
 }
 
+/// Whether it works all the time though it has no duration, and not just once.
+fn needs_no_duration(item: &MagicItem<'_>, active: &ActiveEffect) -> bool {
+    active.marks.contains(Marks::WORN)
+        || item.casting() == Some(Casting::WhileHeld)
+        || matches!(item.kind(), Some(SpellKind::Disease | SpellKind::Ability))
+}
+
 /// An effect on values, with what it needs to work.
 struct Step<'a> {
     key: EffectKey,
@@ -152,16 +159,9 @@ impl Step<'_> {
         self.effect.flags().contains(EffectFlags::RECOVERS)
     }
 
-    /// Whether it works all the time though it has no duration, and not just once.
-    fn needs_no_duration(&self, active: &ActiveEffect) -> bool {
-        active.marks.contains(Marks::WORN)
-            || self.item.casting() == Some(Casting::WhileHeld)
-            || matches!(self.item.kind(), Some(SpellKind::Disease | SpellKind::Ability))
-    }
-
     /// Whether it changes values as time goes by, and not only once.
     fn goes_on(&self, active: &ActiveEffect) -> bool {
-        !self.recovers() && (active.duration != 0.0 || self.needs_no_duration(active))
+        !self.recovers() && (active.duration != 0.0 || needs_no_duration(self.item, active))
     }
 
     /// Whether it may not take more of a value than there is. Effects with conditions may.
@@ -205,7 +205,7 @@ impl<'a, W: World> Affected<'a, W> {
             step = changed;
         }
         let Some(active) = self.effects.get(key) else { return };
-        if step.recovers() || step.effect.duration() == 0 && !step.needs_no_duration(active) {
+        if step.recovers() || step.effect.duration() == 0 && !needs_no_duration(step.item, active) {
             self.change_at_once(&step);
         }
     }
@@ -410,27 +410,34 @@ impl<'a, W: World> Affected<'a, W> {
 
     /// Whether an effect takes health or gives radiation bit by bit.
     fn harms(&self, active: &ActiveEffect, harmed: Known) -> bool {
-        let (Work::Values(work), Some((item, effect))) = (&active.work, self.rules.parts(active)) else {
-            return false;
+        let Some((item, effect)) = self.rules.parts(active) else { return false };
+        let data = &effect.base.data;
+        let link = |value: Option<&Form<ActorValue>>| value.map(|value| Link::new(value.id));
+        // The second value that some change, and by what part of the first.
+        let (value, second) = match &active.work {
+            Work::Values(work) => match work.kind {
+                ValueKind::Dual { second, weight } => (work.value, Some((second, weight))),
+                ValueKind::Stimpak { weight, .. } => (work.value, Some((link(effect.second_value), weight))),
+                _ => (work.value, None),
+            },
+            Work::Other if data.archetype.is_some_and(is_about_a_value) => (link(effect.value), None),
+            Work::Other => return false,
         };
+        let harmed_value = Some(harmed.link());
         let is_harm = |amount: f32| if harmed == Known::Rads { amount > 0.0 } else { amount < 0.0 };
         let strength = active.strength(effect);
-        let first = work.value == Some(harmed.link()) && is_harm(strength);
-        let second = match work.kind {
-            ValueKind::Dual { second, weight } => {
-                // Without a magnitude it always counts as radiation, and never as harm to the health.
-                let is_second_harm = if effect.flags().contains(EffectFlags::NO_MAGNITUDE) {
-                    harmed == Known::Rads
-                } else {
-                    is_harm(weight * strength)
-                };
-                second == Some(harmed.link()) && is_second_harm
-            }
-            _ => false,
-        };
-        let step = Step { key: EffectKey::default(), item, effect, work: work.clone(), target: None, caster: None };
-        let goes_on = !step.recovers() && (active.duration != 0.0 || step.needs_no_duration(active));
-        (first || second) && goes_on
+        let first = value == harmed_value && is_harm(strength);
+        let second = second.is_some_and(|(second, weight)| {
+            // Without a magnitude it always counts as radiation, and never as harm to the health.
+            let is_second_harm = if effect.flags().contains(EffectFlags::NO_MAGNITUDE) {
+                harmed == Known::Rads
+            } else {
+                is_harm(weight * strength)
+            };
+            second == harmed_value && is_second_harm
+        });
+        let recovers = effect.flags().contains(EffectFlags::RECOVERS);
+        (first || second) && !recovers && (active.duration != 0.0 || needs_no_duration(item, active))
     }
 
     /// Whether an effect takes health from them at the moment.

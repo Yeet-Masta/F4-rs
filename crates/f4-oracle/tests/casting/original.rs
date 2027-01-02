@@ -11,11 +11,12 @@ use std::{
 use f4_formats::plugin::Tag;
 use f4_forms::{
     Form, FormId, Forms, Link,
-    magic::{Archetype, Archetype as A, MagicEffect},
+    magic::{Archetype, Archetype as A, MagicEffect, SpellKind},
 };
+use f4_gameplay::conditions::people::magic::Hand;
 use f4_gameplay::magic::{
     Caster,
-    active::{Cast, Hit},
+    active::{Cast, Chosen, Hit},
 };
 use f4_oracle::{game::Game, records::GameForm};
 
@@ -32,6 +33,8 @@ struct Theirs {
     lists: Vec<usize>,
     /// The names of effects by their numbers, as the game does not find translated ones here.
     names: HashMap<FormId, CString>,
+    /// Effects that leave their lists later, with whom they are from.
+    removed: Option<Vec<(u32, usize)>>,
 }
 
 // The game runs on the thread of the test that holds it.
@@ -48,6 +51,17 @@ impl Theirs {
         self.people.iter().position(|&person| person == actor)
     }
 
+    /// Tells the game who lies on the ground, which it reads from people itself.
+    fn set_states(&self) {
+        const MASK: u32 = 0x1e_0000;
+        const DOWN: u32 = 0xe_0000;
+        for (&actor, person) in self.people.iter().zip(&self.stage.people) {
+            let state = actor + place::STATE;
+            // SAFETY: the bits of an actor.
+            unsafe { write(state, read::<u32>(state) & !MASK | if person.is_down { DOWN } else { 0 }) };
+        }
+    }
+
     fn index(&self, actor: usize) -> usize {
         self.find(actor).unwrap_or_else(|| panic!("{actor:#x} is nobody"))
     }
@@ -60,9 +74,11 @@ mod place {
     /// What counts the references to an actor.
     pub const COUNT: usize = 0x28;
     pub const POSITION: usize = 0xd0;
+    pub const CELL: usize = 0xb8;
     pub const BASE: usize = 0xe0;
     pub const VALUES: usize = 0x58;
     pub const TARGET: usize = 0x110;
+    pub const STATE: usize = 0x130;
     pub const BITS: usize = 0x2d0;
     pub const PROCESS: usize = 0x300;
     pub const EFFECTS_OF_MAGIC: usize = 0x98;
@@ -190,11 +206,15 @@ extern "win64" fn shows(effect: usize) {
 /// The text of a name, which belongs to an effect.
 extern "win64" fn name(text: usize) -> *const c_char {
     const PLACE: usize = 0x28;
-    with(|it| it.names[&id_of(text - PLACE)].as_ptr())
+    with(|it| it.names.get(&id_of(text - PLACE)).map_or(c"".as_ptr(), |name| name.as_ptr()))
 }
 
 extern "win64" fn nothing() -> usize {
     0
+}
+
+extern "win64" fn yes() -> usize {
+    1
 }
 
 extern "win64" fn model(actor: usize) -> usize {
@@ -250,6 +270,8 @@ unsafe extern "win64" fn perks(place: u32, actor: usize, a: usize, b: usize, c: 
             112 | 113 => (form(b), form(a), form(c), d),
             // How long drugs and addictions last. The game throws the answer away.
             12 | 13 => return,
+            // Whether a drug makes addicted.
+            11 => (form(a), 0, 0, b),
             // What magic costs.
             38 => {
                 let factor = with(|it| it.stage.people[it.index(actor)].cost_factor);
@@ -365,7 +387,10 @@ extern "win64" fn restore(owner: usize, info: usize, amount: f32) {
 }
 
 extern "win64" fn hurt(actor: usize, damage: f32, by: usize) -> bool {
-    with(|it| it.stage.take_health(it.index(actor), damage, it.find(by)));
+    with(|it| {
+        it.stage.take_health(it.index(actor), damage, it.find(by));
+        it.set_states();
+    });
     false
 }
 
@@ -375,8 +400,26 @@ extern "win64" fn add_at_once(_: usize, target: &u32, effect: usize) {
     change_list(original::ADD, *target, effect);
 }
 
-extern "win64" fn remove_at_once(_: usize, target: &u32, effect: usize) {
-    change_list(original::REMOVE, *target, effect);
+extern "win64" fn remove_soon(_: usize, target: &u32, effect: usize) {
+    let waits = with(|it| {
+        if let Some(removed) = &mut it.removed {
+            removed.push((*target, effect));
+        }
+        it.removed.is_some()
+    });
+    if !waits {
+        change_list(original::REMOVE, *target, effect);
+    }
+}
+
+/// Lets something happen that goes through a list and takes effects out of it, which the main thread does afterwards.
+fn remove_later<R>(action: impl FnOnce() -> R) -> R {
+    with(|it| it.removed = Some(Vec::new()));
+    let result = action();
+    for (target, effect) in with(|it| it.removed.take()).unwrap_or_default() {
+        change_list(original::REMOVE, target, effect);
+    }
+    result
 }
 
 fn change_list(function: usize, target: u32, effect: usize) {
@@ -409,6 +452,10 @@ extern "win64" fn find_by_handle(handle: &u32, to: &mut usize) -> bool {
 extern "win64" fn make_handle(to: &mut u32, actor: usize) -> *const u32 {
     *to = with(|it| it.find(actor).map_or(0, |who| who as u32 + 1));
     to
+}
+
+extern "win64" fn handle_of(actor: usize, to: &mut u32) -> *const u32 {
+    make_handle(to, actor)
 }
 
 // Effects that do something else than to change values.
@@ -530,18 +577,23 @@ pub fn needs_value(archetype: Archetype) -> bool {
 
 /// Cuts effects off from everything around them.
 pub fn prepare(game: &mut Game) {
-    const FUNCTIONS: [(usize, *const c_void); 33] = [
+    const FUNCTIONS: [(usize, *const c_void); 41] = [
         (0x1_401b_2e10, name as *const c_void),
         (0x1_4002_3870, find_by_handle as *const c_void),
         (0x1_4000_ac90, find_by_handle as *const c_void),
         (0x1_4002_29c0, make_handle as *const c_void),
         (0x1_4000_a8a0, make_handle as *const c_void),
+        (0x1_40d8_9690, handle_of as *const c_void),
         (0x1_40d7_3f50, is_ghost as *const c_void),
         (0x1_40c5_0830, sounds as *const c_void),
         (0x1_40c5_0990, shows as *const c_void),
         (0x1_40c4_e610, nothing as *const c_void),
         (0x1_4040_5e50, model as *const c_void),
         // Whether the models of magic are still being loaded.
+        (0x1_40c6_32f0, cast_addiction as *const c_void),
+        (0x1_40d5_c370, displace_at_once as *const c_void),
+        // Whether the cell of somebody is there.
+        (0x1_403b_30f0, yes as *const c_void),
         (0x1_406a_1f70, skill as *const c_void),
         (0x1_4007_8320, nothing as *const c_void),
         (0x1_403f_b100, wears as *const c_void),
@@ -562,10 +614,15 @@ pub fn prepare(game: &mut Game) {
         (0x1_40df_7140, change_by as *const c_void),
         (0x1_40d7_9eb0, hurt as *const c_void),
         (0x1_40d5_ecb0, add_at_once as *const c_void),
-        (0x1_40d5_ed80, remove_at_once as *const c_void),
+        (0x1_40d5_ed80, remove_soon as *const c_void),
         // Messages for the player, and the end of some magic on their screen.
         (0x1_40c6_df40, nothing as *const c_void),
         (0x1_40eb_ae90, nothing as *const c_void),
+        // What tells the player that they are addicted.
+        (0x1_40e9_67f0, nothing as *const c_void),
+        (0x1_4039_6840, nothing as *const c_void),
+        (0x1_40ae_1e90, nothing as *const c_void),
+        (0x1_412b_e320, nothing as *const c_void),
     ];
     /// Those whose check looks at more than whether it is somebody who lives.
     const CHECKED_ELSEWHERE: [A; 20] = [
@@ -756,6 +813,7 @@ pub fn begin(game: &Game, stage: &Stage, people: &[usize], bases: &[usize]) {
                 write(actor + place::POSITION + 4 * axis, *value);
             }
             write(actor + place::BASE, base);
+            write(actor + place::CELL, actor);
             write(actor + place::BITS, if person.is_in_water { IN_WATER } else { 0 });
         }
         for player in original::PLAYER {
@@ -771,6 +829,7 @@ pub fn begin(game: &Game, stage: &Stage, people: &[usize], bases: &[usize]) {
 pub fn take_log(change: impl FnOnce(&mut Stage)) -> Vec<Did> {
     with(|it| {
         change(&mut it.stage);
+        it.set_states();
         mem::take(&mut it.stage.did)
     })
 }
@@ -813,6 +872,24 @@ struct Callback {
     cast: Cast,
 }
 
+// SAFETY: the functions never change.
+unsafe impl Sync for Callback {}
+
+const FUNCTIONS_OF_CALLBACK: [*const c_void; 2] = [nothing as *const c_void, take_cast as *const c_void];
+
+/// For somebody who casts something as it is.
+static CALLBACK_OF_NOTHING: Callback = Callback {
+    functions: &FUNCTIONS_OF_CALLBACK,
+    cast: Cast {
+        strength: 1.0,
+        only_hostile: false,
+        magnitude: None,
+        with_both_hands: false,
+        both_hands_strength: None,
+        is_loaded: false,
+    },
+};
+
 /// Does what the callback of a caster does, which the tests of casters compare.
 unsafe extern "win64" fn take_cast(callback: &Callback, effect: usize) {
     const BOTH_HANDS: u32 = 1 << 12;
@@ -849,16 +926,15 @@ pub fn hit(
     // SAFETY: all magic has a list of pointers to effects there.
     let effects: Vec<usize> = unsafe { GameForm { address: magic }.array(place::EFFECTS_OF_MAGIC) };
     let effect = effects[hit.place];
-    let functions = [nothing as *const c_void, take_cast as *const c_void];
     let mut collector = Collector::default();
     // SAFETY: an effect of some magic, which has its magnitude first.
     let recorded = unsafe { magnitude_of(effect) };
-    let mut data = AddTarget {
+    let data = AddTarget {
         caster: caster.map_or(0, |caster| people[caster]),
         magic,
         effect,
         object: hit.object.map_or(0, |object| crate::address(plugins, object)),
-        callback: &Callback { functions: &functions, cast: hit.cast },
+        callback: &Callback { functions: &FUNCTIONS_OF_CALLBACK, cast: hit.cast },
         collector: &mut collector,
         position: [0.0; 3],
         magnitude: hit.cast.magnitude.unwrap_or(recorded),
@@ -866,15 +942,19 @@ pub fn hit(
         is_from_afar: hit.is_from_afar,
         with_both_hands: hit.cast.with_both_hands,
     };
-    // SAFETY: the signature of `MagicTarget::AddTarget`, the first one after the destructor.
-    let is_hit = unsafe {
-        let add = mem::transmute::<usize, unsafe extern "win64" fn(usize, &mut AddTarget<'_>) -> bool>(read(
-            read::<usize>(target) + 8,
-        ));
-        add(target, &mut data)
-    };
+    // SAFETY: one of the people.
+    let is_hit = unsafe { add_target(target, data) };
     let is_immune = (collector.counted != 0).then_some(collector.immune != 0);
     (is_hit, is_immune)
+}
+
+/// Lets magic hit one of the people.
+unsafe fn add_target(target: usize, mut data: AddTarget<'_>) -> bool {
+    // SAFETY: the signature of `MagicTarget::AddTarget`, the first one after the destructor.
+    unsafe {
+        let add: usize = read(read::<usize>(target) + 8);
+        mem::transmute::<usize, unsafe extern "win64" fn(usize, &mut AddTarget<'_>) -> bool>(add)(target, &mut data)
+    }
 }
 
 /// How strong an effect of some magic is, as the game says it.
@@ -893,15 +973,197 @@ pub fn update(people: &[usize], who: usize, seconds: f32) {
     }
 }
 
-/// Calls a function of `MagicTarget` for one of the people.
-///
-/// # Safety
-///
-/// `F` must be its signature.
-pub unsafe fn target_function<F: Copy>(people: &[usize], who: usize, function: usize) -> (F, usize) {
-    const { assert!(size_of::<F>() == size_of::<usize>()) };
-    // SAFETY: the caller vouches for it.
-    (unsafe { mem::transmute_copy(&function) }, people[who] + place::TARGET)
+/// Something that ends effects or asks about them. People and effects are places in their lists.
+#[derive(Clone, Copy, Debug)]
+pub enum Ask {
+    /// All of this object.
+    EndObject {
+        object: FormId,
+        now: bool,
+    },
+    /// Those of some magic that fit.
+    EndChosen(Chosen),
+    /// The first one of some magic that is like this effect of theirs.
+    EndFirst {
+        magic: FormId,
+        caster: Option<usize>,
+        like: usize,
+    },
+    EndPlace {
+        magic: FormId,
+        place: usize,
+        caster: Option<usize>,
+        only_first: bool,
+    },
+    EndKind(SpellKind),
+    EndEffect {
+        effect: FormId,
+        caster: Option<usize>,
+    },
+    EndArchetype {
+        archetype: Archetype,
+        caster: Option<usize>,
+    },
+    EndAll {
+        is_gone: bool,
+    },
+    EndSpells {
+        now: bool,
+    },
+    HasMagic(FormId),
+    HasKind(SpellKind),
+    HasEffect(FormId),
+    /// Gives the number of the magic.
+    WithKeyword(FormId),
+    IsLosingHealth,
+    IsGettingRadiation,
+    /// How often, as the bits of a float.
+    Uses(FormId),
+    IsAddicted(FormId),
+    /// Gives the place of the effect in the list, counted from 1.
+    OfArchetype {
+        archetype: Archetype,
+        also_inactive: bool,
+    },
+    Conditions,
+    Displace {
+        magic: FormId,
+        by: FormId,
+    },
+    Resist {
+        value: FormId,
+    },
+    StartNow(FormId),
+    Risk(FormId),
+}
+
+/// Lets the game do this to one of the people, and gives its answer.
+pub fn ask(plugins: &Plugins, people: &[usize], who: usize, caster: Option<usize>, ask: Ask) -> u32 {
+    type One = unsafe extern "win64" fn(usize, usize) -> usize;
+    type Two = unsafe extern "win64" fn(usize, usize, usize) -> usize;
+    let target = people[who] + place::TARGET;
+    let magic = |id: FormId| crate::address(plugins, id);
+    let effects = |id: FormId| -> Vec<usize> {
+        // SAFETY: all magic has a list of pointers to effects there.
+        unsafe { GameForm { address: magic(id) }.array(place::EFFECTS_OF_MAGIC) }
+    };
+    let person = |who: Option<usize>| who.map_or(0, |who| people[who]);
+    let handle = |who: Option<usize>| who.map_or(0, |who| who as u32 + 1);
+    let base = |id: FormId| plugins.theirs(plugins.forms.magic_effects.get(id).expect("an effect"));
+    // What has only 32 or 8 bits of an answer leaves the others as they were.
+    let is_true = |answer: usize| u32::from(answer as u8 != 0);
+    // SAFETY: the signatures of the originals, which get people and forms of the game.
+    unsafe {
+        let one = |function: usize| mem::transmute::<usize, One>(function);
+        let two = |function: usize| mem::transmute::<usize, Two>(function);
+        let nothing = |_: usize| 0;
+        match ask {
+            Ask::EndObject { object, now } => nothing(two(0x1_40c6_b2c0)(target, magic(object), now.into())),
+            Ask::EndChosen(chosen) => {
+                type Dispel = unsafe extern "win64" fn(usize, usize, &u32, usize, usize, u32);
+                let place = chosen.place.map_or(0, |place| effects(chosen.magic)[place]);
+                let object = chosen.object.map_or(0, magic);
+                let hand = chosen.hand.map_or(4, |hand| hand as u32);
+                let dispel = mem::transmute::<usize, Dispel>(0x1_40c6_b370);
+                dispel(target, magic(chosen.magic), &handle(caster), object, place, hand);
+                0
+            }
+            Ask::EndFirst { magic: id, caster, like } => {
+                type Dispel = unsafe extern "win64" fn(usize, usize, &u32, usize) -> bool;
+                let list: Vec<usize> = GameForm { address: with(|it| it.lists[who]) }.array(0);
+                mem::transmute::<usize, Dispel>(0x1_40c6_b4c0)(target, magic(id), &handle(caster), list[like]).into()
+            }
+            Ask::EndPlace { magic: id, place, caster, only_first } => {
+                type Dispel = unsafe extern "win64" fn(usize, usize, usize, usize, bool);
+                let dispel = mem::transmute::<usize, Dispel>(0x1_40c6_b580);
+                dispel(target, effects(id)[place], magic(id), person(caster), only_first);
+                0
+            }
+            Ask::EndKind(kind) => nothing(one(0x1_40c6_b5f0)(target, kind as usize)),
+            Ask::EndEffect { effect, caster } => {
+                nothing(remove_later(|| two(0x1_40c6_b6f0)(target, base(effect), person(caster))))
+            }
+            Ask::EndArchetype { archetype, caster } => {
+                nothing(remove_later(|| two(0x1_40c6_b820)(target, archetype as usize, person(caster))))
+            }
+            Ask::EndAll { is_gone } => nothing(one(0x1_40c6_b880)(target, is_gone.into())),
+            Ask::EndSpells { now } => nothing(one(0x1_40c6_b910)(target, now.into())),
+            Ask::HasMagic(id) => is_true(one(0x1_40c6_b9b0)(target, magic(id))),
+            Ask::HasKind(kind) => is_true(one(0x1_40c6_ba60)(target, kind as usize)),
+            Ask::HasEffect(effect) => is_true(one(0x1_40c6_bd20)(target, base(effect))),
+            Ask::WithKeyword(keyword) => {
+                let keyword = plugins.theirs(plugins.forms.keywords.get(keyword).expect("a label"));
+                let mut found = 0_usize;
+                let has = two(0x1_40c6_bdd0)(target, keyword, (&raw mut found).expose_provenance());
+                assert_eq!(is_true(has) != 0, found != 0);
+                id_of(found).0
+            }
+            Ask::IsLosingHealth => is_true(one(0x1_40c6_bec0)(target, 0)),
+            Ask::IsGettingRadiation => is_true(one(0x1_40c6_bf70)(target, 0)),
+            Ask::Uses(id) => {
+                mem::transmute::<usize, unsafe extern "win64" fn(usize, usize) -> f32>(0x1_40c6_c0c0)(target, magic(id))
+                    .to_bits()
+            }
+            Ask::IsAddicted(id) => is_true(one(0x1_40c6_d090)(target, magic(id))),
+            Ask::OfArchetype { archetype, also_inactive } => {
+                let found = two(0x1_40c6_d1f0)(target, archetype as usize, also_inactive.into());
+                let list: Vec<usize> = GameForm { address: with(|it| it.lists[who]) }.array(0);
+                list.iter().position(|&effect| effect == found).map_or(0, |place| place as u32 + 1)
+            }
+            Ask::Conditions => nothing(one(0x1_40c6_cc90)(target, 0)),
+            Ask::Displace { magic: id, by } => nothing(two(0x1_40c6_cff0)(target, magic(by), magic(id))),
+            Ask::Resist { value } => {
+                let value = plugins.theirs(plugins.forms.actor_values.get(value).expect("a value"));
+                nothing(one(0x1_40c6_d380)(target, value))
+            }
+            Ask::StartNow(id) => nothing(one(0x1_40c6_c9c0)(target, magic(id))),
+            Ask::Risk(id) => is_true(one(0x1_40c6_cd10)(target, magic(id))),
+        }
+    }
+}
+
+/// Stands in for the caster that gives somebody an addiction: it hits them with each effect, unless they have it.
+extern "win64" fn cast_addiction(caster: usize, magic: usize, _: bool) {
+    const HAS_MAGIC: usize = 0x1_40c6_b9b0;
+    // SAFETY: the object that `caster_of` made, which has the actor behind its table, and the game's own functions.
+    unsafe {
+        let target = read::<usize>(caster + 8) + place::TARGET;
+        let has = mem::transmute::<usize, unsafe extern "win64" fn(usize, usize) -> bool>(HAS_MAGIC);
+        if !has(target, magic) {
+            for effect in (GameForm { address: magic }).array::<usize>(place::EFFECTS_OF_MAGIC) {
+                let strength = magnitude_of(effect);
+                add_target(
+                    target,
+                    AddTarget {
+                        caster: target - place::TARGET,
+                        magic,
+                        effect,
+                        object: 0,
+                        callback: &CALLBACK_OF_NOTHING,
+                        collector: &mut Collector::default(),
+                        position: [0.0; 3],
+                        magnitude: strength,
+                        hand: Hand::Instant as u32,
+                        is_from_afar: false,
+                        with_both_hands: false,
+                    },
+                );
+            }
+        }
+    }
+}
+
+/// Stands in for the queue of what the main thread does later.
+unsafe extern "win64" fn displace_at_once(_: usize, person: &u32, drug: usize) {
+    const ADDICTION: usize = 0x1b0;
+    const DISPLACE: usize = 0x1_40c6_cff0;
+    let actor = actor_of(*person);
+    release(actor);
+    // SAFETY: a drug, which has its addiction there, and the signature of the original.
+    unsafe {
+        let displace = mem::transmute::<usize, unsafe extern "win64" fn(usize, usize, usize)>(DISPLACE);
+        displace(actor + place::TARGET, drug, read(drug + ADDICTION));
+    }
 }
 
 /// An effect in a list of the game.

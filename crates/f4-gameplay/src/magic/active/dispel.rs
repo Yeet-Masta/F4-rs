@@ -161,8 +161,11 @@ impl<W: World> Affected<'_, W> {
                 && (caster.is_none() || active.caster == caster)
                 && rules.parts(active).is_some_and(|(_, effect)| is_meant(effect))
         };
-        for key in self.effects.keys_of(is_meant) {
+        let ended = self.effects.keys_of(is_meant);
+        for &key in &ended {
             self.end(key, true);
+        }
+        for key in ended {
             self.remove(key);
         }
     }

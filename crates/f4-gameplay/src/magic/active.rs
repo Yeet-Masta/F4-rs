@@ -13,6 +13,7 @@
 //! In the original, an effect that hits somebody waits until the main thread puts it into the list. Here it is in the
 //! list at once. It starts with the next [`Affected::update`] and is gone with the first one after its end.
 
+mod addiction;
 mod dispel;
 mod order;
 mod peaks;

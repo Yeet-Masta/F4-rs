@@ -174,9 +174,6 @@ pub trait World {
     /// Somebody casts a spell at once, as hits with some kinds of damage do.
     fn cast(&mut self, caster: ActorKey, spell: Link<Any>, target: ReferenceKey);
 
-    /// Somebody gets an addiction. This casts it on them.
-    fn make_addicted(&mut self, who: ActorKey, addiction: Link<Spell>);
-
     /// Somebody learns from magic.
     fn learn(&mut self, who: ActorKey, skill: Link<ActorValue>, amount: f32, magic: FormId);
 

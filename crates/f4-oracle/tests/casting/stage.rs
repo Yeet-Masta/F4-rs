@@ -3,13 +3,7 @@
 use std::collections::HashMap;
 
 use f4_ai::values::{Known, Layer};
-use f4_forms::{
-    Any, FormId, Link,
-    actor_value::ActorValue,
-    condition::Conditions,
-    magic::{Archetype, Spell},
-    perk::Perk,
-};
+use f4_forms::{Any, FormId, Link, actor_value::ActorValue, condition::Conditions, magic::Archetype, perk::Perk};
 use f4_gameplay::magic::{
     Caster, MagicItem,
     active::{ActiveEffect, Between, Death, EffectKey, Hit, Hurt, Notice, PerkQuestion, World},
@@ -228,6 +222,7 @@ impl Stage {
         let health = Known::Health.link().id;
         person.values.entry(health).or_default()[2] -= damage;
         person.is_dead |= person.value(health, true) <= 0.0;
+        person.is_down &= !person.is_dead;
     }
 
     pub fn is_true(&mut self, conditions: usize, target: usize, caster: Option<usize>) -> bool {
@@ -376,7 +371,9 @@ impl World for Stage {
 
     fn holds(&mut self, conditions: &Conditions, between: Between) -> bool {
         let caster = self.index_of(between.caster);
-        self.is_true((&raw const *conditions).expose_provenance(), self.index(between.target), caster)
+        // The game's stand-in does not write these down either.
+        conditions.0.is_empty()
+            || self.is_true((&raw const *conditions).expose_provenance(), self.index(between.target), caster)
     }
 
     fn ask_perks(&mut self, who: ActorKey, question: PerkQuestion, number: f32) -> f32 {
@@ -406,8 +403,6 @@ impl World for Stage {
         let (caster, target) = (self.index(caster.into()), self.index(target));
         self.did.push(Did::Cast { caster, spell: spell.id, target });
     }
-
-    fn make_addicted(&mut self, _: ActorKey, _: Link<Spell>) {}
 
     fn learn(&mut self, who: ActorKey, skill: Link<ActorValue>, amount: f32, magic: FormId) {
         self.did.push(Did::Learnt { who: self.index(who.into()), skill: skill.id, amount, magic });

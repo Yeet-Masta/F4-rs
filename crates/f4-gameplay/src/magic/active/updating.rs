@@ -308,8 +308,7 @@ impl<'a, W: World> Affected<'a, W> {
     /// Asks the conditions of all effects now.
     pub fn ask_all_conditions(&mut self) {
         for key in self.effects.keys() {
-            self.ask_conditions(key, 0.0, true);
-            self.turn_by_conditions(key);
+            self.ask_conditions_now(key);
         }
     }
 
@@ -373,14 +372,24 @@ impl<'a, W: World> Affected<'a, W> {
     }
 
     /// Takes an effect out of the list.
+    ///
+    /// If it never ended, one of which only the strongest counts gives back now what it did to its value. In the
+    /// original, no other does.
     pub(super) fn remove(&mut self, key: EffectKey) {
         let Some(active) = self.effects.get(key) else { return };
+        let is_done = active.marks.contains(Marks::FINISHED) || !active.marks.contains(Marks::STARTED);
         let is_in_row = matches!(&active.work, Work::Values(work) if work.is_in_row());
+        let recovers =
+            self.rules.parts(active).is_some_and(|(_, effect)| effect.flags().contains(EffectFlags::RECOVERS));
+        let gives_back = is_in_row && recovers && !is_done;
         self.notice(key, Notice::Removed);
         if is_in_row {
             self.leave_row(key);
         }
         self.effects.order.retain(|&other| other != key);
+        if gives_back {
+            self.finish_work(key);
+        }
         self.effects.effects.remove(key);
     }
 

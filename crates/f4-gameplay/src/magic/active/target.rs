@@ -315,11 +315,28 @@ impl<W: World> Affected<'_, W> {
         attempt
     }
 
+    /// Lets magic begin that is always with somebody, such as an ability, a disease or the enchantment of `object`.
+    /// Gives whether it works on them now and did not before.
+    ///
+    /// They cast it on themselves. Nothing happens if it works on them already.
+    pub fn give(&mut self, magic: FormId, object: Option<FormId>, is_loaded: bool) -> bool {
+        let rules = self.rules;
+        let (Some(item), false) = (rules.item(magic), self.effects.has_magic(magic, rules)) else { return false };
+        let caster = self.world.actor(self.whose);
+        let mut works = false;
+        for place in 0..item.effects.len() {
+            let cast = Cast { is_loaded, ..Cast::default() };
+            let hand = Some(Hand::Instant);
+            works |= self.hit(&Hit { magic, place, caster, hand, object, cast, is_from_afar: false }).succeeded();
+        }
+        works
+    }
+
     /// Whether the target takes the strength of magic for themselves. It gives them action points.
     fn absorbs(&mut self, effect: &Effect<'_>) -> bool {
         use f4_ai::values::{Known, Layer};
         /// The chance for it, in percent.
-        const CHANCE: FormId = FormId(0x2ed);
+        const CHANCE: FormId = FormId(0x310);
 
         let Some(target) = self.world.actor(self.whose) else { return false };
         let roll = i32::from(self.world.percent());

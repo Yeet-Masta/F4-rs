@@ -9,25 +9,21 @@ mod made_up;
 #[path = "magic/world.rs"]
 mod world;
 
-use std::ffi::c_void;
-
 use casting::{
-    original::{self, Seen},
+    original::{self, Ask, Seen},
     stage::{self, Did, Stage},
 };
 use f4_core::{formulas::difficulty::Difficulty, random::Random};
 use f4_forms::{
     FormId, Forms, Link,
-    actor_value::ActorValue,
     combat::DamageType,
-    keyword::Keyword,
-    magic::{Archetype, MagicEffect, SpellKind},
+    magic::{Archetype, SpellKind},
 };
 use f4_gameplay::{
     conditions::people::magic::Hand,
     magic::{
         Costs, Effect, MagicItem,
-        active::{ActiveEffects, Cast, Chosen, Condition, FirstOf, Hit, Marks, Rules, Tuning, ValueKind, Work},
+        active::{ActiveEffects, Cast, Chosen, Condition, FirstOf, Hit, Rules, Tuning, ValueKind, Work},
         made::MadeMagic,
     },
 };
@@ -162,6 +158,75 @@ impl Scene<'_> {
         assert_eq!((attempt.succeeded(), attempt.is_immune), theirs, "{attempt:?} {:?}", self.story.last());
     }
 
+    /// Lets both do the same, which must give the same answer.
+    fn ask(&mut self, who: usize, caster: Option<usize>, ask: Ask) {
+        let ours = self.answer(who, ask);
+        let theirs = original::ask(self.plugins, self.people, who, caster, ask);
+        self.compare(format!("{ask:?} of {who}"));
+        assert_eq!(ours, theirs, "{:?}", self.story.last());
+    }
+
+    fn answer(&mut self, who: usize, ask: Ask) -> u32 {
+        let rules = self.rules;
+        let key = |who: Option<usize>| who.map(|who| self.stage.keys[who]);
+        let effects = &self.effects[who];
+        let like = |like: usize| {
+            let (_, active) = effects.iter().nth(like).unwrap();
+            FirstOf { object: active.object, place: active.place }
+        };
+        // What is only asked.
+        match ask {
+            Ask::HasMagic(magic) => return effects.has_magic(magic, rules).into(),
+            Ask::HasKind(kind) => return effects.has_kind(kind, rules).into(),
+            Ask::HasEffect(effect) => return effects.has_effect(Link::new(effect), rules).into(),
+            Ask::WithKeyword(keyword) => {
+                return effects.magic_with_keyword(Link::new(keyword), rules).unwrap_or_default().0;
+            }
+            Ask::Uses(drug) => return effects.uses_of(drug, rules).to_bits(),
+            Ask::OfArchetype { archetype, also_inactive } => {
+                let found = effects.of_archetype(archetype, also_inactive, rules);
+                let place = found.and_then(|found| effects.iter().position(|(key, _)| key == found));
+                return place.map_or(0, |place| place as u32 + 1);
+            }
+            _ => {}
+        }
+        let caster = match ask {
+            Ask::EndFirst { caster, .. }
+            | Ask::EndPlace { caster, .. }
+            | Ask::EndEffect { caster, .. }
+            | Ask::EndArchetype { caster, .. } => key(caster),
+            _ => None,
+        };
+        let like = if let Ask::EndFirst { like: at, .. } = ask { Some(like(at)) } else { None };
+        let whose = self.stage.keys[who].into();
+        let mut affected = rules.on(&mut self.effects[who], whose, &mut self.stage);
+        match ask {
+            Ask::EndObject { object, now } => affected.dispel_object(object, now),
+            Ask::EndChosen(chosen) => {
+                affected.dispel(&chosen, None);
+            }
+            Ask::EndFirst { magic, .. } => {
+                return affected.dispel(&Chosen { caster, ..Chosen::magic(magic) }, like).into();
+            }
+            Ask::EndPlace { magic, place, only_first, .. } => affected.dispel_place(magic, place, caster, only_first),
+            Ask::EndKind(kind) => affected.dispel_kind(kind),
+            Ask::EndEffect { effect, .. } => affected.dispel_effect(Link::new(effect), caster),
+            Ask::EndArchetype { archetype, .. } => affected.dispel_archetype(archetype, caster),
+            Ask::EndAll { is_gone } => affected.end_all(is_gone),
+            Ask::EndSpells { now } => affected.dispel_spells(now),
+            Ask::IsLosingHealth => return affected.is_losing_health().into(),
+            Ask::IsGettingRadiation => return affected.is_getting_radiation().into(),
+            Ask::IsAddicted(drug) => return affected.is_addicted_to(drug).into(),
+            Ask::Conditions => affected.ask_all_conditions(),
+            Ask::Displace { magic, by } => affected.displace(magic, by),
+            Ask::Resist { value } => affected.resist_anew(Link::new(value)),
+            Ask::StartNow(magic) => affected.start_now(magic),
+            Ask::Risk(drug) => return affected.risk_addiction(drug).into(),
+            _ => unreachable!("answered above"),
+        }
+        0
+    }
+
     fn update(&mut self, who: usize, seconds: f32) {
         let whose = self.stage.keys[who].into();
         self.rules.on(&mut self.effects[who], whose, &mut self.stage).update(seconds);
@@ -267,13 +332,87 @@ fn has_no_value(effect: &Effect<'_>, forms: &Forms) -> bool {
     }
 }
 
+/// Something to ask or to end.
+fn question(scene: &Scene<'_>, who: usize, magic: FormId, random: &mut Random) -> (Ask, Option<usize>) {
+    let item = scene.rules.item(magic).unwrap();
+    let caster = pick(random, &[None, Some(0), Some(1)]);
+    let object = scene.magic[below(random, 2)].0;
+    let place = below(random, item.effects.len());
+    let base = item.effects[place].base;
+    let archetype = base.data.archetype.unwrap();
+    let kind = if one_in(random, 4) { SpellKind::Poison } else { item.kind().unwrap() };
+    let now = one_in(random, 2);
+    let drugs: Vec<_> = scene
+        .magic
+        .iter()
+        .filter(|(id, _)| scene.plugins.forms.ingestibles.get(*id).is_some_and(|drug| drug.data.addiction.is_some()))
+        .map(|(id, _)| *id)
+        .collect();
+    let drug = (!drugs.is_empty()).then(|| pick(random, &drugs));
+    let ask = match below(random, 24) {
+        0 => Ask::EndObject { object, now },
+        1 | 2 => Ask::EndChosen(Chosen {
+            caster: caster.map(|caster| scene.stage.keys[caster]),
+            object: now.then_some(object),
+            place: one_in(random, 2).then_some(place),
+            hand: pick(random, &[None, None, Some(Hand::Left), Some(Hand::Instant)]),
+            magic,
+        }),
+        3 if scene.effects[who].len() != 0 => {
+            let like = below(random, scene.effects[who].len());
+            let magic = scene.effects[who].iter().nth(like).unwrap().1.magic;
+            Ask::EndFirst { magic, caster, like }
+        }
+        4 => Ask::EndPlace { magic, place, caster, only_first: now },
+        5 => Ask::EndKind(kind),
+        6 => Ask::EndEffect { effect: base.id, caster },
+        7 => Ask::EndArchetype { archetype, caster },
+        8 => Ask::EndAll { is_gone: now },
+        9 => Ask::EndSpells { now },
+        10 => Ask::HasMagic(magic),
+        11 => Ask::HasKind(kind),
+        12 => Ask::HasEffect(base.id),
+        13 if !base.data.keywords.0.is_empty() => {
+            let keywords: Vec<_> = base.data.keywords.0.iter().map(|keyword| keyword.id).collect();
+            let keyword = pick(random, &keywords);
+            match scene.plugins.forms.keywords.get(keyword) {
+                Some(_) => Ask::WithKeyword(keyword),
+                None => Ask::Conditions,
+            }
+        }
+        14 => Ask::IsLosingHealth,
+        15 => Ask::IsGettingRadiation,
+        16 => Ask::OfArchetype { archetype, also_inactive: now },
+        17 => Ask::Conditions,
+        18 => Ask::Displace { magic, by: object },
+        19 if item.effects[place].resistance.is_some() => {
+            Ask::Resist { value: item.effects[place].resistance.unwrap().id }
+        }
+        20 if scene.stage.people[who].has_model => Ask::StartNow(magic),
+        21 | 22 if let Some(drug) = drug => Ask::Risk(drug),
+        23 if let Some(drug) = drug => {
+            if now {
+                Ask::Uses(drug)
+            } else {
+                Ask::IsAddicted(drug)
+            }
+        }
+        _ => Ask::Conditions,
+    };
+    (ask, caster)
+}
+
 /// Lets something happen.
 fn act(scene: &mut Scene<'_>, random: &mut Random) {
     let who = below(random, scene.people.len());
     let (id, item) = &scene.magic[below(random, scene.magic.len())];
     let id = *id;
     let objects = [None, Some(scene.magic[0].0), Some(scene.magic[1].0)];
-    match below(random, 20) {
+    match below(random, 26) {
+        20..26 if !item.effects.is_empty() => {
+            let (ask, caster) = question(scene, who, id, random);
+            scene.ask(who, caster, ask);
+        }
         0..6 if !item.effects.is_empty() => {
             let caster = pick(random, &[None, Some(0), Some(1), Some(2)]);
             for (place, effect) in item.effects.iter().enumerate() {
@@ -305,6 +444,9 @@ fn act(scene: &mut Scene<'_>, random: &mut Random) {
         }
         _ => {
             let mood = random.number() % 50;
+            let (percent, paused, god) = (below(random, 100) as u8, one_in(random, 6), one_in(random, 6));
+            let (dead, down, level) = (one_in(random, 10), one_in(random, 8), pick(random, &[1, 3, 10, 50]));
+            original::pause(scene.game, paused);
             let (near, model, hostile, casts) =
                 (!one_in(random, 8), !one_in(random, 4), !one_in(random, 4), one_in(random, 2));
             let (ghost, safe) = (one_in(random, 12), one_in(random, 12));
@@ -312,8 +454,9 @@ fn act(scene: &mut Scene<'_>, random: &mut Random) {
             let both_hands = one_in(random, 3);
             let fights = one_in(random, 2);
             scene.change(|stage| {
-                stage.mood = mood;
+                (stage.mood, stage.percent, stage.is_paused, stage.is_god) = (mood, percent, paused, god);
                 let person = &mut stage.people[who];
+                (person.is_dead, person.is_down, person.level) = (dead, down && !dead, level);
                 (person.is_near, person.has_model, person.is_hostile) = (near, model, hostile);
                 (person.is_ghost, person.is_invulnerable) = (ghost, safe);
                 (person.uses_both_hands, person.is_fighting) = (both_hands, fights);
