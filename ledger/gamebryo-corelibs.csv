@@ -2652,46 +2652,46 @@ address,status,rust_path,note
 0x141c0c8f0,generated,,
 0x141c0cb20,generated,,
 0x141c0cc40,ported,f4_scene::moving::Moving::update,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
-0x141c0cce0,todo,,
-0x141c0cf00,todo,,
-0x141c0d120,todo,,
+0x141c0cce0,ported,f4_scene::moving::extra::Moving::add_from_file,crates/f4-oracle/tests/plugin_scene/sequences.rs::sequences_come_from_files_and_go
+0x141c0cf00,ported,f4_scene::moving::extra::Moving::add_from_file,crates/f4-oracle/tests/plugin_scene/sequences.rs::sequences_go_over_into_others_as_in_the_game
+0x141c0d120,ported,f4_scene::moving::extra::Moving::add_all_from_file,crates/f4-oracle/tests/plugin_scene/sequences.rs::sequences_come_from_files_and_go
 0x141c0d3e0,todo,,
 0x141c0d570,dropped,,nothing in the executable refers to it
 0x141c0d640,dropped,,nothing in the executable refers to it
-0x141c0d690,todo,,
-0x141c0d9a0,todo,,
+0x141c0d690,ported,f4_scene::moving::extra::Moving::remove,crates/f4-oracle/tests/plugin_scene/sequences.rs::sequences_go_over_into_others_as_in_the_game
+0x141c0d9a0,ported,f4_scene::moving::extra::Moving::remove_all,crates/f4-oracle/tests/plugin_scene/changed_sequences.rs::sequences_in_files_change_as_in_the_game
 0x141c0da90,dropped,,nothing in the executable refers to it
 0x141c0db10,dropped,,nothing in the executable refers to it
 0x141c0dd10,dropped,,nothing in the executable refers to it
-0x141c0dda0,todo,,
-0x141c0dfc0,todo,,
+0x141c0dda0,ported,f4_scene::moving::extra::Moving::blend_to_text,crates/f4-oracle/tests/plugin_scene/sequences.rs::sequences_go_over_into_others_as_in_the_game
+0x141c0dfc0,ported,f4_scene::moving::extra::Moving::blend_beside,crates/f4-oracle/tests/plugin_scene/sequences.rs::sequences_go_over_into_others_as_in_the_game
 0x141c0e1e0,dropped,,nothing in the executable refers to it
 0x141c0e340,dropped,,nothing in the executable refers to it
-0x141c0e390,todo,,
-0x141c0e530,todo,,
+0x141c0e390,ported,f4_scene::moving::extra::Moving::morph,crates/f4-oracle/tests/plugin_scene/sequences.rs::sequences_go_over_into_others_as_in_the_game
+0x141c0e530,ported,f4_scene::moving::extra::Moving::stop_morph,crates/f4-oracle/tests/plugin_scene/sequences.rs::sequences_go_over_into_others_as_in_the_game
 0x141c0e690,dropped,,nothing in the executable refers to it
 0x141c0e6e0,todo,,
 0x141c0e7c0,todo,,
 0x141c0e8b0,todo,,
-0x141c0e9a0,todo,,
-0x141c0eb00,todo,,
-0x141c0ec70,todo,,
-0x141c0ed00,todo,,
+0x141c0e9a0,ported,f4_scene::moving::extra::Moving::blend_from_pose_to_text,crates/f4-oracle/tests/plugin_scene/sequences.rs::sequences_go_over_into_others_as_in_the_game
+0x141c0eb00,ported,f4_scene::moving::extra::Moving::blend_from_pose,crates/f4-oracle/tests/plugin_scene/sequences.rs::sequences_go_over_into_others_as_in_the_game
+0x141c0ec70,ported,f4_scene::moving::extra::Moving::blend_from_pose_to_text,crates/f4-oracle/tests/plugin_scene/sequences.rs::sequences_go_over_into_others_as_in_the_game
+0x141c0ed00,ported,f4_scene::moving::extra::Moving::blend_from_pose,crates/f4-oracle/tests/plugin_scene/sequences.rs::sequences_go_over_into_others_as_in_the_game
 0x141c0ed90,dropped,,nothing in the executable refers to it
 0x141c0ee20,dropped,,nothing in the executable refers to it
 0x141c0ef80,dropped,,nothing in the executable refers to it
-0x141c0f030,todo,,
+0x141c0f030,ported,f4_scene::moving::extra::Moving::share,crates/f4-oracle/tests/plugin_scene/sequences.rs::sequences_go_over_into_others_as_in_the_game
 0x141c0f1c0,dropped,,nothing in the executable refers to it
 0x141c0f320,dropped,,nothing in the executable refers to it
 0x141c0f370,generated,,
 0x141c0f600,ported,f4_scene::moving::build::moving,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
 0x141c0f660,dropped,,nothing in the executable refers to it
 0x141c0f730,ported,f4_scene::moving::Moving::stop_at_once,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
-0x141c0f790,todo,,
+0x141c0f790,ported,f4_scene::moving::extra::Moving::forget_poses,crates/f4-oracle/tests/plugin_scene/sequences.rs::sequences_go_over_into_others_as_in_the_game
 0x141c0f840,ported,f4_scene::moving::build::moving,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
 0x141c0f8a0,generated,,
 0x141c0f990,generated,,
-0x141c0f9e0,todo,,
+0x141c0f9e0,ported,f4_scene::moving::extra::Moving::pose,crates/f4-oracle/tests/plugin_scene/sequences.rs::sequences_go_over_into_others_as_in_the_game
 0x141c0fbf0,generated,,
 0x141c0fc00,merged,,0x14002c9a0
 0x141c0fcc0,generated,,
@@ -2718,7 +2718,7 @@ address,status,rust_path,note
 0x141c109b0,generated,,
 0x141c10ad0,generated,,
 0x141c10b30,merged,,0x141b95770
-0x141c10c50,todo,,
+0x141c10c50,ported,f4_scene::moving::extra::Moving::blend_to_text,crates/f4-oracle/tests/plugin_scene/sequences.rs::sequences_go_over_into_others_as_in_the_game
 0x141c10d40,dropped,,nothing that the game calls leads to it
 0x141c10e40,generated,,
 0x141c10e90,dropped,,nothing in the executable refers to it
@@ -2769,60 +2769,60 @@ address,status,rust_path,note
 0x141c12c70,generated,,
 0x141c12d00,generated,,
 0x141c12f40,generated,,
-0x141c131c0,todo,,
-0x141c132b0,todo,,
-0x141c133b0,todo,,
-0x141c13420,todo,,
+0x141c131c0,ported,f4_scene::moving::extra::sequence_at,crates/f4-oracle/tests/plugin_scene/sequences.rs::sequences_come_from_files_and_go
+0x141c132b0,ported,f4_scene::moving::extra::sequence_at,crates/f4-oracle/tests/plugin_scene/sequences.rs::sequences_come_from_files_and_go
+0x141c133b0,ported,f4_scene::moving::extra::sequences_of,crates/f4-oracle/tests/plugin_scene/sequences.rs::sequences_come_from_files_and_go
+0x141c13420,ported,f4_scene::moving::extra::sequences_of,crates/f4-oracle/tests/plugin_scene/sequences.rs::sequences_come_from_files_and_go
 0x141c13520,todo,,
 0x141c136f0,ported,f4_scene::moving::Moving::set_phase,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
 0x141c137e0,dropped,,nothing in the executable refers to it
-0x141c138f0,todo,,
+0x141c138f0,ported,f4_formats::nif::animation::extra::Sequence::take,crates/f4-oracle/tests/plugin_scene/changed_sequences.rs::sequences_in_files_change_as_in_the_game
 0x141c13980,dropped,,nothing in the executable refers to it
 0x141c13a30,dropped,,nothing in the executable refers to it
 0x141c13f50,dropped,,nothing in the executable refers to it
 0x141c14240,dropped,,nothing in the executable refers to it
 0x141c14300,dropped,,nothing in the executable refers to it
-0x141c14430,todo,,
-0x141c14590,todo,,
+0x141c14430,ported,f4_scene::moving::extra::Sequence::time_of,crates/f4-oracle/tests/plugin_scene/changed_sequences.rs::sequences_in_files_change_as_in_the_game
+0x141c14590,ported,f4_scene::moving::extra::Sequence::time_where,crates/f4-oracle/tests/plugin_scene/changed_sequences.rs::sequences_in_files_change_as_in_the_game
 0x141c14630,dropped,,nothing in the executable refers to it
-0x141c14670,todo,,
-0x141c14780,todo,,
+0x141c14670,ported,f4_formats::nif::animation::extra::SequenceItem::path,crates/f4-oracle/tests/plugin_scene/changed_sequences.rs::sequences_in_files_change_as_in_the_game
+0x141c14780,ported,f4_scene::moving::extra::add_controller,crates/f4-oracle/tests/plugin_scene/changed_sequences.rs::sequences_in_files_change_as_in_the_game
 0x141c14840,dropped,,nothing in the executable refers to it
 0x141c148b0,dropped,,nothing in the executable refers to it
 0x141c14910,ported,f4_formats::nif::animation::SequenceItem,
 0x141c14970,todo,,
-0x141c14b70,todo,,
-0x141c14c80,ported,f4_scene::moving::sequences::Sequence::update,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
+0x141c14b70,ported,f4_formats::nif::animation::extra::Sequence::add,crates/f4-oracle/tests/plugin_scene/changed_sequences.rs::sequences_in_files_change_as_in_the_game
+0x141c14c80,ported,f4_scene::moving::extra::Moving::advance,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
 0x141c15000,ported,f4_scene::moving::build::Builder::item,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
-0x141c155e0,todo,,
+0x141c155e0,ported,f4_scene::moving::extra::Moving::let_go,crates/f4-oracle/tests/plugin_scene/sequences.rs::sequences_come_from_files_and_go
 0x141c15670,ported,f4_scene::moving::Moving::start,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
 0x141c157b0,ported,f4_scene::moving::Moving::stop,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
-0x141c15860,todo,,
+0x141c15860,ported,f4_scene::moving::extra::Moving::blend_to_text,crates/f4-oracle/tests/plugin_scene/sequences.rs::sequences_go_over_into_others_as_in_the_game
 0x141c15900,ported,f4_scene::moving::Moving::blend,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
-0x141c15a50,todo,,
-0x141c15ba0,todo,,
+0x141c15a50,ported,f4_scene::moving::extra::Moving::morph,crates/f4-oracle/tests/plugin_scene/sequences.rs::sequences_go_over_into_others_as_in_the_game
+0x141c15ba0,ported,f4_scene::moving::extra::Moving::pose,crates/f4-oracle/tests/plugin_scene/sequences.rs::sequences_go_over_into_others_as_in_the_game
 0x141c15fc0,dropped,,nothing in the executable refers to it
 0x141c16020,todo,,
 0x141c16330,ported,f4_scene::moving::sequences::Sequence::own_time,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
 0x141c16430,generated,,
 0x141c16910,todo,,
-0x141c169a0,todo,,
-0x141c16ab0,todo,,
-0x141c16cd0,todo,,
+0x141c169a0,ported,f4_scene::moving::build::Builder::place_mixer,crates/f4-oracle/tests/plugin_scene/changed_sequences.rs::sequences_in_files_change_as_in_the_game
+0x141c16ab0,generated,f4_scene::moving::sequences::Sequence,
+0x141c16cd0,ported,f4_scene::moving::extra::set_priority,crates/f4-oracle/tests/plugin_scene/changed_sequences.rs::sequences_in_files_change_as_in_the_game
 0x141c16e80,todo,,
 0x141c16f50,generated,,
-0x141c17040,todo,,
+0x141c17040,generated,,
 0x141c17490,dropped,,nothing in the executable refers to it
 0x141c174e0,dropped,,nothing in the executable refers to it
 0x141c17540,ported,f4_formats::nif::animation::SequenceItem,
 0x141c175f0,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141c17690,ported,f4_scene::moving::sequences::Sequence::begin,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
 0x141c17730,ported,f4_scene::moving::sequences::Sequence::stop,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
-0x141c17790,todo,,
+0x141c17790,ported,f4_scene::moving::extra::add_controller,crates/f4-oracle/tests/plugin_scene/changed_sequences.rs::sequences_in_files_change_as_in_the_game
 0x141c17ca0,ported,f4_scene::moving::mixing::Mixer::set,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
 0x141c17d30,todo,,
 0x141c17d60,todo,,
-0x141c17f40,todo,,
+0x141c17f40,ported,f4_formats::nif::animation::extra::Sequence::add,crates/f4-oracle/tests/plugin_scene/changed_sequences.rs::sequences_in_files_change_as_in_the_game
 0x141c18270,ported,f4_scene::moving::build::Builder::place_mixer,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
 0x141c189e0,generated,,
 0x141c189f0,dropped,,nothing in the executable refers to it
@@ -2850,7 +2850,7 @@ address,status,rust_path,note
 0x141c19310,dropped,,nothing in the executable refers to it
 0x141c19350,dropped,,nothing in the executable refers to it
 0x141c19390,dropped,,nothing in the executable refers to it
-0x141c193f0,todo,,
+0x141c193f0,generated,f4_formats::nif::animation::SequenceItem,
 0x141c195b0,generated,,
 0x141c196a0,generated,,
 0x141c197d0,generated,,
@@ -2864,7 +2864,7 @@ address,status,rust_path,note
 0x141c19db0,dropped,,nothing in the executable refers to it
 0x141c19e20,dropped,,nothing in the executable refers to it
 0x141c19eb0,generated,,
-0x141c19f70,todo,,
+0x141c19f70,ported,f4_formats::nif::animation::extra::Sequence::take,crates/f4-oracle/tests/plugin_scene/changed_sequences.rs::sequences_in_files_change_as_in_the_game
 0x141c1a150,generated,,
 0x141c1a160,generated,,
 0x141c1a170,dropped,,nothing in the executable refers to it
@@ -2872,7 +2872,7 @@ address,status,rust_path,note
 0x141c1a190,dropped,,nothing in the executable refers to it
 0x141c1a1a0,dropped,,nothing that the game calls leads to it
 0x141c1a1d0,dropped,,nothing in the executable refers to it
-0x141c1a200,todo,,
+0x141c1a200,ported,f4_formats::nif::animation::extra::SequenceItem::is_tread,crates/f4-oracle/tests/plugin_scene/changed_sequences.rs::sequences_in_files_change_as_in_the_game
 0x141c1a250,ported,f4_scene::moving::Moving::begin,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
 0x141c1a300,generated,,
 0x141c1a390,generated,,

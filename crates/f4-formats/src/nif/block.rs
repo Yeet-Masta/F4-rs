@@ -198,6 +198,44 @@ blocks! {
     BSParentVelocityModifier: StrengthModifier,
 }
 
+/// What all controllers have, of a block that is one.
+macro_rules! controller_of {
+    ($block:expr $(, $mutable:tt)?) => {
+        Some(match $block {
+            Block::NiPSysUpdateCtlr(controller) => &$($mutable)? **controller,
+            Block::NiControllerManager(manager) => &$($mutable)? manager.controller,
+            Block::NiMultiTargetTransformController(targets) => &$($mutable)? targets.controller,
+            Block::NiTransformController(controller)
+            | Block::NiVisController(controller)
+            | Block::NiLightDimmerController(controller)
+            | Block::NiLightRadiusController(controller)
+            | Block::BSFrustumFOVController(controller)
+            | Block::BSNiAlphaPropertyTestRefController(controller) => &$($mutable)? controller.controller,
+            Block::NiLightColorController(light) => &$($mutable)? light.controller.controller,
+            Block::BSEffectShaderPropertyFloatController(shader)
+            | Block::BSEffectShaderPropertyColorController(shader)
+            | Block::BSLightingShaderPropertyFloatController(shader)
+            | Block::BSLightingShaderPropertyColorController(shader)
+            | Block::BSLightingShaderPropertyUShortController(shader) => &$($mutable)? shader.controller.controller,
+            Block::BSLagBoneController(lag) => &$($mutable)? lag.controller,
+            Block::BSProceduralLightningController(lightning) => &$($mutable)? lightning.controller,
+            Block::NiPSysEmitterCtlr(emitter) => &$($mutable)? emitter.controller.controller.controller,
+            Block::BSPSysMultiTargetEmitterCtlr(emitter) => &$($mutable)? emitter.controller.controller.controller.controller,
+            Block::NiPSysModifierActiveCtlr(modifier)
+            | Block::NiPSysEmitterSpeedCtlr(modifier)
+            | Block::NiPSysEmitterDeclinationCtlr(modifier)
+            | Block::NiPSysEmitterDeclinationVarCtlr(modifier)
+            | Block::NiPSysEmitterPlanarAngleCtlr(modifier)
+            | Block::NiPSysEmitterInitialRadiusCtlr(modifier)
+            | Block::NiPSysEmitterLifeSpanCtlr(modifier)
+            | Block::NiPSysGravityStrengthCtlr(modifier)
+            | Block::NiPSysInitialRotSpeedCtlr(modifier)
+            | Block::NiPSysInitialRotSpeedVarCtlr(modifier) => &$($mutable)? modifier.controller.controller,
+            _ => return None,
+        })
+    };
+}
+
 impl Block {
     /// The place in the scene, if it has one.
     pub fn placed(&self) -> Option<&Placed> {
@@ -237,26 +275,29 @@ impl Block {
 
     /// What all controllers have, if it is one.
     pub fn controller(&self) -> Option<&Controller> {
+        controller_of!(self)
+    }
+
+    /// The same to change it.
+    pub fn controller_mut(&mut self) -> Option<&mut Controller> {
+        controller_of!(self, mut)
+    }
+
+    /// The interpolator of a controller that has just one.
+    pub fn interpolator(&self) -> Option<Link> {
         Some(match self {
-            Self::NiPSysUpdateCtlr(controller) => controller,
-            Self::NiControllerManager(manager) => &manager.controller,
-            Self::NiMultiTargetTransformController(targets) => &targets.controller,
             Self::NiTransformController(controller)
             | Self::NiVisController(controller)
             | Self::NiLightDimmerController(controller)
             | Self::NiLightRadiusController(controller)
             | Self::BSFrustumFOVController(controller)
-            | Self::BSNiAlphaPropertyTestRefController(controller) => &controller.controller,
-            Self::NiLightColorController(light) => &light.controller.controller,
+            | Self::BSNiAlphaPropertyTestRefController(controller) => controller.interpolator,
+            Self::NiLightColorController(light) => light.controller.interpolator,
             Self::BSEffectShaderPropertyFloatController(shader)
             | Self::BSEffectShaderPropertyColorController(shader)
             | Self::BSLightingShaderPropertyFloatController(shader)
             | Self::BSLightingShaderPropertyColorController(shader)
-            | Self::BSLightingShaderPropertyUShortController(shader) => &shader.controller.controller,
-            Self::BSLagBoneController(lag) => &lag.controller,
-            Self::BSProceduralLightningController(lightning) => &lightning.controller,
-            Self::NiPSysEmitterCtlr(emitter) => &emitter.controller.controller.controller,
-            Self::BSPSysMultiTargetEmitterCtlr(emitter) => &emitter.controller.controller.controller.controller,
+            | Self::BSLightingShaderPropertyUShortController(shader) => shader.controller.interpolator,
             Self::NiPSysModifierActiveCtlr(modifier)
             | Self::NiPSysEmitterSpeedCtlr(modifier)
             | Self::NiPSysEmitterDeclinationCtlr(modifier)
@@ -266,7 +307,7 @@ impl Block {
             | Self::NiPSysEmitterLifeSpanCtlr(modifier)
             | Self::NiPSysGravityStrengthCtlr(modifier)
             | Self::NiPSysInitialRotSpeedCtlr(modifier)
-            | Self::NiPSysInitialRotSpeedVarCtlr(modifier) => &modifier.controller.controller,
+            | Self::NiPSysInitialRotSpeedVarCtlr(modifier) => modifier.controller.interpolator,
             _ => return None,
         })
     }
