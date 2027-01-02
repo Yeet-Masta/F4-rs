@@ -230,7 +230,18 @@ impl All {
         let mut random = Random::new(4);
         let all_of = |tag: Tag| self.records.iter().filter(move |record| record.tag == tag);
         let originals: Vec<_> = all_of(Race::TAG).map(|record| (record.version, record.data.clone())).collect();
-        let parts: Vec<_> = all_of(HeadPart::TAG).map(|record| record.id).chain([MISSING]).collect();
+        // A few of each kind, so that some races have several of one.
+        let mut kinds: HashMap<Vec<u8>, usize> = HashMap::new();
+        let few_of_kind = |record: &&Numbered| {
+            let mut fields = Fields::new(&record.data).map(Result::unwrap);
+            let kind = fields.find(|part| part.tag.0 == *b"PNAM").map(|part| part.data.to_vec()).unwrap_or_default();
+            let count = kinds.entry(kind).or_default();
+            *count += 1;
+            *count <= 8
+        };
+        let parts: Vec<_> =
+            all_of(HeadPart::TAG).filter(few_of_kind).map(|record| record.id).chain([MISSING]).collect();
+        let people: Vec<_> = all_of(Person::TAG).map(|record| record.id).collect();
         for place in 0..COUNT {
             let (version, original) = &originals[place % originals.len()];
             let has_sliders = random.below(4) == 0;
@@ -242,7 +253,7 @@ impl All {
                     b"DATA" if *version >= 109 && value.len() > FLAGS => value[FLAGS] |= CAN_CHANGE_FACE,
                     b"HEAD" => {
                         // Some more, so that there are several of a kind.
-                        for _ in 0..random.below(3) {
+                        for _ in 0..random.below(6) {
                             let part_of_head = parts[random.below(parts.len() as u32) as usize];
                             data.extend(field(part.tag, &part_of_head.to_le_bytes()));
                         }
@@ -251,6 +262,8 @@ impl All {
                 }
                 data.extend(field(part.tag, &value));
             }
+            let preset = people[random.below(people.len() as u32) as usize];
+            data.extend(number_field([b"RPRM", b"RPRF"][place % 2], &[preset]));
             let id = BUILT_IN + 1 + self.records.len() as u32;
             self.records.push(Numbered { tag: Race::TAG, id, flags: 0, version: *version, data });
         }
@@ -279,6 +292,13 @@ impl All {
                 stats[..4].copy_from_slice(&(flags | old).to_le_bytes());
                 stats[14..16].copy_from_slice(&from_templates.to_le_bytes());
             });
+            // Colors of tints without the right number.
+            let has_odd_colors = random.below(2) == 0;
+            let data = change(&data, b"TEND", |tint| {
+                if let Some(number) = tint.get_mut(5..7).filter(|_| has_odd_colors) {
+                    number.copy_from_slice(&[0xfe, 0xfe]);
+                }
+            });
             let weapons = random.below(5) as u8;
             let data = change(&data, b"DNAM", |stats| stats[6] = weapons);
             let mut template = || match random.below(5) {
@@ -290,11 +310,15 @@ impl All {
                 _ => MISSING,
             };
             let (base, parts) = (template(), [(); 13].map(|()| template()));
+            // Most of these have templates, so that they have no sounds for others.
+            let sounds_of = people[people.len() - 1 - random.below(people.len() as u32) as usize];
+            let sounds_of = if random.below(3) == 0 { number_field(b"CSCR", &[sounds_of]) } else { Vec::new() };
             let race = races[random.below(races.len() as u32) as usize];
             let race = if random.below(2) == 0 { number_field(b"RNAM", &[race]) } else { Vec::new() };
             let data = [
                 data,
                 race,
+                sounds_of,
                 number_field(b"TPLT", &[base]),
                 number_field(b"TPTA", &parts),
                 number_field(b"GNAM", &[random.below(9)]),

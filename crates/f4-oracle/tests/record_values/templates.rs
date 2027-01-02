@@ -7,7 +7,11 @@ use std::{
     mem,
 };
 
-use f4_core::{name::Name, random::Random};
+use f4_core::{
+    formulas::difficulty::{Difficulty, DifficultyFactors},
+    name::Name,
+    random::Random,
+};
 use f4_formats::plugin::Tag;
 use f4_forms::{
     Any, Form, FormId, FormType, Link,
@@ -16,7 +20,7 @@ use f4_forms::{
     draw::{ChallengeSettings, Conditions, Draw, DrawSettings, Levels},
     global::Global,
     inheritance::{Choice, Chosen, Encounters, People, PersonPart},
-    legendary::{Difficulty, LegendaryOdds, LegendarySettings},
+    legendary::{LegendaryOdds, LegendaryRules, LegendarySettings, difficulty_from_setting},
     levels::{LevelSettings, Place},
     person::{Attacks, Person, PersonStats},
     placed::PlacedPerson,
@@ -479,17 +483,24 @@ fn the_same_templates_are_chosen() {
     let mut encounters = Encounters::default();
     // SAFETY: the game has a number there.
     unsafe { *game.global::<u16>(VARIATION) = 0 };
-    type AllSettings = (DrawSettings, ChallengeSettings, LevelSettings, LegendarySettings);
+    type AllSettings = (DrawSettings, ChallengeSettings, LevelSettings, LegendarySettings, DifficultyFactors);
     let mut compare =
         |game: &Game, set_level: &dyn Fn(u16), person: &Form<Person>, settings: &AllSettings, level: u16, seed: u32| {
-            let (draw_settings, challenge_settings, level_settings, legendary_settings) = settings;
+            let (draw_settings, challenge_settings, level_settings, legendary_settings, factors) = settings;
             let address = game_forms.get(person.id.0).unwrap().address;
             let kind = seed as usize % difficulties.len();
             let fallback = (seed % 3 != 0).then_some(fallback);
             let player_level = (seed % 50) as u16;
             let (number, has_new_survival) = (seed as i32 % 9 - 1, seed.is_multiple_of(2));
-            if seed.is_multiple_of(4) {
-                encounters.legendary = LegendaryOdds::after(1 << 30);
+            let difficulty = difficulty_from_setting(number, has_new_survival);
+            match seed % 8 {
+                0 => encounters.legendary = LegendaryOdds::after(1 << 30),
+                // Right where the next one can be legendary.
+                4 => {
+                    let limit = factors.legendary_rarity[difficulty as usize] * legendary_settings.rarity as f32;
+                    encounters.legendary = LegendaryOdds::after((limit as u32).wrapping_sub(seed / 8 % 2));
+                }
+                _ => {}
             }
             set_level(player_level);
             set(&places[kind], BASE, address);
@@ -519,14 +530,13 @@ fn the_same_templates_are_chosen() {
                 is_limited_to_player: true,
                 levels: Levels::OfList,
             };
-            let difficulty = Difficulty::from_setting(number, has_new_survival);
             let choice = Choice {
                 draw: &draw,
                 place: Place::Zone(&our_zone, ZoneState { level, ..ZoneState::default() }),
                 level_settings,
                 difficulty: difficulties[kind],
                 challenge_settings,
-                legendary: Some((difficulty, legendary_settings)),
+                legendary: Some(LegendaryRules { difficulty, factors, settings: legendary_settings }),
                 fallback,
             };
             let before = encounters.legendary.since_last();
@@ -557,7 +567,7 @@ fn the_same_templates_are_chosen() {
                     let level: LevelSettings = game.settings(group);
                     // Both have this setting, and the game only has one value for it.
                     challenge.easy = level.share_elsewhere;
-                    let settings = (draw, challenge, level, game.settings(group));
+                    let settings = (draw, challenge, level, game.settings(group), game.settings(group));
                     for person in &with_lists {
                         for level in LEVELS {
                             for seed in group * SEEDS + 1..=(group + 1) * SEEDS {
@@ -570,6 +580,7 @@ fn the_same_templates_are_chosen() {
                 game.settings::<ChallengeSettings>(0);
                 game.settings::<LevelSettings>(0);
                 game.settings::<LegendarySettings>(0);
+                game.settings::<DifficultyFactors>(0);
             });
         }
     });
@@ -608,7 +619,11 @@ fn people_appear_the_same() {
                 // An easy one, so that all levels below can be taken.
                 difficulty: Some(0),
                 challenge_settings: &ChallengeSettings { easy: 1.0, ..ChallengeSettings::default() },
-                legendary: Some((Difficulty::Survival, &LegendarySettings::default())),
+                legendary: Some(LegendaryRules {
+                    difficulty: Difficulty::TrueSurvival,
+                    factors: &DifficultyFactors::default(),
+                    settings: &LegendarySettings::default(),
+                }),
                 fallback: None,
             };
             let mut encounters =

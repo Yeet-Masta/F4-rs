@@ -141,3 +141,63 @@ fn cell_at(position: [f32; 2]) -> [i32; 2] {
     const WIDTH_BITS: i32 = 12;
     position.map(|place| whole(place.floor()) >> WIDTH_BITS)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{NO_ZONE, Surroundings, Territories, cell_at};
+    use crate::{
+        FormId, FormType, Link,
+        levels::Place,
+        made_up::{forms, numbers, record},
+        world::World,
+        world_location::WorldLocation,
+        zone::EncounterZone,
+        zone_state::ZoneState,
+    };
+
+    const WORLD: u32 = 1;
+    const TOWN: u32 = 2;
+    const HOUSE: u32 = 3;
+    const CIRCLE: u32 = 4;
+    const ZONE: u32 = 5;
+
+    #[test]
+    fn greater_places_count_if_smaller_ones_say_nothing() {
+        // The house is in the cell one to the east and two to the south.
+        let cell = [(-2_i16).to_le_bytes(), 1_i16.to_le_bytes()].concat();
+        let forms = forms(&[
+            record(World::TAG, WORLD, &[]),
+            record(WorldLocation::TAG, TOWN, &[]),
+            record(
+                WorldLocation::TAG,
+                HOUSE,
+                &[(b"PNAM", numbers(&[TOWN])), (b"LCEC", [numbers(&[WORLD]), cell].concat())],
+            ),
+            // The original never ends here.
+            record(WorldLocation::TAG, CIRCLE, &[(b"PNAM", numbers(&[CIRCLE]))]),
+            record(EncounterZone::TAG, ZONE, &[(b"DATA", numbers(&[0, TOWN, 0]))]),
+        ]);
+        let territories = Territories::new(&forms);
+        let zone_of = |id| territories.zone_of_location(Link::new(FormId(id))).map(|zone| zone.id.0);
+        assert_eq!([TOWN, HOUSE, CIRCLE].map(zone_of), [Some(ZONE), Some(ZONE), None]);
+
+        let inside = Surroundings {
+            world: Some(Link::new(FormId(WORLD))),
+            position: [4096.0, -4096.5],
+            ..Surroundings::default()
+        };
+        let zone = |at| territories.zone(at).map(|zone| zone.id.0);
+        assert_eq!(zone(inside), Some(ZONE));
+        assert_eq!(zone(Surroundings { position: [4095.0, -4096.5], ..inside }), None);
+        let on_purpose = Surroundings { zone: Some(Link::new(NO_ZONE)), ..inside };
+        assert_eq!(zone(on_purpose), Some(NO_ZONE.0));
+        let place = |at| territories.place(at, |_| ZoneState::default());
+        assert!(matches!(place(inside), Place::Zone(..)) && matches!(place(on_purpose), Place::Anywhere));
+    }
+
+    #[test]
+    fn cells_begin_at_their_west_and_south() {
+        assert_eq!(cell_at([0.0, 4095.9]), [0, 0]);
+        assert_eq!(cell_at([-0.5, -4096.5]), [-1, -2]);
+    }
+}
