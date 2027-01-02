@@ -14,9 +14,12 @@
 
 use std::collections::HashMap;
 
-use f4_forms::FormId;
-use f4_save::ReferenceChanges;
+use f4_forms::{Any, FormId, Link, cell::Cell, placed::PlacedObject};
+use f4_save::{ObjectChanges, ReferenceChanges};
+use glam::Vec3;
 use slotmap::{Key, SlotMap};
+
+use crate::{Extra, Scale};
 
 slotmap::new_key_type! {
     /// Holds on to a reference for as long as it is there.
@@ -36,23 +39,52 @@ impl From<ActorKey> for ReferenceKey {
 
 /// Something that is in the world.
 ///
-/// Its record, a [`Placed`](f4_forms::placed::Placed), stays as it was read. What is different now stands here, next
-/// to [`changes`](Self::changes), which says what of it has to be saved.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// Its record, a [`Placed`](f4_forms::placed::Placed), stays as it was read. What can become different stands here,
+/// next to [`changes`](Self::changes), which says what of it has to be saved. What only some references have is in
+/// [`References::extra`].
+#[derive(Clone, Debug, PartialEq)]
 pub struct Reference {
     id: FormId,
     is_actor: bool,
     /// What is different than the record says.
     pub changes: ReferenceChanges,
+    /// The flags of its record, such as [`DISABLED`](Self::DISABLED). Most of them never change.
+    pub flags: u32,
+    /// What it is one of.
+    pub base: Option<Link<Any>>,
+    /// The cell that it is in.
+    pub cell: Option<Link<Cell>>,
+    /// Where it is.
+    pub position: Vec3,
+    /// How it is turned around each axis, in radians.
+    pub angle: Vec3,
+    /// How large it is.
+    pub scale: Scale,
+    /// What happens when somebody uses it, as in [`Placed::actions`](f4_forms::placed::Placed::actions).
+    pub actions: u8,
 }
 
 impl Reference {
-    /// An object as its record says.
+    /// The flag of something that is not there for now.
+    pub const DISABLED: u32 = 1 << 11;
+
+    /// An object that nothing is known about but its number.
     pub fn object(id: FormId) -> Self {
-        Self { id, is_actor: false, changes: ReferenceChanges::empty() }
+        Self {
+            id,
+            is_actor: false,
+            changes: ReferenceChanges::empty(),
+            flags: 0,
+            base: None,
+            cell: None,
+            position: Vec3::ZERO,
+            angle: Vec3::ZERO,
+            scale: Scale::default(),
+            actions: PlacedObject::USE_DEFAULT,
+        }
     }
 
-    /// An actor as their record says.
+    /// An actor of whom nothing is known but their number.
     pub fn actor(id: FormId) -> Self {
         Self { is_actor: true, ..Self::object(id) }
     }
@@ -61,6 +93,35 @@ impl Reference {
     pub fn id(&self) -> FormId {
         self.id
     }
+
+    /// Whether it is not there for now.
+    pub fn is_disabled(&self) -> bool {
+        self.flags & Self::DISABLED != 0
+    }
+
+    /// Takes it away for now, or brings it back. What is [only there with it](References::update_enabled_with) does
+    /// not follow by itself.
+    pub fn set_disabled(&mut self, is_disabled: bool) {
+        if self.is_disabled() != is_disabled {
+            self.flags ^= Self::DISABLED;
+            self.changes |= ReferenceChanges::FORM_FLAGS;
+        }
+    }
+
+    /// Makes it larger or smaller.
+    ///
+    /// The original does not do this to markers, which only its base knows.
+    pub fn set_scale(&mut self, scale: Scale) {
+        if self.scale != scale {
+            self.scale = scale;
+            self.changes |= ReferenceChanges::SCALE;
+        }
+    }
+
+    /// Notes that something has to be saved that only objects have.
+    pub fn note_change(&mut self, changes: ObjectChanges) {
+        self.changes |= ReferenceChanges::from_bits_retain(changes.bits());
+    }
 }
 
 /// All references that are in the world now.
@@ -68,6 +129,8 @@ impl Reference {
 pub struct References {
     references: SlotMap<ReferenceKey, Reference>,
     keys: HashMap<FormId, ReferenceKey>,
+    /// What only some of them have.
+    pub extra: Extra,
 }
 
 /// There already is a reference with this number.
@@ -91,10 +154,11 @@ impl References {
         Ok(key)
     }
 
-    /// Takes a reference out of the world, and gives what it was.
+    /// Takes a reference out of the world, and gives what it was. What [`extra`](Self::extra) had about it is gone.
     pub fn remove(&mut self, key: ReferenceKey) -> Option<Reference> {
         let reference = self.references.remove(key)?;
         self.keys.remove(&reference.id);
+        self.extra.remove(key, reference.id);
         Some(reference)
     }
 
@@ -106,6 +170,11 @@ impl References {
     /// The reference to change, if it is still there.
     pub fn get_mut(&mut self, key: ReferenceKey) -> Option<&mut Reference> {
         self.references.get_mut(key)
+    }
+
+    /// All of them, in no order that means something.
+    pub fn iter(&self) -> impl Iterator<Item = (ReferenceKey, &Reference)> {
+        self.references.iter()
     }
 
     /// The reference with a number, if it is in the world now.

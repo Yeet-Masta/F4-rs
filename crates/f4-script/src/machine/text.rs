@@ -3,7 +3,7 @@
 use f4_core::name::Name;
 
 use super::{Machine, convert::DEEPEST};
-use crate::{Surroundings, class::Field, heap::Variable};
+use crate::{Surroundings, Value, class::Field, heap::Variable};
 
 /// Longer text is cut off, but for text that already is some.
 const LONGEST: usize = 1023;
@@ -15,6 +15,11 @@ impl Machine {
             Variable::Text(text) => shortened(text, LONGEST),
             value => self.quoted_text_of(engine, value, DEEPEST),
         }
+    }
+
+    /// What the log says about a variable.
+    pub(super) fn logged_text_of(&self, engine: &impl Surroundings, value: &Variable) -> String {
+        self.quoted_text_of(engine, value, DEEPEST)
     }
 
     /// As [`text_of`](Self::text_of), but with quotes around text, as it is in an array or a struct. A struct that has
@@ -50,6 +55,23 @@ impl Machine {
                 listed(items.iter().map(|item| (None, self.quoted_text_of(engine, item, depth))))
             }
         }
+    }
+}
+
+/// What the log says about a value from outside.
+pub(super) fn logged_text_of_value(engine: &impl Surroundings, value: &Value) -> String {
+    match value {
+        Value::None => "None".into(),
+        Value::Object { handle, class } => format!("[{class} <{}>]", engine.describe(Some(*handle))),
+        Value::Text(text) => format!("\"{}\"", shortened(text, LONGEST - 2)),
+        Value::Integer(number) => number.to_string(),
+        &Value::Number(number) => text_of_number(number),
+        Value::Bool(true) => "True".into(),
+        Value::Bool(false) => "False".into(),
+        Value::Struct { members, .. } => {
+            listed(members.iter().map(|(name, value)| (Some(*name), logged_text_of_value(engine, value))))
+        }
+        Value::List(values) => listed(values.iter().map(|value| (None, logged_text_of_value(engine, value)))),
     }
 }
 

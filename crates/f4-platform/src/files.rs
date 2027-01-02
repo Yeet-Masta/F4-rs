@@ -4,12 +4,13 @@ use std::{
     borrow::Cow,
     collections::{HashMap, HashSet},
     fs, io,
-    path::PathBuf,
+    path::{Component, Path, PathBuf},
 };
 
 use f4_formats::{
     Result,
     archive::{Archive, PathHash},
+    reader::text,
     texture::Texture,
 };
 
@@ -21,9 +22,10 @@ pub struct Settings {
     /// `sResourceStartUpArchiveList`, `sResourceArchiveList`, `sResourceArchiveList2`,
     /// `sResourceIndexFileList` and `sResourceArchive2List`: archives, in this order.
     pub archives: [String; 5],
-    /// `bInvalidateOlderFiles`: whether loose files in `folders` replace those in archives.
+    /// `bInvalidateOlderFiles`: whether loose files in `folders` replace those in archives, and whether other loose
+    /// files are found at all.
     pub prefer_loose: bool,
-    /// `sResourcePrefixList`: folders for `prefer_loose`.
+    /// `sResourcePrefixList`: folders for `prefer_loose`, or nothing for the whole `Data` folder.
     pub folders: String,
     /// `sResourceDataDirsFinal`: folders whose loose files replace those in archives in any case.
     pub always_loose: String,
@@ -60,8 +62,32 @@ impl Default for Settings {
 pub struct Files {
     data: PathBuf,
     archives: Vec<Archive>,
-    added: HashSet<String>,
+    /// Where an archive is in the list, by its name in small letters.
+    opened: HashMap<String, usize>,
+    /// The archives of plugins that were added, by their names in small letters.
+    of_plugins: HashSet<String>,
+    /// The official add-ons whose archives were added.
+    add_ons: Vec<String>,
     index: HashMap<PathHash, Place>,
+    /// Whether a loose file is found although its folder was not added.
+    finds_all_loose: bool,
+    problems: Vec<Problem>,
+}
+
+/// An archive that is left out.
+#[derive(Debug, thiserror::Error)]
+pub enum Problem {
+    /// The settings name it, but it is not there.
+    #[error("{}: there is no such archive, but the settings name it", .0.display())]
+    Missing(PathBuf),
+    /// It is there and cannot be read.
+    #[error("{}: {error}", path.display())]
+    Broken {
+        /// Where it is.
+        path: PathBuf,
+        /// What is wrong with it.
+        error: f4_formats::Error,
+    },
 }
 
 #[derive(Debug)]
@@ -73,50 +99,78 @@ enum Place {
 impl Files {
     /// The files of a `Data` folder, without its archives.
     pub fn new(data: impl Into<PathBuf>) -> Self {
-        Self { data: data.into(), archives: Vec::new(), added: HashSet::new(), index: HashMap::new() }
+        Self {
+            data: data.into(),
+            archives: Vec::new(),
+            opened: HashMap::new(),
+            of_plugins: HashSet::new(),
+            add_ons: Vec::new(),
+            index: HashMap::new(),
+            finds_all_loose: true,
+            problems: Vec::new(),
+        }
     }
 
-    /// Adds what the game adds when it starts.
+    /// Adds what the game adds when it starts. Archives that are missing or broken are [left out](Self::problems).
     ///
-    /// `add_ons` are the plugins of the official add-ons; `plugins` are those that `Fallout4.ccc` lists and
-    /// then those that `Plugins.txt` lists. The ones that do not exist are left out.
+    /// `add_ons` are the plugins of the official add-ons, which are left out if they do not exist. `plugins` are those
+    /// that `Fallout4.ccc` lists, if they exist, and then those that `Plugins.txt` turns on. The archives of the latter
+    /// count even if the plugin itself is not there.
     ///
     /// # Errors
     ///
-    /// If an archive that is there cannot be read.
+    /// If a folder that is there cannot be read.
     pub fn add_all(&mut self, settings: &Settings, add_ons: &[&str], plugins: &[&str]) -> Result<()> {
         for name in settings.archives.iter().flat_map(|names| items(names)) {
-            self.add_archive(name)?;
+            if self.loose(name).is_none() {
+                self.problems.push(Problem::Missing(self.data.join(name)));
+            }
+            self.add_or_note(name);
         }
         for add_on in add_ons {
-            if self.exists(add_on) {
-                for archive in self.archives_of_add_on(add_on)? {
-                    self.add_archive(&archive)?;
-                }
+            if self.loose(add_on).is_none() {
+                continue;
+            }
+            for archive in self.archives_of_add_on(add_on)? {
+                self.add_or_note(&archive);
+                // One archive is enough for the game to think that it has those of all add-ons.
+                self.add_ons = add_ons.iter().map(|name| name.to_ascii_lowercase()).collect();
             }
         }
         for plugin in plugins {
-            if self.exists(plugin) {
-                self.add_archives_of(plugin)?;
-            }
+            self.add_archives_of(plugin);
         }
-        for folder in items(if settings.prefer_loose { &settings.folders } else { &settings.always_loose }) {
-            self.add_loose(folder)?;
+        let folders = if settings.prefer_loose { &settings.folders } else { &settings.always_loose };
+        if settings.prefer_loose && folders.is_empty() {
+            self.add_loose("")?;
         }
+        // What is behind the last backslash does not count. So `STRINGS` without one is the whole folder, and so is
+        // nothing between two commas.
+        let (last, others) = folders.rsplit_once(',').map_or((&**folders, None), |(others, last)| (last, Some(others)));
+        let last = Some(last).filter(|last| !last.trim().is_empty());
+        for folder in others.iter().flat_map(|others| others.split(',')).chain(last) {
+            let end = folder.rfind(['\\', '/']).map_or(0, |end| end + 1);
+            self.add_loose(folder[..end].trim_start())?;
+        }
+        self.finds_all_loose = settings.prefer_loose;
         Ok(())
     }
 
-    /// Adds what the game adds for a plugin that it loads, except for the first one.
-    ///
-    /// # Errors
-    ///
-    /// If an archive that is there cannot be read.
-    pub fn add_plugin(&mut self, settings: &Settings, plugin: &str) -> Result<()> {
-        self.add_archives_of(plugin)?;
+    /// Adds what the game adds for a plugin that it loads, except for the first one. Archives that are broken are
+    /// [left out](Self::problems).
+    pub fn add_plugin(&mut self, settings: &Settings, plugin: &str) {
+        if !self.add_ons.contains(&plugin.to_ascii_lowercase()) {
+            self.add_archives_of(plugin);
+        }
         let name = |language| format!("{} - Voices_{language}.ba2", without_extension(plugin));
         let wanted = name(&settings.language);
         let found = if self.exists(&wanted) { wanted } else { name(&settings.other_language) };
-        self.add_archive(&found)
+        self.add_or_note(&found);
+    }
+
+    /// The archives that were left out.
+    pub fn problems(&self) -> &[Problem] {
+        &self.problems
     }
 
     /// Adds an archive of the `Data` folder, if it is there. Its files replace those that were added before.
@@ -125,19 +179,29 @@ impl Files {
     ///
     /// If it is there and cannot be read.
     pub fn add_archive(&mut self, name: &str) -> Result<()> {
-        let Some(path) = self.loose(name) else { return Ok(()) };
-        if !self.added.insert(name.to_ascii_lowercase()) {
-            return Ok(());
-        }
-        let archive = Archive::open(path)?;
-        for entry in archive.entries() {
+        let place = match self.opened.get(&name.to_ascii_lowercase()) {
+            Some(&place) => place,
+            None => {
+                let Some(path) = self.loose(name) else { return Ok(()) };
+                self.archives.push(Archive::open(path)?);
+                self.opened.insert(name.to_ascii_lowercase(), self.archives.len() - 1);
+                self.archives.len() - 1
+            }
+        };
+        for entry in self.archives[place].entries() {
             // Loose textures stay, whenever they were added.
             if entry.texture.is_none() || !matches!(self.index.get(&entry.hash), Some(Place::Loose(_))) {
-                self.index.insert(entry.hash, Place::Archive(self.archives.len()));
+                self.index.insert(entry.hash, Place::Archive(place));
             }
         }
-        self.archives.push(archive);
         Ok(())
+    }
+
+    fn add_or_note(&mut self, name: &str) {
+        if let Err(error) = self.add_archive(name) {
+            let path = self.loose(name).unwrap_or_else(|| self.data.join(name));
+            self.problems.push(Problem::Broken { path, error });
+        }
     }
 
     /// Makes the loose files in a folder replace those in the archives that were added before.
@@ -152,7 +216,7 @@ impl Files {
             for entry in fs::read_dir(path)? {
                 let path = entry?.path();
                 let Some(last) = path.file_name().and_then(|name| name.to_str()) else { continue };
-                let name = format!("{name}\\{last}");
+                let name = if name.is_empty() { last.to_owned() } else { format!("{name}\\{last}") };
                 if path.is_dir() {
                     folders.push((path, name));
                 } else {
@@ -170,7 +234,9 @@ impl Files {
 
     /// Reads a file. If there is none with this path, the error's kind is [`io::ErrorKind::NotFound`].
     ///
-    /// A loose file is used if its folder was [added](Self::add_loose), or if no archive has the file.
+    /// A loose file is used if its folder was [added](Self::add_loose). If not, and no archive has the file, it is only
+    /// found if [`Settings::prefer_loose`] is on or [`Self::add_all`] was not called yet. [`Self::exists`] finds it in
+    /// any case, as in the original.
     ///
     /// # Errors
     ///
@@ -184,7 +250,10 @@ impl Files {
                 archive.read(archive.find_hash(hash).ok_or_else(missing)?)
             }
             Some(Place::Loose(path)) => Ok(fs::read(path)?),
-            None => Ok(fs::read(self.loose(path).ok_or_else(missing)?)?),
+            None => {
+                let path = if self.finds_all_loose { self.loose(path) } else { None };
+                Ok(fs::read(path.ok_or_else(missing)?)?)
+            }
         }
     }
 
@@ -205,20 +274,8 @@ impl Files {
         Texture::read(&self.read(path)?)
     }
 
-    /// Where a file or folder is in the `Data` folder. The letters of its name may differ in case.
     fn loose(&self, path: &str) -> Option<PathBuf> {
-        parts(path).try_fold(self.data.clone(), |folder, name| {
-            // Names never lead out of the folder.
-            if name == ".." {
-                return None;
-            }
-            let exact = folder.join(name);
-            if exact.exists() {
-                return Some(exact);
-            }
-            let mut entries = fs::read_dir(folder).ok()?.filter_map(std::result::Result::ok);
-            entries.find(|entry| entry.file_name().eq_ignore_ascii_case(name)).map(|entry| entry.path())
-        })
+        find(&self.data, path)
     }
 
     /// The archives of an official add-on, without its voices.
@@ -238,11 +295,76 @@ impl Files {
         Ok(names)
     }
 
-    fn add_archives_of(&mut self, plugin: &str) -> Result<()> {
-        let name = without_extension(plugin);
-        self.add_archive(&format!("{name} - Main.ba2"))?;
-        self.add_archive(&format!("{name} - Textures.ba2"))
+    /// Adds the archives that go with the name of a plugin, unless that was done before.
+    fn add_archives_of(&mut self, plugin: &str) {
+        let Some((name, extension)) = plugin.rsplit_once('.') else { return };
+        if !["esp", "esm", "esl"].iter().any(|known| known.eq_ignore_ascii_case(extension)) {
+            return;
+        }
+        for kind in ["Main", "Textures"] {
+            let archive = format!("{name} - {kind}.ba2");
+            if self.of_plugins.insert(archive.to_ascii_lowercase()) {
+                self.add_or_note(&archive);
+            }
+        }
     }
+}
+
+/// Where a file or folder is in this folder. Upper and lower case are the same, as on Windows.
+pub(crate) fn find(folder: &Path, path: &str) -> Option<PathBuf> {
+    find_if(folder, path, Path::exists)
+}
+
+/// Where a file is in this folder, as [`find`] does it.
+pub(crate) fn find_file(folder: &Path, path: &str) -> Option<PathBuf> {
+    find_if(folder, path, Path::is_file)
+}
+
+/// Where a folder is in this folder, as [`find`] does it.
+pub(crate) fn find_folder(folder: &Path, path: &str) -> Option<PathBuf> {
+    find_if(folder, path, Path::is_dir)
+}
+
+fn find_if(folder: &Path, path: &str, is_wanted: fn(&Path) -> bool) -> Option<PathBuf> {
+    let mut names = parts(path).peekable();
+    let mut place = folder.to_owned();
+    while let Some(name) = names.next() {
+        let is_wanted = if names.peek().is_some() { Path::is_dir } else { is_wanted };
+        place = find_entry(&place, name, is_wanted)?;
+    }
+    Some(place)
+}
+
+fn find_entry(folder: &Path, name: &str, is_wanted: fn(&Path) -> bool) -> Option<PathBuf> {
+    // Names never lead out of the folder: neither `..` nor the letter of a drive.
+    if !matches!(Path::new(name).components().next(), Some(Component::Normal(_))) {
+        return None;
+    }
+    let exact = folder.join(name);
+    if is_wanted(&exact) {
+        return Some(exact);
+    }
+    let entries = fs::read_dir(folder).ok()?.filter_map(std::result::Result::ok);
+    let found = entries.filter(|entry| entry.file_name().eq_ignore_ascii_case(name)).map(|entry| entry.path());
+    // Linux can have several. The first one by name counts, not one by chance.
+    found.filter(|path| is_wanted(path)).min()
+}
+
+/// The plugins that `Fallout4.ccc` lists, in small letters: those of creations, which the game loads if they are there.
+///
+/// `game` is the folder of the game. As in the original, a list in `Data` counts before the one beside the game. Without
+/// any there are no such plugins.
+///
+/// # Errors
+///
+/// If the list is there and cannot be read.
+pub fn read_creations(game: &Path) -> io::Result<Vec<String>> {
+    const LIST: &str = "Fallout4.ccc";
+
+    let path = find_file(game, &format!("Data/{LIST}")).or_else(|| find_file(game, LIST));
+    let list = path.map_or_else(|| Ok(Vec::new()), fs::read)?;
+    let lines = list.split(|letter| matches!(letter, b'\r' | b'\n')).filter(|line| !line.is_empty());
+    Ok(lines.map(|line| text(line).to_ascii_lowercase()).collect())
 }
 
 /// Makes a path begin with a folder such as `Meshes\`: cuts off what is in front of the folder, or adds the
@@ -286,19 +408,19 @@ fn parts(path: &str) -> impl Iterator<Item = &str> {
     path.split(['\\', '/']).filter(|part| !part.is_empty() && *part != ".")
 }
 
-fn without_extension(name: &str) -> &str {
+pub(crate) fn without_extension(name: &str) -> &str {
     name.rsplit_once('.').map_or(name, |(name, _)| name)
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     /// A folder for one test, which is deleted at the end.
-    struct Folder(PathBuf);
+    pub(crate) struct Folder(pub(crate) PathBuf);
 
     impl Folder {
-        fn new(name: &str, files: &[(&str, &[u8])]) -> Self {
+        pub(crate) fn new(name: &str, files: &[(&str, &[u8])]) -> Self {
             let folder = std::env::temp_dir().join(format!("f4-files-{}-{name}", std::process::id()));
             for (path, contents) in files {
                 let path = folder.join(path);
@@ -366,36 +488,101 @@ mod tests {
         assert!(files.exists("textures/c.dds"));
         assert!(!files.exists("strings/c.txt"));
         assert_eq!(read(&files, "strings/a.txt").unwrap(), "loose");
-        files.add_plugin(&settings, "DLCCoast.esm").unwrap();
+        files.add_plugin(&settings, "DLCCoast.esm");
         assert_eq!(read(&files, "strings/a.txt").unwrap(), "voices");
-        // An archive is not added again.
+        // The archives of a plugin are not added again.
         assert_eq!(read(&files, "strings/b.txt").unwrap(), "mod");
         assert_ne!(read(&files, "textures/a.dds").unwrap(), "loose");
 
         let settings = Settings { prefer_loose: true, ..settings };
         files = Files::new(&folder.0);
         files.add_all(&settings, &[], &[]).unwrap();
-        files.add_plugin(&settings, "mod.esp").unwrap();
+        files.add_plugin(&settings, "mod.esp");
         assert_eq!(read(&files, "textures/a.dds").unwrap(), "loose");
     }
 
     #[test]
     fn loose_files_need_their_folder() {
         let folder = Folder::new("loose", &[("Strings/A.txt", b"a"), ("Meshes/Chair/B.nif", b"b"), ("secret", b"")]);
-        let mut files = Files::new(folder.0.join("Meshes"));
-        assert!(files.exists(r"chair\b.NIF"));
+        let is_missing =
+            |result| matches!(result, Err(f4_formats::Error::Io(error)) if error.kind() == io::ErrorKind::NotFound);
+        let files = Files::new(folder.0.join("Meshes"));
+        assert!(files.exists(r"chair\b.NIF") && files.read(r"chair\b.NIF").is_ok());
         assert!(!files.exists(r"..\secret") && !files.exists("chair"));
-        assert!(
-            matches!(files.read("gone"), Err(f4_formats::Error::Io(error)) if error.kind() == io::ErrorKind::NotFound)
-        );
+        assert!(is_missing(files.read("gone")));
 
-        files = Files::new(&folder.0);
-        files.add_all(&Settings::default(), &["DLCCoast.esm"], &["a.esp"]).unwrap();
-        assert_eq!(files.index.len(), 1);
-        assert_eq!(files.read("STRINGS/a.TXT").unwrap(), b"a");
-        files = Files::new(&folder.0);
-        files.add_all(&Settings { prefer_loose: true, ..Settings::default() }, &[], &[]).unwrap();
-        assert_eq!(files.index.len(), 2);
-        assert_eq!(files.read(r"meshes\chair\b.nif").unwrap(), b"b");
+        let files = |prefer_loose, folders: &str| {
+            let mut files = Files::new(&folder.0);
+            let settings = Settings { prefer_loose, folders: folders.into(), ..Settings::default() };
+            files.add_all(&settings, &["DLCCoast.esm"], &["a.esp"]).unwrap();
+            files
+        };
+        let few = files(false, r"MESHES\");
+        assert_eq!(few.index.len(), 1);
+        assert_eq!(few.read("STRINGS/a.TXT").unwrap(), b"a");
+        // As in the original, this one is seen, but not read.
+        assert!(few.exists(r"meshes\chair\b.nif") && is_missing(few.read(r"meshes\chair\b.nif")));
+        for (folders, count) in
+            [(r"MESHES\, GONE\", 1), (r"MESHES\CHAIR\ ,STRINGS\", 2), ("MESHES", 3), (r"GONE\,,", 3), ("", 3)]
+        {
+            let all = files(true, folders);
+            assert_eq!(all.index.len(), count, "{folders}");
+            assert_eq!(all.read(r"meshes\chair\b.nif").unwrap(), b"b");
+            assert_eq!(all.read(r"strings\a.txt").unwrap(), b"a");
+        }
+    }
+
+    #[test]
+    fn broken_archives_are_left_out() {
+        let folder = Folder::new(
+            "broken",
+            &[
+                ("one.ba2", &archive("a.txt", "one")),
+                ("Two.ba2", &archive("a.txt", "two")),
+                ("half.ba2", b"BTDX"),
+                ("mod - main.ba2", &archive("b.txt", "mod")),
+                ("mod - Textures.ba2", b""),
+            ],
+        );
+        let archives = ["one.ba2, two.ba2, gone.ba2, half.ba2, ONE.ba2"].map(String::from);
+        let [lists] = archives;
+        let settings = Settings {
+            archives: [lists, String::new(), String::new(), String::new(), String::new()],
+            ..Settings::default()
+        };
+        let mut files = Files::new(&folder.0);
+        // The plugin itself is not there. Its name has to end as those of plugins do.
+        files.add_all(&settings, &[], &["Mod.esp", "one.txt"]).unwrap();
+        files.add_plugin(&settings, "mod.ESP");
+        assert_eq!(files.read("a.txt").unwrap(), b"one");
+        assert_eq!(files.read("b.txt").unwrap(), b"mod");
+        let problems: Vec<_> = files.problems().iter().map(ToString::to_string).collect();
+        let starts = ["gone.ba2: there is no such archive", "half.ba2: ", "mod - Textures.ba2: "];
+        assert_eq!(problems.len(), starts.len(), "{problems:?}");
+        for (problem, start) in problems.iter().zip(starts) {
+            assert!(problem.starts_with(&format!("{}{start}", folder.0.join("").display())), "{problem}");
+        }
+    }
+
+    #[test]
+    fn creations_are_listed_by_line() {
+        let folder = Folder::new("creations", &[("fallout4.CCC", b"One.esl\r\n\r\nccTWO.esm"), ("data/x", b"")]);
+        assert_eq!(read_creations(&folder.0).unwrap(), ["one.esl", "cctwo.esm"]);
+        fs::write(folder.0.join("data/Fallout4.ccc"), "three.esl\n").unwrap();
+        assert_eq!(read_creations(&folder.0).unwrap(), ["three.esl"]);
+        assert_eq!(read_creations(&folder.0.join("data/gone")).unwrap(), [""; 0]);
+    }
+
+    #[test]
+    fn names_are_found_in_any_case() {
+        let folder = Folder::new("case", &[("A.ini", b""), ("a.INI", b""), ("a.ini", b""), ("b/C/x", b""), ("B", b"")]);
+        let inside = |path: &str| Some(folder.0.join(path));
+        assert_eq!(find_file(&folder.0, "a.ini"), inside("a.ini"));
+        assert_eq!(find_file(&folder.0, "a.Ini"), inside("A.ini"));
+        assert_eq!((find_file(&folder.0, "b"), find_folder(&folder.0, "B")), (inside("B"), inside("b")));
+        assert_eq!(find(&folder.0, r"B\c/X"), inside("b/C/x"));
+        assert_eq!(find(&folder.0, r"B\gone"), None);
+        assert_eq!(find(&folder.0, r"b\..\a.ini"), None);
+        assert_eq!(find(&folder.0, ""), Some(folder.0.clone()));
     }
 }

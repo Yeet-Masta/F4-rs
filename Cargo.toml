@@ -8,6 +8,8 @@ edition = "2024"
 publish = false
 
 [workspace.dependencies]
+f4-ai = { path = "crates/f4-ai" }
+f4-animation = { path = "crates/f4-animation" }
 f4-audio = { path = "crates/f4-audio" }
 f4-core = { path = "crates/f4-core" }
 f4-formats = { path = "crates/f4-formats" }
@@ -29,6 +31,7 @@ bitflags = "2.13.3"
 csv = "1.4.0"
 encoding_rs = "0.8.44"
 flate2 = { version = "1.2.0", default-features = false, features = ["zlib-rs"] }
+gilrs = "0.11.2"
 glam = { version = "0.34", default-features = false, features = ["std", "float-types"] }
 half = { version = "2.7", default-features = false }
 libc = "0.2.192"

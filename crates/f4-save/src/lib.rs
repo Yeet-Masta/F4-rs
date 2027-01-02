@@ -21,12 +21,39 @@
 #![forbid(unsafe_code)]
 #![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
+pub mod actor;
+pub mod base_actor;
 pub mod buffer;
+pub mod cell;
 pub mod change;
+pub mod extra;
+pub mod faction;
+mod fields;
+pub mod form;
+pub mod inventory;
+pub mod item;
+pub mod list;
+pub mod location;
 pub mod part;
+pub mod people;
+pub mod player;
+pub mod plugins;
+pub mod projectile;
+pub mod quest;
+pub mod reference;
+pub mod scene;
+pub mod sky;
+pub mod state;
 
 pub use self::{
+    actor::ChangedActor,
     buffer::{FormNumbers, Reader, Writer},
-    change::{ActorChanges, Changed, ObjectChanges, ReferenceChanges},
+    change::{ActorChanges, BaseActorChanges, Changed, ObjectChanges, ReferenceChanges},
+    extra::Extra,
+    fields::{LongList, Text},
+    form::ChangedForm,
     part::{Group, Part, Saved},
+    plugins::SavedPlugins,
+    reference::{ChangedObject, ChangedReference},
+    state::PartContents,
 };

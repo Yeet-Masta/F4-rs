@@ -256,6 +256,7 @@ comparison with the game goes on catching mistakes.
 
 - **Havok is ported**, as far as the owner's files and the game use it, behind a `Physics` trait.
 - **The menus stay Flash, and a player runs them:** Ruffle with Scaleform's extensions, or a port, by what the experiment shows (M8.1, three sessions at most). Menus written in Rust with only the art of the `.swf` files were considered. The owner refused them, because mods with Flash menus of their own have to work. So the experiment counts such mods as much as the game's own menus.
+  After the first session (`notes/1-ruffle.md`), Ruffle is what we build on: all 46 menus do the same in it. It needs a patch of our own, as Scaleform differs from Flash on purpose in about ten points. What is open is how its pictures look and get onto the screen, and mods that replace a whole menu.
 - **Mods have to work**, and after the port also those that need F4SE, with its plugins: HANDOFF.md, section 7, M11. Running the original's code for plugins was considered, as it would answer every call at once. It was left out: that code would work on its own copy of
   the game's state, which the Rust program does not keep.
 - **Bethesda.net is dropped.** What the rest of the game asks of it (which add-ons are there, whether one is signed in) needs an answer where it is asked.
@@ -397,8 +398,8 @@ Nothing of this is in `src/bnet`, and only some of it asks `bsplatform` at all. 
 | Delete a mod | `DoDeleteModFromLibrary` | Works, and is the one place that takes another way when nobody is signed in: with a manifest it deletes all files that this lists, otherwise the plugin and its two archives |
 | Turn off or delete all | `DisableAllMods`, `DoDeleteAllMods` | Works, but for cancelling downloads |
 
-- **Manifests** are text files `Mods/<id>-<version>.manifest` (the folder is the setting `sModsDownloadDirectory`), with one path per line. Mods that were downloaded with the original have them. Their plugins load from `Data` like any others, so they work without the manifest. It only says which files belong together when one deletes the mod.
-- **Reading `Plugins.txt` and `Fallout4.ccc` is done** (`f4_forms::load_order`, `f4_platform`). Writing `Plugins.txt` is not.
+- **Manifests** are text files `Mods/<id>-<version>.manifest` (the folder is the setting `sModsDownloadDirectory`), with the paths one after the other, each with its length in front in two bytes. Mods that were downloaded with the original have them. Their plugins load from `Data` like any others, so they work without the manifest. It only says which files belong together when one deletes the mod.
+- **Reading `Plugins.txt` and `Fallout4.ccc` is done** (`f4_forms::load_order`, `f4_platform`). So is writing `Plugins.txt` (`f4_platform::mods`).
 - **The movie must get to the library without a login.** In the original the login screen comes first if nobody is signed in. Not tried: what the movie shows if it is told `OnLoginSuccess` and gets no categories. That needs the player of M8.
 - `GetShowBethesdaNetOption` is the setting `bEnablePlatform:Bethesda.net`, by default on. It shows the entry "Mods", so the answer stays yes as long as that menu manages mods on the disk.
 
@@ -499,7 +500,7 @@ General code that others use lies **among** it in the folders that are still to 
 - **The game's own `bhkWorld`.** It is made for several threads, with a task queue, a collision filter, its own quality settings and modifiers. Here the world is a plain `hknpWorld` with Havok's defaults, the gravity of the game and no filter. Before M6.4 compares whole scenes, it should be tried whether a `bhkWorld` runs on one thread.
 - Several threads. C1 cannot show them. If their results matter, that needs C2.
 - Sweeps of shapes and closest points, constraints, ragdolls, characters, triggers, cloth. M6.3 needs the first two: the functions are `hknpWorld::castShape` and those of `hknpShapeQueryInterface`, and should work like rays.
-- `.hkx` files, animations and behaviour graphs.
+- Since `2-animations` and `2-behavior-start`: `.hkx` files, animations and behaviour graphs work too.
 - Whether the numbers are those of the running game. Nothing here was compared with it.
 - That numbers almost 0 count as 0 during a step: no test notices if that is left out.
 - Shapes and systems stay in memory until the process ends. How much a test needs that loads all meshes was not measured.
@@ -508,3 +509,39 @@ General code that others use lies **among** it in the folders that are still to 
 ### Tests that change the game
 
 `Game::replace` lasts for as long as the process, so other tests in it get the changed function too. Where they may need the game's own, use `Game::with_replaced`, which puts it back. A test of materials did not, and the tests of `layers` crashed when they shared a process.
+
+## Wave 2 (begun on 1 January 2027)
+
+### Rules for many rows at once
+
+- **Bulk rules for the AI (16,130 rows).** Instances of one template from the same source line are `merged` if their machine code is the same, apart from tables of virtual functions, static data and methods of the type that they are made for. Destructors that only free memory, start-up code that only makes empty things, factories and plain members of containers are `generated`. All of it was found in the machine code, with the names from the program database, and not by name alone.
+- **Bulk rules for the engine below the game (4,812 rows).** As for the AI: instances of one template from the same source line are `merged` if their machine code is the same, and destructors that only free memory, start-up code that only makes empty things, factories and plain members of containers are `generated`. So is `GetRTTI`. New is `dropped` for virtual functions that nothing calls, here `IsEqual` and `GetImagespaceFXMacros`: every call through the same place in a table was looked up in the whole executable.
+- **Bulk rules for the menus (5,596 rows).** The rules for the AI also hold for `game-interface`, `bsmenu` and `game-dialogue`, with the additions in `notes/2-map-interface.md`, section 5: `std::function` is `generated` but for running it, and factories only if the constructor is told no number. The shop of the Creation Club, finding and loading mods, and the PNG reader for their pictures are `dropped`.
+- **Bulk rules for scripts (4,464 rows).** Instances of one template are `merged` if their machine code is the same, apart from tables of virtual functions and members of the same template for other types. Destructors that only free memory, start-up code that only makes empty things and names, what `std::function` and cached error texts need, factories and plain members of containers are `generated`. All of it was found in the machine code, with the names from the program database. Numbers that saves have stay open.
+- **Bulk rules for forms and the world (7,475 rows).** As for the AI, with three more: functions that only dead code and unused tables refer to are `dropped`, and so are commands of the console that do nothing and functions whose whole code is a return. All of it was found in the machine code, with the names from the program database, and not by name alone.
+- **Bulk rules for everything else (7,699 rows).** The rules for the AI hold for the other folders too. One is new: a function is `dropped` if nothing leads to it, where an address counts only if an instruction or data can hold it. Numbers for unwinding the stack and the middle of other instructions do not. The first rule of M1 counted both.
+- **Bulk rules for Havok (14,126 rows).** What cannot be reached from the rest of the game is `dropped`, by following every call, address and table in the executable. Classes that no file of the game has count as unreachable, as do Havok's scripts, whose Lua state nothing makes, its other file formats, debug output, allocators and NvFlex.
+- **The executable has 153,548 functions that the ledger does not have**, as the decompilation left them out: small members of templates and copies that nothing uses. Whoever asks who calls a function has to look at them too.
+- **How that was checked:** each pair that is `merged` was compared a second time with a script of its own, and all have the same instructions. For each rule 50 rows were read at first, and 50 more after its last change.
+- **`shared-extradata`:** 113 deleting destructors with the same machine code are `generated`, 193 members of containers are `crate std` (52 were read), and 13 functions of the list itself are `crate slotmap`.
+- **`shared-magic`:** 48 destructors, 26 functions that set up or free globals, and 51 members of lists, sets and factories are `generated`.
+
+### Settings
+
+- **One `unsafe` call in `f4_platform::settings::folders`**, `SHGetFolderPathW`, as the player can have moved the documents, for example into OneDrive. CI does not build it for Windows.
+- **No `rust-ini`:** the quirks of Windows matter, and a file has to keep its comments.
+- **On Linux the files in Proton's prefix are used, and not a copy**, so that the original and this program share settings and saves.
+- **A group has whole numbers and floats only.** The one preference that is a text, `sAntiAliasing:Display`, is never written, and its line stays.
+
+### Distant land
+
+- **The caller loads files.** `f4_scene::distant` only asks about them, so that it has no handles and a test can decide when a file is there.
+- **Mistakes that we fix are repaired in the game too while a test runs**, so that the comparison goes on behind them.
+
+### Devices
+
+- **`gilrs` reads gamepads**, and `winit` keys and the mouse. `gilrs` needs the system's library `udev` on Linux. Each system has it, but not the files for building with it, so `.cargo/config.toml` tells the linker its name. Two of its packages have the licence ISC, which `deny.toml` allows for them.
+
+### Checking and merging
+
+- **Several pull requests are merged as one** (the owner). Each is reviewed by itself. Then they are joined, all tests with the whole game run over the result, and it is merged with one pull request.
