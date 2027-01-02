@@ -5845,13 +5845,13 @@ address,status,rust_path,note
 0x141a89500,dropped,,only functions that nothing reaches refer to it
 0x141a89510,dropped,,only functions that nothing reaches refer to it
 0x141a89520,todo,,
-0x141a8c440,todo,,
-0x141a8c880,todo,,
-0x141a8c970,todo,,
-0x141a8c9d0,todo,,
-0x141a8cd10,todo,,
-0x141a8d150,todo,,
-0x141a8d430,todo,,
+0x141a8c440,ported,f4_physics::engine::walker::surfaces::glide,crates/f4-oracle/tests/walkers/surfaces.rs::surfaces_lead_to_the_same_place
+0x141a8c880,ported,f4_physics::engine::walker::surfaces::Glider::sort,crates/f4-oracle/tests/walkers/surfaces.rs::surfaces_lead_to_the_same_place
+0x141a8c970,ported,f4_physics::engine::walker::surfaces::Glider::allows,crates/f4-oracle/tests/walkers/surfaces.rs::surfaces_lead_to_the_same_place
+0x141a8c9d0,ported,f4_physics::engine::walker::surfaces::Glider::along,crates/f4-oracle/tests/walkers/surfaces.rs::surfaces_lead_to_the_same_place
+0x141a8cd10,ported,f4_physics::engine::walker::surfaces::Glider::between,crates/f4-oracle/tests/walkers/surfaces.rs::surfaces_lead_to_the_same_place
+0x141a8d150,ported,f4_physics::engine::walker::surfaces::Glider::corner,crates/f4-oracle/tests/walkers/surfaces.rs::surfaces_lead_to_the_same_place
+0x141a8d430,ported,f4_physics::engine::walker::surfaces::Glider::settle,crates/f4-oracle/tests/walkers/surfaces.rs::surfaces_lead_to_the_same_place
 0x141a8dab0,dropped,,only functions that nothing reaches refer to it
 0x141a8db10,dropped,,only functions that nothing reaches refer to it
 0x141a8db40,dropped,,only functions that nothing reaches refer to it

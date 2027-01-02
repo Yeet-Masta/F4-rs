@@ -154,8 +154,12 @@ impl Movers {
 
     /// The place of a motion here. What never moves or rests has the first one.
     pub fn place_of(&self, motion: Option<&Motion>) -> usize {
-        let place = motion.and_then(|motion| Some(self.firsts.get(usize::from(motion.cell))? + motion.place?));
-        place.unwrap_or(0)
+        motion.and_then(|motion| Some(self.place_in(motion.cell, motion.place?))).unwrap_or(0)
+    }
+
+    /// The same for a motion that is known by its cell and its place there.
+    pub fn place_in(&self, cell: u8, place: usize) -> usize {
+        self.firsts.get(usize::from(cell)).map_or(0, |first| first + place)
     }
 
     /// Two that something pushes apart or together, by their places.

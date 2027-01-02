@@ -676,3 +676,6 @@ Mistakes that mods may rely on:
 - **The setting for the word "Disarm"** is called `sDisram`, and mods have to spell it like this.
 - **The order of a container's small list** never looks at the weapon in the player's hands, although it has a place for it.
 - **A full fusion core** counts as 100 (`fNewBatteryCapacity`) and what is left in a used one as a share of 1, so one that was never used always wins.
+- **Walking into things** (`2-walkers`): how hard something is pushed is meant to depend on how deep one is in it, but the original takes how far its center of mass is from its origin, so clutter with a center far from it jumps away (`things_are_pushed_as_hard`).
+- **Standing on something that rolls** (`2-walkers`): its turning around its own axes is taken as if it were around those of the world, so one is carried to a wrong side.
+- **People and bumpers as upright walls** (`2-walkers`): how much a surface points to a side is `x + y`, so one that points exactly to the south-east or north-west is not stood up (`the_game_treats_what_is_touched_in_the_same_way`).
