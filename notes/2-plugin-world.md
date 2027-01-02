@@ -2,7 +2,7 @@
 
 Nothing in the game calls these functions, but plugins of F4SE may, by their address. Each row of the ledger names the function that answers such a call.
 
-No new dependency. The branch begins at main after train 10, and has these merged, which are not in main yet: `claude/2-train11`, `claude/2-ai-agents`, `claude/2-ai-life`, `claude/2-ai-choose`.
+No new dependency. The branch has `claude/2-ai-life` merged, which is not in main yet. Everything else that it was built on is in main since group 11.
 
 Of 184 rows, 120 are closed: 114 are ported, and 6 are `generated`. 64 stay `todo`, as the port does not have yet what they work on. For 11 of the ported ones, the port had the function or the field already, so they only got a test.
 
@@ -69,6 +69,7 @@ Where a function asks the running game for something that the port gets as data,
 
 - The pictures, sounds and movements that follow from these answers.
 - `best_armor` for people: the game asks each person how good some armor is for them. Here the rating of the record stands for that, as for containers.
+- `heads.rs::layers_are_mixed_as_by_the_games_shader` did not run, as it needs the files of shaders. Nothing that it tests has changed.
 - What the game does if a list is broken, such as a circle among head parts: it does not end.
 
 ## Decisions
