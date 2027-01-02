@@ -74,8 +74,11 @@ const IS_INITIALIZED: u32 = 1 << 3;
 /// Where forms have their flags and their number.
 const FLAGS: usize = 0x10;
 const NUMBER: usize = 0x14;
-/// Where a reference has what it is one of.
+/// Where a reference has what it is one of, and the loaded cell that it is in.
 const BASE: usize = 0xe0;
+const CELL: usize = 0xb8;
+/// Where the game keeps the player.
+const PLAYER: usize = 0x1_45aa_4388;
 
 /// The forms that the game finds by number.
 static KNOWN: Mutex<Option<HashMap<u32, Object>>> = Mutex::new(None);
@@ -189,8 +192,6 @@ extern "win64" fn nothing() -> usize {
 
 /// The game, which has no saves, scripts, music and clock but those of this test, and no forms.
 fn alone() -> MutexGuard<'static, Game> {
-    /// Where the game keeps the player. Only their level is asked for.
-    const PLAYER: usize = 0x1_45aa_4388;
     /// The program itself, which says that it is not loading.
     const PROGRAM: usize = 0x1_45aa_4278;
     const NOT_NEEDED: [usize; 9] = [
@@ -889,7 +890,6 @@ impl<'g> Placing<'g> {
     /// Makes another one, and says where it was at first.
     fn place(&mut self, number: u32, random: &mut Random) -> (ReferenceKey, Object, Vec2) {
         /// What a reference has there.
-        const CELL: usize = 0xb8;
         const POSITION: usize = 0xd0;
         const EXTRA: usize = 0x100;
         const IS_PERSISTENT: u32 = 0x400;
@@ -1429,7 +1429,7 @@ impl<'g> Playing<'g> {
         let made = self.made[random.below(self.made.len() as u32) as usize];
         let their_made = find_form(self.references.get(made).unwrap().id().0);
         let locations = &mut self.places.locations;
-        match random.below(5) {
+        match random.below(6) {
             0 | 1 => {
                 let their_role = find_form(role.id.0);
                 call!(game, 0x1_4038_0450, fn(Object, Object, Object), place, their_made, their_role);
@@ -1442,6 +1442,10 @@ impl<'g> Playing<'g> {
             3 => {
                 call!(game, 0x1_4038_0320, fn(Object, Object), place, their_made);
                 locations.keep_loaded(made, location, &mut self.references);
+            }
+            4 => {
+                call!(game, 0x1_4038_0a10, fn(Object), their_made);
+                self.places.forget_made(made, &self.references);
             }
             _ => {
                 with_all_forms(game, self.owned.all_forms, || call!(game, 0x1_4038_0570, fn(Object), their_made));
@@ -1459,13 +1463,14 @@ impl<'g> Playing<'g> {
         let zones = &mut self.places.zones;
         match random.below(4) {
             0 => {
-                // The player goes from one area to another.
-                let other = Self::zone(random.below(ZONES.1));
-                if zone != other {
-                    call!(game, 0x1_4037_2c90, fn(Object, u32), their_zone, self.now);
-                    call!(game, 0x1_4037_2cb0, fn(Object, u32), find_form(other.id.0), self.now);
-                }
-                self.places.change_zone(Some(zone), Some(other), self.now, &self.respawn, forms);
+                // The player goes from a room to another area. The game looks where they are now.
+                let room = ROOMS.0 + random.below(ROOMS.1);
+                // SAFETY: the game has a pointer there.
+                let player = unsafe { *game.global::<Object>(PLAYER) };
+                write(player, CELL, find_form(room));
+                call!(game, 0x1_40ec_4e50, fn(Object), their_zone);
+                let from = self.owned.atlas.zone_of_cell(Link::new(FormId(room)), forms);
+                self.places.change_zone(from, Some(zone), self.now, &self.respawn, forms);
             }
             1 => {
                 let player = PLAYER_LEVEL.load(Ordering::Relaxed);
@@ -1769,11 +1774,9 @@ extern "win64" fn show_discovery(_: Object, _: Object) {
 #[test]
 #[ignore = "needs the game's executable"]
 fn places_are_found_the_same() {
-    /// Where the game keeps the player, and the base of all places on the map.
-    const PLAYER: usize = 0x1_45aa_4388;
+    /// Where the game has the base of all places on the map.
     const MARKER: usize = 0x1_459d_6f30;
-    /// Where references have their cell, their position and their list.
-    const CELL: usize = 0xb8;
+    /// Where references have their position and their list.
     const POSITION: usize = 0xd0;
     const EXTRA: usize = 0x100;
     /// The places near the player, and which one is next.

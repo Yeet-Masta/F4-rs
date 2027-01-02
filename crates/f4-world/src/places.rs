@@ -77,6 +77,13 @@ impl Places {
         }
     }
 
+    /// Forgets an object that the game made and deletes now.
+    pub fn forget_made(&mut self, key: ReferenceKey, references: &References) {
+        if let Some(object) = self.locations.forget_made(key, references) {
+            self.fates.forget(object);
+        }
+    }
+
     /// Makes everything in a location come back when the player comes again, as a script wants it: in its areas with
     /// enemies, and in the rooms that the player was in.
     pub fn reset_location(&mut self, location: Link<WorldLocation>, atlas: &Atlas, cells: &mut Cells, forms: &Forms) {

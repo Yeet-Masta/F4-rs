@@ -3,7 +3,7 @@ address,status,rust_path,note
 0x14028adf0,todo,,
 0x14028af80,ported,f4_forms::region::Region,
 0x14028b520,ported,f4_forms::region::Region,
-0x14028b620,todo,,
+0x14028b620,ported,f4_world::places::regions::is_within_borders,crates/f4-oracle/tests/places.rs::made_up_regions_say_the_same
 0x14028b730,todo,,
 0x14028b790,todo,,
 0x14028b810,todo,,
@@ -90,7 +90,7 @@ address,status,rust_path,note
 0x14028d760,todo,,
 0x14028d8c0,todo,,
 0x14028d9a0,todo,,
-0x14028da80,todo,,
+0x14028da80,ported,f4_world::places::regions::entry,crates/f4-oracle/tests/places.rs::made_up_regions_say_the_same
 0x14028daf0,todo,,
 0x14028db30,dropped,,nothing in the executable refers to it
 0x14028dba0,todo,,
@@ -119,7 +119,7 @@ address,status,rust_path,note
 0x14028e7c0,todo,,
 0x14028e7d0,todo,,
 0x14028e860,todo,,
-0x14028e8a0,todo,,
+0x14028e8a0,ported,f4_world::places::regions::blended_name,crates/f4-oracle/tests/places.rs::made_up_regions_say_the_same
 0x14028ea00,todo,,
 0x14028ea10,todo,,
 0x14028eaa0,dropped,,nothing in the executable refers to it
@@ -150,7 +150,7 @@ address,status,rust_path,note
 0x14028f880,dropped,,nothing in the executable refers to it
 0x14028f8f0,dropped,,nothing in the executable refers to it
 0x14028f950,ported,f4_forms::region::Region,
-0x14028f9e0,todo,,
+0x14028f9e0,ported,f4_world::places::regions::Surroundings::hear,crates/f4-oracle/tests/places.rs::made_up_regions_say_the_same
 0x14028fa80,todo,,
 0x14028fb50,todo,,
 0x14028fb60,todo,,
@@ -228,8 +228,8 @@ address,status,rust_path,note
 0x140292710,dropped,,nothing in the executable refers to it
 0x140292780,dropped,,nothing in the executable refers to it
 0x140292850,dropped,,nothing in the executable refers to it
-0x1402928c0,todo,,
-0x140292930,todo,,
+0x1402928c0,ported,f4_world::places::regions::map_name,crates/f4-oracle/tests/places.rs::made_up_regions_say_the_same
+0x140292930,ported,f4_world::places::regions::blended_name,crates/f4-oracle/tests/places.rs::made_up_regions_say_the_same
 0x140292dd0,dropped,,nothing in the executable refers to it
 0x140292e60,dropped,,nothing in the executable refers to it
 0x140292e80,todo,,
@@ -331,7 +331,7 @@ address,status,rust_path,note
 0x140296b30,todo,,
 0x140296b70,todo,,
 0x140296bb0,dropped,,nothing in the executable refers to it
-0x140296c10,todo,,
+0x140296c10,ported,f4_world::places::regions::is_inside,crates/f4-oracle/tests/places.rs::made_up_regions_say_the_same
 0x140296c50,ported,f4_forms::region::Region,
 0x140296e20,todo,,
 0x140296fa0,dropped,,nothing in the executable refers to it
@@ -347,16 +347,16 @@ address,status,rust_path,note
 0x1402978f0,dropped,,nothing in the executable refers to it
 0x140297a40,todo,,
 0x140297ae0,dropped,,nothing in the executable refers to it
-0x140297b10,todo,,
-0x140297b50,todo,,
-0x140297b90,todo,,
-0x140297bd0,todo,,
+0x140297b10,ported,f4_world::places::regions::is_inside,crates/f4-oracle/tests/places.rs::made_up_regions_say_the_same
+0x140297b50,ported,f4_world::places::regions::is_inside,crates/f4-oracle/tests/places.rs::made_up_regions_say_the_same
+0x140297b90,ported,f4_world::places::regions::is_inside,crates/f4-oracle/tests/places.rs::made_up_regions_say_the_same
+0x140297bd0,ported,f4_world::places::regions::is_inside,crates/f4-oracle/tests/places.rs::made_up_regions_say_the_same
 0x140297c10,todo,,
 0x140297f70,todo,,
 0x140298090,ported,f4_forms::region::Region,
 0x140298160,dropped,,nothing in the executable refers to it
 0x140298200,todo,,
-0x1402982e0,todo,,
+0x1402982e0,ported,f4_world::places::regions::is_inside,crates/f4-oracle/tests/places.rs::made_up_regions_say_the_same
 0x1402984f0,todo,,
 0x140298780,dropped,,nothing in the executable refers to it
 0x140298800,todo,,

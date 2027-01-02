@@ -3059,10 +3059,10 @@ address,status,rust_path,note
 0x1400de990,todo,,
 0x1400de9e0,todo,,
 0x1400de9f0,todo,,
-0x1400dea40,todo,,
-0x1400dea50,todo,,
-0x1400dea70,todo,,
-0x1400dea80,todo,,
+0x1400dea40,ported,f4_world::places::markers::References::arrive_at,crates/f4-oracle/tests/places.rs::places_are_found_the_same
+0x1400dea50,ported,f4_world::places::markers::References::arrive_at,crates/f4-oracle/tests/places.rs::places_are_found_the_same
+0x1400dea70,ported,f4_world::places::markers::References::arrive_at,crates/f4-oracle/tests/places.rs::places_are_found_the_same
+0x1400dea80,ported,f4_world::places::markers::References::arrive_at,crates/f4-oracle/tests/places.rs::places_are_found_the_same
 0x1400deaa0,todo,,
 0x1400deab0,todo,,
 0x1400dead0,todo,,

@@ -352,6 +352,20 @@ impl Locations {
         }
     }
 
+    /// Takes all roles of an object that the game made from the location that it belongs to, and gives its number.
+    /// As in the original, it is not noted that this has to be saved.
+    pub(super) fn forget_made(&mut self, key: ReferenceKey, references: &References) -> Option<FormId> {
+        let object = references.get(key).map(Reference::id).filter(|&id| is_made_by_game(id))?;
+        let location = references.extra.roles.get(key).and_then(|role| role.location);
+        if let Some(state) = location.and_then(|location| self.states.get_mut(&location)) {
+            // The order is that of the original, which puts the last one into each gap.
+            while let Some(place) = state.special.iter().position(|&(_, other)| other == object) {
+                state.special.swap_remove(place);
+            }
+        }
+        Some(object)
+    }
+
     /// Takes an object that the game made out of all locations but the one that it belongs to.
     ///
     /// The original does not note that this has to be saved.

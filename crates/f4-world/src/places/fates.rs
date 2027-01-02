@@ -36,7 +36,7 @@ impl Fates {
     }
 
     /// Forgets an object that the game made and does not need any more.
-    pub fn forget(&mut self, object: FormId) {
+    pub(super) fn forget(&mut self, object: FormId) {
         self.fates.remove(&object);
     }
 

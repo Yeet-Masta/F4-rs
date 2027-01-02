@@ -5198,14 +5198,14 @@ address,status,rust_path,note
 0x140372950,dropped,,nothing in the executable refers to it
 0x1403729c0,ported,f4_forms::zone::EncounterZone,
 0x1403729e0,ported,f4_forms::zone::EncounterZone,
-0x140372bd0,todo,,
-0x140372c90,todo,,
-0x140372cb0,todo,,
-0x140372d10,todo,,
-0x140372d50,todo,,
-0x140372d70,todo,,
-0x140372df0,todo,,
-0x140372e30,todo,,
+0x140372bd0,ported,f4_world::places::Atlas::follow,crates/f4-oracle/tests/places.rs::places_of_plugins_are_the_same
+0x140372c90,ported,f4_world::places::zones::ZoneState::leave,crates/f4-oracle/tests/places.rs::places_change_the_same
+0x140372cb0,ported,f4_world::places::zones::ZoneState::enter,crates/f4-oracle/tests/places.rs::places_change_the_same
+0x140372d10,ported,f4_world::places::zones::ZoneState::was_reset_since,crates/f4-oracle/tests/places.rs::places_change_the_same
+0x140372d50,ported,f4_world::places::zones::ZoneState::reset,crates/f4-oracle/tests/places.rs::places_change_the_same
+0x140372d70,ported,f4_world::places::zones::ZoneLevels::level,crates/f4-oracle/tests/places.rs::areas_get_the_same_level
+0x140372df0,ported,f4_world::places::zones::ZoneState::decide_level,crates/f4-oracle/tests/places.rs::places_change_the_same
+0x140372e30,ported,f4_world::places::zones::ZoneState::should_reset,crates/f4-oracle/tests/places.rs::places_change_the_same
 0x140372ed0,todo,,
 0x140372f70,todo,,
 0x140372fe0,todo,,
@@ -5535,46 +5535,46 @@ address,status,rust_path,note
 0x14037eb00,ported,f4_forms::world_location::WorldLocation,
 0x14037eb30,todo,,
 0x14037eff0,todo,,
-0x14037f080,todo,,
-0x14037f0b0,todo,,
-0x14037f130,todo,,
-0x14037f1b0,todo,,
-0x14037f2a0,todo,,
+0x14037f080,ported,f4_world::places::Atlas::zone_of_location,crates/f4-oracle/tests/places.rs::places_of_plugins_are_the_same
+0x14037f0b0,ported,f4_world::places::locations::nearest_with,crates/f4-oracle/tests/places.rs::places_of_plugins_are_the_same
+0x14037f130,ported,f4_world::places::locations::LocationState::set_cleared,crates/f4-oracle/tests/places.rs::places_change_the_same
+0x14037f1b0,ported,f4_world::places::Places::reset_location,crates/f4-oracle/tests/places.rs::places_change_the_same
+0x14037f2a0,ported,f4_world::places::locations::is_boss,crates/f4-oracle/tests/places.rs::places_change_the_same
 0x14037f360,dropped,,nothing in the executable refers to it
-0x14037f3b0,todo,,
+0x14037f3b0,ported,f4_world::places::locations::music,crates/f4-oracle/tests/places.rs::places_of_plugins_are_the_same
 0x14037f3d0,ported,f4_forms::world_location::WorldLocation,
-0x14037f750,todo,,
+0x14037f750,ported,f4_world::places::locations::Locations::load_cell,crates/f4-oracle/tests/places.rs::places_change_the_same
 0x14037f800,todo,,
-0x14037f900,todo,,
+0x14037f900,ported,f4_world::places::locations::Locations::unload_cell,crates/f4-oracle/tests/places.rs::places_change_the_same
 0x14037fb30,todo,,
 0x14037fc00,todo,,
-0x14037fcb0,todo,,
-0x14037fd10,todo,,
-0x14037fd70,todo,,
-0x14037fe10,todo,,
-0x14037ff60,todo,,
-0x14037ffc0,todo,,
+0x14037fcb0,ported,f4_world::places::locations::LocationState::available,crates/f4-oracle/tests/places.rs::places_change_the_same
+0x14037fd10,ported,f4_world::places::locations::is_within,crates/f4-oracle/tests/places.rs::made_up_places_are_the_same
+0x14037fd70,ported,f4_world::places::locations::LocationState::value,crates/f4-oracle/tests/places.rs::places_change_the_same
+0x14037fe10,ported,f4_world::places::locations::LocationState::set_value,crates/f4-oracle/tests/places.rs::places_change_the_same
+0x14037ff60,ported,f4_world::places::locations::LocationState::count_dead,crates/f4-oracle/tests/places.rs::places_change_the_same
+0x14037ffc0,ported,f4_world::places::locations::LocationState::check,crates/f4-oracle/tests/places.rs::places_change_the_same
 0x1403800d0,dropped,,nothing in the executable refers to it
 0x1403800f0,todo,,
-0x140380320,todo,,
-0x140380450,todo,,
-0x140380570,todo,,
-0x140380600,todo,,
-0x140380820,todo,,
-0x140380900,todo,,
+0x140380320,ported,f4_world::places::locations::Locations::keep_loaded,crates/f4-oracle/tests/places.rs::places_change_the_same
+0x140380450,ported,f4_world::places::locations::Locations::give_role,crates/f4-oracle/tests/places.rs::places_change_the_same
+0x140380570,ported,f4_world::places::locations::Locations::forget_elsewhere,crates/f4-oracle/tests/places.rs::places_change_the_same
+0x140380600,ported,f4_world::places::fates::Fates::is_disabled,crates/f4-oracle/tests/places.rs::places_change_the_same
+0x140380820,ported,f4_world::places::fates::Witness::is_dead,crates/f4-oracle/tests/places.rs::places_change_the_same
+0x140380900,ported,f4_world::places::fates::Fates::get,crates/f4-oracle/tests/places.rs::places_change_the_same
 0x1403809c0,dropped,,nothing in the executable refers to it
-0x140380a10,todo,,
-0x140380be0,todo,,
-0x140380cd0,todo,,
-0x140380de0,todo,,
-0x140380ee0,todo,,
+0x140380a10,ported,f4_world::places::Places::forget_made,crates/f4-oracle/tests/places.rs::places_change_the_same
+0x140380be0,ported,f4_world::places::fates::Fates::set_dead,crates/f4-oracle/tests/places.rs::places_change_the_same
+0x140380cd0,ported,f4_world::places::fates::Fates::set_dead,crates/f4-oracle/tests/places.rs::places_change_the_same
+0x140380de0,ported,f4_world::places::fates::Fates::set_last_seen,crates/f4-oracle/tests/places.rs::places_change_the_same
+0x140380ee0,ported,f4_world::places::locations::crime_faction,crates/f4-oracle/tests/places.rs::made_up_places_are_the_same
 0x140380f20,todo,,
 0x140381030,todo,,
-0x1403810b0,todo,,
-0x140381330,todo,,
-0x140381530,todo,,
-0x140381630,todo,,
-0x1403818a0,todo,,
+0x1403810b0,ported,f4_world::places::linked::LocationLinks::add,crates/f4-oracle/tests/places.rs::places_change_the_same
+0x140381330,ported,f4_world::places::linked::LocationLinks::remove,crates/f4-oracle/tests/places.rs::places_change_the_same
+0x140381530,ported,f4_world::places::linked::LocationLinks::are_linked,crates/f4-oracle/tests/places.rs::places_change_the_same
+0x140381630,ported,f4_world::places::linked::LocationLinks::reachable,crates/f4-oracle/tests/places.rs::places_change_the_same
+0x1403818a0,ported,f4_world::places::linked::LocationLinks::pairs,crates/f4-oracle/tests/places.rs::places_change_the_same
 0x140381960,todo,,
 0x140381ae0,todo,,
 0x140381ef0,todo,,
@@ -5593,17 +5593,17 @@ address,status,rust_path,note
 0x140382900,dropped,,nothing in the executable refers to it
 0x140382950,todo,,
 0x1403829c0,dropped,,nothing in the executable refers to it
-0x140382a20,todo,,
+0x140382a20,ported,f4_world::places::locations::LocationState::available,crates/f4-oracle/tests/places.rs::places_change_the_same
 0x140382ad0,dropped,,nothing in the executable refers to it
 0x140382b40,dropped,,nothing in the executable refers to it
-0x140382bb0,todo,,
+0x140382bb0,ported,f4_world::places::fates::Witness::is_dead,crates/f4-oracle/tests/places.rs::places_change_the_same
 0x140382ce0,todo,,
 0x140382f30,dropped,,nothing in the executable refers to it
 0x140382f70,dropped,,nothing in the executable refers to it
 0x140383060,dropped,,nothing in the executable refers to it
-0x1403830e0,todo,,
+0x1403830e0,ported,f4_world::places::linked::LocationLinks::reachable,crates/f4-oracle/tests/places.rs::places_change_the_same
 0x140383190,dropped,,nothing in the executable refers to it
-0x140383260,todo,,
+0x140383260,ported,f4_world::places::locations::Locations::forget_elsewhere,crates/f4-oracle/tests/places.rs::places_change_the_same
 0x140383440,dropped,,nothing in the executable refers to it
 0x1403834c0,dropped,,nothing in the executable refers to it
 0x140383550,dropped,,nothing in the executable refers to it
@@ -5613,12 +5613,12 @@ address,status,rust_path,note
 0x1403836f0,dropped,,nothing in the executable refers to it
 0x140383750,dropped,,nothing in the executable refers to it
 0x1403837b0,dropped,,nothing in the executable refers to it
-0x140383830,todo,,
+0x140383830,ported,f4_world::places::locations::Locations::give_role,crates/f4-oracle/tests/places.rs::places_change_the_same
 0x1403838f0,dropped,,nothing in the executable refers to it
 0x140383930,dropped,,nothing in the executable refers to it
 0x140383970,todo,,
 0x1403839f0,dropped,,nothing in the executable refers to it
-0x140383b40,todo,,
+0x140383b40,ported,f4_world::places::locations::LocationState::forget_role,crates/f4-oracle/tests/places.rs::places_change_the_same
 0x140383cc0,dropped,,nothing in the executable refers to it
 0x140383e10,todo,,
 0x140383fb0,todo,,
@@ -5637,24 +5637,24 @@ address,status,rust_path,note
 0x140384980,todo,,
 0x140384a40,todo,,
 0x140384ad0,todo,,
-0x140384b90,todo,,
+0x140384b90,ported,f4_world::places::locations::LocationState::available,crates/f4-oracle/tests/places.rs::places_change_the_same
 0x140384cb0,todo,,
-0x140384d40,todo,,
+0x140384d40,ported,f4_world::places::linked::LocationLinks::reachable,crates/f4-oracle/tests/places.rs::places_change_the_same
 0x140384e50,dropped,,nothing in the executable refers to it
 0x140384ee0,dropped,,nothing in the executable refers to it
 0x140384f60,dropped,,nothing in the executable refers to it
 0x140384fe0,dropped,,nothing in the executable refers to it
 0x140385060,dropped,,nothing in the executable refers to it
 0x1403850d0,todo,,
-0x1403851a0,todo,,
+0x1403851a0,ported,f4_world::places::linked::LocationLinks::reachable,crates/f4-oracle/tests/places.rs::places_change_the_same
 0x1403852c0,dropped,,nothing in the executable refers to it
 0x140385370,dropped,,nothing in the executable refers to it
-0x140385400,todo,,
+0x140385400,ported,f4_world::places::Places::reset_location,crates/f4-oracle/tests/places.rs::places_change_the_same
 0x140385510,dropped,,nothing in the executable refers to it
 0x140385570,todo,,
-0x140385660,todo,,
+0x140385660,ported,f4_world::places::locations::LocationState::available,crates/f4-oracle/tests/places.rs::places_change_the_same
 0x140385790,dropped,,nothing in the executable refers to it
-0x140385880,todo,,
+0x140385880,ported,f4_world::places::locations::LocationState::count_dead,crates/f4-oracle/tests/places.rs::places_change_the_same
 0x1403859d0,dropped,,nothing in the executable refers to it
 0x140385a40,dropped,,nothing in the executable refers to it
 0x140385ab0,dropped,,nothing in the executable refers to it
@@ -5716,7 +5716,7 @@ address,status,rust_path,note
 0x140388900,dropped,,nothing in the executable refers to it
 0x140388930,dropped,,nothing in the executable refers to it
 0x140388960,dropped,,nothing in the executable refers to it
-0x140388a30,todo,,
+0x140388a30,ported,f4_world::places::locations::LocationState::count_dead,crates/f4-oracle/tests/places.rs::places_change_the_same
 0x140388be0,todo,,
 0x140388c60,dropped,,nothing in the executable refers to it
 0x140388cb0,dropped,,nothing in the executable refers to it
@@ -6532,7 +6532,7 @@ address,status,rust_path,note
 0x1403af440,todo,,
 0x1403af4a0,ported,f4_forms::cell::Cell,
 0x1403af4b0,todo,,
-0x1403af4d0,todo,,
+0x1403af4d0,ported,f4_world::places::Atlas::location_of_cell,crates/f4-oracle/tests/places.rs::places_of_plugins_are_the_same
 0x1403af540,todo,,
 0x1403af760,todo,,
 0x1403af7b0,todo,,
@@ -6618,8 +6618,8 @@ address,status,rust_path,note
 0x1403b32c0,todo,,
 0x1403b32d0,todo,,
 0x1403b33d0,todo,,
-0x1403b3400,todo,,
-0x1403b3420,todo,,
+0x1403b3400,ported,f4_world::places::Atlas::zone_of_cell,crates/f4-oracle/tests/places.rs::places_of_plugins_are_the_same
+0x1403b3420,ported,f4_world::places::Atlas::zone_of_cell,crates/f4-oracle/tests/places.rs::places_of_plugins_are_the_same
 0x1403b34c0,todo,,
 0x1403b3590,todo,,
 0x1403b3600,todo,,
@@ -6740,7 +6740,7 @@ address,status,rust_path,note
 0x1403bc440,todo,,
 0x1403bc470,dropped,,nothing in the executable refers to it
 0x1403bc4b0,dropped,,nothing in the executable refers to it
-0x1403bc4e0,todo,,
+0x1403bc4e0,ported,f4_world::places::zones::Respawn::is_due,crates/f4-oracle/tests/places.rs::everything_comes_back_after_the_same_time
 0x1403bc550,dropped,,nothing in the executable refers to it
 0x1403bc600,dropped,,nothing in the executable refers to it
 0x1403bc6c0,dropped,,nothing in the executable refers to it
@@ -8136,8 +8136,8 @@ address,status,rust_path,note
 0x14040eed0,todo,,
 0x14040ef00,todo,,
 0x14040ef80,dropped,,nothing in the executable refers to it
-0x14040eff0,todo,,
-0x14040f080,todo,,
+0x14040eff0,ported,f4_world::places::Atlas::location_of,crates/f4-oracle/tests/places.rs::made_up_places_are_the_same
+0x14040f080,ported,f4_world::places::Atlas::first_location_of,crates/f4-oracle/tests/places.rs::made_up_places_are_the_same
 0x14040f1d0,todo,,
 0x14040f230,todo,,
 0x14040f290,todo,,
@@ -10956,10 +10956,10 @@ address,status,rust_path,note
 0x14047f1a0,dropped,,nothing in the executable refers to it
 0x14047f260,todo,,
 0x14047f320,dropped,,nothing in the executable refers to it
-0x14047f420,todo,,
+0x14047f420,ported,f4_world::places::Atlas::zone_of,crates/f4-oracle/tests/places.rs::made_up_places_are_the_same
 0x14047f500,todo,,
 0x14047f540,todo,,
-0x14047f570,todo,,
+0x14047f570,ported,f4_world::places::Atlas::level_of,crates/f4-oracle/tests/places.rs::made_up_places_are_the_same
 0x14047f6b0,todo,,
 0x14047f6e0,todo,,
 0x14047f710,todo,,
@@ -11329,8 +11329,8 @@ address,status,rust_path,note
 0x1404931b0,dropped,,nothing in the executable refers to it
 0x1404931d0,todo,,
 0x1404931e0,dropped,,nothing in the executable refers to it
-0x140493200,todo,,
-0x140493220,todo,,
+0x140493200,ported,f4_world::places::regions::is_within_borders,crates/f4-oracle/tests/places.rs::made_up_regions_say_the_same
+0x140493220,ported,f4_world::places::regions::is_within_borders,crates/f4-oracle/tests/places.rs::made_up_regions_say_the_same
 0x140493240,dropped,,nothing in the executable refers to it
 0x1404932b0,todo,,
 0x1404932d0,dropped,,nothing in the executable refers to it
@@ -11344,7 +11344,7 @@ address,status,rust_path,note
 0x1404933f0,dropped,,nothing in the executable refers to it
 0x140493400,todo,,
 0x140493440,dropped,,nothing in the executable refers to it
-0x140493450,todo,,
+0x140493450,ported,f4_world::places::Atlas::zone_of_world,crates/f4-oracle/tests/places.rs::places_of_plugins_are_the_same
 0x140493490,todo,,
 0x1404935a0,ported,f4_forms::world::World,
 0x1404935e0,todo,,
@@ -11354,14 +11354,14 @@ address,status,rust_path,note
 0x140493690,todo,,
 0x1404936d0,todo,,
 0x1404937f0,ported,f4_forms::world::World,
-0x140493890,todo,,
+0x140493890,ported,f4_world::places::Atlas::location_of_world,crates/f4-oracle/tests/places.rs::places_of_plugins_are_the_same
 0x140493910,todo,,
 0x140493960,dropped,,nothing in the executable refers to it
 0x140493970,todo,,
 0x1404939c0,dropped,,nothing in the executable refers to it
 0x1404939d0,todo,,
 0x1404939e0,dropped,,nothing in the executable refers to it
-0x1404939f0,todo,,
+0x1404939f0,ported,f4_world::places::regions::map_name,crates/f4-oracle/tests/places.rs::made_up_regions_say_the_same
 0x140493d80,todo,,
 0x140493df0,todo,,
 0x140493e80,dropped,,nothing in the executable refers to it
@@ -11395,8 +11395,8 @@ address,status,rust_path,note
 0x140496060,todo,,
 0x140496120,todo,,
 0x140496220,todo,,
-0x140496360,todo,,
-0x140496450,todo,,
+0x140496360,ported,f4_world::places::Atlas::location_at,crates/f4-oracle/tests/places.rs::places_of_plugins_are_the_same
+0x140496450,ported,f4_world::places::Atlas::follow,crates/f4-oracle/tests/places.rs::places_of_plugins_are_the_same
 0x1404965f0,todo,,
 0x1404967c0,todo,,
 0x1404968a0,todo,,
@@ -11415,8 +11415,8 @@ address,status,rust_path,note
 0x140497f90,todo,,
 0x140497fa0,todo,,
 0x140497fc0,dropped,,nothing in the executable refers to it
-0x140497fe0,todo,,
-0x1404980d0,todo,,
+0x140497fe0,ported,f4_world::places::regions::is_within_borders,crates/f4-oracle/tests/places.rs::made_up_regions_say_the_same
+0x1404980d0,ported,f4_world::places::zones::ZoneLevels::level_in_world,crates/f4-oracle/tests/places.rs::made_up_places_are_the_same
 0x1404981f0,todo,,
 0x1404982b0,todo,,
 0x140498410,todo,,
