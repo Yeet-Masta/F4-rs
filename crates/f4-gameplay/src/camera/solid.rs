@@ -1,7 +1,7 @@
 //! What the camera can run into, as [physics](f4_physics) knows it.
 
 use f4_core::{maths::direction, settings::settings};
-use f4_physics::{BodyKey, Filter, Hit, Physics, Pose, Ray, Shape, Sought, Sweep as Cast};
+use f4_physics::{BodyKey, Filter, Pose, Ray, Shape, Sought, Sweep as Cast, World};
 use f4_world::ReferenceKey;
 use glam::{Quat, Vec3};
 
@@ -17,8 +17,6 @@ settings! {
     }
 }
 
-/// The number of the layer of the camera.
-const CAMERA: u8 = 39;
 /// The group that the camera belongs to. Nothing else has it.
 const GROUP: u16 = 9;
 /// The layer of walls and everything else that never moves.
@@ -52,10 +50,6 @@ pub trait Bystanders {
     /// Whose body this is. Ground has no owner.
     fn owner(&self, body: BodyKey) -> Option<Owner>;
 
-    /// Whether a triangle was met from behind, so that its own normal, by the order of its corners, points away from
-    /// that of the hit. Physics does not know: to it, triangles have two sides that are alike.
-    fn is_back(&self, hit: &Hit) -> bool;
-
     /// Whether a ball touches the form with which the one whom the camera follows walks.
     fn touches_followed(&self, center: Vec3, radius: f32) -> bool;
 
@@ -66,7 +60,7 @@ pub trait Bystanders {
 /// A world of physics as the camera sees it.
 pub struct Solid<'a> {
     /// The world.
-    pub physics: &'a dyn Physics,
+    pub physics: &'a World,
     /// Whose the bodies are.
     pub bystanders: &'a dyn Bystanders,
     /// See there.
@@ -158,8 +152,11 @@ impl Near {
 }
 
 impl Solid<'_> {
+    /// The number of the layer that the camera has.
+    pub const LAYER: u8 = 39;
+
     fn sought(&self, layers: Option<u64>) -> Sought {
-        Sought { filter: Filter { layer: CAMERA, group: GROUP, ..Filter::default() }, layers }
+        Sought { filter: Filter { layer: Self::LAYER, group: GROUP, ..Filter::default() }, layers }
     }
 
     /// What a ball meets on its way, with how far away it is, the nearest first.
@@ -171,8 +168,7 @@ impl Solid<'_> {
         let mut hits = Vec::new();
         self.physics.sweep_all(&Cast { shape: &shape, from: pose, to, sought }, &mut hits);
         let met = hits.into_iter().filter_map(|hit| {
-            let layer = self.physics.body(hit.body)?.filter.layer;
-            let is_back = hit.triangle.is_some() && self.bystanders.is_back(&hit);
+            let (layer, is_back) = (self.physics.filter(hit.body)?.layer, self.physics.is_back(&hit));
             let owner = self.bystanders.owner(hit.body);
             Some((hit.distance.min(length), Met { layer, point: hit.point, is_back, owner }))
         });
