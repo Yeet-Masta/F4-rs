@@ -14,7 +14,7 @@ use f4_render::{
     FrameBuffer, View,
     finish_pass::{
         corners::{CornerLook, CornerPass, half},
-        flares::{Flare, FlareLight, FlareLook, FlarePass, Habits, Origin, Sprite},
+        flares::{Flare, FlareLight, FlareLook, FlarePass, Habits, LampKey, Origin, Sprite},
     },
     geometry_pass::Targets,
     light::LIGHT_FORMAT,
@@ -540,7 +540,7 @@ fn flares_fade_behind_things() {
     // To the right and up, as much as half of the way to the border.
     let view = view();
     let place = view.view.transpose().transform_vector3(Vec3::new(0.25, 0.25, 1.0) * AWAY);
-    let origin = Origin::Lamp { key: 7, place, radius: AWAY, beam: None };
+    let origin = Origin::Lamp { key: LampKey(7), place, radius: AWAY, beam: None };
     let light = FlareLight { color: Vec3::new(1.0, 1.0, 0.5), flare: &flare, origin };
 
     let mut picture = |wall: f32, look: &FlareLook| {

@@ -256,9 +256,10 @@ const OPACITY: usize = 15;
 type Numbers = [f32; 22];
 
 fn look() -> impl Strategy<Value = Numbers> {
-    (uniform32(number()), 0_u32..0x100).prop_map(|(numbers, mode)| {
+    let mode = prop_oneof![9 => (0_u32..0x100).prop_map(|mode| mode as f32), 1 => Just(-9.5), 1 => Just(1e10), 1 => Just(1e20)];
+    (uniform32(number()), mode).prop_map(|(numbers, mode)| {
         let mut numbers: Numbers = std::array::from_fn(|index| numbers[index]);
-        numbers[19] = mode as f32;
+        numbers[19] = mode;
         numbers
     })
 }

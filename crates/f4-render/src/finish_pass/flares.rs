@@ -78,6 +78,10 @@ pub struct FlareLight<'a> {
     pub origin: Origin,
 }
 
+/// What a lamp is known by from picture to picture. Whoever makes the scene gives each lamp another one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LampKey(pub u64);
+
 /// Where a [`FlareLight`] comes from.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Origin {
@@ -92,8 +96,8 @@ pub enum Origin {
     },
     /// A lamp.
     Lamp {
-        /// Something that only this lamp has, in all pictures.
-        key: u64,
+        /// Which lamp it is.
+        key: LampKey,
         /// Where it is in the world.
         place: Vec3,
         /// How far its light goes.
@@ -221,7 +225,7 @@ pub fn sprite(
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Key {
     Sun,
-    Lamp(u64),
+    Lamp(LampKey),
 }
 
 /// A light that has a place in the row.
@@ -420,11 +424,15 @@ fn start<'a>(commands: &'a mut CommandEncoder, view: &TextureView) -> RenderPass
 mod tests {
     use super::*;
 
+    fn lamp(number: u64) -> Key {
+        Key::Lamp(LampKey(number))
+    }
+
     #[test]
     fn lights_keep_their_places() {
         let mut row = Row::default();
         let places = |row: &Row| row.placed.iter().map(|placed| (placed.key, placed.place)).collect::<Vec<_>>();
-        let [a, b, c] = [1, 2, 3].map(Key::Lamp);
+        let [a, b, c] = [1, 2, 3].map(lamp);
         row.arrange_keys([Key::Sun, a, b]);
         assert_eq!(places(&row), [(Key::Sun, 0), (a, 1), (b, 2)]);
         row.arrange_keys([c, b]);
@@ -438,9 +446,9 @@ mod tests {
     #[test]
     fn there_are_places_for_fifteen() {
         let mut row = Row::default();
-        row.arrange_keys((0..20).map(Key::Lamp));
+        row.arrange_keys((0..20).map(lamp));
         assert_eq!(row.placed.len(), PLACES);
-        assert_eq!(row.find_key(Key::Lamp(14)).map(|(place, _)| place), Some(14));
-        assert_eq!(row.find_key(Key::Lamp(15)), None);
+        assert_eq!(row.find_key(lamp(14)).map(|(place, _)| place), Some(14));
+        assert_eq!(row.find_key(lamp(15)), None);
     }
 }

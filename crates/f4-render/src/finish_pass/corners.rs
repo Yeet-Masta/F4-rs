@@ -136,12 +136,12 @@ impl Computation {
         Ok(Self { pipeline, layout, bindings: translation.bindings })
     }
 
-    fn run(
+    fn run<'i>(
         &self,
         device: &Device,
         pass: &mut ComputePass<'_>,
         constants: &[f32],
-        images: &Images<'_>,
+        images: &Images<'i>,
         samplers: [&Sampler; 2],
         [columns, rows]: [u32; 2],
     ) -> Result<()> {
@@ -149,30 +149,17 @@ impl Computation {
         let missing = || Error::Unsupported("a shader for corners that needs something else".to_owned());
         let [exact, smooth] = samplers;
         let entries = self.bindings.iter().map(|&Binding { number, slot, kind }| {
-            let image = |list: &[&'_ TextureView]| list.get(slot as usize).copied().cloned().ok_or_else(missing);
-            Ok((
-                number,
-                match kind {
-                    BindingKind::Constants(_) => Bound::Constants,
-                    BindingKind::Texture { .. } => Bound::Image(image(images.read)?),
-                    BindingKind::StorageTexture => Bound::Image(image(images.written)?),
-                    BindingKind::Sampler { .. } => Bound::Sampler(if slot == LAST { smooth } else { exact }),
-                    BindingKind::Buffer | BindingKind::StorageBuffer => return Err(missing()),
-                },
-            ))
+            let image = |list: &'i [&'i TextureView]| list.get(slot as usize).copied().ok_or_else(missing);
+            let resource = match kind {
+                BindingKind::Constants(_) => constants.as_entire_binding(),
+                BindingKind::Texture { .. } => BindingResource::TextureView(image(images.read)?),
+                BindingKind::StorageTexture => BindingResource::TextureView(image(images.written)?),
+                BindingKind::Sampler { .. } => BindingResource::Sampler(if slot == LAST { smooth } else { exact }),
+                BindingKind::Buffer | BindingKind::StorageBuffer => return Err(missing()),
+            };
+            Ok(BindGroupEntry { binding: number, resource })
         });
         let entries = entries.collect::<Result<Vec<_>>>()?;
-        let entries: Vec<_> = entries
-            .iter()
-            .map(|(binding, bound)| BindGroupEntry {
-                binding: *binding,
-                resource: match bound {
-                    Bound::Constants => constants.as_entire_binding(),
-                    Bound::Image(image) => BindingResource::TextureView(image),
-                    Bound::Sampler(sampler) => BindingResource::Sampler(sampler),
-                },
-            })
-            .collect();
         let descriptor = BindGroupDescriptor { label: None, layout: &self.layout, entries: &entries };
         pass.set_pipeline(&self.pipeline);
         pass.set_bind_group(0, &device.create_bind_group(&descriptor), &[]);
@@ -183,13 +170,6 @@ impl Computation {
 
 /// Where the shader for corners finds the result for the last picture, which it reads between pixels.
 const LAST: u32 = 2;
-
-/// What is bound to a place.
-enum Bound<'a> {
-    Constants,
-    Image(TextureView),
-    Sampler(&'a Sampler),
-}
 
 /// A translated shader that writes images with another format than [`STORAGE_FORMAT`]. It reads between distances itself,
 /// as not all graphics cards can do that for numbers with 32 bits.

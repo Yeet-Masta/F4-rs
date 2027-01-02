@@ -144,7 +144,7 @@ pub fn parts(size: [u32; 2], glow: &Glow, colors: &PartColors, in_armor: bool) -
 }
 
 /// What marks the things in a picture that one has chosen.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub struct Marked<'a> {
     /// Where they are. Where its last part is not 0 is one of them, and the others say where its surface faces.
     pub mask: &'a TextureView,
@@ -155,7 +155,7 @@ pub struct Marked<'a> {
 }
 
 /// The images of a thing at a workbench, all of the same size.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub struct Part<'a> {
     /// The picture so far.
     pub picture: &'a TextureView,

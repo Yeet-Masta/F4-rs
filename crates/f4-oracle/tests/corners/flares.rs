@@ -9,7 +9,7 @@ use f4_oracle::{
 };
 use f4_render::{
     View,
-    finish_pass::flares::{Beam, Flare, FlareLight, FlareLook, Habits, Origin, Row, Shown, Sprite, sprite},
+    finish_pass::flares::{Beam, Flare, FlareLight, FlareLook, Habits, LampKey, Origin, Row, Shown, Sprite, sprite},
 };
 use glam::{EulerRot, Mat3, Mat4, Quat, Vec3};
 use proptest::prelude::*;
@@ -163,7 +163,7 @@ fn there_is_room_for_as_many() {
     let originals: Vec<_> = lamps.iter().map(|lamp| Light::new(lamp, &theirs)).collect();
     let addresses: Vec<_> = originals.iter().map(|light| light.light.address()).collect();
     look_for(&game(), &camera, &addresses, true, None);
-    let lights = lamps.iter().zip(0..).map(|(&Lamp { color, place, radius, beam }, key)| {
+    let lights = lamps.iter().zip((0..).map(LampKey)).map(|(&Lamp { color, place, radius, beam }, key)| {
         let origin = Origin::Lamp { key, place, radius, beam };
         FlareLight { color, flare: &ours, origin }
     });
@@ -204,7 +204,7 @@ proptest! {
             flare: &ours,
             origin: Origin::Sun { place: sun_place, strength: sun_strength, sky_color: Vec3::ONE },
         }];
-        lights.extend(lamps.iter().zip(0..).map(|(&Lamp { color, place, radius, beam }, key)| {
+        lights.extend(lamps.iter().zip((0..).map(LampKey)).map(|(&Lamp { color, place, radius, beam }, key)| {
             FlareLight { color, flare: &ours, origin: Origin::Lamp { key, place, radius, beam } }
         }));
         let mut row = Row::default();
@@ -270,7 +270,7 @@ proptest! {
         let Lamp { color, place, radius, beam } = lamp;
         let origin = match sun {
             Some((strength, sky_color)) => Origin::Sun { place: away, strength, sky_color },
-            None => Origin::Lamp { key: 1, place, radius, beam },
+            None => Origin::Lamp { key: LampKey(1), place, radius, beam },
         };
         let light = FlareLight { color, flare: &ours, origin };
 
