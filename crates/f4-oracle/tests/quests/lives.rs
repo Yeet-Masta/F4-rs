@@ -345,7 +345,14 @@ impl Both<'_> {
             let text = self.make_text(random, record);
             let ours = self.ours.complete_text(&text, quest, instance, &with!(self));
             *self.counts.entry(if ours == text { "same text" } else { "text with words" }).or_default() += 1;
-            assert_eq!(ours, original::complete_text(self.originals, &text, object(quest), instance), "{text}");
+            let theirs = original::complete_text(self.originals, &text, object(quest), instance);
+            if ours != theirs {
+                // The game loses all from the `Cap` of a tag on that it does not know.
+                let mut rests = text.match_indices("Cap").map(|(place, _)| &text[..place]);
+                let is_cut = rests.any(|rest| self.ours.complete_text(rest, quest, instance, &with!(self)) == theirs);
+                assert!(is_cut, "{text}:\n{ours}\n{theirs}");
+                *self.counts.entry("cut text").or_default() += 1;
+            }
         }
     }
 

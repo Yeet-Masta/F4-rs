@@ -4,12 +4,15 @@
 //! a variable, and `<Relationship.Player=Victim>` what somebody is to the player. What a quest began with stays in its
 //! texts, also when the quest has ended and begins anew with somebody else. So each time has texts of its own.
 
+use std::borrow::Cow;
+
 use f4_core::name::Name;
 use f4_forms::{
     FormId, Forms,
     alias::{Alias, AliasKind},
     quest::Quest,
 };
+use f4_world::tags::{self, Tag};
 
 use super::{
     Quests, State, Surroundings,
@@ -180,70 +183,8 @@ impl Quests {
             forms: with.forms,
             world: with.world,
         };
-        replace_tags(text, |tag| words.for_tag(tag))
+        tags::replace(text, |tag| words.for_tag(tag).map(Cow::from))
     }
-}
-
-/// What is between `<` and `>`.
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct Tag<'a> {
-    name: &'a str,
-    /// What follows a dot.
-    member: Option<&'a str>,
-    /// What follows an equals sign.
-    label: Option<&'a str>,
-}
-
-impl<'a> Tag<'a> {
-    fn new(text: &'a str) -> Self {
-        let (dot, equals) = (text.find('.'), text.find('='));
-        let part = |start: Option<usize>, other: Option<usize>| {
-            let start = start?;
-            let end = other.filter(|&other| other > start).unwrap_or(text.len());
-            Some(&text[start + 1..end])
-        };
-        let end = dot.into_iter().chain(equals).min().unwrap_or(text.len());
-        Self { name: &text[..end], member: part(dot, equals), label: part(equals, dot) }
-    }
-}
-
-/// Puts words in place of tags. A tag without one stays. `Cap` in a tag makes the first letter a capital one.
-fn replace_tags(text: &str, word: impl Fn(&Tag<'_>) -> Option<String>) -> String {
-    const CAPITAL: &str = "Cap";
-
-    let mut result = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some((before, from_tag)) = rest.split_once('<') {
-        result.push_str(before);
-        let Some((inside, after)) = from_tag.split_once('>') else {
-            result.push('<');
-            rest = from_tag;
-            continue;
-        };
-        let mut tag = Tag::new(inside);
-        let capital = tag.member.and_then(|member| member.find(CAPITAL));
-        if let Some((member, place)) = tag.member.zip(capital) {
-            tag.member = Some(&member[..place]);
-        }
-        if let Some(word) = word(&tag) {
-            let mut letters = word.chars();
-            match letters.next() {
-                Some(first) if capital.is_some() => {
-                    result.push(first.to_ascii_uppercase());
-                    result.push_str(letters.as_str());
-                }
-                _ => result.push_str(&word),
-            }
-            rest = after;
-        } else {
-            result.push('<');
-            // The original cuts the text off at this `Cap`, as it forgets to put back what it wrote there.
-            let cut = capital.zip(inside.find('.')).map(|(place, dot)| dot + 1 + place);
-            rest = cut.map_or(from_tag, |cut| &from_tag[..cut]);
-        }
-    }
-    result.push_str(rest);
-    result
 }
 
 /// Finds words for the tags in the texts of a quest.
@@ -257,7 +198,7 @@ struct Words<'a> {
 
 impl Words<'_> {
     /// The words for a tag, or nothing if this is not one of those that quests know.
-    fn for_tag(&self, tag: &Tag<'_>) -> Option<String> {
+    fn for_tag(&self, tag: Tag<'_>) -> Option<String> {
         /// `sInvalidTagString`: what stands for a tag that says nothing.
         const NOTHING: &str = "[...]";
 
@@ -293,7 +234,10 @@ impl Words<'_> {
         let special = match (member, alias) {
             (None, Some(alias)) => {
                 let message = alias.gifts.name.and_then(|message| self.forms.get(message));
-                message.map(|message| replace_tags(&self.world.name_from(&message.data, form), |tag| self.for_tag(tag)))
+                message.map(|message| {
+                    let text = self.world.name_from(&message.data, form);
+                    tags::replace(&text, |tag| self.for_tag(tag).map(Cow::from))
+                })
             }
             (Some(member), Some(alias)) if member.eq_ignore_ascii_case("CurrentName") => {
                 let reference = self.state.reference(self.record, alias.number);
