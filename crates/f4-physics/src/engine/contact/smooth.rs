@@ -13,6 +13,9 @@ use crate::distance::{self, Start};
 /// Who comes together more slowly than this does not meet anything on the way, in meters a second.
 const SLOW: f32 = 1.0 / 15.0;
 
+/// Which part of the room at an edge has to be left if both only come together on their way.
+const AHEAD: f32 = 0.5;
+
 /// A contact of a piece with another one that is near it.
 pub(super) struct Meeting<'a> {
     pub second: Piece<'a>,
@@ -91,6 +94,16 @@ pub(super) fn smooth(first: &Piece, meetings: &mut [Meeting], smoothing: Smoothi
     }
 }
 
+/// The same for two bodies that are one solid each. There is nothing beside them from which they could learn.
+pub(super) fn smooth_alone(first: &Piece, meeting: &mut Meeting, smoothing: Smoothing) {
+    let Some(motion) = Motion::new(first, &meeting.second, smoothing) else { return };
+    let distance = meeting.contact.distance();
+    if let Ahead::Meets(normal) = motion.ahead(first, meeting, smoothing.tolerance) {
+        meeting.contact.turn_to(normal, first.solid.radius);
+    }
+    meeting.contact.is_ahead = distance > smoothing.tolerance * AHEAD;
+}
+
 /// Gives a contact the direction of what the piece meets on its way. Returns whether others cannot learn from it.
 fn follow(first: &Piece, meeting: &mut Meeting, side: &mut Side, (motion, whole_tolerance): (&Motion, f32)) -> bool {
     /// How near a direction is to that of a triangle if it counts as the same, as a cosine.
@@ -106,7 +119,7 @@ fn follow(first: &Piece, meeting: &mut Meeting, side: &mut Side, (motion, whole_
                 return false;
             }
             side.normal = normal;
-            meeting.contact.is_ahead |= distance > whole_tolerance * 0.5;
+            meeting.contact.is_ahead |= distance > whole_tolerance * AHEAD;
             meeting.contact.is_ahead || !is_on_side
         }
         Ahead::TooFar if has_room => {

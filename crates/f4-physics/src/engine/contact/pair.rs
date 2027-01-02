@@ -6,7 +6,7 @@ use super::{
     Found, Grip, combined_care, is_solid,
     near::{Seekers, room_around},
     pieces::{Found as FoundPiece, PieceKey, Pieces},
-    smooth::{Meeting, Smoothing, smooth},
+    smooth::{Meeting, Smoothing, smooth, smooth_alone},
     solid::Solid,
     touch::{Contact, Piece, Search, Touch},
 };
@@ -170,7 +170,7 @@ impl Engine {
         pair.slack = near.touch.slack;
         if let (Some(contact), Some(smoothing)) = (&mut contact, both.smoothing) {
             let corners = near.touch.nearest_corners();
-            smooth(&views[0], &mut [Meeting { second: views[1], contact, corners }], smoothing);
+            smooth_alone(&views[0], &mut Meeting { second: views[1], contact, corners }, smoothing);
         }
         both.tell(*key, near, was_there, contact.map(|contact| (contact, is_kept)), (0, 0), output);
     }
