@@ -134,20 +134,20 @@ address,status,rust_path,note
 0x1407ec090,todo,,
 0x1407ec250,todo,,
 0x1407ec2d0,todo,,
-0x1407ec4e0,todo,,
-0x1407ec510,todo,,
-0x1407ec560,todo,,
+0x1407ec4e0,generated,,
+0x1407ec510,generated,,
+0x1407ec560,generated,,
 0x1407ec690,dropped,,nothing in the executable refers to it
-0x1407ec6d0,todo,,
-0x1407ec6f0,todo,,
-0x1407ec700,todo,,
-0x1407ec710,todo,,
-0x1407ec720,todo,,
-0x1407ec730,todo,,
-0x1407ec740,todo,,
+0x1407ec6d0,dropped,,"reads the union behind a member of an event, which is an enum here"
+0x1407ec6f0,dropped,,"reads the union behind a member of an event, which is an enum here"
+0x1407ec700,dropped,,"reads the union behind a member of an event, which is an enum here"
+0x1407ec710,dropped,,"reads the union behind a member of an event, which is an enum here"
+0x1407ec720,dropped,,"reads the union behind a member of an event, which is an enum here"
+0x1407ec730,dropped,,"reads the union behind a member of an event, which is an enum here"
+0x1407ec740,ported,f4_gameplay::quests::running::Quests::tell,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1407ec760,ported,f4_save::quest::StoryEvent,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
 0x1407ec940,ported,f4_save::quest::StoryEvent,crates/f4-oracle/tests/save_people.rs::events_have_the_details_of_their_kind
-0x1407ecb70,todo,,
+0x1407ecb70,dropped,,"reads the union behind a member of an event, which is an enum here"
 0x1407ecc10,dropped,,nothing in the executable refers to it
 0x1407ecc90,dropped,,nothing in the executable refers to it
 0x1407ecd20,dropped,,nothing in the executable refers to it
@@ -155,22 +155,22 @@ address,status,rust_path,note
 0x1407ecdf0,dropped,,nothing in the executable refers to it
 0x1407ece10,dropped,,nothing in the executable refers to it
 0x1407ecf10,dropped,,nothing in the executable refers to it
-0x1407ecf50,todo,,
+0x1407ecf50,dropped,,gives out a field
 0x1407ecf70,dropped,,nothing in the executable refers to it
-0x1407ecfb0,todo,,
-0x1407ed030,todo,,
-0x1407ed0b0,todo,,
-0x1407ed250,todo,,
-0x1407ed270,todo,,
-0x1407ed300,todo,,
-0x1407ed350,todo,,
+0x1407ecfb0,generated,,
+0x1407ed030,generated,,
+0x1407ed0b0,ported,f4_gameplay::quests::event::usual,crates/f4-oracle/tests/quests/all.rs::events_are_those_of_the_game
+0x1407ed250,dropped,,gives out a field
+0x1407ed270,ported,f4_gameplay::quests::event::EventKind::named,crates/f4-oracle/tests/quests/all.rs::events_are_those_of_the_game
+0x1407ed300,ported,f4_gameplay::quests::event::Event::form,crates/f4-oracle/tests/quests/aliases.rs::aliases_stand_for_the_same
+0x1407ed350,dropped,,gives out a field
 0x1407ed370,todo,,
 0x1407ed570,todo,,
-0x1407ed610,todo,,
+0x1407ed610,ported,f4_gameplay::quests::running::Quests::update,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1407ed6e0,ported,f4_save::quest::StoryEvents,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
 0x1407ed790,ported,f4_save::quest::StoryEvents,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_parts
 0x1407ed820,todo,,
-0x1407ed840,todo,,
+0x1407ed840,ported,f4_gameplay::quests::running::Quests::tell,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1407ed900,dropped,,nothing in the executable refers to it
 0x1407ed980,dropped,,nothing in the executable refers to it
 0x1407eda10,dropped,,nothing in the executable refers to it
@@ -192,11 +192,11 @@ address,status,rust_path,note
 0x1407edfe0,dropped,,nothing in the executable refers to it
 0x1407ee020,generated,,
 0x1407ee0d0,dropped,,nothing in the executable refers to it
-0x1407ee100,todo,,
+0x1407ee100,generated,,
 0x1407ee150,dropped,,nothing in the executable refers to it
-0x1407ee200,todo,,
-0x1407ee2a0,todo,,
-0x1407ee2f0,todo,,
+0x1407ee200,generated,,
+0x1407ee2a0,generated,,
+0x1407ee2f0,dropped,,gives out a field
 0x1407ee310,dropped,,nothing in the executable refers to it
 0x1407ee320,dropped,,nothing in the executable refers to it
 0x1407ee340,todo,,

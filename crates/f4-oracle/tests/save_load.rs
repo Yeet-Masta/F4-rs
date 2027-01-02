@@ -410,7 +410,7 @@ fn near(contents: &mut ChangedForm) -> Option<&mut Position> {
 fn square_of_record(id: FormId, world: &World) -> [i16; 2] {
     let record = world.references.key(id).and_then(|key| world.cells.record(key));
     let kept = || world.cells.kept().find(|kept| kept.reference.id() == id)?.origin.as_ref();
-    record.or_else(|| Some(&*kept()?.thing)).unwrap().square()
+    record.or_else(|| Some(&kept()?.thing)).unwrap().square()
 }
 
 /// The flags of the record that a save has for a reference.

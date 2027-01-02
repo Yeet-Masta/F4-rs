@@ -7,6 +7,7 @@
 
 mod animation;
 mod behavior;
+mod cloth;
 mod shape;
 mod world;
 
@@ -18,6 +19,7 @@ use glam::{Mat3, Vec3};
 pub use self::{
     animation::{AnimationFile, GameAnimation, GameSkeleton},
     behavior::{Behaviors, Bone, Character, Clip, Event, Node, State},
+    cloth::{Bounds, Cloth, ClothBones, ClothFile, ClothNode, Collider, Particles, Vertices},
     shape::{Hit, Kind, Shape, Triangle},
     world::{Body, Motion, World},
 };
