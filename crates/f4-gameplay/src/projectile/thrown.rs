@@ -51,15 +51,21 @@ fn damped(linear: f32, angular: f32) -> Event {
 }
 
 impl Projectile {
-    /// Throws a grenade or lays a mine.
-    pub(super) fn throw(&mut self, moment: &mut Moment<'_>) {
+    /// Says how physics slows a grenade or a mine down until it hits something.
+    pub(super) fn enter_physics(&self, moment: &mut Moment<'_>) {
+        let (Kind::Grenade { .. }, false) = (&self.kind, self.state.contains(State::HAS_NO_MODEL)) else { return };
         let grenades = &moment.rules.grenades;
-        let is_mine = self.design.is_mine();
-        moment.events.push(if is_mine {
+        moment.events.push(if self.design.is_mine() {
             damped(grenades.mine_damping, grenades.mine_spin_damping)
         } else {
             damped(grenades.flying_damping, grenades.flying_spin_damping)
         });
+    }
+
+    /// Throws a grenade or lays a mine.
+    pub(super) fn throw(&mut self, moment: &mut Moment<'_>) {
+        let grenades = &moment.rules.grenades;
+        let is_mine = self.design.is_mine();
         let velocity = self.forward() * self.speed();
         let spin = if is_mine { Vec3::ZERO } else { spin(grenades, moment.random) };
         moment.events.push(Event::Thrown(Throw { velocity, spin, ..Throw::default() }));

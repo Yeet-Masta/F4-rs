@@ -18703,7 +18703,7 @@ address,status,rust_path,note
 0x140fa1df0,todo,,
 0x140fa1f90,dropped,,nothing in the executable refers to it
 0x140fa1fe0,dropped,,nothing in the executable refers to it
-0x140fa2030,todo,,
+0x140fa2030,generated,,
 0x140fa20c0,ported,f4_gameplay::projectile::launch::Projectile::launch,crates/f4-oracle/tests/projectiles/crowd.rs::shots_become_the_same_projectiles
 0x140fa21d0,todo,,
 0x140fa2290,ported,f4_gameplay::projectile::contact::Projectile::handle_impacts,crates/f4-oracle/tests/projectiles.rs::arrows_fly_and_hit_the_same
@@ -18714,7 +18714,7 @@ address,status,rust_path,note
 0x140fa23c0,ported,f4_gameplay::projectile::list::Projectiles::update,crates/f4-oracle/tests/projectiles/crowd.rs::many_move_in_the_same_order
 0x140fa23e0,ported,f4_gameplay::projectile::launch::Projectile::prepare,"untested: when the trail shows comes with the model, which the tests do not load"
 0x140fa2460,ported,f4_gameplay::projectile::flight::Projectile::fly,crates/f4-oracle/tests/projectiles.rs::arrows_fly_and_hit_the_same
-0x140fa24d0,todo,,
+0x140fa24d0,ported,f4_gameplay::projectile::Projectile::update,crates/f4-oracle/tests/projectile_kinds/lives.rs::they_live_and_are_saved_the_same
 0x140fa24e0,ported,f4_save::projectile::FlightKind::write,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x140fa2530,ported,f4_save::projectile::FlightKind::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x140fa25c0,ported,f4_gameplay::projectile::launch::Projectile::prepare,crates/f4-oracle/tests/projectiles/crowd.rs::shots_become_the_same_projectiles
@@ -18736,19 +18736,19 @@ address,status,rust_path,note
 0x140fa2c9c,generated,,
 0x140fa2ca8,generated,,
 0x140fa2cc0,generated,,
-0x140fa2db0,todo,,
+0x140fa2db0,generated,,
 0x140fa2e60,ported,f4_gameplay::projectile::launch::Projectile::launch,crates/f4-oracle/tests/projectiles/crowd.rs::shots_become_the_same_projectiles
-0x140fa2f20,todo,,
-0x140fa3000,todo,,
+0x140fa2f20,dropped,,"nothing in the original ever notes who is in a wall, so that its list is always empty"
+0x140fa3000,ported,f4_gameplay::projectile::barrier::Barriers::pieces,crates/f4-oracle/tests/projectile_kinds/looks.rs::walls_have_the_same_pieces
 0x140fa3310,todo,,
 0x140fa33c0,ported,f4_gameplay::projectile::contact::Projectile::handle_impacts,untested: nothing in the tests goes into a barrier
 0x140fa3400,ported,f4_gameplay::projectile::Projectile::stand,crates/f4-oracle/tests/projectiles.rs::barriers_stand_as_long
 0x140fa3430,ported,f4_save::projectile::FlightKind::write,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x140fa3490,ported,f4_save::projectile::FlightKind::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
-0x140fa34d0,todo,,
-0x140fa34e0,todo,,
-0x140fa34f0,todo,,
-0x140fa3560,todo,,
+0x140fa34d0,dropped,,it only goes on to what all references do
+0x140fa34e0,ported,f4_gameplay::projectile::saved::Projectile::load,crates/f4-oracle/tests/projectile_kinds/lives.rs::they_live_and_are_saved_the_same
+0x140fa34f0,dropped,,"loading makes a new projectile, so nothing has to be set back"
+0x140fa3560,dropped,,"nothing in the original ever notes who is in a wall, so that its list is always empty"
 0x140fa36a0,ported,f4_gameplay::projectile::contact::Projectile::ends_at_once,untested: nothing in the tests goes into a barrier
 0x140fa36b0,dropped,,nothing in the executable refers to it
 0x140fa36c0,dropped,,nothing in the executable refers to it
@@ -18779,33 +18779,33 @@ address,status,rust_path,note
 0x140fa4060,ported,f4_gameplay::projectile::Projectile::forget_impacts,crates/f4-oracle/tests/projectiles.rs::flames_burn_the_same
 0x140fa4180,dropped,,nothing in the executable refers to it
 0x140fa41d0,dropped,,nothing in the executable refers to it
-0x140fa4220,todo,,
+0x140fa4220,generated,,
 0x140fa4350,ported,f4_gameplay::projectile::launch::Projectile::launch,crates/f4-oracle/tests/projectiles/crowd.rs::shots_become_the_same_projectiles
 0x140fa4490,ported,f4_gameplay::projectile::line::Projectile::shine,crates/f4-oracle/tests/projectiles.rs::beams_hit_the_same
 0x140fa4e60,ported,f4_gameplay::projectile::line::Projectile::place_beam,crates/f4-oracle/tests/projectiles.rs::beams_hit_the_same
-0x140fa4e80,todo,,
+0x140fa4e80,ported,f4_gameplay::projectile::beam::Drawn::transform,"untested: it divides two lengths, and what it does with the result is compared"
 0x140fa4ee0,dropped,,the kinds are told apart by an enum
 0x140fa4ef0,ported,f4_gameplay::projectile::launch::Projectile::prepare,crates/f4-oracle/tests/projectiles/crowd.rs::shots_become_the_same_projectiles
 0x140fa4f60,ported,f4_gameplay::projectile::launch::Projectile::feed,crates/f4-oracle/tests/projectiles.rs::beams_hit_the_same
 0x140fa4f90,todo,,
 0x140fa4fb0,todo,,
-0x140fa4fe0,todo,,
+0x140fa4fe0,ported,f4_gameplay::projectile::beam::Projectile::hold_model,crates/f4-oracle/tests/projectile_kinds/looks.rs::beams_hold_their_models_the_same
 0x140fa5210,todo,,
 0x140fa5280,ported,f4_gameplay::projectile::line::Projectile::strike,crates/f4-oracle/tests/projectiles.rs::beams_hit_the_same
 0x140fa55a0,ported,f4_gameplay::projectile::contact::Projectile::ends_at_once,crates/f4-oracle/tests/projectiles.rs::beams_hit_the_same
 0x140fa55b0,ported,f4_gameplay::projectile::contact::Projectile::hit_by_beam,crates/f4-oracle/tests/projectiles.rs::beams_hit_the_same
-0x140fa5700,todo,,
+0x140fa5700,ported,f4_gameplay::projectile::beam::Projectile::points_at_target,crates/f4-oracle/tests/projectile_kinds/looks.rs::cameras_turn_the_same_models
 0x140fa57c0,ported,f4_save::projectile::FlightKind::write,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x140fa57d0,ported,f4_save::projectile::ChangedProjectile::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
-0x140fa57e0,todo,,
-0x140fa57f0,todo,,
-0x140fa5800,todo,,
-0x140fa5810,todo,,
-0x140fa5860,todo,,
+0x140fa57e0,dropped,,it only goes on to what all references do
+0x140fa57f0,ported,f4_gameplay::projectile::saved::Projectile::load,crates/f4-oracle/tests/projectile_kinds/lives.rs::they_live_and_are_saved_the_same
+0x140fa5800,dropped,,"loading makes a new projectile, so nothing has to be set back"
+0x140fa5810,ported,f4_gameplay::projectile::beam::Drawn::transform,"untested: it divides two lengths, and what it does with the result is compared"
+0x140fa5860,ported,f4_gameplay::projectile::beam::Drawn::transform,"untested: it divides two lengths, and what it does with the result is compared"
 0x140fa5920,dropped,,nothing in the executable refers to it
 0x140fa5980,dropped,,nothing in the executable refers to it
-0x140fa5a80,todo,,
-0x140fa5c00,todo,,
+0x140fa5a80,ported,f4_gameplay::projectile::beam::stretched,crates/f4-oracle/tests/projectile_kinds/looks.rs::beams_are_stretched_the_same
+0x140fa5c00,ported,f4_gameplay::projectile::beam::stretched_bound,crates/f4-oracle/tests/projectile_kinds/looks.rs::bounds_of_beams_are_the_same
 0x140fa5d10,dropped,,nothing in the executable refers to it
 0x140fa5d90,dropped,,nothing in the executable refers to it
 0x140fa5e20,dropped,,nothing in the executable refers to it
@@ -18816,13 +18816,13 @@ address,status,rust_path,note
 0x140fa6000,merged,,0x140dd11f0
 0x140fa6050,dropped,,nothing in the executable refers to it
 0x140fa60b0,dropped,,nothing in the executable refers to it
-0x140fa6110,todo,,
+0x140fa6110,ported,f4_gameplay::projectile::beam::stretched_bound,crates/f4-oracle/tests/projectile_kinds/looks.rs::bounds_of_beams_are_the_same
 0x140fa61e0,todo,,
 0x140fa62b0,todo,,
 0x140fa6380,dropped,,nothing in the executable refers to it
 0x140fa63d0,dropped,,nothing in the executable refers to it
 0x140fa6440,dropped,,nothing in the executable refers to it
-0x140fa64e0,todo,,
+0x140fa64e0,generated,,
 0x140fa66a0,todo,,
 0x140fa6880,dropped,,nothing in the executable refers to it
 0x140fa68f0,generated,,
@@ -18842,17 +18842,17 @@ address,status,rust_path,note
 0x140fa73e0,merged,,0x140026ac0
 0x140fa7660,dropped,,nothing in the executable refers to it
 0x140fa76b0,dropped,,nothing in the executable refers to it
-0x140fa7700,todo,,
+0x140fa7700,generated,,
 0x140fa77b0,ported,f4_gameplay::projectile::launch::Projectile::launch,crates/f4-oracle/tests/projectiles/crowd.rs::shots_become_the_same_projectiles
-0x140fa7890,todo,,
+0x140fa7890,generated,,
 0x140fa79b0,todo,,
 0x140fa7a20,ported,f4_gameplay::projectile::cone::Projectile::widen,crates/f4-oracle/tests/projectiles.rs::cones_fly_and_push_the_same
 0x140fa7c00,ported,f4_gameplay::projectile::cone::Projectile::cone_reaches_hits,crates/f4-oracle/tests/projectiles.rs::cones_fly_and_push_the_same
 0x140fa7cd0,ported,f4_save::projectile::FlightKind::write,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x140fa7e10,ported,f4_save::projectile::FlightKind::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
-0x140fa7eb0,todo,,
-0x140fa7ec0,todo,,
-0x140fa7ed0,todo,,
+0x140fa7eb0,dropped,,it only goes on to what all references do
+0x140fa7ec0,ported,f4_gameplay::projectile::saved::Projectile::load,crates/f4-oracle/tests/projectile_kinds/lives.rs::they_live_and_are_saved_the_same
+0x140fa7ed0,dropped,,"loading makes a new projectile, so nothing has to be set back"
 0x140fa7f70,ported,f4_gameplay::projectile::contact::Projectile::ends_at_once,crates/f4-oracle/tests/projectiles.rs::cones_fly_and_push_the_same
 0x140fa7f80,todo,,
 0x140fa8070,ported,f4_gameplay::projectile::contact::Projectile::hit,crates/f4-oracle/tests/projectiles.rs::cones_fly_and_push_the_same
@@ -19057,22 +19057,22 @@ address,status,rust_path,note
 0x140fb6b50,todo,,
 0x140fb6d60,dropped,,nothing in the executable refers to it
 0x140fb6db0,dropped,,nothing in the executable refers to it
-0x140fb6e00,todo,,
+0x140fb6e00,generated,,
 0x140fb6e90,ported,f4_gameplay::projectile::launch::Projectile::launch,crates/f4-oracle/tests/projectiles/crowd.rs::shots_become_the_same_projectiles
 0x140fb6f20,ported,f4_gameplay::projectile::launch::Projectile::feed,crates/f4-oracle/tests/projectiles.rs::flames_burn_the_same
 0x140fb6f60,ported,f4_gameplay::projectile::Flames::angle_of_model,"untested: the numbers come from a model, and the tests have none"
 0x140fb70b0,dropped,,the kinds are told apart by an enum
-0x140fb70c0,todo,,
+0x140fb70c0,ported,f4_gameplay::projectile::Flames::angle_of_model,"untested: the numbers come from a model, and the tests have none"
 0x140fb7330,ported,f4_gameplay::projectile::line::Projectile::burn,crates/f4-oracle/tests/projectiles.rs::flames_burn_the_same
 0x140fb7850,ported,f4_gameplay::projectile::line::Projectile::reach_out,crates/f4-oracle/tests/projectiles.rs::flames_burn_the_same
 0x140fb7f30,ported,f4_gameplay::projectile::contact::Projectile::hit_by_flames,crates/f4-oracle/tests/projectiles.rs::flames_burn_the_same
 0x140fb80c0,ported,f4_gameplay::projectile::launch::Projectile::prepare,crates/f4-oracle/tests/projectiles/crowd.rs::shots_become_the_same_projectiles
-0x140fb80e0,todo,,
+0x140fb80e0,ported,f4_gameplay::projectile::beam::Projectile::points_at_target,crates/f4-oracle/tests/projectile_kinds/looks.rs::cameras_turn_the_same_models
 0x140fb8180,ported,f4_save::projectile::FlightKind::write,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x140fb8210,ported,f4_save::projectile::FlightKind::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
-0x140fb8270,todo,,
-0x140fb8280,todo,,
-0x140fb8290,todo,,
+0x140fb8270,dropped,,it only goes on to what all references do
+0x140fb8280,ported,f4_gameplay::projectile::saved::Projectile::load,crates/f4-oracle/tests/projectile_kinds/lives.rs::they_live_and_are_saved_the_same
+0x140fb8290,dropped,,"loading makes a new projectile, so nothing has to be set back"
 0x140fb82d0,dropped,,nothing in the executable refers to it
 0x140fb8350,dropped,,nothing in the executable refers to it
 0x140fb83e0,dropped,,nothing in the executable refers to it
@@ -19089,17 +19089,17 @@ address,status,rust_path,note
 0x140fb85a0,generated,,
 0x140fb86c0,dropped,,nothing in the executable refers to it
 0x140fb8710,merged,,0x140699110
-0x140fb8760,todo,,
+0x140fb8760,generated,,
 0x140fb8880,ported,f4_gameplay::projectile::launch::Projectile::launch,crates/f4-oracle/tests/projectiles/crowd.rs::shots_become_the_same_projectiles
 0x140fb8cb0,todo,,
-0x140fb8d80,todo,,
+0x140fb8d80,ported,f4_gameplay::projectile::thrown::Projectile::enter_physics,crates/f4-oracle/tests/projectile_kinds/lives.rs::they_live_and_are_saved_the_same
 0x140fb8fd0,dropped,,the kinds are told apart by an enum
 0x140fb8fe0,todo,,
 0x140fb9010,ported,f4_gameplay::projectile::thrown::Projectile::roll,crates/f4-oracle/tests/projectiles/thrown.rs::grenades_and_mines_do_the_same
 0x140fb9270,todo,,
 0x140fb92b0,ported,f4_gameplay::projectile::thrown::Projectile::touch,untested: the tests begin with what it calls
 0x140fb94a0,ported,f4_gameplay::projectile::thrown::Projectile::touch,untested: the tests begin with what it calls
-0x140fb9580,todo,,
+0x140fb9580,ported,f4_gameplay::projectile::stuck::Projectile::come_to_rest,crates/f4-oracle/tests/projectile_kinds/lives.rs::they_live_and_are_saved_the_same
 0x140fb9600,ported,f4_gameplay::projectile::thrown::Projectile::bounce,crates/f4-oracle/tests/projectiles/thrown.rs::grenades_and_mines_do_the_same
 0x140fb98b0,ported,f4_gameplay::projectile::fuse::Projectile::disarm,crates/f4-oracle/tests/projectiles/thrown.rs::grenades_and_mines_do_the_same
 0x140fb98f0,dropped,,nothing in the executable refers to it
@@ -19107,11 +19107,11 @@ address,status,rust_path,note
 0x140fb9990,todo,,
 0x140fb99d0,ported,f4_save::projectile::ChangedProjectile::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
 0x140fb9a10,ported,f4_save::projectile::ChangedProjectile::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
-0x140fb9a50,todo,,
-0x140fb9a60,todo,,
-0x140fb9aa0,todo,,
+0x140fb9a50,dropped,,it only goes on to what all references do
+0x140fb9a60,ported,f4_gameplay::projectile::saved::Projectile::load,crates/f4-oracle/tests/projectile_kinds/lives.rs::they_live_and_are_saved_the_same
+0x140fb9aa0,dropped,,"loading makes a new projectile, so nothing has to be set back"
 0x140fb9ad0,todo,,
-0x140fb9b00,todo,,
+0x140fb9b00,dropped,,it only goes on to what all references do
 0x140fb9b10,ported,f4_gameplay::projectile::thrown::Projectile::throw,crates/f4-oracle/tests/projectiles/thrown.rs::grenades_and_mines_do_the_same
 0x140fb9d50,todo,,
 0x140fb9d60,todo,,
@@ -19120,7 +19120,7 @@ address,status,rust_path,note
 0x140fb9db0,todo,,
 0x140fb9e50,ported,f4_gameplay::projectile::thrown::Projectile::hit_by_grenade,crates/f4-oracle/tests/projectiles/thrown.rs::grenades_and_mines_do_the_same
 0x140fba040,ported,f4_gameplay::projectile::thrown::Projectile::throw,crates/f4-oracle/tests/projectiles/thrown.rs::grenades_and_mines_do_the_same
-0x140fba2f0,todo,,
+0x140fba2f0,ported,f4_gameplay::projectile::thrown::Projectile::enter_physics,crates/f4-oracle/tests/projectile_kinds/lives.rs::they_live_and_are_saved_the_same
 0x140fba520,dropped,,nothing in the executable refers to it
 0x140fba5a0,dropped,,nothing in the executable refers to it
 0x140fba630,merged,,0x140699110
@@ -19267,7 +19267,7 @@ address,status,rust_path,note
 0x140fc2f30,dropped,,nothing in the executable refers to it
 0x140fc3090,dropped,,nothing in the executable refers to it
 0x140fc30e0,dropped,,nothing in the executable refers to it
-0x140fc3130,todo,,
+0x140fc3130,generated,,
 0x140fc3220,ported,f4_gameplay::projectile::launch::Projectile::launch,crates/f4-oracle/tests/projectiles/crowd.rs::shots_become_the_same_projectiles
 0x140fc33a0,todo,,
 0x140fc3490,dropped,,the kinds are told apart by an enum
@@ -19281,16 +19281,16 @@ address,status,rust_path,note
 0x140fc43e0,ported,f4_gameplay::projectile::contact::Projectile::goes_on,crates/f4-oracle/tests/projectiles.rs::missiles_fly_and_hit_the_same
 0x140fc4410,ported,f4_gameplay::projectile::contact::Projectile::hit_by_missile,crates/f4-oracle/tests/projectiles.rs::missiles_fly_and_hit_the_same
 0x140fc46c0,ported,f4_gameplay::projectile::launch::Projectile::prepare,crates/f4-oracle/tests/projectiles/crowd.rs::shots_become_the_same_projectiles
-0x140fc46f0,todo,,
-0x140fc47c0,todo,,
-0x140fc4830,todo,,
-0x140fc4840,todo,,
-0x140fc4880,todo,,
+0x140fc46f0,ported,f4_gameplay::projectile::saved::Projectile::saved,crates/f4-oracle/tests/projectile_kinds/lives.rs::they_live_and_are_saved_the_same
+0x140fc47c0,ported,f4_gameplay::projectile::saved::Projectile::load,crates/f4-oracle/tests/projectile_kinds/lives.rs::they_live_and_are_saved_the_same
+0x140fc4830,dropped,,it only goes on to what all references do
+0x140fc4840,ported,f4_gameplay::projectile::stuck::Projectile::resume,crates/f4-oracle/tests/projectile_kinds/lives.rs::they_live_and_are_saved_the_same
+0x140fc4880,dropped,,"loading makes a new projectile, so nothing has to be set back"
 0x140fc4910,ported,f4_gameplay::projectile::flight::Projectile::rotation,crates/f4-oracle/tests/projectiles/hits.rs::they_stick_and_fall_off_the_same
 0x140fc4930,todo,,
-0x140fc4a80,todo,,
+0x140fc4a80,ported,f4_gameplay::projectile::stuck::Projectile::stay_in_hit,"untested: only a unit test, as it needs a model in physics that the game has nowhere here"
 0x140fc4b80,ported,f4_gameplay::projectile::flight::Projectile::drop_off,crates/f4-oracle/tests/projectiles/hits.rs::they_stick_and_fall_off_the_same
-0x140fc5160,todo,,
+0x140fc5160,ported,f4_gameplay::projectile::stuck::Pins::pin,crates/f4-oracle/tests/projectile_kinds/looks.rs::limbs_are_pinned_the_same
 0x140fc5870,ported,f4_gameplay::projectile::flight::Projectile::stick,crates/f4-oracle/tests/projectiles/hits.rs::they_stick_and_fall_off_the_same
 0x140fc6250,dropped,,nothing in the executable refers to it
 0x140fc6280,dropped,,nothing in the executable refers to it
@@ -19317,16 +19317,16 @@ address,status,rust_path,note
 0x140fc6da0,dropped,,nothing in the executable refers to it
 0x140fc6df0,dropped,,nothing in the executable refers to it
 0x140fc6e40,dropped,,nothing in the executable refers to it
-0x140fc6ef0,todo,,
+0x140fc6ef0,ported,f4_gameplay::projectile::flash::Flash::new,crates/f4-oracle/tests/projectile_kinds/flashes.rs::flashes_go_on_and_off_the_same
 0x140fc7180,todo,,
-0x140fc7270,todo,,
-0x140fc7320,todo,,
-0x140fc7460,todo,,
-0x140fc7920,todo,,
+0x140fc7270,ported,f4_gameplay::projectile::flash::Flash::new,crates/f4-oracle/tests/projectile_kinds/flashes.rs::flashes_go_on_and_off_the_same
+0x140fc7320,ported,f4_gameplay::projectile::flash::Flash::update,crates/f4-oracle/tests/projectile_kinds/flashes.rs::flashes_go_on_and_off_the_same
+0x140fc7460,ported,f4_gameplay::projectile::flash::place,crates/f4-oracle/tests/projectile_kinds/flashes.rs::flashes_are_in_the_same_place
+0x140fc7920,ported,f4_gameplay::projectile::flash::Flash::fire,crates/f4-oracle/tests/projectile_kinds/flashes.rs::flashes_go_on_and_off_the_same
 0x140fc7950,todo,,
-0x140fc7a30,todo,,
+0x140fc7a30,ported,f4_gameplay::projectile::flash::Flash::update,crates/f4-oracle/tests/projectile_kinds/flashes.rs::flashes_go_on_and_off_the_same
 0x140fc7b00,dropped,,nothing in the executable refers to it
-0x140fc7b50,todo,,
+0x140fc7b50,ported,f4_gameplay::projectile::launch::Projectile::launch,crates/f4-oracle/tests/projectile_kinds/lives.rs::they_live_and_are_saved_the_same
 0x140fc7c00,dropped,,nothing in the executable refers to it
 0x140fc7c30,dropped,,nothing in the executable refers to it
 0x140fc7c60,merged,,0x140008400
@@ -19344,13 +19344,13 @@ address,status,rust_path,note
 0x140fc81e0,todo,,
 0x140fc8210,generated,,
 0x140fc8320,generated,,
-0x140fc8380,todo,,
+0x140fc8380,ported,f4_gameplay::projectile::saved::Impact::saved,crates/f4-oracle/tests/projectile_kinds/lives.rs::they_live_and_are_saved_the_same
 0x140fc8680,ported,f4_save::projectile::Impact,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
-0x140fc8800,todo,,
+0x140fc8800,ported,f4_gameplay::projectile::saved::Known::body_at,"untested: whoever knows the models answers it, and nothing in the test has one"
 0x140fc8980,todo,,
 0x140fc8aa0,ported,f4_gameplay::projectile::launch::Projectile::is_fed_by,crates/f4-oracle/tests/projectiles/crowd.rs::shots_become_the_same_projectiles
 0x140fc8b50,dropped,,nothing in the executable refers to it
-0x140fc8c20,todo,,
+0x140fc8c20,ported,f4_gameplay::projectile::stuck::Wobble::turn,crates/f4-oracle/tests/projectile_kinds/looks.rs::arrows_wobble_the_same
 0x140fc8ed0,ported,f4_gameplay::projectile::flight::Wobble::angle,crates/f4-oracle/tests/projectiles/hits.rs::they_wobble_the_same
 0x140fc8fa0,generated,,
 0x140fc9120,generated,,
@@ -19365,7 +19365,7 @@ address,status,rust_path,note
 0x140fc98a0,dropped,,nothing in the executable refers to it
 0x140fc9910,dropped,,nothing in the executable refers to it
 0x140fc9940,dropped,,nothing in the executable refers to it
-0x140fc99a0,todo,,
+0x140fc99a0,generated,,
 0x140fc9bc0,ported,f4_gameplay::projectile::launch::Projectile::launch,crates/f4-oracle/tests/projectiles/crowd.rs::shots_become_the_same_projectiles
 0x140fc9df0,todo,,
 0x140fca200,dropped,,the kinds are told apart by an enum
@@ -19375,7 +19375,7 @@ address,status,rust_path,note
 0x140fca240,dropped,,the kinds are told apart by an enum
 0x140fca250,dropped,,the kinds are told apart by an enum
 0x140fca260,ported,f4_gameplay::projectile::list::Projectiles::launch,crates/f4-oracle/tests/projectiles/crowd.rs::shots_become_the_same_projectiles
-0x140fcab40,todo,,
+0x140fcab40,ported,f4_gameplay::projectile::launch::Projectile::prepare,untested: it only sets what the test of grenades in pockets begins with
 0x140fcada0,todo,,
 0x140fcb600,ported,f4_gameplay::projectile::Projectile::end,"untested: the tests note the calls, and set the same flags"
 0x140fcb6c0,dropped,,it does nothing
@@ -19388,8 +19388,8 @@ address,status,rust_path,note
 0x140fcc010,todo,,
 0x140fcc100,dropped,,the kinds are told apart by an enum
 0x140fcc110,dropped,,the kinds are told apart by an enum
-0x140fcc120,todo,,
-0x140fcc130,todo,,
+0x140fcc120,dropped,,it does nothing but say no
+0x140fcc130,dropped,,it does nothing but say no
 0x140fcc140,todo,,
 0x140fcc180,todo,,
 0x140fcc1b0,todo,,
@@ -19402,12 +19402,12 @@ address,status,rust_path,note
 0x140fcd4a0,todo,,
 0x140fcd540,todo,,
 0x140fcd560,ported,f4_gameplay::projectile::Design::is_mine,crates/f4-oracle/tests/projectiles/thrown.rs::grenades_and_mines_do_the_same
-0x140fcd570,todo,,
-0x140fcd580,todo,,
-0x140fcdaa0,todo,,
-0x140fcdf10,todo,,
-0x140fcdf70,todo,,
-0x140fce030,todo,,
+0x140fcd570,dropped,,it only goes on to what all references do
+0x140fcd580,ported,f4_gameplay::projectile::saved::Projectile::saved,crates/f4-oracle/tests/projectile_kinds/lives.rs::they_live_and_are_saved_the_same
+0x140fcdaa0,ported,f4_gameplay::projectile::saved::Projectile::load,crates/f4-oracle/tests/projectile_kinds/lives.rs::they_live_and_are_saved_the_same
+0x140fcdf10,dropped,,"it looks up the effect of a spell, which is looked up here whenever it is needed"
+0x140fcdf70,ported,f4_gameplay::projectile::saved::Projectile::load,crates/f4-oracle/tests/projectile_kinds/lives.rs::they_live_and_are_saved_the_same
+0x140fce030,dropped,,"loading makes a new projectile, so nothing has to be set back"
 0x140fce280,dropped,,only reads or writes a field
 0x140fce290,ported,f4_gameplay::projectile::flight::Projectile::turn_like,crates/f4-oracle/tests/projectiles/hits.rs::they_stick_and_fall_off_the_same
 0x140fce320,ported,f4_gameplay::projectile::contact::Projectile::distance_of,crates/f4-oracle/tests/projectiles.rs::missiles_fly_and_hit_the_same
@@ -19416,13 +19416,13 @@ address,status,rust_path,note
 0x140fce7d0,ported,f4_gameplay::projectile::Projectile::speed,crates/f4-oracle/tests/projectiles/crowd.rs::shots_become_the_same_projectiles
 0x140fce820,ported,f4_gameplay::projectile::launch::Projectile::prepare,crates/f4-oracle/tests/projectiles/crowd.rs::shots_become_the_same_projectiles
 0x140fce850,ported,f4_gameplay::projectile::launch::Projectile::prepare,crates/f4-oracle/tests/projectiles/crowd.rs::shots_become_the_same_projectiles
-0x140fce860,todo,,
+0x140fce860,generated,,
 0x140fce8a0,dropped,,nothing in the executable refers to it
-0x140fce8b0,todo,,
+0x140fce8b0,generated,,
 0x140fce8e0,dropped,,only reads or writes a field
 0x140fce8f0,todo,,
-0x140fce990,todo,,
-0x140fce9a0,todo,,
+0x140fce990,ported,f4_gameplay::projectile::Projectile::update,crates/f4-oracle/tests/projectile_kinds/lives.rs::they_live_and_are_saved_the_same
+0x140fce9a0,ported,f4_gameplay::projectile::launch::Projectile::launch,crates/f4-oracle/tests/projectile_kinds/lives.rs::they_live_and_are_saved_the_same
 0x140fceab0,dropped,,nothing in the executable refers to it
 0x140fceb10,ported,f4_gameplay::projectile::launch::Projectile::prepare,crates/f4-oracle/tests/projectiles/crowd.rs::shots_become_the_same_projectiles
 0x140fceb40,todo,,
@@ -19472,12 +19472,12 @@ address,status,rust_path,note
 0x140fd2b20,todo,,
 0x140fd2d70,ported,f4_gameplay::projectile::flight::Projectile::point_at,crates/f4-oracle/tests/projectiles.rs::missiles_fly_and_hit_the_same
 0x140fd2f30,todo,,
-0x140fd2ff0,todo,,
+0x140fd2ff0,ported,f4_gameplay::projectile::launch::Projectile::launch,crates/f4-oracle/tests/projectile_kinds/lives.rs::they_live_and_are_saved_the_same
 0x140fd33e0,dropped,,it does nothing
 0x140fd33f0,ported,f4_gameplay::projectile::launch::Projectile::launch,crates/f4-oracle/tests/projectiles/crowd.rs::shots_become_the_same_projectiles
 0x140fd3680,todo,,
 0x140fd3a10,dropped,,it does nothing
-0x140fd3a20,todo,,
+0x140fd3a20,ported,f4_gameplay::projectile::stuck::Projectile::leave_cargo,crates/f4-oracle/tests/projectile_kinds/lives.rs::they_live_and_are_saved_the_same
 0x140fd3b20,todo,,
 0x140fd3be0,ported,f4_gameplay::projectile::contact::Projectile::counts,crates/f4-oracle/tests/projectiles.rs::missiles_fly_and_hit_the_same
 0x140fd3e90,ported,f4_gameplay::projectile::contact::Projectile::add_impact,crates/f4-oracle/tests/projectiles.rs::missiles_fly_and_hit_the_same
@@ -19486,12 +19486,12 @@ address,status,rust_path,note
 0x140fd4e00,todo,,
 0x140fd5070,ported,f4_gameplay::projectile::contact::trigger,crates/f4-oracle/tests/projectiles.rs::missiles_fly_and_hit_the_same
 0x140fd5200,dropped,,it does nothing
-0x140fd5210,todo,,
+0x140fd5210,ported,f4_gameplay::projectile::thrown::Projectile::throw,crates/f4-oracle/tests/projectiles/thrown.rs::grenades_and_mines_do_the_same
 0x140fd5350,ported,f4_gameplay::projectile::line::Projectile::strike,crates/f4-oracle/tests/projectiles.rs::beams_hit_the_same
 0x140fd53b0,ported,f4_gameplay::projectile::flight::Projectile::rotation,crates/f4-oracle/tests/projectiles/hits.rs::they_stick_and_fall_off_the_same
 0x140fd55f0,todo,,
 0x140fd58a0,todo,,
-0x140fd60b0,todo,,
+0x140fd60b0,ported,f4_gameplay::projectile::launch::Projectile::launch,crates/f4-oracle/tests/projectile_kinds/lives.rs::they_live_and_are_saved_the_same
 0x140fd6170,todo,,
 0x140fd64d0,ported,f4_gameplay::projectile::fuse::Projectile::check_explosion,crates/f4-oracle/tests/projectiles/thrown.rs::grenades_and_mines_do_the_same
 0x140fd6c90,ported,f4_gameplay::projectile::fuse::Projectile::notice_somebody,crates/f4-oracle/tests/projectiles/thrown.rs::grenades_and_mines_do_the_same
@@ -19501,7 +19501,7 @@ address,status,rust_path,note
 0x140fd76b0,todo,,
 0x140fd7750,dropped,,nothing in the executable refers to it
 0x140fd7790,todo,,
-0x140fd7840,todo,,
+0x140fd7840,ported,f4_gameplay::projectile::beam::Projectile::points_at_target,crates/f4-oracle/tests/projectile_kinds/looks.rs::cameras_turn_the_same_models
 0x140fd7850,todo,,
 0x140fd7ad0,todo,,
 0x140fd7af0,todo,,
@@ -19514,7 +19514,7 @@ address,status,rust_path,note
 0x140fd8d20,dropped,,nothing in the executable refers to it
 0x140fd98f0,todo,,
 0x140fd9990,dropped,,nothing in the executable refers to it
-0x140fd99c0,todo,,
+0x140fd99c0,ported,f4_gameplay::projectile::launch::Projectile::makes_sound,crates/f4-oracle/tests/projectile_kinds/lives.rs::they_live_and_are_saved_the_same
 0x140fd9a30,todo,,
 0x140fd9aa0,todo,,
 0x140fd9ba0,dropped,,nothing in the executable refers to it
@@ -19529,7 +19529,7 @@ address,status,rust_path,note
 0x140fda190,todo,,
 0x140fda240,todo,,
 0x140fda430,todo,,
-0x140fda970,todo,,
+0x140fda970,ported,f4_gameplay::projectile::saved::Known::body_at,"untested: whoever knows the models answers it, and nothing in the test has one"
 0x140fdaa20,dropped,,nothing in the executable refers to it
 0x140fdaaa0,dropped,,nothing in the executable refers to it
 0x140fdab20,dropped,,nothing in the executable refers to it
@@ -19576,9 +19576,9 @@ address,status,rust_path,note
 0x140fdc4f0,dropped,,nothing in the executable refers to it
 0x140fdc550,dropped,,nothing in the executable refers to it
 0x140fdc5b0,todo,,
-0x140fdc670,todo,,
+0x140fdc670,ported,f4_gameplay::projectile::saved::Known::body_at,"untested: whoever knows the models answers it, and nothing in the test has one"
 0x140fdc750,todo,,
-0x140fdc830,todo,,
+0x140fdc830,ported,f4_gameplay::projectile::saved::Known::place_of_body,"untested: whoever knows the models answers it, and nothing in the test has one"
 0x140fdc900,todo,,
 0x140fdc9c0,dropped,,nothing in the executable refers to it
 0x140fdcb40,dropped,,nothing in the executable refers to it
