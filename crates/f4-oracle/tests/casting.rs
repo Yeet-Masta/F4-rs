@@ -4,6 +4,8 @@ mod casting {
     pub mod original;
     pub mod stage;
 }
+#[path = "actor_values/buffer.rs"]
+mod buffer;
 #[path = "magic/made_up.rs"]
 mod made_up;
 #[path = "magic/world.rs"]
@@ -25,13 +27,17 @@ use f4_gameplay::{
     conditions::people::magic::Hand,
     magic::{
         Costs, Effect, MagicItem,
-        active::{ActiveEffects, Cast, Chosen, Condition, FirstOf, Hit, Rules, Tuning, ValueKind, Work},
+        active::{ActiveEffects, Cast, Chosen, Condition, FirstOf, Hit, Rules, SavedEffect, Tuning, ValueKind, Work},
         made::MadeMagic,
     },
 };
 use f4_oracle::{game::Game, numbers::same};
-use f4_world::References;
+use f4_save::{FormNumbers, Reader, Writer};
+use f4_world::{ReferenceKey, References};
 use world::World;
+
+/// The layout of the saves of today.
+const LATEST: u8 = 68;
 
 /// All magic of some plugins.
 fn magic(world: &World) -> Vec<(FormId, MagicItem<'_>)> {
@@ -73,6 +79,8 @@ struct Scene<'a> {
     people: &'a [usize],
     stage: Stage,
     effects: Vec<ActiveEffects>,
+    /// The numbers of forms that saves name.
+    numbers: FormNumbers,
     /// What was done so far, to find out what went wrong.
     story: Vec<String>,
 }
@@ -238,6 +246,30 @@ impl Scene<'_> {
         0
     }
 
+    /// Saves the effects of somebody, which must give the same bytes, and loads them again.
+    ///
+    /// The stand-ins for some effects save less than the game's own do.
+    fn save_and_load(&mut self, who: usize) {
+        let saves_less = |archetype| matches!(archetype, Archetype::EnhanceWeapon | Archetype::AccumulatingMagnitude);
+        if self.effects[who].iter().any(|(_, active)| saves_less(self.archetype_of(active.magic, active.place))) {
+            return;
+        }
+        let whose = self.stage.keys[who].into();
+        let id = |who| self.stage.people[self.stage.index(who)].id;
+        let mut writer = Writer::new(&mut self.numbers);
+        SavedEffect::write_all(&self.effects[who].saved(self.rules, id), &mut writer);
+        let ours = writer.finish();
+        let theirs = original::save(self.game, who);
+        assert_eq!(ours, theirs, "{:?}", self.story.last());
+        let saved = SavedEffect::read_all(&mut Reader::new(&theirs, &self.numbers, LATEST)).unwrap();
+        let find = |id| Some(self.stage.keys[self.stage.people.iter().position(|person| person.id == id)?]);
+        let whom = |id| find(id).map(ReferenceKey::from);
+        self.effects[who] = ActiveEffects::from_saved(&saved, self.rules, whose, whom, find);
+        self.rules.on(&mut self.effects[who], whose, &mut self.stage).finish_loading();
+        original::load(self.game, who, &theirs);
+        self.compare(format!("{who} saved and loaded"));
+    }
+
     fn update(&mut self, who: usize, seconds: f32) {
         let whose = self.stage.keys[who].into();
         self.rules.on(&mut self.effects[who], whose, &mut self.stage).update(seconds);
@@ -290,7 +322,7 @@ fn people_under_magic_feel_the_same() {
         let mut game = world.game();
         original::prepare(&mut game);
         original::finish_effects(world, &game);
-        original::set_names(&world.forms);
+        original::set_names(world);
         original::set_conditions(world, &game);
         let conditions = original::number_conditions(world, &game);
         let people: Vec<_> = (0..3).map(|index| original::actor(&game, stage::Person::new(index).id)).collect();
@@ -330,6 +362,7 @@ fn people_under_magic_feel_the_same() {
                 people: &people,
                 stage,
                 effects: vec![ActiveEffects::default(); people.len()],
+                numbers: FormNumbers::default(),
                 story: vec![format!("seed {seed}")],
             };
             for _ in 0..200 {
@@ -431,7 +464,8 @@ fn act(scene: &mut Scene<'_>, random: &mut Random) {
     let (id, item) = &scene.magic[below(random, scene.magic.len())];
     let id = *id;
     let objects = [None, Some(scene.magic[0].0), Some(scene.magic[1].0)];
-    match below(random, 26) {
+    match below(random, 27) {
+        26 => scene.save_and_load(who),
         20..26 if !item.effects.is_empty() => {
             let (ask, caster) = question(scene, who, id, random);
             scene.ask(who, caster, ask);

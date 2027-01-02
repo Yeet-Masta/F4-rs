@@ -5,7 +5,9 @@ use f4_forms::{FormId, magic::Archetype};
 use f4_save::{Reader, Writer};
 use f4_world::{ActorKey, ReferenceKey};
 
-use super::{ActiveEffect, ActiveEffects, Affected, Condition, Marks, Rules, ValueKind, ValueWork, Work, World};
+use super::{
+    ActiveEffect, ActiveEffects, Affected, Condition, Conduct, Marks, Notice, Rules, ValueKind, ValueWork, Work, World,
+};
 use crate::conditions::people::magic::Hand;
 
 /// How many bytes the number of a form takes.
@@ -29,7 +31,8 @@ pub struct SavedEffect {
 pub enum SavedState {
     /// All of it is known.
     Known(Box<KnownState>),
-    /// It is of an archetype that saves more, and something was seen of it, so that nothing says where that begins.
+    /// It is of an archetype that saves more, and something was seen of it, so that nothing says where that begins. Or
+    /// there is less of it than there has to be.
     Unread(Vec<u8>),
 }
 
@@ -73,21 +76,21 @@ impl KnownState {
     const SIZE: usize = 4 * 4 + 4 * FORM_SIZE + 4 + 2 + FORM_SIZE + 4;
 
     fn read(reader: &mut Reader<'_>, size: usize, work_size: Option<usize>) -> Result<Option<Self>> {
-        let before = reader.left();
         let (elapsed, magnitude, duration) = (reader.read()?, reader.read()?, reader.read()?);
         let marks = Marks::from_bits_retain(reader.read()?);
         let (caster, target, displaced_by, object) = (reader.form()?, reader.form()?, reader.form()?, reader.form()?);
         let counted = reader.left();
         let looks = reader.count()?;
         let size_of_count = counted - reader.left();
-        let rest = size.saturating_sub(Self::SIZE + size_of_count);
+        let Some(rest) = size.checked_sub(Self::SIZE + size_of_count) else { return Ok(None) };
         let work_size = match work_size {
             Some(work_size) => work_size,
             None if looks == 0 => rest,
             None => return Ok(None),
         };
-        let looks_data = reader.bytes(rest.saturating_sub(work_size))?.to_vec();
-        let state = Self {
+        let Some(looks_size) = rest.checked_sub(work_size) else { return Ok(None) };
+        let looks_data = reader.bytes(looks_size)?.to_vec();
+        Ok(Some(Self {
             elapsed,
             magnitude,
             duration,
@@ -103,9 +106,7 @@ impl KnownState {
             shown_on: reader.form()?,
             hand: reader.read()?,
             work: reader.bytes(work_size)?.to_vec(),
-        };
-        debug_assert_eq!(before - reader.left(), size);
-        Ok(Some(state))
+        }))
     }
 
     fn size(&self) -> usize {
@@ -137,7 +138,9 @@ impl KnownState {
 }
 
 /// How many bytes effects of an archetype save beside what all have. Nothing if that is not known here.
-fn work_size(archetype: u32) -> Option<usize> {
+fn work_size(archetype: u32, version: u8) -> Option<usize> {
+    /// The first version that knows whether a stimpak helped somebody up.
+    const HAS_HELPED_UP: u8 = 29;
     const DUAL: u32 = Archetype::DualValueModifier as u32;
     const ENHANCES: u32 = Archetype::EnhanceWeapon as u32;
     const STIMPAK: u32 = Archetype::Stimpak as u32;
@@ -157,7 +160,7 @@ fn work_size(archetype: u32) -> Option<usize> {
     ];
     match archetype {
         DUAL | ENHANCES => Some(4),
-        STIMPAK => Some(5),
+        STIMPAK => Some(if version < HAS_HELPED_UP { 4 } else { 5 }),
         ACCUMULATING => Some(12),
         other if other > LAST || SAVE_MORE.iter().any(|&archetype| archetype as u32 == other) => None,
         _ => Some(0),
@@ -191,7 +194,7 @@ impl SavedEffect {
         let size = reader.count()? as usize;
         let mut ahead = reader.clone();
         let whole = reader.bytes(size)?;
-        let known = KnownState::read(&mut ahead, size, work_size(archetype))?;
+        let known = KnownState::read(&mut ahead, size, work_size(archetype, reader.version()))?;
         let state =
             known.map_or_else(|| SavedState::Unread(whole.to_vec()), |known| SavedState::Known(Box::new(known)));
         Ok(Self { magic, place, archetype, state })
@@ -325,13 +328,19 @@ impl Work {
 }
 
 impl<W: World> Affected<'_, W> {
-    /// Lets effects from a save find each other, when everybody is loaded: which one works of those of which only one
-    /// does.
+    /// Lets effects from a save go on, when everybody is loaded. Those of which only one works find out which, and
+    /// those that are heard all the time are heard again.
     pub fn finish_loading(&mut self) {
         for key in self.effects.keys() {
-            if matches!(self.effects.get(key), Some(ActiveEffect { work: Work::Values(work), .. }) if work.is_in_row())
-            {
+            let Some(active) = self.effects.get(key) else { continue };
+            let parts = self.rules.parts(active);
+            let is_heard_on =
+                parts.is_some_and(|(_, effect)| Conduct::of(&effect.base.data).contains(Conduct::LOOKS_LAST));
+            if matches!(&active.work, Work::Values(work) if work.is_in_row()) {
                 self.join_row(key);
+            }
+            if is_heard_on {
+                self.notice(key, Notice::Sounds);
             }
         }
     }

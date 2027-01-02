@@ -103,6 +103,8 @@ bitflags! {
         const RENEWS_STRENGTH = 1 << 5;
         /// It ends others that have the labels which it has for that.
         const DISPELS_BY_KEYWORD = 1 << 8;
+        /// It is seen and heard for as long as it lasts.
+        const LOOKS_LAST = 1 << 12;
         /// Nothing is seen of it on the target.
         const NOT_SEEN = 1 << 27;
         /// It goes on if the target dies.

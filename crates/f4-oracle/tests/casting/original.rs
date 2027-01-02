@@ -4,7 +4,7 @@ use std::{
     cell::RefCell,
     collections::HashMap,
     ffi::{CString, c_char, c_void},
-    mem,
+    mem, ptr,
     sync::{Mutex, PoisonError},
 };
 
@@ -19,8 +19,11 @@ use f4_gameplay::magic::{
     active::{Cast, Chosen, Hit},
 };
 use f4_oracle::{game::Game, records::GameForm};
+use f4_save::{FormNumbers, Reader, Writer};
 
 use crate::{
+    LATEST,
+    buffer::{self, Loading, Saving},
     stage::{Did, Stage},
     world::World as Plugins,
 };
@@ -35,6 +38,10 @@ struct Theirs {
     names: HashMap<FormId, CString>,
     /// Effects that leave their lists later, with whom they are from.
     removed: Option<Vec<(u32, usize)>>,
+    /// The numbers that a save names.
+    numbers: FormNumbers,
+    /// Where magic is.
+    magic: HashMap<FormId, usize>,
 }
 
 // The game runs on the thread of the test that holds it.
@@ -578,8 +585,9 @@ pub fn needs_value(archetype: Archetype) -> bool {
 
 /// Cuts effects off from everything around them.
 pub fn prepare(game: &mut Game) {
-    const FUNCTIONS: [(usize, *const c_void); 41] = [
+    const FUNCTIONS: [(usize, *const c_void); 47] = [
         (0x1_401b_2e10, name as *const c_void),
+        (0x1_4002_3740, find_by_handle as *const c_void),
         (0x1_4002_3870, find_by_handle as *const c_void),
         (0x1_4000_ac90, find_by_handle as *const c_void),
         (0x1_4002_29c0, make_handle as *const c_void),
@@ -591,6 +599,12 @@ pub fn prepare(game: &mut Game) {
         (0x1_40c4_e610, nothing as *const c_void),
         (0x1_4040_5e50, model as *const c_void),
         // Whether the models of magic are still being loaded.
+        // Keeps an effect that is gone for a while.
+        (0x1_40d5_c100, nothing as *const c_void),
+        (0x1_40d0_9a20, save_number as *const c_void),
+        (0x1_40d0_9aa0, save_form as *const c_void),
+        (0x1_40d0_6bc0, load_number as *const c_void),
+        (0x1_4015_2c90, form_by_number as *const c_void),
         (0x1_40c6_32f0, cast_addiction as *const c_void),
         (0x1_40d5_c370, displace_at_once as *const c_void),
         // Whether the cell of somebody is there.
@@ -700,10 +714,12 @@ pub fn set_conditions(plugins: &Plugins, game: &Game) {
 }
 
 /// Tells the game how effects are called.
-pub fn set_names(forms: &Forms) {
+pub fn set_names(plugins: &Plugins) {
+    let forms = &plugins.forms;
+    let magic = crate::magic(plugins).into_iter().map(|(id, _)| (id, crate::address(plugins, id))).collect();
     let name = |base: &Form<MagicEffect>| CString::new(base.data.title.clone().unwrap_or_default()).unwrap();
     let names = forms.magic_effects.iter().map(|base| (base.id, name(base))).collect();
-    with(|it| it.names = names);
+    with(|it| (it.names, it.magic) = (names, magic));
 }
 
 /// Gives conditions the same numbers in the game and here: those of the effects of all magic, and those of the effects
@@ -807,6 +823,7 @@ pub fn begin(game: &Game, stage: &Stage, people: &[usize], bases: &[usize]) {
     with(|it| {
         let lists = people.iter().map(|_| zeros(0x40)).collect();
         (it.stage, it.people, it.lists) = (stage.clone(), people.to_vec(), lists);
+        it.numbers = FormNumbers::default();
     });
     // SAFETY: the places of an actor's parts, and pointers to the player.
     unsafe {
@@ -1122,6 +1139,87 @@ pub fn ask(plugins: &Plugins, people: &[usize], who: usize, caster: Option<usize
             Ask::Risk(id) => is_true(one(0x1_40c6_cd10)(target, magic(id))),
         }
     }
+}
+
+/// What the game saves of the effects of one of the people.
+pub fn save(game: &Game, who: usize) -> Vec<u8> {
+    const SAVE: usize = 0x1_40c6_add0;
+    buffer::prepare(game);
+    let mut saving = Saving::new();
+    let list = with(|it| it.lists[who]);
+    // SAFETY: the signature of `ActiveEffectList::Save`.
+    unsafe { game.function::<unsafe extern "win64" fn(usize, &mut Saving)>(SAVE)(list, &mut saving) };
+    saving.written().to_vec()
+}
+
+/// Lets the game load the effects of one of the people.
+pub fn load(game: &Game, who: usize, saved: &[u8]) {
+    const LOAD: usize = 0x1_40c6_ae50;
+    const FINISH: usize = 0x1_40c6_aef0;
+    /// Says that all forms are cleared, so that effects do not give anything back.
+    const IS_CLEARING: usize = 0x100d;
+    extern "win64" fn version(_: usize) -> u32 {
+        LATEST.into()
+    }
+    let functions = [nothing as *const c_void, version as *const c_void];
+    let mut loading = Loading::new(saved);
+    // SAFETY: a buffer begins with its table of functions.
+    unsafe { write((&raw mut loading).expose_provenance(), functions.as_ptr()) };
+    let list = with(|it| it.lists[who]);
+    // SAFETY: the signatures of the functions of `ActiveEffectList`, and a flag of what holds the forms.
+    unsafe {
+        let is_clearing = *game.global::<usize>(original::FORMS) + IS_CLEARING;
+        write(is_clearing, true);
+        game.function::<unsafe extern "win64" fn(usize, &mut Loading<'_>)>(LOAD)(list, &mut loading);
+        write(is_clearing, false);
+        assert_eq!(loading.position as usize, saved.len());
+        game.function::<unsafe extern "win64" fn(usize, &mut Loading<'_>)>(FINISH)(list, &mut loading);
+    }
+}
+
+// How numbers of forms are written is compared elsewhere: see the tests of saves.
+
+extern "win64" fn save_number(saving: usize, id: u32, _: u32) {
+    const DATA: usize = 8;
+    const POSITION: usize = 0x14;
+    with(|it| {
+        let mut writer = Writer::new(&mut it.numbers);
+        writer.form(FormId(id));
+        // SAFETY: the parts of a `Saving`, which has room for more than is written.
+        unsafe {
+            let position: u32 = read(saving + POSITION);
+            write(
+                read::<usize>(saving + DATA) + position as usize,
+                writer.finish().first_chunk::<3>().copied().expect("three bytes"),
+            );
+            write(saving + POSITION, position + 3);
+        }
+    });
+}
+
+extern "win64" fn save_form(saving: usize, form: usize, _: u32) {
+    save_number(saving, id_of(form).0, 0);
+}
+
+extern "win64" fn load_number(loading: &mut Loading<'_>, to: &mut u32) -> bool {
+    const DATA: usize = 8;
+    with(|it| {
+        // SAFETY: the data of a `Loading`, which has three bytes here.
+        let data: [u8; 3] = unsafe {
+            read(read::<usize>(ptr::from_ref(loading).expose_provenance() + DATA) + loading.position as usize)
+        };
+        loading.position += 3;
+        *to = Reader::new(&data, &it.numbers, LATEST).form().expect("a form").0;
+        true
+    })
+}
+
+/// Finds people and magic by their numbers.
+extern "win64" fn form_by_number(id: u32) -> usize {
+    with(|it| {
+        let person = it.stage.people.iter().position(|person| person.id.0 == id);
+        person.map_or_else(|| it.magic.get(&FormId(id)).copied().unwrap_or(0), |who| it.people[who])
+    })
 }
 
 /// Stands in for the caster that gives somebody an addiction: it hits them with each effect, unless they have it.
