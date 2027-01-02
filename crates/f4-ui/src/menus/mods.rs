@@ -13,7 +13,7 @@
 mod question;
 mod shelf;
 
-use std::path::PathBuf;
+use std::{collections::HashSet, path::PathBuf};
 
 use f4_platform::mods::{DeleteError, ModFolder};
 use f4_world::Payload;
@@ -305,10 +305,12 @@ pub(in crate::menus) trait HasMods<E: PagesHost>: Menu<E> + Sized {
         let Some(shelf) = &self.mods().shelf else { return };
         let folder = reach.engine.mod_folder();
         let official = shelf.official();
-        let mut files: Vec<PathBuf> = Vec::new();
-        for plugin in plugins.iter().filter(|plugin| !plugin.is_empty()) {
+        // Only what is in the list can go, whatever the movie says.
+        let plugins: Vec<String> = plugins.into_iter().filter(|plugin| shelf.has(plugin)).collect();
+        let (mut files, mut seen): (Vec<PathBuf>, _) = (Vec::new(), HashSet::new());
+        for plugin in &plugins {
             match folder.files_to_delete(plugin, &official) {
-                Ok(more) => files.extend(more.into_iter().filter(|file| !files.contains(file)).collect::<Vec<_>>()),
+                Ok(more) => files.extend(more.into_iter().filter(|file| seen.insert(file.clone()))),
                 Err(error) => {
                     let text = format!("The files of {plugin} cannot be found: {error}");
                     return reach.engine.ask_about_mods(Question { about: About::Notice, text });

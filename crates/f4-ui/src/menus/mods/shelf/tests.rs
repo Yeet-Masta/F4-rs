@@ -57,6 +57,7 @@ fn what_cannot_be_used_is_last_and_says_why() {
     let circles = ["circle.esm", "round.esm"].map(|name| about(&shelf, name));
     assert!(circles.iter().any(|text| text.ends_with("needs itself, through other plugins that it needs.")));
     assert!(circles.iter().any(|text| text.contains("needs what cannot be used: ")));
+    assert!(shelf.has("CUT.esp") && shelf.has("good.esp") && !shelf.has("cc.esl") && !shelf.has(MAIN));
     for name in unusable {
         assert_eq!(shelf.turn_on(name), Err(Refusal::Unusable));
     }

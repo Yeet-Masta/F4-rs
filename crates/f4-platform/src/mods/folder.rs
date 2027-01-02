@@ -71,9 +71,9 @@ impl ModFolder {
     ///
     /// # Errors
     ///
-    /// If the folder or a manifest cannot be read.
+    /// If the folder is not there, or it or a manifest cannot be read.
     pub fn plugins(&self) -> io::Result<Vec<PluginFile>> {
-        let Some(data) = find_folder(&self.game, "Data") else { return Ok(Vec::new()) };
+        let data = find_folder(&self.game, "Data").ok_or(io::ErrorKind::NotFound)?;
         let manifests = self.read_manifests()?;
         let mut plugins = Vec::new();
         for entry in fs::read_dir(&data)? {
@@ -246,13 +246,15 @@ fn read_header(path: &Path) -> Result<Header, String> {
     /// The length of what is in front of each record, and where in it the length of the record is.
     const FRONT: usize = 24;
     const LENGTH: usize = 4;
+    /// More than any header has. Something else may have any number there.
+    const MOST: u64 = 1 << 24;
 
     let read = || {
         let mut file = File::open(path)?;
         let mut data = vec![0; FRONT];
         file.read_exact(&mut data)?;
         let length = data[LENGTH..].first_chunk().map_or(0, |bytes| u32::from_le_bytes(*bytes));
-        file.take(length.into()).read_to_end(&mut data)?;
+        file.take(u64::from(length).min(MOST)).read_to_end(&mut data)?;
         io::Result::Ok(data)
     };
     let data = read().map_err(|error| match error.kind() {
@@ -354,6 +356,10 @@ mod tests {
         );
         assert_eq!(whole_plugin.header.as_ref().unwrap().masters, ["Fallout4.esm"]);
         assert_eq!(whole_plugin.size, whole.len() as u64 + 24 + 24 + 5);
+
+        // Without the folder nobody may think that there are no plugins.
+        let nowhere = ModFolder { game: folder.0.join("nowhere"), ..mods(&folder) };
+        assert!(nowhere.plugins().is_err());
     }
 
     #[test]

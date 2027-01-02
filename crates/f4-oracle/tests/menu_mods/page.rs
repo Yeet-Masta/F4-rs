@@ -2,26 +2,29 @@
 
 use std::{collections::BTreeMap, env, fmt::Debug};
 
-use f4_core::random::Random;
+use f4_core::{name::Name, random::Random};
 use f4_oracle::{game::game, scaleform::Files};
 use f4_ui::{
-    Movie, Object, Value,
+    Menu, Movie, Object, Value,
+    menu::MenuKind,
     menus::{
         main::{self, MainMenu},
         mods::About,
+        pause::{self, PauseMenu},
     },
     movie::{Input, Nobody},
     objects,
 };
-use f4_world::{MessageKind, Payload};
+use f4_world::{Message, MessageKind, Payload};
 
 use super::{
+    areas::Shown,
     border::{Hand, NOW, World, change_world, heard},
     disk::{Folder, Mods, any_mods},
-    ours::Ours,
+    ours::{Engine, Ours},
     player::Running,
     plugins,
-    theirs::{self, MAIN, Theirs},
+    theirs::{self, MAIN, PAUSE, Theirs},
 };
 
 /// The lists on the page.
@@ -53,6 +56,8 @@ struct Pair {
     ours: Ours,
     theirs: Theirs,
     folders: [Folder; 2],
+    /// Whether this is the main menu. In the one that stops the game, one can only look.
+    is_main: bool,
     /// All that happened, for an error.
     steps: Vec<String>,
 }
@@ -207,7 +212,8 @@ impl Pair {
             }
         }
         self.step_apart(|pair| {
-            for (value, held) in [(1.0, 0.0), (0.0, 0.1)] {
+            let steps = if pair.is_main { &[(1.0, 0.0), (0.0, 0.1)][..] } else { &[] };
+            for &(value, held) in steps {
                 pair.theirs.act("YButton", value, held);
             }
             pair.frames_apart(3);
@@ -240,7 +246,7 @@ impl Pair {
     /// Leaves the page. In the original, what one can load comes first.
     fn leave(&mut self, has_changes: bool) {
         self.step_apart(|pair| {
-            for _ in 0..2 {
+            for _ in 0..if pair.is_main { 2 } else { 1 } {
                 for (value, held) in [(1.0, 0.0), (0.0, 0.1)] {
                     pair.theirs.act("Cancel", value, held);
                 }
@@ -269,6 +275,18 @@ impl Pair {
             self.both("start again", |theirs| theirs.answer(0), |ours| ours.answer(0));
             assert_eq!(self.steps.last().unwrap(), "start again");
         }
+    }
+
+    /// What ours says about a line of the list, and whether one can see it.
+    fn text_about(&mut self, name: &str) -> (String, bool) {
+        let place = self.ours.with_movie(lines).0.iter().position(|line| line.0 == name).expect("it is in the list");
+        self.choose(LIST, place as u32);
+        self.frames(3);
+        self.ours.with_movie(|movie| {
+            let (_, page) = find_page(movie).expect("the page is open");
+            let text = objects::find(movie, &page, "LibraryPage_mc.Description_tf.text").text().replace('\r', "\n");
+            (text, is_true(movie, "LibraryPage_mc.Description_tf.visible"))
+        })
     }
 
     /// Compares the lists in the movies, and the files.
@@ -356,19 +374,35 @@ fn sorted(heard: Vec<String>) -> Vec<String> {
 
 /// Opens both main menus with these mods, goes to the page, and lets them do something.
 fn with_both(mods: &Mods, action: impl FnOnce(&mut Pair)) {
+    with_menus::<MainMenu>(MAIN, main::kind(), main::opening(false), mods, action);
+}
+
+/// The same for the menu that stops the game.
+fn with_pause_menus(mods: &Mods, action: impl FnOnce(&mut Pair)) {
+    let show = Message { menu: Name::new("PauseMenu"), kind: MessageKind::Show, payload: Payload::None };
+    with_menus::<PauseMenu>(PAUSE, pause::kind(), show, mods, action);
+}
+
+fn with_menus<M: Menu<Engine> + Shown>(
+    kind: theirs::Kind,
+    ours: MenuKind<Engine>,
+    show: Message,
+    mods: &Mods,
+    action: impl FnOnce(&mut Pair),
+) {
     let mut game = game();
     let folders = [Folder::new(mods), Folder::new(mods)];
     let world = World { shows_mods: true, has_begun: true, mods: folders[0].0.clone(), ..World::default() };
     change_world(|old| *old = world);
     let real = plugins::remember(&game);
-    let prepared = theirs::prepare(&mut game, MAIN);
+    let prepared = theirs::prepare(&mut game, kind);
     let _plugins = plugins::prepare(&mut game, &real, mods, &folders[1].0);
     prepared.refresh();
     game.with_scaleform(Files::open(&["Fallout4 - Interface.ba2"]), |_| {
-        let theirs = Theirs::open(&prepared, MAIN, false);
-        let ours = Ours::open::<MainMenu>(main::kind(), main::opening(false));
+        let theirs = Theirs::open(&prepared, kind, false);
+        let ours = Ours::open::<M>(ours, show);
         heard();
-        let mut pair = Pair { ours, theirs, folders, steps: Vec::new() };
+        let mut pair = Pair { ours, theirs, folders, is_main: kind == MAIN, steps: Vec::new() };
         pair.enter();
         action(&mut pair);
         // The player of the original has only so much memory, which movies give back.
@@ -426,5 +460,94 @@ fn a_plugin_that_needs_nothing_stays_off() {
             assert!(text.contains("*usual.esp") && !text.contains("alone.esp"), "{text}");
         }
         pair.leave(true);
+    });
+}
+
+const SEVERAL: [(&str, &[&str]); 5] = [
+    ("base.esp", &["Fallout4.esm"]),
+    ("patch.esp", &["Fallout4.esm", "base.esp"]),
+    ("lost.esp", &["Fallout4.esm", "gone.esm", "away.esp"]),
+    ("zero.esl", &["Fallout4.esm"]),
+    ("same.esp", &["Fallout4.esm"]),
+];
+
+/// Ours says what is wrong with a plugin where the original has the words of a mod's author.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn the_page_says_what_is_wrong() {
+    let mods = Mods::new(&SEVERAL, "*patch.esp\n*base.esp\n*zero.esl\n*lost.esp\n");
+    with_both(&mods, |pair| {
+        let room = "Plugins: 3 of 254. Light plugins: 1 of 4096.";
+        for (name, text) in [
+            ("patch.esp", "Wrong order: it has to be below what it needs: base.esp.\n"),
+            ("base.esp", "Needed by patch.esp.\n"),
+            ("lost.esp", "lost.esp needs what is not there: gone.esm, away.esp.\n"),
+            ("zero.esl", ""),
+            ("same.esp", ""),
+        ] {
+            assert_eq!(pair.text_about(name), (format!("{text}{room}"), true), "{name}");
+        }
+        // Whoever turns off what others need is told at once.
+        pair.text_about("base.esp");
+        pair.key(ENTER);
+        let expected = format!("Needed by patch.esp. So it is loaded although it is turned off.\n{room}");
+        assert_eq!(pair.text_about("base.esp"), (expected, true));
+        pair.leave(true);
+    });
+}
+
+/// In the menu that stops the game, one sees the same list and changes nothing.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn the_menu_that_stops_the_game_only_shows_the_list() {
+    let mods = Mods::new(&SEVERAL, "*patch.esp\n*base.esp\n*lost.esp\n");
+    with_pause_menus(&mods, |pair| {
+        let before = pair.folders[0].contents();
+        for line in 0..SEVERAL.len() as u32 {
+            pair.choose(LIST, line);
+            pair.key(ENTER);
+            for action in ["XButton", "YButton", "Select"] {
+                pair.act(action);
+            }
+            pair.compare();
+        }
+        assert!(pair.text_about("patch.esp").0.starts_with("Wrong order"));
+        // A movie of a mod may still ask for it.
+        let changes = ["DisableAllMods", "DeleteAllMods", "onLibraryReorderComplete"];
+        for function in changes {
+            pair.ours.hand(&Hand::Call(function, Vec::new()));
+        }
+        assert_eq!(before, pair.folders[0].contents());
+        pair.leave(false);
+    });
+}
+
+/// The game cannot start again while it still reads its plugins.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn the_page_waits_for_the_plugins() {
+    let mods = Mods::new(&SEVERAL, "");
+    with_both(&mods, |pair| {
+        change_world(|world| world.has_data = false);
+        theirs::sync();
+        pair.key(ENTER);
+        pair.step_apart(|pair| {
+            for _ in 0..2 {
+                pair.theirs.act("Cancel", 1.0, 0.0);
+                pair.theirs.act("Cancel", 0.0, 0.1);
+                pair.theirs.process();
+                pair.frames_apart(2);
+            }
+            pair.ours.act("Cancel", 1.0, 0.0);
+            pair.ours.act("Cancel", 0.0, 0.1);
+            pair.frames_apart(5);
+        });
+        assert_eq!([pair.ours.with_movie(state), pair.theirs.with_movie(state)], ["BETHESDANET_STATE"; 2]);
+        change_world(|world| world.has_data = true);
+        theirs::sync();
+        pair.step_apart(|pair| pair.frames_apart(3));
+        assert_eq!([pair.ours.with_movie(state), pair.theirs.with_movie(state)], ["MAIN_STATE"; 2]);
+        let questions = pair.steps.iter().filter(|step| step.starts_with("ask $ChangedMods_ConfirmReset")).count();
+        assert_eq!(questions, 2, "{:#?}", pair.steps);
     });
 }

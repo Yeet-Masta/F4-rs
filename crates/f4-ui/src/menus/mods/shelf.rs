@@ -116,6 +116,11 @@ impl Shelf {
         lines
     }
 
+    /// Whether a plugin is in the list.
+    pub fn has(&self, name: &str) -> bool {
+        self.lines().iter().any(|line| line.name.eq_ignore_ascii_case(name))
+    }
+
     /// What `Plugins.txt` has to contain, or nothing if it has to be deleted.
     pub fn to_text(&self) -> Option<String> {
         self.library.to_text()
