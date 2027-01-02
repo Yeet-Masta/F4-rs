@@ -130,6 +130,21 @@ fn a_floor_that_goes_wakes_only_if_it_is_moved() {
 }
 
 #[test]
+fn something_fixed_wakes_what_it_leaves_and_what_it_comes_to() {
+    let mut engine = engine();
+    let floor = add(&mut engine, Motion::Fixed, 0.0, Start::Awake);
+    let meters = [-2.0, 2.0, 30.0, 60.0];
+    let bodies = meters.map(|meters| add(&mut engine, Motion::Dynamic, meters, Start::Resting));
+    let awake = |engine: &Engine| bodies.map(|body| engine.body(body).unwrap().is_awake);
+    let to = |meters: f32| Pose { position: Vec3::X * meters * METER, rotation: Quat::IDENTITY };
+    // It still touches the second one, but comes nearer: only the first one has nothing beside it now.
+    engine.put_quietly(floor, to(1.0), Waking::Changed);
+    assert!(awake(&engine)[0] && !awake(&engine)[2]);
+    engine.put_quietly(floor, to(28.0), Waking::Changed);
+    assert_eq!(awake(&engine), [true, true, true, false]);
+}
+
+#[test]
 fn bodies_that_are_put_together_weigh_as_much_as_both() {
     let mut engine = engine();
     let [one, other] = [0.0, 2.0].map(|meters| add(&mut engine, Motion::Dynamic, meters, Start::Awake));
@@ -193,6 +208,8 @@ fn a_limb_that_comes_off_has_no_joints() {
 #[test]
 fn a_space_moves_with_the_player() {
     let mut engine = engine();
+    engine.set_gravity(Vec3::Z * -5.0 * METER);
+    assert_eq!(engine.gravity(), Vec3::Z * -5.0);
     let body = add(&mut engine, Motion::Dynamic, 1040.0, Start::Awake);
     let cells = engine.details(body).unwrap().bounds;
     assert!(engine.recenter(Vec3::X * 500.0 * METER).is_empty());

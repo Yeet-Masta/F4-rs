@@ -37,7 +37,7 @@ pub struct Body {
     pub next: Number,
     pub motion: Number,
     broad: u32,
-    material: u16,
+    pub material: u16,
     pub quality: u8,
     /// How far it may have turned since its contacts were found.
     pub turned: u8,
@@ -409,6 +409,80 @@ impl<'a> World<'a> {
 
     pub fn set_speed(&mut self, body: Number, velocity: Vec3, spin: Vec3) {
         self.with_vectors(0x1_414b_3b40, body, [velocity, spin]);
+    }
+
+    /// `setBodyLinearVelocity`
+    pub fn set_velocity(&mut self, body: Number, velocity: Vec3) {
+        self.with_vectors(0x1_414b_3820, body, [velocity]);
+    }
+
+    /// `setBodyAngularVelocity`
+    pub fn set_spin(&mut self, body: Number, spin: Vec3) {
+        self.with_vectors(0x1_414b_3940, body, [spin]);
+    }
+
+    /// `getBodyVelocity`: how fast a body is, and how it turns.
+    pub fn speed(&mut self, body: Number) -> [Vec3; 2] {
+        let mut speed = [vector(Vec3::ZERO); 2];
+        let [velocity, spin] = speed.each_mut().map(std::ptr::from_mut);
+        // SAFETY: its signature.
+        unsafe {
+            let get: unsafe extern "win64" fn(*mut Memory, Number, *mut Columns<1>, *mut Columns<1>) =
+                self.game.function(0x1_414b_3710);
+            get(self.address(), body, velocity, spin);
+        }
+        speed.map(Columns::vector)
+    }
+
+    /// `getPointVelocity` of `hknpMotion`
+    pub fn velocity_at(&self, motion: &Motion, point: Vec3) -> Vec3 {
+        let (point, mut velocity) = (vector(point), vector(Vec3::ZERO));
+        // SAFETY: its signature.
+        unsafe {
+            let get: unsafe extern "win64" fn(*const Motion, *const Columns<1>, *mut Columns<1>) =
+                self.game.function(0x1_4174_ed00);
+            get(motion, &raw const point, &raw mut velocity);
+        }
+        velocity.vector()
+    }
+
+    /// `setBodyPosition`
+    pub fn set_position(&mut self, body: Number, position: Vec3, waking: i32) {
+        let position = vector(position);
+        // SAFETY: its signature.
+        unsafe {
+            let put: unsafe extern "win64" fn(*mut Memory, Number, *const Columns<1>, i32) =
+                self.game.function(0x1_414b_2dd0);
+            put(self.address(), body, &raw const position, waking);
+        }
+    }
+
+    /// `setBodyShape` with the shape that a body has, which the game does not notice.
+    pub fn set_same_shape(&mut self, body: Number) {
+        let shape = self.body(body).shape;
+        // SAFETY: its signature.
+        unsafe {
+            let set: unsafe extern "win64" fn(*mut Memory, Number, *const c_void) = self.game.function(0x1_414b_4880);
+            set(self.address(), body, shape);
+        }
+    }
+
+    /// `setBodyMaterial`, by the number of one that the world knows.
+    pub fn set_material(&mut self, body: Number, material: u16) {
+        // SAFETY: its signature.
+        unsafe {
+            let set: unsafe extern "win64" fn(*mut Memory, Number, u16, i32) = self.game.function(0x1_414b_4bd0);
+            set(self.address(), body, material, 0);
+        }
+    }
+
+    /// `setBodyMotionProperties`, by the number of some that the world knows.
+    pub fn set_properties(&mut self, body: Number, properties: u16) {
+        // SAFETY: its signature.
+        unsafe {
+            let set: unsafe extern "win64" fn(*mut Memory, Number, u16) = self.game.function(0x1_414b_4f00);
+            set(self.address(), body, properties);
+        }
     }
 
     pub fn push(&mut self, body: Number, impulse: Vec3) {

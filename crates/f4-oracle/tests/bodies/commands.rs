@@ -14,9 +14,10 @@ use f4_formats::{
 };
 use f4_oracle::{data, game::game};
 use f4_physics::{
-    BodyKey, Change, Engine, Filter, Layers, METER, Motion, Physics, Pose, Shape, SystemKey, Velocity,
+    BodyKey, Change, Engine, Filter, Layers, METER, Material, Motion, Physics, Pose, Shape, SystemKey, Velocity,
     engine::{
-        Pivot, Space, Start, Waking, Weighing, body::Activity, grid::Box16, islands::IslandKey, quality::Quality,
+        Pivot, Space, Start, Waking, Weighing, body::Activity, grid::Box16, islands::IslandKey, properties::Properties,
+        quality::Quality,
     },
 };
 use f4_scene::collision;
@@ -205,9 +206,13 @@ impl<'a> Both<'a> {
         let (ours, theirs) = (self.ours.details(key).unwrap(), self.theirs.body(number(key)));
         let name = |what: &str| format!("{what} of body {}", number(key));
         let place = theirs.place.transform();
-        self.close(&name("position"), ours.place.position, place.translation, 5e-4);
+        // A rotation is kept in steps of 1/30,000. Where the last digits decide about a step, two such rotations come
+        // between the turned body and one that is held together with it.
+        let tolerance = if self.is_weighed { 4e-4 } else { 2e-4 };
+        let arm = if self.is_weighed { ours.center.length() } else { 0.0 };
+        self.close(&name("position"), ours.place.position, place.translation, 5e-4 + tolerance * arm);
         for axis in 0..3 {
-            self.close(&name("rotation"), ours.place.rotation.col(axis), place.rotation.col(axis), 2e-4);
+            self.close(&name("rotation"), ours.place.rotation.col(axis), place.rotation.col(axis), tolerance);
         }
         let motion = self.ours.motion(key);
         let flags = [
@@ -251,7 +256,8 @@ impl<'a> Both<'a> {
             return;
         }
         self.close(&name("radius"), Vec3::splat(ours.radius), Vec3::splat(half(theirs.radius)), 1.0 / 64.0);
-        self.near(&name("reach"), ours.drift.reach, theirs.reach, 12);
+        // Masses are rounded to about half a percent, and so is how fast a hit makes something.
+        self.near(&name("reach"), ours.drift.reach, theirs.reach, 12 + i64::from(theirs.reach / 128));
         for axis in 0..3 {
             self.near(&name("low bounds"), ours.bounds.min[axis], theirs.bounds[0][axis], 2);
             self.near(&name("high bounds"), ours.bounds.max[axis], theirs.bounds[1][axis], 2);
@@ -270,6 +276,14 @@ impl<'a> Both<'a> {
         self.close(&name("center"), ours.center, theirs.center.vector(), if self.is_weighed { 2e-3 } else { 5e-4 });
         let speed = ours.speed();
         let axes = theirs.axes.rotation();
+        let tolerance = if self.is_weighed { 0.03 } else { 3e-3 };
+        let [velocity, spin] = self.theirs.speed(number(key));
+        let state = self.ours.body(key).unwrap().velocity;
+        self.close(&name("velocity in units of the game"), state.linear / METER, velocity, tolerance);
+        self.close(&name("spin in the world"), state.angular, spin, tolerance);
+        let point = theirs.center.vector() + Vec3::new(0.5, -1.0, 0.25);
+        let velocity = self.theirs.velocity_at(&theirs, point);
+        self.close(&name("velocity of a point"), ours.velocity_at(point), velocity, tolerance * 3.0);
         self.close(
             &name("velocity"),
             speed.linear,
@@ -394,13 +408,15 @@ impl<'a> Both<'a> {
         let (ours, error) = (motion.speed(), motion.velocity_at(point).distance(wanted));
         let theirs = self.theirs.motion(self.theirs.body(number(key)).motion);
         let (velocity, turn) = (theirs.velocity.vector(), theirs.axes.rotation() * theirs.spin.vector());
+        // No hit changes how something moves that only the game does.
+        let is_held = motion.is_keyframed();
+        let their_error = (turn.cross(point - theirs.center.vector()) + velocity).distance(wanted);
+        let [error, their_error] = if is_held { [0.0; 2] } else { [error, their_error] };
+        self.close("error of a velocity", Vec3::splat(error), Vec3::ZERO, their_error.max(0.02));
         let [x, y, z, _] = theirs.inverse.map(half);
-        if x.max(y).max(z) > x.min(y).min(z) * THIN {
-            let their_error = (turn.cross(point - theirs.center.vector()) + velocity).distance(wanted);
-            self.close("error of a thin thing", Vec3::splat(error), Vec3::ZERO, their_error.max(0.02));
-        } else {
-            self.close("velocity by a point", ours.linear, velocity, 0.01);
-            self.close("spin by a point", ours.angular, turn, 0.05);
+        if x.max(y).max(z) <= x.min(y).min(z) * THIN {
+            self.close("velocity by a point", ours.linear, velocity, 0.01 + 2.0 * their_error);
+            self.close("spin by a point", ours.angular, turn, 0.05 + 2.0 * their_error);
         }
         self.ours.change(key, Change::Velocity(Velocity { linear: wanted * METER, angular: spin }));
         self.theirs.set_speed(number(key), wanted, spin);
@@ -463,7 +479,7 @@ impl<'a> Both<'a> {
         let point = self.ours.details(key).unwrap().place.position + any_vector(random);
         let kind = random.below(KINDS);
         /// How many kinds of commands there are.
-        const KINDS: u32 = 26;
+        const KINDS: u32 = 32;
         let waking = [(Waking::Nobody, 0), (Waking::All, 1), (Waking::Changed, 2)][random.below(3) as usize];
         self.done.push(format!("command {kind} for {body}, {waking:?}"));
         let is_added = self.ours.details(key).unwrap().is_added;
@@ -584,12 +600,17 @@ impl<'a> Both<'a> {
             }
             20 => self.change_mover(key, random),
             21 => self.attach(key, WEIGHINGS[random.below(2) as usize], random),
-            22 if can_move => {
+            // The test does not know how dense the game takes something to be that never moved, which then decides its mass.
+            22 if can_move && !(self.remade.contains(&key) && self.ours.motion(key).unwrap().is_keyframed()) => {
                 // Nothing can be taken away from what was not weighed yet.
                 self.prepare();
                 let weighing = WEIGHINGS[random.below(2) as usize];
                 self.ours.detach(key, weighing);
                 self.theirs.detach(body, original_weighing(weighing));
+                if random.below(3) == 0 {
+                    // Before anything has looked for contacts with what it was held together with.
+                    self.attach(key, weighing, random);
+                }
             }
             23 if can_move => {
                 self.ours.set_center(key, point * METER);
@@ -608,6 +629,51 @@ impl<'a> Both<'a> {
                 let center = any_vector(random) * 400.0;
                 self.ours.recenter(center * METER);
                 self.theirs.recenter(center);
+            }
+            _ => self.change_a_part(kind, key, random),
+        }
+    }
+
+    /// The commands that change one of the things that others change together, or what a step will use.
+    fn change_a_part(&mut self, kind: u32, key: BodyKey, random: &mut Random) {
+        let (body, can_move) = (number(key), self.ours.motion(key).is_some());
+        let speed = self.ours.motion(key).map(f4_physics::engine::motion::Motion::speed).unwrap_or_default();
+        let [velocity, spin] = [any_vector(random) * 5.0, any_vector(random) * 8.0];
+        match kind {
+            26 => {
+                let rotation = self.ours.details(key).unwrap().place.pose().rotation;
+                let position = any_pose(random).position;
+                self.ours.put_quietly(key, Pose { position, rotation }, Waking::Changed);
+                self.theirs.set_position(body, position / METER, 2);
+            }
+            27 => {
+                self.ours.change(key, Change::Velocity(Velocity { linear: velocity * METER, angular: speed.angular }));
+                self.theirs.set_velocity(body, velocity);
+            }
+            28 => {
+                self.ours.change(key, Change::Velocity(Velocity { linear: speed.linear * METER, angular: spin }));
+                self.theirs.set_spin(body, spin);
+            }
+            29 => {
+                self.ours.change(key, Change::Scale(1.0));
+                self.theirs.set_same_shape(body);
+            }
+            30 => {
+                let others = self.bodies();
+                let other = others[random.below(others.len() as u32) as usize];
+                let material = self.theirs.body(number(other)).material;
+                if material != self.theirs.body(body).material {
+                    // No other command gives one this friction.
+                    let friction = 2.0 + self.done.len() as f32;
+                    self.ours.set_material(key, 0, Material { friction, ..Material::default() });
+                    self.theirs.set_material(body, material);
+                }
+            }
+            31 if can_move => {
+                let known = [(1, Properties::MOVING), (2, Properties::KEYFRAMED), (3, Properties::FROZEN)];
+                let (index, properties) = known[random.below(3) as usize];
+                self.ours.set_properties(key, properties);
+                self.theirs.set_properties(body, index);
             }
             _ => {}
         }
@@ -639,8 +705,10 @@ impl<'a> Both<'a> {
     fn attach(&mut self, target: BodyKey, weighing: Weighing, random: &mut Random) {
         let is_ready = |key: BodyKey| {
             let body = self.ours.details(key).unwrap();
+            // How hard a stick is to turn around its length is less than the last digit of what the game keeps for its shape.
+            let is_stick = body.weight.inertia.max_element() > body.weight.inertia.min_element() * 1000.0;
             // The game goes on taking a body for fixed that never moved.
-            body.is_added && body.motion.is_some() && body.weight.is_known()
+            body.is_added && body.motion.is_some() && body.weight.is_known() && !is_stick
         };
         if !is_ready(target) {
             return;
@@ -695,14 +763,18 @@ fn follow_commands(wanted: fn(&Sample) -> bool, starts: &[Start], every: usize) 
     let mut random = Random::new(seed);
     let [mut commands, mut attached, mut close_calls] = [0; 3];
     for _ in 0..100 {
-        let mut both = Both::new(&game);
+        let (mut both, mut last) = (Both::new(&game), None);
         for _ in 0..120 {
             let marked = both.marked();
             let (mut changed, mut is_close) = (Vec::new(), false);
             if both.systems.len() < 4 || random.below(12) == 0 {
                 let samples = if random.below(4) == 0 { &fixed } else { &moving };
                 let start = starts[random.below(starts.len() as u32) as usize];
-                both.add(&samples[random.below(samples.len() as u32) as usize], any_pose(&mut random), start);
+                let sample = &samples[random.below(samples.len() as u32) as usize];
+                // Two of the same can be put together.
+                let sample = last.filter(|_| random.below(2) == 0).unwrap_or(sample);
+                last = Some(sample);
+                both.add(sample, any_pose(&mut random), start);
                 if start == Start::Resting {
                     changed.extend(both.systems.last().iter().flat_map(|(system, _)| both.ours.bodies(*system)));
                 }
