@@ -13,7 +13,6 @@ mod person;
 mod strength;
 mod trees;
 
-#[expect(dead_code, reason = "the tests of cards use more of it")]
 #[path = "../item_cards/loaded.rs"]
 mod loaded;
 #[expect(dead_code, reason = "the tests of cards use more of it")]

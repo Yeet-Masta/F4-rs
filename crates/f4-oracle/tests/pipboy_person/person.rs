@@ -3,7 +3,10 @@
 use std::{
     collections::{BTreeMap, HashMap},
     ffi::{CStr, CString, c_char, c_void},
-    sync::{Mutex, Once, atomic::Ordering::Relaxed},
+    sync::{
+        Mutex, Once, OnceLock,
+        atomic::{AtomicI32, AtomicU32, Ordering::Relaxed},
+    },
 };
 
 use f4_core::{name::Name, random::Random};
@@ -68,6 +71,9 @@ pub struct World {
     /// Whether the game wants to hear of each frame, as the player gets health back.
     pub hears_frames: bool,
 }
+
+/// The number of the difficulty that the player chose.
+pub static DIFFICULTY: AtomicI32 = AtomicI32::new(2);
 
 static WORLD: Mutex<Option<World>> = Mutex::new(None);
 
@@ -148,7 +154,7 @@ fn effects_of(magic: Address) -> Vec<Address> {
 
 /// All magic that has effects. That with experience and stimpaks is there more often, as there is little of it.
 fn sources(loaded: &'static Loaded) -> &'static [Source] {
-    static SOURCES: std::sync::OnceLock<Vec<Source>> = std::sync::OnceLock::new();
+    static SOURCES: OnceLock<Vec<Source>> = OnceLock::new();
     SOURCES.get_or_init(|| {
         let forms = &loaded.forms;
         let source = |id, magic: &'static f4_forms::magic::Magic, cause| Source {
@@ -258,7 +264,7 @@ impl World {
 
     /// Lets something work on the player from now on.
     pub fn add_effect(&mut self, random: &mut Random, loaded: &'static Loaded) -> MadeEffect {
-        static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(1);
+        static NEXT: AtomicU32 = AtomicU32::new(1);
         let effect = MadeEffect::some(NEXT.fetch_add(1, Relaxed), random, loaded);
         self.effects.push(effect);
         effect
@@ -386,6 +392,11 @@ pub fn set_text(text: Address, words: &CStr) {
     unsafe { std::mem::transmute::<usize, Set>(0x1_4004_4040)(text, words.as_ptr(), 0) };
 }
 
+/// `PlayerCharacter::GetDifficultyLevel`.
+extern "win64" fn difficulty(_: Address) -> i32 {
+    DIFFICULTY.load(Relaxed)
+}
+
 /// `GFx::Value::ObjectInterface::GetElement`, for lists of objects.
 extern "win64" fn element(_: Address, list: u64, index: u32, to: &mut Raw) -> bool {
     let item = locked(&THEIRS).elements(&movie::Object::new(list)).into_iter().nth(index as usize);
@@ -472,7 +483,7 @@ fn replace(game: &mut Game) {
 }
 
 /// How a function of the game begins.
-type Start = [u8; 16];
+pub type Start = [u8; 16];
 
 /// Changes how a function begins, and gives how it began before.
 ///
@@ -487,7 +498,7 @@ unsafe fn begin_with(function: usize, start: Start) -> Start {
 }
 
 /// How a function begins that only goes on in another one.
-fn jump_to(function: *const c_void) -> Start {
+pub fn jump_to(function: *const c_void) -> Start {
     let mut jump: Start = [0x48, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xe0, 0xcc, 0xcc, 0xcc, 0xcc];
     jump[2..10].copy_from_slice(&function.addr().to_le_bytes());
     jump
@@ -500,12 +511,38 @@ const STRENGTH_PLACE: usize = 0x1_40bc_4c60;
 /// Lets the game have its own function for the strength of effects again, while something is done.
 pub fn with_own_strength<R>(action: impl FnOnce() -> R) -> R {
     let original = locked(&STRENGTH).expect("the start of the function");
-    // SAFETY: the caller has the game.
-    let replaced = unsafe { begin_with(STRENGTH_PLACE, original) };
+    with_start(STRENGTH_PLACE, original, action)
+}
+
+/// Lets a function of the game begin in another way, while something is done by whoever has the game.
+pub fn with_start<R>(function: usize, start: Start, action: impl FnOnce() -> R) -> R {
+    // SAFETY: the caller has the game, and gives the start of this function or a jump to one with its signature.
+    let replaced = unsafe { begin_with(function, start) };
     let result = action();
     // SAFETY: as above.
-    unsafe { begin_with(STRENGTH_PLACE, replaced) };
+    unsafe { begin_with(function, replaced) };
     result
+}
+
+/// Lets the game have other functions than its own, while something is done by whoever has the game.
+pub fn with_all(functions: &[(usize, *const c_void)], action: &mut dyn FnMut()) {
+    match functions {
+        [] => action(),
+        [(address, function), rest @ ..] => with_start(*address, jump_to(*function), || with_all(rest, action)),
+    }
+}
+
+/// Goes through all effects of food and spells, with the magic and the effect of the game.
+pub fn for_each_effect(
+    loaded: &'static Loaded,
+    action: &mut impl FnMut(Address, Address, &AppliedEffect, &MagicEffect, FormId),
+) {
+    for source in sources(loaded) {
+        let magic = loaded.address(source.id);
+        for (theirs, applied) in effects_of(magic).into_iter().zip(source.effects) {
+            action(magic, theirs, applied, &loaded.forms.get(applied.effect).unwrap().data, source.id);
+        }
+    }
 }
 
 /// What forms say about themselves, by the place of their `TESDescription`. The game reads that from the plugin.
@@ -560,8 +597,11 @@ pub fn with_person(action: impl FnOnce(&'static Loaded, &Game, Address)) {
             unsafe { *game.global::<Address>(object) = loaded.address(id) };
         }
         list_actor_values(game, loaded);
-        // SAFETY: the signature is that of `TESDescription::Get`, and the game is ours.
-        unsafe { begin_with(0x1_4014_faf0, jump_to(description as *const c_void)) };
+        // SAFETY: the signatures are those of `TESDescription::Get` and the one for the difficulty, and we have the game.
+        unsafe {
+            begin_with(0x1_4014_faf0, jump_to(description as *const c_void));
+            begin_with(0x1_40eb_06b0, jump_to(difficulty as *const c_void));
+        }
         *locked(&WORLD) = Some(World::some(&mut Random::new(1), loaded));
         action(loaded, game, player);
     });
@@ -590,9 +630,15 @@ pub struct Ours {
     pub news: Vec<News>,
     /// The ranks of each perk, for the tests of perks.
     pub ranks: HashMap<FormId, Ranks>,
+    /// What the page does in the game.
+    pub log: Vec<String>,
 }
 
 impl Ours {
+    pub fn new(loaded: &'static Loaded, own: Both) -> Self {
+        Self { loaded, own, news: Vec::new(), ranks: HashMap::new(), log: Vec::new() }
+    }
+
     fn judge(&self) -> player::Player<'_> {
         player::Player { forms: &self.loaded.forms, own: &self.own.ours }
     }

@@ -1,6 +1,6 @@
 //! The same news of the player for the game and for us: the same tree, and the same in the movie.
 
-use std::sync::atomic::Ordering::Relaxed;
+use std::{collections::BTreeSet, sync::atomic::Ordering::Relaxed};
 
 use f4_core::random::Random;
 use f4_forms::{FormId, Link, actor_value::ActorValueKind};
@@ -11,7 +11,7 @@ use f4_ui::{
     pipboy::{
         data::{Group, Source, Tree},
         person::{
-            EffectChange, News,
+            EffectChange, News, Person,
             info::{Info, InfoPage},
             special::{Special, SpecialPage},
             stats::{Settings, Stats, StatsPage},
@@ -62,7 +62,7 @@ struct ListEvent {
 impl<'a> Both<'a> {
     fn new(game: &'a Game, loaded: &'static Loaded, player: Address, random: &mut Random) -> Self {
         let own = dress(player, random, loaded, game);
-        let ours = Ours { loaded, own, news: Vec::new(), ranks: Default::default() };
+        let ours = Ours::new(loaded, own);
         let sources: Vec<Box<dyn Source<Ours>>> =
             vec![Box::new(Stats::new(game.settings::<Settings>(0))), Box::<Special>::default(), Box::<Info>::default()];
         Self { game, loaded, player, tree: Tree::default(), sources, ours, theirs: Theirs::new(game) }
@@ -92,7 +92,7 @@ impl<'a> Both<'a> {
     }
 
     fn change_clothes(&mut self, random: &mut Random) {
-        // Of two weapons in both hands, the game lists each kind twice. That is a test of its own.
+        // Of two weapons at once, the game lists each kind twice. That is a test of its own.
         loop {
             self.ours.own = dress(self.player, random, self.loaded, self.game);
             if self.weapons() < 2 {
@@ -102,11 +102,12 @@ impl<'a> Both<'a> {
         ARMOR_FACTOR.store([0.0_f32, 1.0, 1.35][random.below(3) as usize].to_bits(), Relaxed);
     }
 
-    /// How many weapons the player holds in the first place.
+    /// How many weapons the player holds in the first place, without grenades and mines.
     fn weapons(&self) -> usize {
         let things = self.ours.own.things(&self.loaded.forms);
         let is_held = |thing: &&f4_ui::items::Thing<'_>| {
-            matches!(thing.object, Item::Weapon(_)) && thing.worn.contains(Worn::FIRST)
+            let is_thrown = (30..=40).contains(&self.ours.icon(thing));
+            matches!(thing.object, Item::Weapon(_)) && thing.worn.contains(Worn::FIRST) && !is_thrown
         };
         things.iter().filter(is_held).count()
     }
@@ -323,23 +324,16 @@ impl<'a> Both<'a> {
         for show in [0x1_40b9_e630, 0x1_40b9_dbc0, 0x1_40b9_c1b0] {
             call!(self.game, show, fn(Address), *menu);
         }
-        let (ours, theirs) = (ours.object(info.number()), read::<Raw>(read(*menu, 8), 0).tree());
-        if ours != theirs {
-            let (Shown::Object(ours), Shown::Object(theirs)) = (ours, theirs) else { panic!("no objects") };
-            for name in ours.keys().chain(theirs.keys()).filter(|name| ours.get(*name) != theirs.get(*name)) {
-                println!("{name}\nours   {:?}\ntheirs {:?}", ours.get(name), theirs.get(name));
-            }
-            panic!("the movies differ {when}");
-        }
+        movies.compare(when);
     }
 }
 
 /// The movies of both, which last longer than what they show.
 pub struct Movies {
-    ours: Store,
-    info: Object,
+    pub ours: Store,
+    pub info: Object,
     /// A menu of the game, which has the object of its movie behind the table of functions.
-    menu: Address,
+    pub menu: Address,
 }
 
 /// What a movie has before the game puts anything into it.
@@ -364,6 +358,27 @@ impl Movies {
         write(menu, 8, Box::leak(Box::new(Raw::of_object(theirs.number() as usize))) as *mut Raw);
         Self { ours, info, menu }
     }
+
+    /// Compares what the movies have now.
+    #[track_caller]
+    pub fn compare(&self, when: &str) {
+        let ours = self.ours.object(self.info.number());
+        let theirs = read::<Raw>(read(self.menu, 8), 0).tree();
+        if ours != theirs {
+            let (Shown::Object(ours), Shown::Object(theirs)) = (ours, theirs) else { panic!("no objects") };
+            for name in ours.keys().chain(theirs.keys()).filter(|name| ours.get(*name) != theirs.get(*name)) {
+                println!("{name}\nours   {:?}\ntheirs {:?}", ours.get(name), theirs.get(name));
+            }
+            panic!("the movies differ {when}");
+        }
+    }
+
+    /// How many items a list has.
+    pub fn count(&self, list: &str) -> usize {
+        let Shown::Object(members) = self.ours.object(self.info.number()) else { panic!("no object") };
+        let Some(Shown::List(items)) = members.get(list) else { panic!("no list {list}") };
+        items.len()
+    }
 }
 
 /// The actor values that protect from something.
@@ -378,6 +393,7 @@ fn the_tree_and_the_movie_are_the_same_after_the_same_news() {
     with_person(|loaded, game, player| {
         let random = &mut Random::new(3);
         let mut both = Both::new(game, loaded, player, random);
+        let mut seen = Seen::default();
         for series in 0..if std::env::var_os("F4_ALL_NEWS").is_some() { 2_000 } else { 60 } {
             both.fill(random);
             both.compare(&format!("at the start of series {series}"));
@@ -391,10 +407,104 @@ fn the_tree_and_the_movie_are_the_same_after_the_same_news() {
                 both.compare(&when);
                 if random.below(3) == 0 {
                     both.show(&mut movies, &when);
+                    seen.look(&movies);
                     both.take_changes();
                     both.compare(&format!("when shown, {when}"));
                 }
             }
+        }
+        seen.check();
+    });
+}
+
+/// What was shown at least once, so that the test does not pass because nothing happens.
+#[derive(Debug, Default)]
+struct Seen {
+    effects: usize,
+    own_names: usize,
+    in_percent: usize,
+    without_duration: usize,
+    /// All flags of the figure together.
+    flags: [u32; 2],
+    /// How many kinds of damage there were: one for fists, and all for weapons.
+    kinds_of_damage: BTreeSet<usize>,
+    /// Kinds of resistance, which are fewer without some of them.
+    kinds_of_resistance: BTreeSet<usize>,
+    healing: bool,
+}
+
+impl Seen {
+    fn look(&mut self, movies: &Movies) {
+        let Shown::Object(members) = movies.ours.object(movies.info.number()) else { panic!("no object") };
+        let effects = format!("{:?}", members["ActiveEffects"]);
+        let count = |what: &str| effects.matches(what).count();
+        self.effects += count("showAsPercent");
+        self.own_names += count("usesCustomDesc");
+        self.in_percent += count("\"showAsPercent\": Bool(true)");
+        self.without_duration += count("showAsPercent") - count("duration");
+        for (all, name) in self.flags.iter_mut().zip(["BodyFlags", "HeadFlags"]) {
+            let Shown::Unsigned(flags) = members[name] else { panic!("{name} are no flags") };
+            *all |= flags;
+        }
+        self.kinds_of_damage.insert(movies.count("TotalDamages"));
+        self.kinds_of_resistance.insert(movies.count("TotalResists"));
+        self.healing |= matches!(members["CurrentHPGain"], Shown::Number(gain) if gain > 0.001);
+    }
+
+    fn check(&self) {
+        println!("{self:?}");
+        let counts = [self.effects, self.own_names, self.in_percent, self.without_duration];
+        assert!(counts.iter().all(|count| *count > 20) && self.healing, "{self:?}");
+        assert_eq!(self.flags, [0b1111, 0b1_1111]);
+        assert!(self.kinds_of_damage.iter().eq(&[1, 6]), "{self:?}");
+        assert!(self.kinds_of_resistance.len() > 2, "{self:?}");
+    }
+}
+
+/// Ours adds up what several weapons do, and the game lists the kinds again for each, where only the first has numbers.
+#[test]
+#[ignore = "needs the game"]
+fn two_weapons_are_listed_once() {
+    with_person(|loaded, game, player| {
+        let random = &mut Random::new(12);
+        let mut both = Both::new(game, loaded, player, random);
+        let mut compared = 0;
+        while compared < 20 {
+            both.fill(random);
+            both.ours.own = dress(player, random, loaded, game);
+            if both.weapons() != 2 {
+                continue;
+            }
+            // The player's strength decides about weapons.
+            let strength = FormId(0x2c2);
+            let event = [loaded.address(strength), player];
+            both.theirs.tell(Group::PlayerInfo, 0x98, 0x1_40c3_beb0, &event);
+            both.update(Some(News::Value(Link::new(strength))));
+            let mut movies = Movies::new();
+            InfoPage::write(&both.tree, &movies.info, &mut movies.ours);
+            call!(game, 0x1_40b9_c1b0, fn(Address), movies.menu);
+
+            let amounts = |list: Shown| -> Vec<(u32, f64)> {
+                let Shown::Object(mut members) = list else { panic!("no object") };
+                let Some(Shown::List(items)) = members.remove("TotalDamages") else { panic!("no list") };
+                let amount = |item: &Shown| {
+                    let Shown::Object(item) = item else { panic!("no object") };
+                    let (Shown::Unsigned(kind), Shown::Number(value)) = (&item["type"], &item["value"]) else {
+                        panic!("{item:?}")
+                    };
+                    (*kind, *value)
+                };
+                items.iter().map(amount).collect()
+            };
+            let ours = amounts(movies.ours.object(movies.info.number()));
+            let theirs = amounts(read::<Raw>(read(movies.menu, 8), 0).tree());
+            assert_eq!((ours.len(), theirs.len()), (6, 12));
+            for (kind, value) in ours {
+                let sum: f64 = theirs.iter().filter(|(other, _)| *other == kind).map(|(_, value)| value).sum();
+                // The game adds up numbers of four bytes, in another order.
+                assert!((sum - value).abs() <= value.abs() * 1e-6, "{kind}: {value}, in the game {sum}");
+            }
+            compared += 1;
         }
     });
 }
