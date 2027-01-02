@@ -362,7 +362,7 @@ pub fn known_form(place: usize) -> Object {
 }
 
 /// Puts a copy of a table of virtual functions in the place of the one that an object has, with other functions.
-fn change_functions(object: Object, place: usize, functions: &[(usize, *const c_void)]) {
+pub fn change_functions(object: Object, place: usize, functions: &[(usize, *const c_void)]) {
     let count = if place == 0 { 240 } else { 11 };
     let mut table: Vec<usize> = (0..count).map(|slot| read(read(object, place), slot * 8)).collect();
     for &(slot, function) in functions {

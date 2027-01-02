@@ -7,6 +7,8 @@
 mod building;
 #[path = "settlements/original.rs"]
 mod original;
+#[path = "settlements/placement.rs"]
+mod placement;
 #[path = "settlements/power.rs"]
 mod power;
 #[path = "settlements/resources.rs"]
