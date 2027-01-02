@@ -21,7 +21,7 @@ use wgpu::TextureView;
 
 use super::{
     draw::Placed,
-    library::{Library, WaterPart},
+    library::{Library, Model, WaterPart},
 };
 
 /// Water with its place and textures.
@@ -34,9 +34,11 @@ pub struct WaterThing<'a> {
 }
 
 impl<'a> WaterThing<'a> {
-    /// All water in a mesh file.
-    pub fn all(library: &Library<'_>, path: &str, place: &Transform, water: Option<&'a Water>) -> Vec<Self> {
-        let Some(model) = library.model(path).filter(|model| !model.waters.is_empty()) else { return Vec::new() };
+    /// All water of a model.
+    pub fn all(library: &Library<'_>, model: &Model, place: &Transform, water: Option<&'a Water>) -> Vec<Self> {
+        if model.waters.is_empty() {
+            return Vec::new();
+        }
         let Some(water) = water else {
             library.note("water that no record describes".to_owned());
             return Vec::new();

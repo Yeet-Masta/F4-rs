@@ -13,6 +13,10 @@ use f4_forms::{
     cell::Cell,
     load_order::{Plugin, Slot},
 };
+use f4_gameplay::{
+    Engine,
+    furnishings::opening::{is_open, set_open},
+};
 use f4_physics::{
     BodyKey, BodyState, Bounds, Change as PhysicsChange, Character, CharacterKey, CharacterState, Drive, Event, Hit,
     Near, Physics, Pose, Ray, Sought, Steering, Sweep, System, SystemKey,
@@ -25,9 +29,21 @@ use f4_platform::{
     },
     settings::{SettingsFiles, current::CurrentSettings},
 };
+use f4_save::{
+    ChangedForm, LongList, ObjectChanges, ReferenceChanges, SavedPlugins,
+    cell::PlayerPlace,
+    player::{Globals, Statistics},
+    quest::GlobalValue,
+    reference::{
+        ChangedObject, ChangedPlace, ChangedReference, CreatedFlags, CreatedReference, FormFlags, Place as SavedPlace,
+        Position,
+    },
+    sky::{Sky, Weather},
+};
 use f4_world::{
-    Clock, Reference, TimeStamp,
-    cells::{CellRecords, Change, Place},
+    Clock, Reference, References, TimeStamp,
+    cells::{CellRecords, Change, Place, PlacedThing},
+    saved::SavedReference,
     weather::Course,
 };
 use glam::Vec3;
@@ -36,7 +52,9 @@ use super::{Game, Sources};
 use crate::{
     hits::Flight,
     picture::{Picture, Screen},
+    saved::{SaveError, SavedGame},
     stage::Pace,
+    things::things_in,
     viewpoint::Viewpoint,
 };
 
@@ -318,8 +336,8 @@ struct Play {
 }
 
 impl Play {
-    /// Begins outside, at this distance to the east.
-    fn at(x: f32) -> Self {
+    /// Nothing has happened yet, and the player is nowhere.
+    fn new() -> Self {
         let plugin = {
             let header = Header { master: true, ..Header::default() };
             Plugin { name: "Made.esm".to_owned(), header, slot: Slot::Normal(0), masters: Vec::new() }
@@ -332,13 +350,18 @@ impl Play {
         let settings = CurrentSettings::new(SettingsFiles::default());
         // There are no meshes, so only the ground is solid.
         let files = Arc::new(Files::new("nowhere"));
-        let mut game =
-            Game::new(Sources { forms: Arc::new(forms), records: Arc::new(records), files }, settings, input);
+        let sources = Sources { forms: Arc::new(forms), records: Arc::new(records), files };
+        let (game, log) = (Game::new(sources, settings, input), Log::default());
+        Self { game, keys: Keys { log: log.clone(), ..Keys::default() }, seen: Seen { log, ..Seen::default() } }
+    }
+
+    /// Begins outside, at this distance to the east.
+    fn at(x: f32) -> Self {
+        let mut play = Self::new();
         let viewpoint =
             Viewpoint { place: Vec3::new(x, 2000.0, FLOOR + Viewpoint::HEIGHT), heading: FRAC_PI_2, pitch: 0.0 };
-        game.go_to(Place::Square(Link::new(FormId(WORLD)), [0, 0]), viewpoint);
-        let log = Log::default();
-        Self { game, keys: Keys { log: log.clone(), ..Keys::default() }, seen: Seen { log, ..Seen::default() } }
+        play.game.go_to(Place::Square(Link::new(FormId(WORLD)), [0, 0]), viewpoint);
+        play
     }
 
     /// Lets a frame pass in which these keys are down.
@@ -545,6 +568,130 @@ fn weather_follows_the_player_and_waits_in_rooms() {
     assert_eq!(play.game.day.wind.speed, 1.0);
     play.game.begin_with_usual_weather();
     assert_eq!(weather(&play), [Some(CALM), None]);
+}
+
+/// A save in which the player stands outside at this distance to the east, in a storm at six in the morning, and these
+/// things are gone.
+fn save(x: f32, gone: &[u32]) -> SavedGame {
+    const HOUR: FormId = FormId(0x38);
+    let nothing = FormId(0);
+    let sky = Sky {
+        climate: FormId(CLIMATE),
+        weather: FormId(STORM),
+        last_weather: nothing,
+        default_weather: FormId(STORM),
+        forced_weather: nothing,
+        region: nothing,
+        hour: 6.0,
+        last_update: 6.0,
+        transition: 1.0,
+        flags: 0,
+        acceleration_start: 0.0,
+        water_fog: [0.0; 3],
+        fog_height: 0.0,
+        fog_power: 0.0,
+        mode: 3,
+    };
+    let references = gone.iter().map(|&id| {
+        let form_flags = Some(FormFlags { record: Reference::DISABLED, game: 0 });
+        let reference = ChangedReference { form_flags, ..ChangedReference::default() };
+        let object = ChangedObject { place: ChangedPlace { place: None, physics: None }, reference };
+        let (changes, contents) = (ReferenceChanges::FORM_FLAGS, ChangedForm::Object(Box::new(object)));
+        SavedReference { id: FormId(id), changes, contents }
+    });
+    SavedGame {
+        plugins: SavedPlugins::default(),
+        statistics: Statistics { statistics: LongList::default() },
+        globals: Globals { values: vec![GlobalValue { global: HOUR, value: 6.0 }] },
+        place: PlayerPlace {
+            next_form: 0xff00_0800,
+            world: FormId(WORLD),
+            middle: [0, 0],
+            location: FormId(WORLD),
+            position: [x, 2000.0, FLOOR],
+        },
+        weather: Weather { sky, effect: None, last_effect: None },
+        sky: Vec::new(),
+        references: references.collect(),
+        cells: Vec::new(),
+        zones: Vec::new(),
+    }
+}
+
+#[test]
+fn a_game_goes_on_from_a_save() {
+    let [near, far] = [crate_at(0, 0), crate_at(5, 0)];
+    let mut play = Play::new();
+    play.game.go_on_from(save(2000.0, &[near, far])).unwrap();
+    assert_eq!(play.game.viewpoint.place, Vec3::new(2000.0, 2000.0, FLOOR + Viewpoint::HEIGHT));
+    play.frame(&[]);
+    assert!(play.seen.has_arrived);
+    let Engine { calendar, weather, references, .. } = &play.game.engine;
+    assert!((6.0..6.01).contains(&calendar.hour));
+    assert_eq!(weather.weather, Some(Link::new(FormId(STORM))));
+    let is_gone = |references: &References, id| {
+        references.key(FormId(id)).and_then(|key| references.get(key)).map(Reference::is_disabled)
+    };
+    assert_eq!([near, crate_at(1, 0), far].map(|id| is_gone(references, id)), [Some(true), Some(false), None]);
+    let here = Place::Square(Link::new(FormId(WORLD)), [0, 0]);
+    assert!(things_in(here, &play.game.engine).all(|thing| thing.reference.id() != FormId(near)));
+    // What was far away is as in the save too, once it comes.
+    play.game.viewpoint.heading = FRAC_PI_2;
+    while is_gone(&play.game.engine.references, far).is_none() {
+        play.frame(&[W, LEFT_SHIFT]);
+        assert!(play.game.viewpoint.place.x < 1e5, "the cell never came");
+    }
+    assert_eq!(is_gone(&play.game.engine.references, far), Some(true));
+
+    let mut save = save(2000.0, &[]);
+    // A crate that somebody has put there, which no plugin knows.
+    let (id, position, here) = (FormId(0xff00_0801), [300.0, 400.0, FLOOR], FormId(WORLD));
+    let place = Position { location: here, position, angles: [0.0; 3] };
+    let made = CreatedReference { position: place, flags: CreatedFlags::empty(), base: FormId(CRATE) };
+    let place = ChangedPlace { place: Some(SavedPlace::Created(made)), physics: None };
+    let object = ChangedObject { place, reference: ChangedReference::default() };
+    let (changes, contents) = (ReferenceChanges::empty(), ChangedForm::Object(Box::new(object)));
+    save.references.push(SavedReference { id, changes, contents });
+    let mut play = Play::new();
+    play.game.go_on_from(save.clone()).unwrap();
+    let around = Place::Square(Link::new(here), [0, 0]);
+    let things = things_in(around, &play.game.engine).filter(|thing| thing.reference.id() == id);
+    let made: Vec<_> = things.map(|thing| thing.record).collect();
+    let [PlacedThing::Object(made)] = &made.iter().map(Arc::as_ref).collect::<Vec<_>>()[..] else { panic!("{made:?}") };
+    assert_eq!((made.data.base, made.data.position), (Some(Link::new(FormId(CRATE))), position.into()));
+
+    save.place.location = FormId(0x0200_0800);
+    assert!(matches!(Play::new().game.go_on_from(save), Err(SaveError::NoPlace)));
+}
+
+#[test]
+fn a_thing_is_open_as_its_record_and_what_has_changed_say() {
+    const OPEN_AT_FIRST: u8 = 8;
+    let forms = Play::new().game.engine.forms;
+    let thing = |base, actions, changes: ObjectChanges| {
+        let mut thing = Reference::object(FormId(DOORS[0]));
+        thing.base = Some(Link::new(FormId(base)));
+        thing.actions = actions;
+        thing.changes = ReferenceChanges::from_bits_retain(changes.bits());
+        thing
+    };
+    for (actions, change, expected) in [
+        (0, ObjectChanges::empty(), false),
+        (0, ObjectChanges::OPEN, true),
+        (0, ObjectChanges::DEFAULT_OPEN, true),
+        (0, ObjectChanges::OPEN | ObjectChanges::DEFAULT_OPEN, false),
+        (OPEN_AT_FIRST, ObjectChanges::empty(), true),
+        (OPEN_AT_FIRST, ObjectChanges::OPEN, false),
+    ] {
+        let mut door = thing(DOOR, actions, change);
+        assert_eq!(is_open(&door, &forms), expected, "{actions} {change:?}");
+        // Whoever opens or closes it changes that.
+        for opens in [true, false] {
+            set_open(&mut door, opens);
+            assert_eq!(is_open(&door, &forms), opens);
+        }
+    }
+    assert!(!is_open(&thing(CRATE, OPEN_AT_FIRST, ObjectChanges::empty()), &forms));
 }
 
 #[test]

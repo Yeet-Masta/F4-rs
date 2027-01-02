@@ -12,18 +12,23 @@ use std::{
 use f4_core::maths::Transform;
 use f4_formats::{Result, nif::Nif};
 use f4_forms::{
-    Forms, Link,
+    Link,
     cell::CellKind,
-    form::Form,
     world::{FromParent, World as WorldRecord},
 };
-use f4_gameplay::Engine;
+use f4_gameplay::{Engine, furnishings::opening::is_open};
 use f4_physics::{System, SystemKey, World};
 use f4_platform::files::in_folder;
 use f4_scene::{collision, model::Appearance};
-use f4_world::cells::{Change, Place, PlacedThing};
+use f4_world::{
+    cells::{Change, Place, PlacedThing},
+    world::Worldspace,
+};
 
-use crate::game::Sources;
+use crate::{
+    game::Sources,
+    things::{Thing, standing, things_in},
+};
 
 /// The bodies of the cells that one can touch. They come and go with these.
 ///
@@ -59,7 +64,15 @@ struct Job {
     place: Place,
     /// Nobody needs them any more once this is gone.
     is_wanted: Weak<()>,
-    things: Vec<(Arc<PlacedThing>, Transform)>,
+    things: Vec<Solid>,
+}
+
+/// Something whose bodies are wanted.
+struct Solid {
+    record: Arc<PlacedThing>,
+    place: Transform,
+    /// Whether it is open, such as a door.
+    is_open: bool,
 }
 
 /// The bodies of a cell, and what of them could not be read.
@@ -87,8 +100,12 @@ impl Solids {
             match change {
                 Change::Loaded { place, .. } => {
                     let cell = CellBodies::default();
-                    let job =
-                        Job { place: *place, is_wanted: Arc::downgrade(&cell.wanted), things: things(*place, engine) };
+                    let things = things_in(*place, engine).map(|Thing { reference, record, .. }| Solid {
+                        record,
+                        place: reference.place(),
+                        is_open: is_open(reference, &engine.forms),
+                    });
+                    let job = Job { place: *place, is_wanted: Arc::downgrade(&cell.wanted), things: things.collect() };
                     self.cells.insert(*place, cell);
                     // Without anybody left to read them, there just are no bodies.
                     _ = self.jobs.send(job);
@@ -158,27 +175,11 @@ impl CellBodies {
     }
 }
 
-/// The things in a cell that are there now, each with its place.
-fn things(place: Place, engine: &Engine) -> Vec<(Arc<PlacedThing>, Transform)> {
-    let Engine { cells, references, .. } = engine;
-    let things = cells.contents(place).iter().filter_map(|&key| {
-        let reference = references.get(key).filter(|reference| !reference.is_disabled())?;
-        Some((Arc::clone(cells.record(key)?), reference.place()))
-    });
-    things.collect()
-}
-
-/// The world that a world takes something from.
-pub fn source_world<'a>(forms: &'a Forms, world: &'a Form<WorldRecord>, what: FromParent) -> &'a Form<WorldRecord> {
-    let parent = world.data.parent.filter(|_| world.data.uses_parent(what)).and_then(|parent| forms.get(parent));
-    parent.map_or(world, |parent| source_world(forms, parent, what))
-}
-
 /// Reads bodies from files.
 struct Reader {
     sources: Sources,
-    /// What is in which mesh, by its path. Things of the same kind have the same.
-    known: HashMap<String, Arc<System>>,
+    /// What is in which mesh, by its path and whether it is open. Things of the same kind have the same.
+    known: HashMap<(String, bool), Arc<System>>,
 }
 
 impl Reader {
@@ -201,30 +202,31 @@ impl Reader {
                 Err(error) => problems.push(format!("the ground at {at:?}: {error}")),
             }
         }
-        for (thing, place) in things {
-            let PlacedThing::Object(form) = &*thing else { continue };
+        for Solid { record, place, is_open } in things {
+            let PlacedThing::Object(form) = &*record else { continue };
             let Some(path) = Appearance::of(&form.data, &self.sources.forms).map(|look| look.path.to_owned()) else {
                 continue;
             };
-            bodies.extend(self.mesh(&path, &mut problems).map(|system| (system, place)));
+            bodies.extend(self.mesh(&path, is_open, &mut problems).map(|system| (system, place)));
         }
         Done { place, is_wanted, bodies, problems }
     }
 
     /// The bodies of a mesh, if it has any.
-    fn mesh(&mut self, path: &str, problems: &mut Vec<String>) -> Option<Arc<System>> {
-        let path = in_folder(path, r"Meshes\").to_ascii_lowercase();
-        if let Some(known) = self.known.get(&path) {
+    fn mesh(&mut self, path: &str, is_open: bool, problems: &mut Vec<String>) -> Option<Arc<System>> {
+        let key = (in_folder(path, r"Meshes\").to_ascii_lowercase(), is_open);
+        if let Some(known) = self.known.get(&key) {
             return Some(Arc::clone(known)).filter(|system| !system.bodies.is_empty());
         }
         // Whoever draws the mesh says that it is missing.
-        let mesh = self.sources.files.read(&path).and_then(|data| Nif::read(&data)).ok()?;
+        let (path, files) = (&key.0, &self.sources.files);
+        let mesh = files.read(path).and_then(|data| Nif::read(&data)).map(|mesh| standing(mesh, is_open)).ok()?;
         let system = collision::of_mesh(&mesh).unwrap_or_else(|error| {
             problems.push(format!("the bodies of {path}: {error}"));
             System::default()
         });
         let system = Arc::new(system);
-        self.known.insert(path, Arc::clone(&system));
+        self.known.insert(key, Arc::clone(&system));
         Some(system).filter(|system| !system.bodies.is_empty())
     }
 
@@ -236,7 +238,7 @@ impl Reader {
         };
         let cell = world.data.cells.get(&at).and_then(|&cell| forms.get(cell));
         let Some(CellKind::Land(own)) = cell.and_then(|cell| cell.data.kind.as_ref()) else { return Ok(None) };
-        let from = source_world(forms, world, FromParent::Land);
+        let from = Worldspace::of(world, forms).source_form(FromParent::Land);
         // The land can be that of the same place in another world.
         let source = if from.data.cells.contains_key(&at) { from } else { world };
         let Some(land) = records.land(Place::Square(Link::new(source.id), at))? else { return Ok(None) };

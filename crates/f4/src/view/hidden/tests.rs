@@ -21,6 +21,7 @@ use glam::Mat3;
 
 use super::*;
 use crate::view::{
+    camera::camera,
     load::Game,
     script::{Keys, Windowless},
     tests::{NoSettings, play},
@@ -46,6 +47,14 @@ fn lamps_reach_as_far_as_they_shine() {
     let Bounds { low, high } = of(LampShape::Cone { angle: FRAC_PI_2, power: 1.0 });
     assert!((low.x - 100.0).abs() < 1.0 && (high.x - 150.0).abs() < 1e-3, "{low} {high}");
     assert!(low.y < 150.0 && high.y > 250.0 && low.y > 100.0 && high.y < 300.0, "{low} {high}");
+}
+
+#[test]
+fn what_has_no_known_box_is_drawn() {
+    let view = camera(&Viewpoint::default(), [100, 100]);
+    let mut hidden = Hidden::new(&view, None);
+    assert!(hidden.shows_solid(None));
+    assert_eq!(hidden.left_out, LeftOut::default());
 }
 
 /// The navigation meshes of a room.

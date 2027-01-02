@@ -7,6 +7,8 @@ use f4_physics::{Event, Physics};
 use f4_script::Request;
 use f4_world::{Clock, Message, References, calendar::Calendar, cells::Cells, weather::Course};
 
+use crate::{saved::Globals, statistics::Statistics};
+
 /// The state of the running game, one field for each of its parts.
 ///
 /// Functions for scripts and menus get all of it. Everything else takes only the fields that it needs, so that one
@@ -23,6 +25,10 @@ pub struct Engine {
     pub clock: Clock,
     /// What time it is in the world.
     pub calendar: Calendar,
+    /// The values that global variables have now.
+    pub globals: Globals,
+    /// What the player did so far, in numbers.
+    pub statistics: Statistics,
     /// Which weather there is, and which one comes.
     pub weather: Course,
     /// What is in the world now.

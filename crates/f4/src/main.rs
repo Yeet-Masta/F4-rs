@@ -16,7 +16,7 @@ use anyhow::{Context, Result, bail, ensure};
 
 use self::{
     play::Way,
-    view::{Guest, Options, Script, Wish},
+    view::{Guest, Options, Script, Start, Wish},
 };
 
 const USAGE: &str = "\
@@ -63,9 +63,12 @@ usage: f4 inspect <file> [<path in it>]
   --plugins <folder>    where Plugins.txt is
   --language <name>     the language of texts and voices, such as de
 
-  And this one puts marks of some hits where the camera looks:
+  And these are for other beginnings:
 
-  --hits <impact>       the name of an impact, such as BulletConcreteImpact";
+  --save <file>         goes on from a save of the game, which takes the place of <cell>. People,
+                        quests and what one carries are not as in the save yet. Nothing is written
+  --hits <impact>       puts marks of some hits where the camera looks. An impact is, for example,
+                        BulletConcreteImpact";
 
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -78,17 +81,14 @@ fn main() -> Result<()> {
             None => play::file(&mut out, file.as_ref(), way),
         },
         ["view", ref rest @ ..] => {
-            let (hits, rest) = take_hits(rest);
-            let (options, rest) = take_options(&rest)?;
-            let [cell, picture, ref rest @ ..] = rest[..] else { bail!("{USAGE}") };
-            view::picture(&mut out, &Wish { hits, ..wish(options, cell, rest)? }, picture.as_ref())
+            let (begin, rest) = begin(rest)?;
+            let [picture, ref rest @ ..] = rest[..] else { bail!("{USAGE}") };
+            view::picture(&mut out, &wish(begin, rest)?, picture.as_ref())
         }
         ["walk", ref rest @ ..] => {
             let (script, rest) = take_script(rest)?;
-            let (hits, rest) = take_hits(&rest);
-            let (options, rest) = take_options(&rest)?;
-            let [cell, ref rest @ ..] = rest[..] else { bail!("{USAGE}") };
-            let wish = Wish { hits, ..wish(options, cell, rest)? };
+            let (begin, rest) = begin(&rest)?;
+            let wish = wish(begin, &rest)?;
             match script {
                 Some(script) => view::follow(&mut out, &wish, &script),
                 None => view::walk(&mut out, &wish),
@@ -113,12 +113,26 @@ fn played<'a>(words: &[&'a str]) -> Option<(Option<&'a str>, Way)> {
     }
 }
 
-/// Takes the name of the impact out of the arguments whose marks one wants to see.
-fn take_hits<'a>(args: &[&'a str]) -> (Option<&'a str>, Vec<&'a str>) {
-    let Some(at) = args.iter().position(|arg| *arg == "--hits") else { return (None, args.to_vec()) };
-    // Without a name, it stays and is a mistake.
-    let Some(name) = args.get(at + 1) else { return (None, args.to_vec()) };
-    (Some(name), [&args[..at], &args[at + 2..]].concat())
+/// Takes out of the arguments with what a game begins: the options, and then the cell, unless there is a save. The rest
+/// of what one wants to see is still missing in it.
+fn begin<'a>(args: &[&'a str]) -> Result<(Wish<'a>, Vec<&'a str>)> {
+    let (hits, rest) = take_option(args, "--hits");
+    let (save, rest) = take_option(&rest, "--save");
+    let (options, mut rest) = take_options(&rest)?;
+    let start = match save {
+        Some(file) => Start::Save(file.as_ref()),
+        None if rest.is_empty() => bail!("{USAGE}"),
+        None => Start::Cell(rest.remove(0)),
+    };
+    Ok((Wish { options, start, from: None, hour: None, guest: None, hits }, rest))
+}
+
+/// Takes an option with its value out of the arguments, if it is there.
+fn take_option<'a>(args: &[&'a str], name: &str) -> (Option<&'a str>, Vec<&'a str>) {
+    let Some(at) = args.iter().position(|arg| *arg == name) else { return (None, args.to_vec()) };
+    // Without a value, it stays and is a mistake.
+    let Some(value) = args.get(at + 1) else { return (None, args.to_vec()) };
+    (Some(value), [&args[..at], &args[at + 2..]].concat())
 }
 
 /// Takes the list of keys and the folder for pictures from the end of the arguments, if the word `by` is before them.
@@ -159,9 +173,9 @@ fn folder(name: &str) -> Result<PathBuf> {
     Ok(name.into())
 }
 
-/// What one wants to see: from a place and at an hour, if there are numbers for these, and with somebody, if the word
-/// `with` says so.
-fn wish<'a>(options: Options, cell: &'a str, rest: &[&'a str]) -> Result<Wish<'a>> {
+/// Adds what else one wants to see: from a place and at an hour, if there are numbers for these, and with somebody, if
+/// the word `with` says so.
+fn wish<'a>(begin: Wish<'a>, rest: &[&'a str]) -> Result<Wish<'a>> {
     let with = rest.iter().position(|&word| word == "with");
     let (from, guest) = rest.split_at(with.unwrap_or(rest.len()));
     let from = from.iter().map(|word| number(word)).collect::<Result<Vec<_>>>()?;
@@ -172,7 +186,7 @@ fn wish<'a>(options: Options, cell: &'a str, rest: &[&'a str]) -> Result<Wish<'a
         _ => bail!("{USAGE}"),
     };
     ensure!(matches!(from.len(), 0 | 5 | 6), "{USAGE}");
-    Ok(Wish { options, cell, from: from.first_chunk().copied(), hour: from.get(5).copied(), guest, hits: None })
+    Ok(Wish { from: from.first_chunk().copied(), hour: from.get(5).copied(), guest, ..begin })
 }
 
 fn number(word: &str) -> Result<f32> {
@@ -184,11 +198,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn hits_can_be_anywhere() {
-        assert_eq!(take_hits(&["Cell", "--hits", "Name", "-1"]), (Some("Name"), vec!["Cell", "-1"]));
-        let (hits, rest) = take_hits(&["Cell", "--hits"]);
-        assert_eq!(hits, None);
-        assert!(take_options(&rest).is_err());
+    fn a_game_begins_in_a_cell_or_with_a_save() {
+        let (wish, rest) = begin(&["Cell", "--hits", "Name", "-1"]).unwrap();
+        assert_eq!((wish.start, wish.hits, rest), (Start::Cell("Cell"), Some("Name"), vec!["-1"]));
+        let (wish, rest) = begin(&["picture.bmp", "--save", "1.fos", "2"]).unwrap();
+        assert_eq!((wish.start, wish.hits, rest), (Start::Save("1.fos".as_ref()), None, vec!["picture.bmp", "2"]));
+        for wrong in [&[][..], &["Cell", "--hits"], &["Cell", "--save"]] {
+            assert!(begin(wrong).is_err(), "{wrong:?}");
+        }
     }
 
     #[test]
@@ -214,7 +231,7 @@ mod tests {
     #[test]
     fn somebody_comes_after_the_place() {
         let wish = |rest: &[&'static str]| {
-            let Wish { from, hour, guest, .. } = wish(Options::default(), "cell", rest).ok()?;
+            let Wish { from, hour, guest, .. } = wish(begin(&["cell"]).ok()?.0, rest).ok()?;
             Some((from, hour, guest))
         };
         let dog = |seconds| Some(Guest { who: "Dogmeat", animation: "Idle", seconds });

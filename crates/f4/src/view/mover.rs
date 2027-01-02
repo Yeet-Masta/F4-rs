@@ -88,7 +88,7 @@ impl<'a> Mover<'a> {
                 let part = model.parts.iter().find(|part| part.block == block);
                 holds.extend(part.map(|part| (Arc::as_ptr(&part.mesh), hold)));
             }
-            painter.add(look, &Transform::IDENTITY);
+            painter.add(look, &model, &Transform::IDENTITY);
         }
         actor.move_to(before(viewpoint, &actor));
         let library = painter.library.clone();

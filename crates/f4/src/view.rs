@@ -36,7 +36,8 @@ use f4_forms::{
     form::{Form, FormId},
     inheritance::People,
 };
-use f4_game::{Game as Running, Sources, Viewpoint};
+use f4_game::{Game as Running, SavedGame, Sources, Viewpoint};
+use f4_gameplay::Engine;
 use f4_platform::{input::hardware::Devices, settings::current::CurrentSettings};
 use f4_scene::cell;
 use f4_world::cells::{CellRecords, Place, PlacedThing, square_at};
@@ -62,17 +63,26 @@ const NOON: f32 = 12.0;
 pub struct Wish<'a> {
     /// Where the game and the files of the player are, as far as somebody says so.
     pub options: Options,
-    /// The name or number of a cell.
-    pub cell: &'a str,
+    /// Where the game begins.
+    pub start: Start<'a>,
     /// The place of the camera and then, in degrees, where it looks: clockwise from north, and down. Else it is where
-    /// visitors stand.
+    /// visitors stand, or where the player was when they saved.
     pub from: Option<[f32; 5]>,
-    /// Hours since midnight, or else noon. Only what is outside changes with it.
+    /// Hours since midnight, or else noon or the time of the save. Only what is outside changes with it.
     pub hour: Option<f32>,
     /// Somebody who stands before the camera.
     pub guest: Option<Guest<'a>>,
     /// The name of an impact whose marks are to be seen where the camera looks.
     pub hits: Option<&'a str>,
+}
+
+/// Where a game begins.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Start<'a> {
+    /// In a cell with this name or number.
+    Cell(&'a str),
+    /// Where the player was when this file was saved.
+    Save(&'a Path),
 }
 
 /// Somebody or something that moves.
@@ -92,44 +102,63 @@ fn find(game: &Game, form: &str) -> Option<FormId> {
 }
 
 impl Wish<'_> {
-    fn cell<'a>(&self, game: &'a Game) -> Result<&'a Form<Cell>> {
-        find(game, self.cell)
-            .and_then(|id| game.forms.cells.get(id))
-            .with_context(|| format!("there is no cell {}", self.cell))
-    }
-
     /// Begins a game in which the player is at this place. Writes what is missing for it.
     fn begin(&self, out: &mut impl Write, game: &Game) -> Result<Running> {
-        let cell = self.cell(game)?;
-        let middle = cell.data.position().map_or(Vec2::ZERO, |at| (at.map(|at| at as f32 + 0.5)).into()) * Cell::SIZE;
-        let place = match cell.data.world {
-            Some(world) if !cell.data.is_room() => Place::Square(world, square_at(middle)),
-            _ => Place::Room(Link::new(cell.id)),
-        };
         let settings = CurrentSettings::new(game.installed.settings.clone());
         let controls = hands::controls(out, &game.installed)?;
         let (forms, files) = (Arc::clone(&game.forms), Arc::clone(&game.installed.files));
         let sources = Sources { forms, records: Arc::new(game.records()?), files };
         let mut running = Running::new(sources, settings, controls);
-        running.engine.calendar.hour = self.hour.unwrap_or(NOON);
-        let viewpoint = match self.from {
-            Some([x, y, z, heading, pitch]) => {
-                Viewpoint { place: [x, y, z].into(), heading: heading.to_radians(), pitch: pitch.to_radians() }
+        let from = self.from.map(|[x, y, z, heading, pitch]| Viewpoint {
+            place: [x, y, z].into(),
+            heading: heading.to_radians(),
+            pitch: pitch.to_radians(),
+        });
+        match self.start {
+            Start::Cell(cell) => {
+                running.engine.calendar.hour = self.hour.unwrap_or(NOON);
+                begin_in_cell(&mut running, find_cell(game, cell)?, from)?;
             }
-            None => {
-                running.go_to(place, Viewpoint { place: middle.extend(0.0), ..Viewpoint::default() });
-                start(&running, place).context("the cell is empty")?
+            Start::Save(file) => {
+                let about = || file.display().to_string();
+                let saved = SavedGame::read(&fs::read(file).with_context(about)?, &game.installed.order);
+                running.go_on_from(saved.with_context(about)?).with_context(about)?;
+                running.viewpoint = from.unwrap_or(running.viewpoint);
+                running.engine.calendar.hour = self.hour.unwrap_or(running.engine.calendar.hour);
             }
-        };
-        running.go_to(place, viewpoint);
-        // A picture of a place is the same each time.
-        running.begin_with_usual_weather();
-        if let Some(impact) = self.hits {
-            marks::hit(&mut running, &camera::camera(&viewpoint, SIZE), impact)?;
         }
-        writeln!(out, "seen from {viewpoint}")?;
+        if let Some(impact) = self.hits {
+            let view = camera::camera(&running.viewpoint, SIZE);
+            marks::hit(&mut running, &view, impact)?;
+        }
+        writeln!(out, "seen from {}", where_and_when(&running))?;
         Ok(running)
     }
+}
+
+fn find_cell<'a>(game: &'a Game, name: &str) -> Result<&'a Form<Cell>> {
+    let cell = find(game, name).and_then(|id| game.forms.cells.get(id));
+    cell.with_context(|| format!("there is no cell {name}"))
+}
+
+/// Brings the player into a cell: to a place in it, or where visitors stand.
+fn begin_in_cell(running: &mut Running, cell: &Form<Cell>, from: Option<Viewpoint>) -> Result<()> {
+    let middle = cell.data.position().map_or(Vec2::ZERO, |at| (at.map(|at| at as f32 + 0.5)).into()) * Cell::SIZE;
+    let place = match cell.data.world {
+        Some(world) if !cell.data.is_room() => Place::Square(world, square_at(middle)),
+        _ => Place::Room(Link::new(cell.id)),
+    };
+    let viewpoint = match from {
+        Some(viewpoint) => viewpoint,
+        None => {
+            running.go_to(place, Viewpoint { place: middle.extend(0.0), ..Viewpoint::default() });
+            start(running, place).context("the cell is empty")?
+        }
+    };
+    running.go_to(place, viewpoint);
+    // A picture of a place is the same each time.
+    running.begin_with_usual_weather();
+    Ok(())
 }
 
 /// Where visitors of a cell stand that is loaded.
@@ -180,10 +209,15 @@ pub fn follow(out: &mut impl Write, wish: &Wish<'_>, script: &Script<'_>) -> Res
 /// Writes where a walk ended, and what was not there to walk on.
 fn farewell(out: &mut impl Write, running: &Running) -> Result<()> {
     running.solids.problems.iter().try_for_each(|problem| writeln!(out, "  cannot read {problem}"))?;
-    let weather = running.engine.weather.weather.and_then(|weather| running.engine.forms.get(weather));
-    let weather =
-        weather.and_then(|weather| weather.name).map_or_else(|| "no weather".to_owned(), |name| name.to_string());
-    Ok(writeln!(out, "left at {} at {:.1} hours, {weather}", running.viewpoint, running.engine.calendar.hour)?)
+    Ok(writeln!(out, "left at {}", where_and_when(running))?)
+}
+
+/// Where the player is, what time it is, and the name of the weather.
+fn where_and_when(running: &Running) -> String {
+    let Engine { calendar, weather, forms, .. } = &running.engine;
+    let weather = weather.weather.and_then(|weather| forms.get(weather)?.name);
+    let weather = weather.map_or_else(|| "no weather".to_owned(), |name| name.to_string());
+    format!("{} at {:.1} hours, {weather}", running.viewpoint, calendar.hour)
 }
 
 /// Begins a game without a window, draws its first picture, and does something with both.

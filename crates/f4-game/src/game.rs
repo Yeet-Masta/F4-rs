@@ -27,6 +27,7 @@ use crate::{
     hands::Hands,
     hits::{Flight, Hits},
     picture::{Picture, Screen},
+    saved::{SaveError, SavedGame, Waiting},
     solids::Solids,
     stage::{Pace, Stage},
     viewpoint::Viewpoint,
@@ -83,6 +84,8 @@ pub struct Game {
     door: Option<ReferenceKey>,
     /// The cell that the player is in, for the weather.
     here: Option<Place>,
+    /// What a save says about what has not been in the world since.
+    waiting: Waiting,
 }
 
 impl Game {
@@ -109,19 +112,32 @@ impl Game {
             has_arrived: false,
             door: None,
             here: None,
+            waiting: Waiting::default(),
         }
     }
 
     /// Brings the player to a place. Everything that is there is in the world at once.
     pub fn go_to(&mut self, place: Place, viewpoint: Viewpoint) {
         let changes = self.with_cells(|cells, game| match place {
-            Place::Room(room) => cells.enter_room(room, game),
-            Place::Square(world, _) => match game.forms.get(world) {
-                Some(world) => cells.enter_world(world, viewpoint.place.truncate(), game),
-                None => Vec::new(),
-            },
+            Place::Room(room) => Some(cells.enter_room(room, game)),
+            Place::Square(world, _) => {
+                Some(cells.enter_world(game.forms.get(world)?, viewpoint.place.truncate(), game))
+            }
         });
-        self.arrive(viewpoint, changes);
+        self.arrive(viewpoint, changes.unwrap_or_default());
+    }
+
+    /// Goes on from a save. This has to be the first thing that happens in a game.
+    ///
+    /// # Errors
+    ///
+    /// If the place of the player is gone with its plugin.
+    pub fn go_on_from(&mut self, saved: SavedGame) -> Result<(), SaveError> {
+        let [place, angle] = saved.stand();
+        let (changes, waiting) = saved.enter(&mut self.engine)?;
+        self.waiting = waiting;
+        self.arrive(Viewpoint { pitch: angle.x, ..Viewpoint::standing(place, angle) }, changes);
+        Ok(())
     }
 
     /// Lets one frame pass, which takes this many seconds.
@@ -175,8 +191,8 @@ impl Game {
             self.go_through(door);
         }
         let position = self.viewpoint.place.truncate();
-        let changes = self.with_cells(|cells, game| cells.update(position, game));
-        self.follow(changes);
+        let changes = self.with_cells(|cells, game| Some(cells.update(position, game)));
+        self.follow(changes.unwrap_or_default());
         self.solids.go_on();
     }
 
@@ -273,11 +289,23 @@ impl Game {
         })
     }
 
-    /// Does something with the cells, which need the rest of the game for it.
-    fn with_cells<R>(&mut self, action: impl FnOnce(&mut Cells, &mut cells::Game<'_>) -> R) -> R {
-        let Engine { cells, references, forms, calendar, .. } = &mut self.engine;
-        // Nobody knows yet where all enemies are dead.
-        let clock = Clock { hours: calendar.whole_hours_passed(), is_cleared: &|_| false, factors: None };
-        action(cells, &mut cells::Game { references, forms, clock })
+    /// Goes elsewhere, which can lead nowhere. What comes into the world is as a save has it, if the game goes on from
+    /// one.
+    fn with_cells(
+        &mut self,
+        go: impl FnOnce(&mut Cells, &mut cells::Game<'_>) -> Option<Vec<Change>>,
+    ) -> Option<Vec<Change>> {
+        let (cells, mut game) = around(&mut self.engine);
+        let changes = go(cells, &mut game)?;
+        self.waiting.follow(&changes, cells, &mut game);
+        Some(changes)
     }
+}
+
+/// The cells, and what they need from the rest of the game.
+pub(crate) fn around(engine: &mut Engine) -> (&mut Cells, cells::Game<'_>) {
+    let Engine { cells, references, forms, calendar, .. } = engine;
+    // Nobody knows yet where all enemies are dead.
+    let clock = Clock { hours: calendar.whole_hours_passed(), is_cleared: &|_| false, factors: None };
+    (cells, cells::Game { references, forms, clock })
 }

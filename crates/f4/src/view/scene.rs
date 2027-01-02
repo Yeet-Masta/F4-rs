@@ -12,7 +12,7 @@ use f4_forms::{
     water::Water,
     world::{FromParent, World},
 };
-use f4_game::{Day, source_world};
+use f4_game::Day;
 use f4_gameplay::Engine;
 use f4_render::{
     frame::Fog,
@@ -25,9 +25,12 @@ use f4_scene::{
     light,
     sky::{Drift, Exposure, Moon, Sky},
     visibility::{self, RoomMap},
-    water::{self, Outside},
+    water::Outside,
 };
-use f4_world::weather::{self, Downpour, Gusts};
+use f4_world::{
+    weather::{self, Downpour, Gusts},
+    world::Worldspace,
+};
 use glam::Vec3;
 
 use super::load::Game;
@@ -166,8 +169,7 @@ fn way_of(wind: &weather::Wind) -> Vec3 {
 
 /// The water that a world has where nothing says more.
 pub fn usual_water<'a>(game: &'a Game, world: &'a Form<World>) -> Option<&'a Water> {
-    let own = source_world(&game.forms, world, FromParent::Water).data.water.and_then(|water| game.forms.get(water));
-    own.map(|form| &form.data).or_else(|| water::usual(&game.forms))
+    game.forms.get(Worldspace::of(world, &game.forms).water()).map(|water| &water.data)
 }
 
 /// The land that one sees in a cell, if it has land.
@@ -176,7 +178,7 @@ pub fn land_of(game: &Game, world: &Form<World>, cell: &Form<Cell>) -> Result<Op
     if world.data.flags & World::HAS_NO_LAND != 0 {
         return Ok(None);
     }
-    let from = &source_world(&game.forms, world, FromParent::Land).data;
+    let from = Worldspace::of(world, &game.forms).source(FromParent::Land);
     let [x, y] = own.position;
     // The land can be that of the cell at the same place in another world.
     let source = from.cells.get(&[x as i16, y as i16]).map_or(cell.id, |cell| cell.id);

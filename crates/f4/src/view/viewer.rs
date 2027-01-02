@@ -4,11 +4,15 @@ use std::{collections::HashSet, thread::Scope};
 
 use anyhow::{Context, Result};
 use f4_formats::shader::ShaderGroup;
-use f4_forms::{Link, cell::Cell, inheritance::People, world::World};
+use f4_forms::{FormId, Link, cell::Cell, inheritance::People, world::World};
 use f4_game::Picture;
-use f4_gameplay::Engine;
+use f4_gameplay::{
+    Engine,
+    furnishings::opening::{is_open, is_see_through},
+};
 use f4_render::light::Lights;
 use f4_scene::visibility::RoomMap;
+use f4_world::Reference;
 #[cfg(test)]
 use f4_world::cells::Place;
 use wgpu::{CommandEncoder, Texture};
@@ -56,6 +60,14 @@ pub struct Viewer<'scope, 'env, 'a: 'scope> {
 enum Here {
     Room(Link<Cell>),
     World(Link<World>),
+}
+
+/// Whether one sees through a door: it is open or gone, or has gaps or glass.
+fn lets_see(door: FormId, engine: &Engine) -> bool {
+    let Engine { references, forms, .. } = engine;
+    let door = references.key(door).and_then(|key| references.get(key)).filter(|door| !door.is_disabled());
+    let has_gaps = |door: &Reference| door.base.and_then(|base| forms.doors.get(base.id)).is_none_or(is_see_through);
+    door.is_none_or(|door| is_open(door, forms) || has_gaps(door))
 }
 
 impl Here {
@@ -143,8 +155,7 @@ impl<'scope, 'env, 'a: 'scope> Viewer<'scope, 'env, 'a> {
         self.marks.follow(marks, &self.library, &engine.forms);
         let (lamps, masks) = self.around.lamps();
         let lights = Lights { sun: moment.sun, ambient: moment.ambient, lamps: lamps.to_vec(), masks: masks.to_vec() };
-        // Nothing opens or closes doors yet. They are drawn as they are in their files, and some are open there.
-        let sight = self.walls.as_ref().and_then(|walls| walls.seen_from(&view, |_| true));
+        let sight = self.walls.as_ref().and_then(|walls| walls.seen_from(&view, |door| lets_see(door, engine)));
         let shot = Shot {
             view: &view,
             sight: sight.as_ref(),

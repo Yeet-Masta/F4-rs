@@ -268,9 +268,8 @@ impl<'a> Painter<'a> {
         (self.things, self.clouds)
     }
 
-    /// Adds what a thing looks like.
-    pub fn add(&mut self, look: &Appearance<'_>, place: &Transform) {
-        let Some(Model { file, parts, systems, .. }) = self.library.model(look.path) else { return };
+    /// Adds what a thing looks like that has this mesh file.
+    pub fn add(&mut self, look: &Appearance<'_>, Model { file, parts, systems, .. }: &Model, place: &Transform) {
         for part in parts.iter().filter(|part| !part.look.is_effect) {
             let name = &part.look.material;
             let swapped = look.material(name).and_then(|new| self.library.surface(&new));
@@ -281,14 +280,14 @@ impl<'a> Painter<'a> {
         let effects = parts.iter().filter(|part| part.look.is_effect);
         if effects.clone().next().is_some() {
             // The library has the parts of a file in the same order.
-            let shapes = mesh::parts(&file).into_iter();
-            let sources = shapes.filter_map(|part| EffectSource::new(&file, &part.shape.geometry));
+            let shapes = mesh::parts(file).into_iter();
+            let sources = shapes.filter_map(|part| EffectSource::new(file, &part.shape.geometry));
             for (part, source) in effects.zip(sources) {
                 self.add_effect(part, source, Some(look), place);
             }
         }
-        for &system in &*systems {
-            self.add_particles(&file, system, look, place);
+        for &system in &**systems {
+            self.add_particles(file, system, look, place);
         }
     }
 
@@ -415,9 +414,9 @@ impl<'a> Painter<'a> {
         self.things.lands.push(Land { mesh, place: *place, look, technique, textures });
     }
 
-    /// Adds the water of a mesh file, if it has any.
-    pub fn add_water(&mut self, path: &str, place: &Transform, water: Option<&'a Water>) {
-        self.things.waters.extend(WaterThing::all(&self.library, path, place, water));
+    /// Adds the water of a model, if it has any.
+    pub fn add_water(&mut self, model: &Model, place: &Transform, water: Option<&'a Water>) {
+        self.things.waters.extend(WaterThing::all(&self.library, model, place, water));
     }
 
     /// How a sort of ground looks. A material file replaces the textures of the record.

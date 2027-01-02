@@ -14,9 +14,9 @@ use std::{
 
 use anyhow::Result;
 use f4_core::maths::Transform;
-use f4_forms::{Form, FormId, Link, inheritance::People, placed::PlacedObject, world::FromParent, world::World};
-use f4_game::source_world;
-use f4_gameplay::Engine;
+use f4_forms::{Form, FormId, Link, inheritance::People, placed::PlacedObject, world::World};
+use f4_game::things::{Thing, things_in};
+use f4_gameplay::{Engine, furnishings::opening::is_open};
 use f4_render::{
     View,
     light::{Ambient, Lamp, Lights, Sun},
@@ -24,8 +24,9 @@ use f4_render::{
 };
 use f4_scene::{light, mesh, model::Appearance, water};
 use f4_world::{
-    Reference, ReferenceKey,
+    ReferenceKey,
     cells::{Change, Place, PlacedThing},
+    world::Worldspace,
 };
 use glam::Vec3;
 use wgpu::TextureView;
@@ -70,12 +71,8 @@ struct Placed {
     thing: Arc<PlacedThing>,
     place: Transform,
     flags: u32,
-}
-
-impl Placed {
-    fn new(reference: &Reference, thing: &Arc<PlacedThing>) -> Self {
-        Self { thing: Arc::clone(thing), place: reference.place(), flags: reference.flags }
-    }
+    /// Whether it is open, such as a door.
+    is_open: bool,
 }
 
 /// A cell that somebody makes ready.
@@ -277,14 +274,13 @@ impl Job {
         let (references, cells) = (&engine.references, &engine.cells);
         let (mut things, mut boxes) = (Vec::new(), Vec::new());
         let record = |key: ReferenceKey| cells.record(key);
-        for &key in cells.contents(place) {
-            let Some(reference) = references.get(key).filter(|reference| !reference.is_disabled()) else { continue };
-            let Some(thing) = record(key) else { continue };
+        for Thing { key, reference, record: thing } in things_in(place, engine) {
             if reference.base.is_some_and(|base| engine.forms.lights.get(base.id).is_some()) {
                 let linked = references.extra.links.of(key).iter().filter_map(|link| references.key(link.object?.id));
                 boxes.extend(linked.filter_map(record).cloned());
             }
-            things.push(Placed::new(reference, thing));
+            let (place, flags) = (reference.place(), reference.flags);
+            things.push(Placed { thing, place, flags, is_open: is_open(reference, &engine.forms) });
         }
         let &Moment { sun, ambient, wind, .. } = moment;
         Self { place, visit, is_wanted: Weak::new(), things, boxes, view: *view, sun, ambient, wind }
@@ -387,22 +383,22 @@ impl Builder<'_> {
     /// Adds a thing with its lamp and water, and says whether one sees it. It faces the camera if it turns to one.
     fn add(
         &mut self,
-        &Placed { place, flags, .. }: &Placed,
+        &Placed { place, flags, is_open, .. }: &Placed,
         form: &Form<PlacedObject>,
         boxes: &HashMap<FormId, &Form<PlacedObject>>,
         view: &View,
     ) -> bool {
         let (forms, thing) = (&self.game.forms, &form.data);
         let look = Appearance::of(thing, forms);
-        if let Some(look) = &look {
-            self.painter.add(look, &place);
+        let model = look.as_ref().and_then(|look| self.painter.library.standing(look.path, is_open));
+        if let Some((look, model)) = look.as_ref().zip(model.as_ref()) {
+            self.painter.add(look, model, &place);
             let water = thing.base.and_then(|base| forms.activators.get(base.id)?.data.water);
             let water = water.and_then(|water| forms.get(water)).map(|water| &water.data);
-            self.painter.add_water(look.path, &place, water);
+            self.painter.add_water(model, &place, water);
         }
         if let Some(lamp) = thing.base.and_then(|base| forms.lights.get(base.id)) {
-            let mesh = look.as_ref().and_then(|look| self.painter.library.model(look.path));
-            let source = mesh.map_or(place, |mesh| mesh::lamp_place(&mesh.file).in_world(&place, view));
+            let source = model.map_or(place, |model| mesh::lamp_place(&model.file).in_world(&place, view));
             let area = light::lamp_box(thing, forms, boxes);
             if let Some(found) = light::lamp(&lamp.data, thing, flags, &source, area) {
                 let mask = lamp.data.gobo.as_deref().and_then(|name| self.painter.library.mask(name));
@@ -422,10 +418,12 @@ impl Builder<'_> {
         for ground in &land.grounds {
             self.painter.add_land(forms, ground, &land.place);
         }
-        let usual_height = source_world(&game.forms, world, FromParent::Land).data.water_height;
-        if let Some(place) = water::place(&cell.data, land.lowest, usual_height) {
+        let usual_height = Worldspace::of(world, forms).water_height();
+        if let Some(place) = water::place(&cell.data, land.lowest, usual_height)
+            && let Some(square) = self.painter.library.standing(water::SQUARE, false)
+        {
             let own = cell.data.water.and_then(|water| forms.get(water)).map(|form| &form.data);
-            self.painter.add_water(water::SQUARE, &place, own.or_else(|| scene::usual_water(game, world)));
+            self.painter.add_water(&square, &place, own.or_else(|| scene::usual_water(game, world)));
         }
         Ok(())
     }

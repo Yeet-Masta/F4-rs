@@ -11,15 +11,17 @@ pub mod hands;
 pub mod hits;
 pub mod load;
 pub mod picture;
+pub mod saved;
 pub mod solids;
 pub mod stage;
+pub mod things;
 pub mod viewpoint;
 
 pub use self::{
     day::Day,
     game::{Game, Sources},
     picture::{Picture, Screen},
-    solids::source_world,
+    saved::SavedGame,
     stage::Stage,
     viewpoint::Viewpoint,
 };

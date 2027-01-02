@@ -1,17 +1,16 @@
 //! The weather over the player: how it goes on, and what comes of it in the sky, for the wind and for what gets wet.
 
 use f4_core::random::Random;
-use f4_forms::{Form, Forms, Link, cell::Cell, global::Global, weather::Weather, world::FromParent};
+use f4_forms::{Form, Forms, Link, cell::Cell, global::Global, weather::Weather};
 use f4_gameplay::Engine;
 use f4_platform::settings::current::CurrentSettings;
 use f4_scene::sky::{Change, Drift, Exposure, FlashSettings, Moon, MoonSettings, Sky};
 use f4_world::{
     cells::{Place, square_at},
     weather::{Downpour, Gusts, Lightning, LightningSettings, Pace, Surroundings, WetnessSettings, Wind, WindSettings},
+    world::Worldspace,
 };
 use glam::Vec3;
-
-use crate::source_world;
 
 /// What the weather does where the player is. Which weather there is stands in [`Engine::weather`].
 pub struct Day {
@@ -76,7 +75,7 @@ impl Day {
             Place::Square(world, _) => {
                 // Some worlds have a light of their own instead, which nobody uses yet.
                 self.exposure = Exposure::Open;
-                forms.get(world).and_then(|world| source_world(forms, world, FromParent::Climate).data.climate)
+                Worldspace::new(world, forms).and_then(|world| world.climate())
             }
         };
         weather.set_climate(climate, forms);
@@ -93,11 +92,11 @@ impl Day {
         if self.exposure == Exposure::Hidden {
             return;
         }
-        let Engine { forms, weather, calendar, .. } = engine;
+        let Engine { forms, weather, calendar, globals, .. } = engine;
         let forms = &**forms;
         let is_outside = self.exposure == Exposure::Open;
-        // Nobody changes global variables yet, but for those of the time.
-        let value = |global: Link<Global>| Some(forms.get(global)?.data.value);
+        let calendar = &*calendar;
+        let value = |global: Link<Global>| globals.get(global, calendar, forms);
         let hour = calendar.hour;
         let around = Surroundings { forms, value: &value, hour, is_outside, pace: &self.settings.pace };
         weather.go_on(&around, &mut self.dice);
