@@ -2,13 +2,7 @@
 
 Begun at `claude/2-train8`, which has `2-cloth` and `2-map-havok`. No new dependency.
 
-**One mistake in `2-cloth` has to be repaired by whoever owns `crates/f4-scene/src/cloth/read.rs`.** In `triangles`, the flips of triangles are read from the lowest bit of each byte on. The game begins with the highest:
-
-```rust
-is_flipped: flips >> (7 - number % 8) & 1 != 0
-```
-
-It matters only if triangles in the same byte differ, which they do in five meshes: both outfits of the DC guards, the one of Lorenzo for women, and both of `Residents\6Suit`. Until then, their cloth has wrong normals, and wind takes it along wrongly. My tests do not depend on it: they set flips of their own on both sides, which also shows the order of the bits in the game. I did not touch the file, as it is not one of this task.
+**One mistake in `2-cloth` was found here, and is repaired since.** `crates/f4-scene/src/cloth/read.rs` read which way triangles face from the lowest bit of each byte on, and the game begins with the highest. It matters only if triangles in the same byte differ, as in five meshes: both outfits of the DC guards, the one of Lorenzo for women, and both of `Residents\6Suit`. `falling_wind_and_normals_alone_are_the_same` compares it now.
 
 Files of others that this changes, each by what was needed to get at the slice:
 
@@ -95,6 +89,5 @@ Checked: `own-`, `err-`, `name-`, `pat-`, `api-`, `type-`, `num-`, `mem-`, `perf
 
 ## Slices that should follow
 
-- The repair in `cloth/read.rs`, one line.
 - 28 (`2-cloth-skin`). Then whoever has an actor calls `Worn::frame` with both.
 - 15: winds, as described above.

@@ -339,6 +339,8 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Hacking, terminals and locks** (`2-hacking`): both menus and the game of words, without the models that they show.
 - **The frame of combat** (`2-combat-frame`): what one fighter and all fights keep in mind, when a fight begins and ends, what is said and the music. Groups, aims, weapons and areas come next, and make fighters of actors.
 - **Idles and furniture** (`2-idles`): which idle somebody plays, where one gets in and out of furniture, and when animations of things end. Which clip a graph plays after an event is not read yet (`AnimTextData`).
+- **Falling cloth** (`2-cloth-solver`): all rules, colliders and wind, compared with all 183 pieces of cloth. With `2-cloth-skin`, whoever has an actor can let hair and clothes swing.
+- **Lips** (`2-lips`): the movement of a face that says a line, from its file and the place in its sound. Talking itself joins them later.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting

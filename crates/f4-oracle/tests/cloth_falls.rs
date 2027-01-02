@@ -265,6 +265,15 @@ impl Pair<'_> {
         furthest(&theirs.positions, &self.ours.particles.positions).max(furthest(&theirs.previous, &self.ours.previous))
     }
 
+    /// How far normals are apart once both have calculated them from the same places.
+    fn normals_apart(&mut self) -> f32 {
+        self.theirs.face_triangles(self.operator);
+        self.take_state();
+        self.ours.particles.normals.fill(Vec3::ZERO);
+        self.ours.face_triangles();
+        furthest(&self.theirs.particles().normals, &self.ours.particles.normals)
+    }
+
     /// How far colliders and the carrier are apart. Turns count as if something was 10 units away, and speeds as the way of
     /// a step.
     fn places_apart(&self) -> f32 {
@@ -499,12 +508,12 @@ fn falling_wind_and_normals_alone_are_the_same() {
     let game = game();
     let mut random = Random::new(3);
     let [mut still, mut windy, mut normals] = [(); 3].map(|()| Found::default());
-    let mut flipped = 0;
+    let (mut flipped, mut as_in_files) = (0, 0.0_f32);
     for clothing in &*CLOTHING {
         for mut pair in Body::new(&game, clothing, &mut random).cloths {
             let start = pair.fall_once();
-            // Our reader has some flips in a wrong order, see `notes/2-cloth-solver.md`. And only few cloths have
-            // triangles of both kinds.
+            as_in_files = as_in_files.max(pair.normals_apart());
+            // Only few cloths have triangles of both kinds.
             let mut fabric = Fabric::clone(pair.fabric());
             fabric.triangles.iter_mut().for_each(|triangle| triangle.is_flipped = random.unit() < 0.3);
             pair.theirs.set_flips(&fabric.triangles.iter().map(|triangle| triangle.is_flipped).collect::<Vec<_>>());
@@ -522,11 +531,7 @@ fn falling_wind_and_normals_alone_are_the_same() {
                 let found = if wind.is_some() { &mut windy } else { &mut still };
                 found.add(way, pair.particles_apart());
 
-                pair.theirs.face_triangles(pair.operator);
-                pair.take_state();
-                pair.ours.particles.normals.fill(Vec3::ZERO);
-                pair.ours.face_triangles();
-                normals.add(1.0, furthest(&pair.theirs.particles().normals, &pair.ours.particles.normals));
+                normals.add(1.0, pair.normals_apart());
                 flipped += pair.fabric().triangles.iter().filter(|triangle| triangle.is_flipped).count();
             }
             pair.set_wind(None);
@@ -538,6 +543,7 @@ fn falling_wind_and_normals_alone_are_the_same() {
     assert!(still.way > 0.1 && still.apart < 0.0002);
     assert!(windy.way > still.way && windy.apart < 0.0002);
     assert!(normals.apart < 0.001);
+    assert!(as_in_files < 0.001, "{as_in_files} between normals, with triangles that face as their files say");
 }
 
 #[test]

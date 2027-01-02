@@ -276,6 +276,13 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | A save has a thing of a class in a fight that there is not | Crashes | Loading gives an error | Who loads a save of another program or a broken one | `things_are_written_once` in `crates/f4-oracle/tests/combat_frame/objects.rs` |
 | A line about a dead friend | Has no timer, and the game crashes if it is set for that line alone | Nothing has to wait | Nobody, as the game never does it | None: there is nothing to compare |
 | Idles that follow each other in a circle, or are below themselves | Never ends, or crashes | They stay where they are, and one of them is below nothing | Mods that do so work | `circles_come_to_an_end` in `crates/f4-animation/src/idles/tests.rs` |
+| A line whose sound ends before its movement, if the face rests there | Time stands still: the line never ends by itself, and the face does not blink until the next one or until the line is taken away | The line goes on to its end | One of 15 lines gets there. The voice timer ends most of them soon | `the_game_can_freeze_without_a_sound` in `crates/f4-oracle/tests/lips.rs` |
+| Faces that graphs move, such as those of robots, when the sound of a line is over or missing | Go back to the start of the line and stay there, as the time is not kept | Go on to the end of the line | Mouths of robots do not twitch after a line | `the_game_sends_robots_back_to_the_start` in `crates/f4-oracle/tests/lips.rs` |
+| Performed lines with 53 expressions instead of 54 | Takes the first number of the next frame for the last one, and reads behind the file in the last frame | The expression rests | 190 lines of the player, Piper, Mama Murphy and the Vault-Tec salesman. `LookRight` does not follow the squeezed brows any more | `the_game_makes_up_a_missing_expression` in `crates/f4-oracle/tests/lips.rs` |
+| Lines for graphs, if a face with expressions says them | Expressions that the file does not have stay as the last line left them | They rest | Nobody, as far as known | None |
+| Things that talk with a performed line | Writes behind its memory | Opens as for others | Mods | None |
+| Several things that swing without a file | Share the direction, so that one turns the other around | Each has its own | Two such things that talk at once | None |
+| Names of sounds in `FaceEmotions.bin`, if the game had the same text in another spelling before | Does not find the sound | Finds it | Nobody, as far as known | None |
 
 ## Found, and not changed yet
 
@@ -357,6 +364,7 @@ Mistakes that mods may rely on:
 - Only the newest of the chosen words for hacking decides whether the next one goes with them, so boards have words that share no letter with most others.
 - The last step of a sequence of idles can be lost if it names one that was not there yet; an idle stays the first one for an action, also if a later plugin puts it somewhere else; and deleted idles count among what somebody could do.
 - Where a tilted animation of furniture ends, the turn about the y axis comes out the wrong way around, and the size of somebody counts twice where they leave furniture without a free exit.
+- For the wind on cloth, a triangle that faces the other way counts three times for the normals of its corners.
 - If `PlayerMoveToAndWait` gets the name of a place that does not exist, the script waits until the player comes into another cell for some other reason.
 - A world takes the height of its water from where its land comes from, and the kind of water from elsewhere. What the worlds of the game look like follows from it.
 - If a repeater of a radio station is found before its source, scripts are told that the source is not heard (`OnPipboyRadioDetection`).
