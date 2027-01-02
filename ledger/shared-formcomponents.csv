@@ -1,10 +1,10 @@
 address,status,rust_path,note
-0x140046da0,todo,,
-0x140046db0,todo,,
-0x140046dc0,todo,,
+0x140046da0,dropped,,it does nothing: it only returns
+0x140046db0,dropped,,it does nothing: it only returns
+0x140046dc0,dropped,,it does nothing: it only returns
 0x140046dd0,todo,,
 0x140046df0,todo,,
-0x140046e70,todo,,
+0x140046e70,ported,f4_forms::form::FormType::again,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
 0x140046ed0,ported,f4_forms::part::Part,
 0x140046f80,todo,,
 0x140047310,ported,f4_forms::instance::Assembly::group_of,crates/f4-oracle/tests/record_values/instances.rs::parts_fit_and_change_the_same
@@ -45,7 +45,7 @@ address,status,rust_path,note
 0x140048aa0,dropped,,nothing in the executable refers to it
 0x140048b00,dropped,,nothing in the executable refers to it
 0x140048b90,todo,,
-0x140048cb0,todo,,
+0x140048cb0,dropped,,it does nothing: it only returns
 0x140048cc0,dropped,,nothing in the executable refers to it
 0x140048d40,dropped,,nothing in the executable refers to it
 0x140048da0,dropped,,only functions and tables that nothing uses refer to it
@@ -53,10 +53,10 @@ address,status,rust_path,note
 0x140048e60,todo,,
 0x140048e70,generated,,
 0x140048ed0,dropped,,nothing in the executable refers to it
-0x140048f40,todo,,
+0x140048f40,dropped,,it does nothing: it only returns
 0x140048f50,dropped,,nothing in the executable refers to it
 0x140048f70,dropped,,nothing in the executable refers to it
-0x140048f80,todo,,
+0x140048f80,ported,f4_forms::part::Part::read,crates/f4-oracle/tests/record_values/parts.rs::parts_and_ammo_mean_the_same
 0x140049000,ported,f4_forms::record::Field::links,
 0x1400491d0,ported,f4_forms::record::Field::links,
 0x140049370,dropped,,nothing in the executable refers to it
@@ -79,38 +79,38 @@ address,status,rust_path,note
 0x140049820,generated,,
 0x140049920,todo,,
 0x140049940,generated,,
-0x140049960,todo,,
-0x140049970,todo,,
+0x140049960,ported,f4_forms::magic::Ingestible,crates/f4-oracle/tests/record_values/magic.rs::magic_means_the_same
+0x140049970,dropped,,it does nothing: it only returns
 0x140049980,todo,,
-0x1400499a0,todo,,
+0x1400499a0,ported,f4_forms::magic::Ingestible::link,crates/f4-oracle/tests/record_values/magic.rs::magic_means_the_same
 0x1400499f0,todo,,
 0x140049a40,dropped,,nothing in the executable refers to it
 0x140049ab0,generated,,
 0x140049b10,todo,,
 0x140049b30,generated,,
-0x140049b50,todo,,
-0x140049b60,todo,,
+0x140049b50,ported,f4_forms::item::Item,crates/f4-oracle/tests/record_values/items.rs::items_mean_the_same
+0x140049b60,ported,f4_forms::form::FormType::again,crates/f4-oracle/tests/record_values/items.rs::items_mean_the_same
 0x140049b70,todo,,
-0x140049b90,todo,,
+0x140049b90,ported,f4_forms::item::Item::link,crates/f4-oracle/tests/record_values/items.rs::items_mean_the_same
 0x140049c00,todo,,
 0x140049c60,dropped,,only functions and tables that nothing uses refer to it
 0x140049ce0,dropped,,nothing in the executable refers to it
 0x140049d10,generated,,
 0x140049d80,todo,,
-0x140049da0,todo,,
-0x140049db0,todo,,
-0x140049dc0,todo,,
+0x140049da0,ported,f4_forms::furnishing::Container,crates/f4-oracle/tests/record_values/furnishings.rs::furnishings_mean_the_same
+0x140049db0,dropped,,it does nothing: it only returns
+0x140049dc0,ported,f4_forms::store::Table::get,crates/f4-oracle/tests/record_values/furnishings.rs::furnishings_mean_the_same
 0x140049e30,ported,f4_forms::inheritance::People::appear,crates/f4-oracle/tests/record_values/templates.rs::people_appear_the_same
 0x140049e90,dropped,,only functions and tables that nothing uses refer to it
 0x140049f20,dropped,,nothing in the executable refers to it
 0x140049f50,generated,,
-0x140049fa0,todo,,
+0x140049fa0,dropped,,it does nothing: it only returns
 0x140049fb0,todo,,
 0x140049fc0,todo,,
-0x140049ff0,todo,,
-0x14004a000,todo,,
-0x14004a010,todo,,
-0x14004a080,todo,,
+0x140049ff0,ported,f4_forms::equipment::Equipment,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
+0x14004a000,ported,f4_forms::form::FormType::again,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
+0x14004a010,ported,f4_forms::store::Table::get,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
+0x14004a080,ported,f4_forms::equipment::Armor::copy,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
 0x14004a0d0,generated,,
 0x14004a120,todo,,
 0x14004a130,dropped,,nothing in the executable refers to it
@@ -286,7 +286,7 @@ address,status,rust_path,note
 0x140052800,dropped,,nothing in the executable refers to it
 0x140052860,dropped,,nothing in the executable refers to it
 0x1400528a0,dropped,,nothing in the executable refers to it
-0x1400528d0,todo,,
+0x1400528d0,dropped,,it does nothing: it only returns
 0x1400528e0,dropped,,nothing in the executable refers to it
 0x1400528f0,dropped,,nothing in the executable refers to it
 0x140052960,todo,,
@@ -294,7 +294,7 @@ address,status,rust_path,note
 0x140052980,ported,f4_forms::template::Template,
 0x140052990,todo,,
 0x1400529a0,ported,f4_forms::instance::choice::Assembler::fits,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
-0x140052a30,todo,,
+0x140052a30,dropped,,it does nothing: it only returns
 0x140052a40,dropped,,nothing in the executable refers to it
 0x140052a50,dropped,,nothing in the executable refers to it
 0x140052a60,dropped,,nothing in the executable refers to it
@@ -306,11 +306,11 @@ address,status,rust_path,note
 0x140052c50,todo,,
 0x140052c90,todo,,
 0x140052d00,ported,f4_forms::model::SwappedModel,
-0x140052d30,todo,,
+0x140052d30,ported,f4_forms::form::FormType::again,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
 0x140052d90,todo,,
 0x140052e10,ported,f4_forms::model::SwappedModel::read,
-0x140052e70,todo,,
-0x140052f20,todo,,
+0x140052e70,ported,f4_forms::store::Table::get,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
+0x140052f20,ported,f4_forms::model::SwappedModel::copy,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
 0x140052fc0,todo,,
 0x140053010,todo,,
 0x140053080,todo,,
@@ -350,9 +350,9 @@ address,status,rust_path,note
 0x140054360,dropped,,nothing in the executable refers to it
 0x1400543b0,dropped,,nothing in the executable refers to it
 0x1400544c0,todo,,
-0x1400544f0,todo,,
-0x140054500,todo,,
-0x140054510,todo,,
+0x1400544f0,ported,f4_forms::furnishing::Container,crates/f4-oracle/tests/record_values/furnishings.rs::furnishings_mean_the_same
+0x140054500,ported,f4_forms::form::FormType::again,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
+0x140054510,ported,f4_forms::furnishing::Container::link,crates/f4-oracle/tests/record_values/furnishings.rs::furnishings_mean_the_same
 0x140054590,ported,f4_forms::inheritance::take_part,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
 0x1400545e0,todo,,
 0x140054650,dropped,,nothing in the executable refers to it
@@ -366,33 +366,33 @@ address,status,rust_path,note
 0x140054980,generated,,
 0x1400549d0,todo,,
 0x1400549e0,todo,,
-0x140054a00,todo,,
-0x140054a10,todo,,
-0x140054a20,todo,,
-0x140054a60,todo,,
+0x140054a00,ported,f4_forms::form::Form,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
+0x140054a10,dropped,,it does nothing: it only returns
+0x140054a20,ported,f4_forms::form::Form::read,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
+0x140054a60,ported,f4_forms::store::Table::get,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
 0x140054ae0,todo,,
 0x140054b40,dropped,,nothing in the executable refers to it
 0x140054b80,dropped,,nothing in the executable refers to it
 0x140054bf0,dropped,,only functions and tables that nothing uses refer to it
 0x140054c80,dropped,,nothing in the executable refers to it
 0x140054cb0,generated,,
-0x140054d00,todo,,
+0x140054d00,dropped,,it does nothing: it only returns
 0x140054d10,todo,,
 0x140054d20,dropped,,nothing in the executable refers to it
 0x140054d30,todo,,
 0x140054d70,ported,f4_forms::vitals::Properties::of,crates/f4-oracle/tests/record_values/vitals.rs::people_have_the_same_base_values
 0x140054d90,todo,,
-0x140054da0,todo,,
-0x140054db0,todo,,
+0x140054da0,dropped,,it does nothing: it only returns
+0x140054db0,ported,f4_forms::form::FormType::again,crates/f4-oracle/tests/record_values/furnishings.rs::furnishings_mean_the_same
 0x140054dc0,ported,f4_forms::inheritance::take_part,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
 0x140054e20,ported,f4_forms::class::Properties::read,
-0x140054e70,todo,,
+0x140054e70,ported,f4_forms::class::Properties::link,crates/f4-oracle/tests/record_values/furnishings.rs::furnishings_mean_the_same
 0x140054e80,dropped,,nothing in the executable refers to it
 0x140054e90,dropped,,nothing in the executable refers to it
 0x140054f20,dropped,,nothing in the executable refers to it
 0x140054f40,dropped,,only functions and tables that nothing uses refer to it
 0x140054f70,todo,,
-0x140054fe0,todo,,
+0x140054fe0,dropped,,it does nothing: it only returns
 0x140054ff0,todo,,
 0x140055000,todo,,
 0x140055020,todo,,
@@ -401,10 +401,10 @@ address,status,rust_path,note
 0x140055160,dropped,,nothing in the executable refers to it
 0x1400552f0,ported,f4_forms::form::Form::read,
 0x140055420,todo,,
-0x140055430,todo,,
+0x140055430,dropped,,it does nothing: it only returns
 0x140055440,ported,f4_forms::form::Form::read,
-0x140055530,todo,,
-0x1400557b0,todo,,
+0x140055530,ported,f4_forms::store::Table::get,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
+0x1400557b0,dropped,,it does nothing: it only returns
 0x1400557c0,ported,f4_forms::inheritance::take_part,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
 0x1400559f0,dropped,,nothing in the executable refers to it
 0x140055a10,dropped,,nothing in the executable refers to it
@@ -446,11 +446,11 @@ address,status,rust_path,note
 0x1401380a0,dropped,,nothing in the executable refers to it
 0x1401380f0,todo,,
 0x140138110,generated,,
-0x140138150,todo,,
+0x140138150,dropped,,it does nothing: it only returns
 0x140138160,ported,f4_forms::person::Attacks,
 0x140138190,ported,f4_forms::inheritance::attacks,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
 0x140138210,ported,f4_forms::person::Attacks,
-0x140138260,todo,,
+0x140138260,ported,f4_ai::packages::rules::attacks::with_those_of_race,untested: only asks for the attacks or takes those of the race; `package_rules.rs::people_have_the_same_attacks` is about the rest
 0x140138380,todo,,
 0x140138410,ported,f4_forms::inheritance::attacks,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
 0x140138450,dropped,,nothing in the executable refers to it
@@ -468,10 +468,10 @@ address,status,rust_path,note
 0x140138980,dropped,,nothing in the executable refers to it
 0x1401389d0,todo,,
 0x1401389f0,generated,,
-0x140138a10,todo,,
-0x140138a20,todo,,
-0x140138a30,todo,,
-0x140138a40,todo,,
+0x140138a10,ported,f4_forms::equipment::Armor,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
+0x140138a20,dropped,,it does nothing: it only returns
+0x140138a30,dropped,,it does nothing: it only returns
+0x140138a40,ported,f4_forms::equipment::Armor::copy,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
 0x140138a90,todo,,
 0x140138aa0,todo,,
 0x140138ac0,dropped,,nothing in the executable refers to it
@@ -486,10 +486,10 @@ address,status,rust_path,note
 0x140138d60,dropped,,only functions and tables that nothing uses refer to it
 0x140138da0,generated,,
 0x140138df0,todo,,
-0x140138e10,todo,,
-0x140138e30,todo,,
-0x140138e40,todo,,
-0x140138f10,todo,,
+0x140138e10,ported,f4_forms::equipment::Equipment,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
+0x140138e30,dropped,,it does nothing: it only returns
+0x140138e40,ported,f4_forms::store::Table::get,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
+0x140138f10,ported,f4_forms::equipment::Armor::copy,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
 0x140138f60,todo,,
 0x140138fc0,ported,f4_forms::instance::change::Block::set_impacts,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x140139080,ported,f4_forms::instance::change::Block::set_material,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
@@ -507,7 +507,7 @@ address,status,rust_path,note
 0x1401395d0,ported,f4_forms::destructible::Destructible,
 0x140139650,ported,f4_forms::destructible::Destructible::read,
 0x140139950,ported,f4_forms::inheritance::take_traits,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
-0x140139bd0,todo,,
+0x140139bd0,ported,f4_forms::destructible::Destructible::link,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
 0x140139e00,todo,,
 0x140139e60,ported,f4_forms::destructible::Destructible,
 0x140139f90,dropped,,nothing in the executable refers to it
@@ -615,10 +615,10 @@ address,status,rust_path,note
 0x14013f260,dropped,,nothing in the executable refers to it
 0x14013f2c0,dropped,,nothing in the executable refers to it
 0x14013f3b0,todo,,
-0x14013f3d0,todo,,
-0x14013f3e0,todo,,
-0x14013f3f0,todo,,
-0x14013f460,todo,,
+0x14013f3d0,ported,f4_forms::equipment::Equipment,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
+0x14013f3e0,dropped,,it does nothing: it only returns
+0x14013f3f0,ported,f4_forms::store::Table::get,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
+0x14013f460,ported,f4_forms::equipment::Armor::copy,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
 0x14013f4c0,todo,,
 0x14013f630,todo,,
 0x14013f670,todo,,
@@ -638,10 +638,10 @@ address,status,rust_path,note
 0x14013fe00,dropped,,nothing in the executable refers to it
 0x14013fe50,ported,f4_forms::furnishing::IdleMarker,
 0x14013fe80,todo,,
-0x14013feb0,todo,,
+0x14013feb0,ported,f4_forms::furnishing::IdleAnimations,crates/f4-oracle/tests/record_values/head_parts.rs::head_parts_messages_and_markers_mean_the_same
 0x14013fed0,ported,f4_forms::furnishing::IdleMarker,
 0x14013ff70,todo,,
-0x1401400c0,todo,,
+0x1401400c0,ported,f4_forms::furnishing::IdleAnimations::link,crates/f4-oracle/tests/record_values/head_parts.rs::head_parts_messages_and_markers_mean_the_same
 0x140140330,ported,f4_forms::furnishing::IdleMarker,
 0x140140520,todo,,
 0x140140530,dropped,,nothing in the executable refers to it
@@ -662,11 +662,11 @@ address,status,rust_path,note
 0x140140ee0,generated,,
 0x140140f00,todo,,
 0x140140f30,generated,,
-0x140140fb0,todo,,
-0x140140fc0,todo,,
+0x140140fb0,dropped,,it does nothing: it only returns
+0x140140fc0,ported,f4_forms::form::FormType::again,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
 0x140140fd0,ported,f4_forms::inheritance::take_part,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
 0x1401410d0,ported,f4_forms::keyword::Keywords::read,
-0x1401412d0,todo,,
+0x1401412d0,dropped,,it does nothing: it only returns
 0x1401412e0,todo,,
 0x140141320,todo,,
 0x1401413c0,todo,,
@@ -696,10 +696,10 @@ address,status,rust_path,note
 0x140142070,todo,,
 0x1401420f0,todo,,
 0x140142110,generated,,
-0x140142130,todo,,
-0x140142140,todo,,
+0x140142130,ported,f4_forms::magic::MagicEffect,crates/f4-oracle/tests/record_values/magic.rs::magic_means_the_same
+0x140142140,dropped,,it does nothing: it only returns
 0x140142150,todo,,
-0x1401421a0,todo,,
+0x1401421a0,ported,f4_forms::magic::MagicEffect::link,crates/f4-oracle/tests/record_values/magic.rs::magic_means_the_same
 0x140142220,dropped,,nothing in the executable refers to it
 0x140142280,todo,,
 0x1401422e0,dropped,,nothing in the executable refers to it
@@ -802,7 +802,7 @@ address,status,rust_path,note
 0x140145aa0,ported,f4_forms::person::Person,
 0x140145ab0,ported,f4_forms::inheritance::take_part,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
 0x140145b20,ported,f4_forms::person::SpecialPackages,
-0x140145cb0,todo,,
+0x140145cb0,ported,f4_forms::person::SpecialPackages::link,crates/f4-oracle/tests/record_values/people.rs::people_mean_the_same
 0x140145fb0,todo,,
 0x140146090,todo,,
 0x140146160,dropped,,nothing in the executable refers to it
@@ -815,11 +815,11 @@ address,status,rust_path,note
 0x140146370,generated,,
 0x1401463e0,todo,,
 0x140146400,todo,,
-0x140146430,todo,,
+0x140146430,dropped,,it does nothing: it only returns
 0x140146440,ported,f4_forms::person::Person,
 0x140146450,ported,f4_forms::inheritance::take_part,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
 0x140146500,ported,f4_forms::person::Person,
-0x140146630,todo,,
+0x140146630,ported,f4_forms::person::Person::link,crates/f4-oracle/tests/record_values/people.rs::people_mean_the_same
 0x1401468f0,todo,,
 0x140146970,todo,,
 0x140146a10,ported,f4_forms::person::Person,
@@ -832,18 +832,18 @@ address,status,rust_path,note
 0x140146d80,todo,,
 0x140146df0,todo,,
 0x140146e10,generated,,
-0x140146e30,todo,,
-0x140146e50,todo,,
-0x140146e60,todo,,
-0x140146eb0,todo,,
+0x140146e30,ported,f4_forms::item::ItemSounds,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
+0x140146e50,dropped,,it does nothing: it only returns
+0x140146e60,ported,f4_forms::equipment::Armor::copy,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
+0x140146eb0,ported,f4_forms::item::ItemSounds::link,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
 0x140146f40,todo,,
 0x140147050,todo,,
 0x140147160,generated,,
 0x1401471d0,todo,,
-0x1401471f0,todo,,
-0x140147200,todo,,
+0x1401471f0,ported,f4_forms::person::Person,crates/f4-oracle/tests/record_values/people.rs::people_mean_the_same
+0x140147200,dropped,,it does nothing: it only returns
 0x140147210,ported,f4_forms::inheritance::People::appear,crates/f4-oracle/tests/record_values/templates.rs::people_appear_the_same
-0x140147260,todo,,
+0x140147260,ported,f4_forms::store::Table::get,crates/f4-oracle/tests/record_values/people.rs::people_mean_the_same
 0x140147320,dropped,,nothing in the executable refers to it
 0x140147360,dropped,,nothing in the executable refers to it
 0x1401473c0,generated,,
@@ -866,7 +866,7 @@ address,status,rust_path,note
 0x1401481d0,ported,f4_forms::person::PersonStats,
 0x140148210,ported,f4_forms::person::PersonStats,
 0x140148280,ported,f4_forms::inheritance::People::appear,crates/f4-oracle/tests/record_values/templates.rs::people_appear_the_same
-0x140148490,todo,,
+0x140148490,ported,f4_forms::person::Person::link,crates/f4-oracle/tests/record_values/people.rs::people_mean_the_same
 0x1401487f0,ported,f4_forms::inheritance::People::complete,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
 0x140148800,todo,,
 0x140148820,dropped,,nothing in the executable refers to it
@@ -1008,9 +1008,9 @@ address,status,rust_path,note
 0x14014c8d0,todo,,
 0x14014c920,todo,,
 0x14014c970,ported,f4_forms::person::Behavior,
-0x14014c990,todo,,
+0x14014c990,ported,f4_forms::form::FormType::again,crates/f4-oracle/tests/record_values/people.rs::people_mean_the_same
 0x14014c9a0,ported,f4_forms::inheritance::People::appear,crates/f4-oracle/tests/record_values/templates.rs::people_appear_the_same
-0x14014ca10,todo,,
+0x14014ca10,ported,f4_ai::packages::rules::everyday,untested: only calls what `package_rules.rs::lists_keep_the_same_packages` is about
 0x14014ca30,ported,f4_forms::inheritance::take_part,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
 0x14014ca50,ported,f4_forms::inheritance::take_part,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
 0x14014ca70,todo,,
@@ -1052,10 +1052,10 @@ address,status,rust_path,note
 0x14014d420,dropped,,nothing in the executable refers to it
 0x14014d470,todo,,
 0x14014d570,todo,,
-0x14014d660,todo,,
-0x14014d6c0,todo,,
-0x14014d720,todo,,
-0x14014d760,todo,,
+0x14014d660,ported,f4_forms::equipment::Armor,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
+0x14014d6c0,ported,f4_forms::form::FormType::again,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
+0x14014d720,ported,f4_forms::store::Table::get,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
+0x14014d760,ported,f4_forms::equipment::Armor::copy,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
 0x14014d840,todo,,
 0x14014d860,dropped,,nothing in the executable refers to it
 0x14014d930,dropped,,nothing in the executable refers to it
@@ -1084,15 +1084,15 @@ address,status,rust_path,note
 0x14014e210,dropped,,nothing in the executable refers to it
 0x14014e260,dropped,,nothing in the executable refers to it
 0x14014e2b0,dropped,,nothing in the executable refers to it
-0x14014e310,todo,,
+0x14014e310,ported,f4_forms::item::Contents::link,crates/f4-oracle/tests/record_values/furnishings.rs::furnishings_mean_the_same
 0x14014e3b0,dropped,,nothing in the executable refers to it
 0x14014e450,todo,,
 0x14014e520,todo,,
 0x14014e540,todo,,
-0x14014e570,todo,,
-0x14014e580,todo,,
+0x14014e570,dropped,,it does nothing: it only returns
+0x14014e580,ported,f4_forms::form::FormType::again,crates/f4-oracle/tests/record_values/furnishings.rs::furnishings_mean_the_same
 0x14014e590,ported,f4_forms::inheritance::take_part,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
-0x14014e700,todo,,
+0x14014e700,ported,f4_forms::item::Contents::link,crates/f4-oracle/tests/record_values/furnishings.rs::furnishings_mean_the_same
 0x14014e890,todo,,
 0x14014e9d0,dropped,,nothing in the executable refers to it
 0x14014eba0,ported,f4_forms::item::Contents::read,
@@ -1122,9 +1122,9 @@ address,status,rust_path,note
 0x14014f9e0,todo,,
 0x14014f9f0,dropped,,nothing in the executable refers to it
 0x14014fa00,todo,,
-0x14014fa40,todo,,
-0x14014fa50,todo,,
-0x14014fa60,todo,,
+0x14014fa40,ported,f4_forms::equipment::Equipment,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
+0x14014fa50,dropped,,it does nothing: it only returns
+0x14014fa60,ported,f4_forms::equipment::Armor::copy,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
 0x14014faf0,todo,,
 0x14014fb50,dropped,,nothing in the executable refers to it
 0x14014fc20,todo,,
@@ -1137,9 +1137,9 @@ address,status,rust_path,note
 0x140150300,dropped,,nothing in the executable refers to it
 0x140150370,generated,,
 0x140150420,todo,,
-0x140150450,todo,,
-0x140150470,todo,,
-0x140150480,todo,,
+0x140150450,ported,f4_forms::equipment::Equipment,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
+0x140150470,dropped,,it does nothing: it only returns
+0x140150480,ported,f4_forms::equipment::Equipment::keep_enchantment,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
 0x140150540,todo,,
 0x1401505a0,ported,f4_gameplay::inventory::worth::price,crates/f4-oracle/tests/inventories/worth.rs::things_weigh_and_cost_the_same
 0x140150610,ported,f4_gameplay::inventory::worth::price,crates/f4-oracle/tests/inventories/worth.rs::things_weigh_and_cost_the_same
@@ -1188,8 +1188,8 @@ address,status,rust_path,note
 0x140151a10,todo,,
 0x140151af0,generated,,
 0x140151b10,todo,,
-0x140151b20,todo,,
-0x140151b30,todo,,
+0x140151b20,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
+0x140151b30,dropped,,no caller of `GetFormFactory` asks for it
 0x140151b40,todo,,
 0x140151b50,generated,,
 0x140151b70,todo,,
@@ -1202,11 +1202,11 @@ address,status,rust_path,note
 0x140151e30,todo,,
 0x140152030,todo,,
 0x1401520b0,dropped,,only functions and tables that nothing uses refer to it
-0x140152130,todo,,
-0x140152140,todo,,
+0x140152130,dropped,,it does nothing: it only returns
+0x140152140,dropped,,it does nothing: it only returns
 0x140152150,todo,,
-0x140152220,todo,,
-0x140152230,todo,,
+0x140152220,dropped,,it does nothing: it only returns
+0x140152230,ported,f4_forms::form::FormType::again,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
 0x140152250,todo,,
 0x140152370,todo,,
 0x1401523a0,todo,,
@@ -1223,7 +1223,7 @@ address,status,rust_path,note
 0x140152b90,todo,,
 0x140152ba0,todo,,
 0x140152bb0,todo,,
-0x140152bc0,todo,,
+0x140152bc0,ported,f4_forms::finish,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
 0x140152c60,todo,,
 0x140152c90,todo,,
 0x140152d40,todo,,
@@ -1324,7 +1324,7 @@ address,status,rust_path,note
 0x140155560,todo,,
 0x140155580,ported,f4_forms::instance::change::Change::apply_to_amounts,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x1401556a0,ported,f4_forms::record::Field::links_with_numbers,
-0x1401558d0,todo,,
+0x1401558d0,ported,f4_forms::class::Properties::link,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
 0x140155b50,ported,f4_forms::class::Properties::read,
 0x140155bb0,dropped,,nothing in the executable refers to it
 0x140155bc0,dropped,,nothing in the executable refers to it
@@ -1439,8 +1439,8 @@ address,status,rust_path,note
 0x1401595b0,todo,,
 0x140159600,dropped,,nothing that the game calls leads to it
 0x140159640,dropped,,nothing in the executable refers to it
-0x1401596e0,todo,,
-0x140159770,todo,,
+0x1401596e0,ported,f4_forms::item::Item,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
+0x140159770,dropped,,it does nothing: it only returns
 0x140159780,ported,f4_forms::inheritance::take_part,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
 0x140159810,todo,,
 0x140159870,todo,,
@@ -1491,9 +1491,9 @@ address,status,rust_path,note
 0x14015af00,todo,,
 0x14015af10,generated,,
 0x14015af70,todo,,
-0x14015af90,todo,,
-0x14015afa0,todo,,
-0x14015afb0,todo,,
+0x14015af90,ported,f4_forms::explosion::Explosion,crates/f4-oracle/tests/record_values/effects.rs::effects_mean_the_same
+0x14015afa0,dropped,,it does nothing: it only returns
+0x14015afb0,ported,f4_forms::explosion::Explosion::link,crates/f4-oracle/tests/record_values/effects.rs::effects_mean_the_same
 0x14015b040,todo,,
 0x14015b090,generated,,
 0x14015b170,dropped,,only functions and tables that nothing uses refer to it
@@ -1509,7 +1509,7 @@ address,status,rust_path,note
 0x14015b560,dropped,,nothing in the executable refers to it
 0x14015b610,ported,f4_forms::leveled::Leveled,
 0x14015b640,todo,,
-0x14015b670,todo,,
+0x14015b670,ported,f4_forms::leveled::Leveled,crates/f4-oracle/tests/record_values/leveled.rs::leveled_lists_mean_the_same
 0x14015b690,ported,f4_forms::leveled::Leveled,
 0x14015b770,ported,f4_forms::draw::Draw::chance_of_none,crates/f4-oracle/tests/record_values/draws.rs::leveled_lists_give_the_same
 0x14015b790,ported,f4_forms::leveled::Leveled,
@@ -1531,7 +1531,7 @@ address,status,rust_path,note
 0x14015c940,ported,f4_forms::draw::add,crates/f4-oracle/tests/record_values/draws.rs::leveled_lists_give_the_same
 0x14015cbd0,dropped,,nothing in the executable refers to it
 0x14015cc40,todo,,
-0x14015ced0,todo,,
+0x14015ced0,ported,f4_forms::leveled::Leveled::link,crates/f4-oracle/tests/record_values/leveled.rs::leveled_lists_mean_the_same
 0x14015d1b0,ported,f4_forms::draw::Draw::list,crates/f4-oracle/tests/record_values/draws.rs::leveled_lists_give_the_same
 0x14015d1e0,ported,f4_forms::added::AddedEntries::clear,crates/f4-oracle/tests/record_values/added.rs::lists_that_scripts_changed_give_the_same
 0x14015d3d0,ported,f4_forms::added::AddedEntries::add,crates/f4-oracle/tests/record_values/added.rs::lists_that_scripts_changed_give_the_same
@@ -1614,9 +1614,9 @@ address,status,rust_path,note
 0x14015fb70,generated,,
 0x14015fd20,todo,,
 0x14015fd60,todo,,
-0x14015fda0,todo,,
-0x14015fe50,todo,,
-0x14015ff70,todo,,
+0x14015fda0,ported,f4_forms::model::Model,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
+0x14015fe50,ported,f4_forms::form::FormType::again,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
+0x14015ff70,ported,f4_forms::model::Model::copy,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
 0x14015ffd0,ported,f4_forms::model::Model::read,
 0x140160010,ported,f4_forms::model::Model::read,
 0x140160060,todo,,
@@ -1667,10 +1667,10 @@ address,status,rust_path,note
 0x140161f20,todo,,
 0x140161f50,todo,,
 0x140161f80,todo,,
-0x140161fb0,todo,,
-0x140161fd0,todo,,
+0x140161fb0,ported,f4_forms::activator::Flora,crates/f4-oracle/tests/record_values/usable.rs::usable_things_mean_the_same
+0x140161fd0,dropped,,it does nothing: it only returns
 0x140161fe0,todo,,
-0x140162040,todo,,
+0x140162040,ported,f4_forms::activator::Flora::link,crates/f4-oracle/tests/record_values/usable.rs::usable_things_mean_the_same
 0x1401620f0,todo,,
 0x1401626d0,todo,,
 0x140162870,todo,,
@@ -1739,10 +1739,10 @@ address,status,rust_path,note
 0x140164c40,dropped,,nothing in the executable refers to it
 0x140164c90,dropped,,nothing in the executable refers to it
 0x140164ce0,todo,,
-0x140164d00,todo,,
-0x140164d10,todo,,
+0x140164d00,ported,f4_forms::equipment::Armor,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
+0x140164d10,dropped,,it does nothing: it only returns
 0x140164d20,ported,f4_forms::inheritance::People::appear,crates/f4-oracle/tests/record_values/templates.rs::people_appear_the_same
-0x140164d70,todo,,
+0x140164d70,ported,f4_forms::store::Table::get,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
 0x140164e30,dropped,,nothing in the executable refers to it
 0x140164e70,dropped,,nothing in the executable refers to it
 0x140164ec0,todo,,
@@ -1757,10 +1757,10 @@ address,status,rust_path,note
 0x140165180,ported,f4_forms::faction::Faction::read,
 0x140165250,todo,,
 0x140165280,todo,,
-0x1401652c0,todo,,
-0x1401652d0,todo,,
+0x1401652c0,ported,f4_forms::faction::Faction,crates/f4-oracle/tests/record_values/simple.rs::more_records_mean_the_same
+0x1401652d0,ported,f4_forms::form::FormType::again,crates/f4-oracle/tests/record_values/simple.rs::more_records_mean_the_same
 0x1401652e0,todo,,
-0x140165490,todo,,
+0x140165490,ported,f4_forms::faction::Faction::link,crates/f4-oracle/tests/record_values/simple.rs::more_records_mean_the_same
 0x140165600,todo,,
 0x140165710,dropped,,nothing in the executable refers to it
 0x1401657b0,dropped,,nothing in the executable refers to it
@@ -1784,10 +1784,10 @@ address,status,rust_path,note
 0x140166780,dropped,,nothing in the executable refers to it
 0x1401667d0,todo,,
 0x1401667f0,todo,,
-0x140166880,todo,,
+0x140166880,dropped,,it does nothing: it only returns
 0x140166890,ported,f4_forms::person::Person,
 0x140166900,ported,f4_forms::inheritance::take_part,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
-0x140166c80,todo,,
+0x140166c80,ported,f4_forms::person::Person::link,crates/f4-oracle/tests/record_values/people.rs::people_mean_the_same
 0x140167220,todo,,
 0x140167290,ported,f4_forms::person::Person,
 0x1401674b0,todo,,
@@ -1841,7 +1841,7 @@ address,status,rust_path,note
 0x140169080,todo,,
 0x1401690c0,generated,,
 0x140169100,todo,,
-0x140169190,todo,,
+0x140169190,dropped,,it does nothing: it only returns
 0x1401691a0,todo,,
 0x140169230,todo,,
 0x140169300,todo,,
@@ -1864,8 +1864,8 @@ address,status,rust_path,note
 0x1401699c0,generated,,
 0x140169a30,todo,,
 0x140169a50,generated,,
-0x140169a70,todo,,
-0x140169a80,todo,,
+0x140169a70,ported,f4_forms::item::Worth,crates/f4-oracle/tests/record_values/items.rs::items_mean_the_same
+0x140169a80,dropped,,it does nothing: it only returns
 0x140169a90,todo,,
 0x140169b10,ported,f4_gameplay::crafting::worth,crates/f4-oracle/tests/crafting.rs::recipes_and_loose_parts_are_found_the_same
 0x140169c70,todo,,
@@ -1885,8 +1885,8 @@ address,status,rust_path,note
 0x14016a190,dropped,,nothing in the executable refers to it
 0x14016a1e0,todo,,
 0x14016a200,generated,,
-0x14016a220,todo,,
-0x14016a230,todo,,
+0x14016a220,ported,f4_forms::item::Worth,crates/f4-oracle/tests/record_values/furnishings.rs::furnishings_mean_the_same
+0x14016a230,dropped,,it does nothing: it only returns
 0x14016a240,todo,,
 0x14016a290,ported,f4_gameplay::inventory::worth::Carried::weight,crates/f4-oracle/tests/inventories/worth.rs::things_weigh_and_cost_the_same
 0x14016a440,dropped,,nothing in the executable refers to it

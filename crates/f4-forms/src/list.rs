@@ -30,7 +30,7 @@ impl FormType for FormList {
     }
 
     fn link(&mut self, forms: &Forms) {
-        self.forms.retain(|form| form.is_some_and(|form| forms.type_of(form.id).is_some()));
+        self.forms.retain(|form| form.is_some_and(|form| forms.exists(form)));
     }
 }
 

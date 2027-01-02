@@ -151,8 +151,8 @@ impl Game {
         let form = self.create_form(tag).unwrap_or_else(|| panic!("the game cannot make a form {tag}"));
         // SAFETY: all forms have their flags there.
         unsafe { *form.pointer().byte_add(FLAGS).cast::<u32>() |= IS_TEMPORARY };
-        // The game keeps some things in lists by the number of the form.
-        static NEXT: AtomicU32 = AtomicU32::new(0x800);
+        // The game keeps some things in lists by the number of the form. No plugin of the owner has numbers like these.
+        static NEXT: AtomicU32 = AtomicU32::new(0xfd00_0800);
         let id = NEXT.fetch_add(1, Ordering::Relaxed);
         let mut record = Record::new(tag, id, version, data);
         record.flags = flags;

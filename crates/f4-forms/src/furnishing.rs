@@ -77,9 +77,7 @@ impl FormType for Door {
 
     fn link(&mut self, forms: &Forms) {
         self.keywords.link(forms);
-        if let Some(destructible) = &mut self.destructible {
-            destructible.link(forms);
-        }
+        self.destructible.iter_mut().for_each(|it| it.link(forms));
         forms.link_sound(&mut self.open_sound);
         forms.link_sound(&mut self.close_sound);
         forms.link_sound(&mut self.loop_sound);
@@ -156,9 +154,7 @@ impl FormType for Container {
     fn link(&mut self, forms: &Forms) {
         self.keywords.link(forms);
         self.properties.link(forms);
-        if let Some(destructible) = &mut self.destructible {
-            destructible.link(forms);
-        }
+        self.destructible.iter_mut().for_each(|it| it.link(forms));
         self.contents.link(forms);
         forms.only(&mut self.terminal, &[Terminal::TAG]);
         forms.link_sound(&mut self.open_sound);
@@ -206,9 +202,7 @@ impl FormType for MovableStatic {
     fn link(&mut self, forms: &Forms) {
         self.keywords.link(forms);
         self.properties.link(forms);
-        if let Some(destructible) = &mut self.destructible {
-            destructible.link(forms);
-        }
+        self.destructible.iter_mut().for_each(|it| it.link(forms));
         forms.link_sound(&mut self.sound);
     }
 }

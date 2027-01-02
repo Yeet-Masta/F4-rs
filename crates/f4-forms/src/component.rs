@@ -2,7 +2,12 @@
 
 use f4_formats::plugin::Tag;
 
-use crate::{Any, FormType, Forms, Link, global::Global, item::Key, item::MiscItem, record::Field};
+use crate::{
+    Any, FormType, Forms, Link,
+    global::Global,
+    item::{Key, MiscItem},
+    record::Field,
+};
 
 /// What things are made of, for crafting, such as steel.
 #[derive(Clone, Debug, Default, PartialEq)]

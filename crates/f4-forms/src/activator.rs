@@ -8,10 +8,8 @@ use crate::{
     condition::Conditions,
     destructible::Destructible,
     finish::OBJECTS,
-    item::Contents,
-    item::Holotape,
-    keyword::KeywordKind,
-    keyword::{Keyword, Keywords, LocationRefType},
+    item::{Contents, Holotape},
+    keyword::{Keyword, KeywordKind, Keywords, LocationRefType},
     model::SwappedModel,
     navmesh::NavMesh,
     record::Field,
@@ -146,9 +144,7 @@ impl FormType for Activator {
     fn link(&mut self, forms: &Forms) {
         self.keywords.link(forms);
         self.properties.link(forms);
-        if let Some(destructible) = &mut self.destructible {
-            destructible.link(forms);
-        }
+        self.destructible.iter_mut().for_each(|it| it.link(forms));
         forms.link_sound(&mut self.loop_sound);
         forms.link_sound(&mut self.use_sound);
         forms.only(&mut self.terminal, &[Terminal::TAG]);

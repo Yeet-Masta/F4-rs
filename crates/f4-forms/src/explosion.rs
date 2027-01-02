@@ -3,8 +3,16 @@
 use f4_formats::plugin::Tag;
 
 use crate::{
-    Any, FormType, Forms, Link, finish::MAGIC, finish::OBJECTS, image::ImageModifier, impact::ImpactSet, light::Light,
-    magic::Enchantment, model::Model, projectile::Projectile, record::Field, sound::SoundLevel,
+    Any, FormType, Forms, Link,
+    finish::{MAGIC, OBJECTS},
+    image::ImageModifier,
+    impact::ImpactSet,
+    light::Light,
+    magic::Enchantment,
+    model::Model,
+    projectile::Projectile,
+    record::Field,
+    sound::SoundLevel,
 };
 
 /// An explosion.

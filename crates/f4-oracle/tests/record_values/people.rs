@@ -129,7 +129,8 @@ fn same_looks(ours: &Looks, theirs: &GameForm) {
 }
 
 /// Compares what a person has in common with other types. The game finds these forms with the functions of the
-/// parts, and the others in one function that also asks templates, which the tests in `templates.rs` are about.
+/// parts, and the others in one function that also asks templates, which the tests in `templates.rs` are about. Which
+/// attacks and packages stay is for the tests of packages.
 fn same_parts(data: &Person, theirs: &GameForm) {
     same_contents(&data.contents, theirs.address + 0xd0);
     same_destructible(&data.destructible, theirs, 0x138);
@@ -166,7 +167,8 @@ fn same_parts(data: &Person, theirs: &GameForm) {
         let lists =
             [special.spectator, special.sees_body, special.guard_warns, special.enters_combat, special.follower_order];
         assert_eq!(lists.map(raw), theirs.get::<[u64; 5]>(0x1c8));
-        assert_eq!([raw(special.elevator), raw(data.terminal)], [theirs.get::<u64>(0x1f0), theirs.get(0x210)]);
+        assert_eq!([raw(special.elevator)], theirs.get::<[u64; 1]>(0x1f0));
+        assert_eq!([raw(data.location_type), raw(data.terminal)], [theirs.get::<u64>(0x200), theirs.get(0x210)]);
     }
 }
 
@@ -212,9 +214,6 @@ pub fn same_person(ours: &Form<Person>, theirs: &GameForm) {
         let packages = std::iter::successors(Some(theirs.get::<(u64, usize)>(0x110)), next);
         let packages: Vec<_> = packages.map(|node| node.0).filter(|package| *package != 0).collect();
         assert_eq!(data.packages.iter().map(|package| raw(Some(*package))).collect::<Vec<_>>(), packages);
-
-        let special = &data.special_packages;
-        assert_eq!([raw(special.default), raw(data.location_type)], [theirs.get::<u64>(0x2c0), theirs.get(0x200)]);
         assert_eq!([raw(data.class), raw(data.gifts)], [theirs.get::<u64>(0x240), theirs.get(0x250)]);
         assert_eq!([raw(data.combat_style)], theirs.get::<[u64; 1]>(0x258));
         let clothes = [raw(data.far_skin), raw(data.power_armor), raw(data.outfit), raw(data.sleep_outfit)];

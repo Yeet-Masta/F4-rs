@@ -9,15 +9,15 @@ use std::{
 
 use f4_formats::plugin::Tag;
 use f4_forms::{
-    Link,
+    Form, Link,
     keyword::{Keyword, Keywords},
 };
 use f4_oracle::{game::game, records::GameForm};
 
 use crate::{
-    Special, compare, found, in_map,
+    Special, compare_one, found, in_map,
     linked::{self, number_of},
-    number_at, raw,
+    number_at, number_field, raw,
     weather::WEATHERS,
 };
 
@@ -131,9 +131,13 @@ fn keywords_mean_the_same() {
     /// Where the game has the rules of keywords by which people are drawn to objects.
     const ATTRACTIONS: usize = 0x1_4371_3b68;
 
-    compare::<Keyword>(&[b"FULL", b"NNAM"], &[b"DATA"], false, |ours, theirs| {
+    let same = |ours: &Form<Keyword>, theirs: &GameForm| {
         // SAFETY: a map from forms to forms.
         let rule = unsafe { in_map(ATTRACTIONS, theirs.address).map_or(0, |entry| entry.get::<u64>(8)) };
         assert_eq!(raw(ours.data.attraction), number_of(rule));
-    });
+    };
+    linked::compare(same);
+    for rule in 0..20 {
+        compare_one(131, &number_field(b"DATA", &[rule]), same);
+    }
 }

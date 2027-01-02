@@ -73,6 +73,18 @@ pub(crate) const STATICS: [Tag; 2] = [Static::TAG, MovableStatic::TAG];
 /// The types of what has effects of magic.
 pub(crate) const MAGIC: [Tag; 5] = [Spell::TAG, Enchantment::TAG, Ingestible::TAG, Ingredient::TAG, Tag(*b"SCRL")];
 
+/// Takes entries out of a list, and puts the last one in the place of each, as the original does with some lists.
+pub(crate) fn keep_by_swapping<T>(list: &mut Vec<T>, keeps: impl Fn(&T) -> bool) {
+    let mut place = 0;
+    while let Some(entry) = list.get(place) {
+        if keeps(entry) {
+            place += 1;
+        } else {
+            list.swap_remove(place);
+        }
+    }
+}
+
 impl Forms {
     /// Whether there is a form with this number, whatever its type is.
     pub(crate) fn exists<T>(&self, link: Link<T>) -> bool {

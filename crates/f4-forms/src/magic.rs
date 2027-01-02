@@ -625,9 +625,7 @@ impl FormType for Ingestible {
 
     fn link(&mut self, forms: &Forms) {
         self.magic.link(forms);
-        if let Some(destructible) = &mut self.destructible {
-            destructible.link(forms);
-        }
+        self.destructible.iter_mut().for_each(|it| it.link(forms));
         self.sounds.link(forms);
         forms.link_sound(&mut self.crafting_sound);
     }
@@ -695,9 +693,7 @@ impl FormType for Ingredient {
 
     fn link(&mut self, forms: &Forms) {
         self.magic.link(forms);
-        if let Some(destructible) = &mut self.destructible {
-            destructible.link(forms);
-        }
+        self.destructible.iter_mut().for_each(|it| it.link(forms));
         self.sounds.link(forms);
     }
 }

@@ -4,8 +4,7 @@ use f4_formats::plugin::Tag;
 
 use crate::{
     Any, FormType, Forms, Link,
-    explosion::Explosion,
-    explosion::Hazard,
+    explosion::{Explosion, Hazard},
     material::{Decal, TextureSet},
     model::Model,
     physics::MaterialType,

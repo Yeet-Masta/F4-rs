@@ -517,9 +517,7 @@ impl FormType for Light {
     fn link(&mut self, forms: &Forms) {
         self.keywords.link(forms);
         self.properties.link(forms);
-        if let Some(destructible) = &mut self.destructible {
-            destructible.link(forms);
-        }
+        self.destructible.iter_mut().for_each(|it| it.link(forms));
         forms.link_sound(&mut self.sound);
     }
 }

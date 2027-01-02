@@ -228,6 +228,6 @@ impl FormType for Faction {
     }
 
     fn link(&mut self, forms: &Forms) {
-        self.reactions.retain(|reaction| reaction.to.is_some_and(|other| forms.type_of(other.id).is_some()));
+        self.reactions.retain(|reaction| reaction.to.is_some_and(|other| forms.exists(other)));
     }
 }

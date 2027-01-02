@@ -39,7 +39,7 @@ use f4_oracle::{
     records::GameForm,
 };
 
-use crate::{dialogue::LAST_TOPIC, field, map_entries, number_field};
+use crate::{dialogue::LAST_TOPIC, field, map_entries, number_field, takes_all};
 
 /// A record as its plugin has it, without scripts, which need a machine.
 struct Raw {
@@ -689,6 +689,9 @@ pub fn compare<T: Stored>(mut same: impl FnMut(&Form<T>, &GameForm)) {
     const THE_SAVED_GAME: usize = 0x1_45a7_3360;
     const SAVED_GAME_FLAGS: usize = 0x360;
     const IS_SAVING: u32 = 1 << 1;
+    /// Of types with more forms than this, a share is enough.
+    const MANY: usize = 20_000;
+    const SHARE: u32 = 8;
     /// Other threads use the same forms only one after the other, as each has its own in the game.
     static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
 
@@ -700,6 +703,11 @@ pub fn compare<T: Stored>(mut same: impl FnMut(&Form<T>, &GameForm)) {
         .filter(|(id, (_, tag, _))| *tag == T::TAG && !linked.is_odd(**id))
         .map(|(id, _)| *id)
         .collect();
+    if ids.len() > MANY && !takes_all() {
+        // All made-up ones, and some of the owner's.
+        let made_up = linked.plugins.len() as u32 - 1;
+        ids.retain(|id| id.0 >> 24 == made_up || id.0.is_multiple_of(SHARE));
+    }
     let mut game = game();
     let replaced = Replaced::new(&mut game, T::TAG);
     let actor_values = game.actor_values();
@@ -739,13 +747,13 @@ pub fn compare<T: Stored>(mut same: impl FnMut(&Form<T>, &GameForm)) {
         needed.extend(in_lists);
     }
     needed.insert(USUAL_IMAGE_SPACE);
+    let same_type: Vec<_> = needed.iter().filter(|id| linked.forms.type_of(**id) == Some(T::TAG)).copied().collect();
     // The game looks for some while it reads others, so those of the type come last.
     needed.retain(|id| linked.forms.type_of(*id) != Some(T::TAG));
     // Topics look for their quests, too.
     let (quests, others): (Vec<_>, Vec<_>) =
         needed.iter().partition(|id| linked.forms.type_of(**id) == Some(Quest::TAG));
-    let all_of_type = linked.records.iter().filter(|(_, (_, tag, _))| *tag == T::TAG).map(|(id, _)| id);
-    quests.into_iter().chain(others).chain(all_of_type).for_each(|id| load(&game, *id, T::TAG));
+    quests.into_iter().chain(others).chain(&same_type).chain(&ids).for_each(|id| load(&game, *id, T::TAG));
     let address = |id: &FormId| GAME_FORMS.with_borrow(|forms| forms.addresses[&id.0]);
     if T::TAG == Answer::TAG {
         // The game goes through the topics.

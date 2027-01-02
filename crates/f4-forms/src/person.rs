@@ -4,23 +4,18 @@ use f4_formats::plugin::Tag;
 
 use crate::{
     Any, FormType, Forms, Link,
-    activator::Furniture,
-    activator::Terminal,
+    activator::{Furniture, Terminal},
     class::{Class, Properties},
     color::ColorForm,
-    combat::CombatStyle,
-    combat::EquipSlot,
+    combat::{CombatStyle, EquipSlot},
     destructible::Destructible,
     equipment::Armor,
     faction::Faction,
     global::Global,
     head::HeadPart,
     item::Contents,
-    keyword::KeywordKind,
-    keyword::{Keyword, Keywords},
-    leveled::LeveledCharacter,
-    leveled::LeveledItem,
-    leveled::LeveledSpell,
+    keyword::{Keyword, KeywordKind, Keywords},
+    leveled::{LeveledCharacter, LeveledItem, LeveledSpell},
     list::FormList,
     magic::Spell,
     material::TextureSet,
@@ -192,16 +187,14 @@ pub struct SpecialPackages {
 impl SpecialPackages {
     /// Takes lists away in which there is nothing, or something else than packages.
     pub(crate) fn link(&mut self, forms: &Forms) {
+        // [`Forms`] has lists before people, so they have already lost what does not exist.
+        let has_packages = |list: Link<FormList>| {
+            let list = forms.get(list).map_or(&[][..], |list| &list.data.forms);
+            !list.is_empty() && list.iter().flatten().all(|form| forms.is_any(form.id, &[Package::TAG]))
+        };
         let Self { default: _, spectator, sees_body, guard_warns, enters_combat, follower_order, elevator } = self;
         for list in [spectator, sees_body, guard_warns, enters_combat, follower_order, elevator] {
-            let is_package = |form: &Option<Link<Any>>| {
-                form.is_none_or(|form| forms.type_of(form.id).is_none_or(|tag| tag == Package::TAG))
-            };
-            *list = list.filter(|&list| {
-                forms
-                    .get(list)
-                    .is_some_and(|list| !list.data.forms.is_empty() && list.data.forms.iter().all(is_package))
-            });
+            *list = list.filter(|&list| has_packages(list));
         }
     }
 }
@@ -815,9 +808,7 @@ impl FormType for Person {
     fn link(&mut self, forms: &Forms) {
         self.keywords.link(forms);
         self.properties.link(forms);
-        if let Some(destructible) = &mut self.destructible {
-            destructible.link(forms);
-        }
+        self.destructible.iter_mut().for_each(|it| it.link(forms));
         self.factions.retain(|&(faction, _)| forms.has(faction));
         self.perks.retain(|&(perk, _)| perk.is_some_and(|perk| forms.has(perk)));
         self.contents.link(forms);

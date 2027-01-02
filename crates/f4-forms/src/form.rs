@@ -142,7 +142,7 @@ pub trait FormType: Clone + Default {
     /// Puts right what only shows when all plugins are read, such as lists with forms that do not exist.
     ///
     /// `forms` has no contents of the forms of this type meanwhile, and all others.
-    fn link(&mut self, _forms: &Forms) {}
+    fn link(&mut self, _: &Forms) {}
 }
 
 /// A form of one type.

@@ -8,8 +8,7 @@ use crate::{
     component::Component,
     destructible::Destructible,
     faction::Faction,
-    finish::OBJECTS,
-    finish::STATICS,
+    finish::{OBJECTS, STATICS},
     global::Global,
     keyword::Keywords,
     magic::Spell,
@@ -84,9 +83,7 @@ impl Item {
     /// Puts right what only shows when all plugins are read.
     pub(crate) fn link(&mut self, forms: &Forms) {
         self.keywords.link(forms);
-        if let Some(destructible) = &mut self.destructible {
-            destructible.link(forms);
-        }
+        self.destructible.iter_mut().for_each(|it| it.link(forms));
         self.sounds.link(forms);
         forms.only(&mut self.found_message, &[Message::TAG]);
     }

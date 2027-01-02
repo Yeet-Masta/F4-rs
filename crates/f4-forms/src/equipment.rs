@@ -10,17 +10,14 @@ use crate::{
     combat::{DamageType, EquipSlot},
     destructible::Destructible,
     effect::ArtObject,
+    finish::keep_by_swapping,
     footstep::FootstepSet,
     impact::ImpactSet,
     item::{Item, ItemSounds},
-    keyword::KeywordKind,
-    keyword::{Keyword, Keywords},
+    keyword::{Keyword, KeywordKind, Keywords},
     leveled::LeveledItem,
     list::FormList,
-    magic::Casting,
-    magic::Delivery,
-    magic::SpellKind,
-    magic::{Enchantment, Spell},
+    magic::{Casting, Delivery, Enchantment, Spell, SpellKind},
     material::TextureSet,
     model::{Model, ModelFiles, SwappedModel},
     part::{NamingRules, Part},
@@ -75,9 +72,7 @@ impl Equipment {
     pub(crate) fn link(&mut self, forms: &Forms) {
         self.keywords.link(forms);
         self.properties.link(forms);
-        if let Some(destructible) = &mut self.destructible {
-            destructible.link(forms);
-        }
+        self.destructible.iter_mut().for_each(|it| it.link(forms));
         self.sounds.link(forms);
         forms.link_labels(&mut self.attach_points, KeywordKind::AttachPoint);
         self.damage_types.retain(|&(kind, _)| forms.exists(kind));
@@ -751,15 +746,7 @@ impl FormType for Armor {
         self.equipment.keep_enchantment(forms, |magic| {
             magic.casting == Some(Casting::AsLongAsWorn) && magic.delivery == Some(Delivery::Caster)
         });
-        // The last one takes the place of one that does not exist.
-        let mut place = 0;
-        while let Some(worn) = self.worn.get(place) {
-            if worn.model.is_some_and(|model| forms.has(model)) {
-                place += 1;
-            } else {
-                self.worn.swap_remove(place);
-            }
-        }
+        keep_by_swapping(&mut self.worn, |worn| worn.model.is_some_and(|model| forms.has(model)));
     }
 }
 
@@ -853,15 +840,7 @@ impl FormType for ArmorModel {
     }
 
     fn link(&mut self, forms: &Forms) {
-        // The last one takes the place of one that does not exist.
-        let mut place = 0;
-        while let Some(race) = self.other_races.get(place) {
-            if race.is_some_and(|race| forms.has(race)) {
-                place += 1;
-            } else {
-                self.other_races.swap_remove(place);
-            }
-        }
+        keep_by_swapping(&mut self.other_races, |race| race.is_some_and(|race| forms.has(race)));
     }
 }
 

@@ -200,9 +200,7 @@ impl FormType for Projectile {
         }
         forms.only(&mut self.weapon, &[Weapon::TAG]);
         forms.only(&mut self.decal, &[TextureSet::TAG]);
-        if let Some(destructible) = &mut self.destructible {
-            destructible.link(forms);
-        }
+        self.destructible.iter_mut().for_each(|it| it.link(forms));
         if self.flags & Self::EXPLODES == 0 {
             self.explosion = None;
         }

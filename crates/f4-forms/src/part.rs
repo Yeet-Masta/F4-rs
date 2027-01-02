@@ -7,8 +7,7 @@ use crate::{
     condition::Conditions,
     effect::ArtObject,
     item::{ItemSounds, MiscItem},
-    keyword::KeywordKind,
-    keyword::{Keyword, Keywords},
+    keyword::{Keyword, KeywordKind, Keywords},
     model::SwappedModel,
     record::Field,
     template::Modifications,
@@ -258,7 +257,7 @@ impl FormType for Recipe {
     }
 
     fn link(&mut self, forms: &Forms) {
-        self.ingredients.retain(|(form, _)| forms.type_of(form.id).is_some());
+        self.ingredients.retain(|&(form, _)| forms.exists(form));
         forms.link_labels(&mut self.categories, KeywordKind::RecipeFilter);
         self.sounds.link(forms);
     }

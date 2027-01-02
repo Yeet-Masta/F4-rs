@@ -123,7 +123,7 @@ impl FormType for Reverb {
         }
     }
 
-    fn link(&mut self, _forms: &Forms) {
+    fn link(&mut self, _: &Forms) {
         /// How many kinds there are, as the setting `uiReverbClassCount` says.
         const KINDS: u32 = 6;
         if self.kind >= KINDS {

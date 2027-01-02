@@ -48,7 +48,7 @@ impl Leveled {
     /// Puts right what only shows when all plugins are read.
     pub(crate) fn link(&mut self, forms: &Forms) {
         self.keywords.retain(|&(label, _)| forms.exists(label));
-        self.entries.retain(|entry| entry.form.is_some_and(|form| forms.type_of(form.id).is_some()));
+        self.entries.retain(|entry| entry.form.is_some_and(|form| forms.exists(form)));
     }
 
     /// The flag of a list from which entries of all levels up to that of the player are taken.
