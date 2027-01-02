@@ -36,7 +36,7 @@ use crate::{
 pub struct Theirs {
     pub stage: Stage,
     pub people: Vec<usize>,
-    lists: Vec<usize>,
+    pub lists: Vec<usize>,
     /// The names of effects by their numbers, as the game does not find translated ones here.
     names: HashMap<FormId, CString>,
     /// Effects that leave their lists later, with whom they are from.
@@ -1160,20 +1160,22 @@ pub fn load(game: &Game, who: usize, saved: &[u8]) {
         it.loaded = it.people[who];
         it.lists[who]
     });
-    let before = values();
+    let before = with(|it| (it.stage.people.clone(), it.stage.around.clone()));
+    // A disguise ends the one before as soon as the game has read it. When everything is loaded there is none.
+    with(|it| it.stage.around.disguise = None);
     // SAFETY: the signatures of the functions of `ActiveEffectList`, and a flag of what holds the forms.
     unsafe {
         let is_clearing = *game.global::<usize>(at::FORMS) + IS_CLEARING;
         write(is_clearing, true);
         game.function::<unsafe extern "win64" fn(usize, &mut Loading<'_>)>(LOAD)(list, &mut loading);
         write(is_clearing, false);
-        // Some effects give back what they did as the list becomes empty. The save has the values of people as well,
-        // which are not loaded here.
+        // Effects give back what they did as the list becomes empty. Ours has new people then, and everything else
+        // comes from the save as well.
         with(|it| {
+            theirs::look(it);
             it.stage.did.clear();
-            for (person, values) in it.stage.people.iter_mut().zip(before) {
-                person.values = values;
-            }
+            (it.stage.people, it.stage.around) = before;
+            it.set_states();
         });
         assert_eq!(loading.position as usize, saved.len());
         theirs::blame_again(list);

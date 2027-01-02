@@ -320,7 +320,7 @@ impl<'a, W: World> Affected<'a, W> {
             return amount;
         }
         let left = self.world.value(who, value) + amount;
-        if left < 0.0 { amount - left } else { amount }
+        if left >= 0.0 { amount } else { amount - left }
     }
 
     /// Undoes what an effect did to a value. Nobody dies because a bonus to health ends.

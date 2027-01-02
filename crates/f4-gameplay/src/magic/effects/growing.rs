@@ -8,7 +8,7 @@ use f4_forms::{
 use f4_world::ActorKey;
 
 use super::Step;
-use crate::magic::active::{Affected, EffectKey, ValueKind, World};
+use crate::magic::active::{Affected, EffectKey, ValueKind, ValueWork, World};
 
 /// How an effect that grows is doing.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -21,6 +21,11 @@ pub struct Growth {
     pub rest: f32,
 }
 
+/// Whether an effect is a ward, and not something else that grows.
+fn is_ward(work: &ValueWork) -> bool {
+    work.value == Some(Known::WardPower.link())
+}
+
 impl<W: World> Affected<'_, W> {
     /// How fast an effect grows that somebody casts. Skilled people have better wards.
     pub(in crate::magic) fn set_growth(&mut self, key: EffectKey) {
@@ -28,7 +33,7 @@ impl<W: World> Affected<'_, W> {
         let Some(value) = self.value_of(key) else { return };
         let ValueKind::Grows(Growth { most, .. }) = value.kind else { return };
         let growth = &self.rules.tuning.effects.growth;
-        let rate = if value.value == Some(Known::WardPower.link()) {
+        let rate = if is_ward(&value) {
             let skill = step.effect.skill.filter(|skill| skill.data.kind == ActorValueKind::Skill);
             let skill =
                 step.caster.zip(skill).map_or(0.0, |(caster, skill)| self.world.value(caster, Link::new(skill.id)));
@@ -46,7 +51,7 @@ impl<W: World> Affected<'_, W> {
         let rest = self.rules.tuning.effects.limits.ward_rest;
         for key in self.effects.keys() {
             self.change_work(key, |work| {
-                if let ValueKind::Grows(growth) = &mut work.kind {
+                if let (true, ValueKind::Grows(growth)) = (is_ward(work), &mut work.kind) {
                     growth.rest = rest;
                 }
             });
@@ -58,13 +63,13 @@ impl<W: World> Affected<'_, W> {
         let wards = self.effects.iter().filter(|(key, _)| Some(*key) != without).filter_map(|(_, active)| {
             let work = active.work.values()?;
             let ValueKind::Grows(growth) = work.kind else { return None };
-            (work.value == Some(Known::WardPower.link())).then_some(growth.most)
+            is_ward(work).then_some(growth.most)
         });
         wards.fold(-1.0, |highest, most| if most > highest { most } else { highest })
     }
 
     pub(super) fn start_growing(&mut self, step: &Step<'_>) {
-        let is_ward = self.value_of(step.key).is_some_and(|work| work.value == Some(Known::WardPower.link()));
+        let is_ward = self.value_of(step.key).is_some_and(|work| is_ward(&work));
         if let (true, Some(target)) = (is_ward, step.target) {
             let highest = self.highest_ward(None);
             self.world.set_ward_limit(target, highest);

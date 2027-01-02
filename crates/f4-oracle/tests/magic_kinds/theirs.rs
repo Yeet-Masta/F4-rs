@@ -745,7 +745,13 @@ extern "win64" fn look_for_player(question: usize) {
     }
 }
 
-fn answer(question: usize, is_seen: bool) {
+/// The question that waits for an answer. Whoever takes it has to [answer](answer) it.
+pub fn take_question() -> Option<usize> {
+    with(|it| it.parts.asked.take())
+}
+
+/// Answers a question whether somebody sees the player.
+pub fn answer(question: usize, is_seen: bool) {
     const FINISH: usize = 0x1_40c5_b740;
     // SAFETY: the flags of a question, and the signature of what takes the answer.
     unsafe {
@@ -753,15 +759,6 @@ fn answer(question: usize, is_seen: bool) {
         write(question + question::FLAGS, flags | if is_seen { question::IS_SEEN } else { 0 });
         std::mem::transmute::<usize, unsafe extern "win64" fn(usize)>(FINISH)(question);
     }
-}
-
-/// The answer to a question comes that was put before, if there is one that waits for it.
-pub fn answer_later(is_seen: bool) -> bool {
-    let asked = with(|it| it.parts.asked.take());
-    if let Some(question) = asked {
-        answer(question, is_seen);
-    }
-    asked.is_some()
 }
 
 extern "win64" fn disguise(_: usize) -> usize {
@@ -954,8 +951,36 @@ extern "win64" fn enchant(actor: usize, enchantment: usize, slot: u32) {
     with(|it| {
         let who = it.index(actor);
         let enchantment = (enchantment != 0).then(|| id_of(enchantment));
-        it.stage.enchant_slot(who, slot, enchantment);
+        // The original also does it where nobody holds anything.
+        if it.stage.people[who].body.weapons.iter().any(|weapon| weapon.0 == slot) {
+            it.stage.enchant_slot(who, slot, enchantment);
+        }
     });
+}
+
+/// What stands for the slot of a hand, which the original numbers from the left one.
+extern "win64" fn slot_of_hand(_: usize, hand: u32) -> usize {
+    hand as usize + 1
+}
+
+/// The number of the slot of a hand. The right one comes first here.
+extern "win64" fn number_of_slot(_: usize, to: &mut u32, slot: usize) -> *const u32 {
+    *to = if slot == 1 { 1 } else { 0 };
+    to
+}
+
+/// Somebody who obeys is known as soon as the effect is in a list. The original does this again when the effect is
+/// worked out anew, and then the caster obeys themselves, as the effect works on them.
+extern "win64" fn join_command(effect: usize, target: usize) {
+    const COMMANDED: usize = 0x98;
+    const JOIN: usize = 0x1_40c4_ea50;
+    // SAFETY: an effect that has somebody who obeys, and the signature of what all effects do.
+    unsafe {
+        if read::<u32>(effect + COMMANDED) == 0 {
+            write(effect + COMMANDED, handle(with(|it| it.find(target - place::TARGET))));
+        }
+        std::mem::transmute::<usize, unsafe extern "win64" fn(usize, usize)>(JOIN)(effect, target);
+    }
 }
 
 /// A table of functions that do nothing.
@@ -1127,9 +1152,14 @@ pub fn prepare(game: &mut Game) {
         (0x1_40e1_0f10, enchantment as *const c_void),
         (0x1_40e1_0ea0, enchant as *const c_void),
     ];
-    const LAST: [(usize, *const c_void); 4] = [
+    const LAST: [(usize, *const c_void); 8] = [
         (0x1_40c5_e210, load_hazard as *const c_void),
         (0x1_40e1_3c90, nothing as *const c_void),
+        (0x1_40e1_1710, slot_of_hand as *const c_void),
+        (0x1_403f_e540, number_of_slot as *const c_void),
+        (0x1_40c5_8140, join_command as *const c_void),
+        // Whether the player jumps, which is asked before whether they fall.
+        (0x1_40d7_2930, nothing as *const c_void),
         (0x1_40e7_9ae0, nothing as *const c_void),
         (0x1_40da_9650, nothing as *const c_void),
     ];

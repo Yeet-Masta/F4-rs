@@ -146,7 +146,8 @@ impl<W: World> Affected<'_, W> {
         }
         self.go_on_with_values(step.key, seconds);
         self.teach(step.key, seconds);
-        let is_empty = |world: &mut W| world.value(target, value) <= 0.0;
+        // What is undefined counts as empty.
+        let is_empty = |world: &mut W| !matches!(world.value(target, value), left if left > 0.0);
         if percent_left > 0.0 && is_empty(self.world) {
             // The last bit does not last for the whole time.
             thrust *= (percent_left / (self.strength_of(step.key) * seconds)).abs();

@@ -16,6 +16,7 @@ mod made_up;
 #[path = "magic_kinds/memory.rs"]
 mod memory;
 #[path = "magic_kinds/theirs.rs"]
+#[expect(dead_code, reason = "no answer about disguises comes late here")]
 mod theirs;
 #[path = "magic/world.rs"]
 #[expect(dead_code, reason = "this test needs no texts")]

@@ -4,7 +4,7 @@ use f4_forms::{FormId, Link};
 use f4_world::ActorKey;
 
 use super::{Deeds, Step};
-use crate::magic::active::{ActiveEffect, Affected, EffectKey, ValueKind, World};
+use crate::magic::active::{ActiveEffect, Affected, EffectKey, ValueKind, ValueWork, World};
 
 /// The value that says how fast the weapon in the right hand is, which is in the first slot.
 const RIGHT_SPEED: FormId = FormId(0x312);
@@ -80,7 +80,7 @@ impl<W: World> Affected<'_, W> {
 
     /// Weapons get their enchantments back after loading. Gives whether the effect goes on.
     pub(super) fn finish_loading_weapons(&mut self, key: EffectKey) -> bool {
-        let enchants = self.value_of(key).is_some_and(|work| matches!(work.kind, ValueKind::Enchants { .. }));
+        let enchants = self.is_on_weapons(key);
         let is_active = self.effects.get(key).is_some_and(ActiveEffect::is_active);
         !(enchants && is_active) || self.start_enchanting(key)
     }
@@ -95,13 +95,37 @@ impl<W: World> Affected<'_, W> {
         }
     }
 
-    /// Somebody put their weapon away or changed it, which ends its enchantment.
+    /// Somebody took another weapon, which ends what magic did to the one before.
     pub fn weapon_was_changed(&mut self) {
         for key in self.effects.keys() {
-            let enchants = self.value_of(key).is_some_and(|work| matches!(work.kind, ValueKind::Enchants { .. }));
-            if enchants {
+            if self.is_on_weapons(key) {
                 self.end(key, true);
             }
         }
+    }
+
+    /// Somebody put their weapons away. Those that magic made faster lose their enchantment at once.
+    pub fn weapon_was_put_away(&mut self) {
+        for key in self.effects.keys() {
+            let Some(ValueWork { value, kind: ValueKind::Enchants { second, .. }, .. }) = self.value_of(key) else {
+                continue;
+            };
+            let target = self.effects.get(key).and_then(|active| self.world.actor(active.target));
+            let left = Some(Link::new(LEFT_SPEED));
+            let is_first_right = value != left && second != left;
+            let hands = [Some(is_first_right), second.map(|_| !is_first_right)];
+            for (target, is_right) in hands.into_iter().flatten().filter_map(|is_right| Some((target?, is_right))) {
+                let weapons = self.world.weapons(target);
+                let held = weapons.iter().find(|weapon| (weapon.slot == 0) == is_right);
+                if let Some(held) = held {
+                    self.world.enchant(target, held.slot, None);
+                }
+            }
+            self.end(key, true);
+        }
+    }
+
+    fn is_on_weapons(&self, key: EffectKey) -> bool {
+        self.value_of(key).is_some_and(|work| matches!(work.kind, ValueKind::Enchants { .. }))
     }
 }

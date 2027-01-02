@@ -322,16 +322,9 @@ impl Scene<'_> {
 
     /// Saves the effects of somebody, which must give the same bytes, and loads them again.
     ///
-    /// What shows that somebody comes is not saved here. Disguises ask anew in the game as soon as they are made,
-    /// before it knows that they are from a save.
+    /// What shows that somebody comes is not saved here.
     pub fn save_and_load(&mut self, who: usize) {
-        let differs = |deed: &Deed| match deed {
-            Deed::Summoning(summoning) => summoning.is_arriving,
-            Deed::Disguise(_) => true,
-            _ => false,
-        };
-        // The game takes back what these do before it loads. Ours has new people then.
-        let is_taken_back = |deed: &Deed| matches!(deed, Deed::Light(true) | Deed::SlowTime(_));
+        let differs = |deed: &Deed| matches!(deed, Deed::Summoning(summoning) if summoning.is_arriving);
         if self.effects[who].iter().any(|(_, active)| matches!(&active.work, Work::Deed(deed) if differs(deed))) {
             return;
         }
@@ -342,12 +335,6 @@ impl Scene<'_> {
         let ours = writer.finish();
         let theirs = original::save(self.game, who);
         assert_eq!(ours, theirs, "{:?}", self.ours(who));
-        let is_any = |is_meant: fn(&Deed) -> bool| {
-            self.effects[who].iter().any(|(_, active)| matches!(&active.work, Work::Deed(deed) if is_meant(deed)))
-        };
-        if is_any(is_taken_back) {
-            return;
-        }
         let saved = SavedEffect::read_all(&mut Reader::new(&theirs, &self.numbers, LATEST)).unwrap();
         let find = |id| Some(self.stage.keys[self.stage.people.iter().position(|person| person.id == id)?]);
         let hazard = |id: FormId| self.stage.around.hazards.get(id.0.wrapping_sub(FIRST_HAZARD) as usize).copied();
@@ -655,7 +642,7 @@ pub fn tuning(game: &Game, seed: u32) -> Tuning {
 
 /// Whether the game goes on working with some magic if there is no player. What only the player does needs one. That can
 /// be in what a cloak casts as well, and in the addiction to a drug.
-fn works_without_player(magic: FormId, rules: &Rules<'_>, plugins: &World) -> bool {
+pub fn works_without_player(magic: FormId, rules: &Rules<'_>, plugins: &World) -> bool {
     use Archetype::{Cloak, Disguise, Guide, Jetpack, Light, Telekinesis};
 
     let Some(item) = rules.item(magic) else { return true };
@@ -845,7 +832,6 @@ pub fn act(scene: &mut Scene<'_>, random: &mut Random) {
     let who = below(random, scene.people.len());
     let (id, item) = &scene.magic[below(random, scene.magic.len())];
     let id = *id;
-    let objects = [None, Some(scene.magic[0].0), Some(scene.magic[1].0)];
     match below(random, 27) {
         26 => scene.save_and_load(who),
         20..26 if !item.effects.is_empty() => {
@@ -858,25 +844,7 @@ pub fn act(scene: &mut Scene<'_>, random: &mut Random) {
                 if has_no_value(effect, &scene.plugins.forms) {
                     continue;
                 }
-                let hit = Hit {
-                    magic: id,
-                    place,
-                    caster: caster.map(|caster| scene.stage.keys[caster]),
-                    hand: pick(random, &[None, Some(Hand::Left), Some(Hand::Instant)]),
-                    object: pick(random, &objects),
-                    cast: Cast {
-                        strength: pick(random, &[1.0, 1.0, 0.5, 2.0]),
-                        only_hostile: one_in(random, 4),
-                        magnitude: pick(random, &[None, None, None, Some(3.5), Some(40.0)]),
-                        with_both_hands: one_in(random, 5),
-                        both_hands_strength: None,
-                        is_loaded: one_in(random, 8),
-                        cloak: None,
-                    },
-                    is_from_afar: one_in(random, 2),
-                    room: pick(random, &[None, Some(Vec3::new(150.0, 30.0, 5.0)), Some(Vec3::new(2000.0, 10.0, 0.0))]),
-                };
-                scene.hit(who, &hit, caster);
+                hit_anyhow(scene, who, (id, place), caster, random);
             }
             let addiction = scene.plugins.forms.ingestibles.get(id).and_then(|drug| drug.data.addiction);
             if addiction.is_some_and(|addiction| works(scene, addiction.id)) && one_in(random, 2) && !scene.is_over {
@@ -891,6 +859,36 @@ pub fn act(scene: &mut Scene<'_>, random: &mut Random) {
     }
 }
 
+/// Lets an effect hit somebody, in a random way.
+pub fn hit_anyhow(
+    scene: &mut Scene<'_>,
+    who: usize,
+    (magic, place): (FormId, usize),
+    caster: Option<usize>,
+    random: &mut Random,
+) {
+    let objects = [None, Some(scene.magic[0].0), Some(scene.magic[1].0)];
+    let hit = Hit {
+        magic,
+        place,
+        caster: caster.map(|caster| scene.stage.keys[caster]),
+        hand: pick(random, &[None, Some(Hand::Left), Some(Hand::Instant)]),
+        object: pick(random, &objects),
+        cast: Cast {
+            strength: pick(random, &[1.0, 1.0, 0.5, 2.0]),
+            only_hostile: one_in(random, 4),
+            magnitude: pick(random, &[None, None, None, Some(3.5), Some(40.0)]),
+            with_both_hands: one_in(random, 5),
+            both_hands_strength: None,
+            is_loaded: one_in(random, 8),
+            cloak: None,
+        },
+        is_from_afar: one_in(random, 2),
+        room: pick(random, &[None, Some(Vec3::new(150.0, 30.0, 5.0)), Some(Vec3::new(2000.0, 10.0, 0.0))]),
+    };
+    scene.hit(who, &hit, caster);
+}
+
 /// How many game units make one of Havok, as the game has it.
 const TO_GAME: f32 = 69.99125;
 
@@ -903,7 +901,7 @@ fn change_body(scene: &mut Scene<'_>, who: usize, random: &mut Random) {
         *flags.first_chunk().unwrap();
     let [.., ridden, removed, far, free] = flags;
     let person = |random: &mut Random| pick(random, &[None, Some(0), Some(1), Some(2)]).filter(|&who| who < count);
-    let enemy = person(random);
+    let (enemy, commander) = (person(random), person(random).filter(|&commander| commander != who));
     let facing = pick(random, &[0.0, 1.0, -2.5]);
     let enchantments: Vec<_> = scene.plugins.forms.enchantments.iter().map(|form| form.id).take(50).collect();
     let weapons: Vec<_> = (0..below(random, 3) as u32)
@@ -937,7 +935,7 @@ fn change_body(scene: &mut Scene<'_>, who: usize, random: &mut Random) {
         (person.is_ridden, person.is_removed, person.has_process_near) = (ridden, removed, !far);
         (person.can_be_disarmed, person.can_fall, person.can_be_moved) = (!far, !removed, !free);
         (person.is_human, person.enemy, person.facing) = (!undead, enemy, facing);
-        (person.weapons, person.motion) = (weapons.clone(), motion);
+        (person.weapons, person.motion, person.commander) = (weapons.clone(), motion, commander);
         let around = &mut stage.around;
         (around.marker, around.goal, around.creature, around.looked_at) = (marker, goal, creature, looked_at);
         (around.sight, around.arrival, around.drain_rate, around.speed) = (sight, arrival, drain_rate, speed);
