@@ -65,7 +65,7 @@ impl Job<'_> {
     }
 
     /// Where a point of a path is on its mesh.
-    fn location_of_point(&self, point: &PathPoint) -> Option<Location> {
+    pub(super) fn location_of_point(&self, point: &PathPoint) -> Option<Location> {
         let ground = self.finder.ground;
         let mesh = match point.footing {
             Footing::Triangle(at) => Some(Link::new(ground.meshes.id(at.mesh()))),

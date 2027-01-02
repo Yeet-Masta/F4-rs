@@ -1,5 +1,6 @@
 //! From a request to a path: tries the simple things first, then searches, and straightens what was found.
 
+mod covered;
 mod ends;
 mod old;
 
@@ -493,7 +494,8 @@ impl<'a> Job<'a> {
 
     /// Makes points of some triangles between which there are only edges. Says whether the fighter fits through.
     fn straighten_part(&mut self, found: &Found, part: RangeInclusive<usize>) -> bool {
-        let edges = found.links.get(*part.start()..*part.end()).unwrap_or_default();
+        // The last two places can be on the same triangle. Then there is no link between them.
+        let edges = found.links.get(*part.start()..found.links.len().min(*part.end())).unwrap_or_default();
         let Some(spots) = found.spots.get(part).filter(|spots| !spots.is_empty()) else { return false };
         if self.request.keeps_to_triangles || !self.finder.settings.straightens {
             let point = |spot: &Spot| point(Footing::Triangle(spot.place.at), spot.place.position);

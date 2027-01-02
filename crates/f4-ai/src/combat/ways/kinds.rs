@@ -202,7 +202,7 @@ impl Manner for KeepHeading<'_> {
 }
 
 /// The angle between two headings, the short way around.
-fn short_turn(from: f32, to: f32) -> f32 {
+pub(super) fn short_turn(from: f32, to: f32) -> f32 {
     let turn = to - from;
     if turn > PI {
         (TAU - turn).abs()

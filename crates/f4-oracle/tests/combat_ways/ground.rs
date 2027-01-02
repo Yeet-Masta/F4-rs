@@ -174,6 +174,13 @@ impl Ground {
         self.by_place.get(&address).copied()
     }
 
+    /// Where the game has a mesh.
+    #[expect(clippy::allow_attributes, reason = "only some of the programs that share this file ask for it")]
+    #[allow(dead_code, reason = "as above")]
+    pub fn address(&self, key: MeshKey) -> usize {
+        self.places.iter().find(|(other, _)| *other == key).unwrap().1
+    }
+
     /// Any place on a triangle, or a little above or below.
     pub fn any_place(&self, random: &mut Random) -> Location {
         let (key, _) = self.places[random.below(self.places.len() as u32) as usize];

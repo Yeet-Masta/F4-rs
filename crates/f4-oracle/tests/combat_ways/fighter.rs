@@ -172,7 +172,7 @@ pub fn prepare(game: &mut Game) {
         // SAFETY: the signatures are those of the original.
         unsafe {
             crate::beside::prepare(game);
-            crate::places::prepare(game);
+            crate::looking::prepare(game);
             crate::fighting::prepare(game);
             game.replace(0x1_424a_4370, is_beside_frame as *const c_void);
         }

@@ -6,6 +6,7 @@ pub mod area;
 pub mod attacks;
 pub mod board;
 pub mod controller;
+pub mod cover;
 pub mod events;
 pub mod formulas;
 pub mod group;
