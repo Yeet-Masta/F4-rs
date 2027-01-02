@@ -65,7 +65,7 @@ Also never called: the two functions that lock and unlock the doors of a place, 
 | `doings.rs`, `guards.rs`, `shy.rs`, `pursuits.rs`, `flights.rs`, `terror.rs`, `customs.rs` | One step each | 500 to 40,000 |
 | `followers.rs` | Who follows whom, the whole company, and the places behind a door | 5,000 to 20,000 |
 
-With `F4_ALL_PACKAGES=1` there are 30 times as many. ALLRUN
+With `F4_ALL_PACKAGES=1` there are 30 times as many: up to 1.2 million for each. The final version passed all of them in release. Each test ran in a process of its own, as the tests never free what stands for the game's objects. The long run found what the usual one had not: that a test had replaced the game's question whether somebody lies, and the row about a package about nobody for CHANGES.md below.
 
 14 more tests in `f4-ai` have numbers worked out by hand, and run without the game.
 
@@ -110,6 +110,7 @@ The brief has one slice own `made*` and `old*`. These needed a line outside:
 | A fight of which no position was ever known | Ways avoid whatever was in memory | They avoid nothing |
 | A crime in an alarm that is in no list any more, in a save | Written as the first crime of its kind | Left out |
 | The refuge of somebody who flees | Is compared with the person themself when the closest danger is looked for | Is not |
+| Somebody who flees from one who is gone, with a package about nobody | It turns to the next danger only if something looked for the gone one before | It stays about nobody |
 | Disabled and deleted people | Some functions count the one as there and some the other | Both are not there |
 
 Kept, and worth a fix later: spectators only near the origin (above); a second fighter joins with the opponent of the *onlooker* and not of the fighter; the crimes of an alarm come back from a save in the opposite order.

@@ -162,8 +162,10 @@ fn people_flee_from_the_same() {
             let is_there = !world.things[other].is_gone;
             let (object, handle) = (things().objects[other], things().handles[other]);
             let aims = our_aims(&older);
-            if aims[1].is_some_and(|aim| world.reference(aim).is_none()) {
-                // Ours cannot tell one that is gone from another. Nobody is meant then, so both begin again.
+            let is_any_gone = ours.avoided.iter().any(|&danger| world.thing(danger).is_none());
+            if aims[1].map_or(is_any_gone, |aim| world.reference(aim).is_none()) {
+                // Ours cannot tell one that is gone from another, or from nobody. In the game that depends on whether it
+                // looked for them since. Nobody is meant then, so both begin again.
                 let aim = (0..COUNT).find(|&place| !world.things[place].is_gone).unwrap();
                 set_aim(&game, package, &mut older, aim);
             }

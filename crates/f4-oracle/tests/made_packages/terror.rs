@@ -348,7 +348,7 @@ fn people_flee_the_same_in_sight() {
     const CHAT_TIMER: usize = 0x36c;
     const IS_READY: usize = 0x571;
     const FRAME_SECONDS: usize = 0x1_45b5_b6d0;
-    let panic = Panic::default();
+    let (panic, actions) = (Panic::default(), room(0x400));
     let (mut counts, mut cowers) = ([0_usize; 4], 0);
     with_worlds(&terror_stubs(), 40_000, |game, me, random, world| {
         let mut world = world.clone();
@@ -364,7 +364,7 @@ fn people_flee_the_same_in_sight() {
         let mut scene = set_package(game, random, &world);
         answer(RUNNING_PACKAGE, scene.package);
         answer(own::POSTURE, 0);
-        answer(0x1_4006_b2a0, room(0x400));
+        answer(0x1_4006_b2a0, actions);
         write(FRAME_SECONDS, 0, scene.terror.seconds);
         write(me.process, DOOR_TIMER, scene.timers[0]);
         write(me.high, CHAT_TIMER, scene.timers[1]);

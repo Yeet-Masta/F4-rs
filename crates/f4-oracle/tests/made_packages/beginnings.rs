@@ -164,6 +164,8 @@ fn people_begin_to_watch_fights_the_same() {
     const PLAYER_REFERENCE: usize = 0x1_459d_6fd0;
     let caution = Caution::default();
     let (mut watches, mut own_packages) = (0, 0);
+    let ending = room(0x210);
+    write(ending, IS_ENDING, true);
     with_worlds(&more_stubs(), 20_000, |game, me, random, world| {
         let any_kind = |random: &mut Random| {
             one_of(
@@ -211,9 +213,7 @@ fn people_begin_to_watch_fights_the_same() {
         answer(USES_FURNITURE, uses_furniture.into());
         answer(IS_INTERRUPTION, interrupts.into());
         // Nothing is told about packages that go while the game ends, and there is nobody to tell it.
-        let data = room(0x210);
-        write(data, IS_ENDING, true);
-        write(DATA, 0, data);
+        write(DATA, 0, ending);
         call!(game, INITIATE, fn(Object, Object), me.object, things().objects[PLAYER]);
         write(DATA, 0, 0_usize);
         write(me.object, RECORD, record);

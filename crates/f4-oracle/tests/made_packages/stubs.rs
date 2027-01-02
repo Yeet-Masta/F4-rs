@@ -19,6 +19,8 @@ pub struct Call {
 
 thread_local! {
     static CALLS: RefCell<Vec<Call>> = const { RefCell::new(Vec::new()) };
+    /// The classes that were made up so far, by their functions.
+    static CLASSES: RefCell<HashMap<Vec<(usize, usize)>, Object>> = RefCell::default();
     static ANSWERS: RefCell<HashMap<usize, usize>> = RefCell::default();
 }
 
@@ -103,13 +105,16 @@ pub fn fake(words: usize, functions: &[(usize, *const c_void)]) -> Object {
     extern "win64" fn nothing() -> usize {
         0
     }
-    let (object, class) = (room(words), room(FUNCTIONS));
-    for place in 0..FUNCTIONS {
-        write(class, place * 8, (nothing as *const c_void).expose_provenance());
-    }
-    for (place, function) in functions {
-        write(class, *place, function.expose_provenance());
-    }
+    let key: Vec<_> = functions.iter().map(|&(place, function)| (place, function.expose_provenance())).collect();
+    let class = CLASSES.with_borrow_mut(|classes| {
+        *classes.entry(key).or_insert_with_key(|functions| {
+            let class = room(FUNCTIONS);
+            (0..FUNCTIONS).for_each(|place| write(class, place * 8, (nothing as *const c_void).expose_provenance()));
+            functions.iter().for_each(|&(place, function)| write(class, place, function));
+            class
+        })
+    });
+    let object = room(words);
     write(object, 0, class);
     object
 }
