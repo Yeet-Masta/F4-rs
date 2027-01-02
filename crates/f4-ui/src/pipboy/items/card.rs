@@ -66,7 +66,8 @@ pub(super) fn write(
         }
     }
     let gain = health_gain(thing, stock, known);
-    if gain == 0.0 {
+    // A stimpak that takes no time gives no number.
+    if gain == 0.0 || gain.is_nan() {
         tree.remove(line, *names::HEALTH_GAIN);
     } else {
         tree.insert(line, *names::HEALTH_GAIN, gain);

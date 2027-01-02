@@ -139,14 +139,18 @@ impl Items {
         /// What a line has in place of a key if it is no favorite. -1 is a favorite without a key.
         const NO_FAVORITE: i32 = -2;
 
+        /// How clothes are worn that were taken off only for now. Other menus show them as worn.
+        const WORN_AGAIN: u32 = 5;
+
         let (object, forms) = (thing.object, stock.forms());
         let id = object.id();
+        let wearing = if thing.is_worn_again { WORN_AGAIN } else { Wearing::of(thing, forms) as u32 };
         let key = thing.item.favorite_key.map_or(NO_FAVORITE, i32::from);
         let members: [(_, Value); 12] = [
             (&names::FORM, id.0.cast_signed().into()),
             (&names::TEXT, (&*thing.name).into()),
             (&names::COUNT, thing.count.into()),
-            (&names::WEARING, (Wearing::of(thing, forms) as u32).into()),
+            (&names::WEARING, wearing.into()),
             (&names::PAGES, Pages::of(thing).bits().into()),
             (&names::HANDLE, id.0.into()),
             (&names::ICON, self.icons.of(thing, forms).into()),
@@ -207,13 +211,16 @@ impl Items {
 
     /// Makes the lines of a kind anew, as there are more, fewer or different ones.
     fn renew(&mut self, object: FormId, desk: &mut Desk<'_>) {
+        let had_some = self.lines.contains_key(&object);
         self.remove(object, desk);
         self.add(object, desk);
         if let Some(object) = Object::find(desk.stock.forms(), object) {
             self.compare(object, desk, |other| other == object.id());
             self.write_shots(object, desk);
         }
-        next_version(desk.tree);
+        if had_some || self.lines.contains_key(&object) {
+            next_version(desk.tree);
+        }
     }
 
     /// Writes how much of some ammunition there is now on the cards of weapons.
@@ -293,7 +300,7 @@ impl Items {
 
     fn note_value(&self, value: Link<ActorValue>, stock: &dyn Stock, outdated: &mut Outdated) {
         /// The actor values for strength and for how hard one hits.
-        const FOR_WEAPONS: [FormId; 2] = [FormId(0x2c2), FormId(0x2ed)];
+        const FOR_WEAPONS: [FormId; 2] = [FormId(0x2c2), FormId(0x357)];
         /// The actor value that protects from radiation in food.
         const FOR_FOOD: FormId = FormId(0x2e9);
 

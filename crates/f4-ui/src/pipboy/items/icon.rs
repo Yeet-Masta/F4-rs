@@ -125,7 +125,12 @@ impl Icons {
         const ANYTHING: u32 = 59;
 
         let object = thing.object;
-        let own = object.labels();
+        let mut own = object.labels().to_vec();
+        if let Object::Ingestible(form) = object {
+            // Food and drugs also have the labels of their effects.
+            let effects = form.data.magic.effects.iter().filter_map(|applied| forms.get(applied.effect));
+            own.extend(effects.flat_map(|effect| &effect.data.keywords.0));
+        }
         let choose = |choices: &Found| {
             let fits = |labels: &[Link<Keyword>]| labels.iter().all(|label| own.contains(label));
             choices.iter().find(|(_, labels)| fits(labels)).map(|(icon, _)| *icon)
