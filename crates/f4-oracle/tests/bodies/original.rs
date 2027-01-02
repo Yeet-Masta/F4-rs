@@ -262,6 +262,19 @@ impl<'a> World<'a> {
         unsafe { self.memory.get::<*const [[u16; 4]; 2]>(lists::LAST_BOUNDS).add(body as usize).read() }
     }
 
+    /// What a motion does by itself: part of gravity, highest speeds, damping, and below which speed it is calmed by how
+    /// much.
+    pub fn properties(&self, motion: &Motion) -> [f32; 7] {
+        const LIBRARY: usize = 0x5d0;
+        const ITEMS: usize = 0x28;
+        const SIZE: usize = 16;
+        // SAFETY: a `hknpMotionPropertiesLibrary` has a list of `hknpMotionProperties` here.
+        let all: &[[f32; SIZE]] = unsafe { list(self.memory.get(LIBRARY), ITEMS) };
+        let [_, _, gravity, _, linear_speed, angular_speed, linear, angular, calm_speed, calming, ..] =
+            all[usize::from(motion.properties)];
+        [gravity, linear_speed, angular_speed, linear, angular, calm_speed, calming]
+    }
+
     /// Its `hknpDeactivationManager`.
     fn rest(&self) -> *mut c_void {
         self.memory.get(0x4a0)
@@ -566,28 +579,24 @@ impl<'a> World<'a> {
         }
     }
 
-    /// `attachBodies`, which weighs the whole anew before the next step if asked.
-    pub fn attach(&mut self, target: Number, bodies: &[Number], is_weighed: bool) {
+    /// `attachBodies`. `weighing` is 2 to keep the weight, and otherwise the whole is weighed before the next step.
+    pub fn attach(&mut self, target: Number, bodies: &[Number], weighing: i32) {
         // SAFETY: its signature.
         unsafe {
             let attach: unsafe extern "win64" fn(*mut Memory, Number, *const Number, i32, i32) =
                 self.game.function(0x1_414b_eea0);
-            attach(self.address(), target, bodies.as_ptr(), bodies.len() as i32, self.weighing(is_weighed));
+            attach(self.address(), target, bodies.as_ptr(), bodies.len() as i32, weighing);
         }
     }
 
-    /// `detachBodies`
-    pub fn detach(&mut self, body: Number, is_weighed: bool) {
+    /// `detachBodies`. `weighing` is 0 to take the weight of the body away, 1 to weigh the others anew, and 2 to keep it.
+    pub fn detach(&mut self, body: Number, weighing: i32) {
         // SAFETY: its signature.
         unsafe {
             let detach: unsafe extern "win64" fn(*mut Memory, *const Number, i32, i32) =
                 self.game.function(0x1_414b_f2d0);
-            detach(self.address(), &raw const body, 1, self.weighing(is_weighed));
+            detach(self.address(), &raw const body, 1, weighing);
         }
-    }
-
-    fn weighing(&self, is_weighed: bool) -> i32 {
-        if is_weighed { 2 } else { 0 }
     }
 
     /// What the start of a step does to bodies: weighs, frees numbers, and wakes what is marked.
@@ -600,7 +609,9 @@ impl<'a> World<'a> {
         unsafe {
             let weigh: unsafe extern "win64" fn(*mut Memory, Number, i32) = self.game.function(0x1_414b_ff50);
             for todo in scheduled {
-                if todo.bits & Scheduled::GONE == 0 && todo.bits & Scheduled::WEIGHT != 0 {
+                // The game marks the properties of what is fixed or moved by it, so that nobody weighs that.
+                let is_moved = self.body(todo.body).flags & (Body::STATIC | Body::KEYFRAMED) == 0;
+                if is_moved && todo.bits & Scheduled::GONE == 0 && todo.bits & Scheduled::WEIGHT != 0 {
                     weigh(self.address(), self.body(todo.body).motion, 0);
                 }
             }
@@ -625,20 +636,6 @@ impl<'a> World<'a> {
             for change in [0x1_4178_ad70, 0x1_4178_a9f0] {
                 self.game.function::<Change>(change)(tree, bodies.as_ptr(), bodies.len() as i32, all);
             }
-        }
-    }
-
-    pub fn debug_hits(&self, b: [[u16; 4]; 2]) -> Vec<u32> {
-        let mut query = Memory::new();
-        query.set(0, b);
-        query.set(0x18, u16::MAX);
-        query.set(0x28, self.memory.get::<usize>(lists::BODIES));
-        let mut found = Memory::new();
-        found.set(0xc, 1u32 << 31);
-        unsafe {
-            let ask: unsafe extern "win64" fn(*mut c_void, *const Memory, *mut Memory) = self.game.function(0x1_4178_b900);
-            ask(self.memory.get(0x178), &raw const *query, &raw mut *found);
-            list::<u32>((&raw const *found).cast(), 0).to_vec()
         }
     }
 

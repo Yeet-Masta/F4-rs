@@ -25,7 +25,7 @@ use crate::{
 pub enum Weighing {
     /// It stays as it is.
     Keep,
-    /// It is worked out from all bodies that are left.
+    /// It is worked out from the weights of all its bodies. For what is put together, that waits for the next step.
     #[default]
     Anew,
 }
@@ -58,7 +58,8 @@ impl Engine {
     /// Makes a body at its place in the system, and its motion.
     fn create(&mut self, key: BodyKey, description: &description::Body, scale: f32) {
         let weight = weight(description, scale);
-        self.bodies.insert(key, Body::new(Place::new(description.pose), weight));
+        let properties = Properties::of(description.damping, description.top_speed);
+        self.bodies.insert(key, Body::new(Place::new(description.pose), weight, properties));
         if description.is_trigger {
             self.triggers.push(key);
         }
@@ -102,10 +103,14 @@ impl Engine {
         if body.margin > 0.0 {
             motion.longest_push = motion.longest_push.min(body.margin);
         }
-        body.follow(motion, &bounds);
+        body.follow(motion);
         body.drift.moved = super::body::Drift::steps(motion.velocity.length() * self.seconds);
+        // The cells are made with the radius that it had before.
         if body.is_added {
             self.update_reach(key);
+        }
+        if let (Some(body), Some(motion)) = (self.bodies.get_mut(key), self.motions.get(motion_key)) {
+            body.measure(motion, &bounds);
         }
     }
 
@@ -305,8 +310,11 @@ impl Engine {
                 self.new_pairs.swap_remove(index);
             }
         }
-        if weighing == Weighing::Anew && !motion.is_keyframed() {
-            self.todo_for(target).weight = true;
+        if weighing == Weighing::Anew
+            && !motion.is_keyframed()
+            && let Some(&first) = motion.bodies.first()
+        {
+            self.todo_for(first).weight = true;
         }
     }
 
@@ -330,10 +338,12 @@ impl Engine {
             // The center of what comes off moves on as it did while it was held.
             let linear = speed.linear + speed.angular.cross(new.center - old_center);
             new.set_speed(crate::Velocity { linear, ..speed });
+            new.last_velocity = speed.linear;
             new.bodies.push(key);
             new.cell = others.cell;
             body.motion = Some(new_key);
-            body.follow(new, &bounds);
+            body.follow(new);
+            body.measure(new, &bounds);
         }
         if weighing == Weighing::Anew && !others.is_keyframed() {
             self.weigh_motion(old_key);
@@ -370,6 +380,17 @@ impl Engine {
         }
     }
 
+    /// Lets the bodies of a motion know its new center and axes.
+    fn follow_weight(&mut self, key: MotionKey) {
+        for body in self.motions.get(key).map(|motion| motion.bodies.clone()).unwrap_or_default() {
+            let bounds = self.own_bounds(body);
+            if let (Some(body), Some(motion)) = (self.bodies.get_mut(body), self.motions.get(key)) {
+                body.follow(motion);
+                body.measure(motion, &bounds);
+            }
+        }
+    }
+
     /// Works out the weight of the motion of a body anew.
     pub(super) fn weigh(&mut self, key: BodyKey) {
         if let Some((motion, _)) = self.motion_of(key) {
@@ -391,12 +412,7 @@ impl Engine {
         let (last_velocity, last_spin) = (motion.last_velocity, motion.last_spin);
         motion.set_weight(&Weight::of_all(&weights));
         (motion.last_velocity, motion.last_spin) = (last_velocity, last_spin);
-        for body in bodies {
-            let bounds = self.own_bounds(body);
-            if let (Some(body), Some(motion)) = (self.bodies.get_mut(body), self.motions.get(key)) {
-                body.follow(motion, &bounds);
-            }
-        }
+        self.follow_weight(key);
     }
 
     /// The motion of a body, if it can move.
@@ -428,8 +444,9 @@ impl Engine {
 
     /// The bodies that rest in some cells. They are in the order of their islands.
     pub(super) fn resting_in(&self, bounds: &Box16) -> Vec<BodyKey> {
-        let is_there =
-            |key: &BodyKey| self.bodies.get(*key).is_some_and(|body| body.is_added && body.bounds.touches(bounds));
+        let is_there = |key: &BodyKey| {
+            self.bodies.get(*key).is_some_and(|body| body.is_added && body.is_resting() && body.bounds.touches(bounds))
+        };
         self.islands.bodies().filter(is_there).collect()
     }
 

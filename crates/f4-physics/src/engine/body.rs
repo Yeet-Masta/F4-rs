@@ -8,6 +8,7 @@ use super::{
     islands::IslandKey,
     motion::Motion,
     packed::{PackedRotation, cut},
+    properties::Properties,
     quality::Quality,
     weight::Weight,
 };
@@ -39,6 +40,8 @@ pub struct Body {
     pub radius: f32,
     /// How heavy it is by itself, in the body.
     pub weight: Weight,
+    /// What its motion does by itself if something else than the game moves it.
+    pub properties: Properties,
     /// How much care is taken with its contacts.
     pub quality: Quality,
     /// How far around it things are noticed in any case.
@@ -69,7 +72,7 @@ pub enum Activity {
     None,
     /// It moves, or can at any time. The number is its place in the [list](super::Engine::awake) of those that do.
     Awake(usize),
-    /// It rests together with what touches it.
+    /// It rests together with what touches it, or did before it was hidden or fixed, and that has not woken since.
     Resting(IslandKey),
 }
 
@@ -148,7 +151,7 @@ impl Drift {
 
 impl Body {
     /// A body that is not in the world yet.
-    pub fn new(place: Place, weight: Weight) -> Self {
+    pub fn new(place: Place, weight: Weight, properties: Properties) -> Self {
         let mut body = Self {
             place,
             motion: None,
@@ -156,6 +159,7 @@ impl Body {
             axes: PackedRotation::new(Quat::IDENTITY),
             radius: 1.0,
             weight,
+            properties,
             quality: Quality::Fixed,
             margin: 0.0,
             is_added: false,
@@ -173,7 +177,7 @@ impl Body {
 
     /// Whether it lies still, and waits for something to wake it.
     pub fn is_resting(&self) -> bool {
-        matches!(self.activity, Activity::Resting(_))
+        self.motion.is_some() && matches!(self.activity, Activity::Resting(_))
     }
 
     /// Takes the origin of the world for its center, as for everything that never moves.
@@ -182,20 +186,19 @@ impl Body {
         self.axes = PackedRotation::new(Quat::from_mat3(&self.place.rotation.transpose()));
     }
 
-    /// Takes the center and the axes of a motion, seen from here. `bounds` is the box around the shape in the body.
-    pub fn follow(&mut self, motion: &Motion, bounds: &Bounds) {
-        self.follow_center(motion, bounds);
+    /// Takes the center and the axes of a motion, seen from here.
+    pub fn follow(&mut self, motion: &Motion) {
+        self.follow_center(motion);
         let rotation = Quat::from_mat3(&self.place.rotation);
         self.axes = PackedRotation::new(rotation.conjugate() * motion.axes);
     }
 
     /// The same for the center only.
-    pub fn follow_center(&mut self, motion: &Motion, bounds: &Bounds) {
+    pub fn follow_center(&mut self, motion: &Motion) {
         self.center = self.place.local(motion.center);
-        self.measure(motion, bounds);
     }
 
-    /// Finds out how far it reaches from the center of its motion.
+    /// Finds out how far it reaches from the center of its motion. `bounds` is the box around the shape in the body.
     pub fn measure(&mut self, motion: &Motion, bounds: &Bounds) {
         let center = self.place.local(motion.center);
         let corner = (bounds.max - center).abs().max((bounds.min - center).abs());

@@ -1,6 +1,10 @@
 //! Random commands for the bodies of the owner's meshes.
 
-use std::{array, collections::BTreeMap, fmt::Debug};
+use std::{
+    array,
+    collections::{BTreeMap, BTreeSet},
+    fmt::Debug,
+};
 
 use f4_core::{maths::Transform, random::Random};
 use f4_formats::{
@@ -11,7 +15,9 @@ use f4_formats::{
 use f4_oracle::{data, game::game};
 use f4_physics::{
     BodyKey, Change, Engine, Filter, Layers, METER, Motion, Physics, Pose, Shape, SystemKey, Velocity,
-    engine::{Pivot, Space, Start, Waking, Weighing, body::Activity, grid::Box16, quality::Quality},
+    engine::{
+        Pivot, Space, Start, Waking, Weighing, body::Activity, grid::Box16, islands::IslandKey, quality::Quality,
+    },
 };
 use f4_scene::collision;
 use glam::{Mat3, Quat, Vec3};
@@ -65,6 +71,17 @@ fn add_held_centers(data: &[u8], system: &mut f4_physics::System) {
     }
 }
 
+const WEIGHINGS: [Weighing; 2] = [Weighing::Anew, Weighing::Keep];
+
+/// The number that the original has for it. It also can take the weight of a body away from that of the others, which is
+/// less exact, as it keeps both with 8 bits.
+fn original_weighing(weighing: Weighing) -> i32 {
+    match weighing {
+        Weighing::Anew => 0,
+        Weighing::Keep => 2,
+    }
+}
+
 /// Both worlds, with the same bodies.
 struct Both<'a> {
     ours: Engine,
@@ -74,6 +91,10 @@ struct Both<'a> {
     done: Vec<String>,
     /// The bodies whose shape is one solid piece.
     solid: Vec<BodyKey>,
+    /// Those to which the test gave a motion with other properties than we do.
+    remade: Vec<BodyKey>,
+    /// Whether bodies were put together. Their centers come from masses with 8 bits then.
+    is_weighed: bool,
 }
 
 /// The number that the original gives a body or a motion.
@@ -104,7 +125,15 @@ impl<'a> Both<'a> {
         // The world of the test has Havok's own size.
         let space = Space { size: 2000.0 * METER, ..Space::EXTERIOR };
         let (ours, theirs) = (Engine::new(layers(), space), World::new(game));
-        Self { ours, theirs, systems: Vec::new(), done: Vec::new(), solid: Vec::new() }
+        Self {
+            ours,
+            theirs,
+            systems: Vec::new(),
+            done: Vec::new(),
+            solid: Vec::new(),
+            remade: Vec::new(),
+            is_weighed: false,
+        }
     }
 
     fn add(&mut self, sample: &Sample, pose: Pose, start: Start) {
@@ -184,22 +213,6 @@ impl<'a> Both<'a> {
             (Body::NEW_BOUNDS, ours.has_new_bounds),
         ];
         for (flag, ours) in flags {
-            if ours != (theirs.flags & flag != 0) { println!("DEBUG hits {:?} gone {:?}", self.theirs.debug_hits(theirs.bounds), self.theirs.list::<Scheduled>(original::lists::SCHEDULED));
-                for k in self.bodies() {
-                    let b = self.theirs.body(number(k));
-                    let o = self.ours.details(k).unwrap();
-                    println!(
-                        "DEBUG {} {} {:?} {:#x} {:#x} {:?} {:?}",
-                        number(k),
-                        o.is_added,
-                        o.activity,
-                        b.flags,
-                        b.index,
-                        b.bounds,
-                        self.ours.motion(k).map(|m| m.is_keyframed())
-                    );
-                }
-            }
             self.same(&name(&format!("flag {flag:#x}")), ours, theirs.flags & flag != 0);
         }
         self.same(&name("filter"), original::bits(self.ours.world().filter(key).unwrap()), theirs.filter);
@@ -207,10 +220,11 @@ impl<'a> Both<'a> {
         self.close(&name("margin"), Vec3::splat(ours.margin), Vec3::splat(theirs.place.0[3].w), 1e-6);
         self.near(&name("turn"), ours.drift.turned, theirs.turned, 1);
         self.near(&name("way"), ours.drift.moved, theirs.moved, 2);
-        self.close(&name("center"), ours.center, theirs.place.center(), 1e-4);
+        self.close(&name("center"), ours.center, theirs.place.center(), if self.is_weighed { 2e-3 } else { 1e-4 });
         // The same rotation can be written with the other sign.
         let axes = Quat::from_array(theirs.axes.map(|part| (f32::from(part) - 32_768.0) / 30_000.0)).normalize();
-        let is_close = ours.axes.get().dot(axes).abs() > 1.0 - 1e-6;
+        // Where two axes are equally hard to turn around, any between them will do for what was weighed anew.
+        let is_close = self.is_weighed || ours.axes.get().dot(axes).abs() > 1.0 - 1e-6;
         assert!(is_close, "{}: {:?} and {axes:?}\nafter {:#?}", name("axes"), ours.axes.get(), self.done);
         self.compare_bounds(key);
     }
@@ -246,7 +260,7 @@ impl<'a> Both<'a> {
         let Some(ours) = self.ours.motion(key) else { return self.same("motion", 0, theirs) };
         let (rest, theirs) = (self.theirs.rest_of(theirs), self.theirs.motion(theirs));
         let name = |what: &str| format!("{what} of the motion of {}", number(key));
-        self.close(&name("center"), ours.center, theirs.center.vector(), 1e-4);
+        self.close(&name("center"), ours.center, theirs.center.vector(), if self.is_weighed { 2e-3 } else { 1e-4 });
         let speed = ours.speed();
         let axes = theirs.axes.rotation();
         self.close(&name("velocity"), speed.linear, theirs.velocity.vector(), 2e-3);
@@ -270,6 +284,15 @@ impl<'a> Both<'a> {
             Vec3::splat(inverse_mass / inverse_mass.max(1e-6)),
             0.008,
         );
+        if !self.remade.contains(&key) {
+            let f4_physics::engine::properties::Properties { gravity, top_speed, damping, calm_speed, calming } =
+                ours.properties;
+            let (fastest, damping) = ([top_speed.linear, top_speed.angular], [damping.linear, damping.angular]);
+            let ours = [gravity, fastest[0], fastest[1], damping[0], damping[1], calm_speed, calming];
+            let theirs = self.theirs.properties(&theirs);
+            let is_close = ours.iter().zip(&theirs).all(|(ours, theirs)| (ours - theirs).abs() <= theirs * 1e-5);
+            assert!(is_close, "{}: ours {ours:?}, theirs {theirs:?}\nafter {:#?}", name("properties"), self.done);
+        }
         self.same(&name("cell"), ours.cell, theirs.cell);
         // The first place in each cell stands for all that never moves.
         self.same(&name("place"), ours.place.map_or(original::NONE, |place| place as u32 + 1), theirs.index);
@@ -311,7 +334,11 @@ impl<'a> Both<'a> {
         let [mut ours, mut theirs] = [(); 2].map(|()| BTreeMap::<u32, (bool, Vec<Number>)>::new());
         let mut first_of_ours = BTreeMap::new();
         for key in self.bodies() {
-            let Activity::Resting(island) = self.ours.details(key).unwrap().activity else { continue };
+            let body = self.ours.details(key).unwrap();
+            let Activity::Resting(island) = body.activity else { continue };
+            if body.motion.is_none() {
+                continue;
+            }
             let first = self.ours.islands().first(island);
             let first = *first_of_ours.entry(first).or_insert(number(key));
             let entry = ours.entry(first).or_default();
@@ -355,6 +382,24 @@ impl<'a> Both<'a> {
         }
         self.ours.change(key, Change::Velocity(Velocity { linear: wanted * METER, angular: spin }));
         self.theirs.set_speed(number(key), wanted, spin);
+    }
+
+    /// Lets both do what has to be done between two steps.
+    fn prepare(&mut self) {
+        self.ours.prepare();
+        self.ours.finish();
+        self.theirs.prepare();
+        self.theirs.finish();
+    }
+
+    /// The islands that are about to wake.
+    fn marked(&self) -> BTreeSet<IslandKey> {
+        let bodies = self.bodies().into_iter().filter_map(|key| self.ours.details(key));
+        let island = |body: &f4_physics::engine::body::Body| match body.activity {
+            Activity::Resting(island) if self.ours.islands().is_marked(island) => Some(island),
+            _ => None,
+        };
+        bodies.filter_map(island).collect()
     }
 
     /// Gives a random command to both, for a random body.
@@ -451,10 +496,7 @@ impl<'a> Both<'a> {
                 }
             }
             17 => {
-                self.ours.prepare();
-                self.ours.finish();
-                self.theirs.prepare();
-                self.theirs.finish();
+                self.prepare();
             }
             18 => {
                 let index = random.below(self.systems.len() as u32) as usize;
@@ -472,8 +514,83 @@ impl<'a> Both<'a> {
                     self.theirs.set_mass(body, kilograms);
                 }
             }
+            20 => self.change_mover(key, random),
+            21 => self.attach(key, WEIGHINGS[random.below(2) as usize], random),
+            22 if can_move => {
+                // Nothing can be taken away from what was not weighed yet.
+                self.prepare();
+                let weighing = WEIGHINGS[random.below(2) as usize];
+                self.ours.detach(key, weighing);
+                self.theirs.detach(body, original_weighing(weighing));
+            }
+            23 if can_move => {
+                ours.set_center(key, point * METER);
+                theirs.set_center(body, point);
+            }
+            24 if can_move => {
+                for seconds in [-0.02, 0.05] {
+                    let (ours, theirs) = (ours.predicted(key, seconds).unwrap(), theirs.predicted(body, seconds));
+                    assert!((ours.position / METER).abs_diff_eq(theirs.translation, 2e-3), "{ours:?} and {theirs:?}");
+                    let ours = Mat3::from_quat(ours.rotation);
+                    assert!(ours.abs_diff_eq(theirs.rotation, 2e-3), "{ours:?} and {theirs:?}");
+                }
+            }
+            25 => {
+                let center = any_vector(random) * 400.0;
+                ours.recenter(center * METER);
+                theirs.recenter(center);
+            }
             _ => {}
         }
+    }
+
+    /// Lets something else move a body.
+    fn change_mover(&mut self, key: BodyKey, random: &mut Random) {
+        let mover = [Motion::Fixed, Motion::Keyframed, Motion::Dynamic][random.below(3) as usize];
+        let body = number(key);
+        let (now, weight) = (self.ours.body(key).unwrap().motion, self.ours.details(key).unwrap().weight);
+        self.done.push(format!("{now:?} becomes {mover:?}"));
+        match (now, mover) {
+            (Motion::Keyframed | Motion::Dynamic, Motion::Fixed) => self.theirs.hold_still(body),
+            (Motion::Dynamic, Motion::Keyframed) => self.theirs.set_mass(body, 0.0),
+            (Motion::Keyframed, Motion::Dynamic) if weight.is_known() => self.theirs.set_mass(body, weight.kilograms),
+            // The game knows a center for what never moved, and files do not say it.
+            (Motion::Fixed, _) if !weight.is_known() => return,
+            (Motion::Fixed, Motion::Keyframed) => self.theirs.let_move(body, 0.0),
+            (Motion::Fixed, Motion::Dynamic) => self.theirs.let_move(body, weight.kilograms),
+            _ => {}
+        }
+        if now == Motion::Fixed {
+            self.remade.push(key);
+        }
+        self.ours.change(key, Change::Motion(mover));
+    }
+
+    /// Holds one or two bodies together with another one, if there are some that can be.
+    fn attach(&mut self, target: BodyKey, weighing: Weighing, random: &mut Random) {
+        let density = |key: BodyKey| self.theirs.motion(self.theirs.body(number(key)).motion).center.0[0].w;
+        let is_ready = |key: BodyKey| {
+            let body = self.ours.details(key).unwrap();
+            // The game goes on taking a body for fixed that never moved.
+            body.is_added && body.motion.is_some() && body.weight.is_known()
+        };
+        if !is_ready(target) {
+            return;
+        }
+        // The game weighs all by the density of the target, and we by what files say. So both have to be the same.
+        let is_alike = |key: BodyKey| (density(key) / density(target) - 1.0).abs() < 1e-3;
+        let mut others = self.bodies();
+        others.retain(|key| *key != target && is_ready(*key) && is_alike(*key));
+        if others.is_empty() {
+            return;
+        }
+        let first = random.below(others.len() as u32) as usize;
+        let others: Vec<_> = others.into_iter().skip(first).take(1 + random.below(2) as usize).collect();
+        let numbers: Vec<_> = others.iter().map(|key| number(*key)).collect();
+        self.done.push(format!("attach {numbers:?}, {weighing:?}"));
+        self.is_weighed = true;
+        self.ours.attach(target, &others, weighing);
+        self.theirs.attach(number(target), &numbers, original_weighing(weighing));
     }
 }
 
@@ -502,12 +619,13 @@ fn follow_commands(wanted: fn(&Sample) -> bool, starts: &[Start], every: usize) 
     fixed.retain(wanted);
     moving.retain(wanted);
     println!("{} fixed, {} moving", fixed.len(), moving.len());
-    let mut random = Random::new(1);
-    let kinds = std::env::var("KINDS").map_or(20, |kinds| kinds.parse().unwrap());
-    for world in 0..60 {
+    let mut random = Random::new(std::env::var("SEED").map_or(1, |seed| seed.parse().unwrap()));
+    let kinds = std::env::var("KINDS").map_or(26, |kinds| kinds.parse().unwrap());
+    let [mut commands, mut attached] = [0; 2];
+    for _ in 0..100 {
         let mut both = Both::new(&game);
-        println!("world {world}");
         for _ in 0..120 {
+            let marked = both.marked();
             if both.systems.len() < 4 || random.below(12) == 0 {
                 let samples = if random.below(4) == 0 { &fixed } else { &moving };
                 let start = starts[random.below(starts.len() as u32) as usize];
@@ -517,6 +635,13 @@ fn follow_commands(wanted: fn(&Sample) -> bool, starts: &[Start], every: usize) 
             }
             both.compare();
             both.refresh();
+            commands += 1;
+            // Islands that are marked at once wake in another order than in the game, so nothing can be compared after that.
+            if both.marked().difference(&marked).count() > 1 {
+                break;
+            }
         }
+        attached += both.done.iter().filter(|done| done.starts_with("attach")).count();
     }
+    println!("{commands} commands, {attached} times bodies were put together");
 }

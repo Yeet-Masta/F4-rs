@@ -77,9 +77,9 @@ impl Engine {
             filter: self.world.filter(key)?,
             bounds: self.world.bounds(key)?,
             is_awake: match body.activity {
-                Activity::None => false,
                 Activity::Awake(_) => true,
-                Activity::Resting(island) => self.islands.is_marked(island),
+                Activity::Resting(island) => motion.is_some() && self.islands.is_marked(island),
+                Activity::None => false,
             },
         })
     }
@@ -275,7 +275,7 @@ impl Engine {
     /// Lets something else move a body.
     fn set_mover(&mut self, key: BodyKey, mover: Mover) {
         let Some(body) = self.bodies.get(key) else { return };
-        let weight = body.weight;
+        let (weight, properties) = (body.weight, body.properties);
         match (mover, self.motion_of(key).map(|(_, motion)| motion.is_keyframed())) {
             (Mover::Fixed, Some(_)) => self.hold_still(key),
             (Mover::Keyframed, Some(false)) => self.set_mass(key, 0.0),
@@ -289,7 +289,7 @@ impl Engine {
                     self.set_mass(key, weight.kilograms);
                 }
             }
-            (Mover::Dynamic, None) if weight.is_known() => self.let_move(key, &weight, Properties::MOVING),
+            (Mover::Dynamic, None) if weight.is_known() => self.let_move(key, &weight, properties),
             (Mover::Fixed, None) | (Mover::Keyframed, Some(true)) | (Mover::Dynamic, None | Some(false)) => {}
         }
     }
@@ -308,10 +308,8 @@ impl Engine {
     fn hold_still(&mut self, key: BodyKey) {
         let Some(body) = self.bodies.get(key) else { return };
         let is_added = body.is_added;
-        if body.is_resting() {
-            self.mark(key);
-            self.wake_marked();
-        }
+        // What rested with it wakes before the next step.
+        self.mark(key);
         self.stop_one(key);
         self.let_go(key);
         self.fix(key);
@@ -369,7 +367,8 @@ impl Engine {
         for key in self.ring_from(key) {
             let bounds = self.own_bounds(key);
             if let (Some(body), Some(motion)) = (self.bodies.get_mut(key), self.motions.get(motion_key)) {
-                body.follow_center(motion, &bounds);
+                body.follow_center(motion);
+                body.measure(motion, &bounds);
             }
         }
     }

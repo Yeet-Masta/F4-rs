@@ -38,7 +38,10 @@ impl Cells {
             let [column, row] = [index % 4, index / 4].map(|part| part as f32);
             Vec3::new(column * 10.0, row * 10.0, row * 5.0)
         };
-        Self { cells: (0..Self::COUNT).map(|index| Cell { center: center(index), population: 0 }).collect(), population: 0 }
+        Self {
+            cells: (0..Self::COUNT).map(|index| Cell { center: center(index), population: 0 }).collect(),
+            population: 0,
+        }
     }
 
     /// Only one cell, which has everything.
