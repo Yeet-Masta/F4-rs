@@ -173,10 +173,13 @@ pub enum Obstacle {
     NoPicks,
 }
 
-/// What opens the menu, if the player can begin to pick a lock. `is_impossible` is for one that needs its key, or that is
-/// broken.
+/// What opens the menu, if the player can begin to pick a lock.
 ///
 /// Whoever sends the message has to know the lock, as it is not in there: see [`Host::job`].
+///
+/// # Errors
+///
+/// If the lock `is_impossible`, as it needs its key or is broken, or if the player has nothing to pick it with.
 pub fn opening(is_impossible: bool, host: &impl Host) -> Result<Message, Obstacle> {
     if is_impossible {
         Err(Obstacle::Impossible)

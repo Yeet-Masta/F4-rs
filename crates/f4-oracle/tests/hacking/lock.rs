@@ -546,10 +546,6 @@ impl<'a> Theirs<'a> {
             call!(self.game, 0x1_4129_cae0, (Address, *const Address) -> bool, self.menu, &name);
         }
     }
-
-    fn angles(&self) -> [f32; 2] {
-        [field(self.menu, menu::PICK_ANGLE), field(self.menu, menu::LOCK_ANGLE)]
-    }
 }
 
 fn level(number: u32) -> LockLevel {
@@ -581,12 +577,11 @@ struct Seen {
     keys: u32,
 }
 
-/// Picks one lock on both sides, by looking for the sweet spot like a player, but clumsily.
-fn pick(game: &Game, seed: u32, seen: &mut Seen) {
-    let mut choices = Random::new(seed.wrapping_mul(0x9e37_79b9) | 1);
+/// A lock, and somebody who picks it.
+fn any_world(choices: &mut Random) -> World {
     let mut is = |one_in: u32| choices.below(one_in) == 0;
     let (risky, has_key, is_unbreakable, starts_near) = (is(3), is(2), is(8), is(2));
-    let first = World {
+    World {
         job: Job {
             level: level(choices.below(4)),
             skill: choices.between(0.0, 100.0),
@@ -599,7 +594,57 @@ fn pick(game: &Game, seed: u32, seen: &mut Seen) {
         risk: risky.then(|| choices.between(0.0, 0.5)),
         key_chance: has_key.then(|| choices.between(0.0, 130.0)),
         milliseconds: 1_000_000,
-    };
+    }
+}
+
+/// What a player does next, who looks for the sweet spot.
+#[derive(Debug, Default)]
+struct Plan {
+    /// Where they want the pick to be.
+    aim: f32,
+    /// For how many frames they still turn the lock.
+    holds: u32,
+}
+
+impl Plan {
+    fn next(&mut self, pick_angle: f32, choices: &mut Random) -> Vec<Turn> {
+        let mut turns = Vec::new();
+        if self.holds > 0 {
+            self.holds -= 1;
+            turns.push(Turn::Lock(if self.holds == 0 { 0.0 } else { choices.between(0.3, 1.0) }));
+            if choices.below(4) == 0 {
+                turns.push(Turn::PickByMouse(3));
+            }
+        } else if (pick_angle - self.aim).abs() > 4.0 {
+            let way = if pick_angle > self.aim { 1.0 } else { -1.0 };
+            turns.push(if choices.below(2) == 0 {
+                Turn::PickByStick(way * choices.between(0.3, 1.0))
+            } else {
+                Turn::PickByMouse((way * choices.between(1.0, 20.0)) as i32)
+            });
+        } else {
+            self.holds = 1 + choices.below(90);
+            self.aim = choices.between(-90.0, 90.0);
+        }
+        turns
+    }
+}
+
+impl Seen {
+    fn look(&mut self, lines: &[String]) {
+        let count = |line: &str| lines.iter().filter(|other| *other == line).count() as u32;
+        self.opened += count("unlock");
+        self.broke += count("lose pick");
+        self.caught += count("caught");
+        self.keys += count("key");
+        self.ran_out += count("You are out of lockpicks.");
+    }
+}
+
+/// Picks one lock on both sides, by looking for the sweet spot like a player, but clumsily.
+fn pick(game: &Game, seed: u32, seen: &mut Seen) {
+    let mut choices = Random::new(seed.wrapping_mul(0x9e37_79b9) | 1);
+    let first = any_world(&mut choices);
     let settings_seed = if seed.is_multiple_of(4) { seed } else { 0 };
     let mut ours = Ours {
         random: Random::new(1),
@@ -616,7 +661,7 @@ fn pick(game: &Game, seed: u32, seen: &mut Seen) {
     theirs.open();
     theirs.set_on_top(true);
     let mut menu = LockMenu::default();
-    let mut movie = border::Movie::default();
+    let mut movie = border::Movie;
     let mut their_log = heard();
     let message = |kind| Message { menu: Name::new("LockpickingMenu"), kind, payload: Payload::None };
     with_reach(&mut ours, &mut movie, |reach| {
@@ -625,30 +670,11 @@ fn pick(game: &Game, seed: u32, seen: &mut Seen) {
     });
     assert_eq!(heard(), their_log, "seed {seed}");
 
-    let mut aim = 0.0;
-    let mut holds = 0_u32;
+    let mut plan = Plan::default();
     for frame in 0..1200 {
         let milliseconds = [8, 16, 16, 33][choices.below(4) as usize];
         let seconds = milliseconds as f32 / 1000.0;
-        let mut turns = Vec::new();
-        let [angle, _] = theirs.angles();
-        if holds > 0 {
-            holds -= 1;
-            turns.push(Turn::Lock(if holds == 0 { 0.0 } else { choices.between(0.3, 1.0) }));
-            if choices.below(4) == 0 {
-                turns.push(Turn::PickByMouse(3));
-            }
-        } else if (angle - aim).abs() > 4.0 {
-            let way = if angle > aim { 1.0 } else { -1.0 };
-            turns.push(if choices.below(2) == 0 {
-                Turn::PickByStick(way * choices.between(0.3, 1.0))
-            } else {
-                Turn::PickByMouse((way * choices.between(1.0, 20.0)) as i32)
-            });
-        } else {
-            holds = 1 + choices.below(90);
-            aim = choices.between(-90.0, 90.0);
-        }
+        let turns = plan.next(field(theirs.menu, menu::PICK_ANGLE), &mut choices);
         let is_on_top = choices.below(300) != 0;
 
         let before = world();
@@ -690,13 +716,8 @@ fn pick(game: &Game, seed: u32, seen: &mut Seen) {
         assert_eq!(our_log, their_log, "seed {seed}, frame {frame}, {turns:?}, {first:?}");
         assert_eq!(ours.health.to_bits(), field::<u32>(global::HEALTH, 0));
 
-        let count = |line: &str| our_log.iter().filter(|other| *other == line).count() as u32;
-        seen.opened += count("unlock");
-        seen.broke += count("lose pick");
-        seen.caught += count("caught");
-        seen.keys += count("key");
-        seen.ran_out += count("You are out of lockpicks.");
-        if count("LockpickingMenu Hide") > 0 {
+        seen.look(&our_log);
+        if our_log.iter().any(|line| line == "LockpickingMenu Hide") {
             break;
         }
     }

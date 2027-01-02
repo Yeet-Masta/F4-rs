@@ -68,12 +68,12 @@ impl Board {
     pub fn text(&self) -> Vec<u8> {
         let mut text = Vec::with_capacity(LINES * TEXT_IN_LINE);
         for line in 0..LINES {
-            for (column, end) in [b' ', b'\n'].into_iter().enumerate() {
+            for (column, end) in b" \n".iter().enumerate() {
                 let line_of_all = column * LINES + line;
                 let address = self.address.wrapping_add((line_of_all * LETTERS_IN_LINE) as u16);
                 text.extend(format!("0x{address:04X} ").bytes());
                 text.extend(&self.letters[line_of_all * LETTERS_IN_LINE..][..LETTERS_IN_LINE]);
-                text.push(end);
+                text.push(*end);
             }
         }
         text

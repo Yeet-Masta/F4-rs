@@ -10799,27 +10799,27 @@ address,status,rust_path,note
 0x140bc7d60,todo,,
 0x140bc87c0,ported,f4_ui::menus::terminal::TerminalMenu::go_to_list,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
 0x140bc8ea0,todo,,
-0x140bc93e0,ported,f4_ui::menus::terminal::TerminalMenu::show,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
-0x140bc94d0,ported,f4_ui::menus::terminal::TerminalMenu::show_header,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
-0x140bc95b0,ported,f4_ui::menus::terminal::TerminalMenu::show_welcome,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
-0x140bc97c0,ported,f4_ui::menus::terminal::TerminalMenu::show_body,crates/f4-oracle/tests/hacking/terminal.rs::every_terminal_has_the_same_pages
-0x140bc9a10,ported,f4_ui::menus::terminal::TerminalMenu::name_exit,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
-0x140bc9aa0,ported,f4_ui::menus::terminal::TerminalMenu::show_page,crates/f4-oracle/tests/hacking/terminal.rs::every_terminal_has_the_same_pages
-0x140bc9e00,ported,f4_ui::menus::terminal::TerminalMenu::hide_list,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
+0x140bc93e0,ported,f4_ui::menus::terminal::screen::TerminalMenu::show,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
+0x140bc94d0,ported,f4_ui::menus::terminal::screen::TerminalMenu::show_header,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
+0x140bc95b0,ported,f4_ui::menus::terminal::screen::TerminalMenu::show_welcome,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
+0x140bc97c0,ported,f4_ui::menus::terminal::screen::TerminalMenu::show_body,crates/f4-oracle/tests/hacking/terminal.rs::every_terminal_has_the_same_pages
+0x140bc9a10,ported,f4_ui::menus::terminal::screen::TerminalMenu::name_exit,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
+0x140bc9aa0,ported,f4_ui::menus::terminal::screen::TerminalMenu::show_page,crates/f4-oracle/tests/hacking/terminal.rs::every_terminal_has_the_same_pages
+0x140bc9e00,ported,f4_ui::menus::terminal::screen::TerminalMenu::hide_list,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
 0x140bc9ea0,dropped,,nothing in the executable refers to it
-0x140bc9f40,ported,f4_ui::menus::terminal::TerminalMenu::show_text,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
-0x140bc9fe0,ported,f4_ui::menus::terminal::TerminalMenu::show_picture,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
-0x140bca1e0,ported,f4_ui::menus::terminal::TerminalMenu::answer,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
-0x140bca2c0,ported,f4_ui::menus::terminal::TerminalMenu::log,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
-0x140bca390,ported,f4_ui::menus::terminal::TerminalMenu::is_writing,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
-0x140bca440,ported,f4_ui::menus::terminal::TerminalMenu::selected,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
+0x140bc9f40,ported,f4_ui::menus::terminal::screen::TerminalMenu::show_text,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
+0x140bc9fe0,ported,f4_ui::menus::terminal::screen::TerminalMenu::show_picture,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
+0x140bca1e0,ported,f4_ui::menus::terminal::screen::TerminalMenu::answer,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
+0x140bca2c0,ported,f4_ui::menus::terminal::screen::TerminalMenu::log,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
+0x140bca390,ported,f4_ui::menus::terminal::screen::TerminalMenu::is_writing,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
+0x140bca440,ported,f4_ui::menus::terminal::screen::TerminalMenu::selected,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
 0x140bca4c0,ported,f4_ui::menus::terminal::TerminalMenu::choose_entry,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
 0x140bca6a0,ported,f4_ui::menus::terminal::TerminalMenu::act,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
 0x140bca740,ported,f4_ui::menus::terminal::TerminalMenu::act,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
 0x140bca870,ported,f4_ui::menus::terminal::TerminalMenu::release,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
 0x140bcac00,ported,f4_ui::menus::terminal::TerminalMenu::wants,crates/f4-oracle/tests/hacking/terminal.rs::the_menu_is_like_the_game_s
-0x140bcac60,ported,f4_ui::menus::terminal::TerminalMenu::use_slot,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
-0x140bcae50,ported,f4_ui::menus::terminal::TerminalMenu::use_slot,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
+0x140bcac60,ported,f4_ui::menus::terminal::tapes::TerminalMenu::use_slot,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
+0x140bcae50,ported,f4_ui::menus::terminal::tapes::TerminalMenu::use_slot,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
 0x140bcaff0,todo,,
 0x140bcb060,ported,f4_ui::menus::terminal::buttons::kind,crates/f4-oracle/tests/hacking/terminal.rs::the_buttons_say_the_same
 0x140bcb190,ported,f4_ui::menus::terminal::buttons::kind,crates/f4-oracle/tests/hacking/terminal.rs::the_buttons_say_the_same
@@ -10994,7 +10994,7 @@ address,status,rust_path,note
 0x140bd2540,generated,,
 0x140bd25e0,generated,,
 0x140bd2660,generated,,
-0x140bd26f0,ported,f4_ui::menus::terminal::TerminalMenu::watch_tape,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
+0x140bd26f0,ported,f4_ui::menus::terminal::tapes::TerminalMenu::watch_tape,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
 0x140bd2770,dropped,,nothing in the executable refers to it
 0x140bd27f0,generated,,
 0x140bd2830,generated,,
@@ -11051,7 +11051,7 @@ address,status,rust_path,note
 0x140bd3170,ported,f4_ui::menus::terminal::TerminalMenu::go_on,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
 0x140bd31e0,dropped,,"scripts answer with a message, and nothing about it is saved"
 0x140bd31f0,generated,,
-0x140bd32f0,ported,f4_ui::menus::terminal::TerminalMenu::insert_tape,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
+0x140bd32f0,ported,f4_ui::menus::terminal::tapes::TerminalMenu::insert_tape,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
 0x140bd3360,generated,,
 0x140bd34b0,generated,,
 0x140bd35c0,dropped,,"scripts answer with a message, and nothing about it is saved"

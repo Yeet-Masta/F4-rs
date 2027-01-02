@@ -7,6 +7,8 @@
 pub mod buttons;
 mod hacking;
 mod host;
+mod screen;
+mod tapes;
 mod words;
 
 use std::{sync::Arc, time::Duration};
@@ -22,8 +24,7 @@ pub use self::{
 };
 use crate::{
     menu::{Action, Depth, Features, Menu, MenuKind, Reach, Reaction, Surface},
-    movie::{Input, Nobody, Object, Value},
-    objects,
+    movie::{Input, Object, Value},
 };
 
 /// The name of the menu, and of its movie.
@@ -236,149 +237,6 @@ pub fn kind<E: Host<Terminal: 'static> + 'static>() -> MenuKind<E> {
     kind
 }
 
-/// What the movie shows.
-impl<T: Copy + PartialEq> TerminalMenu<T> {
-    /// Calls a function of the menu in the movie.
-    fn tell<E: Host<Terminal = T>>(&mut self, reach: &mut Reach<'_, E>, function: &str, arguments: &[Value]) -> Value {
-        match self.root.clone() {
-            Some(root) => reach.invoke(self, &root, function, arguments),
-            None => Value::Undefined,
-        }
-    }
-
-    fn set<E>(&self, reach: &mut Reach<'_, E>, name: &str, value: impl Into<Value>) {
-        if let Some(root) = &self.root {
-            reach.movie.set_member(root, name, value.into());
-        }
-    }
-
-    fn show<E>(&self, reach: &mut Reach<'_, E>, part: Part, is_shown: bool) {
-        if let Some(part) = self.parts.get(part as usize) {
-            reach.movie.set_member(part, "visible", is_shown.into());
-        }
-    }
-
-    fn show_header<E: Host<Terminal = T>>(&self, reach: &mut Reach<'_, E>) {
-        let own = self.page.and_then(|page| reach.engine.header(page)).filter(|text| !text.is_empty());
-        let header = own.unwrap_or_else(|| reach.engine.word(Word::HEADER));
-        self.set(reach, "headerText", header);
-        self.show(reach, Part::Header, true);
-    }
-
-    fn show_welcome<E: Host<Terminal = T>>(&self, reach: &mut Reach<'_, E>) {
-        if let Some(first) = reach.engine.first() {
-            let welcome = without_returns(&reach.engine.welcome(first));
-            self.set(reach, "welcomeText", &*welcome);
-            self.show(reach, Part::Welcome, true);
-        }
-    }
-
-    /// Shows a text, which appears letter by letter.
-    fn show_text<E>(&self, reach: &mut Reach<'_, E>, text: &str) {
-        self.set(reach, "displayText", text);
-        self.show(reach, Part::Body, true);
-    }
-
-    fn show_body<E: Host<Terminal = T>>(&self, page: T, reach: &mut Reach<'_, E>) {
-        match reach.engine.body(page) {
-            Some(text) => {
-                self.disable_list(reach);
-                self.show_text(reach, &without_returns(&text));
-            }
-            None => self.show(reach, Part::Body, false),
-        }
-    }
-
-    fn show_picture<E: Host<Terminal = T>>(&mut self, reach: &mut Reach<'_, E>, file: &str) {
-        let picture = Some(file).filter(|file| !file.is_empty()).and_then(|file| reach.engine.load_picture(file));
-        let is_loaded = picture.is_some();
-        if let Some(picture) = picture {
-            self.picture = Arc::clone(&picture);
-            self.tell(reach, "LoadDisplayImage", &[picture.into()]);
-        }
-        self.show(reach, Part::Picture, is_loaded);
-    }
-
-    /// Shows what the terminal does, or nothing any more.
-    fn answer<E>(&mut self, reach: &mut Reach<'_, E>, text: &str, time: Duration) {
-        self.set(reach, "responseText", text);
-        self.answer_until = (!text.is_empty()).then(|| self.now + time);
-    }
-
-    /// Writes a line below the others while the player hacks.
-    fn log<E: Host<Terminal = T>>(&mut self, reach: &mut Reach<'_, E>, text: impl Into<Value>, is_first: bool) {
-        self.tell(reach, "PushResponseLog", &[text.into(), is_first.into()]);
-    }
-
-    /// Whether letters still appear.
-    fn is_writing<E: Host<Terminal = T>>(&mut self, reach: &mut Reach<'_, E>) -> bool {
-        self.tell(reach, "IsTextAnimating", &[]).is_true()
-    }
-
-    /// Says what the button that goes back does now.
-    fn name_exit<E: Host<Terminal = T>>(&self, reach: &mut Reach<'_, E>) {
-        let goes_back = matches!(self.mode, Mode::Text | Mode::Picture) || !self.history.is_empty();
-        reach.engine.send(ButtonsMessage::NameExit { goes_back }.into());
-    }
-
-    fn disable_list<E>(&self, reach: &mut Reach<'_, E>) {
-        if let Some(list) = self.parts.get(Part::List as usize) {
-            reach.movie.set_member(list, "disableInput", true.into());
-        }
-    }
-
-    fn hide_list<E>(&self, reach: &mut Reach<'_, E>) {
-        self.show(reach, Part::List, false);
-        self.disable_list(reach);
-    }
-
-    /// The number of the entry that is chosen in the movie.
-    fn selected<E>(&self, reach: &mut Reach<'_, E>) -> u32 {
-        let list = self.parts.get(Part::List as usize);
-        list.map_or(0, |list| reach.movie.member(list, "selectedIndex").unsigned())
-    }
-
-    /// Shows the page with its entries.
-    fn show_page<E: Host<Terminal = T>>(&mut self, reach: &mut Reach<'_, E>) {
-        let Some(page) = self.page else { return };
-        self.show_body(page, reach);
-        self.show_picture(reach, "");
-
-        self.entries = reach.engine.entries(page);
-        if reach.engine.first() == Some(page) && reach.engine.place() == Place::World && reach.engine.tape().is_some() {
-            self.entries.push(self.tape_entry(page, reach.engine));
-        }
-        if let Some(list) = self.parts.get(Part::List as usize).cloned() {
-            reach.movie.set_member(&list, "selectedIndex", Value::Integer(-1));
-            if let Value::Object(shown) = reach.movie.member(&list, "entryList") {
-                objects::clear(reach.movie, &shown);
-                for entry in &self.entries {
-                    let Value::Object(line) = reach.movie.create_object(None) else { continue };
-                    let text = format!("[{}]", without_returns(&entry.text));
-                    reach.movie.set_member(&line, "fullText", (&*text).into());
-                    reach.movie.set_member(&line, "text", "".into());
-                    objects::push(reach.movie, &shown, line.into());
-                }
-            }
-            reach.movie.invoke(&list, "InvalidateData", &[], &mut Nobody);
-        }
-        self.show(reach, Part::List, true);
-        self.tell(reach, "StartTimer", &[]);
-    }
-
-    fn tape_entry<E: Host<Terminal = T>>(&self, page: T, host: &E) -> Entry<T> {
-        Entry {
-            terminal: page,
-            id: None,
-            text: host.word(if self.offers_stop { Word::STOP_TAPE } else { Word::PLAY_TAPE }),
-            response: Arc::default(),
-            outcome: Outcome::Tape,
-            goes_to_top: false,
-            redraws: false,
-        }
-    }
-}
-
 /// Going from page to page.
 impl<T: Copy + PartialEq> TerminalMenu<T> {
     fn open<E: Host<Terminal = T>>(&mut self, reach: &mut Reach<'_, E>) {
@@ -566,94 +424,6 @@ impl<T: Copy + PartialEq> TerminalMenu<T> {
             Mode::Opening | Mode::List | Mode::Tape | Mode::Waiting(_) => return false,
         }
         true
-    }
-}
-
-/// Holotapes.
-impl<T: Copy + PartialEq> TerminalMenu<T> {
-    /// Loads the holotape, which takes a moment.
-    fn load_tape<E: Host<Terminal = T>>(&mut self, reach: &mut Reach<'_, E>) {
-        const LOADING_TIME: Duration = Duration::from_secs(2);
-
-        if let Some(tape) = reach.engine.tape() {
-            if tape.content == Content::Scene && tape.is_playing {
-                self.offers_stop = reach.engine.pause_tape();
-                self.show_page(reach);
-                self.enter(Mode::List, reach);
-                return;
-            }
-            if let Content::Pages(_) = tape.content {
-                self.history.extend(self.page);
-            }
-            reach.engine.play("UITerminalHolotapeProgramLoad");
-            for part in [Part::Header, Part::Welcome, Part::Body] {
-                self.show(reach, part, false);
-            }
-            self.hide_list(reach);
-            let text = reach.engine.word(Word::WAIT_FOR_HOLOTAPE);
-            self.answer(reach, &text, if self.plays_tape_at_once { Duration::ZERO } else { LOADING_TIME });
-            reach.engine.tell_tape_loaded();
-        }
-        self.enter(Mode::Tape, reach);
-    }
-
-    /// Plays the holotape, after it was loaded.
-    fn play_tape<E: Host<Terminal = T>>(&mut self, reach: &mut Reach<'_, E>) {
-        let Some(tape) = reach.engine.tape() else { return };
-        match tape.content {
-            Content::Scene => {
-                reach.engine.play_tape();
-                self.offers_stop = true;
-                self.go_to_list(reach);
-            }
-            Content::Program(file) if file.to_ascii_lowercase().contains(".swf") => {
-                reach.engine.show_program(&file);
-                self.page = reach.engine.first();
-            }
-            Content::Pages(page) => {
-                self.page = page.or_else(|| reach.engine.first());
-                self.go_to_list(reach);
-            }
-            Content::Program(_) | Content::Other => {}
-        }
-    }
-
-    /// Gives the holotape back to the player, or asks for one. Terminals on the Pip-Boy have no place for one.
-    fn use_slot<E: Host<Terminal = T>>(&mut self, reach: &mut Reach<'_, E>) {
-        if reach.engine.place() != Place::World {
-            return;
-        }
-        if reach.engine.tape().is_some() {
-            reach.engine.play("UITerminalHolotapeOut");
-            reach.engine.eject_tape();
-            reach.engine.send(ButtonsMessage::NameTape.into());
-            self.show_page(reach);
-        } else {
-            reach.engine.ask_for_tape();
-        }
-    }
-
-    fn insert_tape<E: Host<Terminal = T>>(&mut self, number: u32, reach: &mut Reach<'_, E>) {
-        if reach.engine.insert_tape(number) {
-            reach.engine.play("UITerminalHolotapeIn");
-            reach.engine.send(ButtonsMessage::NameTape.into());
-            self.has_inserted_tape = true;
-            self.load_tape(reach);
-        }
-    }
-
-    /// Notices that a holotape came to its end, or that the button for it is of use now.
-    fn watch_tape<E: Host<Terminal = T>>(&mut self, reach: &mut Reach<'_, E>) {
-        let is_at_first_page = self.mode == Mode::List && self.page == reach.engine.first();
-        if is_at_first_page && self.offers_stop && reach.engine.tape().is_some_and(|tape| !tape.is_playing) {
-            self.offers_stop = false;
-            self.show_page(reach);
-        }
-        let is_of_use = reach.engine.has_slot() && is_at_first_page && !self.is_writing(reach);
-        if is_of_use != self.is_tape_button_on {
-            self.is_tape_button_on = is_of_use;
-            reach.engine.send(ButtonsMessage::SwitchTape.into());
-        }
     }
 }
 
