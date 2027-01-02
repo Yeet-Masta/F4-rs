@@ -117,7 +117,7 @@ Each alone. The first number is of tests of the crates, the second of those besi
 | Following goes by the exact pose only | 1 | 4 |
 | Motors remember how far they were behind | 0 | 4 |
 
-All were found by some test. Without `F4_ALL_RAGDOLLS`, the bones that are others each time are only found by the test of the crate.
+All were found by some test. That bones are others each time was first seen in whole graphs of people, but the events that the test sends now do not lead there.
 
 ## Ledger
 
