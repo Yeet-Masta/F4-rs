@@ -33,6 +33,15 @@ pub struct Mover {
     pub inverse_inertia: Vec3,
 }
 
+/// How fast a motion goes and turns.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Speed {
+    /// How fast its center goes.
+    pub velocity: Vec3,
+    /// How it turns, around its own axes.
+    pub spin: Vec3,
+}
+
 /// What a motion has gone in the rounds before.
 ///
 /// Only a [part](Pace::part) of the speed of each round counts. Contacts look at the sum of all rounds and not at the
@@ -147,7 +156,7 @@ impl Movers {
     }
 
     /// How all of them are now, by their places here. What never moves is the first one.
-    pub(super) fn ends(cells: &[Vec<MotionKey>], motions: &SlotMap<MotionKey, Motion>) -> Vec<End> {
+    pub(in crate::engine) fn ends(cells: &[Vec<MotionKey>], motions: &SlotMap<MotionKey, Motion>) -> Vec<End> {
         let awake = cells.iter().flatten().map(|key| End::new(motions.get(*key)));
         std::iter::once(End::FIXED).chain(awake).collect()
     }
@@ -168,6 +177,23 @@ impl Movers {
         for (place, mover) in places.into_iter().zip(movers) {
             self.movers[place] = mover;
         }
+    }
+
+    /// What the [speeds](Mover) of two have from the rounds before, by their places.
+    pub fn before(&self, places: [usize; 2]) -> [Speed; 2] {
+        places.map(|place| {
+            let Way { velocity, spin, .. } = self.ways[place];
+            Speed { velocity, spin }
+        })
+    }
+
+    /// How fast two really went in all rounds together, after the last one.
+    pub fn speed_of_step(&self, places: [usize; 2], pace: &Pace) -> [Speed; 2] {
+        places.map(|place| {
+            let (mover, way) = (&self.movers[place], &self.ways[place]);
+            let all = |before: Vec3, now: Vec3| (before + (now - before) * pace.part) * pace.share;
+            Speed { velocity: all(way.velocity, mover.velocity), spin: all(way.spin, mover.spin) }
+        })
     }
 
     /// Ends a round that is not the last one: everything goes on a little, and falls for the next round.

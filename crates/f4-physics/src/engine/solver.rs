@@ -4,7 +4,7 @@
 //!
 //! 1. Each contact is prepared: how hard both have to be pushed at each point to change their speed there, and which
 //!    speed they should have.
-//! 2. In each round, what [holds](Hold) bodies, such as a joint, comes first. Then contacts are solved one after the
+//! 2. In each round, [joints](super::joint) and what else [holds](Hold) bodies come first. Then contacts are solved one after the
 //!    other: first its points, each by itself, and then its friction. So what one contact does is undone in part by the
 //!    next, and gets better from round to round. At the end of a round, everything goes on a little, and falls.
 //! 3. Each motion goes as far as all rounds together let it, its speed gets less by its damping, and its bodies follow.
@@ -29,7 +29,7 @@ mod bounce;
 mod contact;
 mod friction;
 mod movers;
-mod rows;
+pub(super) mod rows;
 
 use std::{ops::Range, sync::LazyLock};
 
@@ -37,7 +37,7 @@ use glam::Vec3;
 
 pub use self::{
     contact::Memory,
-    movers::{Mover, Movers},
+    movers::{End, Mover, Movers, Speed},
 };
 
 use self::contact::{Prepared, Solved, Task};
@@ -119,11 +119,9 @@ impl Pace {
     }
 }
 
-/// Something else than a contact that holds bodies together or apart, such as joints.
+/// Something else than joints and contacts that holds bodies together or apart.
 pub trait Hold {
-    /// Changes the speeds of motions in a round of a step, before contacts do. Rounds count from 0.
-    ///
-    /// The original takes joints by the [rounds](cells::rounds) of the cells of their motions.
+    /// Changes the speeds of motions in a round of a step, after joints and before contacts do. Rounds count from 0.
     fn hold(&mut self, round: usize, pace: &Pace, movers: &mut Movers);
 }
 
@@ -167,16 +165,19 @@ impl Engine {
     /// pushes is in [`pushes`](Self::pushes). A step without time changes nothing.
     pub fn solve(&mut self, held: &mut impl Hold) {
         self.pushes.clear();
+        self.broken.clear();
         if self.seconds.is_nan() || self.seconds <= 0.0 {
             return;
         }
         let pace = Pace::new(self.seconds);
         let mut movers = Movers::new(&self.moving, &self.motions, self.gravity, &pace);
+        let mut joints = self.prepare_joints(&movers, &Movers::ends(&self.moving, &self.motions), &pace);
         let mut jobs = self.prepare_contacts(&movers, &pace);
         let links: Vec<_> = self.contacts.found().iter().map(|found| (found.is_fixed, found.link)).collect();
         let order = order(&links);
         for round in 0..pace.rounds {
             let is_last = round + 1 == pace.rounds;
+            joints.hold(round, &pace, &mut movers);
             held.hold(round, &pace, &mut movers);
             for job in order.iter().flat_map(|part| part.clone()) {
                 let Some(Job { prepared, movers: places, solved }) = jobs.get_mut(job) else { continue };
@@ -188,6 +189,7 @@ impl Engine {
                 movers.go_on(&pace);
             }
         }
+        self.remember_joints(joints, &movers, &pace);
         self.go(|motion| movers.finish(motion, &pace));
         self.remember_contacts(jobs, &pace);
         self.change_cells();
@@ -269,15 +271,22 @@ impl Engine {
     }
 }
 
+/// All links, round after round.
+static LINKS: LazyLock<Vec<Link>> = LazyLock::new(|| cells::rounds(Cells::COUNT as u8).into_iter().flatten().collect());
+
+/// When something is solved that is between two cells. What never moves has none, and counts as being in the other one.
+pub(super) fn turn_of(cells: [Option<u8>; 2]) -> usize {
+    let [one, other] = cells;
+    let [one, other] = [one.or(other), other.or(one)].map(Option::unwrap_or_default);
+    let link = (one.min(other), one.max(other));
+    LINKS.iter().position(|other| *other == link).unwrap_or(LINKS.len())
+}
+
 /// The order in which contacts are solved, as places in the list of those that were found. Of each, it takes whether one of
 /// both never moves, and its link.
 ///
 /// The list goes by link, and what never moves comes last.
 fn order(links: &[(bool, Link)]) -> Vec<Range<usize>> {
-    /// All links, round after round.
-    static LINKS: LazyLock<Vec<Link>> =
-        LazyLock::new(|| cells::rounds(Cells::COUNT as u8).into_iter().flatten().collect());
-
     let moving = links.partition_point(|(is_fixed, _)| !is_fixed);
     let of_link = |link: &Link| {
         let start = links.partition_point(|other| *other < (false, *link));
