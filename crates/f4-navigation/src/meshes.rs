@@ -273,6 +273,15 @@ impl Meshes {
         Some((start.at.edges()[edge], position))
     }
 
+    /// Where a line crosses an edge, as seen from above.
+    ///
+    /// # Panics
+    ///
+    /// If the mesh is no longer loaded.
+    pub fn crossing(&self, edge: EdgeAt, line: [Vec3; 2]) -> Option<Vec3> {
+        plane::crossing(self.ends(edge), line)
+    }
+
     /// Both ends of an edge.
     ///
     /// # Panics

@@ -17,7 +17,7 @@ use glam::Vec3;
 use crate::{
     beside::Beside,
     compare::compare,
-    fighter::{GameWay, build, fill, prepare},
+    fighter::{GameWay, build, fill, prepare, take_up},
     ground::{Ground, records},
     room,
     world::{GameSpot, Maps, place_at, spot},
@@ -172,6 +172,7 @@ impl Case<'_> {
             off_meshes: Some(&Beside),
             settings: self.settings,
             heights: self.heights,
+            old: None,
             keeps_steps: true,
         }
     }
@@ -197,7 +198,7 @@ impl Case<'_> {
         counts.steps += theirs.searches.iter().map(Vec::len).sum::<usize>();
         counts.points += theirs.points.len();
         counts.again += usize::from(theirs.searches.len() > 1);
-        counts.dug += usize::from(theirs.is_done && ours.digs_in.is_some());
+        counts.dug += usize::from(theirs.is_done && !ours.digs_in.is_empty());
     }
 }
 
@@ -224,6 +225,59 @@ fn ways_to_known_goals_are_the_same() {
     });
     println!("{counts:?}");
     assert!(counts.ways > 100 && counts.done * 4 > counts.ways && counts.again > 3, "{counts:?}");
+}
+
+/// Lets both programs look for a better way while somebody is on one.
+#[test]
+#[ignore = "needs the game's executable and plugins"]
+fn better_ways_are_the_same() {
+    const CREATE: usize = 0x1_411f_2320;
+    let mut counts = Counts::default();
+    on_meshes(300, |case, random| {
+        let in_game = |request: &Request, walker: &Walker, old: Option<&GameWay>| {
+            let mut memory = room(0x168);
+            // SAFETY: as above.
+            unsafe {
+                let place = memory.as_mut_ptr().cast::<u8>();
+                case.ground.game.function::<unsafe extern "win64" fn(*mut u8)>(CREATE)(place);
+                fill(&case.ground.game, place, request, walker);
+                if let Some(old) = old {
+                    take_up(place, old);
+                }
+                build(case.ground, place)
+            }
+        };
+        for _ in 0..8 {
+            let (mut request, walker) = any_request(case.ground, random);
+            let mut old = (case.finder(&walker).go_to(&request), in_game(&request, &walker, None));
+            case.check(&mut counts, &request, &old.0, &old.1, true);
+            for _ in 0..3 {
+                if old.0.path.points.len() < 2 {
+                    break;
+                }
+                // Somewhere on the way, something has changed.
+                let here = old.0.path.points[random.below(old.0.path.points.len() as u32 - 1) as usize].position;
+                let far = [0.0, 5.0, 40.0][random.below(3) as usize];
+                let here = here + any_offset(random, far);
+                let start = Start { position: here, place: place_at(request.path.start.place, here), heading: None };
+                let (other, _) = any_request(case.ground, random);
+                let keeps_goal = random.below(3) != 0;
+                let goal = if keeps_goal { request.path.goal } else { other.path.goal };
+                request = Request {
+                    path: f4_navigation::Request { start, goal, ..other.path },
+                    digging: request.digging,
+                    never_straight: true,
+                    ..other
+                };
+                let finder = WayFinder { old: Some(&old.0), ..case.finder(&walker) };
+                let (ours, theirs) = (finder.go_to(&request), in_game(&request, &walker, Some(&old.1)));
+                case.check(&mut counts, &request, &ours, &theirs, true);
+                old = (ours, theirs);
+            }
+        }
+    });
+    println!("{counts:?}");
+    assert!(counts.ways > 100 && counts.done * 4 > counts.ways, "{counts:?}");
 }
 
 /// `CombatPathingLocationWeightedGoal`.

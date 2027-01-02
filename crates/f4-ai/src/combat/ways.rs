@@ -67,6 +67,10 @@ settings! {
         leaving_tunnel: f32 = Game("fCombatPathingTunnelExitSearchCost", 0.0),
         /// How high the points of a way in a tunnel are above its ends.
         tunnel_height: f32 = Game("fCombatPathingTeleportNodeHeightOffset", -1024.0),
+        /// Factor for the cost of steps along the old way of a fighter who looks for a better one.
+        on_old_way: f32 = Game("fCombatPathingUpdatePathCostMult", 0.67),
+        /// No step along the old way costs more, even if it is not possible any more.
+        most: f32 = Game("fCombatPathingAddNodeMaxCost", 1_073_741_800.0),
     }
 }
 
@@ -158,9 +162,9 @@ pub struct Way {
     pub goal: Destination,
     /// Which of the [other starts](f4_navigation::Request::other_starts) it begins at, if it is one of these.
     pub other_start: Option<usize>,
-    /// The number of the point where the fighter digs in. The next two are under the ground, and at the one after them
+    /// The numbers of the points where the fighter digs in. The next two are under the ground, and at the one after them
     /// they come out.
-    pub digs_in: Option<usize>,
+    pub digs_in: Vec<usize>,
     /// The numbers of points that the way goes through exactly.
     pub stations: Vec<usize>,
     /// The steps of each try, if [`WayFinder::keeps_steps`] asks for them.

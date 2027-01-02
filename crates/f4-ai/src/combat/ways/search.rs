@@ -219,6 +219,76 @@ impl<'a> Search<'a> {
         added
     }
 
+    /// Begins again at one place, with steps along an old way that leads through others. They are so cheap that the new way
+    /// only leaves the old one if it is clearly better.
+    pub(super) fn follow_old(
+        &mut self,
+        start: Location,
+        others: &[Location],
+        purpose: &dyn Purpose,
+        manner: &dyn Manner,
+    ) {
+        self.start_over();
+        let Some(mut last) = self.add_start_spot(self.spot(start), 0.0, purpose) else { return };
+        for &next in others {
+            let before = self.steps[last].spot.place;
+            if before.at == next.at {
+                continue;
+            }
+            let meshes = self.meshes();
+            let mut is_there = false;
+            // Where the ray ends does not matter, only what it crosses.
+            let _ = meshes.go_straight(before, next.position, |crossing| {
+                let at = crossing.to.triangle();
+                is_there = at == next.at;
+                let middle = meshes.center(at);
+                let position = if is_there {
+                    next.position
+                } else {
+                    meshes
+                        .crossing(crossing.from_edge, [before.position, next.position])
+                        .map_or(middle, |position| position + (middle - position) * self.settings.inside)
+                };
+                last = self.step_on_old(last, crossing.from_edge, Location { at, position }, purpose, manner);
+                !is_there
+            });
+            if !is_there {
+                break;
+            }
+        }
+    }
+
+    /// Adds a step along the old way, or finds the one to the same triangle that is as cheap.
+    fn step_on_old(
+        &mut self,
+        before: usize,
+        edge: EdgeAt,
+        place: Location,
+        purpose: &dyn Purpose,
+        manner: &dyn Manner,
+    ) -> usize {
+        let from = self.steps[before];
+        let spot = self.spot(place);
+        let length = costs::distance(place.position, from.spot.place.position);
+        let price = self.price(&from.spot, &spot, length, manner).min(self.settings.most).max(0.0);
+        let cost = price * self.settings.on_old_way + from.cost;
+        let known = self.steps.len();
+        let rest = purpose.rest(&spot);
+        match self.add(Step { spot, cost, rest, edge: Some(edge), before: Some(before) }) {
+            Some(number) if number == known => {
+                self.queue.push(number, rest + cost);
+                number
+            }
+            Some(number) => {
+                // As with two starts on one triangle, the original loses it.
+                self.queue.remove(number);
+                (self.steps[number].edge, self.steps[number].before) = (Some(edge), Some(before));
+                number
+            }
+            None => self.by_triangle.get(&self.number(place.at)).copied().unwrap_or(before),
+        }
+    }
+
     /// Adds a step, or improves the one to the same triangle. Gives nothing if that one is as cheap.
     fn add(&mut self, step: Step) -> Option<usize> {
         let triangle = self.number(step.spot.place.at);

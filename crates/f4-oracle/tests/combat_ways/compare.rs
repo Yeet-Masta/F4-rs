@@ -90,7 +90,7 @@ pub fn compare(ground: &Ground, ours: &Way, theirs: &GameWay, is_goal_known: boo
         return Err(format!("{:#?} and not {:#?}", ours.path.points, theirs.points));
     }
     for (number, (point, theirs)) in ours.path.points.iter().zip(&theirs.points).enumerate() {
-        let is_special = [ours.stations.contains(&number), ours.digs_in == Some(number)];
+        let is_special = [ours.stations.contains(&number), ours.digs_in.contains(&number)];
         if !is_same_point(ground, point, theirs, is_special) {
             return Err(format!("point {number} {is_special:?}: {point:?} and not {theirs:?}"));
         }

@@ -256,6 +256,14 @@ fn areas_in_game(game: &Game, areas: &[Area]) -> usize {
     Box::leak(area_list).as_ptr().expose_provenance()
 }
 
+/// Gives a request that is filled the way that somebody is on.
+pub unsafe fn take_up(place: *mut u8, old: &GameWay) {
+    /// Where a request has the path that it replaces.
+    const OLD: usize = 0x160;
+    // SAFETY: the caller has such an object.
+    unsafe { place.add(OLD).cast::<usize>().write(old.address) };
+}
+
 /// Fills the part of a request that all kinds have. The object is there already, and this is where its functions are.
 pub unsafe fn fill(game: &Game, place: *mut u8, request: &Request, walker: &Walker) {
     /// The place of `FinishedSearch` among the functions of a request, and how many it has.
@@ -359,6 +367,8 @@ pub struct GameWay {
     pub points: Vec<GamePoint>,
     pub radius: f32,
     pub searches: Vec<GameSteps>,
+    /// Where the game has it. It is never freed.
+    pub address: usize,
 }
 
 /// Lets a request make a builder, and that make a way.
@@ -369,7 +379,7 @@ pub unsafe fn build(ground: &Ground, request: *mut u8) -> GameWay {
     const CREATE_BUILDER: usize = 15 * 8;
     /// The state of a builder that waits for somebody else.
     const WAITING: u32 = 3;
-    let mut solution = room(0x100);
+    let solution = Box::leak(room(0x100));
     SEARCHES.lock().unwrap_or_else(PoisonError::into_inner).clear();
     crate::beside::forget();
     // SAFETY: the caller has a request. The signatures, sizes and places are those of the original.
@@ -399,6 +409,7 @@ pub unsafe fn build(ground: &Ground, request: *mut u8) -> GameWay {
         let stops = if is_inside { solution.address + 0x10 } else { solution.get(0x10) };
         let stops = std::ptr::with_exposed_provenance::<GameStop>(stops);
         GameWay {
+            address: solution.address,
             is_done,
             stops: (0..solution.get::<u32>(0x80) as usize).map(|stop| stops.add(stop).read()).collect(),
             loaded: solution.get(0x88),

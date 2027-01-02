@@ -111,14 +111,19 @@ impl PathBuilder<'_> {
 
     /// The place on a mesh at a position close to a point.
     pub fn place_beside(&self, hint: &PathPoint, position: Vec3, space: Place) -> Option<Location> {
-        let same = match hint.footing {
+        let same = self.triangle_beside(hint, position);
+        Some(Location { at: same.or_else(|| self.triangle_around(position, space))?, position })
+    }
+
+    /// The triangle at a position close to a point, if that is on the same mesh.
+    pub fn triangle_beside(&self, hint: &PathPoint, position: Vec3) -> Option<TriangleAt> {
+        match hint.footing {
             Footing::Triangle(at) => self.meshes.triangle_at_or_around(at, position),
             Footing::Mesh(mesh) => {
                 self.meshes.key(mesh).and_then(|key| self.meshes.triangle_exactly_below(key, position))
             }
             Footing::Unknown => None,
-        };
-        Some(Location { at: same.or_else(|| self.triangle_around(position, space))?, position })
+        }
     }
 
     /// The triangle at a position, on any mesh around it.
