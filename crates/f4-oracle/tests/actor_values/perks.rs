@@ -10,7 +10,7 @@ use f4_core::random::Random;
 use f4_formats::plugin::Tag;
 use f4_forms::{
     FormId, Link,
-    perk::{Operand, Perk, PerkChange, PerkEffect},
+    perk::{Operand, Perk, PerkChange, PerkEffect, PerkOperation},
 };
 use f4_oracle::{
     game::{Game, game},
@@ -365,6 +365,18 @@ proptest! {
             if !is_number && value.is_none() {
                 continue;
             }
+            // Few entries of the plugins do the rarer things, so each does all that its operand fits.
+            let operations: &[PerkOperation] = match change.operand {
+                Some(Operand::Number(_)) => &[PerkOperation::Set, PerkOperation::Add, PerkOperation::Multiply],
+                Some(Operand::ActorValue(..)) => &[
+                    PerkOperation::AddActorValueTimes,
+                    PerkOperation::SetToActorValueTimes,
+                    PerkOperation::MultiplyByActorValueTimes,
+                    PerkOperation::MultiplyByOnePlusActorValueTimes,
+                ],
+                _ => change.operation.as_slice(),
+            };
+            for &operation in operations {
             // SAFETY: the signature of `BGSEntryPointFunction::ExecuteFunction`, and the places of its data in the
             // entry. The link to the value is still a number.
             let original = unsafe {
@@ -373,16 +385,18 @@ proptest! {
                 if let Some(value) = value {
                     *((data + ACTOR_VALUE) as *mut usize) = infos.of(value);
                 }
-                let operation = *((entry + OPERATION) as *const u8);
+                prop_assert_eq!(change.operation.map(|operation| operation as u8), Some(*((entry + OPERATION) as *const u8)));
                 let mut number = start;
                 game.random(seed);
                 type Execute = unsafe extern "win64" fn(u32, usize, u32, u8, &[*mut f32; 1], usize);
                 let execute: Execute = game.function(0x1405613f0);
-                execute(operation.into(), made.actor, 0, ARGUMENTS, &[&raw mut number], data);
+                execute(operation as u32, made.actor, 0, ARGUMENTS, &[&raw mut number], data);
                 number
             };
-            let ours = change_number(change, start, |value| values.now(value), &mut Random::new(seed));
+            let change = PerkChange { operation: Some(operation), ..change.clone() };
+            let ours = change_number(&change, start, |value| values.now(value), &mut Random::new(seed));
             prop_assert!(same(ours, original), "{change:?}: {ours} here, {original} in the game");
+            }
         }
     }
 }
