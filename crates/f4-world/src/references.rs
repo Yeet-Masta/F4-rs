@@ -12,12 +12,16 @@
 //! or a script comes in, and a key becomes a number where something is saved or given to a script. Nothing that is
 //! saved has a key in it.
 
+mod extra;
+
 use std::collections::HashMap;
 
 use f4_forms::{Any, FormId, Link, cell::Cell, placed::PlacedObject};
 use f4_save::{ObjectChanges, ReferenceChanges};
 use glam::Vec3;
 use slotmap::{Key, SlotMap};
+
+pub use extra::Lit;
 
 use crate::{Extra, Scale};
 

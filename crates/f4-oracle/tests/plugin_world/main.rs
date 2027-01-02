@@ -3,7 +3,7 @@
 
 /// Calls a function of the game.
 macro_rules! call {
-    ($game:expr, $address:literal, fn($($argument:ty),*) $(-> $result:ty)?, $($value:expr),*) => {
+    ($game:expr, $address:literal, fn($($argument:ty),*) $(-> $result:ty)? $(, $value:expr)* $(,)?) => {
         // SAFETY: the signature of the original, which gets objects that have all that it looks at.
         unsafe { $game.function::<unsafe extern "win64" fn($($argument),*) $(-> $result)?>($address)($($value),*) }
     };
@@ -13,6 +13,8 @@ mod contents;
 mod heads;
 mod land;
 mod people;
+mod references;
+mod stage;
 
 use std::{iter, slice};
 
@@ -38,6 +40,13 @@ fn record(tag: Tag, id: u32, fields: &[u8]) -> Vec<u8> {
     [&tag.0[..], &numbers(&[fields.len() as u32, 0, id, 0, 131]), fields].concat()
 }
 
+/// Records in a group, whose meaning depends on its kind.
+fn group(kind: u32, label: u32, records: &[Vec<u8>]) -> Vec<u8> {
+    const HEAD: usize = 24;
+    let records = records.concat();
+    [&b"GRUP"[..], &numbers(&[(HEAD + records.len()) as u32, label, kind, 0, 0]), &records].concat()
+}
+
 /// The forms of a plugin with these records, whose numbers are as they say.
 fn load(records: &[Vec<u8>]) -> Forms {
     let plugin = Plugin { name: String::new(), header: Header::default(), slot: Slot::Normal(0), masters: Vec::new() };
@@ -57,15 +66,20 @@ fn read<T: FormType>(fields: &[u8]) -> Form<T> {
     Form::read(&Record::new(T::TAG, 0x800, 131, fields), Origin { plugin: &plugin, texts: None }, None).unwrap().0
 }
 
-/// Writes a value into an object of the game.
-fn set<T>(object: &GameForm, offset: usize, value: T) {
+/// Writes a value into an object of the game at an address.
+fn put<T>(address: usize, offset: usize, value: T) {
     // SAFETY: the callers name places of the original's classes that hold one.
-    unsafe { ((object.address + offset) as *mut T).write_unaligned(value) };
+    unsafe { ((address + offset) as *mut T).write_unaligned(value) };
+}
+
+/// Writes a value into a form of the game.
+fn set<T>(object: &GameForm, offset: usize, value: T) {
+    put(object.address, offset, value);
 }
 
 /// Reads a value of an object of the game.
 fn get<T: Copy>(address: usize, offset: usize) -> T {
-    // SAFETY: as for `set`.
+    // SAFETY: as for `put`.
     unsafe { GameForm { address }.get(offset) }
 }
 
