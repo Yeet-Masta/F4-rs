@@ -84,7 +84,7 @@ fn ways(seed: u32, asked: u32) -> Vec<Made> {
                 _ => Quat::from_rotation_z(turn[2]),
             };
             let end = Vec3::new(number(random, 120.0), number(random, 120.0), number(random, 20.0));
-            let mut step = || (random.below(3) == 0).then(|| index as f32 * 0.1);
+            let mut step = || (random.below(3) == 0).then_some(index as f32 * 0.1);
             let steps = Steps { left: step(), right: step() };
             Made {
                 idle: 0x10_0000 + (asked * 16 + index) as usize,
@@ -415,111 +415,123 @@ fn has_label(label: Link<Keyword>) -> bool {
     with_scene(|scene| scene.labels.contains(&label.id))
 }
 
+/// The functions that find all ways in and all ways out, and the actions that they ask for.
+const WAYS: [(Address, u32); 2] = [(0x1_4019_b1c0, 138), (0x1_4019_b2d0, 139)];
+
+/// Lets the game and us find the ways into furniture or out of it. Gives ours, and how often ways were asked for.
+fn compare_places(
+    game: &Game,
+    stage: &Stage,
+    site: &Site<'_>,
+    seed: u32,
+    is_entry: bool,
+) -> (Vec<Place<Address>>, u32) {
+    type Places = unsafe extern "win64" fn(Address, Address, i32, bool, bool, Address, *mut Scrap<Points>) -> bool;
+
+    let (place, action) = WAYS[usize::from(!is_entry)];
+    with_scene(|scene| {
+        scene.asked = 0;
+        scene.filters.clear();
+        scene.passages.clear();
+    });
+    let mut theirs = Scrap::empty();
+    // SAFETY: the signature of both functions.
+    let any = unsafe {
+        let find: Places = game.function(place);
+        find(stage.user.address(), 0, 0, false, false, stage.furniture.address(), &raw mut theirs)
+    };
+    assert_eq!(any, !theirs.items().is_empty());
+    let (filters, their_passages, is_open) =
+        with_scene(|scene| (scene.filters.clone(), scene.passages.clone(), scene.passes_through));
+
+    let (mut asked, mut our_filters, mut passages) = (0, Vec::new(), Vec::new());
+    let ways_to = |_: usize, marker: &Marker| {
+        asked += 1;
+        our_filters.push((marker.entries, action));
+        ways(seed, asked - 1).iter().filter_map(Made::way).collect()
+    };
+    let blocked = |passage: &Passage| {
+        !is_open && {
+            passages.push(*passage);
+            is_blocked(seed, passages.len())
+        }
+    };
+    let ours =
+        if is_entry { site.entries(has_label, ways_to, blocked) } else { site.exits(has_label, ways_to, blocked) };
+    check_places(&ours, theirs.items());
+    assert_eq!(our_filters, filters);
+    assert_eq!(passages.len(), their_passages.len());
+    for (ours, theirs) in passages.iter().zip(&their_passages) {
+        assert!(is_near(ours.from, theirs.from) && is_near(ours.to, theirs.to), "{ours:?} {theirs:?}");
+        assert_eq!(ours.is_entry, theirs.is_entry);
+    }
+    (ours, asked)
+}
+
+/// Lets both find the nearest exit. Gives whether none was free.
+fn compare_nearest(
+    game: &Game,
+    stage: &Stage,
+    exits: &[Place<Address>],
+    marker: Option<usize>,
+    user: &Transform,
+    first_way: Option<Way<Address>>,
+) -> bool {
+    /// `GetNearestUnobstructedFurnitureExitPosition`.
+    type Nearest = unsafe extern "win64" fn(Address, Address, i32, bool, Address, i32, *mut Vec3) -> bool;
+
+    with_scene(|scene| {
+        scene.asked = 0;
+        scene.passages.clear();
+    });
+    let mut theirs = Vec3::ZERO;
+    let occupied = marker.map_or(-1, |marker| marker as i32);
+    // SAFETY: the signature of the function.
+    let found = unsafe {
+        let find: Nearest = game.function(0x1_4019_b7b0);
+        find(stage.user.address(), 0, 0, false, stage.furniture.address(), occupied, &raw mut theirs)
+    };
+    let mut is_fallback = false;
+    let ours = nearest_exit(exits, marker, user, || {
+        is_fallback = true;
+        first_way
+    });
+    assert_eq!(ours.is_some(), found);
+    assert!(ours.is_none_or(|ours| is_near(ours, theirs)), "{ours:?} {theirs}");
+    is_fallback
+}
+
+/// `SphereCast`.
+const SWEEP: Address = 0x1_4019_a200;
+
 #[test]
 #[ignore = "needs the game and its files"]
 fn places_at_furniture_are_the_same() {
-    type Places = unsafe extern "win64" fn(Address, Address, i32, bool, bool, Address, *mut Scrap<Points>) -> bool;
-    type Nearest = unsafe extern "win64" fn(Address, Address, i32, bool, Address, i32, *mut Vec3) -> bool;
-    const ENTRIES: usize = 0x1_4019_b1c0;
-    const EXITS: usize = 0x1_4019_b2d0;
-    const NEAREST: usize = 0x1_4019_b7b0;
-    const SWEEP: usize = 0x1_4019_a200;
-
     let mut game = game();
     let mut stage = Stage::new(&mut game);
-    let (mut points, mut markers, mut fallbacks) = (0, 0, 0);
+    // SAFETY: the signature of `SphereCast`.
+    let _sweep = unsafe { Replaced::new(&mut game, &[(SWEEP, is_in_the_way as *const _)]) };
+    let (mut points, mut places, mut fallbacks) = (0, 0, 0);
     let random = &mut Random::new(5);
     let seats = &plugins().seats;
-    // SAFETY: the signature of `SphereCast`.
-    unsafe {
-        game.with_replaced(SWEEP, is_in_the_way as *const _, |game| {
-            for (index, seat) in seats.iter().enumerate() {
-                let form = game.load_form(seat.tag, seat.version, &seat.data).address;
-                for round in 0..4 {
-                    let seed = index as u32 * 4 + round;
-                    let (site, user) = stage.set(random, seed, seat, form);
-                    let places = [stage.user.address(), stage.furniture.address()];
-                    for (function, action) in [(ENTRIES, 138), (EXITS, 139)] {
-                        with_scene(|scene| {
-                            scene.asked = 0;
-                            scene.filters.clear();
-                            scene.passages.clear();
-                        });
-                        let mut theirs = Scrap::empty();
-                        let any = game.function::<Places>(function)(
-                            places[0],
-                            0,
-                            0,
-                            false,
-                            false,
-                            places[1],
-                            &raw mut theirs,
-                        );
-                        assert_eq!(any, !theirs.items().is_empty());
-                        let (filters, theirs_passages, is_open) =
-                            with_scene(|scene| (scene.filters.clone(), scene.passages.clone(), scene.passes_through));
-                        let (mut asked, mut our_filters, mut passages) = (0, Vec::new(), Vec::new());
-                        let ways = |_: usize, marker: &Marker| {
-                            asked += 1;
-                            our_filters.push((marker.entries, action));
-                            ways(seed, asked - 1).iter().filter_map(Made::way).collect()
-                        };
-                        let blocked = |passage: &Passage| {
-                            !is_open && {
-                                passages.push(*passage);
-                                is_blocked(seed, passages.len())
-                            }
-                        };
-                        let ours = if function == ENTRIES {
-                            site.entries(has_label, ways, blocked)
-                        } else {
-                            site.exits(has_label, ways, blocked)
-                        };
-                        check_places(&ours, theirs.items());
-                        assert_eq!(our_filters, filters);
-                        assert_eq!(passages.len(), theirs_passages.len());
-                        for (ours, theirs) in passages.iter().zip(&theirs_passages) {
-                            assert!(
-                                is_near(ours.from, theirs.from) && is_near(ours.to, theirs.to),
-                                "{ours:?} {theirs:?}"
-                            );
-                            assert_eq!(ours.is_entry, theirs.is_entry);
-                        }
-                        points += ours.iter().map(|place| place.entries.len()).sum::<usize>();
-                        markers += ours.len();
-                        if function == EXITS {
-                            let marker =
-                                (round % 2 == 0).then(|| random.below(seat.record.markers.len() as u32) as usize);
-                            with_scene(|scene| {
-                                scene.asked = 0;
-                                scene.passages.clear();
-                            });
-                            let mut theirs = Vec3::ZERO;
-                            let occupied = marker.map_or(-1, |marker| marker as i32);
-                            let found = game.function::<Nearest>(NEAREST)(
-                                places[0],
-                                0,
-                                0,
-                                false,
-                                places[1],
-                                occupied,
-                                &raw mut theirs,
-                            );
-                            let mut is_fallback = false;
-                            let ours = nearest_exit(&ours, marker, &user, || {
-                                is_fallback = true;
-                                self::ways(seed, asked).first().and_then(Made::way)
-                            });
-                            fallbacks += usize::from(is_fallback);
-                            assert_eq!(ours.is_some(), found);
-                            assert!(ours.is_none_or(|ours| is_near(ours, theirs)), "{ours:?} {theirs}");
-                        }
-                    }
+    for (index, seat) in seats.iter().enumerate() {
+        let form = game.load_form(seat.tag, seat.version, &seat.data).address;
+        for round in 0..4 {
+            let seed = index as u32 * 4 + round;
+            let (site, user) = stage.set(random, seed, seat, form);
+            for is_entry in [true, false] {
+                let (ours, asked) = compare_places(&game, &stage, &site, seed, is_entry);
+                points += ours.iter().map(|place| place.entries.len()).sum::<usize>();
+                places += ours.len();
+                if !is_entry {
+                    let marker = (round % 2 == 0).then(|| random.below(seat.record.markers.len() as u32) as usize);
+                    let first_way = ways(seed, asked).first().and_then(Made::way);
+                    fallbacks += usize::from(compare_nearest(&game, &stage, &ours, marker, &user, first_way));
                 }
             }
-        });
+        }
     }
-    println!("{} seats, {markers} places, {points} points, {fallbacks} times none near", seats.len());
+    println!("{} seats, {places} places, {points} points, {fallbacks} times none near", seats.len());
     assert!(seats.len() > 500 && points > 10_000 && fallbacks > 500);
 }
 
@@ -527,7 +539,6 @@ fn places_at_furniture_are_the_same() {
 #[ignore = "needs the game and its files"]
 fn people_get_up_with_the_same_idle() {
     type GetUp = unsafe extern "win64" fn(Address, Address, i32, bool, Address, *const Memory) -> Address;
-    const SWEEP: usize = 0x1_4019_a200;
     /// `SelectGetUpIdle`.
     const GET_UP: usize = 0x1_4019_a8e0;
 
@@ -536,48 +547,48 @@ fn people_get_up_with_the_same_idle() {
     let random = &mut Random::new(8);
     let seats = &plugins().seats;
     let (mut with_steps, mut plain, mut none) = (0, 0, 0);
-    // SAFETY: the signatures of `SphereCast` and `SelectGetUpIdle`.
-    unsafe {
-        game.with_replaced(SWEEP, is_in_the_way as *const _, |game| {
-            for seed in 0..12_000 {
-                let seat = &seats[random.below(seats.len() as u32) as usize];
-                let (site, _) = stage.set(random, seed, seat, 0);
-                let marker = &seat.record.markers[random.below(seat.record.markers.len() as u32) as usize];
-                let mut original = Memory::new();
-                original.set(0, marker.position);
-                original.set(0x18, marker.heading);
-                original.set(0x1c, marker.entries);
-                let theirs = game.function::<GetUp>(GET_UP)(
-                    stage.user.address(),
-                    0,
-                    0,
-                    false,
-                    stage.furniture.address(),
-                    &raw const *original,
-                );
-                let made = ways(seed, 0);
-                let is_open = with_scene(|scene| scene.passes_through);
-                let (mut looked, mut passages) = (0, 0);
-                let ours = site.way_up(
-                    marker,
-                    made.iter().filter_map(Made::way),
-                    |point| {
-                        looked += 1;
-                        ground(seed, looked, point)
-                    },
-                    |_| {
-                        passages += 1;
-                        !is_open && is_blocked(seed, passages)
-                    },
-                );
-                assert_eq!(ours.unwrap_or(0), theirs, "{seed} {made:?}");
-                match made.iter().find(|way| Some(way.idle) == ours) {
-                    Some(way) if way.steps == Steps::default() => plain += 1,
-                    Some(_) => with_steps += 1,
-                    None => none += 1,
-                }
-            }
-        });
+    // SAFETY: the signature of `SphereCast`.
+    let _sweep = unsafe { Replaced::new(&mut game, &[(SWEEP, is_in_the_way as *const _)]) };
+    for seed in 0..12_000 {
+        let seat = &seats[random.below(seats.len() as u32) as usize];
+        let (site, _) = stage.set(random, seed, seat, 0);
+        let marker = &seat.record.markers[random.below(seat.record.markers.len() as u32) as usize];
+        let mut original = Memory::new();
+        original.set(0, marker.position);
+        original.set(0x18, marker.heading);
+        original.set(0x1c, marker.entries);
+        // SAFETY: the signature of `SelectGetUpIdle`.
+        let theirs = unsafe {
+            game.function::<GetUp>(GET_UP)(
+                stage.user.address(),
+                0,
+                0,
+                false,
+                stage.furniture.address(),
+                &raw const *original,
+            )
+        };
+        let made = ways(seed, 0);
+        let is_open = with_scene(|scene| scene.passes_through);
+        let (mut looked, mut passages) = (0, 0);
+        let ours = site.way_up(
+            marker,
+            made.iter().filter_map(Made::way),
+            |point| {
+                looked += 1;
+                ground(seed, looked, point)
+            },
+            |_| {
+                passages += 1;
+                !is_open && is_blocked(seed, passages)
+            },
+        );
+        assert_eq!(ours.unwrap_or(0), theirs, "{seed} {made:?}");
+        match made.iter().find(|way| Some(way.idle) == ours) {
+            Some(way) if way.steps == Steps::default() => plain += 1,
+            Some(_) => with_steps += 1,
+            None => none += 1,
+        }
     }
     println!("{plain} without steps, {with_steps} with steps, {none} times none");
     assert!(plain > 2_000 && with_steps > 1_000 && none > 500);

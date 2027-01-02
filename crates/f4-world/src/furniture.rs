@@ -140,8 +140,7 @@ impl Use {
     pub fn sweep(&self, passage: &Passage, width: f32, height: f32) -> Option<Sweep> {
         let way = passage.to - passage.from;
         let length = way.length();
-        // Also if the length is not a number.
-        if !(length > width) {
+        if length <= width {
             return None;
         }
         let margin = way / length * width;
@@ -245,7 +244,9 @@ impl Site<'_> {
         const NEAR: f32 = 25.0;
 
         let place = self.place(marker);
-        let (mut plain, mut with_steps): (Option<(f32, I)>, Option<(f32, I)>) = (None, None);
+        // The nearest of each kind, with how near it ends.
+        let mut plain: Option<(f32, I)> = None;
+        let mut with_steps: Option<(f32, I)> = None;
         for way in ways {
             let end = (place * self.end(&way)).translation;
             let distance = ground(end).map_or(f32::MAX, |ground| (end - ground).truncate().length_squared());
