@@ -197,30 +197,30 @@ address,status,rust_path,note
 0x141720fa0,generated,,
 0x141723bf0,dropped,,nothing in the executable refers to it
 0x141723d20,dropped,,nothing in the executable refers to it
-0x141723e60,todo,,
-0x141723ed0,todo,,
-0x141723ff0,todo,,
-0x1417262a0,todo,,
-0x1417262b0,todo,,
-0x1417262c0,todo,,
+0x141723e60,generated,f4_animation::graph::feet::ground::Feet,
+0x141723ed0,generated,f4_animation::graph::feet::ground::Feet,
+0x141723ff0,ported,f4_animation::graph::feet::ground::Feet::stand,crates/f4-oracle/tests/graph_bones/main.rs::feet_stand_on_the_ground_as_in_the_game
+0x1417262a0,ported,f4_animation::graph::feet::ground::Feet::stand,crates/f4-oracle/tests/graph_bones/main.rs::feet_stand_on_the_ground_as_in_the_game
+0x1417262b0,ported,f4_animation::graph::feet::ground::Feet::stand,crates/f4-oracle/tests/graph_bones/main.rs::feet_stand_on_the_ground_as_in_the_game
+0x1417262c0,ported,f4_animation::graph::feet::ground::Feet::stand,crates/f4-oracle/tests/graph_bones/main.rs::feet_stand_on_the_ground_as_in_the_game
 0x141726310,dropped,,nothing that the game calls leads to it
-0x141726320,todo,,
-0x1417263c0,todo,,
-0x1417263e0,todo,,
-0x1417263f0,todo,,
+0x141726320,ported,f4_animation::graph::feet::ground::Feet::rest,crates/f4-oracle/tests/graph_bones/main.rs::feet_stand_on_the_ground_as_in_the_game
+0x1417263c0,ported,f4_animation::graph::feet::ground::Feet::rest,crates/f4-oracle/tests/graph_bones/main.rs::feet_stand_on_the_ground_as_in_the_game
+0x1417263e0,ported,f4_animation::graph::feet::ground::Feet::stand,crates/f4-oracle/tests/graph_bones/main.rs::feet_stand_on_the_ground_as_in_the_game
+0x1417263f0,ported,f4_animation::graph::feet::ground::Feet::stand,crates/f4-oracle/tests/graph_bones/main.rs::feet_stand_on_the_ground_as_in_the_game
 0x141726400,todo,,
-0x141726410,todo,,
-0x141726420,todo,,
+0x141726410,ported,f4_animation::graph::feet::ground::Feet::rest,crates/f4-oracle/tests/graph_bones/main.rs::feet_stand_on_the_ground_as_in_the_game
+0x141726420,ported,f4_animation::graph::feet::ground::FeetInfo::stand,crates/f4-oracle/tests/graph_bones/main.rs::feet_stand_on_the_ground_as_in_the_game
 0x141726950,todo,,
-0x141726ea0,todo,,
-0x1417272e0,todo,,
+0x141726ea0,ported,f4_animation::graph::feet::ground::Feet::follow_slope,crates/f4-oracle/tests/graph_bones/main.rs::feet_stand_on_the_ground_as_in_the_game
+0x1417272e0,ported,f4_animation::graph::feet::ground::FeetInfo::slope,crates/f4-oracle/tests/graph_bones/main.rs::feet_stand_on_the_ground_as_in_the_game
 0x1417274e0,todo,,
-0x141727d00,todo,,
-0x141728380,todo,,
+0x141727d00,ported,f4_animation::graph::feet::ground::FeetInfo::slope,crates/f4-oracle/tests/graph_bones/main.rs::feet_stand_on_the_ground_as_in_the_game
+0x141728380,ported,f4_animation::graph::feet::ground::normal_of,crates/f4-oracle/tests/graph_bones/main.rs::feet_stand_on_the_ground_as_in_the_game
 0x1417289f0,todo,,
-0x141728c20,todo,,
-0x141728c80,todo,,
-0x141728d00,todo,,
+0x141728c20,ported,f4_animation::graph::feet::ground::normal_of,crates/f4-oracle/tests/graph_bones/main.rs::feet_stand_on_the_ground_as_in_the_game
+0x141728c80,ported,f4_animation::graph::feet::ground::Feet::follow_feet,crates/f4-oracle/tests/graph_bones/main.rs::feet_stand_on_the_ground_as_in_the_game
+0x141728d00,ported,f4_animation::graph::feet::ground::part_way,crates/f4-oracle/tests/graph_bones/main.rs::feet_stand_on_the_ground_as_in_the_game
 0x1417290e0,dropped,,nothing in the executable refers to it
 0x141729130,dropped,,nothing in the executable refers to it
 0x1417292c0,dropped,,nothing in the executable refers to it
@@ -230,10 +230,10 @@ address,status,rust_path,note
 0x141729530,dropped,,nothing in the executable refers to it
 0x1417295b0,dropped,,nothing in the executable refers to it
 0x141729620,dropped,,nothing in the executable refers to it
-0x141729680,todo,,
+0x141729680,generated,f4_animation::graph::feet::ground::Feet,
 0x141729780,dropped,,nothing in the executable refers to it
 0x1417297b0,dropped,,nothing in the executable refers to it
-0x141729890,todo,,
+0x141729890,generated,f4_animation::graph::feet::ground::Feet,
 0x141729930,dropped,,nothing in the executable refers to it
 0x141729980,dropped,,nothing in the executable refers to it
 0x1417299e0,dropped,,nothing in the executable refers to it
@@ -636,18 +636,18 @@ address,status,rust_path,note
 0x14187a2c0,dropped,,nothing in the executable refers to it
 0x14187a3e0,dropped,,nothing in the executable refers to it
 0x14187a520,dropped,,nothing in the executable refers to it
-0x14187a640,todo,,
-0x14187a670,todo,,
+0x14187a640,generated,f4_animation::graph::feet::hands::Hands,
+0x14187a670,ported,f4_animation::graph::feet::hands::Hands::hold,crates/f4-oracle/tests/graph_bones/main.rs::hands_hold_on_as_in_the_game
 0x14187b600,todo,,
 0x14187b610,todo,,
-0x14187b800,todo,,
+0x14187b800,ported,f4_animation::graph::feet::hands::Hands::hold,crates/f4-oracle/tests/graph_bones/main.rs::hands_hold_on_as_in_the_game
 0x14187bfd0,dropped,,nothing in the executable refers to it
 0x14187c220,todo,,
 0x14187c630,todo,,
 0x14187cb40,dropped,,only functions that nothing reaches refer to it
 0x14187cc30,dropped,,only functions that nothing reaches refer to it
-0x14187ccd0,todo,,
-0x14187cd80,todo,,
+0x14187ccd0,generated,f4_animation::graph::feet::hands::Hands,
+0x14187cd80,generated,f4_animation::graph::feet::hands::Hands,
 0x14187ce20,dropped,,nothing in the executable refers to it
 0x14187ce80,dropped,,nothing in the executable refers to it
 0x14187cec0,dropped,,nothing in the executable refers to it
@@ -784,13 +784,13 @@ address,status,rust_path,note
 0x141889e30,dropped,,only functions that nothing reaches refer to it
 0x14188a020,ported,f4_animation::graph::blend::played::Outputs::take,crates/f4-oracle/tests/graph_poses.rs::people_with_a_weapon_move_their_bones_as_in_the_game
 0x14188a3b0,todo,,
-0x14188a490,todo,,
+0x14188a490,ported,f4_animation::graph::feet::controls::Controls::mix,crates/f4-oracle/tests/graph_bones/whole.rs::people_look_aim_stand_and_hold_at_once_as_in_the_game
 0x14188a960,todo,,
 0x14188aa40,todo,,
 0x14188ab20,todo,,
 0x14188ace0,todo,,
-0x14188ad30,todo,,
-0x14188b1d0,todo,,
+0x14188ad30,ported,f4_animation::graph::feet::controls::Controls::mix,crates/f4-oracle/tests/graph_bones/whole.rs::people_look_aim_stand_and_hold_at_once_as_in_the_game
+0x14188b1d0,ported,f4_animation::graph::feet::controls::Controls::mix,crates/f4-oracle/tests/graph_bones/whole.rs::people_look_aim_stand_and_hold_at_once_as_in_the_game
 0x14188b200,ported,f4_animation::graph::blend::played::Outputs::take,crates/f4-oracle/tests/graph_poses.rs::people_with_a_weapon_move_their_bones_as_in_the_game
 0x14188b210,ported,f4_animation::graph::blend::played::Graph::play,crates/f4-oracle/tests/graph_poses.rs::people_with_a_weapon_move_their_bones_as_in_the_game
 0x14188b380,dropped,,lays out the memory for a pose and what goes with it; here they are lists of their own
@@ -1644,7 +1644,7 @@ address,status,rust_path,note
 0x1418d3510,ported,f4_animation::graph::transition::TransitionState::children,crates/f4-oracle/tests/graph_steps.rs::machines_act_as_in_the_game
 0x1418d3840,todo,,
 0x1418d3880,todo,,
-0x1418d38d0,todo,,
+0x1418d38d0,ported,f4_animation::graph::blend::played::output_of_transition,crates/f4-oracle/tests/graph_poses.rs::people_in_cover_move_their_bones_as_in_the_game
 0x1418d38f0,ported,f4_animation::graph::transition::Graph::sync_through,crates/f4-oracle/tests/graph_steps.rs::people_take_cover_as_in_the_game
 0x1418d3b50,ported,f4_animation::graph::transition::TransitionState::is_done,crates/f4-oracle/tests/graph_steps.rs::machines_act_as_in_the_game
 0x1418d3b90,todo,,
@@ -2455,7 +2455,7 @@ address,status,rust_path,note
 0x1419bea20,dropped,,nothing in the executable refers to it
 0x1419bea50,dropped,,nothing in the executable refers to it
 0x1419beaa0,generated,,
-0x1419beb00,todo,,
+0x1419beb00,ported,f4_animation::graph::blend::played::output_of_transition,crates/f4-oracle/tests/graph_poses.rs::people_in_cover_move_their_bones_as_in_the_game
 0x1419bec40,ported,f4_animation::graph::transition::Through::fitting_fades,crates/f4-oracle/tests/graph_steps.rs::people_take_cover_as_in_the_game
 0x1419bec90,dropped,,nothing in the executable refers to it
 0x1419bf8c0,todo,,
@@ -6936,15 +6936,15 @@ address,status,rust_path,note
 0x141ed71e0,todo,,
 0x141ed75e0,todo,,
 0x141ed7660,dropped,,nothing in the executable refers to it
-0x141ed7690,todo,,
-0x141ed79b0,todo,,
+0x141ed7690,generated,f4_animation::graph::feet::controls::FootControls,
+0x141ed79b0,generated,f4_animation::graph::feet::controls::FootControls,
 0x141ed7a00,todo,,
 0x141ed7a40,todo,,
-0x141ed7b60,todo,,
-0x141ed7c40,todo,,
+0x141ed7b60,ported,f4_animation::graph::feet::controls::Controls::take_feet,crates/f4-oracle/tests/graph_bones/main.rs::feet_stand_on_the_ground_as_in_the_game
+0x141ed7c40,generated,f4_animation::graph::feet::controls::FootControls,
 0x141ed7cd0,dropped,,only functions that nothing reaches refer to it
 0x141ed7e40,dropped,,only functions that nothing reaches refer to it
-0x141ed7f20,todo,,
+0x141ed7f20,generated,f4_animation::graph::feet::controls::FootControls,
 0x141ed8020,dropped,,nothing in the executable refers to it
 0x141ed8050,dropped,,nothing in the executable refers to it
 0x141ed80c0,generated,,
@@ -6994,16 +6994,16 @@ address,status,rust_path,note
 0x141edd700,dropped,,nothing in the executable refers to it
 0x141edd8a0,dropped,,nothing in the executable refers to it
 0x141edd930,dropped,,only functions that nothing reaches refer to it
-0x141edd980,todo,,
-0x141edd9f0,todo,,
-0x141edda60,todo,,
-0x141eddee0,todo,,
-0x141eddf50,todo,,
-0x141ede000,todo,,
-0x141ede050,todo,,
+0x141edd980,generated,f4_animation::graph::feet::controls::Grip,
+0x141edd9f0,generated,f4_animation::graph::feet::controls::Grip,
+0x141edda60,ported,f4_animation::graph::feet::controls::Grip::on,crates/f4-oracle/tests/graph_bones/main.rs::hands_hold_on_as_in_the_game
+0x141eddee0,generated,f4_animation::graph::feet::controls::Grip,
+0x141eddf50,dropped,,"checks the settings of a modifier, which graphs only ask for with m_checkNodeValidity, and nothing turns that on"
+0x141ede000,generated,f4_animation::graph::feet::controls::Grip,
+0x141ede050,generated,f4_animation::graph::feet::controls::Grip,
 0x141ede090,dropped,,nothing in the executable refers to it
 0x141ede0c0,dropped,,nothing in the executable refers to it
-0x141ede110,todo,,
+0x141ede110,generated,f4_animation::graph::feet::controls::Grip,
 0x141ede200,dropped,,only functions that nothing reaches refer to it
 0x141ede260,todo,,
 0x141ede2d0,todo,,
@@ -7023,12 +7023,12 @@ address,status,rust_path,note
 0x141edefe0,dropped,,nothing in the executable refers to it
 0x141edf010,dropped,,nothing in the executable refers to it
 0x141edf060,todo,,
-0x141edf0c0,todo,,
-0x141edf850,todo,,
-0x141edf8f0,todo,,
-0x141edfa40,todo,,
-0x141edfa90,todo,,
-0x141edfaa0,todo,,
+0x141edf0c0,generated,f4_animation::graph::feet::controls::HandControls,
+0x141edf850,generated,f4_animation::graph::feet::controls::HandControls,
+0x141edf8f0,dropped,,"checks the settings of a modifier, which graphs only ask for with m_checkNodeValidity, and nothing turns that on"
+0x141edfa40,generated,f4_animation::graph::feet::controls::HandControls,
+0x141edfa90,ported,f4_animation::graph::feet::controls::Controls::take_hands,crates/f4-oracle/tests/graph_bones/main.rs::hands_hold_on_as_in_the_game
+0x141edfaa0,generated,f4_animation::graph::feet::controls::HandControls,
 0x141edfad0,dropped,,nothing in the executable refers to it
 0x141edffc0,dropped,,nothing in the executable refers to it
 0x141ee0030,dropped,,nothing in the executable refers to it
@@ -7084,33 +7084,33 @@ address,status,rust_path,note
 0x141ee51a0,dropped,,only functions that nothing reaches refer to it
 0x141ee5270,dropped,,only functions that nothing reaches refer to it
 0x141ee54e0,dropped,,only functions that nothing reaches refer to it
-0x141ee5690,todo,,
+0x141ee5690,generated,f4_animation::graph::aim::jiggle::Jiggle,
 0x141ee5850,generated,,
-0x141ee58c0,todo,,
-0x141ee5910,todo,,
+0x141ee58c0,dropped,,"lists the events or variables that are in use for hkbBehaviorQueryUtils, which nothing reaches"
+0x141ee5910,generated,f4_animation::graph::aim::jiggle::Jiggle,
 0x141ee5a10,dropped,,nothing in the executable refers to it
 0x141ee5a40,dropped,,nothing in the executable refers to it
 0x141ee5af0,dropped,,nothing in the executable refers to it
 0x141ee5bc0,dropped,,nothing in the executable refers to it
-0x141ee5c40,todo,,
-0x141ee5de0,todo,,
-0x141ee5f40,todo,,
-0x141ee5fb0,todo,,
-0x141ee6160,todo,,
-0x141ee6180,todo,,
-0x141ee6240,todo,,
-0x141ee6290,todo,,
-0x141ee62b0,todo,,
+0x141ee5c40,generated,f4_animation::graph::aim::jiggle::Jiggle,
+0x141ee5de0,generated,f4_animation::graph::aim::jiggle::Jiggle,
+0x141ee5f40,dropped,,"lists the events or variables that are in use for hkbBehaviorQueryUtils, which nothing reaches"
+0x141ee5fb0,ported,f4_animation::graph::aim::jiggle::Jiggle::activate,crates/f4-oracle/tests/graph_bones/main.rs::loose_bones_swing_as_in_the_game
+0x141ee6160,ported,f4_animation::graph::aim::jiggle::Jiggle::update,crates/f4-oracle/tests/graph_bones/main.rs::loose_bones_swing_as_in_the_game
+0x141ee6180,dropped,,"checks the settings of a modifier, which graphs only ask for with m_checkNodeValidity, and nothing turns that on"
+0x141ee6240,generated,f4_animation::graph::aim::jiggle::Jiggle,
+0x141ee6290,ported,f4_animation::graph::aim::jiggle::Jiggle::modify,crates/f4-oracle/tests/graph_bones/main.rs::loose_bones_swing_as_in_the_game
+0x141ee62b0,ported,f4_animation::graph::aim::jiggle::Jiggle::modify,crates/f4-oracle/tests/graph_bones/main.rs::loose_bones_swing_as_in_the_game
 0x141ee7330,dropped,,nothing in the executable refers to it
-0x141ee73b0,todo,,
-0x141ee7590,todo,,
-0x141ee7660,todo,,
-0x141ee77c0,todo,,
-0x141ee7a80,todo,,
-0x141ee7db0,todo,,
-0x141ee8080,todo,,
-0x141ee8350,todo,,
-0x141ee8640,todo,,
+0x141ee73b0,ported,f4_animation::graph::aim::jiggle::Jiggle::modify,crates/f4-oracle/tests/graph_bones/main.rs::loose_bones_swing_as_in_the_game
+0x141ee7590,ported,f4_animation::graph::aim::jiggle::Swinging::swing,crates/f4-oracle/tests/graph_bones/main.rs::loose_bones_swing_as_in_the_game
+0x141ee7660,ported,f4_animation::graph::aim::jiggle::Group::keep_length,crates/f4-oracle/tests/graph_bones/main.rs::loose_bones_swing_as_in_the_game
+0x141ee77c0,ported,f4_animation::graph::aim::jiggle::move_bone,crates/f4-oracle/tests/graph_bones/main.rs::loose_bones_swing_as_in_the_game
+0x141ee7a80,ported,f4_animation::graph::aim::jiggle::move_bone,crates/f4-oracle/tests/graph_bones/main.rs::loose_bones_swing_as_in_the_game
+0x141ee7db0,ported,f4_animation::graph::aim::jiggle::Body::face,crates/f4-oracle/tests/graph_bones/main.rs::loose_bones_swing_as_in_the_game
+0x141ee8080,ported,f4_animation::graph::aim::jiggle::turn_toward,crates/f4-oracle/tests/graph_bones/main.rs::loose_bones_swing_as_in_the_game
+0x141ee8350,ported,f4_animation::graph::aim::jiggle::Body::turn,crates/f4-oracle/tests/graph_bones/main.rs::loose_bones_swing_as_in_the_game
+0x141ee8640,generated,f4_animation::graph::aim::jiggle::Jiggle,
 0x141ee8730,dropped,,nothing in the executable refers to it
 0x141ee87a0,dropped,,nothing in the executable refers to it
 0x141ee87d0,dropped,,nothing in the executable refers to it
@@ -7158,7 +7158,7 @@ address,status,rust_path,note
 0x141eeadd0,todo,,
 0x141eeae70,todo,,
 0x141eeaec0,todo,,
-0x141eeaf70,todo,,
+0x141eeaf70,ported,f4_animation::graph::blend::mix::Output::layers,crates/f4-oracle/tests/graph_poses.rs::people_with_a_weapon_move_their_bones_as_in_the_game
 0x141eeafa0,todo,,
 0x141eeafc0,ported,f4_animation::graph::blend::Graph::sync_layers,crates/f4-oracle/tests/graph_steps.rs::a_person_with_a_weapon_acts_as_in_the_game
 0x141eeba70,ported,f4_animation::graph::transition::Graph::jump_below,crates/f4-oracle/tests/graph_steps.rs::a_person_with_a_weapon_acts_as_in_the_game
@@ -7253,13 +7253,13 @@ address,status,rust_path,note
 0x141eef210,dropped,,nothing in the executable refers to it
 0x141eef2a0,dropped,,nothing in the executable refers to it
 0x141eef380,dropped,,nothing in the executable refers to it
-0x141eef3c0,todo,,
-0x141eef410,todo,,
-0x141eef460,todo,,
-0x141eef4e0,todo,,
+0x141eef3c0,generated,f4_animation::graph::aim::swap::Swap,
+0x141eef410,generated,f4_animation::graph::aim::swap::Swap,
+0x141eef460,ported,f4_animation::graph::aim::swap::Swap::modify,crates/f4-oracle/tests/graph_bones/main.rs::sides_and_limbs_are_swapped_as_in_the_game
+0x141eef4e0,dropped,,"works for a moment ahead of the graph, and the game always asks for now"
 0x141eef4f0,todo,,
-0x141eef500,todo,,
-0x141eef540,todo,,
+0x141eef500,dropped,,"only for partitions of a skeleton, which no file of the game has"
+0x141eef540,generated,f4_animation::graph::aim::swap::Swap,
 0x141eef580,dropped,,nothing in the executable refers to it
 0x141eef5b0,dropped,,nothing in the executable refers to it
 0x141eef600,generated,,
@@ -7438,16 +7438,16 @@ address,status,rust_path,note
 0x141ef65d0,dropped,,nothing in the executable refers to it
 0x141ef6620,todo,,
 0x141ef66a0,dropped,,nothing in the executable refers to it
-0x141ef6730,todo,,
-0x141ef67c0,todo,,
-0x141ef68b0,todo,,
-0x141ef68d0,todo,,
-0x141ef6a90,todo,,
-0x141ef6ae0,todo,,
-0x141ef6b00,todo,,
-0x141ef6b10,todo,,
-0x141ef6b40,todo,,
-0x141ef6bf0,todo,,
+0x141ef6730,generated,f4_animation::graph::aim::twist::Twist,
+0x141ef67c0,ported,f4_animation::graph::aim::twist::Twist::activate,crates/f4-oracle/tests/graph_bones/main.rs::bodies_twist_as_in_the_game
+0x141ef68b0,generated,f4_animation::graph::aim::twist::Twist,
+0x141ef68d0,dropped,,"checks the settings of a modifier, which graphs only ask for with m_checkNodeValidity, and nothing turns that on"
+0x141ef6a90,generated,f4_animation::graph::aim::twist::Twist,
+0x141ef6ae0,ported,f4_animation::graph::aim::twist::Twist::modify,crates/f4-oracle/tests/graph_bones/main.rs::other_settings_do_the_same_as_in_the_game
+0x141ef6b00,dropped,,"works for a moment ahead of the graph, and the game always asks for now"
+0x141ef6b10,ported,f4_animation::graph::aim::twist::Twist::activate,crates/f4-oracle/tests/graph_bones/main.rs::bodies_twist_as_in_the_game
+0x141ef6b40,generated,f4_animation::graph::aim::twist::Twist,
+0x141ef6bf0,generated,f4_animation::graph::aim::twist::Twist,
 0x141ef6ca0,dropped,,nothing in the executable refers to it
 0x141ef6cd0,dropped,,nothing in the executable refers to it
 0x141ef6d20,generated,,
@@ -7868,7 +7868,7 @@ address,status,rust_path,note
 0x141f5e950,ported,f4_animation::graph::active::Graph::children_of,crates/f4-oracle/tests/graph_steps.rs::every_project_acts_as_in_the_game
 0x141f5ea80,todo,,
 0x141f5ed10,todo,,
-0x141f5ed60,todo,,
+0x141f5ed60,ported,f4_animation::graph::blend::mix::Output::take_bones,crates/f4-oracle/tests/graph_poses.rs::the_arms_of_the_player_move_as_in_the_game
 0x141f5edb0,todo,,
 0x141f5edc0,ported,f4_animation::graph::Graph::sync_all,crates/f4-oracle/tests/graph_steps.rs::every_project_acts_as_in_the_game
 0x141f5ee70,todo,,
@@ -7911,7 +7911,7 @@ address,status,rust_path,note
 0x141f64410,ported,f4_animation::graph::active::Graph::children_of,crates/f4-oracle/tests/graph_steps.rs::every_project_acts_as_in_the_game
 0x141f644f0,todo,,
 0x141f645f0,todo,,
-0x141f646a0,todo,,
+0x141f646a0,ported,f4_animation::graph::blend::played::output_of_transition,crates/f4-oracle/tests/graph_poses.rs::people_with_a_weapon_move_their_bones_as_in_the_game
 0x141f646c0,todo,,
 0x141f646d0,ported,f4_animation::graph::Graph::sync_all,crates/f4-oracle/tests/graph_steps.rs::every_project_acts_as_in_the_game
 0x141f64780,ported,f4_animation::graph::blend::Graph::blend_of,crates/f4-oracle/tests/graph_steps.rs::a_person_with_a_weapon_acts_as_in_the_game
@@ -7933,26 +7933,26 @@ address,status,rust_path,note
 0x141f65150,dropped,,nothing in the executable refers to it
 0x141f651a0,todo,,
 0x141f65200,dropped,,nothing in the executable refers to it
-0x141f65240,todo,,
-0x141f65280,todo,,
-0x141f652d0,todo,,
-0x141f652e0,todo,,
+0x141f65240,generated,f4_animation::graph::aim::Capture,
+0x141f65280,generated,f4_animation::graph::aim::Capture,
+0x141f652d0,ported,f4_animation::graph::aim::BoneModifier::activate,crates/f4-oracle/tests/graph_bones/main.rs::captured_poses_count_as_in_the_game
+0x141f652e0,dropped,,"lists the events or variables that are in use for hkbBehaviorQueryUtils, which nothing reaches"
 0x141f65310,ported,f4_animation::graph::modifier::Graph::event_in_modifier,crates/f4-oracle/tests/graph_steps.rs::every_project_acts_as_in_the_game
-0x141f65340,todo,,
-0x141f656e0,todo,,
+0x141f65340,ported,f4_animation::graph::aim::Capture::modify,crates/f4-oracle/tests/graph_bones/main.rs::captured_poses_count_as_in_the_game
+0x141f656e0,generated,f4_animation::graph::aim::Capture,
 0x141f65750,dropped,,nothing in the executable refers to it
 0x141f65780,dropped,,nothing in the executable refers to it
 0x141f657d0,generated,,
 0x141f65830,dropped,,nothing in the executable refers to it
-0x141f659e0,todo,,
-0x141f65ad0,todo,,
-0x141f65b20,todo,,
-0x141f65b60,todo,,
-0x141f65bb0,todo,,
-0x141f65c20,todo,,
-0x141f65c70,todo,,
-0x141f65de0,todo,,
-0x141f65f80,todo,,
+0x141f659e0,generated,f4_animation::graph::aim::direct::Direct,
+0x141f65ad0,ported,f4_animation::graph::aim::direct::Direct::activate,crates/f4-oracle/tests/graph_bones/main.rs::weapons_point_at_the_same_things_as_in_the_game
+0x141f65b20,ported,f4_animation::graph::aim::direct::Direct::deactivate,crates/f4-oracle/tests/graph_bones/main.rs::weapons_point_at_the_same_things_as_in_the_game
+0x141f65b60,generated,f4_animation::graph::aim::direct::Direct,
+0x141f65bb0,dropped,,"lists the events or variables that are in use for hkbBehaviorQueryUtils, which nothing reaches"
+0x141f65c20,ported,f4_animation::graph::aim::direct::Direct::hear,crates/f4-oracle/tests/graph_bones/main.rs::captured_poses_count_as_in_the_game
+0x141f65c70,ported,f4_animation::graph::aim::direct::Direct::update,crates/f4-oracle/tests/graph_bones/main.rs::weapons_point_at_the_same_things_as_in_the_game
+0x141f65de0,ported,f4_animation::graph::aim::direct::Direct::modify,crates/f4-oracle/tests/graph_bones/main.rs::weapons_point_at_the_same_things_as_in_the_game
+0x141f65f80,generated,f4_animation::graph::aim::direct::Direct,
 0x141f66250,dropped,,nothing in the executable refers to it
 0x141f662c0,dropped,,nothing in the executable refers to it
 0x141f662f0,dropped,,nothing in the executable refers to it
@@ -8048,18 +8048,18 @@ address,status,rust_path,note
 0x141f68d30,dropped,,nothing in the executable refers to it
 0x141f68d80,generated,,
 0x141f68de0,dropped,,nothing in the executable refers to it
-0x141f68e60,todo,,
-0x141f68ec0,todo,,
-0x141f690f0,todo,,
-0x141f69370,todo,,
-0x141f69850,todo,,
-0x141f698f0,todo,,
-0x141f69940,todo,,
+0x141f68e60,generated,f4_animation::graph::aim::swap::LimbCycle,
+0x141f68ec0,generated,f4_animation::graph::aim::swap::LimbCycle,
+0x141f690f0,dropped,,"checks the settings of a modifier, which graphs only ask for with m_checkNodeValidity, and nothing turns that on"
+0x141f69370,ported,f4_animation::graph::aim::swap::LimbCycle::modify,crates/f4-oracle/tests/graph_bones/main.rs::sides_and_limbs_are_swapped_as_in_the_game
+0x141f69850,ported,f4_animation::graph::aim::swap::LimbCycle::hear,crates/f4-oracle/tests/graph_bones/main.rs::sides_and_limbs_are_swapped_as_in_the_game
+0x141f698f0,generated,f4_animation::graph::aim::swap::LimbCycle,
+0x141f69940,ported,f4_animation::graph::aim::swap::LimbCycle::activate,crates/f4-oracle/tests/graph_bones/main.rs::sides_and_limbs_are_swapped_as_in_the_game
 0x141f69c90,dropped,,only functions that nothing reaches refer to it
 0x141f69d50,dropped,,nothing in the executable refers to it
 0x141f69e60,dropped,,only functions that nothing reaches refer to it
 0x141f69f30,dropped,,nothing in the executable refers to it
-0x141f69ff0,todo,,
+0x141f69ff0,generated,f4_animation::graph::aim::swap::LimbCycle,
 0x141f6a1e0,dropped,,nothing in the executable refers to it
 0x141f6a210,dropped,,nothing in the executable refers to it
 0x141f6a250,dropped,,nothing in the executable refers to it
@@ -8089,39 +8089,39 @@ address,status,rust_path,note
 0x141f6c080,dropped,,nothing in the executable refers to it
 0x141f6c0e0,dropped,,nothing in the executable refers to it
 0x141f6c190,dropped,,only functions that nothing reaches refer to it
-0x141f6c1d0,todo,,
-0x141f6c210,todo,,
-0x141f6c260,todo,,
-0x141f6c270,todo,,
+0x141f6c1d0,generated,f4_animation::graph::aim::Capture,
+0x141f6c210,generated,f4_animation::graph::aim::Capture,
+0x141f6c260,ported,f4_animation::graph::aim::BoneModifier::activate,crates/f4-oracle/tests/graph_bones/main.rs::captured_poses_count_as_in_the_game
+0x141f6c270,dropped,,"lists the events or variables that are in use for hkbBehaviorQueryUtils, which nothing reaches"
 0x141f6c2a0,ported,f4_animation::graph::modifier::Graph::event_in_modifier,crates/f4-oracle/tests/graph_steps.rs::every_project_acts_as_in_the_game
-0x141f6c2d0,todo,,
-0x141f6c940,todo,,
+0x141f6c2d0,ported,f4_animation::graph::aim::Capture::modify,crates/f4-oracle/tests/graph_bones/main.rs::captured_poses_count_as_in_the_game
+0x141f6c940,generated,f4_animation::graph::aim::Capture,
 0x141f6c9b0,dropped,,nothing in the executable refers to it
 0x141f6c9e0,dropped,,only functions that nothing reaches refer to it
-0x141f6ca30,todo,,
+0x141f6ca30,generated,f4_animation::graph::aim::Capture,
 0x141f6cae0,dropped,,nothing in the executable refers to it
-0x141f6cc20,todo,,
-0x141f6ccb0,todo,,
-0x141f6d050,todo,,
-0x141f6d070,todo,,
-0x141f6d280,todo,,
-0x141f6d2d0,todo,,
-0x141f6d340,todo,,
-0x141f6d390,todo,,
-0x141f6d5c0,todo,,
-0x141f6dae0,todo,,
-0x141f6db60,todo,,
-0x141f6ddd0,todo,,
-0x141f6e5d0,todo,,
+0x141f6cc20,generated,f4_animation::graph::aim::look::Look,
+0x141f6ccb0,ported,f4_animation::graph::aim::look::Look::activate,crates/f4-oracle/tests/graph_bones/main.rs::heads_look_at_the_same_things_as_in_the_game
+0x141f6d050,ported,f4_animation::graph::aim::look::Look::deactivate,crates/f4-oracle/tests/graph_bones/main.rs::heads_look_at_the_same_things_as_in_the_game
+0x141f6d070,dropped,,"checks the settings of a modifier, which graphs only ask for with m_checkNodeValidity, and nothing turns that on"
+0x141f6d280,generated,f4_animation::graph::aim::look::Look,
+0x141f6d2d0,dropped,,"lists the events or variables that are in use for hkbBehaviorQueryUtils, which nothing reaches"
+0x141f6d340,ported,f4_animation::graph::aim::look::Look::hear,crates/f4-oracle/tests/graph_bones/main.rs::heads_look_at_the_same_things_as_in_the_game
+0x141f6d390,ported,f4_animation::graph::aim::look::Look::update,crates/f4-oracle/tests/graph_bones/main.rs::heads_look_at_the_same_things_as_in_the_game
+0x141f6d5c0,ported,f4_animation::graph::aim::look::Look::modify,crates/f4-oracle/tests/graph_bones/main.rs::heads_look_at_the_same_things_as_in_the_game
+0x141f6dae0,ported,f4_animation::graph::aim::look::Look::update,crates/f4-oracle/tests/graph_bones/main.rs::heads_look_at_the_same_things_as_in_the_game
+0x141f6db60,ported,f4_animation::graph::aim::look::LookingBone::come_over,crates/f4-oracle/tests/graph_bones/main.rs::captured_poses_count_as_in_the_game
+0x141f6ddd0,generated,f4_animation::graph::aim::look::Look,
+0x141f6e5d0,generated,f4_animation::graph::aim::look::Look,
 0x141f6e7e0,dropped,,nothing in the executable refers to it
-0x141f6e860,todo,,
+0x141f6e860,generated,f4_animation::graph::aim::look::Look,
 0x141f6e970,dropped,,nothing in the executable refers to it
 0x141f6e9a0,dropped,,nothing in the executable refers to it
 0x141f6e9f0,dropped,,only functions that nothing reaches refer to it
-0x141f6eaf0,todo,,
+0x141f6eaf0,generated,f4_animation::graph::aim::look::Look,
 0x141f6ed00,dropped,,nothing in the executable refers to it
 0x141f6ed10,dropped,,only functions that nothing reaches refer to it
-0x141f6ed20,todo,,
+0x141f6ed20,generated,f4_animation::graph::aim::look::Look,
 0x141f6edd0,dropped,,nothing in the executable refers to it
 0x141f6ee30,dropped,,nothing in the executable refers to it
 0x141f6ee90,dropped,,nothing in the executable refers to it
@@ -8141,37 +8141,37 @@ address,status,rust_path,note
 0x141f6fa80,dropped,,nothing in the executable refers to it
 0x141f6faf0,generated,f4_animation::graph::node::Kind,
 0x141f6fd90,dropped,,nothing in the executable refers to it
-0x141f6fe40,todo,,
-0x141f6fee0,todo,,
-0x141f6fef0,todo,,
-0x141f6ff10,todo,,
-0x141f6ff60,todo,,
+0x141f6fe40,generated,f4_animation::graph::offset::OffsetState,
+0x141f6fee0,ported,f4_animation::graph::offset::OffsetState::update,crates/f4-oracle/tests/graph_bones/main.rs::bodies_are_shifted_as_in_the_game
+0x141f6fef0,ported,f4_animation::graph::offset::OffsetState::update,crates/f4-oracle/tests/graph_bones/main.rs::bodies_are_shifted_as_in_the_game
+0x141f6ff10,generated,f4_animation::graph::offset::OffsetState,
+0x141f6ff60,dropped,,the size of a buffer for children; here it is a list that grows
 0x141f6ff70,ported,f4_animation::graph::active::Graph::children_of,crates/f4-oracle/tests/graph_steps.rs::every_project_acts_as_in_the_game
-0x141f70070,todo,,
-0x141f700f0,todo,,
-0x141f70190,todo,,
-0x141f70260,todo,,
+0x141f70070,dropped,,"checks the settings of a modifier, which graphs only ask for with m_checkNodeValidity, and nothing turns that on"
+0x141f700f0,ported,f4_animation::graph::offset::OffsetState::update,crates/f4-oracle/tests/graph_bones/main.rs::bodies_are_shifted_as_in_the_game
+0x141f70190,ported,f4_animation::graph::offset::OffsetState::apply,crates/f4-oracle/tests/graph_bones/main.rs::bodies_are_shifted_as_in_the_game
+0x141f70260,dropped,,says whether a part can write into the memory of its child; here poses are moved
 0x141f70270,ported,f4_animation::graph::Graph::sync_all,crates/f4-oracle/tests/graph_steps.rs::every_project_acts_as_in_the_game
-0x141f70320,todo,,
-0x141f70930,todo,,
-0x141f70a80,todo,,
+0x141f70320,ported,f4_animation::graph::offset::OffsetState::update,crates/f4-oracle/tests/graph_bones/main.rs::bodies_are_shifted_as_in_the_game
+0x141f70930,ported,f4_animation::graph::offset::OffsetState::update,crates/f4-oracle/tests/graph_bones/main.rs::bodies_are_shifted_as_in_the_game
+0x141f70a80,generated,f4_animation::graph::offset::OffsetState,
 0x141f70b60,ported,f4_animation::graph::active::Graph::children_of,crates/f4-oracle/tests/graph_steps.rs::every_project_acts_as_in_the_game
-0x141f70b80,todo,,
+0x141f70b80,generated,f4_animation::graph::offset::OffsetState,
 0x141f70c30,dropped,,nothing in the executable refers to it
 0x141f70c60,dropped,,nothing in the executable refers to it
-0x141f70cb0,todo,,
+0x141f70cb0,generated,f4_animation::graph::offset::OffsetState,
 0x141f71630,dropped,,nothing in the executable refers to it
 0x141f71660,dropped,,nothing in the executable refers to it
-0x141f716c0,todo,,
-0x141f71700,todo,,
-0x141f71710,todo,,
-0x141f71760,todo,,
-0x141f71770,todo,,
-0x141f71a20,todo,,
+0x141f716c0,generated,f4_animation::graph::aim::travel::Pass,
+0x141f71700,dropped,,"checks the settings of a modifier, which graphs only ask for with m_checkNodeValidity, and nothing turns that on"
+0x141f71710,generated,f4_animation::graph::aim::travel::Pass,
+0x141f71760,ported,f4_animation::graph::aim::travel::Pass::activate,crates/f4-oracle/tests/graph_bones/main.rs::what_flies_lands_and_passes_as_in_the_game
+0x141f71770,ported,f4_animation::graph::aim::travel::Pass::modify,crates/f4-oracle/tests/graph_bones/main.rs::what_flies_lands_and_passes_as_in_the_game
+0x141f71a20,generated,f4_animation::graph::aim::travel::Pass,
 0x141f71b30,dropped,,nothing in the executable refers to it
 0x141f71b90,dropped,,nothing in the executable refers to it
 0x141f71bc0,dropped,,nothing in the executable refers to it
-0x141f71c10,todo,,
+0x141f71c10,generated,f4_animation::graph::aim::travel::Pass,
 0x141f71d50,dropped,,nothing in the executable refers to it
 0x141f71da0,todo,,
 0x141f71de0,generated,,
@@ -8213,30 +8213,30 @@ address,status,rust_path,note
 0x141f739c0,dropped,,nothing in the executable refers to it
 0x141f739e0,dropped,,nothing in the executable refers to it
 0x141f73a00,dropped,,nothing in the executable refers to it
-0x141f73a20,todo,,
+0x141f73a20,generated,f4_animation::graph::aim::twist::SpineTwist,
 0x141f73a40,generated,,
-0x141f73a50,todo,,
+0x141f73a50,ported,f4_animation::graph::aim::twist::Spring::update,crates/f4-oracle/tests/graph_bones/main.rs::bodies_twist_as_in_the_game
 0x141f73b70,dropped,,nothing in the executable refers to it
-0x141f73c50,todo,,
-0x141f73cd0,todo,,
-0x141f73f10,todo,,
-0x141f73f30,todo,,
-0x141f74090,todo,,
-0x141f740e0,todo,,
-0x141f741a0,todo,,
-0x141f742e0,todo,,
-0x141f742f0,todo,,
+0x141f73c50,generated,f4_animation::graph::aim::twist::SpineTwist,
+0x141f73cd0,ported,f4_animation::graph::aim::twist::SpineTwist::modify,crates/f4-oracle/tests/graph_bones/main.rs::bodies_twist_as_in_the_game
+0x141f73f10,ported,f4_animation::graph::aim::twist::SpineTwist::modify,crates/f4-oracle/tests/graph_bones/main.rs::bodies_twist_as_in_the_game
+0x141f73f30,dropped,,"checks the settings of a modifier, which graphs only ask for with m_checkNodeValidity, and nothing turns that on"
+0x141f74090,generated,f4_animation::graph::aim::twist::SpineTwist,
+0x141f740e0,ported,f4_animation::graph::aim::twist::SpineTwist::update,crates/f4-oracle/tests/graph_bones/main.rs::bodies_twist_as_in_the_game
+0x141f741a0,ported,f4_animation::graph::aim::twist::SpineTwist::modify,crates/f4-oracle/tests/graph_bones/main.rs::bodies_twist_as_in_the_game
+0x141f742e0,dropped,,"works for a moment ahead of the graph, and the game always asks for now"
+0x141f742f0,generated,f4_animation::graph::aim::twist::SpineTwist,
 0x141f74370,dropped,,nothing in the executable refers to it
 0x141f743e0,dropped,,nothing in the executable refers to it
 0x141f74410,dropped,,nothing in the executable refers to it
-0x141f74460,todo,,
+0x141f74460,generated,f4_animation::graph::aim::twist::SpineTwist,
 0x141f75420,dropped,,only functions that nothing reaches refer to it
-0x141f75480,todo,,
-0x141f754e0,todo,,
-0x141f75530,todo,,
-0x141f75580,todo,,
-0x141f759a0,todo,,
-0x141f759b0,todo,,
+0x141f75480,generated,f4_animation::graph::aim::twist::RootTwist,
+0x141f754e0,generated,f4_animation::graph::aim::twist::RootTwist,
+0x141f75530,ported,f4_animation::graph::aim::twist::RootTwist::modify,crates/f4-oracle/tests/graph_bones/main.rs::bodies_twist_as_in_the_game
+0x141f75580,ported,f4_animation::graph::aim::twist::RootTwist::modify,crates/f4-oracle/tests/graph_bones/main.rs::bodies_twist_as_in_the_game
+0x141f759a0,dropped,,"works for a moment ahead of the graph, and the game always asks for now"
+0x141f759b0,generated,f4_animation::graph::aim::twist::RootTwist,
 0x141f75a50,dropped,,nothing in the executable refers to it
 0x141f75a80,dropped,,nothing in the executable refers to it
 0x141f75ae0,generated,,
@@ -8286,13 +8286,13 @@ address,status,rust_path,note
 0x141f77500,dropped,,nothing in the executable refers to it
 0x141f77550,generated,,
 0x141f777b0,dropped,,nothing in the executable refers to it
-0x141f777e0,todo,,
-0x141f77970,todo,,
-0x141f77aa0,todo,,
-0x141f77d50,todo,,
-0x141f77d80,todo,,
-0x141f77e00,todo,,
-0x141f77e80,todo,,
+0x141f777e0,generated,f4_animation::graph::aim::look::Look,
+0x141f77970,generated,f4_animation::graph::aim::look::Look,
+0x141f77aa0,ported,f4_animation::graph::aim::look::Look::activate,crates/f4-oracle/tests/graph_bones/main.rs::heads_look_at_the_same_things_as_in_the_game
+0x141f77d50,ported,f4_animation::graph::aim::look::LookingBone::look_ahead,crates/f4-oracle/tests/graph_bones/main.rs::heads_look_at_the_same_things_as_in_the_game
+0x141f77d80,ported,f4_animation::graph::aim::look::LookingBone::frame_in_model,crates/f4-oracle/tests/graph_bones/main.rs::heads_look_at_the_same_things_as_in_the_game
+0x141f77e00,ported,f4_animation::graph::aim::look::LookingBone::frame_in_model,crates/f4-oracle/tests/graph_bones/main.rs::heads_look_at_the_same_things_as_in_the_game
+0x141f77e80,ported,f4_animation::graph::aim::look::LookingBone::frame_in_model,crates/f4-oracle/tests/graph_bones/main.rs::heads_look_at_the_same_things_as_in_the_game
 0x141fae400,todo,,
 0x141fae520,todo,,
 0x141fae530,todo,,
@@ -8380,7 +8380,7 @@ address,status,rust_path,note
 0x141fcbaf0,dropped,,"keeps or gives back the state of a modifier, which only hkbBehaviorGraph::getInternalStateOfGraph and activateWithInternalState ask for, and nothing reaches these"
 0x141fcbba0,dropped,,"keeps or gives back the state of a modifier, which only hkbBehaviorGraph::getInternalStateOfGraph and activateWithInternalState ask for, and nothing reaches these"
 0x141fcbc70,dropped,,nothing in the executable refers to it
-0x141fcbca0,todo,,
+0x141fcbca0,ported,f4_animation::graph::feet::controls::Controls::take_feet,crates/f4-oracle/tests/graph_bones/main.rs::feet_stand_on_the_ground_as_in_the_game
 0x141fcbdb0,todo,,
 0x141fcbe60,todo,,
 0x141fcbeb0,todo,,
@@ -8392,10 +8392,10 @@ address,status,rust_path,note
 0x141fcbfc0,todo,,
 0x141fcbfe0,dropped,,nothing in the executable refers to it
 0x141fcc000,dropped,,nothing in the executable refers to it
-0x141fcc030,todo,,
-0x141fcc140,todo,,
-0x141fcc1b0,todo,,
-0x141fcc320,todo,,
+0x141fcc030,ported,f4_animation::graph::feet::controls::Controls::take_hands,crates/f4-oracle/tests/graph_bones/main.rs::hands_hold_on_as_in_the_game
+0x141fcc140,dropped,,"keeps or gives back the state of a modifier, which only hkbBehaviorGraph::getInternalStateOfGraph and activateWithInternalState ask for, and nothing reaches these"
+0x141fcc1b0,dropped,,"keeps or gives back the state of a modifier, which only hkbBehaviorGraph::getInternalStateOfGraph and activateWithInternalState ask for, and nothing reaches these"
+0x141fcc320,dropped,,"keeps or gives back the state of a modifier, which only hkbBehaviorGraph::getInternalStateOfGraph and activateWithInternalState ask for, and nothing reaches these"
 0x141fcc4d0,dropped,,nothing in the executable refers to it
 0x141fcc500,todo,,
 0x141fccb50,todo,,
@@ -8415,14 +8415,14 @@ address,status,rust_path,note
 0x141fcd780,dropped,,nothing in the executable refers to it
 0x141fcd7b0,dropped,,nothing in the executable refers to it
 0x141fcd8c0,dropped,,nothing in the executable refers to it
-0x141fcda20,todo,,
+0x141fcda20,ported,f4_animation::graph::blend::mix::Output::layers,crates/f4-oracle/tests/graph_poses.rs::people_with_a_weapon_move_their_bones_as_in_the_game
 0x141fcf200,dropped,,only functions that nothing reaches refer to it
 0x141fcf530,dropped,,nothing in the executable refers to it
 0x141fcf660,dropped,,nothing in the executable refers to it
-0x141fd02b0,todo,,
-0x141fd0580,todo,,
-0x141fd0920,todo,,
-0x141fd0cc0,todo,,
+0x141fd02b0,ported,f4_animation::graph::blend::mix::Output::layers,crates/f4-oracle/tests/graph_poses.rs::people_with_a_weapon_move_their_bones_as_in_the_game
+0x141fd0580,ported,f4_animation::graph::blend::mix::Output::layers,crates/f4-oracle/tests/graph_poses.rs::people_with_a_weapon_move_their_bones_as_in_the_game
+0x141fd0920,ported,f4_animation::graph::blend::mix::Output::layers,crates/f4-oracle/tests/graph_poses.rs::people_with_a_weapon_move_their_bones_as_in_the_game
+0x141fd0cc0,ported,f4_animation::graph::blend::mix::Output::layers,crates/f4-oracle/tests/graph_poses.rs::people_with_a_weapon_move_their_bones_as_in_the_game
 0x141fd19c0,dropped,,nothing in the executable refers to it
 0x141fd1ae0,todo,,
 0x141fd1b30,todo,,
@@ -8439,7 +8439,7 @@ address,status,rust_path,note
 0x141fd2b50,todo,,
 0x141fd2b60,dropped,,nothing in the executable refers to it
 0x141fd2b80,dropped,,nothing in the executable refers to it
-0x141fd2c40,todo,,
+0x141fd2c40,ported,f4_animation::graph::aim::swap::Swap::modify,crates/f4-oracle/tests/graph_bones/main.rs::sides_and_limbs_are_swapped_as_in_the_game
 0x141fd3470,todo,,
 0x141fd34c0,todo,,
 0x141fd34d0,todo,,
@@ -8469,34 +8469,34 @@ address,status,rust_path,note
 0x141fd4510,dropped,,only functions that nothing reaches refer to it
 0x141fd4530,dropped,,nothing in the executable refers to it
 0x141fd4560,todo,,
-0x141fd4690,todo,,
+0x141fd4690,ported,f4_animation::graph::aim::twist::Twist::modify,crates/f4-oracle/tests/graph_bones/main.rs::other_settings_do_the_same_as_in_the_game
 0x141ffe350,todo,,
-0x1420052e0,todo,,
-0x1420073c0,todo,,
-0x1420078c0,todo,,
+0x1420052e0,ported,f4_animation::graph::blend::mix::Output::take_bones,crates/f4-oracle/tests/graph_poses.rs::the_arms_of_the_player_move_as_in_the_game
+0x1420073c0,ported,f4_animation::graph::aim::direct::Direct::modify,crates/f4-oracle/tests/graph_bones/main.rs::weapons_point_at_the_same_things_as_in_the_game
+0x1420078c0,ported,f4_animation::graph::aim::direct::Direct::make_up_for_turns,crates/f4-oracle/tests/graph_bones/main.rs::other_settings_do_the_same_as_in_the_game
 0x1420078f0,dropped,,nothing in the executable refers to it
 0x142007910,dropped,,nothing in the executable refers to it
-0x142007930,todo,,
-0x142007960,todo,,
-0x142007c40,todo,,
-0x142007e20,todo,,
-0x142007f50,todo,,
-0x142007f80,todo,,
-0x142008080,todo,,
-0x142008140,todo,,
-0x142008190,todo,,
-0x142008250,todo,,
-0x1420089a0,todo,,
+0x142007930,ported,f4_animation::graph::aim::direct::Direct::has_limits,crates/f4-oracle/tests/graph_bones/main.rs::other_settings_do_the_same_as_in_the_game
+0x142007960,ported,f4_animation::graph::aim::direct::Source::follow,crates/f4-oracle/tests/graph_bones/main.rs::captured_poses_count_as_in_the_game
+0x142007c40,ported,f4_animation::graph::aim::direct::Direct::angles_to,crates/f4-oracle/tests/graph_bones/main.rs::weapons_point_at_the_same_things_as_in_the_game
+0x142007e20,ported,f4_animation::graph::aim::direct::Direct::take_the_short_way,crates/f4-oracle/tests/graph_bones/main.rs::other_settings_do_the_same_as_in_the_game
+0x142007f50,ported,f4_animation::graph::aim::direct::Direct::take_the_short_way,crates/f4-oracle/tests/graph_bones/main.rs::other_settings_do_the_same_as_in_the_game
+0x142007f80,ported,f4_animation::graph::aim::direct::Direct::make_up_for_turns,crates/f4-oracle/tests/graph_bones/main.rs::other_settings_do_the_same_as_in_the_game
+0x142008080,ported,f4_animation::graph::aim::direct::Direct::follow,crates/f4-oracle/tests/graph_bones/main.rs::weapons_point_at_the_same_things_as_in_the_game
+0x142008140,ported,f4_animation::graph::aim::direct::Direct::follow,crates/f4-oracle/tests/graph_bones/main.rs::weapons_point_at_the_same_things_as_in_the_game
+0x142008190,ported,f4_animation::graph::aim::direct::Direct::follow,crates/f4-oracle/tests/graph_bones/main.rs::weapons_point_at_the_same_things_as_in_the_game
+0x142008250,ported,f4_animation::graph::aim::direct::turn_chain,crates/f4-oracle/tests/graph_bones/main.rs::weapons_point_at_the_same_things_as_in_the_game
+0x1420089a0,ported,f4_animation::graph::aim::direct::Direct::modify,crates/f4-oracle/tests/graph_bones/main.rs::weapons_point_at_the_same_things_as_in_the_game
 0x142008a50,todo,,
-0x142008a80,todo,,
+0x142008a80,ported,f4_animation::graph::aim::direct::Direct::modify,crates/f4-oracle/tests/graph_bones/main.rs::weapons_point_at_the_same_things_as_in_the_game
 0x142008aa0,dropped,,nothing in the executable refers to it
 0x142008ad0,dropped,,nothing in the executable refers to it
 0x142008af0,dropped,,nothing in the executable refers to it
 0x142008b00,ported,f4_animation::graph::modifier::gain_in,crates/f4-oracle/tests/graph_steps.rs::a_person_with_a_weapon_acts_as_in_the_game
-0x142008b50,todo,,
+0x142008b50,ported,f4_animation::graph::aim::direct::wrap,crates/f4-oracle/tests/graph_bones/main.rs::other_settings_do_the_same_as_in_the_game
 0x142008bc0,todo,,
-0x142008c40,todo,,
-0x142008cb0,todo,,
+0x142008c40,ported,f4_animation::graph::aim::heading_between,crates/f4-oracle/tests/graph_bones/main.rs::weapons_point_at_the_same_things_as_in_the_game
+0x142008cb0,ported,f4_animation::graph::aim::pitch_between,crates/f4-oracle/tests/graph_bones/main.rs::weapons_point_at_the_same_things_as_in_the_game
 0x142008d50,todo,,
 0x142008d70,todo,,
 0x142008e50,todo,,
@@ -8504,33 +8504,33 @@ address,status,rust_path,note
 0x142008fe0,dropped,,nothing in the executable refers to it
 0x1420090e0,dropped,,nothing in the executable refers to it
 0x142009200,dropped,,nothing in the executable refers to it
-0x142009320,todo,,
-0x14200a0c0,todo,,
-0x14200a250,todo,,
-0x14200a320,todo,,
-0x14200a3e0,todo,,
+0x142009320,ported,f4_animation::graph::aim::look::Look::modify,crates/f4-oracle/tests/graph_bones/main.rs::heads_look_at_the_same_things_as_in_the_game
+0x14200a0c0,ported,f4_animation::graph::aim::look::Look::activate,crates/f4-oracle/tests/graph_bones/main.rs::heads_look_at_the_same_things_as_in_the_game
+0x14200a250,ported,f4_animation::graph::aim::look::LookingBone::offset_from,crates/f4-oracle/tests/graph_bones/main.rs::other_settings_do_the_same_as_in_the_game
+0x14200a320,ported,f4_animation::graph::aim::look::LookingBone::offset_from,crates/f4-oracle/tests/graph_bones/main.rs::other_settings_do_the_same_as_in_the_game
+0x14200a3e0,ported,f4_animation::graph::aim::look::LookingBone::look,crates/f4-oracle/tests/graph_bones/main.rs::heads_look_at_the_same_things_as_in_the_game
 0x14200b020,todo,,
 0x14200b060,todo,,
 0x14200b1a0,todo,,
-0x14200b560,todo,,
-0x14200b750,todo,,
-0x14200b890,todo,,
-0x14200b910,todo,,
-0x14200bb90,todo,,
-0x14200be10,todo,,
-0x14200bec0,todo,,
-0x14200bff0,todo,,
-0x14200c1e0,todo,,
-0x14200c340,todo,,
-0x14200c5f0,todo,,
-0x14200c6b0,todo,,
-0x14200c710,todo,,
+0x14200b560,ported,f4_animation::graph::aim::look::Frame::angles_to,crates/f4-oracle/tests/graph_bones/main.rs::other_settings_do_the_same_as_in_the_game
+0x14200b750,ported,f4_animation::graph::aim::look::Frame::angles_to,crates/f4-oracle/tests/graph_bones/main.rs::other_settings_do_the_same_as_in_the_game
+0x14200b890,ported,f4_animation::graph::aim::look::Look::reach_of,crates/f4-oracle/tests/graph_bones/main.rs::heads_look_at_the_same_things_as_in_the_game
+0x14200b910,ported,f4_animation::graph::aim::look::LookingBone::reach,crates/f4-oracle/tests/graph_bones/main.rs::other_settings_do_the_same_as_in_the_game
+0x14200bb90,ported,f4_animation::graph::aim::look::LookingBone::reach,crates/f4-oracle/tests/graph_bones/main.rs::other_settings_do_the_same_as_in_the_game
+0x14200be10,ported,f4_animation::graph::aim::look::Look::reach_of,crates/f4-oracle/tests/graph_bones/main.rs::heads_look_at_the_same_things_as_in_the_game
+0x14200bec0,ported,f4_animation::graph::aim::look::Look::share,crates/f4-oracle/tests/graph_bones/main.rs::heads_look_at_the_same_things_as_in_the_game
+0x14200bff0,ported,f4_animation::graph::aim::look::Look::aim_at,crates/f4-oracle/tests/graph_bones/main.rs::heads_look_at_the_same_things_as_in_the_game
+0x14200c1e0,ported,f4_animation::graph::aim::look::Look::aim_at,crates/f4-oracle/tests/graph_bones/main.rs::heads_look_at_the_same_things_as_in_the_game
+0x14200c340,ported,f4_animation::graph::aim::look::Look::share,crates/f4-oracle/tests/graph_bones/main.rs::heads_look_at_the_same_things_as_in_the_game
+0x14200c5f0,ported,f4_animation::graph::aim::look::LookingBone::most_of,untested: no file of the game has bones for eyes
+0x14200c6b0,ported,f4_animation::graph::aim::look::LookingBone::turn_to,crates/f4-oracle/tests/graph_bones/main.rs::other_settings_do_the_same_as_in_the_game
+0x14200c710,ported,f4_animation::graph::aim::look::LookingBone::turn_to,crates/f4-oracle/tests/graph_bones/main.rs::other_settings_do_the_same_as_in_the_game
 0x14200c9f0,todo,,
-0x14200ce40,todo,,
+0x14200ce40,ported,f4_animation::graph::offset::OffsetState::apply,crates/f4-oracle/tests/graph_bones/main.rs::bodies_are_shifted_as_in_the_game
 0x14200d0b0,dropped,,nothing in the executable refers to it
 0x14200d1e0,dropped,,nothing in the executable refers to it
 0x14200d320,todo,,
-0x14200dfa0,todo,,
+0x14200dfa0,ported,f4_animation::graph::aim::twist::SpineTwist::modify,crates/f4-oracle/tests/graph_bones/main.rs::bodies_twist_as_in_the_game
 0x14201f220,dropped,,nothing in the executable refers to it
 0x142020300,dropped,,only functions that nothing reaches refer to it
 0x142020580,dropped,,only functions that nothing reaches refer to it
@@ -9141,7 +9141,7 @@ address,status,rust_path,note
 0x142b09840,todo,,
 0x142b0a580,todo,,
 0x142b0a5f0,todo,,
-0x142b14e80,todo,,
+0x142b14e80,generated,f4_animation::graph::aim::direct::Direct,
 0x142c0c000,dropped,,scripts of Havok never run: nothing in the executable makes their Lua state
 0x142c0f310,dropped,,scripts of Havok never run: nothing in the executable makes their Lua state
 0x142c12c10,dropped,,scripts of Havok never run: nothing in the executable makes their Lua state
