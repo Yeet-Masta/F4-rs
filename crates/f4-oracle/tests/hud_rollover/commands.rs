@@ -7,7 +7,7 @@ use std::{
 };
 
 use f4_core::random::Random;
-use f4_oracle::game::game;
+use f4_oracle::game::{Game, game};
 use f4_ui::hud::rollover::command::{Command, Errand, Purpose, Use, Words};
 
 use super::{
@@ -98,21 +98,11 @@ extern "win64" fn nothing() -> usize {
     0
 }
 
-#[test]
-#[ignore = "needs the game's executable"]
-fn companions_are_told_the_same() {
-    /// `UIUtils::GetHUDTextForCommandOnTarget`
-    const TEXT: usize = 0x1_412b_e630;
-    const DOOR: u8 = 0x20;
-    const TERMINAL: u8 = 0x37;
-    const FURNITURE: u8 = 0x2a;
-    const MISC: u8 = 0x23;
-
-    let mut game = game();
+fn stand_ins(game: &mut Game) -> Replaced {
     // SAFETY: the signatures of the functions, but for arguments and results that nobody looks at.
-    let _stand_ins = unsafe {
+    unsafe {
         Replaced::new(
-            &mut game,
+            game,
             [
                 (0x1_40eb_5ce0, companion as *const c_void),
                 (0x1_4047_c9a0, is_furniture as *const c_void),
@@ -130,7 +120,21 @@ fn companions_are_told_the_same() {
                 (0x1_40d7_4630, nothing as *const c_void),
             ],
         )
-    };
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn companions_are_told_the_same() {
+    /// `UIUtils::GetHUDTextForCommandOnTarget`
+    const TEXT: usize = 0x1_412b_e630;
+    const DOOR: u8 = 0x20;
+    const TERMINAL: u8 = 0x37;
+    const FURNITURE: u8 = 0x2a;
+    const MISC: u8 = 0x23;
+
+    let mut game = game();
+    let _stand_ins = stand_ins(&mut game);
     let _world = World::new(Given::default());
     let (somebody, table, thing, base) = (memory(0x600), memory(0x800), memory(0x200), memory(0x200));
     set(table, 0x488, race as *const c_void);

@@ -49,7 +49,7 @@ use super::{
     loaded::Loaded,
     locked,
     moves::{self, DEEDS, IS_DEAD, LYING},
-    player::{Both, Player, is_wanted, some_particulars},
+    player::{Both, Player, damage_of_ammo, is_wanted, some_particulars},
     read, rounds, write, zeros,
 };
 
@@ -126,11 +126,6 @@ pub fn replacements() -> [(usize, *const c_void); 7] {
         // `TESObjectREFR::MakeInventoryChanges`, as all have their lists already.
         (0x1_403f_c990, nothing as *const c_void),
     ]
-}
-
-/// Ammunition does damage by itself, if nobody says with which weapon.
-pub fn damage_of_ammo(ammo: FormId) -> f32 {
-    (ammo.0 % 23) as f32 * 0.5
 }
 
 /// The player as the game sees them when it sorts the list.
@@ -431,6 +426,76 @@ fn entries_here(list: &List) -> Vec<(FormId, Vec<u16>)> {
     list.entries().iter().map(|entry| (entry.object, entry.stacks.clone())).collect()
 }
 
+/// Goes down and up in the list of both, compares what one sees, and takes what is chosen. Gives the deeds of the menu.
+fn scroll_and_take(
+    model: Address,
+    key: ReferenceKey,
+    real: &mut Real<'_>,
+    random: &mut Random,
+    game: &Game,
+) -> Vec<container::Deed> {
+    let is_theft = !real.is_actor && random.below(2) == 0;
+    let mut keeper = Keeper::default();
+    keeper.set_fitting(true);
+    let picked = Picked {
+        container: key,
+        inventory: key,
+        name: "Box".into(),
+        kind: if is_theft { Kind::Theft } else { Kind::Loot },
+        candidate: Candidate { has_container: true, what: What::Other, ..Candidate::default() },
+        is_locked: false,
+        is_inventory_locked: false,
+        is_actor: real.is_actor,
+        is_useless_in_fight: false,
+        has_ingredients: false,
+    };
+    let now = Now { may_press: true, may_use: true, ..Now::default() };
+    keeper.look(Some(&picked), &now, real);
+    let press = |keeper: &mut Keeper, real: &mut Real<'_>, action: &str, value: f32, held: f32| {
+        let press = Press { device: Device::Keyboard, button: Button(0), value, held };
+        keeper.press(Name::new(action), &press, &now, 0.05, real).deeds
+    };
+    show(model, game);
+    let downs = random.below(13);
+    for step in 0..downs + random.below(9) {
+        if step < downs {
+            press(&mut keeper, real, "QuickContainerDown", 0.0, 0.1);
+            call!(game, 0x1_40a9_30b0, fn(Address), model);
+        } else {
+            press(&mut keeper, real, "QuickContainerUp", 0.0, 0.1);
+            call!(game, 0x1_40a9_3040, fn(Address), model);
+        }
+        keeper.look(Some(&picked), &now, real);
+        show(model, game);
+    }
+    let lines = show(model, game);
+    let contents = keeper.contents.get().unwrap();
+    let ours: Vec<_> = contents.lines.iter().map(numbers_of).collect();
+    assert_eq!(ours, lines);
+    let [first, chosen] = [place::FIRST, place::CHOSEN].map(|place| read::<i32>(model, place));
+    assert_eq!(contents.chosen.map(|line| line as i32), (!lines.is_empty()).then_some(chosen - first));
+
+    // The player takes the thing, unless they have used the container already.
+    let was_used = random.below(3) == 0;
+    write(model, place::KIND, Kind::ALL.iter().position(|kind| *kind == picked.kind).unwrap() as u32);
+    write(model, place::HAS_DROPPED, real.has_dropped);
+    write(model, place::IS_USED, false);
+    write(model, place::WAS_USED, was_used);
+    locked(&DEEDS).clear();
+    locked(&OTHERS).clear();
+    // `TakeSelectedItem`
+    call!(game, 0x1_40a9_2810, fn(Address), model);
+    let theirs = (std::mem::take(&mut *locked(&DEEDS)), std::mem::take(&mut *locked(&OTHERS)));
+    press(&mut keeper, real, "QCTakeItem", 1.0, 0.0);
+    let mut deeds = press(&mut keeper, real, "QCTakeItem", 0.0, 0.1);
+    if was_used {
+        deeds.retain(|deed| !matches!(deed, Deed::Use(_)));
+    }
+    let ours = split(deeds);
+    assert_eq!(ours, theirs);
+    ours.0
+}
+
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn the_small_list_does_the_same() {
@@ -500,69 +565,10 @@ fn the_small_list_does_the_same() {
             assert_eq!(without_armor(entries_here(&list)), without_armor(there), "{round}");
             by_name += usize::from(things.chunk_by(|one, next| one.object.id() == next.object.id()).count() >= 15);
 
-            // The same in the keeper, with a place in the list.
-            let is_theft = !is_actor && random.below(2) == 0;
-            let mut keeper = Keeper::default();
-            keeper.set_fitting(true);
-            let picked = Picked {
-                container: key,
-                inventory: key,
-                name: "Box".into(),
-                kind: if is_theft { Kind::Theft } else { Kind::Loot },
-                candidate: Candidate { has_container: true, what: What::Other, ..Candidate::default() },
-                is_locked: false,
-                is_inventory_locked: false,
-                is_actor,
-                is_useless_in_fight: false,
-                has_ingredients: false,
-            };
-            let now = Now { may_press: true, may_use: true, ..Now::default() };
-            keeper.look(Some(&picked), &now, &mut real);
-            let press = |keeper: &mut Keeper, real: &mut Real<'_>, action: &str, value: f32, held: f32| {
-                let press = Press { device: Device::Keyboard, button: Button(0), value, held };
-                keeper.press(Name::new(action), &press, &now, 0.05, real).deeds
-            };
-            show(model, game);
-            let downs = random.below(13);
-            for step in 0..downs + random.below(9) {
-                if step < downs {
-                    press(&mut keeper, &mut real, "QuickContainerDown", 0.0, 0.1);
-                    call!(game, 0x1_40a9_30b0, fn(Address), model);
-                } else {
-                    press(&mut keeper, &mut real, "QuickContainerUp", 0.0, 0.1);
-                    call!(game, 0x1_40a9_3040, fn(Address), model);
-                }
-                keeper.look(Some(&picked), &now, &mut real);
-                show(model, game);
-            }
-            let lines = show(model, game);
-            let contents = keeper.contents.get().unwrap();
-            let ours: Vec<_> = contents.lines.iter().map(numbers_of).collect();
-            assert_eq!(ours, lines, "{round}");
-            let [first, chosen] = [place::FIRST, place::CHOSEN].map(|place| read::<i32>(model, place));
-            assert_eq!(contents.chosen.map(|line| line as i32), (!lines.is_empty()).then_some(chosen - first));
-
-            // The player takes the thing, unless they have used the container already.
-            let was_used = random.below(3) == 0;
-            write(model, place::KIND, Kind::ALL.iter().position(|kind| *kind == picked.kind).unwrap() as u32);
-            write(model, place::HAS_DROPPED, is_picked_up);
-            write(model, place::IS_USED, false);
-            write(model, place::WAS_USED, was_used);
-            locked(&DEEDS).clear();
-            locked(&OTHERS).clear();
-            // `TakeSelectedItem`
-            call!(game, 0x1_40a9_2810, fn(Address), model);
-            let theirs = (std::mem::take(&mut *locked(&DEEDS)), std::mem::take(&mut *locked(&OTHERS)));
-            press(&mut keeper, &mut real, "QCTakeItem", 1.0, 0.0);
-            let mut deeds = press(&mut keeper, &mut real, "QCTakeItem", 0.0, 0.1);
-            if was_used {
-                deeds.retain(|deed| !matches!(deed, Deed::Use(_)));
-            }
-            let ours = split(deeds);
-            assert_eq!(ours, theirs, "{round}");
-            taken += usize::from(!ours.0.is_empty());
-            picked_up += usize::from(matches!(ours.0.first(), Some(container::Deed::PickUp { .. })));
-            stolen += usize::from(matches!(ours.0.first(), Some(container::Deed::Acquire(_, Acquired::Stolen))));
+            let deeds = scroll_and_take(model, key, &mut real, random, game);
+            taken += usize::from(!deeds.is_empty());
+            picked_up += usize::from(matches!(deeds.first(), Some(container::Deed::PickUp { .. })));
+            stolen += usize::from(matches!(deeds.first(), Some(container::Deed::Acquire(_, Acquired::Stolen))));
         }
         println!("{entries} entries, {by_name} lists by name, {taken} taken, {picked_up} picked up, {stolen} stolen");
         println!("{moved_armor} lists with armor in another place because of its parts");

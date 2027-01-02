@@ -112,9 +112,14 @@ fn accuracy_of(id: FormId, bonus: u8) -> f32 {
     f32::from(bonus) * 0.3 + (id.0 % 13) as f32
 }
 
+/// Ammunition does damage by itself, if nobody says with which weapon.
+pub fn damage_of_ammo(ammo: FormId) -> f32 {
+    (ammo.0 % 23) as f32 * 0.5
+}
+
 extern "win64" fn damage(weapon: &Instance, ammo: Address, health: f32) -> f32 {
     if weapon.form == 0 {
-        return super::quick::damage_of_ammo(id_of(ammo));
+        return damage_of_ammo(id_of(ammo));
     }
     damage_of(id_of(weapon.form), read(weapon.weapon(), 0x132), id_of(ammo), health)
 }
@@ -387,9 +392,7 @@ pub fn with_player(action: impl FnOnce(&'static Loaded, &Game, Address)) {
         (0x1_4066_6520, nothing as *const c_void),
         (0x1_4066_6540, nothing as *const c_void),
     ];
-    for (address, function) in
-        functions.into_iter().chain(super::lists::replacements()).chain(super::quick::replacements())
-    {
+    for (address, function) in functions.into_iter().chain(super::lists::replacements()) {
         // SAFETY: the signatures are those of the originals, or nothing is read of them. All tests here want the same.
         unsafe { game.replace(address, function) };
     }

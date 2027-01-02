@@ -65,7 +65,7 @@ fn note(case: &Case, finder: &Finder, seen: &mut BTreeMap<&'static str, u32>) {
     };
     let words = Words::default();
     let sight = case.sight(&words);
-    let what = if sight.buttons.is_some() && !case.player.is_carrying && prompt.button != "" {
+    let what = if sight.buttons.is_some() && !case.player.is_carrying && !prompt.button.is_empty() {
         "choices"
     } else if prompt.name == "WATER" {
         "water"

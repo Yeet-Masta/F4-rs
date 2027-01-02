@@ -323,10 +323,6 @@ extern "win64" fn nothing() -> usize {
     0
 }
 
-extern "win64" fn same(object: Address) -> Address {
-    object
-}
-
 fn letter(reference: Address) -> char {
     ['A', 'B', 'W'][place_of(reference)]
 }
@@ -428,7 +424,7 @@ fn stand_ins(game: &mut Game) -> Replaced {
                 (0x1_40a9_8470, add_dropped as *const c_void),
                 // The list, without what the player wears. `GetInventoryItemCount` only decides about the order.
                 (0x1_403f_b5f0, nothing as *const c_void),
-                (0x1_40af_0410, same as *const c_void),
+                (0x1_40af_0410, make_sorter as *const c_void),
                 (0x1_40ae_d4c0, clear_entries as *const c_void),
                 (0x1_40ae_d4e0, reset_entries as *const c_void),
                 (0x1_412b_9820, nothing as *const c_void),
@@ -581,7 +577,7 @@ fn fill(list: &mut List, count: usize) {
     use f4_ui::items::{Object, Thing, Worn};
     use f4_world::item::Item;
 
-    let forms: Vec<Form<MiscItem>> = (1..=count as u32).map(|number| form(number)).collect();
+    let forms: Vec<Form<MiscItem>> = (1..=count as u32).map(form).collect();
     let item = Item::default();
     let things: Vec<_> = forms
         .iter()
@@ -610,6 +606,12 @@ fn fill(list: &mut List, count: usize) {
         compare: &|one, other| one.object.id().cmp(&other.object.id()),
     };
     list.fill(&things, &rules);
+}
+
+/// `ItemChangeComparator`, whose list of worn armor is empty. Nothing is sorted here.
+extern "win64" fn make_sorter(sorter: Address) -> Address {
+    set(sorter, 0, [0_u64; 3]);
+    sorter
 }
 
 /// What the list shows, in words.

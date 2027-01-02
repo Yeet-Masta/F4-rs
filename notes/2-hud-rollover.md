@@ -44,11 +44,11 @@ Nothing was added to `hud::kind`, which takes its parts from the caller:
 |---|---|
 | `f4-ui/src/hud.rs` | `Widget::recolor`, with what `Hud::recolor` did as its default. `2-hud-compass.md` proposes the same. The list needs it: only its parts have colors, and its things keep the color for warnings |
 | `f4-ui/src/items/figures.rs` | `armor_rating` is `pub(crate)`, for the order of the list |
-| `f4-oracle/tests/item_cards/{main,player,moves,menus}.rs` | The list needs the same world of things as the menu of a container, so its test is a module there, `quick.rs`. The others only got a line each to let it hear of alarms and of the damage of ammunition |
+| `f4-oracle/tests/item_cards/{main,lists,player,moves,menus}.rs` | The list needs the same world of things as the menu of a container, so its test is a module there, `quick.rs`. The others only got a line each to let it hear of alarms and of the damage of ammunition |
 
 ## Proof
 
-All C1, profiles `exe base plugins`. Each takes less than 15 seconds in debug.
+All C1, profiles `exe base plugins`. Each takes less than 20 seconds in debug.
 
 | Test | What is equal |
 |---|---|
