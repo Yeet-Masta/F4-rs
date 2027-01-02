@@ -210,19 +210,7 @@ fn walk(game: &Game, walks: u32) -> Counts {
                 }
                 ours.set_path(deceleration, closed_doors, &settings);
             }
-            person.body.position += choices.vector(20.0) * Vec3::new(1.0, 1.0, 0.1);
-            person.body.motion.speed = choices.speed();
-            if choices.one_in(4) {
-                person.direction = Person::any(choices).direction;
-            }
-            if choices.one_in(12) {
-                yard = any_yard(choices, person.body.position);
-            }
-            for door in &mut yard.doors {
-                if choices.one_in(10) {
-                    door.state = choices.one_of(&STATES);
-                }
-            }
+            change(choices, &mut person, &mut yard);
             let street = any_street(choices, person.body.position);
             let (is_attached, mesh) = (!choices.one_in(15), choices.0.below(4) as usize);
             let cell = cubes::cell(!choices.one_in(20), is_attached);
@@ -293,6 +281,23 @@ fn walk(game: &Game, walks: u32) -> Counts {
         assert!(is_complete(), "{seed}");
     }
     counts
+}
+
+/// Lets somebody go on, and doors open and close.
+fn change(choices: &mut Choices, person: &mut Person, yard: &mut Yard) {
+    person.body.position += choices.vector(20.0) * Vec3::new(1.0, 1.0, 0.1);
+    person.body.motion.speed = choices.speed();
+    if choices.one_in(4) {
+        person.direction = Person::any(choices).direction;
+    }
+    if choices.one_in(12) {
+        *yard = any_yard(choices, person.body.position);
+    }
+    for door in &mut yard.doors {
+        if choices.one_in(10) {
+            door.state = choices.one_of(&STATES);
+        }
+    }
 }
 
 /// Whether anybody looks at all with these settings.

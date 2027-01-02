@@ -10,7 +10,7 @@ use f4_navigation::{
     },
     walk::{Motion, angles::direction},
 };
-use f4_oracle::game::game;
+use f4_oracle::game::{Game, game};
 use glam::Vec3;
 
 use super::{
@@ -35,7 +35,27 @@ struct Walker<'a> {
     arbiter: Arbiter,
 }
 
-impl Walker<'_> {
+impl<'a> Walker<'a> {
+    /// One of so many people who start around the square, and go straight through its middle.
+    fn new(game: &'a Game, choices: &mut Choices, [number, count]: [u32; 2]) -> Self {
+        let heading = (number as f32 + choices.between(-0.2, 0.2)) / count as f32 * std::f32::consts::TAU;
+        let from = Vec3::new(heading.sin(), heading.cos(), 0.0) * HALF;
+        let mut person = Person::any(choices);
+        (person.size.radius, person.size.width, person.size.length) = (20.0, 40.0, 40.0);
+        person.body.position = from;
+        person.body.angles = Vec3::ZERO;
+        person.dodges = true;
+        let mut others = Others::new(ME);
+        let errand = Errand { courtesy: Courtesy::Usual, pace: Some(1.0) };
+        let original = Original::new(game);
+        original.set_path(&errand);
+        others.set_path(errand);
+        let street = Street { from, to: -from, is_walked: true, ..Street::default() };
+        let speed = choices.between(70.0, 160.0);
+        let (evasion, arbiter) = (Evasion::default(), Arbiter::new());
+        Self { person, street, speed, others, evasion, original, arbiter }
+    }
+
     fn has_arrived(&self) -> bool {
         self.person.body.position.distance(self.street.to) < 20.0
     }
@@ -68,27 +88,7 @@ fn walk(seeds: std::ops::Range<u32>, dodges: bool) -> Counts {
         let choices = &mut Choices::new(seed);
         let (settings, limits): (OthersSettings, ChoiceSettings) = (game.settings(0), game.settings(0));
         let count = choices.0.below(5) + 2;
-        let mut walkers: Vec<_> = (0..count)
-            .map(|number| {
-                // They start around the square, and go straight through its middle.
-                let heading = (number as f32 + choices.between(-0.2, 0.2)) / count as f32 * std::f32::consts::TAU;
-                let from = Vec3::new(heading.sin(), heading.cos(), 0.0) * HALF;
-                let mut person = Person::any(choices);
-                (person.size.radius, person.size.width, person.size.length) = (20.0, 40.0, 40.0);
-                person.body.position = from;
-                person.body.angles = Vec3::ZERO;
-                person.dodges = true;
-                let mut others = Others::new(ME);
-                let errand = Errand { courtesy: Courtesy::Usual, pace: Some(1.0) };
-                let original = Original::new(&game);
-                original.set_path(&errand);
-                others.set_path(errand);
-                let street = Street { from, to: -from, is_walked: true, ..Street::default() };
-                let speed = choices.between(70.0, 160.0);
-                let (evasion, arbiter) = (Evasion::default(), Arbiter::new());
-                Walker { person, street, speed, others, evasion, original, arbiter }
-            })
-            .collect();
+        let mut walkers: Vec<_> = (0..count).map(|number| Walker::new(&game, choices, [number, count])).collect();
         // A wall in some of the squares, to the right of who goes north.
         let points = [[60.0, -HALF], [60.0, HALF]].map(|[x, y]| Vec3::new(x, y, 0.0)).to_vec();
         let wall = choices.one_in(3).then(|| Outline { points, ..Outline::default() });

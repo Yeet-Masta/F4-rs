@@ -148,9 +148,9 @@ fn people_ask_again_at_the_same_places() {
         let verdict = verdict_number(look(&path, place(here), between, &surroundings));
         assert_eq!(verdict, get::<u32>(result, 0), "{seed}: {numbers:?} {loaded:?} {between:?} {here} {attached:?}");
         if verdict == 0 {
-            same += 1
+            same += 1;
         } else {
-            asked += 1
+            asked += 1;
         }
         assert!(is_complete(), "{seed}");
     }
