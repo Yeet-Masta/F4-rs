@@ -20,5 +20,6 @@ pub mod teammates;
 #[cfg(test)]
 mod tests;
 pub mod trail;
+pub mod travel;
 pub mod warn;
 pub mod watch_fight;

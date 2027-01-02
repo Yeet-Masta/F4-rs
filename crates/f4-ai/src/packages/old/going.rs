@@ -24,6 +24,9 @@ pub struct Way {
     pub runs: bool,
     /// Whom they avoid on the way.
     pub avoids: Avoids,
+    /// How fast the player goes, as a pace, if the game leads them. Such a way has two marks besides, of which nobody knows what
+    /// they mean.
+    pub player_pace: Option<f32>,
     /// How those land at its end who fly. Nothing if they do not land.
     pub landing: Option<Landing>,
 }
@@ -31,7 +34,7 @@ pub struct Way {
 impl Way {
     /// A way for who walks as usual.
     pub fn new(order: Order) -> Self {
-        Self { order, is_whole: false, runs: false, avoids: Avoids::Everybody, landing: None }
+        Self { order, is_whole: false, runs: false, avoids: Avoids::Everybody, player_pace: None, landing: None }
     }
 }
 
@@ -115,6 +118,8 @@ pub enum Move {
     Change(Footing),
     /// Go this way from now on.
     Go(Way),
+    /// Go there, as near as the package says, where nobody sees it.
+    GoNear(Where),
     /// Move like this, and play the animation for it.
     Move {
         /// How.

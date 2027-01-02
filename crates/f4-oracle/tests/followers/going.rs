@@ -11,15 +11,17 @@ use f4_ai::{
     packages::{
         old::{
             deeds::Deed,
-            going::{Arrival, Avoids, Goer, MeshPlace, Move, Pace, Way},
+            going::{Arrival, Avoids, Goer, Landing, MeshPlace, Move, Pace, Way},
             trail::{Footing, OnMesh},
+            travel::TravelDeed,
         },
         places::Space,
-        tree::walk::order::{OnWay, Order, Where},
+        tree::walk::order::{Aim, OnWay, Order, Where},
     },
 };
 use f4_core::random::Random;
 use f4_forms::{FormId, Link};
+use f4_navigation::Facing;
 use f4_oracle::game::Game;
 use f4_world::ReferenceKey;
 use glam::Vec3;
@@ -34,6 +36,7 @@ use super::{
 pub enum Did {
     Act(Deed),
     Go(Move),
+    Travel(TravelDeed),
     /// Looked whether they see somebody.
     Looked(ReferenceKey),
 }
@@ -125,7 +128,7 @@ impl Scene {
         Self {
             bodies: positions.map(|position| Body::new(random, position)),
             sees: std::array::from_fn(|_| chance(random, 2)),
-            nearness: one_of(random, &[0.0, 90.0, 160.0, 400.0]),
+            nearness: random.between(0.0, 500.0),
             meshes: (0..3)
                 .map(|number| Mesh {
                     id: FormId(0xa00 + number),
@@ -144,12 +147,12 @@ impl Scene {
     }
 
     /// What happens to the way of somebody who asks for one.
-    fn set_out(&mut self) {
+    pub fn set_out(&mut self) {
         let found = self.finds_ways;
         self.way = OnWay { waits: found, walks: false, is_done: !found, has_failed: !found };
     }
 
-    fn halt(&mut self) {
+    pub fn halt(&mut self) {
         self.way = OnWay { is_done: true, ..OnWay::default() };
         self.bodies[ME].is_moving = false;
     }
@@ -161,8 +164,9 @@ pub fn space(room: usize) -> Space {
 }
 
 /// The space that is a cell of the game.
-fn space_there(cell: Object) -> Space {
-    Space::Room(Link::new(FormId(read(cell, 0x14))))
+pub fn space_there(cell: Object) -> Space {
+    // Nothing here is without a cell, but for ways that lead nowhere.
+    Space::Room(Link::new(FormId(if cell == 0 { 0 } else { read(cell, 0x14) })))
 }
 
 impl Goer for Scene {
@@ -173,7 +177,7 @@ impl Goer for Scene {
         self.did.push(Did::Act(deed));
     }
     fn go(&mut self, deed: Move) {
-        let sets_out = matches!(deed, Move::Go(_));
+        let sets_out = matches!(deed, Move::Go(_) | Move::GoNear(_));
         self.did.push(Did::Go(deed));
         if sets_out {
             self.set_out();
@@ -224,7 +228,27 @@ pub mod request {
     pub const RADIUS: usize = 0x11c;
     pub const SPACE: usize = 0x120;
     pub const AVOIDS_NOBODY: usize = 0x128;
+    /// Whether the way leads through the air, and whether it ends with landing.
+    pub const FLIES: usize = 0x12c;
+    pub const LANDS: usize = 0x12d;
+    /// Whom the one does not avoid, by address of a list of their numbers, and how many these are.
+    pub const IGNORED: usize = 0x130;
+    pub const IGNORED_COUNT: usize = 0x138;
+    /// What the game itself writes.
+    pub const GOAL_BITS: usize = 0x83;
+    pub const START_BITS: usize = 0x3b;
+    pub const START_HEADING: usize = 0x40;
+    pub const HEADING: usize = 0x48;
+    pub const TOLERANCE: usize = 0x54;
+    pub const SEARCH_BITS: usize = 0xba;
+    pub const MORE_BITS: usize = 0xd8;
+    pub const LANDING_PLACE: usize = 0x160;
+    pub const LANDING_KIND: usize = 0x170;
 }
+
+/// Where the parameters of a request say how fast somebody goes, and, for stand-ins only, that they run.
+const PACE: usize = 0x1c;
+const RUNS: usize = 0x58;
 
 /// How many hold on to what stand-ins make, so that the game never frees it.
 const KEPT: u32 = 0x1000;
@@ -301,12 +325,35 @@ pub mod instead {
     pub extern "win64" fn new_request(request: Object) -> Object {
         (0..request::SIZE).for_each(|word| write(request, word * 8, 0_u64));
         write(request, request::USERS, KEPT);
+        write(request, request::TOLERANCE, NO_TOLERANCE);
+        write(request, request::SEARCH_BITS, 1_u16);
         request
+    }
+    pub extern "win64" fn new_flight(request: Object) -> Object {
+        new_request(request);
+        write(request, request::FLIES, true);
+        request
+    }
+    pub extern "win64" fn new_landing(request: Object) -> Object {
+        new_flight(request);
+        write(request, request::LANDS, true);
+        request
+    }
+    /// The kind of all parameters here.
+    pub extern "win64" fn parameters_kind() -> u32 {
+        7
+    }
+    fn new_parameters() -> Object {
+        let class: Object = read(fake(1, &[(0x30, parameters_kind as *const c_void)]), 0);
+        let parameters = room(0x10);
+        write(parameters, 0, class);
+        write(parameters, 8, KEPT);
+        parameters
     }
     /// Gives the parameters for who runs.
     pub extern "win64" fn run(_: Object, parameters: &mut Object) {
-        *parameters = room(8);
-        write(*parameters, 8, KEPT);
+        *parameters = new_parameters();
+        write(*parameters, RUNS, true);
     }
     pub extern "win64" fn avoid_nobody(request: Object) {
         write(request, request::AVOIDS_NOBODY, true);
@@ -315,6 +362,9 @@ pub mod instead {
         write(*request, request::GOAL, *goal);
         write(*request, request::SPACE, cell);
         write(*request, request::RADIUS, radius);
+        if read::<Object>(*request, request::PARAMETERS) == 0 {
+            write(*request, request::PARAMETERS, new_parameters());
+        }
     }
     pub extern "win64" fn build_in_cell(
         _: Object,
@@ -409,12 +459,49 @@ pub mod instead {
 pub fn way_there(request: Object) -> Way {
     let space = space_there(read(request, request::SPACE));
     let goal = Where { position: Vec3::from_array(read(request, request::GOAL)), space: Some(space) };
-    let mut way = Way::new(Order::new(goal, read(request, request::RADIUS)));
-    way.runs = read::<Object>(request, request::PARAMETERS) != 0;
+    let mut order = Order::new(goal, read(request, request::RADIUS));
+    let bits: u8 = read(request, request::GOAL_BITS);
+    order.is_soft = bits & 3 == 1;
+    if bits & 4 != 0 {
+        let tolerance: f32 = read(request, request::TOLERANCE);
+        let tolerance = (tolerance != NO_TOLERANCE).then_some(tolerance);
+        order.aim = Some(Aim { at: Facing::Heading(read(request, request::HEADING)), tolerance });
+    }
+    if read::<u8>(request, request::START_BITS) & 1 != 0 {
+        order.start_heading = Some(read(request, request::START_HEADING));
+    }
+    order.flies = read(request, request::FLIES);
+    let mut way = Way::new(order);
+    way.is_whole = read::<u16>(request, request::SEARCH_BITS) & 1 == 0;
+    let parameters: Object = read(request, request::PARAMETERS);
+    if parameters != 0 {
+        way.runs = read(parameters, RUNS);
+        let pace: f32 = read(parameters, PACE);
+        way.player_pace = (pace != 0.0).then_some(pace);
+    }
+    // The ways of the player have a mark of their own.
+    assert_eq!(way.player_pace.is_some(), read::<u32>(request, request::MORE_BITS) & 0x100 != 0);
     if read(request, request::AVOIDS_NOBODY) {
         way.avoids = Avoids::Nobody;
+    } else if way.player_pace.is_some() {
+        let (first, count): (Object, usize) = (read(request, request::IGNORED), read(request, request::IGNORED_COUNT));
+        let ignored = (0..count).map(|at| read::<u32>(first, at * 4));
+        way.avoids = Avoids::AllBut(ignored.map(|number| place_with_number(number).map(key).unwrap()).collect());
+    }
+    if read(request, request::LANDS) {
+        way.landing = Some(Landing {
+            at: things().key_of_handle(read(request, request::LANDING_PLACE)),
+            crashes: read::<u32>(request, request::LANDING_KIND) == 2,
+        });
     }
     way
+}
+
+/// What stands for a tolerance that was not given.
+const NO_TOLERANCE: f32 = -7.0;
+
+fn place_with_number(number: u32) -> Option<usize> {
+    (0..super::stage::COUNT).find(|&place| super::stage::id(place).0 == number)
 }
 
 /// The stand-ins that going somewhere needs.
