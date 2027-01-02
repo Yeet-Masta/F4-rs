@@ -40,8 +40,8 @@ pub enum Deed {
     ChangeValue { of: ReferenceKey, layer: Layer, value: Link<ActorValue>, by: f32 },
     /// Takes back so much of the damage to a value.
     RestoreValue { of: ReferenceKey, value: Link<ActorValue>, by: f32 },
-    /// Adds to the health of somebody in power armor. Its parts take what is less than 0.
-    ChangeHealthInPowerArmor { of: ActorKey, by: f32 },
+    /// Somebody dies if they have no health any more.
+    DieWithoutHealth(ActorKey),
     /// The player used a skill so much, and learns from it.
     UseSkill { skill: Link<ActorValue>, by: f32 },
     /// A skill of the player rises by one point.
@@ -60,8 +60,6 @@ pub enum Deed {
     SetLeastLevel { person: Link<Person>, level: u16 },
     /// Everybody with this base has at most this level.
     SetHighestLevel { person: Link<Person>, level: u16 },
-    /// Somebody notices that the level of their base is another one.
-    UpdateLevel(ActorKey),
     /// Everybody with this base has this class, or none.
     SetClass { person: Link<Person>, class: Option<Link<Class>> },
     /// Somebody forgets the bases of their values, as what these come from has changed.
@@ -217,6 +215,8 @@ pub enum Deed {
     ResetItems(ReferenceKey),
     /// The model of somebody is loaded anew.
     ReloadModel(ReferenceKey),
+    /// Somebody takes off all that they wear.
+    TakeAllOff(ActorKey),
     /// Somebody gives up what came from leveled lists, and gets something new from them.
     TakeFromListsAnew(ActorKey),
     /// Somebody puts on what they wear by default.
@@ -251,16 +251,12 @@ pub enum Deed {
     ChooseSpell { who: ActorKey, spell: Option<FormId>, source: u32 },
     /// Somebody puts a spell into a hand, as if they had chosen it in the menu.
     EquipSpell { who: ActorKey, spell: FormId, source: u32 },
-    /// Whatever somebody casts with a hand ends.
-    InterruptHand { who: ActorKey, source: u32 },
+    /// Whatever something casts with a hand, or without one, ends.
+    InterruptSource { by: ReferenceKey, source: u32 },
     /// Whatever something casts ends.
     InterruptCasting(ReferenceKey),
-    /// Somebody casts a spell at once, without any cost.
-    Cast { who: ActorKey, spell: FormId, source: u32, at: Option<ReferenceKey> },
-    /// Whatever something casts at once, without a hand, ends.
-    InterruptCastingAtOnce(ReferenceKey),
-    /// Something casts a spell at once on itself.
-    CastOnSelf { by: ReferenceKey, spell: FormId },
+    /// Something casts a spell at once, without any cost.
+    Cast { by: ReferenceKey, spell: FormId, source: u32, at: Option<ReferenceKey> },
     /// Somebody casts what is ready in their hands with both.
     CastWithBothHands { who: ActorKey, at: Option<ReferenceKey> },
     /// The magic ends that something worked on somebody who had it.
@@ -666,8 +662,8 @@ pub trait Society {
         is_knocked_down(who: ActorKey) -> bool;
         /// Whether somebody can move.
         can_move(who: ActorKey) -> bool;
-        /// Whether somebody is in power armor.
-        is_in_power_armor(who: ActorKey) -> bool;
+        /// Whether somebody is a child.
+        is_child(who: ActorKey) -> bool;
 
         /// Whether the game does anything with somebody.
         is_processed(who: ActorKey) -> bool;
@@ -700,8 +696,6 @@ pub trait Society {
         is_combatant(who: ActorKey) -> bool;
         /// Whether somebody talks.
         is_talking(who: ActorKey) -> bool;
-        /// Whether somebody flees already.
-        is_fleeing(who: ActorKey) -> bool;
         /// Whether the package of somebody has a spell for a fight, and they can cast it.
         has_spell_of_package(who: ActorKey) -> bool;
         /// Whether VATS can aim at things of this kind, as their record says.
@@ -736,10 +730,8 @@ pub trait Society {
 
         /// What sort of magic something is.
         kind_of_magic(spell: FormId) -> Option<SpellKind>;
-        /// Whether somebody can cast with this hand or source at all.
-        can_cast_with(who: ActorKey, source: u32) -> bool;
-        /// Whether something can cast at once, without a hand.
-        can_cast_at_once(what: ReferenceKey) -> bool;
+        /// Whether something can cast with this hand, or without one, at all.
+        can_cast_with(what: ReferenceKey, source: u32) -> bool;
         /// The rank that somebody has in a perk.
         perk_rank(who: ActorKey, perk: Link<Perk>) -> u8;
         /// What a magic effect shows on whom it hits.

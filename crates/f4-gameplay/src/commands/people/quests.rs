@@ -88,23 +88,21 @@ fn set_objective(world: &mut impl Society, asked: Asked<'_>) -> Outcome {
     let objective = asked.whole(1) as u16;
     let Some(now) = world.objective(quest, objective)? else { return DONE };
     let is_wanted = asked.is_not_0(2);
-    let is_displayed = now.is_displayed();
     let to = match asked.name() {
         _ if world.is_completed(quest)? => None,
-        "SetObjectiveDisplayed" if is_wanted => (!is_displayed).then_some(ObjectiveState::Displayed),
+        "SetObjectiveDisplayed" if is_wanted => (!now.is_displayed()).then_some(ObjectiveState::Displayed),
         "SetObjectiveDisplayed" => Some(ObjectiveState::Dormant),
         "SetObjectiveFailed" if is_wanted => (!now.is_over()).then(|| now.failed()),
         "SetObjectiveFailed" => Some(ObjectiveState::Dormant),
-        _ if is_wanted => (!is_completed(now)).then(|| now.completed()),
-        _ => {
-            is_completed(now).then_some(if is_displayed { ObjectiveState::Displayed } else { ObjectiveState::Dormant })
-        }
+        _ if is_wanted => (!now.is_over()).then(|| now.completed()),
+        // This also takes back that it failed.
+        _ => now.is_over().then_some(if now.is_displayed() {
+            ObjectiveState::Displayed
+        } else {
+            ObjectiveState::Dormant
+        }),
     };
     do_all(world, to.map(|to| Deed::SetObjective { quest, objective, to }))
-}
-
-fn is_completed(state: ObjectiveState) -> bool {
-    matches!(state, ObjectiveState::Completed | ObjectiveState::CompletedDisplayed)
 }
 
 fn update_text(world: &mut impl Society, asked: Asked<'_>) -> Outcome {
@@ -151,22 +149,23 @@ fn show_objectives(world: &mut impl Society, asked: Asked<'_>) -> Outcome {
         world.objectives(quest)?.iter().for_each(|objective| world.print(line_of(objective)));
         return DONE;
     }
-    let mut last: Option<(Link<Quest>, u32)> = None;
+    let mut last = None;
     for objective in world.known_objectives()? {
-        let now = (objective.quest, objective.instance);
-        if last != Some(now) {
+        let quest = objective.quest;
+        // An objective from an earlier time of the same quest gets a title of its own each time.
+        if last != Some(quest) || objective.instance != world.instance(quest)? {
             if last.is_some() {
                 world.print(" ".to_owned());
             }
-            print_title(world, now)?;
-            last = Some(now);
+            print_title(world, quest, objective.instance)?;
+            last = Some(quest);
         }
         world.print(line_of(&objective));
     }
     DONE
 }
 
-fn print_title(world: &mut impl Society, (quest, instance): (Link<Quest>, u32)) -> Known<()> {
+fn print_title(world: &mut impl Society, quest: Link<Quest>, instance: u32) -> Known<()> {
     let title = world.quest_title(quest, instance)?;
     world.print(format!("== {title} =="));
     world.print(format!("( Instance: {instance} )"));

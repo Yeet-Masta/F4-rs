@@ -44,9 +44,10 @@ fn bend_light(world: &mut impl Society, asked: Asked<'_>) -> Outcome {
     if !world.is_processed(who)? {
         return DONE;
     }
-    let strength = asked.number(0).clamp(0.0, MOST);
-    let invisible = world.invisibility(who)?;
+    let typed = asked.number(0);
+    let strength = if typed > 0.0 { typed.min(MOST) } else { 0.0 };
     world.do_deed(Deed::SetBending { who, strength })?;
+    let invisible = world.invisibility(who)?;
     if invisible > 0.0 && who == world.player()? {
         let [least, greatest] = world.strengths_of_invisibility()?;
         let strength = (1.0 - invisible * PERCENT) * (greatest - least) + least;
@@ -155,10 +156,7 @@ fn set_variable(world: &mut impl Society, asked: Asked<'_>) -> Outcome {
         world.print(format!("Data channel mapped to variable {name}. Value not set."));
         return DONE;
     }
-    let word = |place| match asked.text(place) {
-        "" if place > 1 => "0".to_owned(),
-        word => word.to_owned(),
-    };
+    let word = |place| if place < asked.call.arguments.len() { asked.text(place) } else { "0" }.to_owned();
     let words = [1, 2, 3].map(word);
     if !world.do_deed(Deed::SetAnimationVariable { of, name: name.to_owned(), words })? {
         world.print(format!("Could not find variable or variable not using supported type ({name})"));

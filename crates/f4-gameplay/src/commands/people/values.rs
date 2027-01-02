@@ -72,9 +72,10 @@ fn damage(
     let actor = world.actor(of);
     if let Some(actor) = actor
         && rule.kind == ValueKind::Health
-        && world.is_in_power_armor(actor)?
+        && world.is_child(actor)?
     {
-        return do_all(world, [Deed::ChangeHealthInPowerArmor { of: actor, by: -amount }]);
+        // The original does not take anything from them.
+        return do_all(world, [Deed::DieWithoutHealth(actor)]);
     }
     let by = if rule.can_damage_raise { amount } else { -amount.abs() };
     let before = world.value(of, value)?;
@@ -143,7 +144,7 @@ fn set_level(world: &mut impl Society, asked: Asked<'_>) -> Outcome {
     }
     do_all(
         world,
-        [Deed::UpdateLevel(who), Deed::TakeFromListsAnew(who), Deed::WearDefaults(who), Deed::ForgetValues(who)],
+        [Deed::TakeAllOff(who), Deed::TakeFromListsAnew(who), Deed::WearDefaults(who), Deed::ForgetValues(who)],
     )
 }
 

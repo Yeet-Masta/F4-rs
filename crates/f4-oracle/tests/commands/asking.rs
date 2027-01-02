@@ -26,8 +26,13 @@ pub struct Asked {
 
 /// All commands that answer.
 pub fn all(game: &Game) -> Vec<Asked> {
-    let answers = COMMANDS.iter().filter(|command| command.group == Group::Answers);
-    answers.map(|command| Asked::read(game, command)).collect()
+    in_group(game, Group::Answers)
+}
+
+/// All commands of a group.
+pub fn in_group(game: &Game, group: Group) -> Vec<Asked> {
+    let commands = COMMANDS.iter().filter(|command| command.group == group);
+    commands.map(|command| Asked::read(game, command)).collect()
 }
 
 impl Asked {
@@ -72,6 +77,11 @@ impl Asked {
 
     /// Lets the game carry it out about something at an address. Gives back the value, or nothing if it failed.
     pub fn carry_out(&self, game: &Game, about: usize, given: &[Typed]) -> Option<f32> {
+        self.carry_out_in(game, 0, about, given)
+    }
+
+    /// The same as [`carry_out`](Self::carry_out), in a script whose variables and events are at an address.
+    pub fn carry_out_in(&self, game: &Game, locals: usize, about: usize, given: &[Typed]) -> Option<f32> {
         type Code = unsafe extern "win64" fn(usize, usize, usize, usize, usize, usize, *mut f32, *mut u32) -> bool;
 
         GIVEN.set(given.iter().map(|typed| typed.theirs.clone()).collect());
@@ -82,7 +92,7 @@ impl Asked {
         // SAFETY: all commands have this signature. Their arguments come from the function below.
         let is_good = unsafe {
             let code = game.function::<Code>(self.code);
-            code(0, 0, about, 0, script, 0, &raw mut value, &raw mut offset)
+            code(0, 0, about, 0, script, locals, &raw mut value, &raw mut offset)
         };
         is_good.then_some(value)
     }

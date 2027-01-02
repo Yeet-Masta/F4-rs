@@ -87,7 +87,7 @@ fn stop(world: &mut impl Society, asked: Asked<'_>) -> Outcome {
 
 fn flee(world: &mut impl Society, asked: Asked<'_>) -> Outcome {
     let Some(who) = asked.somebody(world) else { return DONE };
-    if who == world.player()? || !world.is_processed(who)? || world.is_fleeing(who)? {
+    if who == world.player()? || !world.is_processed(who)? || world.is_in_combat(who)? {
         return DONE;
     }
     do_all(world, [Deed::Flee { who, to_cell: asked.link(0), to: asked.reference(1, world) }])
@@ -95,9 +95,9 @@ fn flee(world: &mut impl Society, asked: Asked<'_>) -> Outcome {
 
 fn set_style(world: &mut impl Society, asked: Asked<'_>) -> Outcome {
     let Some(who) = asked.somebody(world) else { return DONE };
-    let fights = world.is_in_combat(who)?;
+    let is_teammate = world.is_teammate(who)?;
     world.do_deed(Deed::SetCombatStyle { who, style: asked.link(0) })?;
-    if fights {
+    if is_teammate {
         world.do_deed(Deed::DressAnew(who))?;
     }
     DONE

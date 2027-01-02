@@ -55,7 +55,11 @@ fn set_waiting(world: &mut impl Society, asked: Asked<'_>) -> Outcome {
     }
     let waits = asked.name() == "Wait";
     match world.kind_of_package(package)? {
-        Some(Kind::Escort) => do_all(world, [Deed::SetWaiting { package, waits }, Deed::SetPatrolWaits { who, waits }]),
+        Some(Kind::Escort) => {
+            // The original crashes if the game does nothing with them.
+            let patrols = world.is_processed(who)?.then_some(Deed::SetPatrolWaits { who, waits });
+            do_all(world, [Deed::SetWaiting { package, waits }].into_iter().chain(patrols))
+        }
         Some(Kind::Follow | Kind::Accompany) if waits || can_follow(world, who)? => {
             do_all(world, [Deed::SetWaiting { package, waits }])
         }
@@ -66,7 +70,8 @@ fn set_waiting(world: &mut impl Society, asked: Asked<'_>) -> Outcome {
 
 /// Whether somebody who waited can follow again. Of those who follow the player, there can only be so many.
 fn can_follow(world: &impl Society, who: ActorKey) -> Known<bool> {
-    Ok(!world.is_about_player(who)? || world.is_follower(who)? || world.followers()? <= world.most_followers()?)
+    let is_about_player = world.is_processed(who)? && world.is_about_player(who)?;
+    Ok(!is_about_player || world.is_follower(who)? || world.followers()? <= world.most_followers()?)
 }
 
 fn set_timer(world: &mut impl Society, asked: Asked<'_>) -> Outcome {

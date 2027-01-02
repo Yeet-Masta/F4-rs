@@ -4,7 +4,7 @@ use f4_forms::{
     FormType,
     magic::{Spell, SpellKind},
 };
-use f4_world::{ActorKey, ReferenceKey};
+use f4_world::ReferenceKey;
 
 use super::{
     Asked, DONE, Deed, Known, Outcome, Society,
@@ -83,32 +83,24 @@ fn cast(world: &mut impl Society, asked: Asked<'_>) -> Outcome {
     if matches!(world.kind_of_magic(spell)?, Some(SpellKind::Disease | SpellKind::Ability | SpellKind::Addiction)) {
         return DONE;
     }
-    let can_cast = can_cast(world, who, source)?;
     world.do_deed(Deed::ChooseSpell { who, spell: Some(spell), source })?;
-    if can_cast {
+    let by = world.reference_of(who);
+    if world.can_cast_with(by, source)? && world.is_cell_loaded(by)? {
         let at = asked.reference(1, world);
-        world.do_deed(Deed::InterruptHand { who, source })?;
-        world.do_deed(Deed::Cast { who, spell, source, at })?;
+        do_all(world, [Deed::InterruptSource { by, source }, Deed::Cast { by, spell, source, at }])?;
     }
     DONE
-}
-
-fn can_cast(world: &impl Society, who: ActorKey, source: u32) -> Known<bool> {
-    Ok(world.can_cast_with(who, source)? && world.is_cell_loaded(world.reference_of(who))?)
 }
 
 /// Unlike [`cast`], this also lets something cast that is no actor.
 fn cast_on_self(world: &mut impl Society, asked: Asked<'_>) -> Outcome {
     let Some((by, spell)) = asked.about.zip(asked.form(0)) else { return DONE };
-    if world.kind_of_magic(spell)? == Some(SpellKind::Ability) || !world.can_cast_at_once(by)? {
+    if world.kind_of_magic(spell)? == Some(SpellKind::Ability) || !world.can_cast_with(by, AT_ONCE)? {
         return DONE;
     }
     let is_loaded = world.is_cell_loaded(by)?;
-    world.do_deed(Deed::InterruptCastingAtOnce(by))?;
-    if is_loaded {
-        world.do_deed(Deed::CastOnSelf { by, spell })?;
-    }
-    DONE
+    let cast = is_loaded.then_some(Deed::Cast { by, spell, source: AT_ONCE, at: Some(by) });
+    do_all(world, [Deed::InterruptSource { by, source: AT_ONCE }].into_iter().chain(cast))
 }
 
 /// The target that one types is lost in the original, so that nobody is aimed at.

@@ -3,7 +3,7 @@
 use f4_forms::{Link, faction::Faction};
 use f4_world::ownership::Who;
 
-use super::{Asked, DONE, Deed, Known, Outcome, Society, deeds::Remembered, do_all, values::people};
+use super::{Asked, DONE, Deed, FAILED, Known, Outcome, Society, deeds::Remembered, do_all, values::people};
 use crate::factions::{Attitude, relationships::Level};
 
 pub(super) fn carry_out(world: &mut impl Society, asked: Asked<'_>) -> Option<Outcome> {
@@ -40,7 +40,8 @@ fn about_members(world: &mut impl Society, asked: Asked<'_>) -> Option<Outcome> 
 }
 
 fn set_relationship(world: &mut impl Society, asked: Asked<'_>) -> Outcome {
-    let Some((who, other)) = asked.somebody(world).zip(asked.actor(0, world)) else { return DONE };
+    let Some(who) = asked.somebody(world) else { return DONE };
+    let Some(other) = asked.actor(0, world) else { return FAILED };
     let people = people(world, [who, other])?;
     let now = Level::from_rank(asked.whole(1));
     let before = world.relationship(people)?;
