@@ -24,7 +24,7 @@ What the brief wanted to be put right:
 | `EncounterZone::highest_level` | `u8`, as `level_for` already took it | `simple.rs`, `levels.rs` |
 | `SpecialPackages::default` | A link to a `FormList` | `people.rs` |
 | `HeadPart::flags`, bit 8 | `HeadPart::IS_EXTRA`, and the constants for men and women | `head_parts.rs` |
-| Order of `WorldLocation::cells` | `Forms::squares`: `Forms::load` notes for each square of land which location claimed it last. `Territories` uses it | `locations.rs`: 881 squares from 558 records, with `DLCRobot.esm` |
+| Order of `WorldLocation::cells` | `Forms::squares`: `Forms::load` notes for each square of land which location claimed it last. `Territories` uses it | `locations.rs`: 891 squares from 698 records, `DLCRobot.esm` among them |
 
 ## For others
 
@@ -42,7 +42,7 @@ All C1, in `crates/f4-oracle/tests/record_values/`. It needs `exe plugins`.
 
 The made-up plugin (`linked/made_up.rs`) has 150 to 375 forms of each type, like those of the owner. Some links lead nowhere, some to another type, some to what the game nearly takes, and some to other made-up forms. Values are out of range. There are chains of armor, templates and scenes, groups of answers, and perks with lists of items. The first version of it had 40 of each type and passed; better ones then showed thirteen more rules, so its quality matters more than the number of the owner's forms.
 
-- 102 types and about 260,000 forms are compared like this.
+- 106 types and about 266,000 forms are compared like this.
 - It ran with 20 other random seeds, too. Seventeen had no difference. With three, the game itself crashed on a made-up condition.
 - `form_numbers.rs` asks the game's factories for the numbers, and its own `dynamic_cast` for the objects.
 - Seven unit tests (`finish.rs`, `store.rs`, `impact.rs`) run without the game, also in CI.
@@ -52,7 +52,7 @@ Not linked against the game, only compared as records: land, cells, what is plac
 
 ### Time
 
-The whole suite took 3 min 53 s on four busy cores before (6 min 37 s of processor time), and takes 3 min 29 s (6 min 6 s) now with the second part. That is still more than the minute that `common.md` wants. Of large types, `compare` now changes only a share of the records, and always the first ones with each field; of types with more than 20,000 forms the second part takes every eighth, and all made-up ones. `F4_ALL_RECORDS=1` takes all. ALLRUN
+On four cores, the whole suite took 3 min 53 s before, and takes 2 min 29 s now with the second part (debug, shared crates optimized). That is still more than the minute that `common.md` wants for eight threads; most of it are cells, land and what is placed, for which the game can only do one thing at a time. Of large types, `compare` now reads and changes a share of the records, and always the first ones with each field; of types with more than 20,000 forms the second part takes every eighth, and all made-up ones; leveled lists are asked in turns. `F4_ALL_RECORDS=1` takes all: 7 min 16 s, all 87 tests pass.
 
 `load_form` in `crates/f4-oracle/src/records.rs` counts its numbers from `0xfd000800` now. Before, a long run reached numbers of the owner's forms, and the game, which keeps some things by number, mixed them up.
 
@@ -88,7 +88,7 @@ The whole suite took 3 min 53 s on four busy cores before (6 min 37 s of process
 
 ## The ledger
 
-458 rows: 390 `ported`, 68 `dropped`. Of the 557 of the slice, 43 were closed by others, and 56 stay open:
+455 rows: 387 `ported`, 68 `dropped`. Of the 557 of the slice, 46 were closed by others, and 56 stay open:
 
 | Open | How many | For |
 |---|---|---|
@@ -226,7 +226,6 @@ ported  f4_forms::store::Table::get V/body.rs::body_parts_mean_the_same  0x14055
 ported  f4_forms::store::Table::get V/perks.rs::perks_mean_the_same  0x1405624f0 0x1405626b0 0x1405628f0
 ported  f4_forms::perk::Perk::link V/perks.rs::perks_mean_the_same  0x1405625c0 0x14056f600 0x14056f8b0 0x14056ff20 0x1405707c0
 ported  f4_forms::finish::Forms::link_extra_parts V/head_parts.rs::head_parts_messages_and_markers_mean_the_same  0x1405668c0
-ported  f4_forms::furnishing::IdleMarker::link V/head_parts.rs::head_parts_messages_and_markers_mean_the_same  0x140567ee0
 ported  f4_forms::keyword::Keyword V/labels.rs::keywords_mean_the_same  0x140568820
 ported  f4_forms::form::FormType::again V/labels.rs::keywords_mean_the_same  0x140568830
 ported  f4_forms::store::Table::get V/labels.rs::keywords_mean_the_same  0x140568cf0
@@ -235,8 +234,6 @@ ported  f4_forms::person::Person::read V/people.rs::people_mean_the_same  0x1405
 dropped  it does nothing: it only says that all went well  0x1405738f0
 ported  f4_forms::relationship::Relationship::link V/simple.rs::records_mean_the_same  0x1405885a0
 ported  f4_forms::class::Class untested: gives the value of a setting and the first number for each skill, which each record replaces  0x1405a3210
-ported  f4_forms::form::FormType::again V/story.rs::story_nodes_and_idles_mean_the_same  0x1405a8660
-ported  f4_forms::store::Table::get V/story.rs::story_nodes_and_idles_mean_the_same  0x1405a8c90
 ported  f4_forms::answer::Answer::link V/dialogue.rs::answers_mean_the_same  0x140612150
 ported  f4_forms::dialogue::Topic::link V/dialogue.rs::topics_mean_the_same  0x1406191d0
 ported  f4_forms::finish::Forms::take_from_groups V/dialogue.rs::answers_mean_the_same  0x1406203b0
