@@ -3,7 +3,7 @@
 use f4_core::name::Name;
 use f4_formats::script::Script;
 
-use super::{Class, Classes, Field, Function, Operand, Progress, Property, Struct, Type};
+use super::{Body, Class, Classes, Field, Function, Operand, Progress, Property, Struct, Type};
 use crate::{Value, ValueType};
 
 /// What a script says about something with words behind its name, such as `Conditional` or `Hidden`.
@@ -63,6 +63,8 @@ pub struct AboutFunction<'a> {
     pub returns: ValueType,
     /// Names and types of what it takes.
     pub parameters: Vec<(Name, ValueType)>,
+    /// Whether the game does it, and not the script.
+    pub is_native: bool,
     /// What its script says about it.
     pub flags: &'a Flags,
 }
@@ -152,9 +154,9 @@ impl<'a> About<'a> {
         Some(AboutProperty { kind: self.classes.value_type(kind), can_read, can_write, flags })
     }
 
-    /// Whether the class itself has functions in a state.
+    /// Whether the class itself has functions in a state. All have the one with an empty name.
     pub fn has_state(&self, state: Name) -> bool {
-        !state.is_empty() && self.class.states.contains_key(&state)
+        state.is_empty() || self.class.states.contains_key(&state)
     }
 
     /// A function that the class itself has in a state, or in none if that name is empty.
@@ -172,6 +174,7 @@ impl<'a> About<'a> {
         AboutFunction {
             returns: self.classes.value_type(function.returns),
             parameters: parameters.map(|&(name, kind)| (name, self.classes.value_type(kind))).collect(),
+            is_native: matches!(function.body, Body::Native),
             flags: &function.flags,
         }
     }

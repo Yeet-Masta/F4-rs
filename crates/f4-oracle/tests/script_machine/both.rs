@@ -403,8 +403,6 @@ impl<'a> Both<'a> {
         };
         let theirs =
             self.original.log().into_iter().map(|(severity, text)| format!("{severity} {text}").to_lowercase());
-        // Warnings about how the editor shows things are not ported.
-        let theirs = theirs.filter(|text| !text.contains("order info") && !text.contains("group info"));
         let (theirs, mut their_links): (Vec<_>, Vec<_>) = theirs.partition(is_from_a_run);
 
         let (mut ours, mut our_links) = (Vec::new(), Vec::new());

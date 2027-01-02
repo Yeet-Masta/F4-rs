@@ -1,5 +1,6 @@
 //! Files that are cut off or have wrong bytes.
 
+use f4_formats::script::Operation;
 use f4_oracle::game::game;
 
 use super::{
@@ -101,4 +102,57 @@ fn files_with_wrong_bytes() {
         })
     });
     assert_same(&compare(changes));
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn instructions_with_wrong_arguments() {
+    /// What a name, a number or a type cannot be, in the words of `compiled`.
+    const WRONG: &str = "None";
+    /// As many values as a function can get, and one more.
+    const MANY: [usize; 2] = [0x1ff, 0x200];
+
+    let right = |kind: char| match kind {
+        'L' | 'I' | 'u' => "1",
+        'F' => "1.5",
+        'Q' | 'N' => "\"F\"",
+        _ => "a",
+    };
+    let mut codes = Vec::new();
+    for operation in Operation::ALL {
+        let kinds: Vec<_> = operation.arguments().chars().filter(|&kind| kind != '*').collect();
+        for wrong in 0..kinds.len() {
+            let arguments =
+                kinds.iter().enumerate().map(|(place, &kind)| if place == wrong { WRONG } else { right(kind) });
+            codes.push(format!("{operation:?} {}", arguments.collect::<Vec<_>>().join(" ")));
+        }
+    }
+    codes.extend(MANY.map(|count| format!("CallMethod \"F\" self a{}", " 1".repeat(count))));
+    codes.push("ArrayCreate a -1".into());
+
+    let classes: Vec<_> = codes
+        .iter()
+        .enumerate()
+        .map(|(number, code)| {
+            let name: &str = format!("Coded{number}").leak();
+            let class =
+                Class { name, states: vec![("", vec![Function::new("None F()", "Var a", code)])], ..Class::default() };
+            (name.to_owned(), class.file())
+        })
+        .collect();
+    let names: Vec<_> = classes.iter().map(|(name, _)| name.clone()).collect();
+    let base = Class { name: "ScriptObject", ..Class::default() };
+
+    let mut game = game();
+    let mut pair = Pair::new(&mut game, classes.into_iter().chain([(base.name.to_owned(), base.file())]));
+    let (mut refused, mut differences) = (0, Vec::new());
+    for (name, code) in names.iter().zip(&codes) {
+        match pair.link(name) {
+            Ok(linked) => refused += u32::from(linked.class.is_none()),
+            Err(difference) => differences.push(format!("{code:.60}: {difference}")),
+        }
+    }
+    assert_same(&differences);
+    println!("{refused} of {} are refused", codes.len());
+    assert!(refused > 90, "only {refused} are refused");
 }
