@@ -71,6 +71,8 @@ pub struct WaterPart {
 
 /// Triangles of a mesh file.
 pub struct Part {
+    /// Which block of the file it is.
+    pub block: usize,
     pub mesh: Rc<Mesh>,
     pub place: mesh::Place,
     pub bones: Vec<Transform>,
@@ -157,9 +159,14 @@ impl<'a> Library<'a> {
     }
 
     /// Makes a part of a mesh file ready, if it has a look that is drawn.
-    pub fn part(&mut self, file: &Nif, mesh::Part { shape, place, bones }: mesh::Part<'_>) -> Option<Part> {
+    pub fn part(&mut self, file: &Nif, mesh::Part { block, shape, place, bones }: mesh::Part<'_>) -> Option<Part> {
         let look = part_look(file, shape).map_err(|error| self.note(error.to_string())).ok()?;
-        Some(Part { mesh: self.mesh(shape), place, bones, look })
+        let mesh = Mesh::new(&self.device, shape);
+        let mesh = Rc::new(match mesh::fitted_bones(file, shape) {
+            Some(fitted) => mesh.with_bones(fitted),
+            None => mesh,
+        });
+        Some(Part { block, mesh, place, bones, look })
     }
 
     /// How a surface looks, if its file can be read.

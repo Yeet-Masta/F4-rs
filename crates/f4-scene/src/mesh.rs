@@ -3,7 +3,10 @@
 use std::mem::take;
 
 use f4_core::maths::Transform;
-use f4_formats::nif::{Block, Link, Nif, shape::TriShape};
+use f4_formats::nif::{
+    Block, Link, Nif,
+    shape::{Skin, SkinBones, TriShape},
+};
 use f4_render::View;
 
 use crate::facing::Facing;
@@ -11,6 +14,8 @@ use crate::facing::Facing;
 /// Triangles of a mesh with their place in it.
 #[derive(Clone, Debug)]
 pub struct Part<'a> {
+    /// Which block of the mesh it is.
+    pub block: usize,
     /// The triangles.
     pub shape: &'a TriShape,
     /// Their place.
@@ -58,8 +63,9 @@ impl Place {
 pub fn parts(mesh: &Nif) -> Vec<Part<'_>> {
     let mut parts = Vec::new();
     let nodes = places(mesh, &Transform::IDENTITY);
-    visit(mesh, &mut |block, place| {
-        parts.extend(block.shape().map(|shape| Part {
+    visit(mesh, &mut |number, place| {
+        parts.extend(mesh.blocks[number].shape().map(|shape| Part {
+            block: number,
             shape,
             place: place.clone(),
             bones: bones(mesh, shape, &nodes),
@@ -87,10 +93,21 @@ pub(crate) fn places(mesh: &Nif, place: &Transform) -> Vec<Option<Transform>> {
 ///
 /// The original also has factors for the size of each bone, which no file uses.
 fn bones(mesh: &Nif, shape: &TriShape, places: &[Option<Transform>]) -> Vec<Transform> {
-    let Some(Block::BSSkinInstance(skin)) = mesh.get(shape.geometry.skin) else { return Vec::new() };
-    let Some(Block::BSSkinBoneData(fitted)) = mesh.get(skin.data) else { return Vec::new() };
+    let Some((skin, fitted)) = skin(mesh, shape) else { return Vec::new() };
     let place = |bone: &Link| bone.0.and_then(|number| *places.get(number)?).unwrap_or_default();
     skin.bones.iter().zip(&fitted.bones).map(|(bone, fitted)| place(bone) * fitted.transform).collect()
+}
+
+/// Which bones move a shape, and how it was fitted to each. Nothing if it has no skin.
+pub(crate) fn skin<'a>(mesh: &'a Nif, shape: &TriShape) -> Option<(&'a Skin, &'a SkinBones)> {
+    let Some(Block::BSSkinInstance(skin)) = mesh.get(shape.geometry.skin) else { return None };
+    let Some(Block::BSSkinBoneData(fitted)) = mesh.get(skin.data) else { return None };
+    Some((skin, fitted))
+}
+
+/// How a shape of a mesh was fitted to its bones, if it has a skin.
+pub fn fitted_bones<'a>(mesh: &'a Nif, shape: &TriShape) -> Option<&'a SkinBones> {
+    skin(mesh, shape).map(|(_, fitted)| fitted)
 }
 
 /// Where light comes from in the mesh of a lamp.
@@ -98,8 +115,8 @@ pub fn lamp_place(mesh: &Nif) -> Place {
     /// The first of these that there is.
     const NAMES: [&str; 2] = ["AttachLightOverride", "AttachLight"];
     let mut found = [None, None];
-    visit(mesh, &mut |block, place: &Place| {
-        let Some(node) = block.node() else { return };
+    visit(mesh, &mut |number, place| {
+        let Some(node) = mesh.blocks[number].node() else { return };
         if let Some(number) = NAMES.iter().position(|name| node.placed.object.name.eq_ignore_ascii_case(name)) {
             found[number].get_or_insert(place.clone());
         }
@@ -107,8 +124,8 @@ pub fn lamp_place(mesh: &Nif) -> Place {
     found.into_iter().flatten().next().unwrap_or_default()
 }
 
-/// Goes through what is visible from the roots down.
-fn visit<'a>(mesh: &'a Nif, see: &mut impl FnMut(&'a Block, &Place)) {
+/// Goes through what is visible from the roots down, and gives the numbers of the blocks.
+fn visit(mesh: &Nif, see: &mut impl FnMut(usize, &Place)) {
     /// Bit of `BSXFlags`.
     const HAS_MARKERS: u32 = 0x20;
     let has_markers = mesh.blocks.iter().any(|block| match block {
@@ -120,15 +137,9 @@ fn visit<'a>(mesh: &'a Nif, see: &mut impl FnMut(&'a Block, &Place)) {
     }
 }
 
-fn visit_from<'a>(
-    mesh: &'a Nif,
-    link: Link,
-    parent: &Place,
-    has_markers: bool,
-    see: &mut impl FnMut(&'a Block, &Place),
-) {
+fn visit_from(mesh: &Nif, link: Link, parent: &Place, has_markers: bool, see: &mut impl FnMut(usize, &Place)) {
     const HIDDEN: u32 = 1;
-    let Some(block) = mesh.get(link) else { return };
+    let (Some(number), Some(block)) = (link.0, mesh.get(link)) else { return };
     let placed = match (block.node(), block.shape()) {
         (Some(node), _) => &node.placed,
         (_, Some(shape)) => &shape.geometry.placed,
@@ -144,7 +155,7 @@ fn visit_from<'a>(
     {
         place.turning.push((take(&mut place.rest), facing));
     }
-    see(block, &place);
+    see(number, &place);
     let Some(node) = block.node() else { return };
     let shown = match block {
         Block::NiSwitchNode(switch) => {
@@ -194,8 +205,8 @@ mod tests {
 
     fn seen(mesh: &Nif) -> Vec<(&str, f32)> {
         let mut seen = Vec::new();
-        visit(mesh, &mut |block, place| {
-            seen.push((&*block.node().unwrap().placed.object.name, place.rest.translation.x));
+        visit(mesh, &mut |number, place| {
+            seen.push((&*mesh.blocks[number].node().unwrap().placed.object.name, place.rest.translation.x));
         });
         seen
     }

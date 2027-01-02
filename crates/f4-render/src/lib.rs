@@ -18,6 +18,7 @@ mod resources;
 mod screen_pass;
 pub mod shader;
 pub mod shadow_pass;
+pub mod skin;
 pub mod sky_pass;
 pub mod surface;
 pub mod texture;

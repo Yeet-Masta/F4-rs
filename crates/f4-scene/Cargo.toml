@@ -8,6 +8,8 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+bitflags.workspace = true
+f4-animation.workspace = true
 f4-core.workspace = true
 f4-formats.workspace = true
 f4-forms.workspace = true

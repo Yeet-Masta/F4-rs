@@ -7,6 +7,7 @@ mod draw;
 mod hands;
 mod library;
 mod load;
+mod mover;
 mod people;
 mod scene;
 mod sky;
@@ -42,6 +43,7 @@ use self::{
     hands::Hands,
     library::Library,
     load::{Game, WindowSettings},
+    mover::Mover,
     scene::{Moment, Scene},
     viewpoint::Viewpoint,
     window::{Clock, Start, Walk},
@@ -63,12 +65,31 @@ pub struct Wish<'a> {
     pub from: Option<[f32; 5]>,
     /// Hours since midnight, or else noon. Only what is outside changes with it.
     pub hour: Option<f32>,
+    /// Somebody who stands before the camera.
+    pub guest: Option<Guest<'a>>,
+}
+
+/// Somebody or something that moves.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Guest<'a> {
+    /// The name or number of a person, a race, or a thing with a behavior of its own such as a door.
+    pub who: &'a str,
+    /// The name of an animation, which can have folders before it.
+    pub animation: &'a str,
+    /// How long it has played in a picture, in seconds.
+    pub seconds: f32,
+}
+
+/// The form with a name or a number.
+fn find(game: &Game, form: &str) -> Option<FormId> {
+    game.forms.named(Name::new(form)).or_else(|| u32::from_str_radix(form, 16).ok().map(FormId))
 }
 
 impl Wish<'_> {
     fn cell<'a>(&self, game: &'a Game) -> Result<&'a Form<Cell>> {
-        let id = game.forms.named(Name::new(self.cell)).or_else(|| u32::from_str_radix(self.cell, 16).ok().map(FormId));
-        id.and_then(|id| game.forms.cells.get(id)).with_context(|| format!("there is no cell {}", self.cell))
+        find(game, self.cell)
+            .and_then(|id| game.forms.cells.get(id))
+            .with_context(|| format!("there is no cell {}", self.cell))
     }
 
     fn viewpoint(&self, scene: &Scene<'_>) -> Result<Viewpoint> {
@@ -96,6 +117,8 @@ pub fn picture(out: &mut impl Write, wish: &Wish<'_>, file: &Path) -> Result<()>
     let (mut library, things, mut clouds, mut lights) = collect(out, &game, &scene, &card, &view)?;
     clouds.settle(view.position, moment.wind);
     (lights.sun, lights.ambient) = (moment.sun, moment.ambient);
+    let guest = wish.guest.as_ref();
+    let mover = guest.map(|guest| Mover::new(out, &game, &card, guest, &viewpoint)).transpose()?;
 
     let package = shaders(&library)?;
     let groups = read_shaders(&package)?;
@@ -103,8 +126,16 @@ pub fn picture(out: &mut impl Write, wish: &Wish<'_>, file: &Path) -> Result<()>
     let ready = canvas.prepare(&mut library, &things);
     let colors = library.color_table(moment.image_space.colors.as_deref());
     let (seconds, passed) = (0.0, 0.0);
-    let shot =
-        Shot { view: &view, lights: &lights, moment: &moment, seconds, passed, clouds: &clouds, colors: &colors };
+    let shot = Shot {
+        view: &view,
+        lights: &lights,
+        moment: &moment,
+        seconds,
+        passed,
+        clouds: &clouds,
+        mover: mover.as_ref().map(|mover| &mover.things),
+        colors: &colors,
+    };
     let (commands, drawn) = canvas.draw(&mut library, &things, &ready, &shot)?;
     let drawn = card::Picture::read(&card.device, &card.queue, commands, &drawn)?;
     library.report(out)?;
@@ -119,6 +150,8 @@ pub fn walk(out: &mut impl Write, wish: &Wish<'_>) -> Result<()> {
     let events = EventLoop::new()?;
     let card = Card::new(InstanceDescriptor::new_with_display_handle(Box::new(events.owned_display_handle())))?;
     let (mut library, things, mut clouds, lights) = collect(out, &game, &scene, &card, &viewpoint.camera([1; 2]))?;
+    let guest = wish.guest.as_ref();
+    let mover = guest.map(|guest| Mover::new(out, &game, &card, guest, &viewpoint)).transpose()?;
     let package = shaders(&library)?;
     let groups = read_shaders(&package)?;
     let mut canvas = Canvas::new(&card, &groups, [1; 2])?;
@@ -133,7 +166,7 @@ pub fn walk(out: &mut impl Write, wish: &Wish<'_>) -> Result<()> {
     let clock = Clock { hour: wish.hour.unwrap_or(NOON), scale: time_scale(&game), seconds: 0.0 };
     clouds.settle(viewpoint.place, scene.moment(clock.hour)?.wind);
     let window = game.installed.settings.group::<WindowSettings>();
-    let start = Start { scene: &scene, clouds, lights, viewpoint, clock, window, devices, hands };
+    let start = Start { scene: &scene, clouds, mover, lights, viewpoint, clock, window, devices, hands };
     let mut walk = Walk::new(&card, canvas, &mut library, (&things, &ready), start);
     events.run_app(&mut walk)?;
     walk.finish(out)

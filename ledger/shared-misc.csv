@@ -2130,7 +2130,7 @@ address,status,rust_path,note
 0x1401c4cd0,todo,,
 0x1401c4ee0,dropped,,nothing in the executable refers to it
 0x1401c4f40,dropped,,nothing in the executable refers to it
-0x1401c4fc0,todo,,
+0x1401c4fc0,ported,f4_scene::actor::Actor::bone_of,crates/f4-oracle/tests/skinning/main.rs::clothes_move_as_in_the_game
 0x1401c5120,todo,,
 0x1401c51e0,todo,,
 0x1401c5350,todo,,

@@ -437,7 +437,7 @@ address,status,rust_path,note
 0x141d238e0,generated,,
 0x141d239d0,generated,,
 0x141d239f0,generated,,
-0x141d23a20,todo,,
+0x141d23a20,ported,f4_scene::actor::Actor::places,crates/f4-oracle/tests/skinning/main.rs::races_move_as_in_the_game
 0x141d23c10,todo,,
 0x141d24ad0,ported,f4_render::effect_pass::sprites::Sprites::corners,crates/f4-oracle/tests/layers/effects.rs::corners_of_particles_match
 0x141d26960,todo,,
@@ -476,7 +476,7 @@ address,status,rust_path,note
 0x141d2c9c0,todo,,
 0x141d2cc70,todo,,
 0x141d2cdb0,todo,,
-0x141d2cf80,todo,,
+0x141d2cf80,ported,f4_scene::actor::Actor::places,crates/f4-oracle/tests/skinning/main.rs::races_move_as_in_the_game
 0x141d2d280,todo,,
 0x141d2d310,dropped,,nothing in the executable refers to it
 0x141d2d3b0,todo,,
