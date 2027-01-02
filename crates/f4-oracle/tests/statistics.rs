@@ -37,7 +37,7 @@ use f4_oracle::{
     game::{Game, game},
     shading::{Memory, nothing},
 };
-use f4_save::{FormNumbers, Part, Reader, Saved, Writer};
+use f4_save::{FormNumbers, Part, PartContents, Reader, Writer};
 use f4_script::{
     Call, Handle, Natives, Request, StackId, Value,
     native::{Outcome, Severity},
@@ -988,15 +988,15 @@ fn our_numbers(ours: &Statistics) -> Vec<(String, i32)> {
 fn our_save(ours: &Statistics) -> Vec<u8> {
     let mut forms = FormNumbers::default();
     let mut writer = Writer::new(&mut forms);
-    ours.save(Part::Statistics, &mut writer);
+    PartContents::Statistics(ours.saved()).write(&mut writer);
     writer.finish()
 }
 
 fn load_ours(ours: &mut Statistics, data: &[u8]) {
     let forms = FormNumbers::default();
-    let mut reader = Reader::new(data, &forms, 68);
-    ours.load(Part::Statistics, &mut reader).unwrap();
-    reader.finish().unwrap();
+    let saved = PartContents::read(Part::Statistics, Reader::new(data, &forms, 68)).unwrap();
+    let PartContents::Statistics(saved) = saved else { panic!("another part") };
+    ours.load(&saved);
 }
 
 /// Lets both do the same, and gives what they told.

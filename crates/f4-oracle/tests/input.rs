@@ -28,6 +28,7 @@ use f4_platform::input::{
     rumble::{Motor, Pattern, Strength},
     tables::{Layout, Tables},
 };
+use f4_save::{FormNumbers, Part, PartContents, Reader, Writer, player::InputLayers};
 use proptest::prelude::*;
 
 /// Where the game has its table of controls.
@@ -1210,6 +1211,21 @@ fn storage() -> Address {
     storage
 }
 
+/// The bytes that a save has for these layers.
+fn our_layers(layers: &Layers) -> Vec<u8> {
+    let mut numbers = FormNumbers::default();
+    let mut writer = Writer::new(&mut numbers);
+    PartContents::InputLayers(layers.saved()).write(&mut writer);
+    writer.finish()
+}
+
+fn saved_layers(data: &[u8]) -> InputLayers {
+    match PartContents::read(Part::InputLayers, Reader::new(data, &FormNumbers::default(), 68)).unwrap() {
+        PartContents::InputLayers(layers) => layers,
+        other => panic!("{other:?}"),
+    }
+}
+
 fn save_layers(original: &Original) -> Vec<u8> {
     OUTSIDE.with(|outside| outside.file.borrow_mut().clear());
     assert!(call!(original.game, 0x1_41b2_1020, (Address, Address) -> bool, original.layers, storage()));
@@ -1268,7 +1284,7 @@ proptest! {
         compare(None, 0, |original, ours| {
             let (game, theirs, layers) = (original.game, original.layers, &mut ours.layers);
             let mut held: Vec<OriginalLayer> = Vec::new();
-            let mut saved = layers.save();
+            let mut saved = our_layers(layers);
             assert_eq!(saved, save_layers(original));
             for _ in 0..80 {
                 // 120 is there only after a save with so many layers, and 125 never.
@@ -1329,7 +1345,7 @@ proptest! {
                         }
                     }
                     11 => {
-                        saved = layers.save();
+                        saved = our_layers(layers);
                         assert_eq!(saved, save_layers(original));
                     }
                     12 if choices.one_in(3) => {
@@ -1343,7 +1359,7 @@ proptest! {
                             saved = b"\x01\0\x78\0\0\0\x01\0\0\0\x78\0\0\0\xfe\xff\xff\xff\xff\xfe\xff\xff\x05\0MQ999".to_vec();
                         }
                         assert!(load_layers(original, &saved));
-                        layers.load(&saved).unwrap();
+                        layers.load(&saved_layers(&saved)).unwrap();
                     }
                     _ => {}
                 }
@@ -1450,10 +1466,10 @@ fn saves_have_their_layers() {
         }
         let data = fs::read(&path).unwrap();
         let save = Save::read(&data).unwrap();
-        let part = save.first.iter().find(|part| part.number == f4_save::Part::InputLayers.number()).unwrap();
+        let part = save.first.iter().find(|part| part.number == Part::InputLayers.number()).unwrap();
         compare(None, 0, |original, ours| {
             assert!(load_layers(original, part.contents));
-            ours.layers.load(part.contents).unwrap();
+            ours.layers.load(&saved_layers(part.contents)).unwrap();
             // Everybody who held a layer takes it again.
             for id in (0..200).map(LayerId) {
                 let mut layer = ptr::null_mut();
