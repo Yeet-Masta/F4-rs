@@ -129,7 +129,7 @@ fn sizes_come_back_as_they_were_set() {
     /// A twentieth of a pixel is the smallest step, and the game counts with 32 bits.
     const ROUNDED: f64 = 1e-3;
     with_trials(|both| {
-        let game = both_nearly_give(both, "sizesBack", ROUNDED);
+        let game = both_nearly_give(both, "sizesBack", &[], 0.0);
         // Three places inside, five sizes, three places outside and six heights
         assert_eq!(game.len(), 3 * 5 * 3 * 6);
         for row in &game {
@@ -138,7 +138,7 @@ fn sizes_come_back_as_they_were_set() {
 
         // A size that is less than nothing is as good as one that is more, and nothing is mirrored any more then.
         for [start, size, across, down] in
-            both_nearly_give(both, "sizes", ROUNDED).iter().map(|row| [row[0], row[1], row[2], row[3]])
+            both_nearly_give(both, "sizes", &[], ROUNDED).iter().map(|row| [row[0], row[1], row[2], row[3]])
         {
             if size.is_nan() {
                 assert_eq!([across, down], [start; 2]);
@@ -154,8 +154,8 @@ fn sizes_come_back_as_they_were_set() {
 }
 
 /// What both players give for a function that gives rows of numbers, which are allowed to differ by so much.
-fn both_nearly_give(both: &mut Both, function: &str, allowed: f64) -> Vec<Vec<f64>> {
-    let [game, ruffle] = call(both, function).map(|rows| {
+fn both_nearly_give(both: &mut Both, function: &str, arguments: &[Data], allowed: f64) -> Vec<Vec<f64>> {
+    let [game, ruffle] = ask(both, function, arguments).map(|rows| {
         let numbers = |row: &Data| items(row).iter().map(number).collect::<Vec<_>>();
         items(&rows).iter().map(numbers).collect::<Vec<_>>()
     });
@@ -177,12 +177,107 @@ fn number(data: &Data) -> f64 {
     }
 }
 
+/// A row of buttons stands beside the twentieth where it belongs if one of its widths is off by the last bit.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn widths_are_whole_twentieths() {
+    with_trials(|both| {
+        for row in both_nearly_give(both, "widths", &[], 0.0) {
+            let [scale, size, across, around] = row[..] else { panic!("four numbers") };
+            // A half is rounded up, though 1.3 is a little less than that in 32 bits.
+            assert!((across * 20.0 - (size * scale).round()).abs() < 1e-6, "{size} by {scale} is {across}");
+            assert_eq!(across, around);
+        }
+    });
+}
+
+/// What catches the mouse for a button is put where the bounds of the button are.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn bounds_are_not_rounded() {
+    /// The way back through a scale ends beside the last bit.
+    const NEARLY: f64 = 1e-4;
+    with_trials(|both| {
+        for (is_inside, allowed) in [(false, 0.0), (true, NEARLY)] {
+            let rows = both_nearly_give(both, "bounds", &[is_inside.into()], allowed);
+            for row in &rows {
+                let [scale, _, size, _, y, width, height] = row[..] else { panic!("seven numbers") };
+                assert!([y, height] == [0.0, 12.0], "{y} {height}");
+                // A clip does not know how large it is shown.
+                let is_right = |expected: f64| (width - expected / 20.0).abs() < 1e-4;
+                assert!(is_right(size) || (!is_inside && is_right(size * scale)), "{size} by {scale} is {width}");
+            }
+        }
+    });
+}
+
+/// The bounds know of a new text before a script has read where the field is.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn bounds_of_fields_are_the_same() {
+    with_trials(|both| {
+        for align in ["left", "center", "right", "none"] {
+            let rows = both_nearly_give(both, "fieldBounds", &[align.into()], 0.0);
+            assert_eq!(rows.len(), 900);
+            for row in rows {
+                let (unread, x, read) = (&row[4..8], row[8], &row[9..13]);
+                assert_eq!(unread, read);
+                // Scripts read whole twentieths, and a centered field is between two of them.
+                assert!((read[0] - x).abs() < 0.03, "{read:?} {x}");
+            }
+        }
+    });
+}
+
+/// The icon of a button is a text that fits its letter, and the name of the button begins where the icon ends.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn fields_fit_their_letters() {
+    /// On both sides of the letters together, in pixels.
+    const MARGIN: f64 = 4.0;
+    with_trials(|both| {
+        for row in both_nearly_give(both, "fitted", &[], 0.0) {
+            let [width, text_width, height, text_height] = row[..] else { panic!("four numbers") };
+            // What is said of the text has 32 bits.
+            for [field, text] in [[width, text_width], [height, text_height]] {
+                assert!((field - text - MARGIN).abs() < 1e-4, "{field} around {text}");
+            }
+        }
+    });
+}
+
+/// The tabs of the Pip-Boy are centered, and get new names all the time.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn fields_with_new_texts_are_put_there_again() {
+    /// The first rows are for so many places, a twip apart.
+    const PLACES: usize = 900;
+    with_trials(|both| {
+        for align in ["left", "center", "right"] {
+            let [game, ruffle] = ask(both, "refitted", &[align.into()]);
+            for (game, ruffle) in items(&game).iter().zip(items(&ruffle)) {
+                assert_eq!(game, ruffle, "{align}");
+            }
+            for row in &items(&game)[..PLACES] {
+                let [twips, x, y, again] = [0, 1, 2, 3].map(|index| number(&items(row)[index]));
+                // What 32 bits cannot hold is often a little less, and then it is the twip before.
+                let put_again = |twips: f64| (f64::from(twips as f32 * 0.05) * 20.0).floor();
+                if align == "left" {
+                    assert!((x * 20.0 - put_again(twips)).abs() < 1e-6, "{twips}: {x}");
+                }
+                assert!((y * 20.0 - put_again(twips + 0.037 * 20.0)).abs() < 1e-6, "{twips}: {y}");
+                assert_eq!(x, again);
+            }
+        }
+    });
+}
+
 /// Things lie at the twip to the left and above, also below zero, and texts at the nearest.
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn places_are_rounded_to_twentieths() {
     with_trials(|both| {
-        for row in both_nearly_give(both, "put", 0.0) {
+        for row in both_nearly_give(both, "put", &[], 0.0) {
             let [is_box, set, x, y, _] = row[..] else { panic!("five numbers") };
             let twips = set * 20.0;
             let expected = if is_box == 1.0 { twips.floor() } else { twips.round() } / 20.0;

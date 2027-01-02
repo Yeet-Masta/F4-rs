@@ -640,6 +640,135 @@ package {
             return results;
         }
 
+        /** How wide clips are with a box in them, at places between two pixels. */
+        public function widths():Array {
+            var results:Array = [];
+            for each (var scale:Number in [1, 0.75, 1.3, 0.6945]) {
+                for (var left:int = -7; left < 400; left += 37) {
+                    for (var size:int = 1; size < 9000; size += 283) {
+                        var box:Sprite = new Sprite();
+                        box.graphics.beginFill(0);
+                        box.graphics.drawRect(0, 0, size / 20, 12);
+                        box.x = (left + 0.5) / 20;
+                        box.scaleX = scale;
+                        var clip:Sprite = new Sprite();
+                        clip.addChild(box);
+                        results.push([scale, size, box.width, clip.width]);
+                    }
+                }
+            }
+            return results;
+        }
+
+        /** The bounds of clips with a box in them, as what they are in sees them, or what is in them. */
+        public function bounds(isInside:Boolean):Array {
+            var results:Array = [];
+            for each (var scale:Number in [1, 0.75, 1.3, 0.6945, 2.4]) {
+                for (var left:int = -307; left < 900; left += 37) {
+                    for (var size:int = 1; size < 3000; size += 283) {
+                        var box:Sprite = new Sprite();
+                        box.graphics.beginFill(0);
+                        box.graphics.drawRect(0, 0, size / 20, 12);
+                        box.x = left / 20;
+                        box.scaleX = scale;
+                        var inner:Sprite = new Sprite();
+                        inner.addChild(box);
+                        inner.x = 3.35;
+                        var clip:Sprite = new Sprite();
+                        clip.addChild(inner);
+                        var all:Array = isInside ? [clip.getBounds(box)] : [box.getBounds(inner), box.getBounds(clip), box.getBounds(box)];
+                        for each (var found:Rectangle in all) {
+                            results.push([scale, left, size, found.x, found.y, found.width, found.height]);
+                        }
+                    }
+                }
+            }
+            return results;
+        }
+
+        /** How wide and high fields are that fit their letters. */
+        public function fitted():Array {
+            var results:Array = [];
+            for each (var font:String in ["$MAIN_Font", "$Terminal_Font", "$MAIN_Font_Bold", "$HandwrittenFont", "$CONTROLLER_Buttons"]) {
+                for (var size:int = 9; size <= 40; size++) {
+                    for each (var text:String in ["A", "B", "C", "X", "WORLD MAP", "Lower letters too"]) {
+                        var field:TextField = new TextField();
+                        field.defaultTextFormat = new TextFormat(font, size);
+                        field.embedFonts = true;
+                        field.autoSize = "left";
+                        addChild(field);
+                        field.text = text;
+                        results.push([field.width, field.textWidth, field.height, field.textHeight]);
+                        removeChild(field);
+                    }
+                }
+            }
+            return results;
+        }
+
+        /** The bounds of fields that fit their letters, before and after a script reads where they are. */
+        public function fieldBounds(align:String):Array {
+            var results:Array = [];
+            var field:TextField = new TextField();
+            field.defaultTextFormat = new TextFormat("$MAIN_Font", 21);
+            field.embedFonts = true;
+            field.autoSize = align;
+            addChild(field);
+            for (var twips:int = -300; twips < 600; twips++) {
+                field.text = "AB";
+                field.x = twips / 20;
+                field.y = twips / 20 + 0.037;
+                var before:Rectangle = field.getBounds(this);
+                field.text = "Long";
+                var unread:Rectangle = field.getBounds(this);
+                var x:Number = field.x;
+                var read:Rectangle = field.getBounds(this);
+                field.text = "AB";
+                field.getBounds(this);
+                field.x = twips / 20;
+                results.push([before.x, before.y, before.width, before.height, unread.x, unread.y, unread.width, unread.height, x,
+                    read.x, read.y, read.width, read.height, field.x]);
+            }
+            removeChild(field);
+            return results;
+        }
+
+        /** Where fields are that fit their letters, after they have got others: as it is read at once, and again. */
+        public function refitted(align:String):Array {
+            var results:Array = [];
+            var field:TextField = new TextField();
+            field.defaultTextFormat = new TextFormat("$MAIN_Font", 21);
+            field.embedFonts = true;
+            field.autoSize = align;
+            field.text = "AB";
+            addChild(field);
+            for (var twips:int = -300; twips < 600; twips++) {
+                field.text = "AB";
+                field.x = twips / 20;
+                field.y = twips / 20 + 0.037;
+                field.text = "BA";
+                results.push([twips, field.x, field.y, field.x]);
+            }
+            for (twips = -140; twips < -130; twips++) {
+                field.text = "AB";
+                field.x = twips / 20;
+                field.y = twips / 20;
+                for each (var next:String in ["AC", "Long", "B"]) {
+                    field.text = next;
+                    results.push([twips, field.x, field.y, field.width]);
+                }
+                field.y = twips / 20;
+                field.text = "C";
+                results.push([twips, field.x, field.y, field.width]);
+            }
+            for each (var text:String in ["A", "Long", "B", "Longer", "C", "The longest"]) {
+                field.text = text;
+                results.push([field.width, field.x, field.y, field.x]);
+            }
+            removeChild(field);
+            return results;
+        }
+
         /** Where things are after they were put somewhere. */
         public function put():Array {
             var results:Array = [];
