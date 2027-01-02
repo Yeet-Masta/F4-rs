@@ -141,6 +141,8 @@ fn shapes_in_another_size_are_met_at_the_same_places() {
 #[ignore = "needs the game's executable and files"]
 fn several_bodies_become_one_of_the_same_shape() {
     let game = game();
+    // Loading a mesh needs it, and no other test may have run before.
+    game.havok();
     let mut random = Random::new(5);
     let (mut met, mut several) = (Met::default(), 0);
     systems(every(67), |path, data| {
