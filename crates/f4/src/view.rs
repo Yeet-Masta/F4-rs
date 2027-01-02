@@ -34,7 +34,7 @@ use f4_forms::{
     form::{Form, FormId},
     inheritance::People,
 };
-use f4_game::{Game as Running, Viewpoint};
+use f4_game::{Game as Running, Typing, Viewpoint};
 use f4_platform::{input::hardware::Devices, settings::current::CurrentSettings};
 use f4_scene::cell;
 use f4_world::cells::{CellRecords, Place, PlacedThing, square_at};
@@ -105,6 +105,13 @@ impl Wish<'_> {
         let settings = CurrentSettings::new(game.installed.settings.clone());
         let controls = hands::controls(out, &game.installed)?;
         let mut running = Running::new(Arc::clone(&game.forms), Arc::new(game.records()?), settings, controls);
+        let folder = game.installed.folder();
+        let program = folder.join("Fallout4.exe");
+        let typing = fs::read(&program).map_err(anyhow::Error::from);
+        match typing.and_then(|program| Ok(Typing::new(&program, folder, &game.forms)?)) {
+            Ok(typing) => running.typing = Some(typing),
+            Err(problem) => writeln!(out, "no console: {}: {problem}", program.display())?,
+        }
         running.calendar.hour = self.hour.unwrap_or(NOON);
         let viewpoint = match self.from {
             Some([x, y, z, heading, pitch]) => {
@@ -159,7 +166,7 @@ pub fn follow(out: &mut impl Write, wish: &Wish<'_>, script: &Script<'_>) -> Res
     let list = fs::read_to_string(script.keys).with_context(|| script.keys.display().to_string())?;
     let steps = script::read(&list)?;
     without_window(out, wish, |out, running, screen| {
-        let costs = script::follow(&steps, running, screen, script.pictures)?;
+        let costs = script::follow(out, &steps, running, screen, script.pictures)?;
         writeln!(out, "{costs}")?;
         screen.viewer.report(out)?;
         writeln!(out, "left at {} at {:.1} hours", running.viewpoint, running.calendar.hour)?;

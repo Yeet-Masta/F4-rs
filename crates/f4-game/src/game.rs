@@ -24,6 +24,7 @@ use crate::{
     hands::Hands,
     picture::{Picture, Screen},
     stage::{Pace, Stage},
+    typing::Typing,
     viewpoint::Viewpoint,
 };
 
@@ -51,6 +52,8 @@ pub struct Game {
     pub hands: Hands,
     /// Where the player's eyes are.
     pub viewpoint: Viewpoint,
+    /// What lines are typed into, if the program of the game was there to say which commands there are.
+    pub typing: Option<Typing>,
     /// Whether the player wanted to leave in the last frame. There is no menu yet that would ask.
     pub wants_to_leave: bool,
     /// What happened to cells since the last picture.
@@ -75,6 +78,7 @@ impl Game {
             settings,
             engine: Engine { forms, ..engine },
             viewpoint: Viewpoint::default(),
+            typing: None,
             wants_to_leave: false,
             changes: Vec::new(),
             has_arrived: false,
