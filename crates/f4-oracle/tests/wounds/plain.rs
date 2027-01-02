@@ -12,7 +12,7 @@ use glam::Vec3;
 
 use super::{
     falls::{call, rules},
-    game_side::{Patch, at, close, near, object, place, prepare, write},
+    game_side::{Patch, at, close, object, place, prepare, prepare_with, write},
     stage::{Stage, chance, set_stage, stage, vector},
 };
 
@@ -93,12 +93,8 @@ fn falls_hurt_the_same() {
 #[ignore = "needs the game's executable"]
 fn bodies_rest_at_the_same_speed() {
     let mut game = game();
-    let (cast, patch) = prepare(&mut game);
-    drop(patch);
     // Here the game looks by itself whether somebody lies still.
-    let functions: Vec<_> =
-        super::game_side::functions().into_iter().filter(|(address, _)| *address != 0x1_40da_4880).collect();
-    let _patch = Patch::new(&mut game, &functions);
+    let (cast, _patch) = prepare_with(&mut game, &[0x1_40da_4880]);
     let _more = Patch::new(&mut game, &numbers());
     let mut random = Random::new(4);
     let mut rests = [0; 2];

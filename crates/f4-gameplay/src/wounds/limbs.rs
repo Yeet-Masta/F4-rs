@@ -44,14 +44,16 @@ pub fn hit_limb<B: PartialEq>(way_up: impl IntoIterator<Item = B>, bones: &[Opti
     })
 }
 
-/// The same for somebody far away whom the plugin has as a dead body. Only parts count that can come off or burst, and
-/// their bones are looked up by name.
+/// The same for somebody far away whom the plugin has as a dead body. Only parts count that can come off or burst, but
+/// never the trunk, and their bones are looked up by name.
 pub fn hit_limb_of_corpse<B: PartialEq>(
     way_up: &[B],
     parts: &BodyParts,
     bone: impl Fn(&BodyPart) -> Option<B>,
 ) -> Option<u8> {
-    let breaks = |part: &&BodyPart| part.numbers.flags & (ability::SEVER | ability::BURST) != 0;
+    const TRUNK: u8 = 0;
+    let breaks =
+        |part: &&BodyPart| part.numbers.kind != TRUNK && part.numbers.flags & (ability::SEVER | ability::BURST) != 0;
     let is_hit = |part: &&BodyPart| bone(part).is_some_and(|bone| way_up.contains(&bone));
     parts.parts.iter().filter(breaks).filter(is_hit).map(|part| part.numbers.kind).min()
 }
@@ -106,19 +108,15 @@ pub enum Effect {
 /// `burst` is from `f4_scene::limbs::wound::effects`, and `place` where that module has the effects on the bone. `bone`
 /// is how the bone with the wound is turned, if the model has it: nothing sprays without. `impact` gives the impact of a
 /// set with what the blood counts as, and `scale` is that of the actor.
-pub fn cripple(
-    forms: &Forms,
+pub fn cripple<'a>(
     part: &BodyPart,
     burst: &Burst,
     place: &Transform,
     bone: Option<Mat3>,
     scale: f32,
-    impact: impl FnOnce(Link<ImpactSet>) -> Option<Link<Impact>>,
+    impact: impl FnOnce(Link<ImpactSet>) -> Option<(Link<Impact>, &'a Impact)>,
 ) -> Vec<Effect> {
-    let has_model = |impact: &Link<Impact>| {
-        let path = forms.get(*impact).and_then(|impact| impact.data.model.path.as_ref());
-        path.is_some_and(|path| !path.is_empty())
-    };
+    let has_model = |(_, impact): &(_, &Impact)| impact.model.path.as_ref().is_some_and(|path| !path.is_empty());
     let wound = part.numbers.flags & ability::SHOW_WOUND != 0;
     let spray = burst.impacts.and_then(impact).filter(has_model).zip(bone);
     [
@@ -126,7 +124,7 @@ pub fn cripple(
         part.numbers.crippled_art.map(Effect::Attached),
         explosion(burst, place.translation, place.rotation),
         pieces(burst, place.translation, scale),
-        spray.map(|(impact, rotation)| Effect::Spray {
+        spray.map(|((impact, _), rotation)| Effect::Spray {
             impact,
             place: place.translation,
             rotation,

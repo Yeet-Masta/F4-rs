@@ -33,7 +33,7 @@ settings! {
         /// From how far blood is seen in a scene with much in it, in game units.
         distance: f32 = Game("fGunParticleCameraDistance", 1024.0),
         /// With more fights than this at once, those of others bleed from any distance.
-        fights: u32 = Ini("iMaxHiPerfCombatCount:Combat", 4),
+        fights: i32 = Ini("iMaxHiPerfCombatCount:Combat", 4),
         /// How likely blood lands behind who is hit, from 0 to 1.
         surface_chance: f32 = Game("fCombatEnvironmentBloodChance", 0.75),
         /// The damage above which blood stays on a weapon. It is never less than 1.
@@ -190,7 +190,8 @@ impl Shot {
 
         let is_hidden = view.restraint >= MOST_RESTRAINT && !view.is_body_visible;
         let distance = if is_hidden { 0.0 } else { rules.distance / f32::from(view.restraint) };
-        let is_of_others = view.fights > rules.fights && !self.hits_player && self.is_by_player == Some(false);
+        let is_of_others =
+            view.fights > rules.fights.cast_unsigned() && !self.hits_player && self.is_by_player == Some(false);
         let is_far = (self.place - view.camera).length() > distance;
         !(view.is_busy && !is_of_others && is_far && view.is_in_picture)
     }
@@ -223,10 +224,11 @@ impl Shot {
         let impact = of_weapon.or_else(|| impact_on(forms, usual?, self.material.or(flesh)?));
         let Some(look) = impact.and_then(|link| Some((link, &forms.get(link)?.data))) else { return blood };
         let (link, impact) = look;
+        let decal = decal_of(forms, impact);
         if impact.textures.is_some() {
-            let size = random.between(impact.decal.width[0], impact.decal.width[1]);
+            let size = random.between(decal.width[0], decal.width[1]);
             if let Some(parts) = around.parts_near(self.place, size) {
-                let quarter = quarter_of(&impact.decal, quarter);
+                let quarter = quarter_of(&decal, quarter);
                 blood.push(Blood::OnBody {
                     spot: Spot { impact: link, place: self.place, normal, size, quarter },
                     parts,
@@ -266,7 +268,7 @@ impl Shot {
         const DEPTH: f32 = 48.0;
 
         let link = impact_on(forms, self.spatter?, self.blow.defender.limb?)?;
-        let look = &forms.get(link)?.data.decal;
+        let look = decal_of(forms, &forms.get(link)?.data);
         if random.unit() >= rules.surface_chance {
             return None;
         }
@@ -274,9 +276,15 @@ impl Shot {
         let Surface { place, normal } = around.surface(self.place, way)?;
         let size = random.between(look.width[0], look.width[1]);
         let turn = random.angle();
-        let spot = Spot { impact: link, place, normal, size, quarter: quarter_of(look, quarter) };
+        let spot = Spot { impact: link, place, normal, size, quarter: quarter_of(&look, quarter) };
         Some(Blood::OnSurface { spot, turn, depth: DEPTH })
     }
+}
+
+/// How the decal of an impact looks, which its textures can say.
+fn decal_of(forms: &Forms, impact: &Impact) -> Decal {
+    let of_textures = impact.textures.filter(|_| impact.uses_decal_of_textures).and_then(|link| forms.get(link));
+    of_textures.map_or_else(|| impact.decal.clone(), |textures| textures.data.decal.clone().unwrap_or_default())
 }
 
 fn quarter_of(look: &Decal, quarter: u8) -> Option<u8> {

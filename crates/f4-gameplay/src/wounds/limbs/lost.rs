@@ -11,8 +11,10 @@ pub struct Whole {
     pub is_living_player: bool,
     /// Whether the setting `bDisableAllGore` is on.
     pub is_gore_off: bool,
-    /// Whether they are essential or protected.
-    pub is_spared: bool,
+    /// Whether nobody can kill them.
+    pub is_essential: bool,
+    /// Whether they are a child.
+    pub is_child: bool,
     /// Whether they have a model.
     pub has_model: bool,
 }
@@ -20,8 +22,14 @@ pub struct Whole {
 impl Whole {
     /// Whether a deadly hit can break limbs at all. Which ones is for `f4_scene::limbs::fate`.
     pub fn can_break(&self) -> bool {
-        self.has_model && !self.is_living_player && !self.is_gore_off && !self.is_spared
+        self.has_model && !self.is_living_player && !self.is_gore_off && !self.is_essential && !self.is_child
     }
+}
+
+/// Whether the perks of an attacker are asked for a spell (entry point 136), which is then cast on the body: if
+/// the perk Bloody Mess lets an explosion burst its trunk.
+pub fn casts_spell(is_explosion: bool, is_bloody_mess: bool, bursts_trunk: bool, has_attacker: bool) -> bool {
+    is_explosion && is_bloody_mess && bursts_trunk && has_attacker
 }
 
 /// What was hit, for [`bone_to_cut`].

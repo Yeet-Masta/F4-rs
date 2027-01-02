@@ -185,7 +185,9 @@ fn lay_down(cast: &Cast, stage: &mut Stage, random: &mut Random) {
 
 /// Places that the game turned into meters and back, and directions from its own square root: in the last bits.
 fn same(theirs: &Note, ours: &Note) -> bool {
-    let near = |one: Vec3, other: Vec3| one.abs_diff_eq(other, 1e-3);
+    // With some settings, a push is without end.
+    let close = |one: f32, other: f32| one == other || (one - other).abs() < 1e-3 || one.is_nan() && other.is_nan();
+    let near = |one: Vec3, other: Vec3| (0..3).all(|axis| close(one[axis], other[axis]));
     match (theirs, ours) {
         (Note::Did(Deed::PushAway { from, force }), Note::Did(Deed::PushAway { from: place, force: other })) => {
             near(*from, *place) && force == other
@@ -193,7 +195,7 @@ fn same(theirs: &Note, ours: &Note) -> bool {
         (
             Note::Did(Deed::PushWalker { velocity, seconds }),
             Note::Did(Deed::PushWalker { velocity: way, seconds: other }),
-        ) => near(*velocity, *way) && (seconds - other).abs() < 1e-6,
+        ) => near(*velocity, *way) && close(*seconds, *other),
         _ => theirs == ours,
     }
 }

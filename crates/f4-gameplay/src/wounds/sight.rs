@@ -73,3 +73,28 @@ fn is_harmless(obstacle: &Obstacle, length: f32) -> bool {
 
     obstacle.part > AT_TARGET || obstacle.is_person && length * obstacle.part > FAR
 }
+
+/// A shot that V.A.T.S. has somebody fire at a part of their target.
+#[derive(Clone, Copy, Debug)]
+pub struct Aim {
+    /// Where the shot leaves the weapon, if its model is there.
+    pub muzzle: Option<Vec3>,
+    /// Where the eyes are, from which it leaves otherwise.
+    pub eyes: Vec3,
+    /// How far the world is moved for the view through the player's eyes, if that is what is shown.
+    pub view_offset: Vec3,
+    /// Where the bone is that is aimed at.
+    pub bone: Vec3,
+    /// Two corners of the box around what physics knows of it.
+    pub bounds: Option<[Vec3; 2]>,
+}
+
+impl Aim {
+    /// Whether the shot would reach the target. `hits_target` says for the first thing on a way whether it is the target
+    /// or a part of it, or nothing if the way is free.
+    pub fn is_free(&self, hits_target: impl FnOnce(Vec3, Vec3) -> Option<bool>) -> bool {
+        let from = self.muzzle.map_or(self.eyes, |muzzle| muzzle + self.view_offset);
+        let to = self.bounds.map_or(self.bone, |[least, most]| (least + most) * 0.5);
+        hits_target(from, to).unwrap_or(true)
+    }
+}

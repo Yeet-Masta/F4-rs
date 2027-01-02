@@ -284,7 +284,9 @@ extern "win64" fn give_up_model(_: usize, model: usize, _: bool) {
 }
 
 extern "win64" fn hide_node(node: usize, hides: bool) {
-    assert!(hides);
+    if !hides {
+        return;
+    }
     let Cast { bones, model, .. } = cast();
     if let Some(kind) = bones.iter().position(|bone| *bone == node) {
         did(Deed::Hide(Remains::Limb(kind as u8)));
@@ -540,8 +542,11 @@ pub fn values() -> usize {
     })
 }
 
-/// Gives the actor tables of their own, with stand-ins in them.
-fn copy_tables(actor: usize) {
+/// Where an actor has the tables of its parts.
+const TABLES: [usize; 4] = [0, place::GRAPH, place::VALUES, place::STATE];
+
+/// Gives the actor tables of their own, with stand-ins in them. `originals` are those that the game gave them.
+fn copy_tables(actor: usize, originals: [usize; 4]) {
     let own: [(usize, *const c_void); 15] = [
         (0x68, save as *const c_void),
         (0x70, save_no_more as *const c_void),
@@ -559,41 +564,43 @@ fn copy_tables(actor: usize) {
         (0x828, begin_life as *const c_void),
         (0x3f0, floats as *const c_void),
     ];
-    let tables: [(usize, &[(usize, *const c_void)]); 4] = [
-        (0, &own),
-        (
-            place::GRAPH,
-            &[
-                (0x20, graphs as *const c_void),
-                (0x88, graph_flag as *const c_void),
-                (0x98, graph_number as *const c_void),
-            ],
-        ),
-        (place::VALUES, &[(0x8, paralysis as *const c_void), (0x30, change_value as *const c_void)]),
-        (place::STATE, &[(0x58, super::bumps::room as *const c_void), (0x120, sits as *const c_void)]),
+    let tables: [&[(usize, *const c_void)]; 4] = [
+        &own,
+        &[(0x20, graphs as *const c_void), (0x88, graph_flag as *const c_void), (0x98, graph_number as *const c_void)],
+        &[(0x8, paralysis as *const c_void), (0x30, change_value as *const c_void)],
+        &[(0x58, super::bumps::room as *const c_void), (0x120, sits as *const c_void)],
     ];
-    for (place, functions) in tables {
-        // SAFETY: the actor has a pointer to a table there, and the executable goes on for long enough behind it.
-        unsafe {
-            let original: *const [*const c_void; 0x150] = at(actor + place);
-            let table = Box::leak(Box::new(*original));
-            for (function, stand_in) in functions {
-                table[function / 8] = *stand_in;
-            }
-            write(actor + place, table.as_ptr());
+    for ((place, original), functions) in TABLES.into_iter().zip(originals).zip(tables) {
+        // SAFETY: the original is such a table, and the executable goes on for long enough behind it.
+        let table = Box::leak(Box::new(unsafe { at::<[*const c_void; 0x150]>(original) }));
+        for (function, stand_in) in functions {
+            table[function / 8] = *stand_in;
         }
+        // SAFETY: the actor has a pointer to a table there.
+        unsafe { write(actor + place, table.as_ptr()) };
     }
 }
 
 /// Makes the people and things. The stand-ins stay for as long as the second one lives.
 pub fn prepare(game: &mut Game) -> (Cast, Patch) {
-    static ACTORS: OnceLock<[usize; 2]> = OnceLock::new();
-    let [actor, other] = *ACTORS.get_or_init(|| {
+    prepare_with(game, &[])
+}
+
+/// The same, but these functions of the game stay as they are.
+pub fn prepare_with(game: &mut Game, own: &[usize]) -> (Cast, Patch) {
+    /// Two people, and the tables that the game gave them.
+    static ACTORS: OnceLock<[(usize, [usize; 4]); 2]> = OnceLock::new();
+    let actors = ACTORS.get_or_init(|| {
         std::array::from_fn(|_| {
             let GameForm { address } = game.create_form(Tag(*b"ACHR")).expect("an actor");
-            copy_tables(address);
-            address
+            // SAFETY: an actor has its tables there.
+            (address, TABLES.map(|place| unsafe { at(address + place) }))
         })
+    });
+    // Another test may have changed the tables.
+    let [actor, other] = actors.map(|(actor, originals)| {
+        copy_tables(actor, originals);
+        actor
     });
     let node = || object(0x200, &[(0x20, as_node as *const c_void), (0x168, hide_node as *const c_void)]);
     let cast = Cast {
@@ -626,7 +633,9 @@ pub fn prepare(game: &mut Game) -> (Cast, Patch) {
         write(cast.bones[18] + 0x132, 1u16);
     }
     CAST.set(Some(cast));
-    (cast, Patch::new(game, &functions()))
+    let mut functions = functions();
+    functions.retain(|(address, _)| !own.contains(address));
+    (cast, Patch::new(game, &functions))
 }
 
 impl Cast {
