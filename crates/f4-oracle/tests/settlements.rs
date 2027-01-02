@@ -11,3 +11,5 @@ mod original;
 mod power;
 #[path = "settlements/resources.rs"]
 mod resources;
+#[path = "settlements/snapping.rs"]
+mod snapping;

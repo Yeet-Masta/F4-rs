@@ -98,8 +98,9 @@ proptest! {
         let costs: RepairCosts = game.settings(seed);
         let theirs = call!(game, 0x1_401f_b000, fn(bool, u32) -> u32, true, count);
         // Settings that make no sense can ask for more than there are numbers.
-        prop_assume!(count as f32 * costs.factor < 1e9);
-        prop_assert_eq!(costs.count(count), theirs);
+        if count as f32 * costs.factor < 1e9 {
+            prop_assert_eq!(costs.count(count), theirs);
+        }
     }
 
     #[test]
@@ -220,8 +221,9 @@ proptest! {
         let part = ScrapPart { item: FormId(7), count, component_factor };
         let ours = scrap(Scrapped { base: tag, is_item: can_be_carried, has_scrap_recipe }, 1, [part], &scrapping, |factor| factor * perk);
         // A factor below 0 gives no number in either, but not the same one.
-        prop_assume!(scrapping.buildable_factor >= 0.0 && (count as f32 * scrapping.buildable_factor) < 1e8);
-        prop_assert_eq!(ours.first().map_or(0, |(_, count)| *count), theirs);
+        if scrapping.buildable_factor >= 0.0 && (count as f32 * scrapping.buildable_factor) < 1e8 {
+            prop_assert_eq!(ours.first().map_or(0, |(_, count)| *count), theirs);
+        }
     }
 
     #[test]

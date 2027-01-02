@@ -3,3 +3,4 @@
 pub mod building;
 pub mod power;
 pub mod resources;
+pub mod snapping;
