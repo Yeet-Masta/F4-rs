@@ -1042,8 +1042,9 @@ fn compare(
 }
 
 /// Series for what is rare by chance.
-fn chosen_steps() -> [Vec<Step>; 6] {
-    let note = || Step::News(Event::Note { text: "Too heavy", sound: None, comes_once: true, is_warning: true });
+fn chosen_steps() -> [Vec<Step>; 7] {
+    let note = |text, comes_once| Step::News(Event::Note { text, sound: None, comes_once, is_warning: true });
+    let heavy = || note("Too heavy", true);
     let words = |text| Step::Subtitle(Some(("Codsworth", text)));
     let flash = || Step::Order(Order::FlashMeter(LIFE));
     let arrive = |place: &str| Step::Order(Order::ShowLocation(place.into()));
@@ -1067,7 +1068,22 @@ fn chosen_steps() -> [Vec<Step>; 6] {
             Step::Wait(3, 33),
         ],
         // A message can come again at once if all were taken away.
-        vec![note(), Step::Wait(9, 33), note(), Step::Wait(9, 33), Step::News(Event::Clear), note(), Step::Wait(9, 33)],
+        vec![
+            heavy(),
+            Step::Wait(9, 33),
+            heavy(),
+            Step::Wait(9, 33),
+            Step::News(Event::Clear),
+            heavy(),
+            Step::Wait(9, 33),
+        ],
+        // The same message comes again after five seconds, and not before, in whatever case. Another one is shown behind
+        // it, as nothing comes again while one sees it.
+        [heavy(), note("Saved", false), Step::Wait(20, 33), note("TOO HEAVY", true), Step::Wait(120, 33)]
+            .into_iter()
+            .chain((0..15).map(|_| heavy()))
+            .chain([Step::Wait(60, 33)])
+            .collect(),
         // Nobody has to make room for a long subtitle that one does not see.
         vec![
             words(LONG_TEXT),
