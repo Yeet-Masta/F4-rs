@@ -1,13 +1,15 @@
 //! The game's own player of Flash movies answers questions about the owner's menus.
 
+mod answers;
 mod menus;
+mod mods;
 mod movies;
 mod swf;
 mod talking;
 
 use f4_oracle::{
     player::{Call, Message, Shown},
-    scaleform::{Files, MENUS, Menu, Movie, Request},
+    scaleform::{FRAME, Files, MENUS, Menu, Movie, Request},
 };
 
 /// The archives of the game and of its add-ons that have movies.
@@ -16,9 +18,6 @@ const ARCHIVES: [&str; 4] =
 
 /// How long a movie runs in most tests, in frames of the game.
 const FRAMES: u32 = 30;
-
-/// Time from one frame of the game to the next.
-const FRAME: f32 = 1.0 / 30.0;
 
 /// Everything that a movie can be asked without doing anything to it.
 #[derive(Debug, PartialEq)]
