@@ -607,15 +607,14 @@ pub struct Theirs {
     best: Object,
     best_list: Object,
     /// Whatever only has to stay.
-    _functions: Vec<Box<[*const c_void; 0x140]>>,
+    _functions: Box<[[*const c_void; 0x140]; 4]>,
 }
 
 impl Theirs {
     pub fn new(game: &mut Game) -> Self {
         prepare(game);
-        let mut functions: Vec<Box<[*const c_void; 0x140]>> =
-            (0..4).map(|_| Box::new([ptr::null::<c_void>(); 0x140])).collect();
-        let [of_values, of_magic, of_casters, of_staff] = &mut functions[..] else { unreachable!() };
+        let mut functions = Box::new([[ptr::null::<c_void>(); 0x140]; 4]);
+        let [of_values, of_magic, of_casters, of_staff] = &mut *functions;
         of_values[1] = answers::value as *const c_void;
         of_values[3] = answers::base_value as *const c_void;
         of_magic[7] = answers::effects as *const c_void;
@@ -814,12 +813,11 @@ impl Theirs {
         person.actor.set(0x130, life << 17 | blow << 25);
         person.actor.set(0x134, if is_staggering { 1_u32 << 9 } else { 0 });
         person.actor.set(0x380, target.map_or(0, |target| target as u32 + 1));
-        for source in 0..4 {
+        for (source, caster) in self.casters[place].iter_mut().enumerate() {
             let (spell, progress, held_for) = scene(|scene| {
                 let (spell, progress) = scene.casts(place, source);
                 (spell.map_or(0, |spell| scene.book.address(spell)), progress, scene.held_seconds(source))
             });
-            let caster = &mut self.casters[place][source];
             caster.set(0x28, spell);
             caster.set(PROGRESS, progress as u32);
             caster.set(0x34, held_for);

@@ -227,7 +227,7 @@ impl Mind for Caster {
         match *task {
             Part::Around => {}
             Part::Magic(Task::Prepare | Task::PrepareToDrink) => {
-                self.with(here, |turn| Task::exit_context(memory, turn))
+                self.with(here, |turn| Task::exit_context(memory, turn));
             }
             Part::Magic(task) => {
                 let context = context(here);
@@ -343,9 +343,9 @@ fn walk(game: &mut Game, book: &'static Book, tree: &str, vessel: Vessel, seed: 
         let begun_before = scene(|scene| scene.begun);
         let mut now = Moment { forest: &forest, clock, random: &mut dice, mind: &mut caster };
         if is_over {
-            our_machine.stop(&mut now)
+            our_machine.stop(&mut now);
         } else {
-            our_machine.update(&mut now)
+            our_machine.update(&mut now);
         }
         let our_log = take_log();
         let begun = scene(|scene| std::mem::replace(&mut scene.begun, begun_before));

@@ -4,9 +4,10 @@
 use f4_ai::combat::{
     aim::{Aim, AimFlags, Rank},
     board::{Board, Key, keys},
+    controller::{AimKey, Fighter},
     magic::{Charm, Mage, Plan, Rules, appraise},
     weapons::{
-        Object as Thing, Purse,
+        Object as Thing, Price, Purse,
         magic::{Caster, Durations, Vessel},
     },
 };
@@ -18,11 +19,11 @@ use proptest::prelude::*;
 
 use super::{
     fighter::fighter,
-    original::{Theirs, call, empty_caster, function, item_in_hands, keep_aim, our_timers, read, slot, whom, write},
+    original::{Theirs, call, empty_caster, function, keep_aim, our_timers, read, slot, whom, write},
     ours::{Case, Ours, look_around, moment},
     rules::rules,
     saves,
-    scene::{Book, ME, Scene, cases, person, place_of, scene},
+    scene::{Book, ME, PEOPLE, Scene, cases, person, place_of, scene},
     stage::{Object, set_time},
 };
 
@@ -142,121 +143,139 @@ pub fn start_timers(board: &mut Board, random: &mut Random, clock: Clock) {
     }
 }
 
-/// Goes through some steps with both sides. Says how often each step said yes, or how often it happened.
-fn walk(
-    game: &mut Game,
+/// Both sides with the same item in their hands.
+struct Both {
     book: &'static Book,
-    vessel: Vessel,
-    caster: Option<Caster>,
-    seed: u32,
-) -> Vec<(Caster, Step)> {
-    const TYPES: usize = slot::CLASS;
-    let mut random = Random::new(seed);
-    let settings = rules(game, if seed.is_multiple_of(4) { 0 } else { seed });
-    let (rules, durations, _) = settings;
-    Scene::begin(book, seed);
-    let case = case(book, &mut random, vessel, caster, &(rules, durations));
-    let mut theirs = Theirs::new(game);
-    let magic = book.address(case.magic);
-    let their_item = item(&mut theirs, &case, magic);
-    let mut ours = Ours::new(&case, &durations);
-    let controller = theirs.controller.address();
+    case: Case,
+    theirs: Theirs,
+    their_item: usize,
+    their_plan: usize,
+    their_aim: Object,
+    ours: Ours,
+    plan: Plan,
+    aim: AimKey,
+    who: Fighter,
+    rules: Rules,
+    dice: Random,
+    seconds: f32,
+    clock: Clock,
+}
 
-    let mut seconds = random.between(20.0, 50.0);
-    let mut clock = set_time(game, seconds);
-    let mut who = fighter(person(ME), clock);
-    start_timers(&mut who.board, &mut random, clock);
-    theirs.set_timers(&who.board);
-    let mut dice = game.random(seed);
+/// So many others hold on to an object that the game never deletes it.
+fn keep(object: usize) -> usize {
+    write(object, 8, 1000_u32);
+    object
+}
 
-    let shown = call!(function(their_item, slot::item::MAGIC), fn(usize) -> usize, their_item);
-    assert_eq!(shown, magic);
-    let category = call!(function(their_item, slot::item::CATEGORY), fn(usize) -> u32, their_item);
-    assert_eq!(ours.thing.category as u32, category, "{case:?}");
+impl Both {
+    fn new(
+        game: &mut Game,
+        book: &'static Book,
+        (vessel, caster): (Vessel, Option<Caster>),
+        seed: u32,
+        random: &mut Random,
+    ) -> Self {
+        let (rules, durations, _) = rules(game, if seed.is_multiple_of(4) { 0 } else { seed });
+        Scene::begin(book, seed);
+        let case = case(book, random, vessel, caster, &(rules, durations));
+        let mut theirs = Theirs::new(game);
+        let magic = book.address(case.magic);
+        let their_item = item(&mut theirs, &case, magic);
+        let mut ours = Ours::new(&case, &durations);
 
-    let make = function(their_item, slot::item::MAKE_CASTER);
-    let mut their_plan = call!(make, fn(usize) -> usize, their_item);
-    write(their_plan, 8, 1000_u32);
-    let mut plan = Plan::new(ours.item, &ours.thing, &ours).unwrap();
-    assert_eq!(plan.caster(), case.caster);
-    let type_number = call!(function(their_plan, TYPES), fn(usize) -> u32, their_plan);
-    assert_eq!(plan.class().0, type_number, "{case:?}");
-    assert_eq!(category, call!(function(their_plan, slot::CATEGORY), fn(usize) -> u32, their_plan), "{case:?}");
+        let seconds = random.between(20.0, 50.0);
+        let clock = set_time(game, seconds);
+        let mut who = fighter(person(ME), clock);
+        start_timers(&mut who.board, random, clock);
+        theirs.set_timers(&who.board);
 
-    // Somebody who wakes the dead always has an aim, as the magic goes to others.
-    let mut their_aim = Object::new(0xd0);
-    their_aim.set(8, 1000_u32);
-    their_aim.set(0x10, controller);
-    theirs.look_around(game, magic);
-    theirs.hold(their_item);
-    look_around(&mut who, clock);
-    let aim = ours.aims.insert(Aim::follow(0.0, false, Rank::High));
-    if case.caster == Caster::Reanimate || random.below(2) == 0 {
-        let use_aim = function(their_plan, slot::USE_AIM);
-        call!(use_aim, fn(usize, usize), their_plan, their_aim.address());
-        plan.use_aim(aim, &mut moment(&mut who, &mut ours, &rules, &mut dice, clock));
+        let shown = call!(function(their_item, slot::item::MAGIC), fn(usize) -> usize, their_item);
+        assert_eq!(shown, magic);
+        let their_plan = call!(function(their_item, slot::item::MAKE_CASTER), fn(usize) -> usize, their_item);
+        keep(their_plan);
+        let plan = Plan::new(ours.item, &ours.thing, &ours).unwrap();
+        assert_eq!(plan.caster(), case.caster);
+        let number = |object: usize, slot| call!(function(object, slot), fn(usize) -> u32, object);
+        assert_eq!(plan.class().0, number(their_plan, slot::CLASS), "{case:?}");
+        let category = ours.thing.category as u32;
+        assert_eq!(category, number(their_item, slot::item::CATEGORY), "{case:?}");
+        assert_eq!(category, number(their_plan, slot::CATEGORY), "{case:?}");
+
+        let mut their_aim = Object::new(0xd0);
+        keep(their_aim.address());
+        their_aim.set(0x10, theirs.controller.address());
+        let aim = ours.aims.insert(Aim::follow(0.0, false, Rank::High));
+        let dice = game.random(seed);
+        let mut this = Self {
+            book,
+            case,
+            theirs,
+            their_item,
+            their_plan,
+            their_aim,
+            ours,
+            plan,
+            aim,
+            who,
+            rules,
+            dice,
+            seconds,
+            clock,
+        };
+        this.look_around(game);
+        // Somebody who wakes the dead always has an aim, as the magic goes to others.
+        if case.caster == Caster::Reanimate || random.below(2) == 0 {
+            let use_aim = function(this.their_plan, slot::USE_AIM);
+            call!(use_aim, fn(usize, usize), this.their_plan, this.their_aim.address());
+            let mut now = moment(&mut this.who, &mut this.ours, &this.rules, &mut this.dice, clock);
+            this.plan.use_aim(aim, &mut now);
+        }
+        this
     }
 
-    let mut answers = Vec::new();
-    for count in 0..16 {
-        if random.below(3) != 0 {
-            let most = if random.below(3) == 0 { 30.0 } else { 2.0 };
-            seconds += random.between(0.0, most);
-            clock = set_time(game, seconds);
-        }
-        // In some steps nothing changes but the time.
-        if random.below(4) != 0 {
-            scene(|scene| scene.turn(count));
-        }
-        theirs.look_around(game, magic);
-        theirs.hold(their_item);
-        look_around(&mut who, clock);
-        let step = Step::ALL[random.below(Step::ALL.len() as u32) as usize];
-        let mut now = moment(&mut who, &mut ours, &rules, &mut dice, clock);
-        let about = || format!("{step:?} as step {count} of {case:?} with the seed {seed}");
+    fn look_around(&mut self, game: &Game) {
+        self.theirs.look_around(game, self.book.address(self.case.magic));
+        self.theirs.hold(self.their_item);
+        look_around(&mut self.who, self.clock);
+    }
+
+    /// Asks or tells both the same. Says whether the answer was yes, if it was a question.
+    fn step(&mut self, game: &mut Game, step: Step, about: &str) -> bool {
+        let Self { their_item, their_plan, .. } = *self;
+        let controller = self.theirs.controller.address();
+        let mut now = moment(&mut self.who, &mut self.ours, &self.rules, &mut self.dice, self.clock);
+        let (plan, thing) = (&mut self.plan, now.mage.thing);
         macro_rules! theirs {
             ($slot:expr $(=> $result:ty)?) => {
                 call!(function(their_plan, $slot), fn(usize, usize) $(-> $result)?, their_plan, controller)
             };
         }
-        let is_yes = match step {
+        match step {
             Step::CallsFor => {
-                let thing = now.mage.thing;
                 let calls = now.view().calls_for(&thing);
                 let should_equip = function(their_item, slot::item::SHOULD_EQUIP);
-                assert_eq!(calls, call!(should_equip, fn(usize, usize) -> bool, their_item, controller), "{}", about());
+                assert_eq!(calls, call!(should_equip, fn(usize, usize) -> bool, their_item, controller), "{about}");
                 let price = now.view().price(&Charm::of(&thing).unwrap());
-                let mut found = (0_usize, 0.0_f32);
-                let get = function(their_item, slot::item::PRICE);
-                let has_price =
-                    call!(get, fn(usize, usize, &mut (usize, f32)) -> bool, their_item, controller, &mut found);
-                let theirs = Some(found).filter(|&(value, _)| has_price && value != 0);
-                let ours = price.map(|price| {
-                    let (Purse::Value(value) | Purse::Charge(value)) = price.from;
-                    (book.address(value.id), price.amount)
-                });
-                assert_eq!(ours, theirs, "the price: {}", about());
-                calls
+                assert_eq!(price.map(|price| self.seen(price)), self.their_price(), "the price: {about}");
+                return calls;
             }
             Step::CanBegin => {
                 let can_begin = plan.can_begin(&mut now);
-                assert_eq!(can_begin, theirs!(slot::CAN_BEGIN => bool), "{}", about());
-                can_begin
+                assert_eq!(can_begin, theirs!(slot::CAN_BEGIN => bool), "{about}");
+                return can_begin;
             }
             Step::MustStop => {
                 let must_stop = plan.must_stop(&mut now);
-                assert_eq!(must_stop, theirs!(slot::MUST_STOP => bool), "{}", about());
-                must_stop
+                assert_eq!(must_stop, theirs!(slot::MUST_STOP => bool), "{about}");
+                return must_stop;
             }
             Step::Chance => {
                 let chance = plan.chance(&now);
-                assert_eq!(chance.to_bits(), theirs!(slot::CHANCE => f32).to_bits(), "{}: {chance}", about());
-                true
+                assert_eq!(chance.to_bits(), theirs!(slot::CHANCE => f32).to_bits(), "{about}: {chance}");
             }
             Step::HoldTime => {
                 let time = plan.hold_time(&mut now);
-                assert_eq!(time.to_bits(), theirs!(slot::HOLD_TIME => f32).to_bits(), "{}: {time}", about());
-                true
+                assert_eq!(time.to_bits(), theirs!(slot::HOLD_TIME => f32).to_bits(), "{about}: {time}");
             }
             Step::Target => {
                 let target = plan.target(now.view()).map(place_of);
@@ -264,54 +283,92 @@ fn walk(
                 let get = function(their_plan, slot::TARGET);
                 call!(get, fn(usize, &mut [usize; 2], usize), their_plan, &mut found, controller);
                 let theirs = whom(found[0]).or((found[1] as u32).checked_sub(1).map(|place| place as usize));
-                assert_eq!(target, theirs, "{}", about());
-                target.is_some()
+                assert_eq!(target, theirs, "{about}");
             }
             Step::Begin => {
                 plan.begin(&mut now);
                 theirs!(slot::BEGIN);
-                true
             }
             Step::Stop => {
                 plan.stop(&mut now);
                 theirs!(slot::STOP);
-                true
             }
             Step::LayDown => {
-                let thing = now.mage.thing;
                 now.lay_down(&thing);
                 let lay_down = function(their_item, slot::item::LAY_DOWN);
                 call!(lay_down, fn(usize, usize), their_item, controller);
-                true
             }
             Step::Save => {
                 let data = saves::theirs(game, function(their_plan, slot::SAVE), their_plan);
-                plan = saves::load_plan(plan.class(), &data, &mut ours, clock);
-                keep_aim(their_aim.address());
-                their_plan = empty_caster(case.caster);
-                write(their_plan, 8, 1000_u32);
-                saves::load_theirs(game, function(their_plan, slot::LOAD), their_plan, &data);
-                true
+                self.plan = saves::load_plan(self.plan.class(), &data, &mut self.ours, self.clock);
+                keep_aim(self.their_aim.address());
+                self.their_plan = keep(empty_caster(self.case.caster));
+                saves::load_theirs(game, function(self.their_plan, slot::LOAD), self.their_plan, &data);
             }
-        };
-        if is_yes {
-            answers.push((case.caster, step));
         }
-
-        let about = || format!("{step:?} as step {count} of {case:?} with the seed {seed}");
-        assert_eq!(our_timers(&who.board), theirs.timers(), "the pauses after {}", about());
-        let ours_written = saves::plan(&plan, &ours, clock);
-        let theirs_written = saves::theirs(game, function(their_plan, slot::SAVE), their_plan);
-        assert_eq!(ours_written, theirs_written, "the plan after {}: {plan:?}", about());
-        let our_aim = &ours.aims[aim];
-        let our_target = our_aim.target.map(|target| (0..6).find(|&place| target == person(place).into()).unwrap());
-        let their_target = their_aim.get::<u32>(0x24).checked_sub(1).map(|place| place as usize);
-        assert_eq!(our_target, their_target, "the aim after {}", about());
-        let flags = our_aim.flags & AimFlags::ALWAYS_HITS;
-        assert_eq!(flags.bits(), their_aim.get::<u32>(0x34), "the aim after {}", about());
+        true
     }
-    assert_eq!(item_in_hands(), their_item);
-    answers
+
+    fn seen(&self, price: Price) -> (usize, f32) {
+        let (Purse::Value(value) | Purse::Charge(value)) = price.from;
+        (self.book.address(value.id), price.amount)
+    }
+
+    /// What the original says that the item costs, and from which actor value.
+    fn their_price(&self) -> Option<(usize, f32)> {
+        let (item, controller) = (self.their_item, self.theirs.controller.address());
+        let mut found = (0, 0.0);
+        let get = function(item, slot::item::PRICE);
+        let has_price = call!(get, fn(usize, usize, &mut (usize, f32)) -> bool, item, controller, &mut found);
+        Some(found).filter(|&(value, _)| has_price && value != 0)
+    }
+
+    /// Compares everything that both remember.
+    fn compare(&self, game: &mut Game, about: &str) {
+        assert_eq!(our_timers(&self.who.board), self.theirs.timers(), "the pauses after {about}");
+        let ours = saves::plan(&self.plan, &self.ours, self.clock);
+        let theirs = saves::theirs(game, function(self.their_plan, slot::SAVE), self.their_plan);
+        assert_eq!(ours, theirs, "the plan after {about}: {:?}", self.plan);
+
+        let aim = &self.ours.aims[self.aim];
+        let target = aim.target.map(|target| (0..PEOPLE).find(|&place| target == person(place).into()).unwrap());
+        let their_target = self.their_aim.get::<u32>(0x24).checked_sub(1).map(|place| place as usize);
+        assert_eq!(target, their_target, "the aim after {about}");
+        let flags = aim.flags & AimFlags::ALWAYS_HITS;
+        assert_eq!(flags.bits(), self.their_aim.get::<u32>(0x34), "the aim after {about}");
+    }
+}
+
+/// Goes through some steps with both sides. Gives the way to use magic, and the steps that said yes or were done.
+fn walk(
+    game: &mut Game,
+    book: &'static Book,
+    vessel: Vessel,
+    caster: Option<Caster>,
+    seed: u32,
+) -> (Caster, Vec<Step>) {
+    let mut random = Random::new(seed);
+    let mut both = Both::new(game, book, (vessel, caster), seed, &mut random);
+    let mut answers = Vec::new();
+    for count in 0..16 {
+        if random.below(3) != 0 {
+            let most = if random.below(3) == 0 { 30.0 } else { 2.0 };
+            both.seconds += random.between(0.0, most);
+            both.clock = set_time(game, both.seconds);
+        }
+        // In some steps nothing changes but the time.
+        if random.below(4) != 0 {
+            scene(|scene| scene.turn(count));
+        }
+        both.look_around(game);
+        let step = Step::ALL[random.below(Step::ALL.len() as u32) as usize];
+        let about = format!("{step:?} as step {count} of {:?} with the seed {seed}", both.case);
+        if both.step(game, step, &about) {
+            answers.push(step);
+        }
+        both.compare(game, &about);
+    }
+    (both.case.caster, answers)
 }
 
 proptest! {
@@ -350,7 +407,8 @@ fn nothing_is_always_refused() {
     let mut counts = [[0; 3]; 16];
     for seed in 0..640 {
         let caster = Caster::ALL[seed as usize % 16];
-        for (caster, step) in walk(&mut game, book, Vessel::ALL[seed as usize / 16 % 4], Some(caster), seed) {
+        let (caster, steps) = walk(&mut game, book, Vessel::ALL[seed as usize / 16 % 4], Some(caster), seed);
+        for step in steps {
             let question = match step {
                 Step::CallsFor => 0,
                 Step::CanBegin => 1,

@@ -303,7 +303,7 @@ mod answers {
         const INVENTORY: usize = 0x50;
         let inventory: usize = read(controller, INVENTORY);
         let (list, count): (usize, u32) = (read(inventory, 8), read(inventory, 0x18));
-        let best = (count > 0).then(|| read::<u32>(read(list, 0), 0x24) >> 4 & 0xf).unwrap_or(0);
+        let best = if count > 0 { read::<u32>(read(list, 0), 0x24) >> 4 & 0xf } else { 0 };
         let score = from_inside!(0x1_4103_f730, fn(usize, u32) -> f32, inventory, 0);
         let ranges = [read(inventory, 0x1c4), read(inventory, 0x1cc)];
         let (form, slot) = (id(read(item, 0x10)), id(read(item, 0x28)));
