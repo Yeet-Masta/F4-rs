@@ -268,10 +268,9 @@ impl Facts {
         self.present = present;
         self.colors = self.settings.palette.colors(present.player.wears_power_armor);
         let now = moment.milliseconds;
-        let looked = self.look(senses);
+        let mut deeds = self.look(senses);
         let Self { settings, told, modes, .. } = self;
         let modes = modes.get().map_or(&[][..], Vec::as_slice);
-        let mut deeds = looked;
 
         told.subtitles.update(present.is_in_dialogue, &settings.reading, senses);
         self.saving.update(now);

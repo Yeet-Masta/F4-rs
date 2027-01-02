@@ -362,21 +362,31 @@ fn the_same_is_found_out_first() {
             ],
         )
     };
+    let (rollover, models) = (memory(0x13a0), memory(0x13a0));
+    let frame = || {
+        // `HUDDataModel::PerformInputProcessing`, which comes after the controls were read
+        call!(0x1_40a5_1c10, (Address, Address), rollover, std::ptr::null_mut());
+        call!(0x1_40a5_1b60, (Address), models);
+        std::mem::take(&mut *lock(&CALLS))
+    };
     lock(&CALLS).clear();
-    // The controls were read, and the player looks at something else: `HUDDataModel::PerformInputProcessing`
-    let model = memory(0x13a0);
-    set(model, 0x18 + 0x2b2, true);
-    call!(0x1_40a5_1c10, (Address, Address), model, std::ptr::null_mut());
-    call!(0x1_40a5_1b60, (Address), memory(0x13a0));
-    let theirs = std::mem::take(&mut *lock(&CALLS));
-    assert_eq!(theirs.len(), 13);
+    // The player looks at something else.
+    set(rollover, 0x18 + 0x2b2, true);
+    let theirs = [(); 2].map(|()| frame());
+    assert_eq!(theirs.each_ref().map(Vec::len), [13, 11]);
 
     let mut world = World::new();
-    facts(&world).update(&mut world);
-    // Messages, the Vault Boy and the condition ask for nothing.
-    let silent = [Model::Messages, Model::Perks, Model::Condition];
-    let theirs: Vec<_> = theirs.into_iter().filter(|model| !silent.contains(model)).collect();
-    assert_eq!(*world.asked.borrow(), theirs);
+    let mut facts = facts(&world);
+    for theirs in theirs {
+        world.asked.borrow_mut().clear();
+        // Nobody asks for a hit twice.
+        facts.hit(&Blow { attacker: Some(world.somebody), damage: 1.0, is_on_screen: false });
+        facts.update(&mut world);
+        // Messages, the Vault Boy and the condition ask for nothing.
+        let silent = [Model::Messages, Model::Perks, Model::Condition];
+        let theirs: Vec<_> = theirs.into_iter().filter(|model| !silent.contains(model)).collect();
+        assert_eq!(*world.asked.borrow(), theirs);
+    }
 }
 
 #[test]
@@ -399,8 +409,7 @@ fn a_list_comes_before_the_prompt() {
     let prompt = |facts: &Facts| facts.finder.prompt.get().map(|prompt| (prompt.name.clone(), prompt.button.clone()));
     let stealing = Some(("Safe".to_owned(), "Steal".to_owned()));
 
-    let (has_asked, _) = asks(&mut facts, &mut world);
-    assert!(has_asked);
+    assert!(asks(&mut facts, &mut world).0);
     assert_eq!(prompt(&facts), stealing);
     assert_eq!(facts.finder.is_crime.get(), Some(&IsCrime(true)));
     assert_eq!(facts.finder.aim.get(), Some(&Aim::Activate));
@@ -436,6 +445,18 @@ fn a_list_comes_before_the_prompt() {
     facts.modes.tell(vec![Mode::All]);
     assert!(asks(&mut facts, &mut world).0);
     assert!(facts.keeper.contents.get().is_some());
+}
+
+/// A HUD that opens again shows everything anew.
+#[test]
+fn the_hud_opens_and_the_player_looks_again() {
+    let mut world = World::new();
+    let mut engine = Engine::default();
+    engine.facts.update(&mut world);
+    hud::Host::hud_opened(&mut engine);
+    world.asked.borrow_mut().clear();
+    engine.facts.update(&mut world);
+    assert_eq!(world.asked.borrow()[..2], [Model::List, Model::Prompt]);
 }
 
 /// Nobody hears of the menu for more choices.

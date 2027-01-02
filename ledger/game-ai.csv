@@ -11050,7 +11050,7 @@ address,status,rust_path,note
 0x140e3b070,ported,f4_ai::packages::choose::commands::Command,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e3b0b0,ported,f4_ai::packages::choose::commands::Command,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e3b0d0,ported,f4_ai::packages::choose::commands::Command,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
-0x140e3b0f0,ported,f4_ai::packages::choose::commands::CommandKind::ends_by_itself,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140e3b0f0,ported,f4_ai::packages::choose::commands::ends_by_itself,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e3b150,todo,,
 0x140e3b170,todo,,
 0x140e3b250,todo,,

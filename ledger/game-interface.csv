@@ -4823,7 +4823,7 @@ address,status,rust_path,note
 0x140a91080,ported,f4_ui::hud::quick_container::keeper::Keeper::press,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
 0x140a911d0,ported,f4_ui::hud::quick_container::keeper::Keeper::press,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
 0x140a91570,ported,f4_ui::hud::quick_container::keeper::Keeper::note_menu,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
-0x140a91600,todo,,
+0x140a91600,ported,f4_ui::hud::quick_container::keeper::Keeper::set_fitting,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
 0x140a91630,todo,,
 0x140a91760,ported,f4_ui::hud::quick_container::keeper::Keeper::note_moved,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
 0x140a91880,ported,f4_ui::hud::quick_container::keeper::Keeper::clear,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
@@ -5837,7 +5837,7 @@ address,status,rust_path,note
 0x140ab60b0,dropped,,nothing in the executable refers to it
 0x140ab6100,generated,,
 0x140ab6240,generated,,
-0x140ab66a0,todo,,
+0x140ab66a0,ported,f4_ui::hud::facts::Facts::update,crates/f4-oracle/tests/hud_frame/whole.rs::the_same_is_found_out_first
 0x140ab6aa0,todo,,
 0x140ab6bc0,ported,f4_ui::hud::rollover::finder::Finder::look,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140ab8390,ported,f4_ui::hud::rollover::finder::Finder::press,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
@@ -15489,7 +15489,7 @@ address,status,rust_path,note
 0x1412be490,todo,,
 0x1412be590,dropped,,nothing in the executable refers to it
 0x1412be5e0,dropped,,nothing in the executable refers to it
-0x1412be630,ported,f4_ui::hud::rollover::command::Command::text,crates/f4-oracle/tests/hud_rollover/commands.rs::companions_are_told_the_same
+0x1412be630,ported,f4_ui::hud::rollover::command::Words::of_command,crates/f4-oracle/tests/hud_rollover/commands.rs::companions_are_told_the_same
 0x1412be980,dropped,,nothing in the executable refers to it
 0x1412bea10,ported,f4_platform::input::Input::label,crates/f4-oracle/tests/input.rs::labels_are_the_same
 0x1412c05b0,ported,f4_platform::input::pictures::picture,crates/f4-oracle/tests/input.rs::labels_are_the_same
