@@ -71,7 +71,7 @@ address,status,rust_path,note
 0x1402a4980,todo,,
 0x1402a4bc0,todo,,
 0x1402a4d40,todo,,
-0x1402a4f70,todo,,
+0x1402a4f70,ported,f4_save::form::ChangedForm::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
 0x1402a5030,dropped,,nothing in the executable refers to it
 0x1402a50e0,todo,,
 0x1402a5330,todo,,
@@ -261,8 +261,8 @@ address,status,rust_path,note
 0x1402ab550,generated,,
 0x1402ab6a0,dropped,,only functions and tables that nothing uses refer to it
 0x1402ab750,generated,,
-0x1402abb20,todo,,
-0x1402abb70,todo,,
+0x1402abb20,ported,f4_save::projectile::Flight,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
+0x1402abb70,ported,f4_save::projectile::Flight,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x1402abb90,dropped,,nothing in the executable refers to it
 0x1402abbb0,dropped,,nothing in the executable refers to it
 0x1402abbf0,dropped,,nothing in the executable refers to it
@@ -363,8 +363,8 @@ address,status,rust_path,note
 0x1402c2af0,todo,,
 0x1402c2fd0,todo,,
 0x1402c31a0,todo,,
-0x1402c36c0,todo,,
-0x1402c36d0,todo,,
+0x1402c36c0,ported,f4_save::scene::Action::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_what_we_write
+0x1402c36d0,ported,f4_save::scene::Action::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
 0x1402c36e0,todo,,
 0x1402c3700,todo,,
 0x1402c3790,todo,,
@@ -397,8 +397,8 @@ address,status,rust_path,note
 0x1402c4d80,todo,,
 0x1402c4f80,todo,,
 0x1402c5cc0,todo,,
-0x1402c5d00,todo,,
-0x1402c5d80,todo,,
+0x1402c5d00,ported,f4_save::scene::Action::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_what_we_write
+0x1402c5d80,ported,f4_save::scene::Action::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
 0x1402c5dc0,todo,,
 0x1402c5e10,todo,,
 0x1402c5ea0,todo,,
@@ -434,8 +434,8 @@ address,status,rust_path,note
 0x1402c7300,todo,,
 0x1402c76a0,todo,,
 0x1402c77e0,todo,,
-0x1402c7ad0,todo,,
-0x1402c7bd0,todo,,
+0x1402c7ad0,ported,f4_save::scene::Action::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_what_we_write
+0x1402c7bd0,ported,f4_save::scene::Action::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
 0x1402c7cb0,todo,,
 0x1402c7ce0,todo,,
 0x1402c7d70,dropped,,nothing in the executable refers to it
@@ -467,8 +467,8 @@ address,status,rust_path,note
 0x1402c8af0,todo,,
 0x1402c8d10,todo,,
 0x1402c8d30,todo,,
-0x1402c8d40,todo,,
-0x1402c8df0,todo,,
+0x1402c8d40,ported,f4_save::scene::Action::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_what_we_write
+0x1402c8df0,ported,f4_save::scene::Action::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
 0x1402c8e90,todo,,
 0x1402c8eb0,dropped,,nothing in the executable refers to it
 0x1402c8ee0,dropped,,only functions and tables that nothing uses refer to it
@@ -804,8 +804,8 @@ address,status,rust_path,note
 0x1402d3120,todo,,
 0x1402d32a0,dropped,,nothing in the executable refers to it
 0x1402d3310,todo,,
-0x1402d3420,todo,,
-0x1402d34a0,todo,,
+0x1402d3420,ported,f4_save::form::ChangedForm::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
+0x1402d34a0,ported,f4_save::form::ChangedForm::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x1402d3550,todo,,
 0x1402d35c0,todo,,
 0x1402d3610,dropped,,nothing in the executable refers to it
@@ -2234,8 +2234,8 @@ address,status,rust_path,note
 0x1403060d0,todo,,
 0x140306340,todo,,
 0x140306380,todo,,
-0x140306390,todo,,
-0x1403063e0,todo,,
+0x140306390,ported,f4_save::item::ChangedActivator::write,crates/f4-save/src/form.rs::things_have_what_their_kind_saves
+0x1403063e0,ported,f4_save::item::ChangedActivator::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x140306460,todo,,
 0x1403064a0,dropped,,nothing in the executable refers to it
 0x1403064d0,dropped,,only functions and tables that nothing uses refer to it
@@ -2309,8 +2309,8 @@ address,status,rust_path,note
 0x1403080b0,todo,,
 0x140308150,todo,,
 0x140308580,todo,,
-0x140308600,todo,,
-0x140308610,todo,,
+0x140308600,ported,f4_save::item::ChangedActivator::write,crates/f4-save/src/form.rs::things_have_what_their_kind_saves
+0x140308610,ported,f4_save::item::ChangedActivator::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x140308620,todo,,
 0x140308630,dropped,,nothing in the executable refers to it
 0x140308640,dropped,,nothing in the executable refers to it
@@ -2471,8 +2471,8 @@ address,status,rust_path,note
 0x14030d0f0,todo,,
 0x14030d110,todo,,
 0x14030d220,todo,,
-0x14030d250,todo,,
-0x14030d290,todo,,
+0x14030d250,ported,f4_save::form::ChangedForm::write,crates/f4-save/src/form.rs::things_have_what_their_kind_saves
+0x14030d290,ported,f4_save::form::ChangedForm::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x14030d2d0,todo,,
 0x14030d320,todo,,
 0x14030d330,todo,,
@@ -3008,7 +3008,7 @@ address,status,rust_path,note
 0x14031bec0,todo,,
 0x14031bed0,ported,f4_forms::draw::Draw::list,crates/f4-oracle/tests/record_values/draws.rs::leveled_lists_give_the_same
 0x14031bee0,todo,,
-0x14031bf00,todo,,
+0x14031bf00,ported,f4_save::form::ChangedForm::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
 0x14031bf40,todo,,
 0x14031bf80,todo,,
 0x14031bfd0,dropped,,nothing in the executable refers to it
@@ -3041,7 +3041,7 @@ address,status,rust_path,note
 0x14031c8b0,todo,,
 0x14031c8e0,ported,f4_forms::leveled::LeveledItem,
 0x14031cdf0,ported,f4_forms::leveled::LeveledItem,
-0x14031ce40,todo,,
+0x14031ce40,ported,f4_save::form::ChangedForm::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
 0x14031ce80,todo,,
 0x14031cec0,todo,,
 0x14031cef0,dropped,,nothing in the executable refers to it
@@ -3097,7 +3097,7 @@ address,status,rust_path,note
 0x14031e7d0,todo,,
 0x14031eb20,todo,,
 0x14031ed20,todo,,
-0x14031ed40,todo,,
+0x14031ed40,ported,f4_save::list::AddedEntries::write,crates/f4-save/src/form.rs::lists_count_in_three_ways
 0x14031ed80,todo,,
 0x14031edc0,todo,,
 0x14031ee00,todo,,
@@ -3150,8 +3150,8 @@ address,status,rust_path,note
 0x1403216b0,todo,,
 0x140321b70,todo,,
 0x140321bf0,todo,,
-0x140321d50,todo,,
-0x140321d90,todo,,
+0x140321d50,ported,f4_save::form::ChangedForm::write,crates/f4-save/src/form.rs::things_have_what_their_kind_saves
+0x140321d90,ported,f4_save::form::ChangedForm::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x140321dd0,todo,,
 0x140321de0,todo,,
 0x140321df0,todo,,
@@ -3342,8 +3342,8 @@ address,status,rust_path,note
 0x140328ec0,ported,f4_forms::activator::Activator,
 0x140328f60,todo,,
 0x1403291d0,todo,,
-0x1403292b0,todo,,
-0x140329300,todo,,
+0x1403292b0,ported,f4_save::item::ChangedActivator::write,crates/f4-save/src/form.rs::things_have_what_their_kind_saves
+0x140329300,ported,f4_save::item::ChangedActivator::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x140329390,todo,,
 0x1403293b0,ported,f4_forms::activator::RadioReceiver,
 0x140329460,dropped,,nothing in the executable refers to it
@@ -3746,8 +3746,8 @@ address,status,rust_path,note
 0x140336b00,todo,,
 0x140336e00,todo,,
 0x140336eb0,ported,f4_gameplay::progress::book::Reading::new,crates/f4-oracle/tests/progress.rs::books_teach_the_same
-0x140337140,todo,,
-0x1403371b0,todo,,
+0x140337140,ported,f4_save::item::ChangedBook::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
+0x1403371b0,ported,f4_save::item::ChangedBook::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x140337210,todo,,
 0x140337230,todo,,
 0x1403372d0,dropped,,nothing in the executable refers to it
@@ -4061,8 +4061,8 @@ address,status,rust_path,note
 0x140344c60,dropped,,nothing in the executable refers to it
 0x140344ce0,todo,,
 0x140344d30,todo,,
-0x140344d50,todo,,
-0x140344d90,todo,,
+0x140344d50,ported,f4_save::form::ChangedForm::write,crates/f4-save/src/form.rs::things_have_what_their_kind_saves
+0x140344d90,ported,f4_save::form::ChangedForm::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x140344dd0,todo,,
 0x140344e80,todo,,
 0x140344f50,todo,,
@@ -5206,8 +5206,8 @@ address,status,rust_path,note
 0x140372d70,todo,,
 0x140372df0,todo,,
 0x140372e30,todo,,
-0x140372ed0,todo,,
-0x140372f70,todo,,
+0x140372ed0,ported,f4_save::form::ChangedForm::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
+0x140372f70,ported,f4_save::form::ChangedForm::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x140372fe0,todo,,
 0x140373020,todo,,
 0x140373130,dropped,,nothing in the executable refers to it
@@ -5575,12 +5575,12 @@ address,status,rust_path,note
 0x140381530,todo,,
 0x140381630,todo,,
 0x1403818a0,todo,,
-0x140381960,todo,,
-0x140381ae0,todo,,
+0x140381960,ported,f4_save::location::SharedLocations,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
+0x140381ae0,ported,f4_save::location::SharedLocations,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_parts
 0x140381ef0,todo,,
 0x140381f00,todo,,
-0x140382070,todo,,
-0x140382260,todo,,
+0x140382070,ported,f4_save::form::ChangedForm::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
+0x140382260,ported,f4_save::form::ChangedForm::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x1403824d0,todo,,
 0x1403825c0,dropped,,nothing in the executable refers to it
 0x1403825f0,dropped,,only functions and tables that nothing uses refer to it
@@ -5645,7 +5645,7 @@ address,status,rust_path,note
 0x140384f60,dropped,,nothing in the executable refers to it
 0x140384fe0,dropped,,nothing in the executable refers to it
 0x140385060,dropped,,nothing in the executable refers to it
-0x1403850d0,todo,,
+0x1403850d0,generated,f4_save::location::SharedLocations,
 0x1403851a0,todo,,
 0x1403852c0,dropped,,nothing in the executable refers to it
 0x140385370,dropped,,nothing in the executable refers to it
@@ -6791,7 +6791,7 @@ address,status,rust_path,note
 0x1403c0770,todo,,
 0x1403c0960,todo,,
 0x1403c0990,todo,,
-0x1403c0a00,todo,,
+0x1403c0a00,ported,f4_save::cell::ChangedCell::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
 0x1403c0ae0,todo,,
 0x1403c0d10,todo,,
 0x1403c0dd0,todo,,
@@ -12125,7 +12125,7 @@ address,status,rust_path,note
 0x1404b09d0,todo,,
 0x1404b0ac0,todo,,
 0x1404b0c70,todo,,
-0x1404b0d50,todo,,
+0x1404b0d50,ported,f4_save::form::ChangedForm::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
 0x1404b0e40,todo,,
 0x1404b0ff0,todo,,
 0x1404b1030,dropped,,nothing in the executable refers to it
@@ -17237,8 +17237,8 @@ address,status,rust_path,note
 0x140574760,todo,,
 0x1405747c0,todo,,
 0x140574810,generated,,
-0x140574880,todo,,
-0x140574a50,todo,,
+0x140574880,ported,f4_save::quest::TextSet,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
+0x140574a50,ported,f4_save::quest::TextSet,crates/f4-oracle/tests/save_people.rs::the_game_reads_what_we_write
 0x140574be0,todo,,
 0x140574ee0,todo,,
 0x140574fc0,todo,,
@@ -17686,7 +17686,7 @@ address,status,rust_path,note
 0x140588ca0,todo,,
 0x140588d10,todo,,
 0x140588d30,todo,,
-0x140588d50,todo,,
+0x140588d50,ported,f4_save::faction::ChangedRelationship::write,crates/f4-save/src/form.rs::who_made_a_form_can_decide_what_is_saved
 0x140588df0,todo,,
 0x140588fe0,todo,,
 0x1405891a0,todo,,
@@ -17787,7 +17787,7 @@ address,status,rust_path,note
 0x14058e5b0,todo,,
 0x14058e640,todo,,
 0x14058e660,todo,,
-0x14058e710,todo,,
+0x14058e710,ported,f4_save::scene::ChangedScene::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
 0x14058e930,todo,,
 0x14058ec40,todo,,
 0x14058ed30,todo,,
@@ -17803,8 +17803,8 @@ address,status,rust_path,note
 0x14058f530,todo,,
 0x14058f5e0,todo,,
 0x14058f6f0,todo,,
-0x14058f810,todo,,
-0x14058f8a0,todo,,
+0x14058f810,ported,f4_save::quest::SharedQuests,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
+0x14058f8a0,ported,f4_save::quest::SharedQuests,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_parts
 0x14058f8f0,todo,,
 0x14058f910,todo,,
 0x14058fa10,todo,,
@@ -18029,8 +18029,8 @@ address,status,rust_path,note
 0x140597790,todo,,
 0x1405977a0,todo,,
 0x1405977b0,todo,,
-0x1405977c0,todo,,
-0x140597830,todo,,
+0x1405977c0,ported,f4_save::scene::Action::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_what_we_write
+0x140597830,ported,f4_save::scene::Action::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
 0x1405978d0,todo,,
 0x1405978e0,todo,,
 0x1405978f0,todo,,
@@ -18078,7 +18078,7 @@ address,status,rust_path,note
 0x1405997e0,todo,,
 0x14059a060,todo,,
 0x14059a1b0,todo,,
-0x14059a240,todo,,
+0x14059a240,ported,f4_save::scene::Action::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
 0x14059a2f0,todo,,
 0x14059a380,todo,,
 0x14059a410,todo,,
@@ -18136,7 +18136,7 @@ address,status,rust_path,note
 0x14059bf80,todo,,
 0x14059c0e0,todo,,
 0x14059c1d0,todo,,
-0x14059c240,todo,,
+0x14059c240,ported,f4_save::scene::Action::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
 0x14059c2b0,todo,,
 0x14059c2d0,todo,,
 0x14059c370,todo,,
@@ -18171,8 +18171,8 @@ address,status,rust_path,note
 0x14059d240,todo,,
 0x14059d380,todo,,
 0x14059d3b0,todo,,
-0x14059d3d0,todo,,
-0x14059d460,todo,,
+0x14059d3d0,ported,f4_save::scene::Action::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_what_we_write
+0x14059d460,ported,f4_save::scene::Action::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
 0x14059d550,todo,,
 0x14059d570,dropped,,nothing in the executable refers to it
 0x14059d5e0,dropped,,nothing in the executable refers to it
@@ -18240,8 +18240,8 @@ address,status,rust_path,note
 0x14059f600,todo,,
 0x14059f6e0,dropped,,nothing in the executable refers to it
 0x14059f720,todo,,
-0x14059f770,todo,,
-0x14059f7d0,todo,,
+0x14059f770,ported,f4_save::scene::Phase,crates/f4-oracle/tests/save_people.rs::the_game_reads_what_we_write
+0x14059f7d0,ported,f4_save::scene::Phase,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
 0x14059f880,todo,,
 0x14059f8a0,dropped,,nothing in the executable refers to it
 0x14059f8d0,dropped,,only functions and tables that nothing uses refer to it
@@ -18352,8 +18352,8 @@ address,status,rust_path,note
 0x1405a2850,todo,,
 0x1405a2950,todo,,
 0x1405a29d0,todo,,
-0x1405a2a40,todo,,
-0x1405a2ac0,todo,,
+0x1405a2a40,ported,f4_save::form::ChangedForm::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
+0x1405a2ac0,ported,f4_save::form::ChangedForm::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_what_we_write
 0x1405a2b80,todo,,
 0x1405a2b90,todo,,
 0x1405a2c40,dropped,,nothing in the executable refers to it
@@ -18375,8 +18375,8 @@ address,status,rust_path,note
 0x1405a3180,generated,,
 0x1405a3210,todo,,
 0x1405a32b0,ported,f4_forms::class::Class::read,
-0x1405a3580,todo,,
-0x1405a3590,todo,,
+0x1405a3580,ported,f4_save::form::ChangedForm::write,crates/f4-save/src/form.rs::things_have_what_their_kind_saves
+0x1405a3590,ported,f4_save::form::ChangedForm::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x1405a35a0,todo,,
 0x1405a35b0,todo,,
 0x1405a35f0,dropped,,nothing in the executable refers to it
@@ -18448,8 +18448,8 @@ address,status,rust_path,note
 0x1405a5970,todo,,
 0x1405a5980,todo,,
 0x1405a59b0,todo,,
-0x1405a59f0,todo,,
-0x1405a5b40,todo,,
+0x1405a59f0,ported,f4_save::form::ChangedForm::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
+0x1405a5b40,ported,f4_save::form::ChangedForm::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x1405a5c20,todo,,
 0x1405a5c90,todo,,
 0x1405a5eb0,todo,,
@@ -18843,7 +18843,7 @@ address,status,rust_path,note
 0x1405bb060,todo,,
 0x1405bb160,todo,,
 0x1405bb1b0,todo,,
-0x1405bb310,todo,,
+0x1405bb310,ported,f4_save::form::ChangedForm::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
 0x1405bb9c0,todo,,
 0x1405bc9f0,todo,,
 0x1405bcb90,dropped,,nothing in the executable refers to it
@@ -19017,7 +19017,7 @@ address,status,rust_path,note
 0x1405c6de0,todo,,
 0x1405c6f00,dropped,,only functions and tables that nothing uses refer to it
 0x1405c7000,dropped,,only functions and tables that nothing uses refer to it
-0x1405c70a0,todo,,
+0x1405c70a0,generated,f4_save::base_actor::Face,
 0x1405c7220,todo,,
 0x1405c7310,dropped,,only functions and tables that nothing uses refer to it
 0x1405c73b0,todo,,
@@ -19443,14 +19443,14 @@ address,status,rust_path,note
 0x1405d7e90,todo,,
 0x1405d7ec0,todo,,
 0x1405d7f80,todo,,
-0x1405d8020,todo,,
+0x1405d8020,ported,f4_save::form::ChangedForm::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
 0x1405d8480,todo,,
 0x1405d8f80,todo,,
 0x1405d9090,todo,,
 0x1405d9420,todo,,
 0x1405d9430,todo,,
-0x1405d94d0,todo,,
-0x1405d9520,todo,,
+0x1405d94d0,ported,f4_save::quest::SharedQuests,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
+0x1405d9520,ported,f4_save::quest::SharedQuests,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_parts
 0x1405d9620,todo,,
 0x1405d9650,todo,,
 0x1405d96c0,todo,,
@@ -19710,7 +19710,7 @@ address,status,rust_path,note
 0x1405e98a0,todo,,
 0x1405e99e0,todo,,
 0x1405e9ad0,merged,,0x1405e9750
-0x1405e9c20,todo,,
+0x1405e9c20,generated,f4_save::quest::SharedQuests,
 0x1405e9d10,todo,,
 0x1405e9df0,dropped,,only functions and tables that nothing uses refer to it
 0x1405e9ee0,dropped,,only functions and tables that nothing uses refer to it
@@ -21053,8 +21053,8 @@ address,status,rust_path,note
 0x140623580,todo,,
 0x140623660,todo,,
 0x140623680,todo,,
-0x140623960,todo,,
-0x1406239a0,todo,,
+0x140623960,ported,f4_save::player::SpokenLines,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
+0x1406239a0,ported,f4_save::player::SpokenLines,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_parts
 0x140623c00,todo,,
 0x140623ca0,todo,,
 0x140623d00,todo,,

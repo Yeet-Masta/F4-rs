@@ -756,18 +756,18 @@ address,status,rust_path,note
 0x140018ca0,todo,,
 0x140018da0,todo,,
 0x140019170,todo,,
-0x140019680,todo,,
-0x140019760,todo,,
+0x140019680,ported,f4_save::people::Formations,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_parts
+0x140019760,ported,f4_save::people::Formations,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_parts
 0x1400197e0,todo,,
-0x140019930,todo,,
+0x140019930,ported,f4_save::people::Formations,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_parts
 0x140019a00,dropped,,nothing in the executable refers to it
 0x140019a80,todo,,
 0x140019f20,todo,,
 0x14001a300,todo,,
 0x14001a3b0,todo,,
 0x14001a5d0,todo,,
-0x14001a710,todo,,
-0x14001a930,todo,,
+0x14001a710,ported,f4_save::people::Formations,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_parts
+0x14001a930,ported,f4_save::people::Formations,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_parts
 0x14001ae50,todo,,
 0x14001af00,todo,,
 0x14001b0c0,dropped,,nothing in the executable refers to it

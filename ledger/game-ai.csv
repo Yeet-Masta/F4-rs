@@ -12324,7 +12324,7 @@ address,status,rust_path,note
 0x140e90030,todo,,
 0x140e900d0,todo,,
 0x140e90120,todo,,
-0x140e90170,todo,,
+0x140e90170,ported,f4_save::sky::Audio,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
 0x140e90190,todo,,
 0x140e90270,dropped,,nothing in the executable refers to it
 0x140e902f0,dropped,,nothing in the executable refers to it
@@ -18715,8 +18715,8 @@ address,status,rust_path,note
 0x140fa23e0,todo,,
 0x140fa2460,todo,,
 0x140fa24d0,todo,,
-0x140fa24e0,todo,,
-0x140fa2530,todo,,
+0x140fa24e0,ported,f4_save::projectile::FlightKind::write,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
+0x140fa2530,ported,f4_save::projectile::FlightKind::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x140fa25c0,todo,,
 0x140fa2620,todo,,
 0x140fa28f0,dropped,,nothing in the executable refers to it
@@ -18743,8 +18743,8 @@ address,status,rust_path,note
 0x140fa3310,todo,,
 0x140fa33c0,todo,,
 0x140fa3400,todo,,
-0x140fa3430,todo,,
-0x140fa3490,todo,,
+0x140fa3430,ported,f4_save::projectile::FlightKind::write,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
+0x140fa3490,ported,f4_save::projectile::FlightKind::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x140fa34d0,todo,,
 0x140fa34e0,todo,,
 0x140fa34f0,todo,,
@@ -18795,8 +18795,8 @@ address,status,rust_path,note
 0x140fa55a0,todo,,
 0x140fa55b0,todo,,
 0x140fa5700,todo,,
-0x140fa57c0,todo,,
-0x140fa57d0,todo,,
+0x140fa57c0,ported,f4_save::projectile::FlightKind::write,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
+0x140fa57d0,ported,f4_save::projectile::ChangedProjectile::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x140fa57e0,todo,,
 0x140fa57f0,todo,,
 0x140fa5800,todo,,
@@ -18848,8 +18848,8 @@ address,status,rust_path,note
 0x140fa79b0,todo,,
 0x140fa7a20,todo,,
 0x140fa7c00,todo,,
-0x140fa7cd0,todo,,
-0x140fa7e10,todo,,
+0x140fa7cd0,ported,f4_save::projectile::FlightKind::write,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
+0x140fa7e10,ported,f4_save::projectile::FlightKind::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x140fa7eb0,todo,,
 0x140fa7ec0,todo,,
 0x140fa7ed0,todo,,
@@ -18893,8 +18893,8 @@ address,status,rust_path,note
 0x140faa0b0,todo,,
 0x140faa140,todo,,
 0x140faa160,todo,,
-0x140faa520,todo,,
-0x140faa620,todo,,
+0x140faa520,ported,f4_save::people::Explosions,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
+0x140faa620,ported,f4_save::people::Explosions,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_parts
 0x140faa6c0,todo,,
 0x140faa6f0,todo,,
 0x140faa7d0,dropped,,nothing in the executable refers to it
@@ -19068,8 +19068,8 @@ address,status,rust_path,note
 0x140fb7f30,todo,,
 0x140fb80c0,todo,,
 0x140fb80e0,todo,,
-0x140fb8180,todo,,
-0x140fb8210,todo,,
+0x140fb8180,ported,f4_save::projectile::FlightKind::write,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
+0x140fb8210,ported,f4_save::projectile::FlightKind::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x140fb8270,todo,,
 0x140fb8280,todo,,
 0x140fb8290,todo,,
@@ -19105,8 +19105,8 @@ address,status,rust_path,note
 0x140fb98f0,dropped,,nothing in the executable refers to it
 0x140fb9950,todo,,
 0x140fb9990,todo,,
-0x140fb99d0,todo,,
-0x140fb9a10,todo,,
+0x140fb99d0,ported,f4_save::projectile::ChangedProjectile::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
+0x140fb9a10,ported,f4_save::projectile::ChangedProjectile::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x140fb9a50,todo,,
 0x140fb9a60,todo,,
 0x140fb9aa0,todo,,
@@ -19158,8 +19158,8 @@ address,status,rust_path,note
 0x140fbb980,todo,,
 0x140fbbab0,todo,,
 0x140fbbac0,todo,,
-0x140fbbb30,todo,,
-0x140fbbcc0,todo,,
+0x140fbbb30,ported,f4_save::projectile::ChangedHazard::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
+0x140fbbcc0,ported,f4_save::projectile::ChangedHazard::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x140fbbdd0,todo,,
 0x140fbbe30,todo,,
 0x140fbbea0,todo,,
@@ -19345,7 +19345,7 @@ address,status,rust_path,note
 0x140fc8210,todo,,
 0x140fc8320,todo,,
 0x140fc8380,todo,,
-0x140fc8680,todo,,
+0x140fc8680,ported,f4_save::projectile::Impact,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x140fc8800,todo,,
 0x140fc8980,todo,,
 0x140fc8aa0,todo,,
@@ -19702,7 +19702,7 @@ address,status,rust_path,note
 0x140fe5510,todo,,
 0x140fe55d0,todo,,
 0x140fe5930,todo,,
-0x140fe5c40,todo,,
+0x140fe5c40,ported,f4_save::player::SlowTime,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
 0x140fe5ce0,todo,,
 0x140fe5d50,todo,,
 0x140fe5f50,todo,,

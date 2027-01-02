@@ -592,8 +592,8 @@ address,status,rust_path,note
 0x14072e5f0,todo,,
 0x14072e620,todo,,
 0x14072e640,todo,,
-0x14072e650,todo,,
-0x14072e730,todo,,
+0x14072e650,ported,f4_save::sky::WeatherEffect,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
+0x14072e730,ported,f4_save::sky::WeatherEffect,crates/f4-oracle/tests/save_people.rs::the_game_reads_parts_that_we_write
 0x14072e7b0,todo,,
 0x14072e7c0,todo,,
 0x14072e830,todo,,

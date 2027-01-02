@@ -39,7 +39,7 @@ address,status,rust_path,note
 0x140c8e910,todo,,
 0x140c8e980,todo,,
 0x140c8e9a0,todo,,
-0x140c8e9d0,todo,,
+0x140c8e9d0,ported,f4_save::sky::Audio,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
 0x140c8ea30,todo,,
 0x140c8eae0,todo,,
 0x140c8ec40,todo,,
@@ -51,7 +51,7 @@ address,status,rust_path,note
 0x140c8ef70,todo,,
 0x140c8f020,todo,,
 0x140c8f0d0,todo,,
-0x140c8f170,todo,,
+0x140c8f170,ported,f4_save::sky::Audio,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
 0x140c8f200,todo,,
 0x140c8f330,todo,,
 0x140c8f400,todo,,
@@ -78,7 +78,7 @@ address,status,rust_path,note
 0x140c90500,todo,,
 0x140c90570,dropped,,nothing in the executable refers to it
 0x140c905d0,dropped,,nothing that the game calls leads to it
-0x140c90680,todo,,
+0x140c90680,ported,f4_save::sky::Audio,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
 0x140c90730,todo,,
 0x140c90920,dropped,,nothing in the executable refers to it
 0x140c90990,todo,,
@@ -145,7 +145,7 @@ address,status,rust_path,note
 0x140c93c00,dropped,,nothing in the executable refers to it
 0x140c93c30,dropped,,nothing in the executable refers to it
 0x140c93c50,dropped,,nothing in the executable refers to it
-0x140c93ce0,todo,,
+0x140c93ce0,generated,f4_save::sky::Audio,
 0x140c93db0,dropped,,nothing in the executable refers to it
 0x140c93dd0,dropped,,nothing in the executable refers to it
 0x140c93e40,todo,,
