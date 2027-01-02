@@ -4,7 +4,7 @@ use std::ops::Range;
 
 use f4_formats::{
     archive::Archive,
-    hkx::{Object, Packfile, Value},
+    hkx::{Object, Packfile},
     nif::{Block, Nif},
 };
 use f4_oracle::data;
@@ -23,6 +23,9 @@ pub const LIMITED_HINGE: &str = "hkpLimitedHingeConstraintData";
 pub const LIMB: &str = "hkpRagdollConstraintData";
 pub const SLIDER: &str = "hkpPrismaticConstraintData";
 pub const ROD: &str = "hkpStiffSpringConstraintData";
+/// What moves a joint by itself, and what lets one break.
+pub const MOTOR: &str = "hkpPositionConstraintMotor";
+pub const BREAKABLE: &str = "hknpBreakableConstraintData";
 
 fn child<'a>(object: Object<'a>, name: &str) -> Object<'a> {
     object.get(name).and_then(|value| value.as_object()).unwrap_or_else(|| panic!("there is no {name}"))
@@ -100,6 +103,11 @@ fn start_of(data: &[u8], object: Object) -> usize {
 
 /// The data of all meshes of the base game that have joints of some kind, but no more than `most`.
 pub fn with(kind: &str, most: usize) -> Vec<Sample> {
+    with_all(&[kind], most)
+}
+
+/// The same for those that have objects of several classes.
+pub fn with_all(classes: &[&str], most: usize) -> Vec<Sample> {
     let archive = Archive::open(data::folder().join("Fallout4 - Meshes.ba2")).unwrap();
     let mut samples = Vec::new();
     for entry in archive.entries() {
@@ -109,14 +117,17 @@ pub fn with(kind: &str, most: usize) -> Vec<Sample> {
         }
         let bytes = archive.read(entry).unwrap();
         // Most meshes have none, and reading them all takes long.
-        if !bytes.windows(kind.len()).any(|window| window == kind.as_bytes()) {
+        let has = |bytes: &[u8]| {
+            classes.iter().all(|class| bytes.windows(class.len()).any(|window| window == class.as_bytes()))
+        };
+        if !has(&bytes) {
             continue;
         }
         let Ok(mesh) = Nif::read(&bytes) else { continue };
         for block in &mesh.blocks {
             let Block::BhkPhysicsSystem(system) = block else { continue };
             let sample = Sample { name: name.to_string(), data: system.data.clone() };
-            if sample.kinds().contains(&kind) {
+            if has(&sample.data) {
                 samples.push(sample);
             }
         }
@@ -125,10 +136,4 @@ pub fn with(kind: &str, most: usize) -> Vec<Sample> {
         }
     }
     samples
-}
-
-/// A number of a joint, by its path.
-pub fn number(data: Object, path: &[&str]) -> Option<f32> {
-    let (last, parents) = path.split_last()?;
-    parents.iter().fold(data, |object, name| child(object, name)).get(last).as_ref().and_then(Value::as_real)
 }

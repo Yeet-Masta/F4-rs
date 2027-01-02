@@ -4,7 +4,10 @@ use std::ffi::c_void;
 
 use f4_core::maths::Transform;
 use f4_oracle::{game::Game, shading::Memory};
-use f4_physics::{BodyKey, Change, Engine, Layers, METER, Physics, Pose, System, SystemKey, Velocity, engine::Space};
+use f4_physics::{
+    BodyKey, Change, Drive, Engine, Layers, METER, Physics, Pose, System, SystemKey, Velocity,
+    engine::{Space, joint::Held},
+};
 use f4_scene::collision;
 use glam::{Mat3, Quat, Vec3};
 use slotmap::Key;
@@ -82,7 +85,7 @@ fn world(game: &Game) -> World<'_> {
 }
 
 /// Forgets all joints of a `hknpPhysicsSystemData` but one.
-fn keep_joint(collision: Collision, joint: usize) {
+pub fn keep_joint(collision: Collision, joint: usize) {
     const JOINTS: usize = 0x50;
     const COUNT: usize = 0x58;
     /// A `hknpConstraintCinfo`.
@@ -131,6 +134,19 @@ impl<'a> Twins<'a> {
         let theirs = Collision::load(game, &sample.data);
         keep_joint(theirs, joint);
         Self::with(game, ours, theirs, rotation)
+    }
+
+    /// Lets the motors of ours pull the first body of the only joint to where it is turned so against the second one.
+    pub fn pull(&mut self, apart: Quat) {
+        let (first, _) = self.held().bodies;
+        let turned = |body| if body == first { apart } else { Quat::IDENTITY };
+        let rotations = self.bodies().into_iter().map(turned).collect();
+        self.ours.drive(self.system, Some(&Drive { rotations, strength: 1.0 }));
+    }
+
+    /// The first joint of ours.
+    pub fn held(&self) -> &Held {
+        &self.ours.group(self.system).unwrap().joints[0]
     }
 
     pub fn with(game: &'a Game, mut system: System, collision: Collision, rotation: Quat) -> Self {
@@ -222,14 +238,9 @@ fn step(world: &mut World) {
     }
 }
 
-/// What the game has in its list of joints: the address of each one's memory, by number.
-pub fn joint_memory(world: &World, joint: usize) -> *const f32 {
-    const JOINTS: usize = 0x128;
-    const SIZE: usize = 0x38;
-    const MEMORY: usize = 0x28;
-    // SAFETY: the `hknpConstraintManager` of a world has its list of `hknpConstraint` here.
-    unsafe {
-        let all = world.memory.get::<*const c_void>(JOINTS);
-        all.byte_add(joint * SIZE + MEMORY).cast::<*const f32>().read()
-    }
+/// The `hkpConstraintData` of the first joint.
+pub fn joint_data(collision: Collision) -> *mut *mut c_void {
+    const JOINTS: usize = 0x50;
+    // SAFETY: the list of joints is here, and each begins with the address of its data.
+    unsafe { collision.address().byte_add(JOINTS).cast::<*mut *mut c_void>().read() }
 }

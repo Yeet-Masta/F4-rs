@@ -3,6 +3,9 @@
 #[expect(dead_code, reason = "it can do more than these tests need")]
 #[path = "../bodies/original.rs"]
 mod original;
+
+mod long;
+mod made;
 mod samples;
 mod steps;
 mod twins;

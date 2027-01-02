@@ -34,18 +34,18 @@ pub struct Drive {
 impl Memory {
     /// Works out how fast a motor goes that is at `now` and should be at `target`.
     ///
-    /// Where the joint is when the motor begins is its first target. From there, it follows the target by a part of what is
-    /// left, and a little more.
+    /// If the target moves, the motor goes along at once. What it is away from the target of the last step is made up for
+    /// by a part, and a little more. Before its first step, that target was at `first`.
     pub fn follow(&mut self, motor: &Motor, now: f32, target: f32, first: f32, pace: &Pace) -> Drive {
         let last = self.target.replace(target).unwrap_or(first);
-        let left = target - last;
+        let left = last - now;
         let way = left * motor.speed_by_distance * pace.seconds;
         let least = motor.least_speed * pace.seconds;
         let way = if (left - way).abs() > least { way + least.copysign(left - way) } else { left };
+        // What it is behind is made up for besides, so both together go no further than what is left.
         let most = left.abs();
-        // What it is behind is made up for besides, so it does not count as going too far.
         let way = way.max(-most - self.behind).min(most - self.behind);
-        Drive { speed: (way + (last - now)) * pace.steps_a_second, behind: self.behind }
+        Drive { speed: (way + (target - last)) * pace.steps_a_second, behind: self.behind }
     }
 }
 
@@ -60,14 +60,14 @@ mod tests {
     fn a_motor_follows_its_target() {
         let pace = Pace::new(0.01);
         let mut memory = Memory::default();
-        // At first, 5 % of the way that is left, and 2 mm.
+        // It begins where it is, so it goes the whole way of its target.
         let drive = memory.follow(&MOTOR, 0.5, 1.5, 0.5, &pace);
-        assert!((drive.speed - 5.2).abs() < 1e-4, "{drive:?}");
-        // The target stays, so only what is missing is left.
-        let drive = memory.follow(&MOTOR, 0.9, 1.5, 0.9, &pace);
-        assert!((drive.speed - 60.0).abs() < 1e-3, "{drive:?}");
+        assert!((drive.speed - 100.0).abs() < 1e-3, "{drive:?}");
+        // The target stays. It makes up for 5 % of what is left, and 2 mm.
+        let drive = memory.follow(&MOTOR, 0.9, 1.5, 0.0, &pace);
+        assert!((drive.speed - 3.2).abs() < 1e-4, "{drive:?}");
         // The last little way is gone at once.
-        let drive = memory.follow(&MOTOR, 1.5, 1.501, 0.0, &pace);
+        let drive = memory.follow(&MOTOR, 1.499, 1.5, 0.0, &pace);
         assert!((drive.speed - 0.1).abs() < 1e-3, "{drive:?}");
     }
 
@@ -75,7 +75,8 @@ mod tests {
     fn what_a_motor_is_behind_is_not_added_twice() {
         let pace = Pace::new(0.01);
         let mut memory = Memory { target: Some(1.0), behind: 0.3 };
-        let drive = memory.follow(&MOTOR, 1.0, 1.1, 0.0, &pace);
+        // 0.1 is left, but 0.3 come anyway.
+        let drive = memory.follow(&MOTOR, 0.9, 1.0, 0.0, &pace);
         assert!((drive.speed + 20.0).abs() < 1e-3 && drive.behind == 0.3, "{drive:?}");
     }
 }
