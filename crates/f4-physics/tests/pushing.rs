@@ -28,10 +28,13 @@ fn body(shape: Shape, motion: Motion, material: Material) -> Body {
         pose: Pose { position: Vec3::ZERO, rotation: Quat::IDENTITY },
         motion,
         mass: Mass { kilograms: KILOGRAMS, ..Mass::default() },
+        shape_mass: None,
         damping: Damping::default(),
         top_speed: TopSpeed { linear: 100.0 * METER, angular: 30.0 },
         filter: Filter::default(),
         is_trigger: false,
+        reports_hits: false,
+        starts_held: false,
     }
 }
 
