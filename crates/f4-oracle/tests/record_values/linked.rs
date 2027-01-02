@@ -15,6 +15,7 @@ use f4_core::random::Random;
 use f4_formats::plugin::{self, Fields, GroupKind, Header, Item, Items, Record, Tag};
 use f4_forms::{
     Any, Form, FormId, FormType, Forms, Link,
+    answer::Answer,
     keyword::Keyword,
     load_order::{ADD_ONS, Found, LoadOrder, MAIN, Plugin, Slot},
     music::MusicTrack,
@@ -27,7 +28,7 @@ use f4_oracle::{
     records::GameForm,
 };
 
-use crate::field;
+use crate::{dialogue::LAST_TOPIC, field};
 
 /// A record as its plugin has it, without scripts, which need a machine.
 struct Raw {
@@ -223,6 +224,7 @@ impl Linked {
                     };
                     Some(others[random.below(others.len() as u32) as usize].0)
                 });
+                let data = with_odd_numbers(Tag(*tag), &data, &mut random);
                 let raw = Raw { flags: raw.flags, version: raw.version, data };
                 contents.extend(tag);
                 let head = [raw.data.len() as u32, raw.flags, next, 0, raw.version.into()];
@@ -261,6 +263,32 @@ fn changed_links(data: &[u8], mut change: impl FnMut(u32) -> Option<u32>) -> Vec
         changed.extend(field(part.tag, &value));
     }
     changed
+}
+
+/// Changes some numbers of fields with values that the game limits when all plugins are read.
+fn with_odd_numbers(record: Tag, data: &[u8], random: &mut Random) -> Vec<u8> {
+    let numbers = [0.0, -1.0, 0.5, 5.0, 300.0, 70_000.0].map(f32::to_bits);
+    let odd = |random: &mut Random| numbers.into_iter().chain([1, 7, 101]).nth(random.below(9) as usize).unwrap();
+    let fields = Fields::new(data).map(Result::unwrap).flat_map(|part| {
+        let mut value = part.data.to_vec();
+        let is_limited = matches!(
+            (&record.0, &part.tag.0),
+            (b"EXPL", b"DATA")
+                | (b"PROJ" | b"WEAP", b"DNAM")
+                | (b"MUST", b"FLTV" | b"DNAM")
+                | (b"REVB", b"ANAM")
+                | (b"INFO", b"TNAM" | b"ENAM")
+        );
+        if is_limited {
+            for number in value.as_chunks_mut::<4>().0 {
+                if random.below(5) == 0 {
+                    *number = odd(random).to_le_bytes();
+                }
+            }
+        }
+        field(part.tag, &value)
+    });
+    fields.collect()
 }
 
 /// Puts the start of functions of the game back when it is dropped.
@@ -364,7 +392,9 @@ impl Drop for Replaced {
 
 /// The types of forms whose contents the game wants to know from others. Of the rest it gets empty ones, unless the
 /// test is about them.
-const READ: [Tag; 10] = [
+const READ: [Tag; 12] = [
+    Tag(*b"QUST"),
+    Tag(*b"DIAL"),
     Tag(*b"KYWD"),
     Tag(*b"HDPT"),
     Tag(*b"TXST"),
@@ -396,6 +426,15 @@ fn load(game: &Game, id: FormId, tested: Tag) {
     // Conditions of magic that does not exist go to the last effect that the game read, also of another form.
     // SAFETY: the pointer to that effect.
     unsafe { game.global::<usize>(LAST_EFFECT).write(0) };
+    // Answers belong to the topic that the game read last.
+    if let Some(answer) = LINKED.forms.answers.get(id) {
+        let topic = answer
+            .data
+            .topic
+            .and_then(|topic| GAME_FORMS.with_borrow(|forms| forms.addresses.get(&topic.id.0).copied()));
+        // SAFETY: the same for the topic.
+        unsafe { game.global::<usize>(LAST_TOPIC).write(topic.unwrap_or(0)) };
+    }
     let form = game.create_form(*tag).unwrap_or_else(|| panic!("a form {tag}"));
     // SAFETY: all forms have their number and their flags there, and the signature is that of the original.
     unsafe {
@@ -467,7 +506,7 @@ pub fn compare<T: Stored>(mut same: impl FnMut(&Form<T>, &GameForm)) {
 
     let linked = &*LINKED;
     let _one = ONE_AT_A_TIME.lock().unwrap_or_else(PoisonError::into_inner);
-    let ids: Vec<FormId> = linked
+    let mut ids: Vec<FormId> = linked
         .records
         .iter()
         .filter(|(id, (_, tag, _))| *tag == T::TAG && !linked.odd.contains(id))
@@ -494,6 +533,10 @@ pub fn compare<T: Stored>(mut same: impl FnMut(&Form<T>, &GameForm)) {
         Some(numbers.map(|number| linked.plugins[*place].form_id(number)))
     };
     let mut needed: BTreeSet<FormId> = ids.iter().filter_map(linked_by).flatten().collect();
+    if T::TAG == Answer::TAG {
+        needed.extend(linked.forms.topics.iter().map(|topic| topic.id));
+        needed.extend(linked.forms.quests.iter().map(|quest| quest.id));
+    }
     // Sounds in the world stand for others.
     let sounds = needed.iter().filter(|id| linked.forms.type_of(**id) == Some(PlacedSound::TAG));
     let behind_sounds: Vec<_> = sounds.filter_map(linked_by).flatten().collect();
@@ -503,6 +546,12 @@ pub fn compare<T: Stored>(mut same: impl FnMut(&Form<T>, &GameForm)) {
     needed.retain(|id| linked.forms.type_of(*id) != Some(T::TAG));
     needed.iter().chain(&ids).for_each(|id| load(&game, *id, T::TAG));
     let address = |id: &FormId| GAME_FORMS.with_borrow(|forms| forms.addresses[&id.0]);
+    if T::TAG == Answer::TAG {
+        // The game goes through the topics.
+        let order = linked.forms.topics.iter().flat_map(|topic| topic.data.answers.iter().map(|answer| answer.id));
+        let order: HashMap<FormId, usize> = order.zip(0..).collect();
+        ids.sort_by_key(|id| order.get(id).copied());
+    }
     for id in &ids {
         PLUGIN.set(Some(&linked.plugins[linked.records[id].0]));
         // SAFETY: the signature is that of the original.

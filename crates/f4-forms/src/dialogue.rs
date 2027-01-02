@@ -3,7 +3,7 @@
 use f4_formats::plugin::Tag;
 
 use crate::{
-    FormType, Link,
+    FormType, Forms, Link,
     answer::{Answer, Place},
     keyword::Keyword,
     quest::Quest,
@@ -132,6 +132,13 @@ impl FormType for Topic {
             // How many things are said about it. The original makes room for them.
             b"TIFC" => field.skip(),
             _ => {}
+        }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        // Topics for occasions that the game knows need no label.
+        if self.occasion != Self::CUSTOM {
+            self.occasion_label = None;
         }
     }
 }

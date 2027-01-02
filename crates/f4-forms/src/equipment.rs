@@ -15,6 +15,7 @@ use crate::{
     item::{Item, ItemSounds},
     keyword::KeywordKind,
     keyword::{Keyword, Keywords},
+    leveled::LeveledItem,
     list::FormList,
     magic::Casting,
     magic::Delivery,
@@ -349,6 +350,30 @@ impl Default for Weapon {
     }
 }
 
+impl WeaponStats {
+    /// Replaces values that cannot be.
+    fn repair(&mut self) {
+        for value in [&mut self.speed, &mut self.reload_speed, &mut self.reach] {
+            if *value <= 0.0 {
+                *value = 1.0;
+            }
+        }
+        if self.attack_delay < 0.0 {
+            self.attack_delay = 0.0;
+        }
+    }
+}
+
+impl WeaponSounds {
+    /// Lets all lead to what is heard.
+    fn link(&mut self, forms: &Forms) {
+        let Self { attack, attack_of_player, attack_loop, attack_fails, idle, equip, unequip, fast_equip } = self;
+        for sound in [attack, attack_of_player, attack_loop, attack_fails, idle, equip, unequip, fast_equip] {
+            forms.link_sound(sound);
+        }
+    }
+}
+
 impl Default for WeaponStats {
     fn default() -> Self {
         Self {
@@ -595,7 +620,11 @@ impl FormType for Weapon {
                 magic.casting == Some(Casting::OnceStarted) && magic.delivery == Some(Delivery::Touched)
             }
         });
-        if self.stats.flags & Weapon::HAS_NO_MODEL != 0 {
+        self.stats.repair();
+        self.noises.link(forms);
+        forms.only(&mut self.ammo_for_others, &[LeveledItem::TAG]);
+        forms.only(&mut self.aim, &[AimModel::TAG]);
+        if self.stats.flags & Self::HAS_NO_MODEL != 0 {
             self.model = SwappedModel::default();
         }
     }

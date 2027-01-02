@@ -3,7 +3,7 @@
 use f4_formats::plugin::Tag;
 
 use crate::{
-    FormType, Link,
+    FormType, Forms, Link,
     camera::CameraPath,
     condition::Conditions,
     dialogue::Topic,
@@ -105,11 +105,37 @@ pub struct Response {
 impl Answer {
     /// The flag of answers that have an [`output`](Self::output).
     pub const HAS_OUTPUT: u16 = 0x2000;
+    /// The flag of answers of which one is chosen by chance.
+    const IS_RANDOM: u16 = 0x2;
+    /// The flag of answers that only the player can ask for.
+    const NEEDS_ACTIVATION: u16 = 0x8;
+    /// The flag of the last one of those that are chosen by chance.
+    const IS_LAST_RANDOM: u16 = 0x20;
+    /// The flag of groups whose answers keep their own time.
+    const KEEPS_TIMES: u16 = 0x100;
+    /// The flag of groups of which one answer is chosen by chance.
+    const IS_CHOSEN_BY_CHANCE: u16 = 0x200;
+
     /// The number for no stage.
     pub const NO_STAGE: u16 = u16::MAX;
 
     /// The flag of records for groups.
     pub(crate) const IS_GROUP: u32 = 0x40;
+}
+
+impl Answer {
+    /// Takes what an answer has from its group.
+    pub(crate) fn take_from(&mut self, group: &Self) {
+        if group.flags & Self::KEEPS_TIMES == 0 {
+            // The original makes hours of it, and then the same number again. That can make it one less.
+            self.reset_time = (f32::from(group.reset_time) * (1.0 / 65535.0) * 65535.0) as u16;
+            self.reset_global = group.reset_global;
+        }
+        if group.flags & Self::IS_CHOSEN_BY_CHANCE != 0 {
+            self.flags = self.flags & !Self::IS_LAST_RANDOM | Self::IS_RANDOM;
+        }
+        self.flags |= group.flags & Self::NEEDS_ACTIVATION;
+    }
 }
 
 impl Default for Answer {
@@ -240,6 +266,25 @@ impl FormType for Answer {
             }
         } else if self.reset_global.is_none() && self.reset_time == 0 {
             self.flags |= 0x100;
+        }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        if self.output.is_some_and(|output| !forms.has(output)) {
+            self.flags &= !Self::HAS_OUTPUT;
+            self.output = None;
+        }
+        let quest = self.topic.and_then(|topic| forms.get(topic)).and_then(|topic| topic.data.quest);
+        let quest = quest.and_then(|quest| forms.get(quest));
+        let is_alias =
+            |&alias: &u32| quest.is_some_and(|quest| quest.data.aliases.iter().any(|other| other.number == alias));
+        for response in &mut self.responses {
+            forms.link_sound(&mut response.sound);
+            response.camera_target = response.camera_target.filter(is_alias);
+            response.camera_location = response.camera_location.filter(is_alias);
+            if response.percentage > 100 {
+                response.percentage = 0;
+            }
         }
     }
 }

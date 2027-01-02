@@ -10,6 +10,7 @@ use f4_formats::plugin::Tag;
 
 use crate::{
     Any, FormId, FormType, Forms, Link,
+    answer::Answer,
     component::Component,
     furnishing::{MovableStatic, Static},
     head::HeadPart,
@@ -126,6 +127,7 @@ impl Forms {
         self.link_extra_parts();
         self.copy_base_armor();
         self.price_scrap();
+        self.take_from_groups();
     }
 
     /// Leaves out parts that come with parts of heads, but are none of those or are for the other sex.
@@ -165,6 +167,24 @@ impl Forms {
                 }
             }
             left = waiting;
+        }
+    }
+
+    /// Gives answers what the groups that they are in say, one after the other in the order of their topics.
+    fn take_from_groups(&mut self) {
+        for topic in self.topics.iter() {
+            for &link in &topic.data.answers {
+                let Some(answer) = self.answers.get(link.id) else { continue };
+                let is_group = answer.flags & Answer::IS_GROUP != 0;
+                let group = answer.data.group.and_then(|group| self.answers.get(group.id));
+                // A group is in no other one.
+                let group = group.filter(|_| !is_group).map(|group| group.data.clone());
+                let Some(answer) = self.answers.get_mut(link.id) else { continue };
+                match group {
+                    Some(group) => answer.data.take_from(&group),
+                    None => answer.data.group = None,
+                }
+            }
         }
     }
 
