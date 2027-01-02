@@ -412,6 +412,12 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | A limb whose bones have no length, or a direction without a length, when bones are turned | Divides by 0, or gets a rotation that is too short | Stays as it is | Nobody: no pose of a whole character has one | See `notes/2-graph-bones.md` |
 | Dividing and roots for bones that turn | Estimates of the processor | Exact | Nobody: below what one sees | The same |
 | A bank of clouds that gets wholly solid while the weather changes, because the player walks away from it | Stays as clear as it was in the frame before, until the change is over | Is solid at once | Hardly anybody | `clouds_are_as_solid` in `crates/f4-oracle/tests/sky_models/clouds.rs` |
+| A word behind the command `tfxc` | Writes anywhere, and mostly crashes | Ignores it | Nobody | None, for that reason |
+| The command `FireAssert` with a 1 as second argument | Ends the game with an error, on purpose | Does nothing | Nobody | None |
+| Commands about the memory, threads, files and graphics card of the original, Nvidia's dark corners and Bethesda.net | Change or print numbers about them | Say what they are about, and that is all | Whoever makes mods | `nothing_is_pretended` in `crates/f4-oracle/tests/commands/display.rs` |
+| The commands `pld` and `gcd` before `plg` and `gce` | Say nothing | Say `Invalid command`, as afterwards | Nobody | None |
+| The command `tws` with `bUseWater` off | Says that the water is on, and fails | Switches it on | Nobody | None |
+| The command `SetClipDist` | Also lets the fog stay where it is, and no longer follow the weather, until the usual distance is chosen | Only says how far one sees | Hardly anybody | None |
 
 ## Found, and not changed yet
 
@@ -531,3 +537,4 @@ Mistakes that mods may rely on:
 - Of an event that a behavior graph has twice, only the first one counts for its clip, also if it has none. In `SyncAnimData`, the last one counts.
 - Who wants to play an animation for two can get their own event as the answer for the other one, if the other's graph has no other event for the scene.
 - The clip's own speed does not count for where furniture leads, and people who stand nearly in the same place turn the long way around if their angles are on both sides of half a turn.
+- **Commands about what one sees** (`2-commands-show`): `tll` hides the water far away every second time only. `slod` ignores its third distance. `tws` counts as failed when it has switched the water off. The first two numbers of `RumbleManager` are for the light motor, although the original calls them those of the left one. `tfxc` brings back a camera that flies already, and stops time anyway.
