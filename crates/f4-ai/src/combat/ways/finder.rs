@@ -213,20 +213,21 @@ impl<'a> Job<'a> {
         let Some(at) = ground.triangle_of(&self.goal) else { return };
         let position = self.goal.position;
         if let Some(height) = ground.meshes.height_at(at, position)
-            && !(self.walking_distance_squared(position.with_z(height), position) < self.target_radius.powi(2))
+            && !self.is_within(position.with_z(height), position, self.target_radius)
         {
             self.goal.triangle = None;
         }
     }
 
-    fn walking_distance_squared(&self, place: Vec3, target: Vec3) -> f32 {
+    /// Whether a place is so close to a target for somebody who walks.
+    fn is_within(&self, place: Vec3, target: Vec3, radius: f32) -> bool {
         let fighter = Standing { height: self.finder.ground.walker.height, ..Standing::at(place) };
         let target = Standing { height: self.target_height, ..Standing::at(target) };
-        self.finder.heights.walking_distance_squared(&fighter, &target)
+        self.finder.heights.walking_distance_squared(&fighter, &target) < radius * radius
     }
 
     fn is_close_enough(&self, place: Vec3) -> bool {
-        self.walking_distance_squared(place, self.target) < self.target_radius * self.target_radius
+        self.is_within(place, self.target, self.target_radius)
     }
 
     /// Whether a way that does not get to the goal is worth it.
@@ -322,7 +323,7 @@ impl<'a> Job<'a> {
     /// Finds the way over whole meshes to an edge close to the goal, if one does not get to the mesh of the goal itself.
     fn route_to_edge(&mut self, radius: f32) -> Result<(), NoWay> {
         for edge in self.edges_near(self.goal, radius) {
-            if !(self.walking_distance_squared(edge.position, self.goal.position) < radius * radius) {
+            if !self.is_within(edge.position, self.goal.position, radius) {
                 continue;
             }
             let mesh = Link::new(self.finder.ground.meshes.id(edge.at.mesh()));
@@ -674,7 +675,7 @@ impl<'a> Job<'a> {
 
     /// The place closest to the start among those that are close enough to a goal.
     fn closest_of(&self, start: Vec3, edges: &[Location], goal: Vec3, radius: f32) -> Option<Location> {
-        let is_near = |edge: &&Location| self.walking_distance_squared(edge.position, goal) < radius * radius;
+        let is_near = |edge: &&Location| self.is_within(edge.position, goal, radius);
         let from_start = |edge: &Location| distance_squared(start, edge.position);
         edges.iter().filter(is_near).min_by(|one, other| from_start(one).total_cmp(&from_start(other))).copied()
     }

@@ -17,6 +17,8 @@ mod goals;
 mod kinds;
 mod search;
 mod shooting;
+#[cfg(test)]
+mod tests;
 
 use f4_core::settings::settings;
 use f4_navigation::{Destination, Path};
@@ -121,7 +123,8 @@ pub struct Request {
     pub farthest: f32,
     /// How long it can be.
     pub longest: f32,
-    /// Where the fighter may be, and where they like to be.
+    /// Where the fighter may be, and where they like to be. This counts for the triangles that the search goes through.
+    /// Once the way is straightened, it can cut corners through other places, as in the original.
     pub areas: Areas,
     /// Whether the fighter takes a way with corners in any case, and does not check first whether they can go straight.
     pub never_straight: bool,
