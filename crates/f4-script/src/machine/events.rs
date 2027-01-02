@@ -226,8 +226,10 @@ impl Machine {
         for listener in self.listeners.to_script(source, event).to_vec() {
             sender = sender.or_else(|| self.custom_sender(surroundings, listener, function, source));
             let Some(sender) = &sender else { continue };
-            let items = self.heap.arrays.insert(Array { element: Element::Any, items: arguments.to_vec() });
-            let arguments = vec![Variable::clone(sender), Variable::Array(Element::Any, Some(items))];
+            // Without arguments, listeners get no array at all, and not an empty one.
+            let items = (!arguments.is_empty())
+                .then(|| self.heap.arrays.insert(Array { element: Element::Any, items: arguments.to_vec() }));
+            let arguments = vec![Variable::clone(sender), Variable::Array(Element::Any, items)];
             self.dispatch(surroundings, listener, function, Arguments::Inside(arguments));
         }
     }
