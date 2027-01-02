@@ -8,7 +8,7 @@ No new dependency, and no `Cargo.toml` changed. Begun at `claude/2-train10`.
 
 | File in `crates/f4-gameplay/src/commands/` | What is in it |
 |---|---|
-| `answers.rs` | The 470 commands that answer. 429 hand what was typed to the condition with their number. 41 have a line of their own, and ask the world through the trait `Knowledge` |
+| `answers.rs` | The 470 commands that answer. 436 hand what was typed to the condition with their number. 34 have a line of their own, and ask the world through the trait `Knowledge` |
 | `running.rs` | `Running`, and the trait `Files` for settings and batch files |
 | `running/people.rs`, `running/world.rs`, `running/knowledge.rs` | What the game knows, for conditions and for commands |
 | `object_types.rs` | The names that one types for types of objects |
@@ -55,10 +55,11 @@ No new dependency, and no `Cargo.toml` changed. Begun at `claude/2-train10`.
 
 | Test | What it compares |
 |---|---|
-| `commands_about_people_answer_the_same` | 262 commands: those with a question about people, and the 40 that ask something else, but for the two about settings. The game's own code of the command and ours, 700 made-up worlds, three times each, bit for bit |
+| `commands_about_people_answer_the_same` | 262 commands: those with a question about people, and those that ask something else, but for the two about settings. The game's own code of the command and ours, 700 made-up worlds, three times each, bit for bit |
 | `commands_about_the_world_answer_the_same` | The other 206 with a condition, in the same way |
 | `settings_have_the_same_numbers` | `GetGameSetting` for two whole and two other numbers |
 | `lines_ask_the_running_game` | Lines typed into `f4_game::Game` with `Fallout4.esm`: where the things of a room are, how they are turned and what they are, as the bytes of their records say |
+| `lines_say_what_is_special_about_something` | Links, owners, locks, markers and sizes of a made-up chest |
 | `lines_change_the_time_and_globals`, `no_command_says_nothing` | What is printed; every command says something |
 
 `GetINISetting` was compared by `2-settings` already. That makes 470. All of it takes 14 seconds in debug.
@@ -75,7 +76,9 @@ No new dependency, and no `Cargo.toml` changed. Begun at `claude/2-train10`.
 - `GetActivationHeight` is the only one that fails for what is no actor.
 - `GetWithinDistance` hands over a whole number. With the bits of what was typed, as conditions of plugins have them, it would be true at any distance. The row of `2-console` for it is wrong about that.
 
-PLANTED
+### Planted errors
+
+39 different ones, one at a time, in `answers.rs`, `running.rs`, its three files and `typing.rs`. 37 were found at once. One could not be seen: the number that `GetLeveledEncounterValue` has if none is typed, as the command always has one. One was missed: two rooms counted as one if they were different, as nobody asked for a distance. Now `lines_ask_the_running_game` asks for the distance between the things of the room, by their records, and finds it.
 
 ## Decisions
 
@@ -101,6 +104,8 @@ In the row of `2-console` about commands that lose what was typed, `GetWithinDis
 - `f4 walk ... by` itself, as it needs models and a graphics card. `Game::type_line` is tested with the real plugin.
 - Commands that name an alias, a part of an event or an input of a package: a line has no quest and no package, so they always answer the same, in both. Nobody can type an alias either.
 - That the two sides of furniture are 16 bits higher: the made-up furniture has no such sides, so only a missing shift would be found. `2-console` has seen the number itself.
+- What `Running` says about locations, encounter zones and worldspaces: each is one call of a function that has a test of its own.
+- Batch files on Linux need the same case as what was typed.
 - The words of answers are ours, and only some are like those of the original.
 
 ## Slices that should follow
@@ -111,4 +116,16 @@ In the row of `2-console` about commands that lose what was typed, `GetWithinDis
 
 ## Marks
 
-MARKS
+Columns separated by tabs:
+
+```text
+ported	f4_gameplay::commands::answers::about_actors crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same	0x1404ff9b0 0x1404ffb70 0x1404ff550 0x1404ff640 0x140502f30 0x14050d230
+ported	f4_gameplay::commands::answers::about_references crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same	0x140507b10 0x1404f0910 0x1404ff390 0x1404ff430 0x1404ff4d0 0x1404ff730 0x140502c00 0x1404ff8c0 0x1404f69e0 0x1405112d0 0x140501a70 0x140501bb0
+ported	f4_gameplay::commands::answers::about_the_game crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same	0x1404fd660 0x1404f9d50 0x1404fec80 0x140506750 0x140506820 0x1405068f0 0x1405075d0 0x14050fe60
+ported	f4_gameplay::commands::answers::about_the_game crates/f4-oracle/tests/commands/settings.rs::settings_have_the_same_numbers	0x1404f16b0
+ported	f4_gameplay::commands::answers::answer crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same	0x1404ef510
+ported	f4_gameplay::commands::answers::arithmetic crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same	0x14050f9e0 0x14050fac0 0x14050fba0
+ported	f4_gameplay::commands::answers::ask_condition crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same	0x1404f7a90 0x1404f7ae0 0x1404f7b30 0x1405115c0 0x140507290 0x140507ff0 0x14050b0f0 0x1405114a0 0x140511530
+ported	f4_gameplay::commands::answers::ask_condition crates/f4-oracle/tests/commands/world_answers.rs::commands_about_the_world_answer_the_same	0x14050f3b0 0x140510950 0x140510700 0x14050aa00 0x140510790 0x140510820 0x140511420 0x14050afa0 0x14050b1a0 0x140510a90 0x140510b30 0x140510e50 0x140510fb0 0x14050ade0
+ported	f4_gameplay::commands::answers::controls crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same	0x1404fc920
+```

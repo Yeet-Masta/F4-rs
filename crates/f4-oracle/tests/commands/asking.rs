@@ -76,11 +76,14 @@ impl Asked {
 
         GIVEN.set(given.iter().map(|typed| typed.theirs.clone()).collect());
         let (mut value, mut offset) = (0.0, 0);
-        // SAFETY: all commands have this signature. Their arguments come from the function below.
+        // Only the number of the script is ever looked at, which is 0 here.
         let script = [0_u64; 8];
         let script = script.as_ptr().addr();
-        let is_good =
-            unsafe { game.function::<Code>(self.code)(0, 0, about, 0, script, 0, &raw mut value, &raw mut offset) };
+        // SAFETY: all commands have this signature. Their arguments come from the function below.
+        let is_good = unsafe {
+            let code = game.function::<Code>(self.code);
+            code(0, 0, about, 0, script, 0, &raw mut value, &raw mut offset)
+        };
         is_good.then_some(value)
     }
 
@@ -108,7 +111,7 @@ pub const BROKEN: [&str; 13] = [
     "IsSeatOccupied",
 ];
 
-/// The bytes of the arguments, as parameters of a condition.
+/// The bytes of the arguments, as the parameters of a condition.
 pub fn parameters(given: &[Typed]) -> [usize; 2] {
     [0, 1].map(|place| {
         let bytes = given.get(place).map_or(&[][..], |typed| &typed.theirs);

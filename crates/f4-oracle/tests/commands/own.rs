@@ -159,8 +159,8 @@ unsafe extern "win64" fn player_of_animations(model: usize) -> usize {
     let (player, list) = (object(key::ANIMATIONS, about), object(key::ANIMATIONS, 0x1000 | about));
     // SAFETY: the objects have room for these.
     unsafe {
-        for place in 0..states.len() {
-            write(list, place * 8, animation(about, place, states[place]));
+        for (place, &state) in states.iter().enumerate() {
+            write(list, place * 8, animation(about, place, state));
         }
         write(player, SEQUENCES, list);
         write(player, COUNT, states.len() as u16);
