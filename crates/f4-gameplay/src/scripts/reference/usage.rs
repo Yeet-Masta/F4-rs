@@ -10,6 +10,7 @@ use f4_world::{
 };
 
 use super::{ObjectReference, Parts, Reference, Things, find, note_change};
+use crate::furnishings::opening::Opening;
 
 /// What the functions need to know and to do about using things.
 pub trait Usage: Things {
@@ -25,8 +26,8 @@ pub trait Usage: Things {
     /// Whether scripts, or the keyword for it, forbid to use something.
     fn is_use_forbidden(&self, thing: ReferenceKey) -> bool;
 
-    /// How far something is open.
-    fn open_state(&self, thing: ReferenceKey) -> OpenState;
+    /// How far something is open, if it is something that opens.
+    fn open_state(&self, thing: ReferenceKey) -> Option<Opening>;
 
     /// Closes something without an animation.
     fn close_at_once(&mut self, thing: ReferenceKey);
@@ -49,22 +50,6 @@ pub trait Usage: Things {
 
     /// Notes that something happened of which others want to hear.
     fn tell(&mut self, event: Event);
-}
-
-/// How far something is open. The numbers are those that scripts know.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub enum OpenState {
-    /// It is nothing that opens.
-    #[default]
-    Never = 0,
-    /// It is open.
-    Open = 1,
-    /// It opens just now.
-    Opening = 2,
-    /// It is closed.
-    Closed = 3,
-    /// It closes just now.
-    Closing = 4,
 }
 
 /// Adds the functions of this file.
@@ -112,9 +97,15 @@ fn is_activation_blocked(_: &mut Call<'_>, world: &mut impl Usage, thing: Refere
     find(world, thing).is_some_and(|key| world.is_use_forbidden(key))
 }
 
-/// `int Function GetOpenState() native`
+/// `int Function GetOpenState() native`, which is 0 for what does not open.
 fn open_state(_: &mut Call<'_>, world: &mut impl Usage, thing: Reference) -> i32 {
-    find(world, thing).map(|key| world.open_state(key)).unwrap_or_default() as i32
+    match find(world, thing).and_then(|key| world.open_state(key)) {
+        None => 0,
+        Some(Opening::Open) => 1,
+        Some(Opening::Opening) => 2,
+        Some(Opening::Closed) => 3,
+        Some(Opening::Closing) => 4,
+    }
 }
 
 /// `Function SetOpen(bool abOpen = true) native`
@@ -122,8 +113,8 @@ fn open_state(_: &mut Call<'_>, world: &mut impl Usage, thing: Reference) -> i32
 /// Uses it, unless it already is or gets as it should be.
 fn set_open(_: &mut Call<'_>, world: &mut impl Usage, thing: Reference, is_open: bool) {
     let Some(key) = find(world, thing) else { return };
-    let others = if is_open { [OpenState::Closed, OpenState::Closing] } else { [OpenState::Open, OpenState::Opening] };
-    if others.contains(&world.open_state(key)) {
+    let others = if is_open { [Opening::Closed, Opening::Closing] } else { [Opening::Open, Opening::Opening] };
+    if world.open_state(key).is_some_and(|state| others.contains(&state)) {
         world.activate(key, None, false);
     }
     world.set_last_animation(key, is_open);

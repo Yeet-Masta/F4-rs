@@ -26,7 +26,7 @@ All 52 functions of `ObjectReference` that ask or change the state of a thing, i
 
 | Trait | What it asks for | Who has it |
 |---|---|---|
-| `Usage` | `activate`, `forbid_use`, `is_use_forbidden`, `open_state`, `close_at_once` | `2-ref-actions`: `Activation::activate`, `Uses::limits` (bits 1 and 8), `is_blocked`, `Opening`, `Opener::set`. `OpenState` has the numbers that scripts know; it can go if `Opening` gets them |
+| `Usage` | `activate`, `forbid_use`, `is_use_forbidden`, `open_state`, `close_at_once` | `2-ref-actions`: in `main`: `Activation::activate`, `Uses::limits` (bits 1 and 8), `is_blocked`, `Opening::of`, `Opener::set` |
 | | `set_last_animation` | `2-node-animations` |
 | | `level`, `has_owner` | `f4_world::places::Places` |
 | | `forgives_broken_locks` | `f4_ai::perks` |
@@ -144,6 +144,6 @@ Left aside:
 
 ## Slices that should follow
 
-1. **Join it**: the traits for `Engine`, once `2-ref-actions` and `2-quests` are in `main`.
+1. **Join it**: the traits for `Engine`, once `2-quests` is in `main`.
 2. **14 and 17 of the map** (`scripts/reference/place.rs`, `make.rs`, `items.rs`, `owner.rs`) can use `Things`, `find` and `Marks` as they are.
 3. **Repair `References::set_locked`**, see above.

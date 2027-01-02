@@ -8,13 +8,14 @@ use f4_forms::{
     FormId, Forms, Link, actor_value::ActorValue, body::BodyParts, cell::Cell, keyword::Keyword, list::FormList,
 };
 use f4_gameplay::{
+    furnishings::opening::Opening,
     inventory::{Inventory, Particulars, Stack, stack::UniqueNumber},
     scripts::reference::{
         Marks, Parts, Things,
         activity::{Activity, PlaceUse},
         keywords::{KeywordChanges, Labels},
         links::Links,
-        usage::{OpenState, Usage},
+        usage::Usage,
         values::{Blow, Values},
     },
 };
@@ -237,9 +238,9 @@ impl Usage for World {
         self.limits.get(&thing).is_some_and(|limits| limits & 1 != 0)
     }
 
-    fn open_state(&self, thing: ReferenceKey) -> OpenState {
-        const STATES: [OpenState; 5] =
-            [OpenState::Never, OpenState::Open, OpenState::Opening, OpenState::Closed, OpenState::Closing];
+    fn open_state(&self, thing: ReferenceKey) -> Option<Opening> {
+        const STATES: [Option<Opening>; 5] =
+            [None, Some(Opening::Open), Some(Opening::Opening), Some(Opening::Closed), Some(Opening::Closing)];
         STATES[self.side.ask(format!("open {}", self.id(thing))) as usize % 5]
     }
 
