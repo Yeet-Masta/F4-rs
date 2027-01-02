@@ -1,6 +1,10 @@
 //! What mods have on the disk: the file that says which plugins are turned on, and which files belong to a mod.
 //!
-//! Nothing here deletes files of a mod. It only says which ones those are.
+//! [`ModFolder`] is all of it for a copy of the game. Only [`ModFolder::delete`] deletes files of mods.
+
+mod folder;
+
+pub use self::folder::{DeleteError, Lack, ModFolder, PluginFile};
 
 use std::{
     collections::HashSet,
@@ -103,18 +107,24 @@ pub fn files_of_mod(game: &Path, manifests: &str, plugin: &str) -> io::Result<Ve
 
 /// The first manifest that has this plugin, and where it is.
 fn manifest_with(game: &Path, manifests: &str, plugin: &str) -> io::Result<Option<(Manifest, PathBuf)>> {
-    let Some(folder) = find(game, manifests).filter(|folder| folder.is_dir()) else { return Ok(None) };
-    let mut paths = fs::read_dir(folder)?.map(|entry| Ok(entry?.path())).collect::<io::Result<Vec<_>>>()?;
-    paths.retain(|path| path.extension().is_some_and(|extension| extension.eq_ignore_ascii_case("manifest")));
-    // Windows gives them in this order.
-    paths.sort_by_key(|path| path.file_name().map(std::ffi::OsStr::to_ascii_uppercase));
-    for path in paths.into_iter().filter(|path| path.is_file()) {
+    for path in manifests_in(game, manifests)? {
         let manifest = Manifest::read(&fs::read(&path)?);
         if manifest.plugins().any(|name| name.eq_ignore_ascii_case(plugin)) {
             return Ok(Some((manifest, path)));
         }
     }
     Ok(None)
+}
+
+/// Where the manifests are, in the order in which they count.
+fn manifests_in(game: &Path, manifests: &str) -> io::Result<Vec<PathBuf>> {
+    let Some(folder) = find(game, manifests).filter(|folder| folder.is_dir()) else { return Ok(Vec::new()) };
+    let mut paths = fs::read_dir(folder)?.map(|entry| Ok(entry?.path())).collect::<io::Result<Vec<_>>>()?;
+    paths.retain(|path| path.extension().is_some_and(|extension| extension.eq_ignore_ascii_case("manifest")));
+    // Windows gives them in this order.
+    paths.sort_by_key(|path| path.file_name().map(std::ffi::OsStr::to_ascii_uppercase));
+    paths.retain(|path| path.is_file());
+    Ok(paths)
 }
 
 #[cfg(test)]
