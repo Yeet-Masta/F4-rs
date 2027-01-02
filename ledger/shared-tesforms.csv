@@ -5901,7 +5901,7 @@ address,status,rust_path,note
 0x14038daf0,dropped,,nothing in the executable refers to it
 0x14038db60,dropped,,nothing in the executable refers to it
 0x14038dbb0,dropped,,only functions and tables that nothing uses refer to it
-0x14038dc10,todo,,
+0x14038dc10,ported,f4_forms::effect::ReferenceEffect::read,crates/f4-oracle/tests/record_values/effects.rs::looks_mean_the_same
 0x14038dd40,dropped,,nothing in the executable refers to it
 0x14038dd70,dropped,,nothing in the executable refers to it
 0x14038ddc0,dropped,,nothing in the executable refers to it
@@ -5909,7 +5909,7 @@ address,status,rust_path,note
 0x14038de20,generated,,
 0x14038de90,generated,,
 0x14038df00,generated,,
-0x14038df60,todo,,
+0x14038df60,generated,,
 0x14038df70,generated,,
 0x14038dff0,generated,,
 0x14038e000,merged,,0x1402a2bb0
@@ -8534,7 +8534,7 @@ address,status,rust_path,note
 0x140421e40,merged,,0x1401cd540
 0x140421f00,merged,,0x1401cd600
 0x140422040,merged,,0x1401cd600
-0x140422180,todo,,
+0x140422180,ported,f4_scene::effects::model::Model::new,"untested: as for both kinds of effects, with a lifetime or none; only takes over what its lead says"
 0x140422300,dropped,,nothing in the executable refers to it
 0x140422360,dropped,,nothing in the executable refers to it
 0x1404223c0,dropped,,nothing in the executable refers to it

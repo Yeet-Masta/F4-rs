@@ -587,21 +587,21 @@ address,status,rust_path,note
 0x14072e410,dropped,,nothing in the executable refers to it
 0x14072e470,generated,,
 0x14072e4d0,generated,,
-0x14072e530,todo,,
-0x14072e570,todo,,
+0x14072e530,generated,,
+0x14072e570,ported,f4_scene::effects::Numbers::take,"untested: the number is one more than the last, and starts again with 1 before the one that stands for none"
 0x14072e5f0,generated,,
-0x14072e620,todo,,
-0x14072e640,todo,,
+0x14072e620,ported,f4_scene::effects::burst::Burst::update,"untested: the age grows, and the end is when it is above the lifetime"
+0x14072e640,dropped,,always the same answer: only other classes have a real one
 0x14072e650,ported,f4_save::sky::WeatherEffect,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
 0x14072e730,ported,f4_save::sky::WeatherEffect,crates/f4-oracle/tests/save_people.rs::the_game_reads_parts_that_we_write
-0x14072e7b0,todo,,
-0x14072e7c0,todo,,
-0x14072e830,todo,,
-0x14072e840,todo,,
-0x14072e850,todo,,
-0x14072e860,todo,,
-0x14072e870,todo,,
-0x14072e880,todo,,
+0x14072e7b0,dropped,,does nothing
+0x14072e7c0,ported,f4_scene::effects::saved::SavedEffects::read,crates/f4-oracle/tests/magic_looks/saves.rs::the_game_reads_all_kinds_of_effects
+0x14072e830,dropped,,always the same answer: only other classes have a real one
+0x14072e840,dropped,,always the same answer: only other classes have a real one
+0x14072e850,dropped,,always the same answer: only other classes have a real one
+0x14072e860,dropped,,does nothing
+0x14072e870,dropped,,does nothing
+0x14072e880,generated,,
 0x14072e8a0,dropped,,nothing in the executable refers to it
 0x14072e8b0,dropped,,nothing in the executable refers to it
 0x14072e8c0,dropped,,nothing in the executable refers to it
@@ -629,11 +629,11 @@ address,status,rust_path,note
 0x14072f150,dropped,,nothing in the executable refers to it
 0x14072f1a0,dropped,,nothing in the executable refers to it
 0x14072f1f0,dropped,,nothing in the executable refers to it
-0x14072f230,todo,,
+0x14072f230,ported,f4_scene::effects::pieces::Model::falling_part,"untested: puts the model of a piece where Loose says, and hands over to InitHavok, which was compared"
 0x14072f610,generated,,
-0x14072f6c0,todo,,
+0x14072f6c0,ported,f4_scene::effects::pieces::Model::falling_part,crates/f4-oracle/tests/magic_looks/others.rs::the_same_part_of_a_piece_falls
 0x14072f880,ported,f4_scene::temporary::debris::Debris::update,crates/f4-oracle/tests/impacts/temporary.rs::debris_matches
-0x14072f9e0,todo,,
+0x14072f9e0,dropped,,gives out a field
 0x14072f9f0,ported,f4_scene::temporary::debris::Debris::add,crates/f4-oracle/tests/impacts/temporary.rs::debris_matches
 0x14072fa70,ported,f4_scene::temporary::debris::Debris::add,crates/f4-oracle/tests/impacts/temporary.rs::debris_matches
 0x14072fb90,ported,f4_scene::temporary::debris::Debris::add,crates/f4-oracle/tests/impacts/temporary.rs::debris_matches
@@ -651,13 +651,13 @@ address,status,rust_path,note
 0x140730090,generated,,
 0x140730140,generated,,
 0x1407301a0,dropped,,nothing in the executable refers to it
-0x140730240,todo,,
+0x140730240,generated,,
 0x1407302c0,generated,,
 0x1407302d0,dropped,,nothing in the executable refers to it
 0x1407302e0,dropped,,nothing in the executable refers to it
 0x1407302f0,generated,,
 0x140730300,dropped,,nothing in the executable refers to it
-0x140730310,todo,,
+0x140730310,generated,,
 0x140730350,dropped,,nothing in the executable refers to it
 0x1407303a0,dropped,,nothing in the executable refers to it
 0x1407303f0,dropped,,nothing in the executable refers to it
@@ -665,7 +665,7 @@ address,status,rust_path,note
 0x1407305a0,dropped,,nothing in the executable refers to it
 0x1407305f0,dropped,,nothing in the executable refers to it
 0x140730640,dropped,,nothing in the executable refers to it
-0x1407306a0,todo,,
+0x1407306a0,ported,f4_scene::decals::Decal::of_effect,untested: only draws a random turn and sets the rest to nothing
 0x140730720,ported,f4_scene::decals::skin::Cut::new,crates/f4-oracle/tests/impacts/skin.rs::decals_on_bodies_are_cut_as_in_the_game
 0x140730ab0,generated,,
 0x140730c90,dropped,,"the game's second way to cut, on the graphics card; here the processor cuts"
@@ -673,13 +673,13 @@ address,status,rust_path,note
 0x140731cf0,dropped,,nothing in the executable refers to it
 0x140731d70,dropped,,nothing in the executable refers to it
 0x140731e90,ported,f4_scene::decals::skin::SkinMarks::update,crates/f4-oracle/tests/impacts/skin.rs::old_decals_on_skin_give_way_as_in_the_game
-0x140731f90,todo,,
+0x140731f90,dropped,,gives out a field
 0x140731fa0,ported,f4_scene::decals::skin::SkinMarks::add,crates/f4-oracle/tests/impacts/skin.rs::old_decals_on_skin_give_way_as_in_the_game
-0x140731fc0,todo,,
-0x140732200,todo,,
+0x140731fc0,ported,f4_scene::decals::skin::SkinMarks::remove_from,"untested: a mesh that is gone takes its decals along, so nothing hangs on it"
+0x140732200,ported,f4_scene::decals::skin::SkinMarks::remove_from,"untested: a mesh that is gone takes its decals along, so nothing hangs on it"
 0x1407322e0,ported,f4_scene::decals::skin::Cut::new,crates/f4-oracle/tests/impacts/skin.rs::decals_on_bodies_are_cut_as_in_the_game
-0x140732900,todo,,
-0x140732c30,todo,,
+0x140732900,ported,f4_scene::effects::saved::SavedEffects::write,"untested: read in the C++; the game reads what we write, see the_game_reads_all_kinds_of_effects"
+0x140732c30,ported,f4_scene::effects::saved::SavedEffects::read,crates/f4-oracle/tests/magic_looks/saves.rs::the_game_reads_all_kinds_of_effects
 0x140732f40,ported,f4_scene::decals::skin::Cut::new,crates/f4-oracle/tests/impacts/skin.rs::decals_on_bodies_are_cut_as_in_the_game
 0x1407332b0,ported,f4_scene::decals::skin::Cut::new,crates/f4-oracle/tests/impacts/skin.rs::decals_on_bodies_are_cut_as_in_the_game
 0x1407334a0,ported,f4_scene::decals::skin::Cut::new,crates/f4-oracle/tests/impacts/skin.rs::decals_on_bodies_are_cut_as_in_the_game
@@ -713,27 +713,27 @@ address,status,rust_path,note
 0x140733f80,dropped,,nothing in the executable refers to it
 0x140733f90,dropped,,nothing in the executable refers to it
 0x140733fd0,dropped,,nothing in the executable refers to it
-0x140733ff0,todo,,
+0x140733ff0,ported,f4_scene::decals::skin::Cut::new,crates/f4-oracle/tests/impacts/skin.rs::decals_on_bodies_are_cut_as_in_the_game
 0x140734220,dropped,,nothing in the executable refers to it
 0x140734370,dropped,,nothing in the executable refers to it
 0x1407343c0,dropped,,nothing in the executable refers to it
 0x140734410,generated,,
-0x140734560,todo,,
-0x140734770,todo,,
+0x140734560,ported,f4_scene::effects::burst::flying,crates/f4-oracle/tests/magic_looks/others.rs::bursts_fly_into_the_same_direction
+0x140734770,ported,f4_scene::effects::burst::Burst::new,"untested: takes over the place; going along with something is Follower, which was compared"
 0x140734b40,dropped,,nothing in the executable refers to it
 0x140734bf0,ported,f4_scene::temporary::run_time,crates/f4-oracle/tests/impacts/temporary.rs::effects_last_as_long_as_their_meshes
-0x140734cc0,todo,,
-0x140734ce0,todo,,
-0x140734d70,todo,,
-0x140734e10,todo,,
+0x140734cc0,dropped,,"only plays the two sounds of an impact, which f4_gameplay::impact chooses"
+0x140734ce0,dropped,,"only plays the two sounds of an impact, which f4_gameplay::impact chooses"
+0x140734d70,dropped,,"only stops the two sounds of an impact, which whoever plays them does when their effect is gone"
+0x140734e10,ported,f4_scene::effects::burst::Burst::update,"untested: says when it is gone, and whoever has the mesh takes it off"
 0x140734e70,ported,f4_scene::temporary::Follower::place,crates/f4-oracle/tests/impacts/temporary.rs::effects_follow_as_in_the_game
-0x140735040,todo,,
-0x140735160,todo,,
-0x1407352b0,todo,,
-0x1407354c0,todo,,
-0x140735650,todo,,
-0x1407357e0,todo,,
-0x140735970,todo,,
+0x140735040,ported,f4_scene::effects::burst::Burst::begin,"untested: read in the C++; the time of a mesh is temporary::lifetime, which was compared"
+0x140735160,ported,f4_scene::effects::burst::Burst::new,"untested: takes over the place; going along with something is Follower, which was compared"
+0x1407352b0,ported,f4_scene::effects::burst::Burst::begin,"untested: read in the C++; the time of a mesh is temporary::lifetime, which was compared"
+0x1407354c0,ported,f4_scene::effects::burst::downwards,crates/f4-oracle/tests/magic_looks/others.rs::particles_fall_down_as_in_the_game
+0x140735650,dropped,,models are loaded by others and shared
+0x1407357e0,ported,f4_scene::effects::burst::gravities,crates/f4-oracle/tests/magic_looks/others.rs::particles_fall_down_as_in_the_game
+0x140735970,ported,f4_scene::effects::burst::downwards,crates/f4-oracle/tests/magic_looks/others.rs::particles_fall_down_as_in_the_game
 0x140735b00,dropped,,nothing in the executable refers to it
 0x140735b80,dropped,,nothing in the executable refers to it
 0x140735c10,dropped,,nothing in the executable refers to it
@@ -747,7 +747,7 @@ address,status,rust_path,note
 0x140736240,dropped,,nothing in the executable refers to it
 0x140736320,dropped,,nothing in the executable refers to it
 0x1407363c0,generated,,
-0x140736450,todo,,
+0x140736450,dropped,,models are loaded by others and shared
 0x140736550,dropped,,nothing in the executable refers to it
 0x140736570,generated,,
 0x1407365c0,dropped,,nothing in the executable refers to it
@@ -763,7 +763,7 @@ address,status,rust_path,note
 0x140736b90,generated,,
 0x140736be0,dropped,,nothing in the executable refers to it
 0x140736c40,dropped,,nothing in the executable refers to it
-0x140736c80,todo,,
+0x140736c80,dropped,,does nothing
 0x140736c90,dropped,,nothing in the executable refers to it
 0x140736ca0,dropped,,nothing in the executable refers to it
 0x140736cb0,dropped,,nothing in the executable refers to it
@@ -775,8 +775,8 @@ address,status,rust_path,note
 0x140736d40,dropped,,nothing in the executable refers to it
 0x140736d50,merged,,0x1402bf4e0
 0x140736dd0,merged,,0x1402bf5e0
-0x140736e20,todo,,
-0x140736ef0,todo,,
+0x140736e20,dropped,,models are loaded by others and shared
+0x140736ef0,dropped,,does nothing
 0x140736f00,dropped,,nothing in the executable refers to it
 0x140736f10,dropped,,nothing in the executable refers to it
 0x140736f20,generated,,
@@ -785,13 +785,13 @@ address,status,rust_path,note
 0x1407371c0,dropped,,nothing in the executable refers to it
 0x140737210,dropped,,nothing in the executable refers to it
 0x140737250,generated,,
-0x1407372d0,todo,,
-0x140737300,todo,,
-0x140737430,todo,,
-0x140737620,todo,,
-0x1407376d0,todo,,
-0x140737790,todo,,
-0x140737840,todo,,
+0x1407372d0,ported,f4_scene::effects::falling::Showers::update,untested: what is not in the list any more is not drawn
+0x140737300,ported,f4_scene::effects::falling::Showers::update,crates/f4-oracle/tests/magic_looks/others.rs::rain_appears_and_goes_as_in_the_game
+0x140737430,ported,f4_scene::effects::falling::Showers::begin,crates/f4-oracle/tests/magic_looks/others.rs::rain_appears_and_goes_as_in_the_game
+0x140737620,ported,f4_scene::effects::falling::Showers::end,crates/f4-oracle/tests/magic_looks/others.rs::rain_appears_and_goes_as_in_the_game
+0x1407376d0,ported,f4_scene::effects::saved::SavedEffects::write,"untested: read in the C++; the game reads what we write, see the_game_reads_all_kinds_of_effects"
+0x140737790,ported,f4_scene::effects::saved::SavedEffects::read,crates/f4-oracle/tests/magic_looks/saves.rs::the_game_reads_all_kinds_of_effects
+0x140737840,ported,f4_scene::effects::falling::Showers::new,untested: takes back what a save has
 0x140737940,todo,,
 0x1407379b0,todo,,
 0x140737a80,dropped,,nothing in the executable refers to it
@@ -837,19 +837,19 @@ address,status,rust_path,note
 0x140738c80,dropped,,nothing in the executable refers to it
 0x140738da0,dropped,,nothing in the executable refers to it
 0x140738e00,dropped,,nothing in the executable refers to it
-0x140738e40,todo,,
-0x140738ec0,todo,,
-0x1407390d0,todo,,
-0x1407391d0,todo,,
+0x140738e40,ported,f4_scene::effects::weapon::Weapons::blood,crates/f4-oracle/tests/magic_looks/others.rs::each_weapon_has_its_own_blood
+0x140738ec0,ported,f4_scene::effects::weapon::Weapons::blood,crates/f4-oracle/tests/magic_looks/others.rs::each_weapon_has_its_own_blood
+0x1407390d0,ported,f4_scene::effects::weapon::Weapons::clean,crates/f4-oracle/tests/magic_looks/others.rs::each_weapon_has_its_own_blood
+0x1407391d0,ported,f4_scene::effects::weapon::Weapons::clean_all,crates/f4-oracle/tests/magic_looks/others.rs::each_weapon_has_its_own_blood
 0x1407392b0,ported,f4_scene::temporary::blood::Blood::set,crates/f4-oracle/tests/impacts/temporary.rs::blood_on_weapons_matches
 0x140739330,ported,f4_scene::temporary::blood::Blood::add,crates/f4-oracle/tests/impacts/temporary.rs::blood_on_weapons_matches
 0x1407393a0,generated,,
 0x140739410,ported,f4_scene::temporary::blood::Blood::update,crates/f4-oracle/tests/impacts/temporary.rs::blood_on_weapons_matches
 0x140739510,generated,,
-0x140739520,todo,,
+0x140739520,generated,,
 0x140739540,dropped,,nothing in the executable refers to it
 0x140739560,dropped,,nothing in the executable refers to it
-0x140739580,todo,,
+0x140739580,generated,,
 0x1407396b0,generated,,
 0x140739750,dropped,,nothing in the executable refers to it
 0x1407397f0,dropped,,nothing in the executable refers to it
@@ -883,19 +883,19 @@ address,status,rust_path,note
 0x14073a950,dropped,,nothing in the executable refers to it
 0x14073aa40,dropped,,nothing in the executable refers to it
 0x14073aa90,ported,f4_scene::temporary::ground::Bend::new,crates/f4-oracle/tests/impacts/temporary.rs::meshes_on_the_ground_match
-0x14073acb0,todo,,
+0x14073acb0,generated,,
 0x14073adb0,generated,,
-0x14073aee0,todo,,
+0x14073aee0,ported,f4_scene::effects::ground::Ground::new,untested: read in the C++; how a bone is bent was compared
 0x14073b180,todo,,
-0x14073b2c0,todo,,
-0x14073b3f0,todo,,
-0x14073b490,todo,,
-0x14073b670,todo,,
-0x14073b800,todo,,
-0x14073b810,todo,,
+0x14073b2c0,ported,f4_scene::effects::ground::Ground::new,untested: read in the C++; how a bone is bent was compared
+0x14073b3f0,ported,f4_scene::effects::ground::Ground::update,untested: read in the C++; how bones are bent was compared
+0x14073b490,ported,f4_scene::effects::saved::SavedEffects::write,"untested: read in the C++; the game reads what we write, see the_game_reads_all_kinds_of_effects"
+0x14073b670,ported,f4_scene::effects::saved::SavedEffects::read,crates/f4-oracle/tests/magic_looks/saves.rs::the_game_reads_all_kinds_of_effects
+0x14073b800,ported,f4_scene::effects::ground::Ground::end,untested: a save has only what has not ended
+0x14073b810,ported,f4_scene::effects::ground::Ground::end,untested: one line
 0x14073b830,ported,f4_scene::temporary::ground::Bend::new,crates/f4-oracle/tests/impacts/temporary.rs::meshes_on_the_ground_match
-0x14073b940,todo,,
-0x14073bb00,todo,,
+0x14073b940,ported,f4_scene::effects::ground::apply,crates/f4-oracle/tests/magic_looks/others.rs::bones_are_bent_as_in_the_game
+0x14073bb00,ported,f4_scene::effects::ground::Bones::new,"untested: has the model loaded, and sorts its bones, which was compared"
 0x14073bf10,dropped,,nothing in the executable refers to it
 0x14073bf50,dropped,,nothing in the executable refers to it
 0x14073bfd0,dropped,,nothing in the executable refers to it
@@ -903,22 +903,22 @@ address,status,rust_path,note
 0x14073c0c0,dropped,,nothing in the executable refers to it
 0x14073c110,dropped,,nothing in the executable refers to it
 0x14073c160,dropped,,nothing in the executable refers to it
-0x14073c1e0,todo,,
+0x14073c1e0,generated,,
 0x14073c590,dropped,,nothing in the executable refers to it
 0x14073c610,generated,,
 0x14073c760,dropped,,nothing in the executable refers to it
 0x14073c7b0,dropped,,nothing in the executable refers to it
-0x14073c800,todo,,
+0x14073c800,generated,,
 0x14073c910,dropped,,nothing in the executable refers to it
 0x14073c970,dropped,,nothing in the executable refers to it
-0x14073c9d0,todo,,
+0x14073c9d0,ported,f4_scene::effects::ground::Bones::new,crates/f4-oracle/tests/magic_looks/others.rs::the_same_bones_bend_with_the_land
 0x14073ca90,merged,,0x14073c9d0
 0x14073cb50,dropped,,nothing in the executable refers to it
 0x14073cb90,dropped,,nothing in the executable refers to it
 0x14073cc60,dropped,,nothing in the executable refers to it
 0x14073ccc0,dropped,,nothing in the executable refers to it
 0x14073cd20,dropped,,nothing in the executable refers to it
-0x14073cdb0,todo,,
+0x14073cdb0,ported,f4_scene::effects::ground::Bones::new,crates/f4-oracle/tests/magic_looks/others.rs::the_same_bones_bend_with_the_land
 0x14073ce50,todo,,
 0x14073cf50,generated,,
 0x14073cfc0,generated,,
