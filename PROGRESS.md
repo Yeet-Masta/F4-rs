@@ -394,6 +394,7 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Particles that follow** (`2-particle-forces`): animations that change particles, skins that let them go, things that move and take them along, and flames that many places share. `f4 view` does not draw these yet.
 - **JSON as the game reads it** (`2-json`): with comments, loose numbers and names that come twice, for materials, segments of meshes and bones of bodies. Their readers still use `serde_json` alone.
 - **One frame** (`2-one-frame`): the stages of a frame are in the order of the game, by a whole frame of its own with 114 calls. What the original puts off for the main thread is done at once here, in the same order.
+- **Rows of Havok that the reader of its files answers** (`2-havok-closed`): 852 rows are closed. 45 rows that only save files are closed as `dropped`; M12 opens them again for `SaveWorld` and the cloth of meshes ("only saves files of Havok" in the ledger).
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting
