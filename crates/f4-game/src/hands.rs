@@ -44,6 +44,12 @@ pub struct Hands {
 }
 
 impl Hands {
+    /// Lets the heavy motor and the light one of the gamepad shake, each as hard as that from 0 to 1.
+    pub fn shake(&mut self, [heavy, light]: [f32; 2], seconds: f32) {
+        self.input.rumble.shake(Motor::Heavy, heavy, seconds);
+        self.input.rumble.shake(Motor::Light, light, seconds);
+    }
+
     /// The hands of somebody who uses the player's controls and turns as fast as people do.
     pub fn new(mut input: Input, settings: controls::Settings, forms: &Forms) -> Self {
         input.controls.push(Context::Gameplay);

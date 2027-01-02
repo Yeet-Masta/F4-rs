@@ -31,6 +31,12 @@ pub fn all(game: &Game) -> Vec<Asked> {
 }
 
 impl Asked {
+    /// The command with this name.
+    pub fn named(game: &Game, name: &str) -> Self {
+        let command = COMMANDS.iter().find(|command| &*command.name == name);
+        Self::read(game, command.unwrap_or_else(|| panic!("there is no command {name}")))
+    }
+
     fn read(game: &Game, command: &'static Command) -> Self {
         /// Where the tables are, and the number of the first command in each.
         const TABLES: [(u16, usize); 2] = [(0x1000, 0x1_436f_6dd0), (0x100, 0x1_4370_6dc0)];
@@ -79,10 +85,13 @@ impl Asked {
         // Only the number of the script is ever looked at, which is 0 here.
         let script = [0_u64; 8];
         let script = script.as_ptr().addr();
+        // Some commands note there that they have to run again.
+        let mut variables = [0_u64; 8];
+        let variables = variables.as_mut_ptr().expose_provenance();
         // SAFETY: all commands have this signature. Their arguments come from the function below.
         let is_good = unsafe {
             let code = game.function::<Code>(self.code);
-            code(0, 0, about, 0, script, 0, &raw mut value, &raw mut offset)
+            code(0, 0, about, 0, script, variables, &raw mut value, &raw mut offset)
         };
         is_good.then_some(value)
     }
