@@ -387,20 +387,15 @@ pub(super) fn throw_shadows(scene: &Scene, tests: impl Iterator<Item = (Lights, 
 
     let draw = |(lights, kind, shadows): (Lights, Kind, Shadows)| {
         let casters = casters(kind, &mut light_pass.shadows);
-        let subject = |casters, [x, width]: [f32; 2]| Subject {
-            place: scene.middle,
-            bound: scene.bound([x, 0.0], [width, COUNT[1]]),
-            casters,
-        };
+        let subject = |casters| Subject::new(scene.middle, casters);
         // Some kinds throw no shadows.
         let (left, right) = casters.split_at(casters_on_the_left().min(casters.len()));
-        let [on_left, on_right] =
-            [(left, -0.5), (right, 0.5)].map(|(casters, side)| subject(casters, [side * COUNT[0], 0.5 * COUNT[0]]));
+        let (on_left, on_right) = (subject(left), subject(right));
         let casters = match shadows {
             Shadows::Usual => Casters::from(&casters),
-            Shadows::Sharper => Casters { usual: Vec::new(), sharper: vec![subject(&casters[..], [0.0, COUNT[0]])] },
-            Shadows::OfTwo => Casters { usual: Vec::new(), sharper: vec![on_left, on_right] },
-            Shadows::Mixed => Casters { usual: left.iter().collect(), sharper: vec![on_right] },
+            Shadows::Sharper => Casters { usual: Vec::new(), sharper: subject(&casters).into_iter().collect() },
+            Shadows::OfTwo => Casters { usual: Vec::new(), sharper: on_left.into_iter().chain(on_right).collect() },
+            Shadows::Mixed => Casters { usual: left.iter().collect(), sharper: on_right.into_iter().collect() },
         };
         let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
         let lit = LightTargets::new(&device, SIZE as u32, SIZE as u32);

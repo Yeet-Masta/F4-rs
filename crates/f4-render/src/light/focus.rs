@@ -103,6 +103,14 @@ pub struct Subject<'a> {
     pub casters: &'a [Caster],
 }
 
+impl<'a> Subject<'a> {
+    /// Who stands at a place and consists of this, if that is anything.
+    pub fn new(place: Vec3, casters: &'a [Caster]) -> Option<Self> {
+        let bound = casters.iter().map(|caster| caster.bound).reduce(Sphere::merge)?;
+        Some(Self { place, bound, casters })
+    }
+}
+
 /// Everything that throws shadows in a picture.
 #[derive(Clone, Default)]
 pub struct Casters<'a> {

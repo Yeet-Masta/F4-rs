@@ -100,7 +100,7 @@ pub struct Caster {
     /// One for each [`Projection`].
     drawings: [Drawing; 3],
     mesh: Mesh,
-    bound: Sphere,
+    pub(crate) bound: Sphere,
 }
 
 /// Draws the images for shadows.
