@@ -2,6 +2,7 @@
 
 use f4_ai::combat::{
     controller::KeptKey,
+    magic::Arms,
     weapons::{
         Appraisal, Item, Object, Price, Purse, Situation, Stack, Wielder,
         magic::{Caster, Magic},
@@ -204,7 +205,7 @@ impl Wielder for Ours {
     fn lasts_for_good(&self, _: Object, magic: &Magic) -> bool {
         magic.caster == Caster::Reanimate && magic.effect == Some(EFFECTS as u32 - 1)
     }
-    fn should_cast(&self, item: &Item) -> bool {
+    fn should_cast(&self, item: &Item, _: &Arms) -> bool {
         let slot = item.place.slot.map_or(FormId(0), |slot| slot.id);
         scene(|scene| scene.should_cast(item.form().unwrap().id, slot))
     }

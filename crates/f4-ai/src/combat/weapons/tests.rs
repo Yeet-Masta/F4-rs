@@ -19,7 +19,7 @@ use super::{
     rating::{AttackRates, UseRanges},
     slots::{Hands, Slots},
 };
-use crate::combat::{controller::KeptKey, formulas::Range};
+use crate::combat::{controller::KeptKey, formulas::Range, magic::Arms};
 
 const RIGHT: u32 = 0x801;
 const LEFT: u32 = 0x802;
@@ -233,7 +233,7 @@ impl Wielder for Somebody {
     fn lasts_for_good(&self, _: Object, _: &Magic) -> bool {
         false
     }
-    fn should_cast(&self, _: &Item) -> bool {
+    fn should_cast(&self, _: &Item, _: &Arms) -> bool {
         false
     }
     fn price(&self, _: &Item) -> Option<Price> {

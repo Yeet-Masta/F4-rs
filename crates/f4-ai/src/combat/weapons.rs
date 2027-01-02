@@ -43,7 +43,7 @@ use self::{
     rating::{AttackRates, Rating, UseRanges},
     slots::{Hands, Slots},
 };
-use super::{controller::KeptKey, formulas::Range};
+use super::{controller::KeptKey, formulas::Range, magic::Arms};
 
 /// Something that somebody has, which can differ from others of its kind.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -305,6 +305,17 @@ impl Weapons {
     /// At which distance they want to be.
     pub fn ranges(&self) -> &Ranges {
         &self.ranges
+    }
+
+    /// What the use of magic looks at.
+    pub fn arms(&self, wielder: &impl Wielder) -> Arms {
+        let best = self.of_category(Category::Offensive).first();
+        Arms {
+            nearest: self.ranges.target.min,
+            farthest: self.ranges.farthest,
+            best: best.map(|&key| self.items[key].kind()),
+            best_score: self.best_score(Category::Offensive, wielder),
+        }
     }
 
     /// The item of a set that takes one of some places.
