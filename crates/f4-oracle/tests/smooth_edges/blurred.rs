@@ -202,7 +202,8 @@ fn what_is_out_of_focus_is_soft() {
         // Only what is near can be soft.
         let near = Change { focus: Focus { mode: 1.0, ..focus }, ..change };
         let shown = blurred(card, &pass, [EDGE, DISTANCES], &near, &moment());
-        check(&shown, 0.0, |_, x| sharp[x]);
+        // What is just as far away as the focus can be a rounding error nearer. That is one step of the image's numbers.
+        check(&shown, 1.0 / 128.0, |_, x| sharp[x]);
 
         let water = WaterFog { color: [0.0, 0.25, 0.0, 0.8], range: [300.0, 1500.0] };
         let moment = Moment { water: Some(water), ..moment() };

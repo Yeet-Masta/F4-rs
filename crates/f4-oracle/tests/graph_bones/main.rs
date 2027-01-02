@@ -422,8 +422,8 @@ impl Step {
         }
         for (name, is_real) in reals {
             let off = if *is_real {
-                let [our, their] = [ours.real(name), theirs.real(name)].map(Option::unwrap);
-                if our == their { 0.0 } else { (our - their).abs() }
+                let both = ours.real(name).zip(theirs.real(name));
+                both.map_or(f32::NAN, |(our, their)| if our == their { 0.0 } else { (our - their).abs() })
             } else {
                 f32::from(ours.integer(name) != theirs.integer(name))
             };
