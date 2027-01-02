@@ -443,6 +443,10 @@ impl Class {
         if let Kind::Flames(flames) = &mut ours.kind {
             flames.angle = Flames::angle_of_model(0.5);
         }
+        if ours.state.contains(State::HIDES_TRAIL) {
+            // That comes with the model.
+            put(theirs, at::FLAGS, get::<u64>(theirs, at::FLAGS) | bit::HIDES_TRAIL);
+        }
         Flight {
             looks_along: is_line || self.motion == Record::FLAMES,
             feed: self.feed(&pair.record),
@@ -596,6 +600,8 @@ impl Flight {
         }
         precision.assert_same_events(&seen, &theirs_seen, case);
         assert_same_state(&self.ours, self.theirs, precision, case);
+        let hides_trail = get::<u64>(self.theirs, at::FLAGS) & bit::HIDES_TRAIL != 0;
+        assert_eq!(self.ours.state.contains(State::HIDES_TRAIL), hides_trail, "trail, {case}");
         if precision != Precision::Exact {
             take_over(&mut self.ours, self.theirs);
         }

@@ -45,6 +45,7 @@ pub mod bit {
     pub const IS_LINE: u64 = 1;
     pub const PLANTED: u64 = 1 << 10;
     pub const ALWAYS_HITS: u64 = 1 << 12;
+    pub const HIDES_TRAIL: u64 = 1 << 18;
     pub const SETTLED: u64 = 1 << 22;
     pub const ENDED: u64 = 1 << 25;
     pub const MISSES: u64 = 1 << 34;

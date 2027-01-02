@@ -190,8 +190,6 @@ bitflags! {
         const RICOCHETED = 1 << 19;
         /// It goes through up to three things.
         const PENETRATES = 1 << 20;
-        /// A perk of its shooter's keeps it from getting weaker with what it goes through.
-        const KEEPS_POWER = 1 << 28;
         /// The flames of this shot burn on, so that what they hit counts anew.
         const IS_FED = 1 << 21;
         /// It touched water.
@@ -206,6 +204,8 @@ bitflags! {
         const HIT_SHIELD = 1 << 26;
         /// Its next moment shows whether it pins a limb.
         const WILL_IMPALE = 1 << 27;
+        /// A perk of its shooter's keeps it from getting weaker with what it goes through.
+        const KEEPS_POWER = 1 << 28;
     }
 }
 
@@ -664,4 +664,144 @@ pub struct Hit {
     pub push: Option<Vec3>,
     /// How far it flew, for weapons that get weaker with the distance.
     pub distance: f32,
+}
+
+#[cfg(test)]
+mod tests {
+    use f4_core::{maths::Transform, random::Random};
+    use f4_forms::{FormId, Forms, Link, projectile::Projectile as Record};
+    use f4_world::ReferenceKey;
+    use glam::Vec3;
+
+    use super::{
+        Contact, Design, Event, Impact, Moment, Muzzle, Passerby, Projectile, Projectiles, Rules, Shot, Struck,
+        Surroundings, flight::GRAVITY,
+    };
+
+    /// Nothing but perhaps a wall, which whatever flies north meets here.
+    struct Wall(Option<f32>);
+
+    impl Surroundings for Wall {
+        fn sweep(&self, _: &Projectile, [from, to]: [Vec3; 2], contacts: &mut Vec<Contact>) {
+            contacts.extend(self.0.filter(|&wall| from.y < wall && to.y >= wall).map(|wall| {
+                let part_of_way = (wall - from.y) / (to.y - from.y);
+                Contact {
+                    point: from + (to - from) * part_of_way,
+                    normal: Vec3::NEG_Y,
+                    part_of_way,
+                    layer: 1,
+                    body: None,
+                    piece: 0,
+                    is_inside: false,
+                    is_trigger: false,
+                    is_movable: false,
+                    material: None,
+                    struck: Struck::World,
+                }
+            }));
+        }
+
+        fn line(&self, projectile: &Projectile, way: [Vec3; 2], contacts: &mut Vec<Contact>) {
+            self.sweep(projectile, way, contacts);
+        }
+
+        fn aim_point(&self, _: &Projectile) -> Option<Vec3> {
+            None
+        }
+
+        fn muzzle(&self, _: &Projectile) -> Option<Muzzle> {
+            None
+        }
+
+        fn loaded_area(&self) -> Option<[Vec3; 2]> {
+            None
+        }
+
+        fn passersby(&self, _: &Projectile, _: &mut dyn FnMut(&Passerby) -> bool) {}
+
+        fn is_clear(&self, _: &Projectile, _: [Vec3; 2], _: Option<ReferenceKey>) -> bool {
+            true
+        }
+
+        fn heights(&self, _: ReferenceKey) -> Option<[Vec3; 3]> {
+            None
+        }
+
+        fn water_level(&self, _: Vec3) -> Option<f32> {
+            None
+        }
+
+        fn is_limb_off(&self, _: &Impact) -> bool {
+            false
+        }
+
+        fn holder(&self, _: &Impact) -> Option<Transform> {
+            None
+        }
+
+        fn is_outside(&self) -> bool {
+            true
+        }
+
+        fn ground(&self, _: &Projectile, _: Vec3, _: f32) -> Option<Contact> {
+            None
+        }
+    }
+
+    /// Fires one to the north, and gives what it did in so many frames of a sixteenth of a second.
+    fn fly(record: &Record, wall: Option<f32>, frames: usize) -> (Option<Projectile>, Vec<Event>) {
+        let (rules, mut random) = (Rules::default(), Random::new(1));
+        let (mut all, mut events, mut done) = (Projectiles::default(), Vec::new(), Vec::new());
+        let mut moment = Moment {
+            seconds: 1.0 / 16.0,
+            rules: &rules,
+            surroundings: &Wall(wall),
+            random: &mut random,
+            events: &mut events,
+        };
+        let design = Design::new(Link::new(FormId(1)), record, &Forms::default());
+        let key = all.launch(design, &Shot::default(), &mut moment).unwrap();
+        for _ in 0..frames {
+            all.update(&mut moment, |_, event| done.push(event));
+        }
+        (all.get(key).cloned(), done)
+    }
+
+    fn missile(speed: f32, gravity: f32, range: f32) -> Record {
+        Record { flags: Record::MISSILE, speed, gravity, range, ..Record::default() }
+    }
+
+    #[test]
+    fn missiles_fall_while_they_fly() {
+        // It stays where it is in the first frame, and falls from the second step on.
+        let (projectile, _) = fly(&missile(1_600.0, 1.0, 10_000.0), None, 5);
+        let projectile = projectile.unwrap();
+        let drop = GRAVITY / 256.0;
+        let expected = Vec3::new(0.0, 400.0, -drop * (1.0 + 2.0 + 3.0));
+        assert!((projectile.position - expected).length() < 1e-3, "{projectile:?}");
+        assert_eq!(projectile.velocity.y, 1_600.0);
+    }
+
+    #[test]
+    fn missiles_hit_a_wall_once() {
+        let (projectile, done) = fly(&missile(1_600.0, 0.0, 10_000.0), Some(250.0), 10);
+        assert_eq!(projectile, None);
+        let hits: Vec<_> = done
+            .iter()
+            .filter_map(|event| match event {
+                Event::Hit(hit) => Some(hit.impact.contact.point),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(hits, [Vec3::new(0.0, 250.0, 0.0)]);
+        assert_eq!(done.iter().filter(|&event| *event == Event::Ended).count(), 1);
+    }
+
+    #[test]
+    fn missiles_end_at_their_range() {
+        // Three steps of 100 units go past 250.
+        let record = missile(1_600.0, 0.0, 250.0);
+        assert!(fly(&record, None, 3).1.is_empty());
+        assert_eq!(fly(&record, None, 4).1, [Event::Ended]);
+    }
 }

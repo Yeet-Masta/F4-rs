@@ -202,7 +202,7 @@ pub struct Impact {
 }
 
 /// How many things a projectile goes through at most.
-const MOST_PENETRATED: usize = 3;
+pub(super) const MOST_PENETRATED: usize = 3;
 
 /// The splash of something that only goes into water, in the setting `fProjectileDefaultWaterSplashSize:Combat`, and of
 /// something that counts water as a hit. Both are the same.

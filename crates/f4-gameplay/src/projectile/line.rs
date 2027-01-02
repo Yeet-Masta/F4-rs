@@ -3,10 +3,10 @@
 use f4_forms::projectile::Projectile as Record;
 use glam::Vec3;
 
-use super::{Contact, Event, Kind, Moment, Projectile, State, Struck, contact::layer, contact::trigger};
-
-/// How many things a line goes through that can go through any.
-const MOST_PENETRATED: usize = 3;
+use super::{
+    Contact, Event, Kind, Moment, Projectile, State, Struck,
+    contact::{MOST_PENETRATED, layer, trigger},
+};
 
 impl Projectile {
     /// Lets a line hit what it meets, the nearest first. Gives whether anything of that counts.

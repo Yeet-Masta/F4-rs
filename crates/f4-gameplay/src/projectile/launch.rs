@@ -291,7 +291,7 @@ impl Projectile {
         let goes_on = match self.kind {
             Kind::Flames(_) => true,
             Kind::Beam(_) => self.design.is(Record::IS_UPDATED_ALWAYS),
-            _ => false,
+            Kind::Missile(_) | Kind::Arrow(_) | Kind::Grenade { .. } | Kind::Cone(_) | Kind::Barrier { .. } => false,
         };
         goes_on
             && self.design.record == design.record
