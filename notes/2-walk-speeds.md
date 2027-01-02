@@ -53,7 +53,7 @@ The game's own agents, filters and formulas run. Stand-ins are the body, the pat
 
 Steps are the same **bit for bit**. Where a rotation is a matrix, the original uses another formula for sines than `glam`, so there is a tolerance, which stands beside its reason in each test.
 
-`F4_ALL_WALKS=1` takes 20,000 walks of both kinds, 4 million frames each. All of it was the same, in 19 s in release.
+`F4_ALL_WALKS=1` takes 20,000 walks of both kinds, 4 million frames each. All of it was the same, in 17 s in release. Before that, two of these walks differed, both because of the test: angles that grew to 14 turns, where the original's sines are off by 5e-6, and made-up animations that changed with the sign of a 0.
 
 32 tests in `f4-navigation` need no game.
 

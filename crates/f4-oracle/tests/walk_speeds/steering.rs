@@ -1,11 +1,11 @@
 //! Whole walks, step by step.
 
-use std::f32::consts::FRAC_PI_2;
+use std::f32::consts::{FRAC_PI_2, TAU};
 
 use f4_core::random::Random;
 use f4_navigation::walk::{
     Ahead, Body, Medium, Motion, Plan, Step,
-    angles::direction,
+    angles::{direction, wrapped},
     choice::{Path, TurnInPlace},
     steering::{Errand, Freedom, Settings, State, Steering, Surroundings, Usual},
 };
@@ -271,6 +271,10 @@ fn errand(choices: &mut Choices) -> Errand {
 fn go(body: &mut Body, plan: &mut Plan, step: &Step) {
     let Step { motion, turn } = *step;
     body.angles += turn * plan.seconds;
+    if body.angles.z.abs() > 3.0 * TAU {
+        // The more turns an angle has, the less exact are the original's sines: after 14 turns, a way is off by 0.001.
+        body.angles.z = wrapped(body.angles.z);
+    }
     (body.motion, body.turn) = (motion, turn);
     let way = motion.speed * plan.seconds;
     body.position += direction(body.angles + motion.direction) * way;
