@@ -193,6 +193,12 @@ extern "win64" fn fill_again(reference: Address, is_only_leveled: bool) {
     locked(&TOLD).push(format!("fill {} {is_only_leveled}", id_of(reference)));
 }
 
+/// The function of references that ends what somebody says.
+extern "win64" fn stop_talking(_: Address, is_forced: bool) {
+    assert!(!is_forced);
+    locked(&TOLD).push("stop".to_owned());
+}
+
 type Visit = unsafe extern "win64" fn(Address, Address) -> bool;
 
 fn visit_all(visit: Visit, data: Address) {
@@ -285,7 +291,7 @@ pub fn prepare(game: &mut Game) {
         (0x1_40cd_d070, nothing as *const c_void),
         (0x1_4047_f570, nothing as *const c_void),
     ];
-    for (address, function) in functions {
+    for (address, function) in functions.into_iter().chain(super::vendors::replacements()) {
         // SAFETY: the signatures are those of the originals, or nothing is read of them. All tests here want the same.
         unsafe { game.replace(address, function) };
     }
@@ -391,7 +397,7 @@ impl Shop {
 /// The game with all that is made once.
 pub struct World<'g> {
     pub game: &'g Game,
-    loaded: &'static Loaded,
+    pub loaded: &'static Loaded,
     /// Forms that only these tests have.
     made: &'static HashMap<FormId, Address>,
     /// The functions of references, and those for actor values, which give what [`super::player`] says.
@@ -445,7 +451,9 @@ pub fn with_world(action: impl FnOnce(&World<'_>)) {
             let reference = new_reference(game);
             let original: Address = read(reference, 0);
             let mut table: Vec<usize> = (0..0x200).map(|place| read(original, place * 8)).collect();
-            for (place, function) in [(0x588, fill_again as *const ()), (0x760, pick_up as *const ())] {
+            let functions =
+                [(0x308, stop_talking as *const ()), (0x588, fill_again as *const ()), (0x760, pick_up as *const ())];
+            for (place, function) in functions {
                 table[place / 8] = function as usize;
             }
             table.leak().as_ptr().expose_provenance()
@@ -492,7 +500,7 @@ impl World<'_> {
         DAY.store(day, Relaxed);
     }
 
-    fn reference(&self, id: FormId, base: Address, is_actor: bool) -> Address {
+    pub fn reference(&self, id: FormId, base: Address, is_actor: bool) -> Address {
         const KIND: usize = 0x1a;
         const ACTOR: u8 = 0x41;
         let reference = new_reference(self.game);
@@ -526,6 +534,11 @@ impl World<'_> {
         let mut particulars =
             if object == STATIC { Particulars::default() } else { some_particulars(object, random, forms) };
         particulars.item.favorite_key = None;
+        let weapon = forms.weapons.get(object);
+        if weapon.is_some_and(|weapon| weapon.data.stats.ammo.is_none()) || particulars.assembly.is_some() {
+            // The game also crashes if what parts make of a weapon shoots nothing.
+            particulars.item.rounds = None;
+        }
         let owner = [None, Some(OTHER_FACTION), Some(FACTION), Some(FACTION), Some(FACTION)][random.below(5) as usize];
         let is_no_crime = random.below(2) == 0;
         particulars.ownership.owner = None;
@@ -631,6 +644,42 @@ impl World<'_> {
         unsafe { *game.global::<Address>(PLAYER_HERE) = player.theirs };
         let (loaded, faction) = (self.loaded, Link::new(FACTION));
         Shop { loaded, faction, vendor, labels, links, player, merchant, containers, things, invested: 0, respawns }
+    }
+
+    /// Puts a container into the shop that belongs to the faction, and gives its number.
+    pub fn container_in_shop(&self, shop: &mut Shop, things: &[(FormId, u32)]) -> FormId {
+        const LOCATION: usize = 0xb8;
+        const PLACE: usize = 0x18;
+        const IN_CELL: u8 = 1;
+        let id = FormId(CONTAINERS + shop.containers.len() as u32);
+        let mut stand = self.somebody(id, false, 0, &mut Random::new(0));
+        stand.things.ours = Inventory::default();
+        for &(object, count) in things {
+            stand.things.ours.add(object, Stack::new(count, Particulars::default()), &self.loaded.forms);
+        }
+        let extra: Address = read(stand.theirs, EXTRA);
+        call!(self.game, 0x1_4008_6740, fn(Address, Address, bool), extra, self.made[&FACTION], false);
+        *locked(&NEAR) = vec![stand.theirs];
+        let location = zeros(0x40);
+        write(location, 8, IN_CELL);
+        write(location, PLACE, zeros(0x40));
+        write(self.made[&FACTION], LOCATION, location);
+        shop.containers.push(stand);
+        self.renew(shop);
+        id
+    }
+
+    /// Links a container to the merchant.
+    pub fn link(&self, container: &Nobody) {
+        const LINKS: usize = 0x1_458d_3198;
+        *locked(&LINKED) = vec![(self.made[&LABELS[0]], container.theirs)];
+        // SAFETY: the game has a pointer to a list there.
+        unsafe { *self.game.global::<Address>(LINKS) = self.list_of_labels() };
+    }
+
+    /// Lets the player of a shop have the things of a list of the game.
+    pub fn set_player(&self, shop: &Shop, things: Address) {
+        write(shop.player.theirs, INVENTORY, things);
     }
 
     fn list_of_labels(&self) -> Address {

@@ -1,6 +1,6 @@
 //! What happens when the player and a merchant have agreed.
 
-use f4_forms::{FormId, Forms};
+use f4_forms::{FormId, Forms, Link, equipment::Ammo, instance::MadeWeapon};
 
 use super::{Lying, Offer};
 use crate::{
@@ -75,6 +75,7 @@ impl<'a> Shop<'a> {
         taken
     }
 
+    /// Gives the player something that lies in the shop, and the shots that are in it.
     fn pick_up(&mut self, place: usize, count: u32, exchange: &mut Exchange<'_>) -> Taken {
         let lying = &mut self.lying[place];
         let count = count.min(lying.count);
@@ -84,6 +85,8 @@ impl<'a> Shop<'a> {
             None => lying.particulars.in_container(),
         };
         particulars.ownership.owner = None;
+        let shots = particulars.item.rounds.take().or(lying.particulars.item.rounds).unwrap_or(0);
+        let ammunition = ammunition(lying.object, &particulars, exchange.forms).filter(|_| shots > 0);
         let delivery = Delivery {
             particulars,
             picked_up: Some((lying.reference, lying.flags)),
@@ -94,6 +97,10 @@ impl<'a> Shop<'a> {
             self.lying.remove(place);
         }
         self.player.inventory.receive(&self.player.holder, delivery, exchange);
+        if let Some(ammunition) = ammunition {
+            let shots = Delivery::new(ammunition.id, shots.wrapping_mul(count));
+            self.player.inventory.receive(&self.player.holder, shots, exchange);
+        }
         taken
     }
 
@@ -160,6 +167,15 @@ impl<'a> Shop<'a> {
     fn player_and_till(&mut self) -> (&mut Stocked<'a>, &mut Stocked<'a>) {
         let chest = self.chest.and_then(|chest| self.containers.get_mut(chest));
         (&mut self.player, chest.unwrap_or(&mut self.merchant))
+    }
+}
+
+/// What a weapon shoots with its parts.
+fn ammunition(object: FormId, particulars: &Particulars, forms: &Forms) -> Option<Link<Ammo>> {
+    let weapon = forms.weapons.get(object)?;
+    match &particulars.assembly {
+        Some(assembly) => MadeWeapon::new(weapon, assembly, forms).stats.ammo,
+        None => weapon.data.stats.ammo,
     }
 }
 

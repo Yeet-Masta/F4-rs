@@ -6,9 +6,11 @@
 
 #[path = "../item_cards/loaded.rs"]
 mod loaded;
+mod losses;
 #[path = "../item_cards/player.rs"]
 #[expect(dead_code, reason = "other tests need more of it")]
 mod player;
+mod vendors;
 mod world;
 
 use std::sync::{Mutex, MutexGuard, PoisonError, atomic::Ordering::Relaxed};
@@ -230,7 +232,10 @@ fn buy(
             let Stack { count: all, particulars, .. } = &held.stacks()[place];
             count < *all && shop.things.iter().any(|thing| Some(thing.reference.id()) == particulars.lent_by)
         };
+        // If the player has a favorite of the kind, the game makes one of the merchant's too, as a test of inventories shows.
+        let has_favorite = shop.player.things.ours.get(object).is_some_and(|held| held.favorite_key().is_some());
         if random.below(3) > 0
+            || has_favorite
             || chosen.is_empty()
             || has_same && chosen.iter().any(is_lost)
             || chosen.iter().any(is_left)
