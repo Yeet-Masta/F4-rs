@@ -1305,13 +1305,13 @@ address,status,rust_path,note
 0x140699110,todo,,
 0x140699180,dropped,,nothing in the executable refers to it
 0x1406991e0,dropped,,nothing in the executable refers to it
-0x140699220,todo,,
+0x140699220,ported,f4_ai::values::costs::Action::attack,crates/f4-oracle/tests/actor_values/costs.rs::actions
 0x140699260,dropped,,nothing in the executable refers to it
-0x140699290,todo,,
-0x1406992c0,todo,,
-0x140699380,todo,,
-0x140699520,todo,,
-0x140699530,todo,,
+0x140699290,ported,f4_ai::values::costs::ActionCosts::of,crates/f4-oracle/tests/actor_values/costs.rs::actions
+0x1406992c0,ported,f4_ai::values::costs::ActionCosts::of_attack,crates/f4-oracle/tests/actor_values/costs.rs::actions
+0x140699380,ported,f4_ai::values::costs::ActionCosts::adjust,crates/f4-oracle/tests/actor_values/costs.rs::actions
+0x140699520,ported,f4_ai::values::costs::Action::is_attack,crates/f4-oracle/tests/actor_values/costs.rs::actions
+0x140699530,ported,f4_ai::values::costs::Action::is_blow,crates/f4-oracle/tests/actor_values/costs.rs::actions
 0x140699540,dropped,,nothing in the executable refers to it
 0x140699550,dropped,,nothing in the executable refers to it
 0x1406995d0,dropped,,nothing in the executable refers to it
@@ -1366,42 +1366,42 @@ address,status,rust_path,note
 0x14069afa0,dropped,,nothing in the executable refers to it
 0x14069afb0,dropped,,nothing in the executable refers to it
 0x14069b000,dropped,,nothing in the executable refers to it
-0x14069b050,todo,,
-0x14069b100,todo,,
-0x14069b1b0,todo,,
+0x14069b050,dropped,,f4_forms::Forms::default has the values of the game
+0x14069b100,generated,,
+0x14069b1b0,dropped,,"links between forms are numbers, which need no second step"
 0x14069b220,ported,f4_forms::actor_value::ActorValue::built_in,
-0x14069b280,todo,,
-0x14069b310,todo,,
+0x14069b280,dropped,,"sums of values are not remembered, they are added up each time"
+0x14069b310,dropped,,"sums of values are not remembered, they are added up each time"
 0x14069b3a0,ported,f4_forms::actor_value::ActorValue::from_old_number,
 0x14069b440,todo,,
 0x14069b460,ported,f4_forms::actor_value::ActorValue::built_in,
-0x14069efc0,todo,,
-0x14069f010,todo,,
+0x14069efc0,generated,,
+0x14069f010,dropped,,f4_ai::values::Rules::new collects the conditions of limbs
 0x14069f050,ported,f4_forms::actor_value::ActorValue::built_in,
 0x14069f210,ported,f4_forms::actor_value::ActorValue::built_in,
 0x14069f380,ported,f4_forms::actor_value::ActorValue,
-0x14069f4b0,todo,,
+0x14069f4b0,generated,,
 0x14069f5e0,ported,f4_forms::actor_value::ActorValue,
 0x14069f5f0,dropped,,nothing in the executable refers to it
 0x14069f620,todo,,
-0x14069f6a0,todo,,
-0x14069f720,todo,,
-0x14069f790,todo,,
+0x14069f6a0,ported,f4_ai::values::known::Traits::limit,crates/f4-oracle/tests/actor_values/changes.rs::limits
+0x14069f720,ported,f4_ai::values::actor::ActorValues::work_out_base,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x14069f790,ported,f4_ai::values::actor::ActorValues::work_out_base,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x14069f7f0,ported,f4_forms::actor_value::ActorValue,
 0x14069f810,ported,f4_forms::actor_value::ActorValue::read,
-0x14069fc30,todo,,
-0x14069fd40,todo,,
+0x14069fc30,dropped,,f4_forms::Forms has the editor ids
+0x14069fd40,ported,f4_ai::values::reactions::ActorValues::react,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x14069ff20,dropped,,nothing in the executable refers to it
-0x14069ff90,todo,,
+0x14069ff90,dropped,,"what follows from a value is found by its number and kind, not by a function that it points to"
 0x1406a0010,dropped,,nothing in the executable refers to it
-0x1406a0030,todo,,
+0x1406a0030,dropped,,f4_forms::Forms::default has the values of the game
 0x1406a0080,dropped,,nothing in the executable refers to it
 0x1406a0100,dropped,,nothing in the executable refers to it
 0x1406a0190,dropped,,nothing in the executable refers to it
 0x1406a01b0,merged,,0x140001590
 0x1406a0200,dropped,,nothing in the executable refers to it
 0x1406a0250,merged,,0x1400014f0
-0x1406a03f0,todo,,
+0x1406a03f0,generated,,
 0x1406a0420,dropped,,nothing in the executable refers to it
 0x1406a0440,dropped,,nothing in the executable refers to it
 0x1406a0460,dropped,,nothing in the executable refers to it
@@ -1412,14 +1412,14 @@ address,status,rust_path,note
 0x1406a04e0,dropped,,nothing in the executable refers to it
 0x1406a0500,dropped,,nothing in the executable refers to it
 0x1406a0510,dropped,,nothing in the executable refers to it
-0x1406a0520,todo,,
+0x1406a0520,dropped,,f4_ai::values::Rules::new collects the conditions of limbs
 0x1406a0600,dropped,,nothing in the executable refers to it
 0x1406a0650,dropped,,nothing in the executable refers to it
 0x1406a06a0,dropped,,nothing in the executable refers to it
-0x1406a0700,todo,,
+0x1406a0700,dropped,,"what follows from a value is found by its number and kind, not by a function that it points to"
 0x1406a0820,dropped,,nothing in the executable refers to it
 0x1406a0970,dropped,,nothing in the executable refers to it
-0x1406a0c00,todo,,
+0x1406a0c00,generated,,
 0x1406a0c70,dropped,,nothing in the executable refers to it
 0x1406a0cf0,dropped,,nothing in the executable refers to it
 0x1406a0f20,dropped,,nothing in the executable refers to it
@@ -1432,12 +1432,12 @@ address,status,rust_path,note
 0x1406a11c0,dropped,,nothing in the executable refers to it
 0x1406a1210,dropped,,nothing in the executable refers to it
 0x1406a1260,dropped,,nothing in the executable refers to it
-0x1406a12b0,todo,,
+0x1406a12b0,generated,,
 0x1406a1320,merged,,0x1406a12b0
 0x1406a13d0,dropped,,nothing in the executable refers to it
 0x1406a1400,dropped,,nothing in the executable refers to it
-0x1406a1460,todo,,
-0x1406a14d0,todo,,
+0x1406a1460,generated,,
+0x1406a14d0,generated,,
 0x1406a1540,generated,,
 0x1406a1590,generated,,
 0x1406a15e0,generated,,
@@ -1446,42 +1446,42 @@ address,status,rust_path,note
 0x1406a16e0,dropped,,nothing in the executable refers to it
 0x1406a1740,dropped,,nothing in the executable refers to it
 0x1406a1780,dropped,,nothing in the executable refers to it
-0x1406a17b0,todo,,
-0x1406a1810,todo,,
-0x1406a1830,todo,,
-0x1406a1860,todo,,
-0x1406a1870,todo,,
-0x1406a1880,todo,,
-0x1406a1890,todo,,
-0x1406a18a0,todo,,
+0x1406a17b0,generated,,
+0x1406a1810,dropped,,f4_forms::Forms has the editor ids
+0x1406a1830,dropped,,f4_forms::Forms has the editor ids
+0x1406a1860,generated,,
+0x1406a1870,generated,,
+0x1406a1880,generated,,
+0x1406a1890,generated,,
+0x1406a18a0,generated,,
 0x1406a18b0,dropped,,nothing in the executable refers to it
 0x1406a18c0,dropped,,nothing in the executable refers to it
 0x1406a18d0,dropped,,nothing in the executable refers to it
-0x1406a18f0,todo,,
-0x1406a1950,todo,,
+0x1406a18f0,dropped,,"what follows from a value is found by its number and kind, not by a function that it points to"
+0x1406a1950,generated,,
 0x1406a19c0,merged,,0x1406a1950
-0x1406a1a30,todo,,
+0x1406a1a30,generated,,
 0x1406a1a90,merged,,0x1406a1a30
-0x1406a1af0,todo,,
-0x1406a1b00,todo,,
-0x1406a1b80,todo,,
+0x1406a1af0,generated,,
+0x1406a1b00,generated,,
+0x1406a1b80,generated,,
 0x1406a1b90,merged,,0x1406a1b80
 0x1406a1ba0,dropped,,nothing in the executable refers to it
 0x1406a1bb0,dropped,,nothing in the executable refers to it
-0x1406a1bc0,todo,,
+0x1406a1bc0,generated,,
 0x1406a1c30,merged,,0x1406a1bc0
 0x1406a1ca0,dropped,,nothing in the executable refers to it
 0x1406a1d00,dropped,,nothing in the executable refers to it
-0x1406a1d80,todo,,
+0x1406a1d80,generated,,
 0x1406a1d90,merged,,0x1406a1d80
 0x1406a1da0,dropped,,nothing in the executable refers to it
 0x1406a1dd0,dropped,,nothing in the executable refers to it
-0x1406a1e00,todo,,
+0x1406a1e00,generated,,
 0x1406a1e70,dropped,,nothing in the executable refers to it
 0x1406a1ee0,dropped,,nothing in the executable refers to it
 0x1406a1f20,dropped,,nothing in the executable refers to it
-0x1406a1f60,todo,,
-0x1406a1f70,todo,,
+0x1406a1f60,dropped,,f4_ai::values::State::is_player says it
+0x1406a1f70,ported,f4_ai::values::actor::ActorValues::limited,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x1406a1fb0,dropped,,nothing in the executable refers to it
 0x1406a2040,dropped,,nothing in the executable refers to it
 0x1406a2060,merged,,0x140001590
@@ -5714,7 +5714,7 @@ address,status,rust_path,note
 0x142a55970,generated,,
 0x142a55990,generated,,
 0x142a559b0,generated,,
-0x142a559d0,todo,,
+0x142a559d0,generated,,
 0x142a55a00,generated,,
 0x142a55a30,generated,,
 0x142a55a60,dropped,,nothing in the executable refers to it
@@ -7238,7 +7238,7 @@ address,status,rust_path,note
 0x142b524b0,dropped,,nothing in the executable refers to it
 0x142b524c0,dropped,,nothing in the executable refers to it
 0x142b524d0,dropped,,nothing in the executable refers to it
-0x142bb7b10,todo,,
+0x142bb7b10,generated,,
 0x142bb7ba0,generated,f4_core::settings::Settings,
 0x142bb7be0,generated,f4_core::settings::Settings,
 0x142bb7c20,generated,f4_core::settings::Settings,
@@ -7270,7 +7270,7 @@ address,status,rust_path,note
 0x142bb8070,generated,,
 0x142bb8080,generated,,
 0x142bb8090,todo,,
-0x142bb8120,todo,,
+0x142bb8120,generated,,
 0x142bb8150,dropped,,nothing in the executable refers to it
 0x142bb8160,dropped,,nothing in the executable refers to it
 0x142bb81c0,dropped,,nothing in the executable refers to it

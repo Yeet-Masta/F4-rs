@@ -2238,7 +2238,7 @@ address,status,rust_path,note
 0x14088d6b0,merged,,0x1408775a0
 0x14088d6e0,merged,,0x140886780
 0x14088d7f0,todo,,
-0x14088d800,todo,,
+0x14088d800,ported,f4_world::time::TimeStamp::later,crates/f4-oracle/tests/actor_values/time.rs::time_stamps
 0x14088d820,merged,,0x140004eb0
 0x14088d830,merged,,0x140004eb0
 0x14088d840,dropped,,nothing in the executable refers to it
@@ -6343,7 +6343,7 @@ address,status,rust_path,note
 0x1409bbb90,dropped,,nothing in the executable refers to it
 0x1409bbbb0,dropped,,nothing in the executable refers to it
 0x1409bbbc0,merged,,0x14088d7f0
-0x1409bbbd0,todo,,
+0x1409bbbd0,ported,f4_world::time::Timer::sooner,crates/f4-oracle/tests/actor_values/time.rs::timers
 0x1409bbc00,dropped,,nothing in the executable refers to it
 0x1409bbc10,dropped,,nothing in the executable refers to it
 0x1409bbc20,dropped,,nothing in the executable refers to it
@@ -6669,19 +6669,19 @@ address,status,rust_path,note
 0x1409c8690,generated,,
 0x1409c87e0,dropped,,nothing in the executable refers to it
 0x1409c8830,dropped,,nothing in the executable refers to it
-0x1409c8880,todo,,
-0x1409c8a00,todo,,
-0x1409c8b30,todo,,
-0x1409c8b80,todo,,
-0x1409c8cf0,todo,,
-0x1409c8d10,todo,,
-0x1409c8d30,todo,,
-0x1409c8e50,todo,,
-0x1409c9020,todo,,
-0x1409c9190,todo,,
-0x1409c95d0,todo,,
-0x1409c97f0,todo,,
-0x1409c98c0,todo,,
+0x1409c8880,generated,,
+0x1409c8a00,ported,f4_ai::perks::Perks::add,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
+0x1409c8b30,ported,f4_ai::perks::Perks::remove,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
+0x1409c8b80,ported,f4_ai::perks::Perks::add_temporary,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
+0x1409c8cf0,ported,f4_ai::perks::Perks::remove_temporary,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
+0x1409c8d10,ported,f4_ai::perks::Perks::rank,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
+0x1409c8d30,ported,f4_ai::perks::Perks::apply_all_again,crates/f4-oracle/tests/actor_values/perks.rs::people_have_their_perks
+0x1409c8e50,ported,f4_ai::perks::Perks::remove,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
+0x1409c9020,ported,f4_ai::perks::Perks::saved,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
+0x1409c9190,ported,f4_ai::perks::Perks::from_saved,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
+0x1409c95d0,ported,f4_ai::perks::Perks::raise,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
+0x1409c97f0,ported,f4_ai::perks::Perks::take,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
+0x1409c98c0,generated,,
 0x1409c98d0,dropped,,nothing in the executable refers to it
 0x1409c98e0,dropped,,nothing in the executable refers to it
 0x1409c9960,dropped,,nothing in the executable refers to it
@@ -6689,15 +6689,15 @@ address,status,rust_path,note
 0x1409c9a10,merged,,0x140001590
 0x1409c9a60,dropped,,nothing in the executable refers to it
 0x1409c9ab0,merged,,0x1400014f0
-0x1409c9b10,todo,,
-0x1409c9b70,todo,,
+0x1409c9b10,generated,,
+0x1409c9b70,generated,,
 0x1409c9be0,dropped,,nothing in the executable refers to it
 0x1409c9c50,dropped,,nothing in the executable refers to it
 0x1409c9d50,dropped,,nothing in the executable refers to it
 0x1409c9da0,dropped,,nothing in the executable refers to it
 0x1409c9df0,dropped,,nothing in the executable refers to it
 0x1409c9e40,dropped,,nothing in the executable refers to it
-0x1409c9f10,todo,,
+0x1409c9f10,ported,f4_ai::perks::Perks::rank,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
 0x1409c9ff0,dropped,,nothing in the executable refers to it
 0x1409ca050,dropped,,nothing in the executable refers to it
 0x1409ca0b0,dropped,,nothing in the executable refers to it
@@ -6731,7 +6731,7 @@ address,status,rust_path,note
 0x1409cad20,generated,,
 0x1409cad80,dropped,,nothing in the executable refers to it
 0x1409cae10,dropped,,nothing in the executable refers to it
-0x1409caea0,todo,,
+0x1409caea0,generated,,
 0x1409cb090,dropped,,nothing in the executable refers to it
 0x1409cb0e0,dropped,,nothing in the executable refers to it
 0x1409cb150,dropped,,nothing in the executable refers to it
@@ -7460,11 +7460,11 @@ address,status,rust_path,note
 0x140d79e90,todo,,
 0x140d79eb0,todo,,
 0x140d7a080,todo,,
-0x140d7a100,todo,,
+0x140d7a100,ported,f4_ai::values::actor::ActorValues::part_left,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140d7a170,dropped,,nothing in the executable refers to it
 0x140d7a1c0,todo,,
-0x140d7a290,todo,,
-0x140d7a310,todo,,
+0x140d7a290,ported,f4_ai::values::actor::ActorValues::part_left,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140d7a310,ported,f4_ai::values::actor::ActorValues::part_of_health,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140d7a370,todo,,
 0x140d7a4e0,todo,,
 0x140d7a520,todo,,
@@ -7798,7 +7798,7 @@ address,status,rust_path,note
 0x140d9ec00,todo,,
 0x140d9ecc0,dropped,,nothing in the executable refers to it
 0x140d9ed50,ported,f4_scene::limbs::wound::place_on_bone,crates/f4-oracle/tests/limbs/effects.rs::effects_are_in_the_same_place
-0x140d9ee50,todo,,
+0x140d9ee50,dropped,,does nothing in the original
 0x140d9ee60,todo,,
 0x140d9efb0,todo,,
 0x140d9f8b0,todo,,
@@ -7851,18 +7851,18 @@ address,status,rust_path,note
 0x140da4a00,todo,,
 0x140da5e20,todo,,
 0x140da6090,todo,,
-0x140da6180,todo,,
+0x140da6180,ported,f4_ai::perks::Perks::rank,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
 0x140da6200,todo,,
 0x140da6310,todo,,
 0x140da6400,todo,,
 0x140da6510,todo,,
-0x140da6600,todo,,
-0x140da6640,todo,,
-0x140da6660,todo,,
-0x140da6680,todo,,
-0x140da66b0,todo,,
+0x140da6600,ported,f4_ai::perks::Perks::rank,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
+0x140da6640,ported,f4_ai::perks::Perks::begin,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
+0x140da6660,ported,f4_ai::perks::Perks::end,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
+0x140da6680,ported,f4_ai::perks::Perks::at,crates/f4-oracle/tests/actor_values/perks.rs::people_have_their_perks
+0x140da66b0,ported,f4_ai::perks::Perks::at,crates/f4-oracle/tests/actor_values/perks.rs::people_have_their_perks
 0x140da66d0,todo,,
-0x140da67e0,todo,,
+0x140da67e0,ported,f4_ai::perks::Perks::apply_all_again,crates/f4-oracle/tests/actor_values/perks.rs::people_have_their_perks
 0x140da6850,todo,,
 0x140da68e0,todo,,
 0x140da69c0,todo,,
@@ -8045,10 +8045,10 @@ address,status,rust_path,note
 0x140db07b0,todo,,
 0x140db0910,dropped,,nothing in the executable refers to it
 0x140db0950,todo,,
-0x140db0a90,todo,,
-0x140db0b80,todo,,
-0x140db0c40,todo,,
-0x140db0d00,todo,,
+0x140db0a90,ported,f4_ai::values::sizes::Body::radius,crates/f4-oracle/tests/actor_values/sizes.rs::bodies
+0x140db0b80,ported,f4_ai::values::sizes::Body::width,crates/f4-oracle/tests/actor_values/sizes.rs::bodies
+0x140db0c40,ported,f4_ai::values::sizes::Body::length,crates/f4-oracle/tests/actor_values/sizes.rs::bodies
+0x140db0d00,ported,f4_ai::values::sizes::Body::length_ahead,crates/f4-oracle/tests/actor_values/sizes.rs::bodies
 0x140db0da0,todo,,
 0x140db0e90,todo,,
 0x140db0f00,todo,,
@@ -8179,7 +8179,7 @@ address,status,rust_path,note
 0x140dba280,todo,,
 0x140dba630,todo,,
 0x140dba8b0,todo,,
-0x140dba950,todo,,
+0x140dba950,generated,,
 0x140dba9e0,todo,,
 0x140dbb0d0,todo,,
 0x140dbb280,todo,,
@@ -9198,7 +9198,7 @@ address,status,rust_path,note
 0x140de9010,dropped,,nothing in the executable refers to it
 0x140de90a0,dropped,,nothing in the executable refers to it
 0x140de9150,todo,,
-0x140de9220,todo,,
+0x140de9220,dropped,,does nothing in the original
 0x140de9230,dropped,,nothing in the executable refers to it
 0x140de9270,dropped,,nothing in the executable refers to it
 0x140de92a0,dropped,,nothing in the executable refers to it
@@ -9663,82 +9663,82 @@ address,status,rust_path,note
 0x140df6060,dropped,,nothing in the executable refers to it
 0x140df60e0,dropped,,nothing in the executable refers to it
 0x140df6110,dropped,,nothing in the executable refers to it
-0x140df6140,todo,,
-0x140df6270,todo,,
-0x140df6370,todo,,
-0x140df6450,todo,,
-0x140df6500,todo,,
-0x140df65a0,todo,,
-0x140df6670,todo,,
-0x140df66c0,todo,,
-0x140df6b20,todo,,
+0x140df6140,ported,f4_ai::values::actor::ActorValues::is_damaged,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df6270,ported,f4_ai::values::recovery::ActorValues::recover_health,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df6370,ported,f4_ai::values::recovery::ActorValues::recover_conditions,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df6450,ported,f4_ai::values::recovery::ActorValues::recover_kept,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df6500,ported,f4_ai::values::recovery::ActorValues::recover_kept,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df65a0,ported,f4_ai::values::recovery::ActorValues::recover_kept,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df6670,ported,f4_ai::values::recovery::ActorValues::recover,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df66c0,ported,f4_ai::values::recovery::ActorValues::recovery_rate,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df6b20,ported,f4_ai::values::recovery::ActorValues::is_delayed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140df6bc0,todo,,
-0x140df6c50,todo,,
-0x140df6dd0,todo,,
-0x140df6ef0,todo,,
-0x140df7020,todo,,
-0x140df7050,todo,,
-0x140df7080,todo,,
-0x140df7110,todo,,
-0x140df7140,todo,,
-0x140df72d0,todo,,
-0x140df7350,todo,,
-0x140df7450,todo,,
+0x140df6c50,ported,f4_ai::values::actor::ActorValues::now,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df6dd0,ported,f4_ai::values::actor::ActorValues::permanent,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df6ef0,ported,f4_ai::values::actor::ActorValues::base,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df7020,ported,f4_ai::values::actor::ActorValues::set_base,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df7050,ported,f4_ai::values::actor::ActorValues::change_base,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df7080,ported,f4_ai::values::actor::ActorValues::restore,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df7110,ported,f4_ai::values::actor::ActorValues::change,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df7140,ported,f4_ai::values::actor::ActorValues::change,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df72d0,ported,f4_ai::values::Values::change,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df7350,ported,f4_ai::values::reactions::ActorValues::react,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df7450,ported,f4_ai::values::Values::changes,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140df7490,dropped,,nothing in the executable refers to it
-0x140df74d0,todo,,
-0x140df7510,todo,,
+0x140df74d0,ported,f4_ai::values::stored::StoredValues::forget_changes,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df7510,ported,f4_ai::values::actor::ActorValues::forget_bases,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140df7560,todo,,
 0x140df76a0,todo,,
 0x140df76c0,todo,,
-0x140df7770,todo,,
-0x140df7790,todo,,
-0x140df7870,todo,,
-0x140df78f0,todo,,
-0x140df79a0,todo,,
-0x140df79c0,todo,,
-0x140df7ac0,todo,,
-0x140df7c40,todo,,
-0x140df7cb0,todo,,
-0x140df7d50,todo,,
-0x140df7d80,todo,,
-0x140df7e70,todo,,
-0x140df7fc0,todo,,
-0x140df8010,todo,,
-0x140df8180,todo,,
-0x140df81e0,todo,,
-0x140df8220,todo,,
-0x140df8260,todo,,
-0x140df82b0,todo,,
-0x140df82e0,todo,,
-0x140df8330,todo,,
-0x140df8360,todo,,
-0x140df83a0,todo,,
-0x140df8900,todo,,
-0x140df8a30,todo,,
-0x140df8ac0,todo,,
-0x140df8c50,todo,,
-0x140df8ef0,todo,,
+0x140df7770,dropped,,f4_ai::values::Known has the numbers of the values
+0x140df7790,ported,f4_ai::values::actor::ActorValues::is_any_crippled,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df7870,ported,f4_ai::values::actor::ActorValues::is_crippled,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df78f0,ported,f4_ai::values::reactions::ActorValues::carry_weight_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df79a0,ported,f4_ai::values::reactions::ActorValues::known_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df79c0,ported,f4_ai::values::reactions::ActorValues::known_changed,crates/f4-oracle/tests/actor_values/changes.rs::reload_speed_and_confidence
+0x140df7ac0,ported,f4_ai::values::reactions::ActorValues::health_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df7c40,ported,f4_ai::values::reactions::ActorValues::known_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df7cb0,ported,f4_ai::values::reactions::ActorValues::known_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df7d50,ported,f4_ai::values::reactions::ActorValues::known_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df7d80,ported,f4_ai::values::reactions::ActorValues::fatigue_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df7e70,ported,f4_ai::values::reactions::ActorValues::rads_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df7fc0,ported,f4_ai::values::reactions::ActorValues::known_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df8010,ported,f4_ai::values::reactions::ActorValues::ward_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df8180,ported,f4_ai::values::reactions::ActorValues::switched,crates/f4-oracle/tests/actor_values/changes.rs::switches
+0x140df81e0,ported,f4_ai::values::reactions::ActorValues::switched,crates/f4-oracle/tests/actor_values/changes.rs::switches
+0x140df8220,ported,f4_ai::values::reactions::ActorValues::known_changed,crates/f4-oracle/tests/actor_values/changes.rs::reload_speed_and_confidence
+0x140df8260,ported,f4_ai::values::reactions::ActorValues::known_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df82b0,ported,f4_ai::values::reactions::ActorValues::known_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df82e0,ported,f4_ai::values::reactions::ActorValues::known_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df8330,dropped,,"the event about dragon souls comes from an older game, and nobody listens to it"
+0x140df8360,ported,f4_ai::values::reactions::ActorValues::known_changed,crates/f4-oracle/tests/actor_values/changes.rs::switches
+0x140df83a0,ported,f4_ai::values::reactions::ActorValues::condition_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df8900,ported,f4_ai::values::reactions::ActorValues::attribute_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df8a30,ported,f4_ai::values::reactions::ActorValues::tell,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df8ac0,ported,f4_ai::values::actor::ActorValues::forget_derived,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df8c50,ported,f4_ai::values::actor::ActorValues::forget_skills,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df8ef0,ported,f4_ai::values::Values::changes,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140df8f90,dropped,,nothing in the executable refers to it
 0x140df9000,dropped,,nothing in the executable refers to it
-0x140df9070,todo,,
-0x140df90e0,todo,,
-0x140df9200,todo,,
-0x140df9490,todo,,
-0x140df9500,todo,,
+0x140df9070,ported,f4_ai::values::actor::ActorValues::permanent,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df90e0,ported,f4_ai::values::recovery::ActorValues::delay_recovery,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df9200,ported,f4_ai::values::actor::ActorValues::allowed_damage,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df9490,ported,f4_ai::values::reactions::ActorValues::check_damage,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df9500,ported,f4_ai::values::reactions::ActorValues::note_damage,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140df9650,dropped,,nothing in the executable refers to it
 0x140df9680,dropped,,nothing in the executable refers to it
-0x140df96a0,todo,,
+0x140df96a0,dropped,,"the event about dragon souls comes from an older game, and nobody listens to it"
 0x140df9740,dropped,,nothing in the executable refers to it
-0x140df9770,todo,,
+0x140df9770,ported,f4_ai::values::reactions::ActorValues::note_damage,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140df98e0,todo,,
 0x140df9920,todo,,
 0x140df9ae0,todo,,
-0x140df9e20,todo,,
-0x140df9f30,todo,,
-0x140df9fe0,todo,,
+0x140df9e20,ported,f4_ai::values::reactions::ActorValues::head_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df9f30,ported,f4_ai::values::reactions::ActorValues::brain_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df9fe0,ported,f4_ai::values::recovery::ActorValues::recover_conditions,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140dfa070,dropped,,nothing in the executable refers to it
-0x140dfa0b0,todo,,
-0x140dfa140,todo,,
+0x140dfa0b0,ported,f4_ai::values::actor::ActorValues::forget_derived,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140dfa140,ported,f4_ai::values::actor::ActorValues::forget_skills,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140dfa1f0,dropped,,nothing in the executable refers to it
 0x140dfa260,dropped,,nothing in the executable refers to it
 0x140dfa2e0,dropped,,nothing in the executable refers to it
@@ -9751,13 +9751,13 @@ address,status,rust_path,note
 0x140dfa580,merged,,0x1400014f0
 0x140dfa650,dropped,,nothing in the executable refers to it
 0x140dfa690,dropped,,nothing in the executable refers to it
-0x140dfa6d0,todo,,
+0x140dfa6d0,ported,f4_ai::values::recovery::ActorValues::recover_conditions,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140dfa780,dropped,,nothing in the executable refers to it
 0x140dfa820,dropped,,nothing in the executable refers to it
 0x140dfa980,dropped,,nothing in the executable refers to it
-0x140dfa9b0,todo,,
-0x140dfab30,todo,,
-0x140dfaca0,todo,,
+0x140dfa9b0,ported,f4_ai::values::actor::ActorValues::change,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140dfab30,ported,f4_ai::values::actor::ActorValues::change_base,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140dfaca0,ported,f4_ai::values::actor::ActorValues::set_base,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140dfae90,dropped,,nothing in the executable refers to it
 0x140dfaee0,dropped,,nothing in the executable refers to it
 0x140dfaf30,todo,,
@@ -9765,13 +9765,13 @@ address,status,rust_path,note
 0x140dfb070,todo,,
 0x140dfb100,dropped,,nothing in the executable refers to it
 0x140dfb120,dropped,,nothing in the executable refers to it
-0x140dfb160,todo,,
-0x140dfb2a0,todo,,
-0x140dfb380,todo,,
+0x140dfb160,ported,f4_ai::values::actor::ActorValues::forget_derived,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140dfb2a0,ported,f4_ai::values::actor::ActorValues::forget_skills,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140dfb380,ported,f4_ai::values::recovery::ActorValues::recover_conditions,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140dfb4f0,todo,,
 0x140dfb5f0,dropped,,nothing in the executable refers to it
 0x140dfb640,merged,,0x1406a5190
-0x140dfb710,todo,,
+0x140dfb710,ported,f4_ai::values::actor::ActorValues::forget_skills,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140dfb7a0,dropped,,nothing in the executable refers to it
 0x140dfb810,dropped,,nothing in the executable refers to it
 0x140dfb880,dropped,,nothing in the executable refers to it
@@ -9785,7 +9785,7 @@ address,status,rust_path,note
 0x140dfbbc0,dropped,,nothing in the executable refers to it
 0x140dfbcb0,dropped,,nothing in the executable refers to it
 0x140dfbd00,dropped,,nothing in the executable refers to it
-0x140dfbd70,todo,,
+0x140dfbd70,ported,f4_ai::values::actor::ActorValues::change_base,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140dfbde0,dropped,,nothing in the executable refers to it
 0x140dfbe40,generated,,
 0x140dfbea0,generated,,
@@ -9802,7 +9802,7 @@ address,status,rust_path,note
 0x140dfc350,dropped,,nothing in the executable refers to it
 0x140dfc380,dropped,,nothing in the executable refers to it
 0x140dfc3a0,dropped,,nothing in the executable refers to it
-0x140dfc3c0,todo,,
+0x140dfc3c0,dropped,,f4_ai::values::Known has the numbers of the values
 0x140dfc3e0,dropped,,nothing in the executable refers to it
 0x140dfc410,merged,,0x140025040
 0x140dfc5c0,generated,,
@@ -10632,32 +10632,32 @@ address,status,rust_path,note
 0x140e25680,todo,,
 0x140e256f0,generated,,
 0x140e25770,dropped,,nothing in the executable refers to it
-0x140e257e0,todo,,
+0x140e257e0,generated,,
 0x140e25800,dropped,,nothing in the executable refers to it
 0x140e25820,dropped,,nothing in the executable refers to it
 0x140e25840,dropped,,nothing in the executable refers to it
-0x140e25880,todo,,
-0x140e258a0,todo,,
-0x140e258d0,todo,,
-0x140e25980,todo,,
-0x140e25a10,todo,,
-0x140e25a20,todo,,
-0x140e25a70,todo,,
-0x140e25af0,todo,,
-0x140e25b10,todo,,
-0x140e25ba0,todo,,
-0x140e25c40,todo,,
-0x140e25d20,todo,,
-0x140e25e30,todo,,
-0x140e25ec0,todo,,
-0x140e25f50,todo,,
-0x140e260a0,todo,,
-0x140e261f0,todo,,
-0x140e263a0,todo,,
-0x140e26440,todo,,
-0x140e26450,todo,,
-0x140e264c0,todo,,
-0x140e266b0,todo,,
+0x140e25880,ported,f4_ai::values::stored::Changes::sum,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140e258a0,ported,f4_ai::values::stored::Changes::is_nothing,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140e258d0,ported,f4_save::actor::Modifiers,crates/f4-oracle/tests/save_forms.rs::references_are_read_and_written_again
+0x140e25980,ported,f4_save::actor::Modifiers,crates/f4-oracle/tests/save_forms.rs::references_are_read_and_written_again
+0x140e25a10,generated,,
+0x140e25a20,generated,,
+0x140e25a70,generated,,
+0x140e25af0,ported,f4_ai::values::stored::StoredValues::is_empty,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140e25b10,ported,f4_ai::values::stored::StoredValues::base,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140e25ba0,ported,f4_ai::values::stored::StoredValues::base,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140e25c40,ported,f4_ai::values::stored::StoredValues::set_base,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140e25d20,ported,f4_ai::values::stored::StoredValues::forget_base,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140e25e30,ported,f4_ai::values::stored::StoredValues::forget_bases,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140e25ec0,ported,f4_ai::values::stored::StoredValues::changes,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140e25f50,ported,f4_ai::values::stored::StoredValues::set_changes,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140e260a0,ported,f4_ai::values::stored::StoredValues::forget_changes,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140e261f0,ported,f4_ai::values::stored::StoredValues::saved,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140e263a0,ported,f4_ai::values::stored::StoredValues::from_saved,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140e26440,generated,,
+0x140e26450,generated,,
+0x140e264c0,generated,,
+0x140e266b0,generated,,
 0x140e267c0,dropped,,nothing in the executable refers to it
 0x140e26850,dropped,,nothing in the executable refers to it
 0x140e26870,merged,,0x140001590
@@ -10668,15 +10668,15 @@ address,status,rust_path,note
 0x140e26c30,dropped,,nothing in the executable refers to it
 0x140e26d40,generated,,
 0x140e26ee0,generated,,
-0x140e27040,todo,,
-0x140e271c0,todo,,
+0x140e27040,ported,f4_ai::values::stored::StoredValues::from_saved,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140e271c0,ported,f4_ai::values::stored::StoredValues::from_saved,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140e27370,dropped,,nothing in the executable refers to it
 0x140e273d0,dropped,,nothing in the executable refers to it
 0x140e274a0,dropped,,nothing in the executable refers to it
 0x140e275d0,generated,,
 0x140e27650,dropped,,nothing in the executable refers to it
 0x140e27690,dropped,,nothing in the executable refers to it
-0x140e27740,todo,,
+0x140e27740,ported,f4_save::actor::Modifiers,crates/f4-oracle/tests/save_forms.rs::references_are_read_and_written_again
 0x140e27790,dropped,,nothing in the executable refers to it
 0x140e277e0,dropped,,nothing in the executable refers to it
 0x140e27840,dropped,,nothing in the executable refers to it
@@ -10688,7 +10688,7 @@ address,status,rust_path,note
 0x140e27b80,dropped,,nothing in the executable refers to it
 0x140e27bc0,dropped,,nothing in the executable refers to it
 0x140e27c00,merged,,0x1406c1900
-0x140e27c90,todo,,
+0x140e27c90,generated,,
 0x140e27ec0,dropped,,nothing in the executable refers to it
 0x140e27f10,dropped,,nothing in the executable refers to it
 0x140e27f60,todo,,
@@ -10789,7 +10789,7 @@ address,status,rust_path,note
 0x140e2bb90,todo,,
 0x140e2bcb0,todo,,
 0x140e2bf20,todo,,
-0x140e2bf50,todo,,
+0x140e2bf50,dropped,,"sums of values are not remembered, they are added up each time"
 0x140e2bf70,todo,,
 0x140e2c100,todo,,
 0x140e2c220,todo,,
@@ -11245,9 +11245,9 @@ address,status,rust_path,note
 0x140e46f20,dropped,,nothing in the executable refers to it
 0x140e46f40,dropped,,nothing in the executable refers to it
 0x140e46f60,todo,,
-0x140e46f80,todo,,
-0x140e47050,todo,,
-0x140e47140,todo,,
+0x140e46f80,ported,f4_ai::values::recovery::ActorValues::is_delayed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140e47050,ported,f4_ai::values::recovery::ActorValues::is_delayed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140e47140,ported,f4_ai::values::recovery::ActorValues::delay,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140e47320,todo,,
 0x140e47340,todo,,
 0x140e473f0,todo,,
@@ -11968,13 +11968,13 @@ address,status,rust_path,note
 0x140e796a0,dropped,,nothing in the executable refers to it
 0x140e796c0,dropped,,nothing in the executable refers to it
 0x140e796e0,todo,,
-0x140e79760,todo,,
-0x140e797c0,todo,,
-0x140e79900,todo,,
-0x140e799b0,todo,,
-0x140e799f0,todo,,
-0x140e79a30,todo,,
-0x140e79a80,todo,,
+0x140e79760,ported,f4_ai::perks::Perks::rank,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
+0x140e797c0,ported,f4_ai::perks::Perks::begin,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
+0x140e79900,ported,f4_ai::perks::Perks::end,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
+0x140e799b0,ported,f4_ai::perks::Perks::at,crates/f4-oracle/tests/actor_values/perks.rs::people_have_their_perks
+0x140e799f0,ported,f4_ai::perks::Perks::at,crates/f4-oracle/tests/actor_values/perks.rs::people_have_their_perks
+0x140e79a30,ported,f4_ai::perks::Perks::apply_all_again,crates/f4-oracle/tests/actor_values/perks.rs::people_have_their_perks
+0x140e79a80,generated,,
 0x140e79aa0,todo,,
 0x140e79ac0,dropped,,nothing in the executable refers to it
 0x140e79ae0,todo,,
@@ -12061,7 +12061,7 @@ address,status,rust_path,note
 0x140e85020,todo,,
 0x140e85150,todo,,
 0x140e85180,todo,,
-0x140e85250,todo,,
+0x140e85250,generated,,
 0x140e85350,todo,,
 0x140e85380,todo,,
 0x140e85440,todo,,
@@ -12206,7 +12206,7 @@ address,status,rust_path,note
 0x140e8b5b0,dropped,,nothing in the executable refers to it
 0x140e8b5f0,dropped,,nothing in the executable refers to it
 0x140e8b630,dropped,,nothing in the executable refers to it
-0x140e8b710,todo,,
+0x140e8b710,generated,,
 0x140e8b780,dropped,,nothing in the executable refers to it
 0x140e8b800,todo,,
 0x140e8b9a0,dropped,,nothing in the executable refers to it
@@ -12297,10 +12297,10 @@ address,status,rust_path,note
 0x140e8eda0,todo,,
 0x140e8ee10,dropped,,nothing in the executable refers to it
 0x140e8eff0,dropped,,nothing in the executable refers to it
-0x140e8f060,todo,,
-0x140e8f110,todo,,
-0x140e8f180,todo,,
-0x140e8f200,todo,,
+0x140e8f060,ported,f4_world::time::Timer::saved,crates/f4-oracle/tests/actor_values/time.rs::timers
+0x140e8f110,ported,f4_world::time::Timer::from_saved,crates/f4-oracle/tests/actor_values/time.rs::timers
+0x140e8f180,ported,f4_world::time::TimeStamp::saved,crates/f4-oracle/tests/actor_values/time.rs::time_stamps
+0x140e8f200,ported,f4_world::time::TimeStamp::from_saved,crates/f4-oracle/tests/actor_values/time.rs::time_stamps
 0x140e8f250,todo,,
 0x140e8f300,todo,,
 0x140e8f480,todo,,
@@ -12390,30 +12390,30 @@ address,status,rust_path,note
 0x140e91c90,dropped,,nothing in the executable refers to it
 0x140e91cb0,dropped,,nothing in the executable refers to it
 0x140e91d30,dropped,,nothing in the executable refers to it
-0x140e91da0,todo,,
+0x140e91da0,generated,,
 0x140e91e50,generated,,
-0x140e91f50,todo,,
-0x140e91ff0,todo,,
-0x140e92220,todo,,
-0x140e92380,todo,,
+0x140e91f50,generated,,
+0x140e91ff0,ported,f4_ai::values::sizes::Sizes::save,crates/f4-oracle/tests/actor_values/sizes.rs::saved_sizes
+0x140e92220,ported,f4_ai::values::sizes::Sizes::load,crates/f4-oracle/tests/actor_values/sizes.rs::saved_sizes
+0x140e92380,dropped,,"sums of values are not remembered, they are added up each time"
 0x140e923a0,dropped,,nothing in the executable refers to it
-0x140e923c0,todo,,
+0x140e923c0,dropped,,"sums of values are not remembered, they are added up each time"
 0x140e923e0,dropped,,nothing in the executable refers to it
-0x140e92400,todo,,
-0x140e92430,todo,,
+0x140e92400,dropped,,"sums of values are not remembered, they are added up each time"
+0x140e92430,dropped,,"sums of values are not remembered, they are added up each time"
 0x140e92460,dropped,,nothing in the executable refers to it
-0x140e92480,todo,,
-0x140e924b0,todo,,
-0x140e924e0,todo,,
-0x140e92530,todo,,
+0x140e92480,dropped,,"sums of values are not remembered, they are added up each time"
+0x140e924b0,dropped,,"sums of values are not remembered, they are added up each time"
+0x140e924e0,dropped,,"sums of values are not remembered, they are added up each time"
+0x140e92530,ported,f4_ai::values::sizes::Sizes::load,crates/f4-oracle/tests/actor_values/sizes.rs::saved_sizes
 0x140e92670,dropped,,nothing in the executable refers to it
 0x140e92700,dropped,,nothing in the executable refers to it
 0x140e92720,merged,,0x140001590
-0x140e92750,todo,,
+0x140e92750,dropped,,"sums of values are not remembered, and saves have empty lists of them, as from an actor without any"
 0x140e92830,dropped,,nothing in the executable refers to it
 0x140e92860,dropped,,nothing in the executable refers to it
 0x140e928c0,dropped,,nothing in the executable refers to it
-0x140e92980,todo,,
+0x140e92980,generated,,
 0x140e92af0,dropped,,nothing in the executable refers to it
 0x140e92b40,dropped,,nothing in the executable refers to it
 0x140e92b90,todo,,
@@ -12907,7 +12907,7 @@ address,status,rust_path,note
 0x140eb7b40,todo,,
 0x140eb7bf0,todo,,
 0x140eb7c50,todo,,
-0x140eb7ce0,todo,,
+0x140eb7ce0,ported,f4_ai::values::actor::ActorValues::allowed_damage,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140eb7de0,todo,,
 0x140eb7ec0,todo,,
 0x140eb7f70,todo,,

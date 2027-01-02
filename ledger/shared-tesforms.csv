@@ -16602,16 +16602,16 @@ address,status,rust_path,note
 0x1405613a0,dropped,,nothing in the executable refers to it
 0x1405613f0,todo,,
 0x140561450,dropped,,nothing in the executable refers to it
-0x1405614c0,todo,,
-0x140561550,todo,,
-0x1405615f0,todo,,
-0x140561690,todo,,
-0x140561730,todo,,
-0x140561820,todo,,
-0x140561910,todo,,
-0x140561a00,todo,,
-0x140561b00,todo,,
-0x140561b70,todo,,
+0x1405614c0,ported,f4_ai::perks::change_number,crates/f4-oracle/tests/actor_values/perks.rs::entries_change_numbers
+0x140561550,ported,f4_ai::perks::change_number,crates/f4-oracle/tests/actor_values/perks.rs::entries_change_numbers
+0x1405615f0,ported,f4_ai::perks::change_number,crates/f4-oracle/tests/actor_values/perks.rs::entries_change_numbers
+0x140561690,ported,f4_ai::perks::change_number,crates/f4-oracle/tests/actor_values/perks.rs::entries_change_numbers
+0x140561730,ported,f4_ai::perks::change_number,crates/f4-oracle/tests/actor_values/perks.rs::entries_change_numbers
+0x140561820,ported,f4_ai::perks::change_number,crates/f4-oracle/tests/actor_values/perks.rs::entries_change_numbers
+0x140561910,ported,f4_ai::perks::change_number,crates/f4-oracle/tests/actor_values/perks.rs::entries_change_numbers
+0x140561a00,ported,f4_ai::perks::change_number,crates/f4-oracle/tests/actor_values/perks.rs::entries_change_numbers
+0x140561b00,ported,f4_ai::perks::change_number,crates/f4-oracle/tests/actor_values/perks.rs::entries_change_numbers
+0x140561b70,ported,f4_ai::perks::change_number,crates/f4-oracle/tests/actor_values/perks.rs::entries_change_numbers
 0x140561be0,todo,,
 0x140561db0,todo,,
 0x140561eb0,todo,,
@@ -17092,7 +17092,7 @@ address,status,rust_path,note
 0x140570230,todo,,
 0x140570250,todo,,
 0x140570270,todo,,
-0x140570280,todo,,
+0x140570280,ported,f4_ai::perks::Perks::begin,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
 0x140570300,ported,f4_gameplay::progress::rank::lost,crates/f4-oracle/tests/progress.rs::ranks_begin_and_end_the_same
 0x140570360,todo,,
 0x1405703d0,dropped,,nothing in the executable refers to it
@@ -17110,7 +17110,7 @@ address,status,rust_path,note
 0x140570ea0,ported,f4_gameplay::progress::chart::is_playable,crates/f4-oracle/tests/progress.rs::players_choose_from_the_same_chart
 0x140570ef0,ported,f4_gameplay::progress::chart::is_for_sex,crates/f4-oracle/tests/progress.rs::players_choose_from_the_same_chart
 0x140570fa0,ported,f4_forms::perk::PerkEntry::order,
-0x140571050,todo,,
+0x140571050,ported,f4_ai::perks::asked_by,crates/f4-oracle/tests/actor_values/perks.rs::people_have_their_perks
 0x140571090,ported,f4_gameplay::progress::rank::consequences,crates/f4-oracle/tests/progress.rs::ranks_begin_and_end_the_same
 0x140571190,ported,f4_gameplay::progress::rank::consequences_of_losing,crates/f4-oracle/tests/progress.rs::ranks_begin_and_end_the_same
 0x1405711f0,ported,f4_gameplay::progress::rank::consequences_of_loading,crates/f4-oracle/tests/progress.rs::ranks_begin_and_end_the_same
@@ -18346,7 +18346,7 @@ address,status,rust_path,note
 0x1405a2560,todo,,
 0x1405a2580,todo,,
 0x1405a25a0,todo,,
-0x1405a25d0,todo,,
+0x1405a25d0,ported,f4_ai::values::records::Records::value,crates/f4-oracle/tests/actor_values/people.rs::people_have_their_values
 0x1405a26e0,todo,,
 0x1405a2830,todo,,
 0x1405a2850,todo,,
@@ -18840,7 +18840,7 @@ address,status,rust_path,note
 0x1405bad60,todo,,
 0x1405badf0,todo,,
 0x1405bafe0,dropped,,nothing in the executable refers to it
-0x1405bb060,todo,,
+0x1405bb060,ported,f4_ai::values::records::Records::value,crates/f4-oracle/tests/actor_values/people.rs::people_have_their_values
 0x1405bb160,todo,,
 0x1405bb1b0,todo,,
 0x1405bb310,ported,f4_save::form::ChangedForm::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again

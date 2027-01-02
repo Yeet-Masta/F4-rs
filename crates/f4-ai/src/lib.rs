@@ -6,6 +6,7 @@
 //! to say a line, it gives to its caller as a list of requests.
 
 #![forbid(unsafe_code)]
+#![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
 pub mod combat;
 pub mod conditions;
