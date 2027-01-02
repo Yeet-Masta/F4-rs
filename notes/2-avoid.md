@@ -70,7 +70,17 @@ All is the same **bit for bit**, except for the rotation of the cube: the origin
 
 The crossings also show that it is of use: who dodges overlaps with others in 125 frames, and who just goes on in 1,656.
 
-The long runs are not finished yet. Their results follow here.
+**Full run** (`F4_ALL_WALKS=1 F4_ALL_EDGES=1`, release): all 13 tests pass, 68 s one after the other.
+
+| What | Compared |
+|---|---|
+| Edges around places on all meshes of `Fallout4.esm` | 219,390 outlines |
+| `Bounds` and `Clearance` | 20,000 people each, with 376,286 looks at a cube and 19,653 opened doors |
+| `Others` | 20,000 people, 309,305 places to go around |
+| `Progress` | 10,000 people, who give up 225,856 times |
+| Crossings of a square | 2,000, where who dodges overlaps with others in 1,896 frames and who just goes on in 55,511 |
+
+Each test needs a process of its own for this, with its name and `--exact`. All of them in one process ran out of memory on a machine with 16 GB: the test does not free what the game allocates, which is 4.6 GB for the crossings alone.
 
 29 tests in `f4-navigation` need no game.
 
