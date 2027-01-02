@@ -11,10 +11,13 @@
 pub mod colors;
 pub mod markers;
 pub mod message;
+pub mod messages;
 pub mod meter;
 pub mod modes;
+pub mod notifications;
 pub mod panel;
 pub mod power_armor;
+pub mod subtitles;
 pub mod values;
 pub mod widgets;
 
