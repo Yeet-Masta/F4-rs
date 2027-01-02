@@ -126,13 +126,7 @@ fn argument(random: &mut Random, command: &str, kind: u32) -> Typed {
         36 => form(&[more::SHADER]),
         39 => form(&[kind::PERK]),
         52 => form(&[more::MESSAGE]),
-        62 => form(&[
-            kind::WEAPON,
-            more::AMMO,
-            more::LEVELED_ITEMS,
-            more::LEVELED_PEOPLE,
-            more::LEVELED_SPELLS,
-        ]),
+        62 => form(&[kind::WEAPON, more::AMMO, more::LEVELED_ITEMS, more::LEVELED_PEOPLE, more::LEVELED_SPELLS]),
         75 => form(&[more::REFERENCE_EFFECT]),
         other => panic!("{command} has a parameter of the kind {other}"),
     }
@@ -157,8 +151,7 @@ fn commands_change_people_in_the_same_way() {
     asking::replace_reader(&mut game);
     stand_ins::replace(&mut game);
     let commands = asking::in_group(&game, Group::People);
-    let compared: Vec<&Asked> =
-        commands.iter().filter(|asked| !NOT_WRITTEN.contains(&&*asked.command.name)).collect();
+    let compared: Vec<&Asked> = commands.iter().filter(|asked| !NOT_WRITTEN.contains(&&*asked.command.name)).collect();
     for name in NOT_WRITTEN {
         assert!(commands.iter().any(|asked| asked.command.name == name), "{name} changes nobody");
     }
@@ -200,7 +193,8 @@ fn commands_change_people_in_the_same_way() {
             let our_value = change(&mut Ours::default(), &asked.call(about, &arguments)).expect("the world knows all");
             let ours = notes::take();
             if (bits(our_value), &ours) != (bits(their_value), &theirs) {
-                let text = || format!("{}\n  ours: {our_value:?} {ours:?}\ntheirs: {their_value:?} {theirs:?}", context());
+                let text =
+                    || format!("{}\n  ours: {our_value:?} {ours:?}\ntheirs: {their_value:?} {theirs:?}", context());
                 differences.entry(name).or_insert_with(text);
             }
 

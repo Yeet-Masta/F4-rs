@@ -610,7 +610,8 @@ fn body(who: usize) -> usize {
 
 /// The condition of the torso of somebody, if it bursts when they die.
 pub fn bursts(number: u32) -> Option<u32> {
-    facts::whether(key::BURSTS, number, 0).then(|| facts::numbered(kind::ACTOR_VALUE, facts::below(key::BURSTS, number, 1, 3)))
+    facts::whether(key::BURSTS, number, 0)
+        .then(|| facts::numbered(kind::ACTOR_VALUE, facts::below(key::BURSTS, number, 1, 3)))
 }
 
 fn about_life() -> [StandIn; 18] {

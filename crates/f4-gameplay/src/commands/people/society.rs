@@ -28,7 +28,7 @@ use super::{
 use crate::{
     Engine,
     commands::{Running, answers::Knowledge},
-    crime::law::Law,
+    crime::law::{Consequence, Law},
     factions::{
         Factions, LEFT,
         relationships::{Level, Relationships},
@@ -131,7 +131,6 @@ impl<'g> Running<'g> {
                 quests.set_stage(quest.id, stage, with);
             }),
             Deed::CompleteQuest(quest) => self.change_quests(|quests, with| quests.complete_quest(quest.id, with)),
-            Deed::ResetQuest(quest) => self.change_quests(|quests, _| quests.reset(quest.id)),
             Deed::SetObjective { quest, objective, to } => {
                 self.change_quests(|quests, with| quests.set_objective(quest.id, objective, to, with))
             }
@@ -217,12 +216,17 @@ impl<'g> Running<'g> {
                 quests.quests.tell(Event { kind, told: [people, ranks].concat() });
             }
             Deed::SetBounty { faction, caps } => {
-                self.parts.law.as_mut().ok_or(NotThereYet)?.bounties.set(faction, false, caps);
+                let law = self.parts.law.as_mut().ok_or(NotThereYet)?;
+                let change = law.bounties.set(faction, false, caps);
+                law.consequences.push(Consequence::Bounty(change));
             }
             Deed::ChangeBounty { faction, is_violent, caps } => {
-                self.parts.law.as_mut().ok_or(NotThereYet)?.bounties.add(faction, is_violent, caps);
+                let law = self.parts.law.as_mut().ok_or(NotThereYet)?;
+                let change = law.bounties.add(faction, is_violent, caps);
+                law.consequences.push(Consequence::Bounty(change));
             }
-            // Whoever builds a part of the game writes a line for what it can do.
+            // Whoever builds a part of the game writes a line for what it can do. Quests could be reset, but nobody
+            // can begin them again after that, so this waits too.
             _ => return Err(NotThereYet),
         }
         Ok(true)

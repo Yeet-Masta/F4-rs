@@ -38,7 +38,7 @@ use super::asking::COMMANDS;
 
 /// What a console needs.
 pub struct Stage {
-    engine: Engine,
+    pub engine: Engine,
     files: NoFiles,
 }
 
@@ -115,7 +115,7 @@ fn lines_change_the_time_and_globals() {
         ("istimespansunrise", &["IsTimeSpanSunrise >> 1.00"]),
         ("istimespannight", &["IsTimeSpanNight >> 0.00"]),
         ("player.getdead", &["GetDead is not there yet."]),
-        ("player.setghost 1", &["SetGhost is not there yet."]),
+        ("player.setghost 1", &["SetGhost >> 1"]),
         ("sin 30", &["Sin >> 0.50"]),
         ("cos 0.5 1", &["Cos >> 60.00"]),
         ("player.getself", &["GetSelf >> (00000014)"]),

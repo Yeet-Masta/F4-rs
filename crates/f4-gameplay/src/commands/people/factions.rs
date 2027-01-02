@@ -14,16 +14,13 @@ pub(super) fn carry_out(world: &mut impl Society, asked: Asked<'_>) -> Option<Ou
 }
 
 fn about_members(world: &mut impl Society, asked: Asked<'_>) -> Option<Outcome> {
-    /// The rank of somebody who joins a faction, if nobody says another one.
-    const NO_RANK: i32 = -1;
-
     let member = asked.somebody(world);
     // The original also keeps only 8 bits of a rank that was typed.
-    let rank = |usual| asked.whole_or(1, usual) as i8;
+    let rank = asked.whole(1) as i8;
     let deed = match (asked.name(), member.zip(asked.link::<Faction>(0))) {
-        ("SetFactionRank", Some((who, faction))) => Deed::SetFactionRank { who, faction, rank: rank(0) },
-        ("ModFactionRank", Some((who, faction))) => Deed::ChangeFactionRank { who, faction, by: rank(0) },
-        ("AddToFaction", Some((who, faction))) => Deed::JoinFaction { who, faction, rank: rank(NO_RANK) },
+        ("SetFactionRank", Some((who, faction))) => Deed::SetFactionRank { who, faction, rank },
+        ("ModFactionRank", Some((who, faction))) => Deed::ChangeFactionRank { who, faction, by: rank },
+        ("AddToFaction", Some((who, faction))) => Deed::JoinFaction { who, faction, rank },
         ("RemoveFromFaction", Some((who, faction))) => Deed::LeaveFaction { who, faction },
         ("SetCrimeFaction", Some((who, faction))) => Deed::SetCrimeFaction { who, faction },
         ("SetFactionRank" | "ModFactionRank" | "AddToFaction" | "RemoveFromFaction" | "SetCrimeFaction", None) => {

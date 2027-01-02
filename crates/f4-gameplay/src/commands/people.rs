@@ -37,13 +37,19 @@ pub use deeds::{Deed, NotThereYet, Society};
 use f4_forms::{FormId, Link};
 use f4_script::console::{Argument, Call, Found};
 use f4_world::{ActorKey, ReferenceKey};
-pub use society::Parts;
+pub use society::{Parts, QuestsNow};
 
 use super::Running;
 
-/// Carries out a command, and gives back the value that it has in an expression, or nothing if it fails.
+/// Carries out a command, and gives back the value that it has in an expression, or nothing if it fails. Some fail
+/// without a word in the original, and here with a line that says so.
 pub fn carry_out(game: &mut Running<'_>, call: &Call<'_>) -> Option<f32> {
-    change(game, call).unwrap_or_else(|NotThereYet| game.not_there_yet(call))
+    let lines_before = game.lines.len();
+    let Ok(value) = change(game, call) else { return game.not_there_yet(call) };
+    if value.is_none() && game.lines.len() == lines_before {
+        game.lines.push(format!("{} failed.", call.command.name));
+    }
+    value
 }
 
 /// Carries out a command in any world. Gives back its value, or nothing if it fails as it does in the original.

@@ -317,7 +317,8 @@ impl Society for Ours {
     }
 
     fn can_hold(&self, list: FormId, kind: Tag) -> Known<Option<bool>> {
-        let is_list = [more::LEVELED_ITEMS, more::LEVELED_PEOPLE, more::LEVELED_SPELLS].contains(&facts::kind_of(list.0));
+        let is_list =
+            [more::LEVELED_ITEMS, more::LEVELED_PEOPLE, more::LEVELED_SPELLS].contains(&facts::kind_of(list.0));
         let kind = TAGS.iter().find(|(_, tag)| *tag == kind).unwrap().0;
         Ok(is_list.then(|| facts_of::can_hold(list.0, kind)))
     }

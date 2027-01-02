@@ -510,8 +510,11 @@ fn fill_game(game: &Game) {
     const PLAYERS: [usize; 2] = [0x1_45aa_4388, 0x1_459d_6fd0];
     const IS_RUNNING: usize = 0x1_45aa_425c;
     /// Words that the player reads behind the name of a thing, and how many may follow the player.
-    const WORDS: [(usize, &str); 3] =
-        [(0x1_4372_e7b0, stand_ins::LEARNED), (0x1_4372_e558, stand_ins::EQUIPPED), (0x1_4372_e570, stand_ins::UNEQUIPPED)];
+    const WORDS: [(usize, &str); 3] = [
+        (0x1_4372_e7b0, stand_ins::LEARNED),
+        (0x1_4372_e558, stand_ins::EQUIPPED),
+        (0x1_4372_e570, stand_ins::UNEQUIPPED),
+    ];
     const MOST_FOLLOWERS: usize = 0x1_4371_af28;
     /// Whether commands print, for each thread.
     const PRINTS: usize = 0x830;
