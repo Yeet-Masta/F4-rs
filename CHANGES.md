@@ -489,6 +489,7 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | When a cell goes away and somebody cannot change | Begins with the whole cell again | Goes on with the next one | Nobody | None: only read |
 | JSON with more than 1,000 values in each other | ends the program | an error | nobody | `json::tests::has_a_limit_for_depth` |
 | A lone second half of a letter (`\udc00`) | bytes that are no text | `U+FFFD` | nobody | `json::tests::letters_can_have_two_numbers` |
+| Work for the main thread, such as a death or a thing that disappears | Is done later in the frame, or after `Surroundings` | At once | A script that asks in the same frame | `work_done_at_once_has_the_same_order` in `crates/f4-oracle/tests/one_frame.rs`, for the order |
 
 ## Found, and not changed yet
 
