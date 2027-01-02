@@ -1,0 +1,12 @@
+//! The rules of a settlement beside power and resources: what the player may do with things, what that gives, and what
+//! else changes with it. The game's own functions say the same, for the recipes of the owner and made-up settlements.
+//!
+//! The references are the game's own. Stand-ins answer what is not part of a settlement, as in `settlements.rs`.
+
+#[path = "settlement_rules/handling.rs"]
+mod handling;
+#[path = "settlement_rules/loaded.rs"]
+mod loaded;
+#[path = "settlements/original.rs"]
+#[expect(dead_code, reason = "the tests of power and resources need more of it")]
+mod original;
