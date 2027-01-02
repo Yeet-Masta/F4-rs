@@ -626,6 +626,11 @@ mod instead {
         say("new game");
         true
     }
+    /// `BGSObjectInstance`, for nothing.
+    pub extern "win64" fn no_object(instance: Address) -> Address {
+        set(instance, 0, [0_usize; 2]);
+        instance
+    }
     pub extern "win64" fn quit() {
         say("quit");
     }
@@ -787,7 +792,7 @@ fn stand_ins(game: &mut Game) -> Replaced {
                 // Survival, light, and how the player leaves.
                 (0x1_401e_1440, instead::statistic as *const c_void),
                 (0x1_401e_11e0, instead::set_statistic as *const c_void),
-                (0x1_402f_7b50, nothing),
+                (0x1_402f_7b50, instead::no_object as *const c_void),
                 (0x1_409c_c980, nothing),
                 (0x1_40eb_93f0, yes),
                 (0x1_40eb_9410, instead::light as *const c_void),

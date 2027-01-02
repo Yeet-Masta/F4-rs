@@ -139,7 +139,9 @@ pub fn any_changes(random: &mut Random) -> Vec<Step> {
     let change = |_| {
         let number = if random.below(8) == 0 { 0x1000 + random.below(2) } else { random.below(28) };
         // The lists always send numbers of this kind, and the game takes no others.
+        const VOLUME: u32 = 27;
         let value = match random.below(3) {
+            _ if number >= VOLUME => random.unit().into(),
             0 => random.unit().into(),
             1 => random.below(8).into(),
             _ => random.below(2).into(),
@@ -487,7 +489,7 @@ fn players_do_the_same_in_both() {
 
 impl Drop for Pair { fn drop(&mut self) { let pair=self;
             for l in &pair.heard {
-                if l.starts_with("call") || l.starts_with("request") || l.starts_with("quest") {
+                if l.contains("volume") { eprintln!("VOL {l}") } if l.starts_with("call") || l.starts_with("request") || l.starts_with("quest") {
                     eprintln!("COV {}", l.split('(').next().unwrap())
                 }
             }
