@@ -7,6 +7,7 @@ use f4_navigation::{
     avoid::{Mover, Size},
     walk::Body,
 };
+use f4_oracle::game::Game;
 use glam::Vec3;
 
 use super::original::{Address, Choices, answer, body, get, object, part, put, set_body, state_with};
@@ -20,6 +21,8 @@ pub struct Person {
     pub dodges: bool,
     /// `PathingCell` around them.
     pub cell: usize,
+    /// The number of the mesh below them.
+    pub mesh: usize,
 }
 
 impl Person {
@@ -37,7 +40,7 @@ impl Person {
             height: choices.between(60.0, 200.0),
         };
         let direction = maths::direction(Vec3::new(choices.between(-1.0, 1.0), choices.between(-1.0, 1.0), 0.0));
-        Self { body, direction, size, dodges: choices.one_in(2), cell: 0 }
+        Self { body, direction, size, dodges: choices.one_in(2), cell: 0, mesh: 0 }
     }
 
     pub fn mover(&self, seconds: f32) -> Mover<'_> {
@@ -59,9 +62,15 @@ fn person<R>(ask: impl FnOnce(&Person) -> R) -> R {
     PERSON.with_borrow(ask)
 }
 
+/// The cell around the person.
+pub fn cell() -> usize {
+    person(|person| person.cell)
+}
+
 /// The number of the one whose helpers run.
 pub const ME: u32 = 7;
-/// Where a `BSPathingLocation` has its cell.
+/// Where a `BSPathingLocation` has its mesh and its cell.
+const MESH: usize = 0x10;
 pub const CELL: usize = 0x20;
 
 mod state {
@@ -73,6 +82,7 @@ mod state {
 
     pub unsafe extern "win64" fn location(_: Address, place: Address) {
         put(place, 0, body(|body| body.position));
+        put(place, MESH, person(|person| person.mesh));
         put(place, CELL, person(|person| person.cell));
     }
 
@@ -132,6 +142,38 @@ pub unsafe extern "win64" fn location(place: Address, position: *const Vec3, nea
     // SAFETY: the game passes a position.
     put(place, 0, unsafe { position.read() });
     place
+}
+
+/// Stand-ins that the game calls instead of its own functions, as long as this lives: other tests need the originals.
+pub struct StandIns {
+    /// The start of each function, which a jump to the stand-in covers.
+    originals: Vec<(usize, [u8; Self::JUMP])>,
+}
+
+impl StandIns {
+    /// The size of such a jump.
+    const JUMP: usize = 12;
+
+    /// Takes the addresses of the originals and what stands in for them, with the same signatures.
+    pub fn new(game: &mut Game, functions: &[&[(usize, *const c_void)]]) -> Self {
+        let replace = |&(address, function): &(usize, *const c_void)| {
+            // SAFETY: the game has a function there.
+            let start = unsafe { *game.global::<[u8; Self::JUMP]>(address) };
+            // SAFETY: the signatures are the same, as far as the stand-ins look at their arguments.
+            unsafe { game.replace(address, function) };
+            (address, start)
+        };
+        Self { originals: functions.iter().copied().flatten().map(replace).collect() }
+    }
+}
+
+impl Drop for StandIns {
+    fn drop(&mut self) {
+        for (address, start) in &self.originals {
+            // SAFETY: the test that made this still has the game for itself.
+            unsafe { (*address as *mut [u8; Self::JUMP]).write(*start) };
+        }
+    }
 }
 
 /// Where the game has the names of what a controller can have.

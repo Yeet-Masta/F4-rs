@@ -28,7 +28,7 @@ pub enum Value {
 }
 
 /// What a save says of doors and locks before they write themselves.
-const KIND: u32 = 77;
+pub const KIND: u32 = 77;
 
 /// A save that is read from its start, or written to its end.
 #[derive(Clone, Debug, Default)]
@@ -238,11 +238,44 @@ mod stream {
         // SAFETY: a location begins with its position.
         unsafe { answer(location, position) };
     }
+
+    pub unsafe extern "win64" fn read_door(_: Address, place: Address) -> bool {
+        let number = TAPE.with_borrow_mut(|tape| if next!(tape, Whole) == 0 { 0 } else { next!(tape, Door) });
+        put(place, 0, super::super::doors::object_of(number));
+        true
+    }
+
+    pub unsafe extern "win64" fn read_locks(_: Address, place: Address) -> bool {
+        let has_locks = TAPE.with_borrow_mut(|tape| {
+            let has_locks = next!(tape, Whole) != 0;
+            if has_locks {
+                next!(tape, =Value::Locks);
+            }
+            has_locks
+        });
+        put(place, 0, if has_locks { super::super::doors::locks() as usize } else { 0 });
+        true
+    }
 }
 
-/// The game's own functions that the streams of a test replace.
-pub const REPLACED: [(usize, *const c_void); 2] =
-    [(0x1_4248_b260, stream::write_place as *const c_void), (0x1_4248_b130, stream::read_place as *const c_void)];
+/// A door writes itself.
+pub fn write_door(number: u32) {
+    push(Value::Door(number));
+}
+
+/// What opens doors writes itself.
+pub fn write_locks() {
+    push(Value::Locks);
+}
+
+/// The game's own functions that the streams of a test replace: for places, and for doors and locks, which know how to
+/// make themselves.
+pub const REPLACED: [(usize, *const c_void); 4] = [
+    (0x1_4248_b260, stream::write_place as *const c_void),
+    (0x1_4248_b130, stream::read_place as *const c_void),
+    (0x1_4250_f7f0, stream::read_door as *const c_void),
+    (0x1_4254_d320, stream::read_locks as *const c_void),
+];
 
 /// What the game writes with a function for that.
 pub fn save(game: &Game, function: usize, helper: Address) -> Vec<Value> {

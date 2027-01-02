@@ -8,7 +8,10 @@ use f4_navigation::{
 };
 use glam::Vec3;
 
-use super::original::{Address, Choices, MANY_USERS, answer, get, memory, object, put};
+use super::{
+    original::{Address, Choices, MANY_USERS, answer, get, memory, object, put},
+    people::{self, CELL},
+};
 
 /// A straight path, and what comes on it.
 #[derive(Clone, Debug, Default)]
@@ -193,6 +196,7 @@ fn node(point: &PathPoint, mesh: usize) -> Address {
     let node = memory(0x48);
     put(node, 0, point.position.to_array());
     put(node, 0x10, mesh);
+    put(node, CELL, people::cell());
     put(node, 0x38, point.tangent.to_array());
     if let Some(action) = point.action {
         let message = object(&[(2, answers::kind_of_message as *const c_void)]);

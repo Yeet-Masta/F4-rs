@@ -50,7 +50,7 @@ pub enum Stage {
 }
 
 /// A place at which to look for something in the way.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Probe {
     /// The place on the ground.
     pub position: Vec3,
@@ -74,6 +74,9 @@ pub struct Cube {
 }
 
 impl Probe {
+    /// Stands for none.
+    const NOWHERE: Self = Self { position: Vec3::MAX, radius: f32::MAX, height: f32::MAX, heading: f32::MAX };
+
     /// The cube in which to look. It fits into a ball with the radius, and one of its edges points ahead.
     pub fn cube(&self) -> Cube {
         /// 1 over the root of 3.
@@ -167,7 +170,7 @@ pub struct Clearance {
 
 impl Default for Clearance {
     fn default() -> Self {
-        let (stage, probe) = (Stage::Idle, Probe::default());
+        let (stage, probe) = (Stage::Idle, Probe::NOWHERE);
         Self { stage, probe, answer: None, door: None, deceleration: 0.0, closed_doors: ClosedDoors::Avoid }
     }
 }
@@ -261,6 +264,8 @@ impl Clearance {
             if let Some(landing) = landing(route.ahead, distance) {
                 (position, tangent) = (landing.position, landing.tangent);
             }
+            // Saves keep the place also if a door comes first.
+            self.probe = Probe { position, ..probe };
             let within = if settings.door_distance >= distance { distance } else { settings.door_distance };
             let door = first_closed(doors, route.ahead, within);
             if let Some(outcome) = door.and_then(|door| self.open(door, Some(route.ahead), doors)) {

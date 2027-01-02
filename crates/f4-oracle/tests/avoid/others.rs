@@ -16,7 +16,9 @@ use glam::Vec3;
 use super::{
     follower::{self, Street},
     memory::{IS_INSIDE, ball_numbers},
-    original::{Address, Choices, MANY_USERS, begin, bits, call, get, is_complete, memory, object, part, put, registry},
+    original::{
+        Address, Choices, MANY_USERS, begin, bits, call, get, is_complete, memory, object, part, put, registry,
+    },
     people::{self, ME, Person, in_arena, names},
     tape::{self, World},
 };
@@ -28,6 +30,8 @@ pub struct Town {
     pub unnoticed: Vec<u32>,
     /// The height of the one who asks.
     pub height: f32,
+    /// Their own standing. Without it, there is one that depends on how fast they go.
+    pub own: Option<Standing>,
 }
 
 impl Crowd<u32> for Town {
@@ -39,7 +43,7 @@ impl Crowd<u32> for Town {
     fn standing(&self, speed: f32) -> Standing {
         // Anything will do that depends on all of it.
         let rank = if speed >= 5.0 { self.height as u32 } else { 1000 };
-        Standing { rank, tie: speed.to_bits() }
+        self.own.unwrap_or(Standing { rank, tie: speed.to_bits() })
     }
 
     fn has_noticed(&self, other: u32) -> bool {
@@ -152,11 +156,8 @@ unsafe extern "win64" fn deceleration(parameters: Address) -> f32 {
 
 /// `IMovementParameters` with a pace, and how quickly that changes.
 pub fn parameters(numbers: [f32; 3]) -> Address {
-    let parameters = object(&[
-        (1, pace as *const c_void),
-        (2, acceleration as *const c_void),
-        (3, deceleration as *const c_void),
-    ]);
+    let parameters =
+        object(&[(1, pace as *const c_void), (2, acceleration as *const c_void), (3, deceleration as *const c_void)]);
     put(parameters, 0x10, numbers);
     parameters
 }
@@ -217,19 +218,36 @@ impl<'a> Original<'a> {
         let helper = memory(0x70);
         call!(game, 0x1_4254_3b70, (Address) -> Address, helper);
         put(helper, 0x10, people::state());
-        put(helper, 0x38, registry(&[
-            (names::PATH, follower::path()),
-            (names::PATH_STATE, follower::path_state()),
-            (names::MOVEMENT, follower::movement()),
-            (names::PLANNER, follower::planner()),
-        ]));
+        let original = Self { game, helper };
+        original.show();
         call!(game, 0x1_4254_3db0, (Address), helper);
-        Self { game, helper }
+        original
+    }
+
+    /// Lets the helper find the other parts of its controller, as all controllers share one list here.
+    pub fn show(&self) {
+        put(
+            self.helper,
+            0x38,
+            registry(&[
+                (names::PATH, follower::path()),
+                (names::PATH_STATE, follower::path_state()),
+                (names::MOVEMENT, follower::movement()),
+                (names::PLANNER, follower::planner()),
+            ]),
+        );
     }
 
     pub fn set_path(&self, errand: &Errand<u32>) {
         let (request, path) = (request(errand), 0_usize);
-        call!(self.game, 0x1_4254_4010, (Address, *const Address, *const usize), part(self.helper, KEEPER), &request, &path);
+        call!(
+            self.game,
+            0x1_4254_4010,
+            (Address, *const Address, *const usize),
+            part(self.helper, KEEPER),
+            &request,
+            &path
+        );
     }
 
     pub fn next(&self, seconds: f32) -> u32 {
@@ -239,7 +257,7 @@ impl<'a> Original<'a> {
         get(result, 0)
     }
 
-    fn hazards(&self, errand: &Errand<u32>) -> Vec<HazardBits> {
+    pub fn hazards(&self, errand: &Errand<u32>) -> Vec<HazardBits> {
         let request = request(errand);
         call!(self.game, 0x1_4254_4200, (Address, *const Address), part(self.helper, KEEPER), &request);
         take_hazards(request)
@@ -378,17 +396,14 @@ fn people_look_out_for_others_in_the_same_way() {
         assert!(is_complete(), "{seed}");
     }
     println!("verdicts {verdicts:?}, {hazards} hazards, {dodged} dodged, {close} close");
-    assert!(verdicts[3] > 500 && verdicts[4] > 500 && hazards > 500 && dodged > 5000, "{verdicts:?} {hazards} {dodged}");
+    assert!(
+        verdicts[3] > 500 && verdicts[4] > 500 && hazards > 500 && dodged > 5000,
+        "{verdicts:?} {hazards} {dodged}"
+    );
 }
 
 /// Both write the same. Now and then, both read it again into somebody new.
-fn compare_saves(
-    game: &Game,
-    original: &Original<'_>,
-    ours: &mut Others<u32>,
-    choices: &mut Choices,
-    when: String,
-) {
+fn compare_saves(game: &Game, original: &Original<'_>, ours: &mut Others<u32>, choices: &mut Choices, when: String) {
     const SAVE: usize = 0x1_4254_4b90;
     const LOAD: usize = 0x1_4254_4c20;
     let values = tape::saved(|tape| ours.visit(tape));
@@ -422,7 +437,12 @@ fn courtesy_is_saved_in_the_same_way() {
             Courtesy::Also(list) | Courtesy::Except(list) => {
                 // The game adds nobody twice.
                 let mut once: Vec<u32> = Vec::new();
-                list.retain(|who| !once.contains(who) && { once.push(*who); true });
+                list.retain(|who| {
+                    !once.contains(who) && {
+                        once.push(*who);
+                        true
+                    }
+                });
                 (0, once)
             }
         };

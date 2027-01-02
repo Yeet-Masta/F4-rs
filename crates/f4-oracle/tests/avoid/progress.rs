@@ -11,9 +11,9 @@ use glam::Vec3;
 
 use super::{
     follower::{self, Street},
-    original::{Address, Choices, MANY_USERS, begin, bits, call, get, is_complete, memory, part, put, registry, replace},
+    original::{Address, Choices, MANY_USERS, begin, bits, call, get, is_complete, memory, part, put, registry},
     others::{HazardBits, hazard_bits, parameters, take_hazards, verdict_number},
-    people::{self, Person, names},
+    people::{self, Person, StandIns, names},
     tape::{self, Value, World},
 };
 
@@ -97,7 +97,7 @@ pub fn verdict_bits(verdict: Verdict) -> (u32, Option<([u32; 3], u32)>) {
 #[ignore = "needs the game's executable"]
 fn people_give_up_in_the_same_way() {
     let mut game = game();
-    replace! { game, 0x1_4248_9110 => people::location, }
+    let _stand_ins = StandIns::new(&mut game, &[&[(0x1_4248_9110, people::location as *const c_void)]]);
     let walks = if std::env::var_os("F4_ALL_WALKS").is_some() { 10_000 } else { 250 };
     let (mut verdicts, mut hazards, mut timely) = ([0; 5], 0, 0);
     for seed in 0..walks {

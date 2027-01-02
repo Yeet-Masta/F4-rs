@@ -47,8 +47,14 @@ impl Arbiter {
     pub fn new() -> Self {
         let arbiter = memory(0x80);
         put(arbiter, 0x10, people::state());
-        put(arbiter, 0x60, registry(&[(names::PATH, object(&[(8, goal as *const c_void)]))]));
-        Self { arbiter }
+        let arbiter = Self { arbiter };
+        arbiter.show();
+        arbiter
+    }
+
+    /// Lets it find the other parts of its controller, as all controllers share one list here.
+    pub fn show(&self) {
+        put(self.arbiter, 0x60, registry(&[(names::PATH, object(&[(8, goal as *const c_void)]))]));
     }
 
     /// How somebody goes, and for how long they are blocked already.
@@ -102,7 +108,8 @@ fn people_choose_the_same_speed() {
         person.show();
         for _ in 0..6 {
             let position = person.body.position;
-            let near = |choices: &mut Choices, distance: f32| position + choices.vector(distance) * Vec3::new(1.0, 1.0, 0.1);
+            let near =
+                |choices: &mut Choices, distance: f32| position + choices.vector(distance) * Vec3::new(1.0, 1.0, 0.1);
             let count = choices.0.below(5);
             let balls: Vec<_> = (0..count)
                 .map(|_| {

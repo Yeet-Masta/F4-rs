@@ -16,9 +16,9 @@ use glam::Vec3;
 use super::{
     follower::{self, Street, any_points, solution},
     memory::{IS_INSIDE, OUTLINE, outline},
-    original::{Address, Choices, MANY_USERS, begin, bits, call, get, is_complete, memory, part, put, registry, replace},
+    original::{Address, Choices, MANY_USERS, begin, bits, call, get, is_complete, memory, part, put, registry},
     others::{parameters, verdict_number},
-    people::{self, Person, names},
+    people::{self, Person, StandIns, names},
     shapes::any_outline,
     tape::{self, World},
 };
@@ -119,13 +119,16 @@ fn outline_near(choices: &mut Choices, position: Vec3, direction: Vec3) -> Outli
 #[ignore = "needs the game's executable"]
 fn people_stay_on_their_meshes_in_the_same_way() {
     let mut game = game();
-    replace! { game, 0x1_424c_b200 => people::direction, 0x1_4248_9110 => people::location, }
+    let _stand_ins = StandIns::new(
+        &mut game,
+        &[&[
+            (0x1_424c_b200, people::direction as *const c_void),
+            (0x1_4248_9110, people::location as *const c_void),
+            (0x1_4256_43a0, around as *const c_void),
+        ]],
+    );
     let walks = if std::env::var_os("F4_ALL_WALKS").is_some() { 20_000 } else { 400 };
-    // The other test needs the original of this one.
-    let counts = unsafe {
-        // SAFETY: the signature is that of the original.
-        game.with_replaced(0x1_4256_43a0, around as *const c_void, |game| walk(game, walks))
-    };
+    let counts = walk(&game, walks);
     println!("{counts:?}");
     let [asked, left, kept] = counts;
     assert!(asked > 1000 && left > 300 && kept > 10_000, "{counts:?}");

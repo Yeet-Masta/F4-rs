@@ -18,7 +18,10 @@ use f4_forms::{
     navmesh::NavMesh,
     record::Origin,
 };
-use f4_navigation::{MeshKey, Meshes, avoid::edges::around_place};
+use f4_navigation::{
+    MeshKey, Meshes,
+    avoid::{doors::closest_closed, edges::around_place},
+};
 use f4_oracle::{
     data,
     game::{Game, game},
@@ -27,8 +30,10 @@ use f4_oracle::{
 use glam::Vec3;
 
 use super::{
+    doors,
     memory::{IS_INSIDE, OUTLINE, outline_bits, read_outline, small_list},
-    original::{Address, Choices, begin, call, get, memory, put, replace},
+    original::{Address, Aligned, Choices, begin, bits, call, get, memory, put},
+    people::StandIns,
 };
 
 /// The records of all meshes of the main plugin.
@@ -110,6 +115,7 @@ impl Loaded {
         /// Where a mesh counts those that use it, and a form has its number.
         const USERS: usize = 8;
         const NUMBER: usize = 0x14;
+        doors::hide(game);
         let mut loaded = Self { meshes: Meshes::default(), keys: Vec::new() };
         INFOS.take();
         NEAR.take();
@@ -134,23 +140,30 @@ impl Loaded {
 /// The only `BSNavmeshInfoMap` of the game.
 const MAP: usize = 0x1_45a0_5f90;
 
+/// Lets the game find the descriptions of the meshes that a test loads, and gives back what was there before.
+fn share_map(game: &Game) -> Address {
+    let (map, functions) = (memory(8), memory(0x40));
+    put(functions, 0x10, find_info as *const c_void);
+    put(map, 0, functions);
+    // SAFETY: the game has a pointer to its map there.
+    unsafe { game.global::<Address>(MAP).replace(map) }
+}
+
 #[test]
 #[ignore = "needs the game's files"]
 fn the_same_edges_are_around_somebody() {
     let mut game = game();
-    replace! { game, 0x1_400f_de70 => no_map, 0x1_4249_19c0 => each_open_edge, }
+    let _stand_ins = StandIns::new(
+        &mut game,
+        &[&[(0x1_400f_de70, no_map as *const c_void), (0x1_4249_19c0, each_open_edge as *const c_void)]],
+    );
     // All meshes with `F4_ALL_EDGES`, and otherwise some of them.
     let step = if std::env::var_os("F4_ALL_EDGES").is_some() { 1 } else { 60 };
     let (mut edges, mut sharp, mut several) = (0, 0, 0);
     for (seed, records) in records().chunks(4).step_by(step).enumerate() {
         begin();
         let choices = &mut Choices::new(seed as u32);
-        let map = memory(8);
-        let functions = memory(0x40);
-        put(functions, 0x10, find_info as *const c_void);
-        put(map, 0, functions);
-        // SAFETY: the game has a pointer to its map there.
-        let old = unsafe { game.global::<Address>(MAP).replace(map) };
+        let old = share_map(&game);
         let loaded = Loaded::new(&game, records);
         for _ in 0..40 {
             if loaded.keys.is_empty() {
@@ -159,7 +172,8 @@ fn the_same_edges_are_around_somebody() {
             let mesh = loaded.meshes.get(choices.one_of(&loaded.keys)).unwrap();
             let triangle = &mesh.triangles[choices.0.below(mesh.triangles.len() as u32) as usize];
             let corners = triangle.vertices.map(|vertex| Vec3::from(mesh.vertices[usize::from(vertex)]));
-            let center = corners[0] + (corners[1] - corners[0]) * choices.between(0.1, 0.4)
+            let center = corners[0]
+                + (corners[1] - corners[0]) * choices.between(0.1, 0.4)
                 + (corners[2] - corners[0]) * choices.between(0.1, 0.4);
             let (radius, room) = (choices.between(20.0, 500.0), choices.one_of(&[0.0, 12.0, 20.5, 48.0]));
             let ours = around_place(&loaded.meshes, loaded.keys.iter().copied(), &Sphere { center, radius }, room);
@@ -179,9 +193,55 @@ fn the_same_edges_are_around_somebody() {
             several += usize::from(ours.len() > 1);
             sharp += ours.iter().filter(|outline| outline.points.len() > 8).count();
         }
-        // SAFETY: as above.
+        // SAFETY: as in `share_map`.
         unsafe { game.global::<Address>(MAP).write(old) };
     }
     println!("{edges} outlines, {sharp} of them long, {several} times more than one");
     assert!(edges > 1000 && sharp > 300 && several > 300, "{edges} {sharp} {several}");
+}
+
+#[test]
+#[ignore = "needs the game's files"]
+fn the_same_door_is_the_closest() {
+    /// Where a mesh has the list of closed doors, each with its triangle.
+    const CLOSED_DOORS: usize = 0x70;
+    let mut game = game();
+    let _stand_ins = StandIns::new(&mut game, &[&[(0x1_400f_de70, no_map as *const c_void)]]);
+    let mut found = 0;
+    for (seed, records) in records().chunks(1).step_by(200).enumerate() {
+        begin();
+        doors::begin();
+        let choices = &mut Choices::new(seed as u32);
+        let old = share_map(&game);
+        let mut loaded = Loaded::new(&game, records);
+        if let Some(&key) = loaded.keys.first() {
+            let place = NEAR.with_borrow(|near| near[0]) as Address;
+            let triangles = loaded.meshes.get(key).unwrap().triangles.len() as u32;
+            let mut list = Vec::new();
+            for number in 1..choices.0.below(20) + 2 {
+                let triangle = choices.0.below(triangles) as u16;
+                let at = loaded.meshes.triangle_at(key, triangle).unwrap();
+                loaded.meshes.close_door(doors::link(number), [at]);
+                list.push([doors::object_of(number) as usize, usize::from(triangle)]);
+            }
+            put(place, CLOSED_DOORS, [list.as_ptr().expose_provenance(), list.len(), list.len()]);
+            for _ in 0..100 {
+                let triangle = loaded.meshes.triangle_at(key, choices.0.below(triangles) as u16).unwrap();
+                let point = loaded.meshes.center(triangle) + choices.vector(80.0) * Vec3::new(1.0, 1.0, 2.0);
+                let within = choices.between(20.0, 400.0);
+                let (door, there) = (memory(8), memory(0x10));
+                let is_there = call!(game, 0x1_424b_6dd0, (Address, *const Aligned, f32, Address, Address) -> bool,
+                    place, &Aligned::from(point), within, door, there);
+                let theirs = is_there.then(|| (doors::number_of(get(door, 0)), bits(get::<[f32; 3]>(there, 0))));
+                let ours = closest_closed(&loaded.meshes, key, point, within);
+                assert_eq!(ours.map(|(door, there)| (door.id.0, bits(there))), theirs, "{seed}");
+                found += u32::from(is_there);
+            }
+            // The list is ours, and the game must not look at it again.
+            put(place, CLOSED_DOORS, [0_usize; 3]);
+        }
+        // SAFETY: as in `share_map`.
+        unsafe { game.global::<Address>(MAP).write(old) };
+    }
+    assert!(found > 500, "{found}");
 }
