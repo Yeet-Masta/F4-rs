@@ -112,6 +112,9 @@ pub struct Quickness {
 }
 
 impl Quickness {
+    /// For whoever does not say anything else about it.
+    pub const USUAL: Self = Self { acceleration: 2.0, deceleration: 2.0, turning: 2.0 };
+
     /// The quickness of a race, which has the seconds that each takes. Without a number it is a second.
     pub fn of(race: Option<&RaceNumbers>) -> Self {
         let part = |seconds: f32| if seconds == 0.0 { 1.0 } else { 1.0 / seconds };
@@ -190,7 +193,5 @@ impl Trip {
 
 /// Whether somebody turns to the side, at a speed in radians per second.
 pub fn is_turning(turn: Vec3) -> bool {
-    /// A thousandth of a degree per second.
-    const LEAST: f32 = f32::to_radians(0.001);
-    turn.z.abs() >= LEAST
+    turn.z.abs() >= speed::SLOWEST_TURN
 }

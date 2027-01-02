@@ -110,19 +110,20 @@ pub fn quarter(direction: f32) -> u32 {
 /// Who has a say in which way somebody faces.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Steering {
-    /// Whether an animation is asked to take over.
-    pub wants_animation: bool,
+    /// Whether the game holds them in their heading. What sets this is not known.
+    pub is_held: bool,
     /// Whether something knocked them down.
     pub knocked: KnockedDown,
-    /// Whether animations move them now. Nothing if they have nobody who steers them.
-    pub animation_moves: Option<bool>,
+    /// Whether the game moves them now, and not an animation. Nothing if they have nobody who steers them. See
+    /// [`Drive`](super::course::Drive).
+    pub game_moves: Option<bool>,
 }
 
 impl Steering {
-    /// Whether the animation alone decides which way they face.
+    /// Whether they keep their heading. Who is held or falls only turns with an animation.
     pub fn is_fixed(&self) -> bool {
-        let is_possible = self.wants_animation || !matches!(self.knocked, KnockedDown::No | KnockedDown::Down);
-        is_possible && self.animation_moves.unwrap_or(true)
+        let falls = !matches!(self.knocked, KnockedDown::No | KnockedDown::Down);
+        (self.is_held || falls) && self.game_moves.unwrap_or(true)
     }
 
     /// Whether somebody can be given another heading. Dead and unconscious people cannot, and who is tied up only in
@@ -191,8 +192,7 @@ impl Poise {
         let is_level = |angle: f32| angle.abs() <= TOLERANCE;
         let is_upside_down = |angle: f32| is_level(angle.abs() - PI);
         let Vec3 { x: pitch, y: roll, .. } = self.angles;
-        self.nature.is_fixed
-            && (is_upside_down(pitch) && is_level(roll) || is_upside_down(roll) && is_level(pitch))
+        self.nature.is_fixed && (is_upside_down(pitch) && is_level(roll) || is_upside_down(roll) && is_level(pitch))
     }
 
     /// What they keep of a `rotation` that they are given. Only the player and those who float look up and down by it.

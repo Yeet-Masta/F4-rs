@@ -33,6 +33,8 @@ settings! {
         usual_turn: f32 = Game("fActorDefaultTurningSpeed", 6.283_185_5),
         /// The same for somebody in the air.
         usual_turn_in_air: f32 = Game("fFlyingActorDefaultTurningSpeed", 1.570_796_4),
+        /// The player cannot run while they hold something in front of them that weighs more than this.
+        heavy_thing: f32 = Game("fZKeyHeavyWeight", 75.0),
     }
 }
 
@@ -98,8 +100,8 @@ pub struct Runner {
     pub is_overloaded: bool,
     /// Whether perks let them run with too much. The original asks them only while there are action points.
     pub runs_overloaded: bool,
-    /// Whether the player holds something heavy in front of them.
-    pub holds_heavy_thing: bool,
+    /// What the thing weighs that the player holds in front of them, if there is one.
+    pub held_weight: Option<f32>,
     /// Whether the player's controls for running are on.
     pub has_controls: bool,
 }
@@ -109,19 +111,20 @@ impl Runner {
     pub const TOO_MANY_CRIPPLED_LEGS: u8 = 2;
 
     /// Whether they can run.
-    pub fn can_run(&self) -> bool {
+    pub fn can_run(&self, settings: &SpeedSettings) -> bool {
+        let holds_heavy_thing = self.held_weight.is_some_and(|weight| weight > settings.heavy_thing);
         !self.swims_in_power_armor
             && (!self.is_overloaded || self.runs_overloaded)
-            && !(self.is_player && self.holds_heavy_thing)
+            && !(self.is_player && holds_heavy_thing)
             && self.crippled_legs == 0
             && (!self.is_player || self.has_controls)
     }
 
     /// What their legs still do.
-    pub fn legs(&self) -> Legs {
+    pub fn legs(&self, settings: &SpeedSettings) -> Legs {
         if !self.is_player && self.crippled_legs == Self::TOO_MANY_CRIPPLED_LEGS && !self.moves_regardless {
             Legs::Useless
-        } else if self.can_run() {
+        } else if self.can_run(settings) {
             Legs::Run
         } else {
             Legs::Walk

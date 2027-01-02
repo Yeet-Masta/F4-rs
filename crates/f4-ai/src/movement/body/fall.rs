@@ -138,12 +138,12 @@ impl Falls {
 
     /// What follows from the harm of a fall, after perks have changed it.
     pub fn landing(&self, harm: f32, random: &mut Random) -> Option<Landing> {
-        if harm <= 0.0 {
-            return None;
-        }
+        // With a negative factor, the harm of a fall is not a number, and then nobody is hurt.
+        let harm = Some(harm).filter(|harm| *harm > 0.0)?;
         // The original compares without signs: with a negative chance, legs are always hurt.
         let chance = self.leg_chance as u32;
-        let legs = [(); 2].map(|()| ((random.integer_between(0, 100) as u32) < chance).then_some(self.leg_factor * harm));
+        let legs =
+            [(); 2].map(|()| ((random.integer_between(0, 100) as u32) < chance).then_some(self.leg_factor * harm));
         Some(Landing { harm, legs, is_heavy: harm > self.hard_landing })
     }
 }

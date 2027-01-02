@@ -1,9 +1,9 @@
 //! Whether somebody is at a place, and how their model follows them.
 
-use f4_core::maths::{AngleOrder, rotation::from_angles};
+use f4_core::maths::{AngleOrder, Transform, rotation::from_angles};
 use glam::{Mat3, Vec3};
 
-use super::fall::Support;
+use super::{angles::Poise, fall::Support};
 
 /// Where somebody swims at the surface: not at their feet, but where three quarters of them are, or just below the
 /// surface. `surface` is the height of the water, if there is any in the cell.
@@ -78,4 +78,10 @@ pub fn orientation(angles: Vec3) -> Mat3 {
 /// goes where they look.
 pub fn way_in_world(way: Vec3, heading: f32, pitch: f32) -> Vec3 {
     orientation(Vec3::new(pitch, 0.0, heading)) * way
+}
+
+/// Where the model of somebody stands: at their feet, bent by the ground and not by where they look. See
+/// [`Poise::of_model`].
+pub fn of_model(feet: Vec3, poise: &Poise, heading: f32, was_placed_dead: bool, scale: f32) -> Transform {
+    Transform { rotation: orientation(poise.of_model(heading, was_placed_dead)), translation: feet, scale }
 }

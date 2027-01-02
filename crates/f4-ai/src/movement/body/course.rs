@@ -11,7 +11,11 @@ use f4_navigation::walk::{
 };
 use glam::Vec3;
 
-use super::is_airborne;
+use super::{
+    angles::{LookLimits, Looker, Poise, full_turn, limit_roll},
+    is_airborne,
+    place::way_in_world,
+};
 use crate::life::Flight;
 
 /// How somebody moves now. All angles are seen from their body.
@@ -151,6 +155,8 @@ pub enum Passed {
         /// How far it turns.
         turned: Vec3,
     },
+    /// Something throws it this far, seen from itself. What animations got from steering does not count any more.
+    Thrown(Vec3),
     /// An animation moves it, and gets what was steered. Nothing if that stays as it was.
     Animated(Option<Steered>),
 }
@@ -160,7 +166,7 @@ pub fn advance(course: &mut Course, frame: &Frame, body: &mut impl Body) -> Pass
     let seconds = frame.seconds;
     if let Some(moved) = frame.thrown {
         if !frame.follows_animation {
-            return Passed::Goes { moved, turned: Vec3::ZERO };
+            return Passed::Thrown(moved);
         }
         course.follow_way(moved, Vec3::ZERO, seconds, &frame.traveler);
         return Passed::Animated(Some(Steered::default()));
@@ -222,6 +228,76 @@ impl Influence {
         } else {
             moved * crate::movement::speed::factor(self.animation_percent)
         }
+    }
+}
+
+/// How a body gets to where a frame leads it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Way {
+    /// Physics moves it, and things are in its way.
+    Physics,
+    /// It goes through everything, and floats or not.
+    Through {
+        /// Whether an animation or a scene moves the player, who then does not go where they look.
+        is_led: bool,
+    },
+    /// Nothing around it is loaded, or the player sleeps. It is moved over the ground and does not turn.
+    Unseen,
+}
+
+/// The body of somebody at the end of a frame.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Place {
+    /// Where its feet are.
+    pub feet: Vec3,
+    /// How it stands.
+    pub poise: Poise,
+}
+
+/// What decides how a body turns.
+#[derive(Clone, Copy, Debug)]
+pub struct Turning<'a> {
+    /// Whether they can be given another heading. See [`Steering::can_face`](super::angles::Steering::can_face).
+    pub can_face: bool,
+    /// Whether the ground is asked anew how it tilts them. Then the turn is added to that.
+    pub tilt_is_new: bool,
+    /// How far up and down they can look.
+    pub looker: Looker,
+    /// How far they can lean, in degrees. Nothing without a race.
+    pub highest_roll: Option<f32>,
+    /// The limits for everybody.
+    pub limits: &'a LookLimits,
+}
+
+impl Place {
+    /// Takes a turn: to the side for everybody, and up, down and over for the ground, for who flies, and for the
+    /// player, where up is the other way round. `heading` is where the body faces.
+    pub fn turn(&mut self, turned: Vec3, heading: f32, turning: &Turning<'_>) {
+        let Poise { angles, tilt, flight, is_player, .. } = &mut self.poise;
+        if turning.can_face {
+            angles.z = full_turn(heading + turned.z);
+        }
+        if let Some(tilt) = tilt.as_mut().filter(|_| turning.tilt_is_new) {
+            tilt.pitch += turned.x;
+            tilt.roll += turned.y;
+        } else if is_airborne(*flight) {
+            angles.x = turning.limits.limit(angles.x + turned.x, &turning.looker);
+            angles.y = limit_roll(turned.y + angles.y, turning.highest_roll);
+        } else if *is_player {
+            angles.x = turning.limits.limit(-turned.x + angles.x, &turning.looker);
+        }
+    }
+
+    /// Goes as far as it was moved, seen from itself, if physics does not do that. Gives the angles that somebody who
+    /// floats gets by it.
+    pub fn go(&mut self, moved: Vec3, heading: f32, way: Way) -> Option<Vec3> {
+        let pitch = match way {
+            Way::Physics => return None,
+            Way::Unseen | Way::Through { is_led: true } => 0.0,
+            Way::Through { is_led: false } => self.poise.pitch(),
+        };
+        self.feet += way_in_world(moved, heading, pitch);
+        (way != Way::Unseen && self.poise.nature.floats).then_some(Vec3::new(pitch, 0.0, heading))
     }
 }
 

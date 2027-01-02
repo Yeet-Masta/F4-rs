@@ -16,11 +16,17 @@ pub mod place;
 
 use f4_forms::race::RaceNumbers;
 
-use crate::life::Flight;
+use crate::life::{Flight, Movement, Posture, Stance};
 
 /// Whether somebody is in the air. Who sits somewhere high is not.
 pub fn is_airborne(flight: Flight) -> bool {
     !matches!(flight, Flight::None | Flight::Perching)
+}
+
+/// Whether somebody sneaks. Nobody does while they swim or ride. In power armor, one does not swim.
+pub fn is_sneaking(posture: &Posture, wears_power_armor: bool, rides: bool) -> bool {
+    let swims = posture.movement.contains(Movement::SWIMS) && !wears_power_armor;
+    posture.stance == Stance::Sneaking && !swims && !rides
 }
 
 /// What the race of somebody says about how their body gets along.
