@@ -503,3 +503,96 @@ impl<O: Owner> ActorValues<'_, O> {
         0.0
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::{Forms, Link, actor_value::ActorValue};
+
+    use super::{Owner, Rules, State, Tuning};
+    use crate::{
+        perks::Place,
+        values::{Consequence, Delays, Known, Layer, Traits, Values},
+    };
+
+    /// Somebody whose records say the same about some values, and nothing about all others.
+    struct Somebody {
+        state: State,
+        recorded: &'static [(Known, f32)],
+    }
+
+    impl Owner for Somebody {
+        fn state(&self) -> State {
+            self.state
+        }
+
+        fn recorded(&self, value: Link<ActorValue>, _: Traits) -> f32 {
+            self.recorded.iter().find(|(known, _)| known.link() == value).map_or(0.0, |&(_, number)| number)
+        }
+
+        fn of_race(&self, _: Link<ActorValue>) -> f32 {
+            0.0
+        }
+
+        fn armor_rating(&self) -> f32 {
+            0.0
+        }
+
+        fn ask_perks(&self, _: Place, number: f32) -> f32 {
+            number
+        }
+
+        fn can_change(&self, _: Link<ActorValue>) -> bool {
+            true
+        }
+    }
+
+    #[test]
+    fn health_follows_endurance_and_comes_back() {
+        let forms = Forms::default();
+        let rules = Rules::new(&forms, Tuning::default());
+        let state = State { is_player: true, level: 1, ..State::default() };
+        let player = Somebody { state, recorded: &[(Known::Endurance, 5.0)] };
+        let (mut values, mut consequences) = (Values::default(), Vec::new());
+        let mut asked = rules.values(&mut values, &player, &mut consequences);
+        let health = Known::Health.link();
+        assert_eq!((asked.now(Known::Endurance.link()), asked.now(health)), (5.0, 50.0));
+
+        asked.change(Layer::Damage, health, -20.0, None);
+        assert_eq!((asked.now(health), asked.permanent(health), asked.part_left(health)), (30.0, 50.0, 0.6));
+        assert!(asked.is_damaged(health));
+        // More endurance gives more health, and the damage stays.
+        asked.change(Layer::Temporary, Known::Endurance.link(), 1.0, None);
+        assert_eq!(asked.now(health), 30.0);
+        asked.change(Layer::Permanent, Known::Endurance.link(), 1.0, None);
+        assert_eq!(asked.now(health), 40.0);
+        asked.restore(health, 100.0);
+        assert_eq!((asked.now(health), asked.is_damaged(health)), (60.0, false));
+        assert!(consequences.contains(&Consequence::LostHealth { by: None, change: -20.0 }));
+        assert!(consequences.contains(&Consequence::PlayerHealth(0.6)));
+    }
+
+    #[test]
+    fn who_cannot_die_falls_down_and_recovers() {
+        let forms = Forms::default();
+        let rules = Rules::new(&forms, Tuning::default());
+        let state = State { is_essential: true, ..State::default() };
+        let companion = Somebody { state, recorded: &[(Known::Health, 100.0)] };
+        let health = Known::Health.link();
+        let (mut values, mut consequences) =
+            (Values { delays: Some(Delays::default()), ..Values::default() }, Vec::new());
+        let mut asked = rules.values(&mut values, &companion, &mut consequences);
+        asked.change(Layer::Damage, health, -50.0, None);
+        // Health waits for a second, and then 5 points come back in each.
+        asked.recover(0.5);
+        assert_eq!(asked.now(health), 50.0);
+        asked.recover(0.5);
+        assert_eq!(asked.now(health), 52.5);
+
+        asked.change(Layer::Damage, health, -1000.0, None);
+        assert_eq!(asked.now(health), -30.0);
+        assert!(!asked.consequences.contains(&Consequence::FallsDown));
+        asked.change(Layer::Damage, health, -1000.0, None);
+        assert_eq!(asked.now(health), -30.0);
+        assert!(consequences.contains(&Consequence::FallsDown));
+    }
+}

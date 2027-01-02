@@ -361,3 +361,42 @@ pub fn change_number(
         _ => number,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_core::random::Random;
+    use f4_forms::{
+        FormId, Link,
+        perk::{Operand, PerkChange, PerkOperation},
+    };
+
+    use super::{EntryOf, change_number, place_among};
+
+    #[test]
+    fn a_new_entry_goes_before_the_equal_one_that_is_found_first() {
+        // The entries stand for the numbers in `all`, in which a 5 is to be placed.
+        let place = |all: &[u8]| {
+            let entries: Vec<_> = (0..all.len()).map(|index| EntryOf { perk: Link::new(FormId(1)), index }).collect();
+            place_among(&entries, |entry| all[entry.index].cmp(&5))
+        };
+        assert_eq!([place(&[]), place(&[1, 2]), place(&[6, 7]), place(&[1, 2, 6])], [0, 2, 0, 2]);
+        assert_eq!([place(&[5]), place(&[5, 5]), place(&[5, 5, 5]), place(&[5, 5, 5, 5, 5])], [0, 0, 1, 2]);
+        assert_eq!(place(&[1, 5, 5, 5]), 1);
+    }
+
+    #[test]
+    fn entries_change_numbers() {
+        let change = |operation, operand| {
+            let entry = PerkChange { place: 0, operation: Some(operation), conditions: Vec::new(), operand, id: 0 };
+            change_number(&entry, -8.0, |_| 3.0, &mut Random::new(1))
+        };
+        let value = || Some(Operand::ActorValue(Some(Link::new(FormId(0x2c2))), 0.5));
+        assert_eq!(change(PerkOperation::Set, Some(Operand::Number(2.0))), 2.0);
+        assert_eq!(change(PerkOperation::Add, Some(Operand::Number(2.0))), -6.0);
+        assert_eq!(change(PerkOperation::AddActorValueTimes, value()), -6.5);
+        assert_eq!(change(PerkOperation::MultiplyByOnePlusActorValueTimes, value()), -20.0);
+        assert_eq!(change(PerkOperation::MakePositive, None), 8.0);
+        // Nothing to multiply by, so it does nothing.
+        assert_eq!(change(PerkOperation::Multiply, None), -8.0);
+    }
+}

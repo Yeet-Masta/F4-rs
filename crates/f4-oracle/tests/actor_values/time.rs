@@ -43,14 +43,19 @@ fn written(write: impl FnOnce(&mut Writer<'_>)) -> Vec<u8> {
     writer.finish()
 }
 
+/// Any number of seconds, and often one of a few, so that two are sometimes the same.
+fn seconds() -> impl Strategy<Value = f32> {
+    prop_oneof![number(), (0u8..4).prop_map(f32::from)]
+}
+
 proptest! {
     #![proptest_config(many_cases())]
 
     #[test]
     #[ignore = "needs the game's executable"]
     fn timers(
-        [start, other_start, now, later] in [number(); 4],
-        [length, other_length] in [proptest::option::of(number()), proptest::option::of(number())],
+        [start, other_start, now, later] in [seconds(), seconds(), seconds(), seconds()],
+        [length, other_length] in [proptest::option::of(seconds()), proptest::option::of(seconds())],
     ) {
         let game = game();
         let now = clock(&game, now);
@@ -85,7 +90,7 @@ proptest! {
 
     #[test]
     #[ignore = "needs the game's executable"]
-    fn time_stamps([at, other, now] in [number(); 3], is_moment: bool) {
+    fn time_stamps([at, other, now] in [seconds(), seconds(), seconds()], is_moment: bool) {
         let game = game();
         let stamp = |seconds| TimeStamp::now(clock(&game, seconds));
         let (ours, original) = if is_moment { (stamp(at), at) } else { (TimeStamp::NEVER, f32::MIN) };

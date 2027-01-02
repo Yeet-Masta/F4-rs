@@ -56,7 +56,7 @@ fn value() -> impl Strategy<Value = Link<ActorValue>> {
     prop_oneof![
         4 => select(pools.map(Known::link).to_vec()),
         2 => select(limbs),
-        3 => select(special),
+        5 => select(special),
         1 => Just(Known::CarryWeight.link()),
         1 => select(all),
     ]
@@ -342,6 +342,9 @@ fn check(
     make_room(&game, &infos, &made);
     made.set_state(&game, &surroundings.state);
     *world() = surroundings.clone();
+    let limbs = forms.actor_values.iter().filter(|value| value.data.kind == ActorValueKind::Condition);
+    let limbs: Vec<_> = limbs.map(|value| Link::new(value.id)).collect();
+    let limbs_there: Vec<_> = limbs.iter().map(|&limb| infos.of(limb)).collect();
     let (source, key) = a_source();
     actor::set_source(source, Some(key));
 
@@ -376,6 +379,13 @@ fn check(
             let is: [unsafe extern "win64" fn(usize, usize) -> bool; 2] =
                 [0x140df7870, 0x140df6140].map(|address| game.function(address));
             prop_assert_eq!([ours.is_crippled(asked), ours.is_damaged(asked)], is.map(|is| is(actor, info)));
+            let is_any: unsafe extern "win64" fn(usize) -> bool = game.function(0x140df7790);
+            let there = actor::with_limbs(&limbs_there, || is_any(actor));
+            prop_assert_eq!(ours.is_any_crippled(limbs.iter().copied()), there);
+            let legs: unsafe extern "win64" fn(usize) -> u8 = game.function(0x140df76c0);
+            prop_assert_eq!(ours.crippled_legs(), usize::from(legs(actor)));
+            let is_empty: unsafe extern "win64" fn(usize) -> bool = game.function(0x140e25af0);
+            prop_assert_eq!(values.stored.is_empty(), is_empty(actor + STORED));
         }
 
         kinds.extend(consequences.iter().map(kind));
@@ -408,7 +418,12 @@ fn the_same_changes_give_the_same_values() {
     let cases = if std::env::var_os("PROPTEST_CASES").is_some() { config.cases } else { 4_000 };
     let mut runner = TestRunner::new(ProptestConfig { cases, source_file: Some(file!()), ..config });
     let seed = prop_oneof![Just(0u32), any::<u32>()];
-    let acts = proptest::collection::vec((act(), value()), 1..25);
+    // Who cannot die falls down if they are hit when they have no health left, which hardly happens by chance.
+    let blow = (-2000.0f32..-500.0).prop_map(|by| Act::Change(Layer::Damage, Known::Health.link(), by, false));
+    let acts = prop_oneof![
+        5 => proptest::collection::vec((act(), value()), 1..25),
+        1 => proptest::collection::vec((blow, value()), 2..4),
+    ];
     let result = runner.run(&(seed, surroundings(), acts), |(seed, surroundings, acts)| {
         seen.borrow_mut().extend(check(seed, &surroundings, acts)?);
         Ok(())

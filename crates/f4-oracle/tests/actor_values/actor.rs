@@ -4,7 +4,10 @@ use std::{
     cell::Cell,
     ffi::c_void,
     mem, ptr,
-    sync::{Mutex, MutexGuard, PoisonError},
+    sync::{
+        Mutex, MutexGuard, PoisonError,
+        atomic::{AtomicUsize, Ordering},
+    },
 };
 
 use f4_ai::{
@@ -209,6 +212,36 @@ extern "win64" fn nothing() -> usize {
     0
 }
 
+/// What the game gets for the parts of an actor's body: mostly nothing, so that it asks no more about them.
+static BODY_PARTS: AtomicUsize = AtomicUsize::new(0);
+
+extern "win64" fn body_parts() -> usize {
+    BODY_PARTS.load(Ordering::Relaxed)
+}
+
+/// Runs `action` while the body has limbs with these conditions.
+pub fn with_limbs<R>(conditions: &[usize], action: impl FnOnce() -> R) -> R {
+    /// Where `BGSBodyPartData` has its parts, how many there can be, and where a part has its condition.
+    const PARTS: usize = 0x58;
+    const COUNT: usize = 0x1a;
+    const CONDITION: usize = 0x100;
+
+    let limb = |&condition| {
+        let mut limb = [0usize; CONDITION / 8 + 1];
+        limb[CONDITION / 8] = condition;
+        limb
+    };
+    let limbs: Vec<_> = conditions.iter().map(limb).collect();
+    let mut body = [0usize; PARTS / 8 + COUNT];
+    for (place, limb) in body[PARTS / 8..].iter_mut().zip(&limbs) {
+        *place = limb.as_ptr().expose_provenance();
+    }
+    BODY_PARTS.store(body.as_ptr().expose_provenance(), Ordering::Relaxed);
+    let result = action();
+    BODY_PARTS.store(0, Ordering::Relaxed);
+    result
+}
+
 extern "win64" fn yes() -> bool {
     true
 }
@@ -342,7 +375,7 @@ fn replaced() -> Vec<(usize, *const c_void)> {
         // animations.
         (0x1_40df_fd00, no_weapon as *const c_void),
         (0x1_40df_b4f0, nothing as *const c_void),
-        (0x1_40d6_fdc0, nothing as *const c_void),
+        (0x1_40d6_fdc0, body_parts as *const c_void),
         (0x1_40df_9920, nothing as *const c_void),
         (0x1_40df_9ae0, nothing as *const c_void),
         // Whether somebody rides.
