@@ -11,8 +11,11 @@ workspace = true
 async-channel.workspace = true
 percent-encoding.workspace = true
 ruffle_core.workspace = true
+ruffle_render.workspace = true
+ruffle_render_wgpu.workspace = true
 thiserror.workspace = true
 url.workspace = true
+wgpu.workspace = true
 
 [build-dependencies]
 asc.workspace = true

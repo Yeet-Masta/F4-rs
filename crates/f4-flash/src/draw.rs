@@ -1,0 +1,395 @@
+//! Draws movies with the game's own graphics card.
+//!
+//! Each movie that can be seen has a picture of its own, clear where the movie shows nothing. The movie says in each
+//! frame what it shows, and that is kept here. It is drawn when somebody asks for the picture, and only if it is not in
+//! the picture already.
+
+use std::{any::Any, borrow::Cow, error::Error as StdError, fmt, mem, num::NonZeroU32, sync::Arc};
+
+use ruffle_core::swf::{Color, Fixed8};
+use ruffle_render::{
+    backend::{
+        BitmapCacheEntry, Context3D, Context3DProfile, PixelBenderOutput, PixelBenderTarget, RenderBackend,
+        ShapeHandle, ViewportDimensions,
+    },
+    bitmap::{Bitmap, BitmapHandle, BitmapSource, PixelRegion, RgbaBufRead, SyncHandle},
+    commands::{Command, CommandList, RenderBlendMode},
+    error::Error,
+    filters::Filter,
+    pixel_bender::{PixelBenderShader, PixelBenderShaderHandle},
+    pixel_bender_support::PixelBenderShaderArgument,
+    quality::StageQuality,
+    shape_utils::DistilledShape,
+};
+use ruffle_render_wgpu::{
+    backend::WgpuRenderBackend,
+    descriptors::Descriptors,
+    target::{RenderTarget, RenderTargetFrame},
+};
+use wgpu::{
+    Adapter, CommandBuffer, Device, Extent3d, Instance, Queue, SubmissionIndex, Texture, TextureDescriptor,
+    TextureDimension, TextureFormat, TextureUsages, TextureView, TextureViewDescriptor,
+};
+
+/// What movies are drawn with: the graphics card, and the shaders of the player. All movies share one, and a clone is the
+/// same.
+#[derive(Clone, Debug)]
+pub struct Canvas(Arc<Descriptors>);
+
+impl Canvas {
+    /// Prepares a graphics card for movies. This takes a while, so it is done once.
+    ///
+    /// The device needs no more than what the game's own pictures need.
+    pub fn new(instance: &Instance, adapter: &Adapter, device: &Device, queue: &Queue) -> Self {
+        Self(Arc::new(Descriptors::new(instance.clone(), adapter.clone(), device.clone(), queue.clone())))
+    }
+}
+
+/// What a movie looks like.
+#[derive(Clone, Debug)]
+pub struct Drawn {
+    /// Its pixels, as screens show them. Their colors are multiplied with how much they hide. It stays the same texture
+    /// until the movie gets another size.
+    pub image: Texture,
+    /// This number changes when the pixels do.
+    pub version: u64,
+}
+
+/// The texture that a movie is drawn into.
+#[derive(Debug)]
+struct Target(Texture);
+
+impl Target {
+    /// Colors are mixed as screens show them, as in the original, so the card must not convert them.
+    const FORMAT: TextureFormat = TextureFormat::Rgba8Unorm;
+
+    fn new(device: &Device, [width, height]: [u32; 2]) -> Self {
+        Self(device.create_texture(&TextureDescriptor {
+            label: None,
+            size: Extent3d { width, height, depth_or_array_layers: 1 },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: TextureDimension::D2,
+            format: Self::FORMAT,
+            usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_SRC,
+            view_formats: &[],
+            texture_binding_view_dimension: None,
+        }))
+    }
+}
+
+/// A view of a [`Target`], through which one frame is drawn.
+#[derive(Debug)]
+struct TargetFrame(TextureView);
+
+impl RenderTargetFrame for TargetFrame {
+    fn into_view(self) -> TextureView {
+        self.0
+    }
+
+    fn view(&self) -> &TextureView {
+        &self.0
+    }
+}
+
+impl RenderTarget for Target {
+    type Frame = TargetFrame;
+
+    /// Keeps the texture if it has the right size already.
+    fn resize(&mut self, device: &Device, width: u32, height: u32) {
+        if [self.width(), self.height()] != [width, height] {
+            *self = Self::new(device, [width, height]);
+        }
+    }
+
+    fn format(&self) -> TextureFormat {
+        Self::FORMAT
+    }
+
+    fn width(&self) -> u32 {
+        self.0.width()
+    }
+
+    fn height(&self) -> u32 {
+        self.0.height()
+    }
+
+    fn get_next_texture(&mut self) -> Option<Self::Frame> {
+        Some(TargetFrame(self.0.create_view(&TextureViewDescriptor::default())))
+    }
+
+    fn submit<I: IntoIterator<Item = CommandBuffer>>(
+        &self,
+        _: &Device,
+        queue: &Queue,
+        commands: I,
+        _: Self::Frame,
+    ) -> Option<SubmissionIndex> {
+        queue.submit(commands)
+    }
+}
+
+/// What Ruffle draws a movie on. It keeps what the movie shows until somebody looks.
+pub struct Sheet {
+    backend: WgpuRenderBackend<Target>,
+    /// What the movie shows now, and the color behind it.
+    shown: (Color, CommandList),
+    /// Parts of the movie that it keeps as pictures of their own, and that have to be drawn again before the movie.
+    parts: Vec<BitmapCacheEntry>,
+    /// Whether the picture has something else than what the movie shows.
+    is_outdated: bool,
+    /// Whether the textures are still there that were needed on the way to the picture.
+    has_scratch: bool,
+    version: u64,
+}
+
+impl fmt::Debug for Sheet {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.debug_struct("Sheet").field("version", &self.version).finish_non_exhaustive()
+    }
+}
+
+impl Sheet {
+    /// An empty one with this size in pixels. What the card cannot do becomes the next that it can.
+    pub fn new(canvas: &Canvas, size: [u32; 2]) -> Result<Self, Box<dyn StdError>> {
+        let Canvas(descriptors) = canvas;
+        let size = size.map(|pixels| pixels.clamp(1, descriptors.limits.max_texture_dimension_2d));
+        let target = Target::new(&descriptors.device, size);
+        Ok(Self {
+            backend: WgpuRenderBackend::new(Arc::clone(descriptors), target)?,
+            shown: (Color::from_rgba(0), CommandList::new()),
+            parts: Vec::new(),
+            is_outdated: true,
+            has_scratch: false,
+            version: 0,
+        })
+    }
+
+    /// The picture of the movie, after drawing what is new.
+    pub fn look(&mut self) -> Drawn {
+        if self.is_outdated {
+            let (background, commands) = self.shown.clone();
+            self.backend.submit_frame(background, commands, mem::take(&mut self.parts));
+            self.is_outdated = false;
+            self.has_scratch = true;
+            self.version += 1;
+        } else if self.has_scratch {
+            // These are five times as large as the picture. A movie that stands still does not need them.
+            let size = self.backend.viewport_dimensions();
+            self.backend.set_viewport_dimensions(size);
+            self.has_scratch = false;
+        }
+        Drawn { image: self.backend.target().0.clone(), version: self.version }
+    }
+
+    /// The one that a movie is drawn on, if it is.
+    pub fn of(renderer: &mut dyn RenderBackend) -> Option<&mut Self> {
+        <dyn Any>::downcast_mut(renderer)
+    }
+}
+
+/// Leaves out what is clear, so that a movie that only changes such things is not drawn again. Some of the game's menus
+/// make the same clear shape anew in each frame.
+fn without_clear(mut commands: CommandList) -> CommandList {
+    // The shapes of a mask count, whatever color they have.
+    let mut is_mask = false;
+    commands.commands.retain_mut(|command| {
+        let transform = match command {
+            Command::PushMask | Command::DeactivateMask => {
+                is_mask = true;
+                return true;
+            }
+            Command::ActivateMask | Command::PopMask => {
+                is_mask = false;
+                return true;
+            }
+            Command::Blend(commands, _) => {
+                *commands = without_clear(mem::take(commands));
+                return true;
+            }
+            Command::RenderAlphaMask { maskee_commands: commands, .. } => {
+                *commands = without_clear(mem::take(commands));
+                return true;
+            }
+            Command::RenderShape { transform, .. } | Command::RenderBitmap { transform, .. } => transform,
+            Command::RenderStage3D { .. }
+            | Command::DrawRect { .. }
+            | Command::DrawLine { .. }
+            | Command::DrawLineRect { .. } => return true,
+        };
+        let colors = &transform.color_transform;
+        is_mask || colors.a_multiply != Fixed8::ZERO || colors.a_add > 0
+    });
+    commands
+}
+
+/// Whether two lists draw the same, if nothing that they use has changed.
+fn draw_the_same(one: &CommandList, other: &CommandList) -> bool {
+    one.commands.len() == other.commands.len()
+        && one.commands.iter().zip(&other.commands).all(|(one, other)| draws_the_same(one, other))
+}
+
+fn draws_the_same(one: &Command, other: &Command) -> bool {
+    match (one, other) {
+        (
+            Command::RenderBitmap { bitmap, transform, smoothing, pixel_snapping, region },
+            Command::RenderBitmap {
+                bitmap: other_bitmap,
+                transform: other_transform,
+                smoothing: other_smoothing,
+                pixel_snapping: other_snapping,
+                region: other_region,
+            },
+        ) => {
+            bitmap == other_bitmap
+                && transform == other_transform
+                && smoothing == other_smoothing
+                && pixel_snapping == other_snapping
+                && region == other_region
+        }
+        (
+            Command::RenderShape { shape, transform },
+            Command::RenderShape { shape: other_shape, transform: other_transform },
+        ) => Arc::ptr_eq(&shape.0, &other_shape.0) && transform == other_transform,
+        (
+            Command::RenderAlphaMask { maskee_commands, mask_commands },
+            Command::RenderAlphaMask { maskee_commands: other_maskee, mask_commands: other_mask },
+        ) => draw_the_same(maskee_commands, other_maskee) && draw_the_same(mask_commands, other_mask),
+        (Command::DrawRect { color, matrix }, Command::DrawRect { color: other_color, matrix: other_matrix })
+        | (Command::DrawLine { color, matrix }, Command::DrawLine { color: other_color, matrix: other_matrix })
+        | (
+            Command::DrawLineRect { color, matrix },
+            Command::DrawLineRect { color: other_color, matrix: other_matrix },
+        ) => color == other_color && matrix == other_matrix,
+        (Command::PushMask, Command::PushMask)
+        | (Command::ActivateMask, Command::ActivateMask)
+        | (Command::DeactivateMask, Command::DeactivateMask)
+        | (Command::PopMask, Command::PopMask) => true,
+        (
+            Command::Blend(commands, RenderBlendMode::Builtin(mode)),
+            Command::Blend(other_commands, RenderBlendMode::Builtin(other_mode)),
+        ) => mode == other_mode && draw_the_same(commands, other_commands),
+        // Scripts can change what a shader or a scene in space draws, and nobody says so here.
+        _ => false,
+    }
+}
+
+impl RenderBackend for Sheet {
+    fn viewport_dimensions(&self) -> ViewportDimensions {
+        self.backend.viewport_dimensions()
+    }
+
+    fn set_viewport_dimensions(&mut self, dimensions: ViewportDimensions) {
+        self.backend.set_viewport_dimensions(dimensions);
+        self.is_outdated = true;
+    }
+
+    fn register_shape(&mut self, shape: DistilledShape, bitmap_source: &dyn BitmapSource) -> ShapeHandle {
+        self.backend.register_shape(shape, bitmap_source)
+    }
+
+    fn register_shape_with_scale(
+        &mut self,
+        shape: DistilledShape,
+        bitmap_source: &dyn BitmapSource,
+        scale: f32,
+    ) -> ShapeHandle {
+        self.backend.register_shape_with_scale(shape, bitmap_source, scale)
+    }
+
+    fn render_offscreen(
+        &mut self,
+        handle: BitmapHandle,
+        commands: CommandList,
+        quality: StageQuality,
+        bounds: PixelRegion,
+    ) -> Option<Box<dyn SyncHandle>> {
+        self.is_outdated = true;
+        self.backend.render_offscreen(handle, commands, quality, bounds)
+    }
+
+    fn apply_filter(
+        &mut self,
+        source: BitmapHandle,
+        source_point: (u32, u32),
+        source_size: (u32, u32),
+        destination: BitmapHandle,
+        destination_point: (i32, i32),
+        filter: Filter,
+    ) -> Option<Box<dyn SyncHandle>> {
+        self.is_outdated = true;
+        self.backend.apply_filter(source, source_point, source_size, destination, destination_point, filter)
+    }
+
+    fn is_filter_supported(&self, filter: &Filter) -> bool {
+        self.backend.is_filter_supported(filter)
+    }
+
+    fn is_offscreen_supported(&self) -> bool {
+        self.backend.is_offscreen_supported()
+    }
+
+    /// Only takes down what the movie shows.
+    fn submit_frame(&mut self, background: Color, commands: CommandList, parts: Vec<BitmapCacheEntry>) {
+        let commands = without_clear(commands);
+        let (old_background, old_commands) = &self.shown;
+        if !parts.is_empty() || background != *old_background || !draw_the_same(&commands, old_commands) {
+            self.is_outdated = true;
+        }
+        self.shown = (background, commands);
+        for part in parts {
+            // Nobody has looked since, so the older picture of the same part is not needed any more. But what comes
+            // later may show what came before, so the newer one goes to the end.
+            self.parts.retain(|older| older.handle != part.handle);
+            self.parts.push(part);
+        }
+    }
+
+    fn create_empty_texture(&mut self, width: NonZeroU32, height: NonZeroU32) -> Result<BitmapHandle, Error> {
+        self.backend.create_empty_texture(width, height)
+    }
+
+    fn register_bitmap(&mut self, bitmap: Bitmap<'_>) -> Result<BitmapHandle, Error> {
+        self.backend.register_bitmap(bitmap)
+    }
+
+    fn update_texture(&mut self, handle: &BitmapHandle, bitmap: Bitmap<'_>, region: PixelRegion) -> Result<(), Error> {
+        self.is_outdated = true;
+        self.backend.update_texture(handle, bitmap, region)
+    }
+
+    fn create_context3d(&mut self, profile: Context3DProfile) -> Result<Box<dyn Context3D>, Error> {
+        self.backend.create_context3d(profile)
+    }
+
+    fn debug_info(&self) -> Cow<'static, str> {
+        self.backend.debug_info()
+    }
+
+    fn name(&self) -> &'static str {
+        self.backend.name()
+    }
+
+    fn set_quality(&mut self, quality: StageQuality) {
+        self.is_outdated = true;
+        self.backend.set_quality(quality);
+    }
+
+    fn compile_pixelbender_shader(&mut self, shader: PixelBenderShader) -> Result<PixelBenderShaderHandle, Error> {
+        self.backend.compile_pixelbender_shader(shader)
+    }
+
+    fn run_pixelbender_shader(
+        &mut self,
+        handle: PixelBenderShaderHandle,
+        arguments: &[PixelBenderShaderArgument<'_>],
+        target: &PixelBenderTarget,
+    ) -> Result<PixelBenderOutput, Error> {
+        self.is_outdated = true;
+        self.backend.run_pixelbender_shader(handle, arguments, target)
+    }
+
+    fn resolve_sync_handle(&mut self, handle: Box<dyn SyncHandle>, with_rgba: RgbaBufRead) -> Result<(), Error> {
+        self.backend.resolve_sync_handle(handle, with_rgba)
+    }
+}

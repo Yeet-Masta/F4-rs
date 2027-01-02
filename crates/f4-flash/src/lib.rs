@@ -8,9 +8,11 @@
 
 #![forbid(unsafe_code)]
 
+mod draw;
 mod flash;
 mod requests;
 mod scaleform;
 
+pub use draw::{Canvas, Drawn};
 pub use flash::{Flash, OpenError};
 pub use requests::{Request, Wanted};

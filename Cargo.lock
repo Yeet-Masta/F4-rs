@@ -140,7 +140,7 @@ version = "1.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "76a5cf9d05ffa9c878c447b33b069605e890ebcd36d2761f86367873c2ecaa7f"
 dependencies = [
- "windows-sys 0.101.0",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -151,7 +151,7 @@ checksum = "2c2d00c1b2d84cef823d89d4da02ad8ff1e76c969e029da990b40f16dc834221"
 dependencies = [
  "anstyle",
  "once_cell_polyfill",
- "windows-sys 0.101.0",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -516,6 +516,8 @@ version = "0.13.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "af491d569909a7e4dee0ad7db7f5341fef5c614d5b8ec8cf765732aba3cff681"
 dependencies = [
+ "serde",
+ "termcolor",
  "unicode-width",
 ]
 
@@ -929,7 +931,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -1041,8 +1043,11 @@ dependencies = [
  "async-channel",
  "percent-encoding",
  "ruffle_core",
+ "ruffle_render",
+ "ruffle_render_wgpu",
  "thiserror 2.0.27",
  "url",
+ "wgpu",
 ]
 
 [[package]]
@@ -2146,6 +2151,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
+name = "lru"
+version = "0.18.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ef9ac18847474e638e3702b76c65d4eb93428471a74778ef0f1be711717f89b5"
+dependencies = [
+ "hashbrown 0.17.2",
+]
+
+[[package]]
 name = "lyon"
 version = "1.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2336,6 +2350,16 @@ dependencies = [
  "naga",
  "num-derive",
  "num-traits",
+]
+
+[[package]]
+name = "naga-pixelbender"
+version = "0.8.0"
+source = "git+https://github.com/Yeet-Masta/ruffle?rev=1e71e6486636de8b376d2e71f9a50560261d011a#1e71e6486636de8b376d2e71f9a50560261d011a"
+dependencies = [
+ "anyhow",
+ "naga",
+ "ruffle_render",
 ]
 
 [[package]]
@@ -3403,7 +3427,31 @@ dependencies = [
  "swf 0.5.0 (git+https://github.com/Yeet-Masta/ruffle?rev=1e71e6486636de8b376d2e71f9a50560261d011a)",
  "thiserror 2.0.27",
  "tracing",
+ "wgpu",
  "zune-jpeg",
+]
+
+[[package]]
+name = "ruffle_render_wgpu"
+version = "0.8.0"
+source = "git+https://github.com/Yeet-Masta/ruffle?rev=1e71e6486636de8b376d2e71f9a50560261d011a#1e71e6486636de8b376d2e71f9a50560261d011a"
+dependencies = [
+ "bytemuck",
+ "enum-map",
+ "fnv",
+ "futures",
+ "image",
+ "indexmap",
+ "lru",
+ "naga",
+ "naga-agal",
+ "naga-pixelbender",
+ "ruffle_render",
+ "smallvec",
+ "swf 0.5.0 (git+https://github.com/Yeet-Masta/ruffle?rev=1e71e6486636de8b376d2e71f9a50560261d011a)",
+ "tracing",
+ "web-sys",
+ "wgpu",
 ]
 
 [[package]]
@@ -3480,7 +3528,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.12.1",
- "windows-sys 0.101.0",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -3820,7 +3868,16 @@ dependencies = [
  "getrandom",
  "once_cell",
  "rustix 1.1.7",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
+]
+
+[[package]]
+name = "termcolor"
+version = "1.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "06794f8f6c5c898b3275aebefa6b8a1cb24cd2c6c79397ab15774837a0bc5755"
+dependencies = [
+ "winapi-util",
 ]
 
 [[package]]
@@ -4367,6 +4424,7 @@ dependencies = [
  "hashbrown 0.17.2",
  "js-sys",
  "log",
+ "naga",
  "profiling",
  "raw-window-handle",
  "smallvec",
@@ -4523,7 +4581,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
