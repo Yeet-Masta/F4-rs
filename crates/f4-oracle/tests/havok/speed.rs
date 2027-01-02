@@ -10,7 +10,7 @@ use f4_scene::collision;
 use glam::{Quat, Vec3};
 
 use super::{
-    any_rotation, any_vector, collision_data,
+    any_rotation, any_vector, collision_data, ground,
     original::{self, Collision, Nearest},
     shapes::{in_units, layers},
 };
@@ -89,4 +89,68 @@ fn questions_in_a_second() {
         !hits.is_empty()
     });
     measure("moving balls with the first hit, ours", &mut |from, to| ours.sweep(&sweep(from, to)).is_some());
+}
+
+/// The ground of 25 cells, as the game has it loaded around the player.
+#[test]
+#[ignore = "needs the game's executable and plugins"]
+fn questions_about_ground_in_a_second() {
+    const QUESTIONS: usize = 50_000;
+    /// Half of the 25 cells, in meters.
+    const SPACE: f32 = 140.0;
+    let mut game = game();
+    game.havok();
+    original::set_layers(&game, &layers());
+    let mut grounds = ground::grounds();
+    grounds.retain(|ground| ground.cell.hidden_quarters == 0 && ground.land.collision.is_empty());
+    let places = (-2..=2).flat_map(|x| (-2..=2).map(move |y| [x, y]));
+    let grounds: Vec<_> = grounds.into_iter().skip(5000).step_by(700).zip(places).collect();
+    assert_eq!(grounds.len(), 25);
+    let grounds = grounds.into_iter().map(|(mut ground, place)| {
+        ground.cell.position = place;
+        ground
+    });
+    let grounds: Vec<_> = grounds.collect();
+    let start = Instant::now();
+    let mut ours = World::new(layers());
+    for ground in &grounds {
+        let system = collision::ground(&ground.cell, &ground.land, ground::HEIGHT, ground::surface).unwrap();
+        ours.add(&system, &Transform::IDENTITY);
+    }
+    println!("the ground of 25 cells: made and added in {:?}", start.elapsed());
+    let collisions: Vec<_> = grounds.iter().map(|ground| ground::original(&mut game, ground)).collect();
+    let mut theirs = original::World::new(&game);
+    collisions.into_iter().for_each(|collision| theirs.add(collision, &Transform::IDENTITY));
+
+    let mut random = Random::new(1);
+    let mut from_above = || (any_vector(&mut random) * SPACE).with_z(random.between(200.0, 600.0));
+    let ways: Vec<_> = (0..QUESTIONS).map(|_| (from_above(), from_above().with_z(-100.0))).collect();
+    let measure = |name: &str, ask: &mut dyn FnMut(Vec3, Vec3) -> bool| {
+        let start = Instant::now();
+        let hits = ways.iter().filter(|(from, to)| ask(*from, *to)).count();
+        println!("{name}: {:.0} a second, {hits} of {QUESTIONS} hit", QUESTIONS as f64 / start.elapsed().as_secs_f64());
+        hits
+    };
+    let mut nearest = Nearest::new();
+    let their_hits = measure("rays, the game", &mut |from, to| theirs.first(&mut nearest, from, to).is_some());
+    let our_hits = measure("rays, ours", &mut |from, to| {
+        ours.ray(&Ray { from: from * METER, to: to * METER, sought: Sought::default() }).is_some()
+    });
+    assert!(our_hits.abs_diff(their_hits) * 1000 < QUESTIONS, "{our_hits} and {their_hits} hit");
+    let shape = Shape::Sphere { center: Vec3::ZERO, radius: 0.3 * METER };
+    let ball = original::ball(&game, 0.3);
+    measure("moving balls with all hits, the game", &mut |from, to| {
+        !theirs.sweep(ball, &Transform { translation: from, ..Transform::IDENTITY }, to).is_empty()
+    });
+    let sweep = |from: Vec3, to: Vec3| Sweep {
+        shape: &shape,
+        from: Pose { position: from * METER, rotation: Quat::IDENTITY },
+        to: to * METER,
+        sought: Sought::default(),
+    };
+    measure("moving balls with all hits, ours", &mut |from, to| {
+        let mut hits = Vec::new();
+        ours.sweep_all(&sweep(from, to), &mut hits);
+        !hits.is_empty()
+    });
 }

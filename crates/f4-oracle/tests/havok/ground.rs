@@ -29,12 +29,12 @@ use super::{
 };
 
 /// The height of land that does not say how high it is.
-const HEIGHT: f32 = -2048.0;
+pub const HEIGHT: f32 = -2048.0;
 
 /// What a cell outside has for its ground.
-struct Ground {
-    cell: LandCell,
-    land: Land,
+pub struct Ground {
+    pub cell: LandCell,
+    pub land: Land,
 }
 
 /// Adds the cells with land in a part of a plugin.
@@ -58,7 +58,7 @@ fn add_grounds(items: Items<'_>, plugin: &Plugin, cell: &mut Option<LandCell>, g
 }
 
 /// The ground of the main plugin.
-fn grounds() -> Vec<Ground> {
+pub fn grounds() -> Vec<Ground> {
     let contents = fs::read(data::folder().join("Fallout4.esm")).unwrap();
     let (header, items) = plugin::read(&contents).unwrap();
     let masters = (0..=0xff).map(Slot::Normal).collect();
@@ -69,7 +69,7 @@ fn grounds() -> Vec<Ground> {
 }
 
 /// Stands for the number of a sort of ground's material. Some have the same.
-fn surface(ground: Option<Link<GroundTexture>>) -> u32 {
+pub fn surface(ground: Option<Link<GroundTexture>>) -> u32 {
     ground.map_or(7, |ground| ground.id.0 % 5 + 100)
 }
 
@@ -112,7 +112,7 @@ impl Loaded {
 }
 
 /// Lets `TESObjectLAND::CreateCellHfCollision` make the ground of a cell. What it makes stays as long as the process.
-fn original(game: &mut Game, ground: &Ground) -> Collision {
+pub fn original(game: &mut Game, ground: &Ground) -> Collision {
     const FINER: u32 = 0x20;
     const IS_GEOMETRY: usize = 8;
     /// The place of `LoadedLandData::SaveLoadHfDataA`.

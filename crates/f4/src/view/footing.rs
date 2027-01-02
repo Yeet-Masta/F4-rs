@@ -188,10 +188,13 @@ impl Footing {
 
 #[cfg(test)]
 mod tests {
-    use std::f32::consts::{FRAC_PI_2, PI};
+    use std::{
+        f32::consts::{FRAC_PI_2, PI},
+        hint,
+    };
 
     use f4_physics::{
-        Body, Motion, Pose,
+        Body, Motion, Ray,
         body::{Damping, Mass, TopSpeed},
     };
 
@@ -310,6 +313,7 @@ mod tests {
     fn nobody_falls_through_real_places() {
         const DIRECTIONS: u8 = 24;
         const SECONDS: f32 = 10.0;
+        const RAYS: u32 = 20_000;
         let game = Game::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../private/data").as_ref()).unwrap();
         for name in ["SanctuaryExt02", "Vault111Cryo"] {
             let cell = game.forms.named(f4_core::name::Name::new(name)).unwrap();
@@ -335,6 +339,16 @@ mod tests {
                 begin.elapsed().div_f32(pictures)
             );
             assert!(farthest > 500.0, "{farthest}");
+
+            let Surroundings { world, sought } = &footing.surroundings;
+            let mut random = f4_core::random::Random::new(1);
+            let begin = Instant::now();
+            for _ in 0..RAYS {
+                let way = Vec3::from_array(std::array::from_fn(|_| random.signed_unit())) * 4000.0;
+                let from = start + Vec3::Z * EYES;
+                hint::black_box(world.ray(&Ray { from, to: from + way, sought: *sought }));
+            }
+            println!("  {:.1?} a ray", begin.elapsed() / RAYS);
         }
     }
 }
