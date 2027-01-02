@@ -1,6 +1,6 @@
 //! Somebody with a ragdoll, in a world of the game and in one of ours.
 
-use std::sync::Arc;
+use std::{collections::HashMap, sync::Arc};
 
 use f4_animation::{
     Placement, Pose, Ragdoll,
@@ -14,7 +14,7 @@ use f4_oracle::{
     havok::{self, Bone, Character, Controls, Track},
 };
 use f4_physics::{
-    Change, Engine, Layers, METER, Physics, Pose as Place,
+    BodyKey, Change, Engine, Layers, METER, Physics, Pose as Place,
     body::Motor,
     engine::{
         Space,
@@ -22,7 +22,7 @@ use f4_physics::{
     },
 };
 use f4_scene::collision;
-use glam::Vec3;
+use glam::{Quat, Vec3};
 
 use crate::{
     files::Found,
@@ -124,6 +124,8 @@ impl<'a> Person<'a> {
         character.show_ragdoll(&game_ragdoll);
 
         let mut system = collision::system(&found.data).unwrap();
+        // Only the world of the original game listens to what breaks, and this one has none.
+        system.joints.iter_mut().for_each(|joint| joint.strength = None);
         system.bodies.iter_mut().for_each(|body| body.filter.is_off = true);
         let layers = Layers { collides: [u64::MAX; 64], triggers: 0 };
         let mut ours = Engine::with_one_cell(layers, Space { size: 2000.0 * METER, ..Space::EXTERIOR });
@@ -213,11 +215,56 @@ impl<'a> Person<'a> {
         Pose { bones: bones.collect() }
     }
 
+    /// How far apart the speeds of the bodies of both are, in meters and radians a second.
+    pub fn apart(&self) -> f32 {
+        let twins = &self.twins;
+        let apart = twins.bodies().into_iter().map(|body| {
+            let [ours, theirs] = twins.states(body);
+            let [our_axes, their_axes] = self.axes(body);
+            (ours.velocity.distance(theirs.velocity)).max((our_axes * ours.spin).distance(their_axes * theirs.spin))
+        });
+        apart.fold(0.0, f32::max)
+    }
+
+    /// How the axes of a body are turned in both, which its spin is for.
+    fn axes(&self, body: BodyKey) -> [Quat; 2] {
+        let Twins { ours, theirs, .. } = &self.twins;
+        [ours.motion(body).unwrap().axes, theirs.motion(theirs.body(twins::number(body)).motion).axes.rotation()]
+    }
+
+    /// Takes all bodies of ours to where they are in theirs, so that the next step begins from the same state.
+    ///
+    /// Axes of something as hard to turn around one as around another can be others in both, after it was let go of.
+    /// They stay what they are.
+    pub fn follow(&mut self) {
+        let bodies = self.twins.bodies();
+        let between: Vec<_> = bodies.iter().map(|body| self.axes(*body)).map(|[a, b]| b.conjugate() * a).collect();
+        self.twins.follow();
+        let between = bodies.iter().map(|&body| twins::number(body)).zip(between).collect::<HashMap<_, _>>();
+        self.twins.ours.go(|motion| {
+            let between = between[&twins::number(motion.bodies[0])];
+            if 1.0 - between.w.abs() > 1e-4 {
+                motion.axes *= between;
+                motion.spin = between.conjugate() * motion.spin;
+                motion.last_spin = between.conjugate() * motion.last_spin;
+            }
+        });
+    }
+
     /// Puts all bodies of both to where a pose of the actor has them.
     pub fn put(&mut self, pose: &Pose, place: Placement) {
+        let there = self.in_world(pose, place);
+        self.put_bones(&there);
+    }
+
+    /// Where the bones of the ragdoll are in the world for a pose of the actor.
+    pub fn in_world(&self, pose: &Pose, place: Placement) -> Pose {
         let mut model = self.ragdoll.model_from_actor(pose);
-        model.bones.iter_mut().for_each(|bone| *bone = place * *bone);
-        self.put_bones(&model);
+        for bone in &mut model.bones {
+            bone.translation *= place.scale.x;
+            *bone = place * *bone;
+        }
+        model
     }
 
     /// Puts all bodies of both somewhere in the world.

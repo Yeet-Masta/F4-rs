@@ -83,11 +83,9 @@ impl Modifier {
     /// Whether it is looked at again after everything has played.
     fn changes_what_played(&self) -> bool {
         match self {
-            Self::Assign { .. }
-            | Self::Damping { .. }
-            | Self::Ranges { .. }
-            | Self::Bones(_)
-            | Self::Ragdoll(_) => true,
+            Self::Assign { .. } | Self::Damping { .. } | Self::Ranges { .. } | Self::Bones(_) | Self::Ragdoll(_) => {
+                true
+            }
             Self::Alarm { ends_when_off, .. } => *ends_when_off,
             Self::EveryNth { .. }
             | Self::AtEnd { .. }

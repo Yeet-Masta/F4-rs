@@ -375,11 +375,7 @@ impl Place {
         Self { translation: Vector([0.0; 4]), rotation: Vector([0.0, 0.0, 0.0, 1.0]), scale: Vector([1.0; 4]) };
 
     fn of(bone: &Bone) -> Self {
-        Self {
-            translation: bone.translation.into(),
-            rotation: Vector(bone.rotation.into()),
-            scale: bone.scale.into(),
-        }
+        Self { translation: bone.translation.into(), rotation: Vector(bone.rotation.into()), scale: bone.scale.into() }
     }
 }
 

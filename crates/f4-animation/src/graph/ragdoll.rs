@@ -234,7 +234,10 @@ impl<T: Copy> Shares<T> {
 impl RagdollControls {
     /// How much following and pulling count.
     pub fn parts(&self) -> [f32; 2] {
-        [self.followed.as_ref().map_or(0.0, |shares| shares.part), self.powered.as_ref().map_or(0.0, |shares| shares.part)]
+        [
+            self.followed.as_ref().map_or(0.0, |shares| shares.part),
+            self.powered.as_ref().map_or(0.0, |shares| shares.part),
+        ]
     }
 
     /// Whether only the animation moves a bone, whatever else is said about it.
@@ -245,7 +248,10 @@ impl RagdollControls {
 
     /// The same with everything counting so many times as much.
     pub(super) fn scale(&mut self, scale: f32) {
-        let parts = [self.followed.as_mut().map(|shares| &mut shares.part), self.powered.as_mut().map(|shares| &mut shares.part)];
+        let parts = [
+            self.followed.as_mut().map(|shares| &mut shares.part),
+            self.powered.as_mut().map(|shares| &mut shares.part),
+        ];
         let held = self.held.as_mut().map(|(part, _)| part);
         parts.into_iter().chain([held]).flatten().for_each(|part| *part *= scale);
     }
@@ -430,16 +436,17 @@ impl Setting {
         let bones = ["rootBoneIndex", "otherBoneIndex", "anotherBoneIndex"];
         match (class, path) {
             ("hkbPoweredRagdollControlsModifier", "controlData/maxForce") => Some(Self::Torque),
-            (
-                "hkbPoweredRagdollControlsModifier" | "hkbRigidBodyRagdollControlsModifier",
-                "animationBlendFraction",
-            ) => Some(Self::Animation),
+            ("hkbPoweredRagdollControlsModifier" | "hkbRigidBodyRagdollControlsModifier", "animationBlendFraction") => {
+                Some(Self::Animation)
+            }
             ("hkbPoweredRagdollControlsModifier", _) => {
                 let mark = path.strip_prefix("worldFromModelModeData/poseMatchingBone")?;
                 mark.parse().ok().filter(|mark| *mark < bones.len()).map(Self::Mark)
             }
             ("hkbPoseMatchingGenerator", "pelvisIndex") => Some(Self::Hips),
-            ("hkbGetUpModifier" | "hkbPoseMatchingGenerator", _) => bones.iter().position(|bone| *bone == path).map(Self::Mark),
+            ("hkbGetUpModifier" | "hkbPoseMatchingGenerator", _) => {
+                bones.iter().position(|bone| *bone == path).map(Self::Mark)
+            }
             _ => None,
         }
     }
@@ -450,7 +457,9 @@ impl RagdollModifier {
     pub fn read(members: Members, weights: Mask, sent: Signal) -> Result<Option<Self>> {
         let bones = |name| {
             let bones = members.object(name)?.map(|bones| super::read::bone_numbers(Members(bones))).transpose()?;
-            Ok::<Box<[i16]>, f4_formats::Error>(bones.map_or_else(Box::default, |bones| bones.iter().copied().collect()))
+            Ok::<Box<[i16]>, f4_formats::Error>(
+                bones.map_or_else(Box::default, |bones| bones.iter().copied().collect()),
+            )
         };
         Ok(Some(match members.0.class_name() {
             "hkbPoweredRagdollControlsModifier" => Self::Powered {
@@ -507,7 +516,14 @@ impl RagdollModifier {
     }
 
     /// Changes what was played for somebody with a ragdoll, who was at `place` before. `weights` are those of a mask.
-    pub fn modify(&mut self, output: &mut Output, skeleton: &Skeleton, bodies: &Bodies, place: &Placement, weights: &[f32]) {
+    pub fn modify(
+        &mut self,
+        output: &mut Output,
+        skeleton: &Skeleton,
+        bodies: &Bodies,
+        place: &Placement,
+        weights: &[f32],
+    ) {
         if let Self::Rise(rise) = self {
             let pose = output.moving(skeleton).into_pose();
             output.motion = place.inverse() * rise.place(bodies, &pose, *place * output.motion);

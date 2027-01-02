@@ -18,12 +18,45 @@ pub struct Driver {
     was_following: bool,
     /// For how many seconds they have.
     following_for: f32,
+    /// Whether joints can pull, and whether any did when a graph last asked for it.
+    motors: Motors,
     /// Where the bones were in the world after the last step.
     pose: Option<Pose>,
     /// What the controls of this frame say, if they say anything.
     now: Option<Now>,
     /// How much following and pulling counted in the last frame.
     last_parts: [f32; 2],
+}
+
+/// Whether the motors of joints are there.
+///
+/// The original makes them in the first frame in which a graph lets joints pull. If all torques are 0 then, and nothing
+/// else moves a bone, it makes none, and the ragdoll stays limp until the graph has stopped asking. Graphs of the game can
+/// do that: somebody who falls is pulled with a torque of 0 first.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct Motors {
+    was_asked: bool,
+    are_there: bool,
+    did_pull: bool,
+}
+
+impl Motors {
+    /// Goes on by a frame. `pulls` is whether a graph has a torque for any bone, if it lets joints pull at all, and
+    /// `is_moved` whether anything else moves a bone. Says whether joints can pull.
+    fn step(&mut self, pulls: Option<bool>, is_moved: bool) -> bool {
+        let Some(pulls) = pulls else {
+            (self.was_asked, self.are_there) = (false, false);
+            return false;
+        };
+        // One frame more, to let go.
+        let is_on = pulls || self.did_pull;
+        self.did_pull = pulls;
+        if !self.was_asked {
+            self.are_there = is_on || is_moved;
+        }
+        self.was_asked = true;
+        self.are_there
+    }
 }
 
 /// What [`Driver::take_over`] has to know of [`Driver::drive`].
@@ -92,6 +125,7 @@ impl Driver {
         self.now = None;
         if followed.is_none() && powered.is_none() {
             self.was_following = false;
+            self.motors.step(None, false);
             return None;
         }
         if seconds <= 0.0 {
@@ -132,6 +166,10 @@ impl Driver {
             orders.pulled[bone] = power.map(|power| power.scaled(parts[1])).filter(|power| power.torque > 0.0);
         }
         let follows_any = follows.iter().any(Option::is_some);
+        let pulls_any = powered.as_ref().map(|all| all.bones.iter().flatten().any(|power| power.torque != 0.0));
+        if !self.motors.step(pulls_any, follows_any || orders.held.contains(&true)) {
+            orders.pulled.fill(None);
+        }
 
         let size = place.scale.x;
         let mut pose = ragdoll.from_actor(scene.pose);
