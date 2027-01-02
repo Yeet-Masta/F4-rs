@@ -65,6 +65,12 @@ pub trait Files {
 
     /// The text of a batch file with this path from the folder of the game, if there is one.
     fn batch_file(&mut self, path: &str) -> Option<String>;
+
+    /// Adds lines to the end of a file with this name that is for the player to read. Gives whether it is written: without
+    /// a folder for such files, it is not.
+    fn add_to_file(&mut self, _name: &str, _lines: &str) -> bool {
+        false
+    }
 }
 
 /// Methods for what nobody knows yet, by their name, what they are asked with, and the type of their answer.
@@ -79,7 +85,7 @@ use unknown;
 
 impl<'g> Running<'g> {
     /// The number of the player in the world.
-    const PLAYER: FormId = FormId(0x14);
+    pub(super) const PLAYER: FormId = FormId(0x14);
 
     /// Lends the game to the console.
     pub fn new(engine: &'g mut Engine, files: &'g mut dyn Files) -> Self {
@@ -135,7 +141,7 @@ impl<'g> Running<'g> {
         (reach.counts_other_spaces || are_together).then(|| other.position - one.position)
     }
 
-    fn function(id: u16) -> Option<Function<Self>> {
+    pub(super) fn function(id: u16) -> Option<Function<Self>> {
         about_people::function(id).or_else(|| about_world::function(id))
     }
 }
@@ -276,6 +282,10 @@ impl console::World for Running<'_> {
 
     fn change_display(&mut self, call: &Call<'_>) -> Option<f32> {
         super::display::carry_out(self, call)
+    }
+
+    fn carry_out_empty(&mut self, call: &Call<'_>) -> Option<f32> {
+        super::anew::carry_out(self, call)
     }
 
     fn references_around(&self) -> Vec<FormId> {
