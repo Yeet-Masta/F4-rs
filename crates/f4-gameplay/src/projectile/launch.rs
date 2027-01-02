@@ -33,7 +33,7 @@ pub struct Shot {
     pub pellets: u8,
     /// How strong the weapon makes it that was charged or fires all that it has loaded. 1 for all others.
     pub charge: f32,
-    /// How much it hurts at full power.
+    /// How much it hurts at full power, with all kinds of damage that its weapon does.
     pub damage: f32,
     /// How large it is.
     pub scale: f32,
