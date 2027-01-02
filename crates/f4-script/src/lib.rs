@@ -34,5 +34,5 @@ pub use self::{
     request::{Event, Finished, Related, Request, Run, StackId, Ticket},
     surroundings::Surroundings,
     time::{Limits, Time},
-    value::{Class, Object, Value, ValueType},
+    value::{Carried, Class, FormOrItem, Object, Reading, ReferenceOrItem, Scripted, Value, ValueType},
 };

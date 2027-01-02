@@ -1534,29 +1534,29 @@ address,status,rust_path,note
 0x14270d040,generated,,
 0x14270d0b0,merged,,0x1412d3b30
 0x14270d200,merged,,0x1412d3f20
-0x14270d330,todo,,
-0x14270d340,todo,,
-0x14270d350,todo,,
-0x14270d360,todo,,
-0x14270d380,todo,,
-0x14270d390,todo,,
+0x14270d330,generated,f4_script::native::Natives::get,
+0x14270d340,generated,f4_script::native::Natives::get,
+0x14270d350,dropped,,"the same answer for every function of the game, as one interface had four kinds of functions"
+0x14270d360,ported,f4_script::native::Native::result,crates/f4-oracle/tests/script_natives/calls.rs::a_class_fits_the_game
+0x14270d380,ported,f4_script::native::Native::parameters,crates/f4-oracle/tests/script_natives/calls.rs::a_class_fits_the_game
+0x14270d390,ported,f4_script::native::Native::parameters,crates/f4-oracle/tests/script_natives/calls.rs::a_class_fits_the_game
 0x14270d3a0,generated,,
-0x14270d3b0,todo,,
-0x14270d3c0,todo,,
-0x14270d3d0,todo,,
-0x14270d3e0,todo,,
-0x14270d3f0,todo,,
-0x14270d400,todo,,
-0x14270d410,todo,,
-0x14270d420,todo,,
-0x14270d430,todo,,
+0x14270d3b0,dropped,,"the same answer for every function of the game, as one interface had four kinds of functions"
+0x14270d3c0,ported,f4_script::native::Native::is_method,crates/f4-oracle/tests/script_natives/calls.rs::a_class_fits_the_game
+0x14270d3d0,dropped,,"the same answer for every function of the game, as one interface had four kinds of functions"
+0x14270d3e0,dropped,,"the same answer for every function of the game, as one interface had four kinds of functions"
+0x14270d3f0,dropped,,"the same answer for every function of the game, as one interface had four kinds of functions"
+0x14270d400,dropped,,"the same answer for every function of the game, as one interface had four kinds of functions"
+0x14270d410,dropped,,"the same answer for every function of the game, as one interface had four kinds of functions"
+0x14270d420,dropped,,"the same answer for every function of the game, as one interface had four kinds of functions"
+0x14270d430,dropped,,"the same answer for every function of the game, as one interface had four kinds of functions"
 0x14270d440,ported,f4_script::machine::stack::Machine::running,crates/f4-oracle/tests/script_machine/stacks.rs::the_log_describes_stacks
 0x14270d530,ported,f4_script::machine::calls::Execution::is_immediate,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
 0x14270d540,generated,,
 0x14270d550,ported,f4_script::machine::calls::Execution::call_native,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
 0x14270d970,dropped,,nothing in the executable refers to it
-0x14270da50,todo,,
-0x14270db30,todo,,
+0x14270da50,ported,f4_script::native::NativeFunction::into_native,crates/f4-oracle/tests/script_natives/calls.rs::a_class_fits_the_game
+0x14270db30,dropped,,names for parameters that nobody sees
 0x14270dc70,generated,,
 0x14270dd00,generated,,
 0x14270dd50,generated,,
