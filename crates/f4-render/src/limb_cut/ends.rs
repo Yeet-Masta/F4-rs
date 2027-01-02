@@ -285,7 +285,7 @@ impl<'a> Ends<'a> {
             (bones_before, bone_matrices(before.bones)),
             (bones_now, bone_matrices(now.bones)),
         ];
-        let of_pixels = flesh_pixels(shader, technique, &look, &axes.seen_by(mesh.end, view));
+        let of_pixels = flesh_pixels(shader, technique, &look, (axes, mesh.end), view);
         let bind = self.binder(material, flesh, &layouts, &translations);
         let mut groups = vec![bind(0, of_corners)?, bind(1, vec![(group::GEOMETRY, of_pixels)])?];
         groups.push(self.device.create_bind_group(&BindGroupDescriptor {
@@ -549,18 +549,21 @@ fn flesh_shader(pixel: &Program) -> Result<Translation> {
 }
 
 /// The bone that was cut, in the world.
-struct Axes {
-    /// Along the bone, away from the body.
-    along: Vec3,
-    /// The other two axes of the bone.
-    tangent: Vec3,
-    binormal: Vec3,
-    /// The middle of the limb in the plane.
-    center: Vec3,
+#[derive(Clone, Copy, Debug)]
+pub struct Axes {
+    /// The direction of the bone, away from the body.
+    pub along: Vec3,
+    /// Its second axis, along which the picture of the flesh goes to the right.
+    pub tangent: Vec3,
+    /// Its third axis, along which that picture goes down.
+    pub binormal: Vec3,
+    /// The middle of the limb in the plane of the cut.
+    pub center: Vec3,
 }
 
 impl Axes {
-    fn new(wound: &Wound, now: Pose<'_>) -> Self {
+    /// Where the bone is if those of the shape are at these places.
+    pub fn new(wound: &Wound, now: Pose<'_>) -> Self {
         let shape = now.bones.get(wound.bone).copied().unwrap_or_default();
         let bone: Mat3 = shape.rotation * wound.fitted.rotation.transpose();
         let (center, place) = (shape.point(wound.section.center), shape.point(wound.blade.place));
@@ -570,7 +573,7 @@ impl Axes {
     }
 
     /// The direction out of an end.
-    fn outward(&self, end: End) -> Vec3 {
+    pub fn outward(&self, end: End) -> Vec3 {
         match end {
             End::Body => self.along,
             End::Limb => -self.along,
@@ -615,17 +618,24 @@ fn set(shader: &Shader<'_>, constants: &mut [f32], number: usize, values: &[f32]
     }
 }
 
-/// The constants of the shader for the pixels of flesh. `axes` come from [`Axes::seen_by`].
-fn flesh_pixels(shader: &Shader<'_>, technique: Technique, look: &Look, axes: &[Vec3; 3]) -> Vec<f32> {
+/// The constants of the shader for the pixels of flesh.
+pub fn flesh_pixels(
+    shader: &Shader<'_>,
+    technique: Technique,
+    look: &Look,
+    (axes, end): (&Axes, End),
+    view: &View,
+) -> Vec<f32> {
     const AXES: usize = 13;
     let mut constants = pixel_geometry(shader, technique, look, false);
+    let axes = axes.seen_by(end, view);
     let rows: Vec<_> = axes.iter().flat_map(|row| row.extend(0.0).to_array()).chain(Vec4::W.to_array()).collect();
     set(shader, &mut constants, AXES, &rows);
     constants
 }
 
 /// The constants of the shader for the corners of torn skin. `places` are those of the shape now and before.
-fn cuff_corners(shader: &Shader<'_>, end: End, [now, before]: [&Transform; 2]) -> Vec<f32> {
+pub fn cuff_corners(shader: &Shader<'_>, end: End, [now, before]: [&Transform; 2]) -> Vec<f32> {
     const PLANE: usize = 10;
     let mut constants = vertex_geometry(shader, now, before);
     // The shader does not read the direction of the plane, which the original has here too.
@@ -637,7 +647,7 @@ fn cuff_corners(shader: &Shader<'_>, end: End, [now, before]: [&Transform; 2]) -
 ///
 /// The original also sets the axes that flesh needs. These shaders have no room for them, so it overwrites how they
 /// mirror what is around them.
-fn cuff_pixels(shader: &Shader<'_>, technique: Technique, look: &Look, axes: &Axes) -> Vec<f32> {
+pub fn cuff_pixels(shader: &Shader<'_>, technique: Technique, look: &Look, axes: &Axes) -> Vec<f32> {
     const BINORMAL: usize = 14;
     const TANGENT: usize = 15;
     let mut constants = pixel_geometry(shader, technique, look, false);

@@ -1,6 +1,7 @@
 //! Limbs that the game's own shader cuts off, on `llvmpipe`.
 
 mod divided;
+mod ends;
 mod told;
 
 use std::{

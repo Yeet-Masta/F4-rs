@@ -18,7 +18,7 @@ use f4_formats::{
 use glam::{Mat3, Vec3};
 use wgpu::*;
 
-pub use self::ends::{End, EndMesh, Ends, Flesh, Wound};
+pub use self::ends::{Axes, End, EndMesh, Ends, Flesh, Wound, cuff_corners, cuff_pixels, flesh_pixels};
 use crate::{
     resources::buffer,
     shader::{self, Program, Stage, translate},
