@@ -289,3 +289,79 @@ impl<'a> Sight<'a> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{
+        super::{
+            command::{Errand, Words},
+            sight::{Found, Player},
+        },
+        *,
+    };
+
+    /// What the HUD says about something that is there to be used, after a change.
+    fn shown(change: impl FnOnce(&mut Sight<'_>)) -> Option<Shown> {
+        let words = Words::default();
+        let errand = Errand { is_crime: true, ..Errand::default() };
+        let target = Target { name: "Mug".into(), text: "Mug\nSteal".into(), errand, ..Target::default() };
+        let mut sight = Sight {
+            found: Found { hand: Some(ReferenceKey::default()), is_for_player: true, ..Found::default() },
+            target: Some(target),
+            player: Player { may_press: true, may_use: true, ..Player::default() },
+            buttons: None,
+            choices: &[],
+            door: None,
+            is_companion_menu_open: false,
+            is_suppressed: false,
+            shows_contents: false,
+            words: &words,
+        };
+        change(&mut sight);
+        sight.shown()
+    }
+
+    #[test]
+    fn the_button_has_the_line_below_the_name() {
+        assert_eq!(split_name("Mug\nSteal"), ("Mug", "Steal"));
+        assert_eq!(split_name("Safe\nUnlock\n[Novice]"), ("Safe", "Unlock\n[Novice]"));
+        assert_eq!(split_name("\nSteal"), ("Steal", ""));
+        assert_eq!(split_name("Mug"), ("Mug", ""));
+    }
+
+    #[test]
+    fn what_belongs_to_others_is_stolen() {
+        let Shown { prompt, is_crime, context, .. } = shown(|_| {}).expect("one can take it");
+        assert_eq!((&*prompt.name, &*prompt.button, prompt.is_enabled), ("Mug", "Steal", true));
+        assert!(is_crime);
+        assert_eq!(context, None);
+    }
+
+    #[test]
+    fn hands_have_to_be_free() {
+        assert_eq!(shown(|sight| sight.player.is_carrying = true), None);
+        assert_eq!(shown(|sight| sight.player.is_aiming = true), None);
+        assert_eq!(shown(|sight| sight.shows_contents = true), None);
+    }
+
+    #[test]
+    fn choices_take_the_place_of_the_button() {
+        let choices = ["Talk", "Trade"].map(|text| Choice { text: text.into(), is_enabled: true });
+        let words = Words::default();
+        let sight = Sight {
+            found: Found::default(),
+            target: Some(Target { name: "Piper".into(), ..Target::default() }),
+            player: Player::default(),
+            buttons: Some(Buttons::Two),
+            choices: &choices,
+            door: None,
+            is_companion_menu_open: false,
+            is_suppressed: false,
+            shows_contents: false,
+            words: &words,
+        };
+        let Shown { prompt, context, .. } = sight.shown().expect("there are choices");
+        assert_eq!(context, Some(Context::SecondActivate));
+        assert_eq!([prompt.name, prompt.button, prompt.second_button], ["Piper", "Talk", "Trade"]);
+    }
+}

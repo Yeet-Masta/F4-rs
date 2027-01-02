@@ -581,3 +581,38 @@ fn is_useful(picked: &Picked, now: &Now<'_>, has_lines: bool) -> bool {
         Kind::PowerArmor | Kind::Furniture | Kind::Workshop | Kind::ArmorTheft => !picked.candidate.is_blocked,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_last_line_says_that_there_is_more() {
+        let mut window = Window::default();
+        window.resize(7);
+        let mut seen = vec![(window.first, window.visible(), window.has_more())];
+        for _ in 0..6 {
+            window.down();
+            seen.push((window.first, window.visible(), window.has_more()));
+        }
+        let four_and_more = [(0, 4, true); 4];
+        assert_eq!(seen[..4], four_and_more);
+        assert_eq!(seen[4..], [(1, 4, true), (2, 5, false), (2, 5, false)]);
+
+        window.down();
+        assert_eq!(window.chosen, 6, "there is nothing below the last one");
+        for _ in 0..5 {
+            window.up();
+        }
+        assert_eq!((window.first, window.chosen), (1, 1));
+    }
+
+    #[test]
+    fn a_shorter_list_has_no_empty_lines() {
+        let mut window = Window { first: 4, chosen: 8, count: 9 };
+        window.resize(6);
+        assert_eq!(window, Window { first: 1, chosen: 5, count: 6 });
+        window.resize(0);
+        assert_eq!(window, Window::default());
+    }
+}
