@@ -17,8 +17,8 @@ use crate::{
     blend::BlendMode,
     geometry_pass::{DECAL_BIAS, DEPTH_FORMAT, Material, Object, Stage as When, TARGET_FORMATS, Technique},
     layer::seen_bound,
-    mesh::{Drawing, Mesh, Pipeline, PipelineState, Pose, sampler},
-    resources::{Resources, buffer, group},
+    mesh::{Drawing, Mesh, Pipeline, PipelineState, Pose},
+    resources::{Given, Group, Resources, buffer, group},
     shader::{
         BONES, Binding, BindingKind, Component, Dimension, Error, Program, Result, Stage, Translation, translate,
     },
@@ -290,11 +290,7 @@ impl<'a> Ends<'a> {
         let of_pixels = flesh_pixels(shader, technique, &look, (axes, mesh.end), view);
         let bind = self.binder(material, flesh, &layouts, &translations);
         let mut groups = vec![bind(0, of_corners)?, bind(1, vec![(group::GEOMETRY, of_pixels)])?];
-        groups.push(self.device.create_bind_group(&BindGroupDescriptor {
-            label: None,
-            layout: &self.corner_layout,
-            entries: &[BindGroupEntry { binding: 0, resource: mesh.corners.as_entire_binding() }],
-        }));
+        groups.push(self.frame.group(&self.device, &self.corner_layout, &[(0, Given::Buffer(&mesh.corners))]));
         let bound = seen_bound(&mesh.flesh, now);
         let drawing = Drawing { pipeline, groups };
         Ok(Object { depth: None, drawing, mesh: &mesh.flesh, patches: Vec::new(), stage: When::Solid, bound })
@@ -449,9 +445,9 @@ impl<'a> Ends<'a> {
         flesh: Flesh<'b>,
         layouts: &'b [BindGroupLayout],
         translations: &'b [Translation],
-    ) -> impl Fn(usize, Vec<(u32, Vec<f32>)>) -> Result<BindGroup> + 'b {
-        let own = sampler(&self.device, material.tiling);
-        let repeated = sampler(&self.device, Tiling { u: true, v: true });
+    ) -> impl Fn(usize, Vec<(u32, Vec<f32>)>) -> Result<Group> + 'b {
+        let own = self.frame.sampler(&self.device, material.tiling);
+        let repeated = self.frame.sampler(&self.device, Tiling { u: true, v: true });
         let of_surface = material.textures.iter().map(|&(slot, texture)| (slot.number(), texture));
         let of_flesh = FLESH_SLOTS.into_iter().zip([flesh.color, flesh.normal, flesh.shine]);
         let textures: Vec<_> = of_flesh.chain([(HEIGHT_SLOT, flesh.height)]).chain(of_surface).collect();

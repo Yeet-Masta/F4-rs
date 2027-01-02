@@ -302,7 +302,7 @@ impl<'a> LampPass<'a> {
         let constants = vec![(group::GEOMETRY, self::lamp(shader, size, view, lamp))];
         let resources = Resources { frame: drawn.frame, constants, textures: &textures, sampler: &sampler };
         let reach = view.combined() * lamp.reach(view.position);
-        self.marker.draw(device, pass, reach);
+        self.marker.draw((device, drawn.frame), pass, reach);
         lit.draw(device, pass, Some(reach), &resources)
     }
 }

@@ -15,7 +15,7 @@ use crate::{
     FrameBuffer, View,
     blend::BlendMode,
     frame::{linear, rows},
-    geometry_pass::{DEPTH_FORMAT, TARGET_FORMATS, Targets, depth_view},
+    geometry_pass::{DEPTH_FORMAT, TARGET_FORMATS, Targets},
     layer::{Layer, bound, distance, draw_layers, near_lamps},
     light::{LIGHT_FORMAT, Lamp, Lights, Sun},
     mesh::{Drawing, Mesh, Pipeline, PipelineState, Pose},
@@ -422,9 +422,8 @@ impl<'a> WaterPass<'a> {
         };
         let shaders = [vertex, pixel];
         let Pipeline { pipeline, layouts, translations } = self.pipeline(number, part, shaders, layout)?;
-        let depth = depth_view(&targets.depth);
-        let [image, marks] =
-            [&self.behind, &targets.images[MARKS]].map(|image| image.create_view(&TextureViewDescriptor::default()));
+        let depth = self.frame.depth_view(&targets.depth);
+        let [image, marks] = [&self.behind, &targets.images[MARKS]].map(|image| self.frame.view(image));
         let others = [(slot::IMAGE, &image), (slot::DEPTH, &depth), (slot::MARKS, &marks)];
         let textures: Vec<_> = (WAVES..).zip(of_water.waves).chain(others).collect();
         let sampler = |slot| match slot {

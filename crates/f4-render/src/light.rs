@@ -8,7 +8,7 @@ use wgpu::*;
 use crate::{
     FrameBuffer, View,
     frame::{linear, rows},
-    geometry_pass::{Targets, depth_view, new_target, use_world_depths},
+    geometry_pass::{Targets, new_target, use_world_depths},
     resources::{Constants, Resources, group},
     screen_pass::{Area, ScreenPass, begin, resume},
     shader::{Error, Result},
@@ -226,7 +226,7 @@ impl<'a> LightPass<'a> {
             dimension: Some(TextureViewDimension::CubeArray),
             ..TextureViewDescriptor::default()
         });
-        let (lamps, shadows) = (LampPass::new(device, groups), ShadowPass::new(device, groups)?);
+        let (lamps, shadows) = (LampPass::new(device, groups), ShadowPass::new(device, groups)?.sharing(frame));
         let (device, frame) = (device.clone(), frame.clone());
         Ok(Self { device, frame, suns, composite_shader, lamps, shadows, composite, point, no_reflections })
     }
@@ -248,9 +248,10 @@ impl<'a> LightPass<'a> {
         let casters: Vec<_> = casters.into_iter().collect();
         let Lights { sun, ambient, lamps, masks } = lights;
         let size = [lit.image.width(), lit.image.height()];
+        let view_of = |image| self.frame.view(image);
         let [color, normal, surroundings, material, own_light, _] = drawn.images.each_ref().map(view_of);
         let [light, reflection, image] = [&lit.light, &lit.reflection, &lit.image].map(view_of);
-        let depth = depth_view(&drawn.depth);
+        let depth = self.frame.depth_view(&drawn.depth);
         let sampler = |_| &self.point;
         if sun.has_shadows {
             self.shadows.draw_sun(&self.device, commands, &sun.parts(view), &casters);
@@ -326,8 +327,4 @@ mod composite_slot {
     pub const DEPTH: u32 = 7;
     /// What is around things, as cubes.
     pub const REFLECTED: u32 = 8;
-}
-
-fn view_of(texture: &Texture) -> TextureView {
-    texture.create_view(&TextureViewDescriptor::default())
 }

@@ -5,8 +5,9 @@ use glam::Mat4;
 use wgpu::*;
 
 use crate::{
+    FrameBuffer,
     geometry_pass::DEPTH_FORMAT,
-    resources::{Resources, buffer, bytes},
+    resources::{Given, Resources, bytes},
     shader::{Program, Result, Stage, Translation, translate},
 };
 
@@ -84,10 +85,14 @@ fn place_layout(device: &Device) -> BindGroupLayout {
 }
 
 /// Draws a cube that the matrix puts somewhere in the picture.
-fn draw_cube(device: &Device, pass: &mut RenderPass<'_>, layout: &BindGroupLayout, place: Mat4) {
-    let place = buffer(device, &bytes(&place.to_cols_array()), BufferUsages::UNIFORM);
-    let entries = &[BindGroupEntry { binding: 0, resource: place.as_entire_binding() }];
-    pass.set_bind_group(0, &device.create_bind_group(&BindGroupDescriptor { label: None, layout, entries }), &[]);
+fn draw_cube(
+    (device, frame): (&Device, &FrameBuffer),
+    pass: &mut RenderPass<'_>,
+    layout: &BindGroupLayout,
+    place: Mat4,
+) {
+    let group = frame.group(device, layout, &[(0, Given::Bytes(bytes(&place.to_cols_array())))]);
+    pass.set_bind_group(0, group.ready(), &[]);
     pass.draw(0..14, 0..1);
 }
 
@@ -152,9 +157,9 @@ impl Marker {
     }
 
     /// Marks what is inside a cube.
-    pub fn draw(&self, device: &Device, pass: &mut RenderPass<'_>, cube: Mat4) {
+    pub fn draw(&self, on: (&Device, &FrameBuffer), pass: &mut RenderPass<'_>, cube: Mat4) {
         pass.set_pipeline(&self.pipeline);
-        draw_cube(device, pass, &self.layout, cube);
+        draw_cube(on, pass, &self.layout, cube);
     }
 }
 
@@ -232,9 +237,9 @@ impl ScreenPass {
     ) -> Result<()> {
         let group = resources.bind(device, &self.layout, &self.translation)?;
         pass.set_pipeline(&self.pipeline);
-        pass.set_bind_group(1, &group, &[]);
+        pass.set_bind_group(1, group.ready(), &[]);
         if let Some(place) = cube {
-            draw_cube(device, pass, &self.place_layout, place);
+            draw_cube((device, resources.frame), pass, &self.place_layout, place);
         } else {
             pass.draw(0..3, 0..1);
         }

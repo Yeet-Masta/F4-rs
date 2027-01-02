@@ -23,7 +23,7 @@ use crate::{
     camera::sees,
     grass::Patch,
     layer::seen_bound,
-    mesh::{Drawing, Mesh, Pipeline, PipelineState, Pipelines, Pose, sampler},
+    mesh::{Drawing, Mesh, Pipeline, PipelineState, Pipelines, Pose},
     resources::{FrameBuffer, Resources, group},
     shader::{BONES, Error, Program, Result, translate},
     surface::{Look, bone_matrices, pixel_geometry, vertex_geometry, vertex_material},
@@ -290,6 +290,7 @@ impl<'a> GeometryPass<'a> {
             min_filter: FilterMode::Linear,
             ..SamplerDescriptor::default()
         });
+        frame.write_with(queue);
         Ok(Self {
             device: device.clone(),
             depth: DepthPass::new(device, [group(DEPTH)?, group(DEPTH_WITH_HOLES)?])?,
@@ -361,8 +362,8 @@ impl<'a> GeometryPass<'a> {
             shared_by_pixels.push((group::TECHNIQUE, for_pixels));
         }
         let Pipeline { pipeline, layouts, translations } = self.pipeline(mesh.layout, technique, mode)?;
-        let sampler = sampler(&self.device, material.tiling);
-        let repeated = self::sampler(&self.device, Tiling { u: true, v: true });
+        let sampler = self.frame.sampler(&self.device, material.tiling);
+        let repeated = self.frame.sampler(&self.device, Tiling { u: true, v: true });
         let has = |wanted: Slot| material.textures.iter().any(|(slot, _)| *slot == wanted);
         let [has_palette, is_far_land] = [Slot::Palette, Slot::DistantNoise].map(has);
         let sampler = |slot| {

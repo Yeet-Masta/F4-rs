@@ -11,13 +11,13 @@ use wgpu::*;
 
 use super::moving::{Moving, Outliner};
 use crate::{
-    Frame,
+    Frame, FrameBuffer,
     blend::BlendMode,
     camera::sees,
-    geometry_pass::{DEPTH_FORMAT, TARGET_FORMATS, Targets, depth_view, use_world_depths},
+    geometry_pass::{DEPTH_FORMAT, TARGET_FORMATS, Targets, use_world_depths},
     light::{Lamp, LampShape},
     mesh::{Pipeline, PipelineState},
-    resources::{Constants, buffer, bytes, group},
+    resources::{Constants, Given, Group, Stretch, buffer, bytes, group, new_buffer},
     shader::{Binding, BindingKind, Error, Program, Result, Stage, translate},
 };
 
@@ -201,27 +201,26 @@ pub fn pixel_geometry(shader: &Shader, look: &Look, [width, height]: [u32; 2], s
 
 /// Gives a shader what it needs of what there is.
 fn bind<'r>(
-    device: &Device,
+    (device, frame): (&Device, &FrameBuffer),
     layout: &BindGroupLayout,
     bindings: &[Binding],
-    give: impl Fn(Binding) -> Option<BindingResource<'r>>,
-) -> Result<BindGroup> {
-    let entries = bindings.iter().map(|&binding| {
+    give: impl Fn(Binding) -> Option<Given<'r>>,
+) -> Result<Group> {
+    let given = bindings.iter().map(|&binding| {
         let missing = || Error::Unsupported(format!("a mark without {:?} in {}", binding.kind, binding.slot));
-        Ok(BindGroupEntry { binding: binding.number, resource: give(binding).ok_or_else(missing)? })
+        Ok((binding.number, give(binding).ok_or_else(missing)?))
     });
-    let entries = entries.collect::<Result<Vec<_>>>()?;
-    Ok(device.create_bind_group(&BindGroupDescriptor { label: None, layout, entries: &entries }))
+    Ok(frame.group(device, layout, &given.collect::<Result<Vec<_>>>()?))
 }
 
-/// Puts constants on the graphics card, and at least as many as the shader has.
-fn constant_buffer(device: &Device, mut numbers: Vec<f32>, bindings: &[Binding], slot: u32) -> Buffer {
+/// Constants for the graphics card, and at least as many as the shader has.
+fn constant_bytes(mut numbers: Vec<f32>, bindings: &[Binding], slot: u32) -> Vec<u8> {
     let sizes = bindings.iter().filter(|binding| binding.slot == slot).map(|binding| match binding.kind {
         BindingKind::Constants(vectors) => vectors as usize * 4,
         _ => 0,
     });
     numbers.resize(sizes.fold(numbers.len().max(4), usize::max), 0.0);
-    buffer(device, &bytes(&numbers), BufferUsages::UNIFORM)
+    bytes(&numbers)
 }
 
 /// Finds out where boxes are in the picture, and how to get from there into them.
@@ -229,6 +228,8 @@ struct Placer {
     pipeline: ComputePipeline,
     layout: BindGroupLayout,
     bindings: Vec<Binding>,
+    /// Has the result for the last picture, and room for that of the next one.
+    result: Buffer,
 }
 
 impl Placer {
@@ -255,13 +256,21 @@ impl Placer {
             compilation_options: PipelineCompilationOptions::default(),
             cache: None,
         });
-        Ok(Self { pipeline, layout, bindings: translation.bindings })
+        let result = Self::result(device, Self::AT_ONCE);
+        Ok(Self { pipeline, layout, bindings: translation.bindings, result })
+    }
+
+    /// Room for what it writes about so many marks.
+    fn result(device: &Device, marks: u32) -> Buffer {
+        let size = u64::from(marks) * Self::RESULT;
+        let usage = BufferUsages::STORAGE;
+        new_buffer(device, &BufferDescriptor { label: None, size, usage, mapped_at_creation: false })
     }
 
     /// Where the marks are, for the other shaders.
     fn run(
-        &self,
-        device: &Device,
+        &mut self,
+        (device, buffer): (&Device, &FrameBuffer),
         commands: &mut CommandEncoder,
         frame: &Frame,
         places: &[[u32; PLACEMENT]],
@@ -270,27 +279,23 @@ impl Placer {
         let view = &frame.view;
         let count_bits = f32::from_bits(count);
         let constants = [&view.view.to_cols_array()[..], &view.position.extend(0.0).to_array(), &[count_bits]].concat();
-        let constants = constant_buffer(device, constants, &self.bindings, 0);
+        let constants = constant_bytes(constants, &self.bindings, 0);
         let places: Vec<u8> = places.as_flattened().iter().flat_map(|number| number.to_ne_bytes()).collect();
-        let places = buffer(device, &places, BufferUsages::STORAGE);
-        let result = device.create_buffer(&BufferDescriptor {
-            label: None,
-            size: u64::from(count) * Self::RESULT,
-            usage: BufferUsages::STORAGE,
-            mapped_at_creation: false,
-        });
-        let group = bind(device, &self.layout, &self.bindings, |binding| match binding.kind {
-            BindingKind::Constants(_) => Some(constants.as_entire_binding()),
-            BindingKind::Buffer => Some(places.as_entire_binding()),
-            BindingKind::StorageBuffer => Some(result.as_entire_binding()),
+        if self.result.size() < u64::from(count) * Self::RESULT {
+            self.result = Self::result(device, count.next_power_of_two());
+        }
+        let group = bind((device, buffer), &self.layout, &self.bindings, |binding| match binding.kind {
+            BindingKind::Constants(_) => Some(Given::Bytes(constants.clone())),
+            BindingKind::Buffer => Some(Given::Bytes(places.clone())),
+            BindingKind::StorageBuffer => Some(Given::Buffer(&self.result)),
             _ => None,
         })?;
         let mut pass = commands.begin_compute_pass(&ComputePassDescriptor::default());
         pass.set_pipeline(&self.pipeline);
-        pass.set_bind_group(0, &group, &[]);
+        pass.set_bind_group(0, group.ready(), &[]);
         pass.dispatch_workgroups(count.div_ceil(Self::AT_ONCE), 1, 1);
         drop(pass);
-        Ok(result)
+        Ok(self.result.clone())
     }
 }
 
@@ -344,6 +349,8 @@ const CHANGED: usize = 4;
 /// Draws marks on walls and on things that bones do not move.
 pub struct MarkPass<'a> {
     device: Device,
+    /// Has the places for constants.
+    frame: FrameBuffer,
     placer: Placer,
     /// The game's shaders, by their numbers.
     shaders: [HashMap<u32, &'a Shader<'a>>; 2],
@@ -383,6 +390,7 @@ impl<'a> MarkPass<'a> {
         };
         Ok(Self {
             device: device.clone(),
+            frame: FrameBuffer::new(device),
             placer: Placer::new(device, placer)?,
             shaders: [numbered(&composites.vertex), numbered(&composites.pixel)],
             pipelines: HashMap::new(),
@@ -392,6 +400,13 @@ impl<'a> MarkPass<'a> {
             smooth: sampler(AddressMode::ClampToEdge, FilterMode::Linear, 16),
             repeated: sampler(AddressMode::Repeat, FilterMode::Linear, 1),
         })
+    }
+
+    /// The same pass with places for constants that it shares with the others of a picture. Without them, each picture
+    /// makes buffers of its own.
+    #[must_use]
+    pub fn sharing(self, frame: &FrameBuffer) -> Self {
+        Self { frame: frame.clone(), ..self }
     }
 
     /// Draws marks on what is in the images of the geometry pass. Later ones are over earlier ones.
@@ -419,18 +434,18 @@ impl<'a> MarkPass<'a> {
         if seen.is_empty() {
             return Ok(());
         }
-        let numbers = self.outliner.draw(commands, targets, &frame.view, moving, &seen);
+        let numbers = self.outliner.draw((&self.frame, commands), targets, &frame.view, moving, &seen);
         let marks: Vec<(&Mark<'_>, u8)> =
             seen.iter().map(|(mark, _)| (*mark, mark.on.map_or(0, |on| numbers[on]))).collect();
         let places = marks.iter().map(|&(mark, number)| placement(mark, mark.on.map(|on| (moving[on].place, number))));
-        let places = self.placer.run(&self.device, commands, frame, &places.collect::<Vec<_>>())?;
+        let places = self.placer.run((&self.device, &self.frame), commands, frame, &places.collect::<Vec<_>>())?;
         let normals = self.copy_normals(commands, targets);
         let constants: Vec<_> = frame.constants().iter().map(Vec4::to_array).collect();
         let image = Image {
             size: [targets.depth.width(), targets.depth.height()],
-            frame: buffer(&self.device, &bytes(constants.as_flattened()), BufferUsages::UNIFORM),
+            frame: self.frame.stretch(&self.device, &bytes(constants.as_flattened())),
             normals: normals.create_view(&TextureViewDescriptor::default()),
-            depth: depth_view(&targets.depth),
+            depth: self.frame.depth_view(&targets.depth),
             places,
             seconds,
             is_wet: frame.wetness > 0.0,
@@ -470,7 +485,7 @@ impl<'a> MarkPass<'a> {
         for (pipeline, groups, number, count) in &drawings {
             pass.set_pipeline(pipeline);
             for (place, group) in (0..).zip(groups) {
-                pass.set_bind_group(place, group, &[]);
+                pass.set_bind_group(place, group.ready(), &[]);
             }
             pass.set_stencil_reference((*number).into());
             self.unit_box.draw(&mut pass, *count);
@@ -496,12 +511,7 @@ impl<'a> MarkPass<'a> {
         copy
     }
 
-    fn prepare(
-        &mut self,
-        material: &Material<'_>,
-        image: &Image,
-        first: u32,
-    ) -> Result<(RenderPipeline, [BindGroup; 2])> {
+    fn prepare(&mut self, material: &Material<'_>, image: &Image, first: u32) -> Result<(RenderPipeline, [Group; 2])> {
         /// Where the shaders have what does not change during a frame, and what this function gives them.
         const FRAME: u32 = 12;
         const NORMALS: u32 = 1;
@@ -522,13 +532,13 @@ impl<'a> MarkPass<'a> {
         };
         let bind = |stage: usize, constants: Vec<f32>| {
             let bindings = &translations[stage].bindings;
-            let constants = constant_buffer(&self.device, constants, bindings, group::GEOMETRY);
-            bind(&self.device, &layouts[stage], bindings, |binding| match binding.kind {
-                BindingKind::Constants(_) if binding.slot == FRAME => Some(image.frame.as_entire_binding()),
-                BindingKind::Constants(_) => Some(constants.as_entire_binding()),
-                BindingKind::Buffer => Some(image.places.as_entire_binding()),
-                BindingKind::Texture { .. } => texture(binding.slot).map(BindingResource::TextureView),
-                BindingKind::Sampler { .. } => Some(BindingResource::Sampler(sampler(binding.slot))),
+            let constants = constant_bytes(constants, bindings, group::GEOMETRY);
+            bind((&self.device, &self.frame), &layouts[stage], bindings, |binding| match binding.kind {
+                BindingKind::Constants(_) if binding.slot == FRAME => Some(Given::Stretch(&image.frame)),
+                BindingKind::Constants(_) => Some(Given::Bytes(constants.clone())),
+                BindingKind::Buffer => Some(Given::Buffer(&image.places)),
+                BindingKind::Texture { .. } => texture(binding.slot).map(Given::Texture),
+                BindingKind::Sampler { .. } => Some(Given::Sampler(sampler(binding.slot))),
                 BindingKind::StorageTexture | BindingKind::StorageBuffer => None,
             })
         };
@@ -588,7 +598,7 @@ const DEPTH_SLOT: u32 = 7;
 struct Image {
     size: [u32; 2],
     /// What the shaders know about the frame.
-    frame: Buffer,
+    frame: Stretch,
     normals: TextureView,
     depth: TextureView,
     /// Where the marks are.
