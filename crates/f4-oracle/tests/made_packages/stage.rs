@@ -425,7 +425,7 @@ fn make_things(game: &Game) -> Things {
 }
 
 /// What others answer the game.
-mod instead {
+pub mod instead {
     use super::*;
 
     pub static WORLD: Mutex<Option<World>> = Mutex::new(None);
@@ -567,7 +567,6 @@ pub fn stage() -> MutexGuard<'static, Game> {
             (0x1_40df_fd00, it::weapon as *const c_void),
             (0x1_4034_ce10, it::weapon_kind as *const c_void),
             (0x1_4011_5740, it::nothing as *const c_void),
-            (0x1_40da_6f10, it::follows as *const c_void),
             (0x1_4040_b440, it::is_of_type as *const c_void),
             (0x1_40f0_b210, it::crime_place as *const c_void),
             (0x1_40f0_b260, it::crime_at as *const c_void),

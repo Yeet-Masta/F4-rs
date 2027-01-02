@@ -36,7 +36,7 @@ const FIRST_PACKAGE: usize = 0x1_40e7_2bb0;
 const OWN_PACKAGE: usize = 0x1_405b_37d0;
 const SET_PACKAGE: usize = 0x1_40e2_a5f0;
 const CHANGE_TARGET: usize = 0x1_406a_7740;
-const KEEP_PACKAGE: usize = 0x1_40e2_bb90;
+pub const KEEP_PACKAGE: usize = 0x1_40e2_bb90;
 const IS_INTERRUPTION: usize = 0x1_4071_c7d0;
 
 /// Where packages have what they are.
@@ -103,7 +103,7 @@ mod instead {
 const LEADS_AWAY: usize = 0x108;
 const LOCK: usize = 0x80;
 
-fn more_stubs() -> Vec<(usize, *const c_void)> {
+pub fn more_stubs() -> Vec<(usize, *const c_void)> {
     use instead as it;
     let more = stubs! {
         0x1_40e7_2bb0 0x1_405b_37d0 0x1_40e2_a5f0 0x1_406a_7740 0x1_40e2_bb90 0x1_4071_c7d0 0x1_4071_dfa0 0x1_40e2_9120
@@ -114,7 +114,7 @@ fn more_stubs() -> Vec<(usize, *const c_void)> {
 }
 
 /// Runs something for many worlds, in which the person has a made-up process.
-fn with_worlds(
+pub fn with_worlds(
     stubs: &[(usize, *const c_void)],
     count: u32,
     mut action: impl FnMut(&f4_oracle::game::Game, &Me, &mut Random, &World),

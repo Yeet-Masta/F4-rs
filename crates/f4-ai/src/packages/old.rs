@@ -5,6 +5,7 @@
 
 pub mod aside;
 pub mod deeds;
+pub mod followers;
 pub mod guard;
 pub mod keep_away;
 pub mod steps;
