@@ -133,6 +133,17 @@ impl<T: Copy> Scrap<T> {
         unsafe { std::slice::from_raw_parts(self.items, self.length as usize) }
     }
 
+    /// Makes the list use these items, which the game can change.
+    ///
+    /// # Safety
+    ///
+    /// The list must not be used after the items are gone, and the game must not add any.
+    pub unsafe fn point_to(&mut self, items: &mut [T]) {
+        self.items = items.as_mut_ptr();
+        self.length = items.len().try_into().unwrap();
+        self.capacity = self.length;
+    }
+
     /// Puts items into a list for which the game has made enough room.
     ///
     /// # Safety

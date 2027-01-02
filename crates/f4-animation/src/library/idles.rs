@@ -6,8 +6,8 @@
 
 use std::collections::HashMap;
 
-use f4_core::{name::Name, random::Random, text::trim_end, wildcard};
-use f4_formats::{archive::PathHash, reader::text};
+use f4_core::{crc::crc32, name::Name, random::Random, text::trim_end, wildcard};
+use f4_formats::reader::text;
 
 /// Stands in front of a part of a name that somebody replaces, such as [`ARCHETYPE`].
 pub const REPLACED: char = '$';
@@ -64,40 +64,46 @@ impl Idles {
         self.folders.get(&folder_name(folder.trim_end_matches(['\\', '/']))).map_or(&[], Vec::as_slice)
     }
 
-    /// The idles in a folder whose names are like a pattern with an [`ANY`]. This has to stand for at least one letter.
-    pub fn like(&self, folder: &str, pattern: &str) -> impl Iterator<Item = Name> {
+    /// The files of idles in a folder whose names are like a pattern with an [`ANY`]. This has to stand for at least one
+    /// letter.
+    pub fn like(&self, folder: &str, pattern: &str) -> impl Iterator<Item = String> {
         let pattern = pattern.rsplit_once('.').map_or(pattern, |(stem, _)| stem);
         let start = pattern.split_once(ANY).map(|(start, _)| start);
-        self.in_folder(folder).iter().copied().filter(move |path| {
+        let found = self.in_folder(folder).iter().filter(move |path| {
             let name = split(path).1;
             let Some(start) = start else { return false };
             name.len() > start.len()
                 && name.as_bytes()[..start.len()].eq_ignore_ascii_case(start.as_bytes())
                 && (pattern.len() == start.len() + 1 || wildcard::matches(name, pattern))
-        })
+        });
+        found.map(|path| format!("{path}.hkx"))
     }
 }
 
-/// The checksum by which somebody remembers an idle that they have just done.
-pub fn checksum(idle: Name) -> u32 {
-    PathHash::new(&idle).file
+/// The checksum by which somebody remembers an idle that they have just done: that of the path of its file.
+///
+/// A path without an extension has none, and gives 0. The original chooses among the idles of a folder by such paths, so
+/// there it does not notice that somebody does the same thing again. Files that it finds by a pattern have one.
+pub fn checksum(path: &str) -> u32 {
+    let stem = path.rsplit_once('.').map_or("", |(stem, _)| stem);
+    crc32(0, stem.bytes().map(|letter| if letter == b'/' { b'\\' } else { letter.to_ascii_lowercase() }))
 }
 
 /// Chooses one of several idles, but if there are enough not one of the last three that somebody has done. `recent` has
 /// their [checksums](checksum), or 0.
-pub fn choose(mut idles: Vec<Name>, recent: [u32; 3], random: &mut Random) -> Option<Name> {
+pub fn choose<S: AsRef<str>>(mut idles: Vec<S>, recent: [u32; 3], random: &mut Random) -> Option<S> {
     // Of three or more, two stay, so that one cannot tell which comes next.
     let fewest = if idles.len() > 2 { 2 } else { 1 };
     for recent in recent {
         let mut left = idles.len();
-        idles.retain(|&idle| {
-            let goes = left > fewest && checksum(idle) == recent;
+        idles.retain(|idle| {
+            let goes = left > fewest && checksum(idle.as_ref()) == recent;
             left -= usize::from(goes);
             !goes
         });
     }
-    let index = random.below(u32::try_from(idles.len()).ok()?);
-    idles.get(index as usize).copied()
+    let index = random.below(u32::try_from(idles.len()).ok()?) as usize;
+    (index < idles.len()).then(|| idles.swap_remove(index))
 }
 
 /// The folder and the name of a path.
@@ -111,7 +117,7 @@ fn folder_name(folder: &str) -> Name {
 
 #[cfg(test)]
 mod tests {
-    use f4_core::{name::Name, random::Random};
+    use f4_core::{crc::crc32, name::Name, random::Random};
 
     use super::{Idles, checksum, choose, default_flavor};
 
@@ -128,20 +134,21 @@ mod tests {
         assert_eq!(idles.in_folder("a/Neutral/"), all);
         assert_eq!(idles.in_folder("A"), names([r"A\Talk"]));
         assert!(idles.in_folder("B").is_empty());
-        assert_eq!(idles.like(r"A\Neutral", "talk*.hkx").collect::<Vec<_>>(), all[..2], "a * is at least one letter");
-        assert_eq!(idles.like(r"A\Neutral", "T*2").collect::<Vec<_>>(), all[1..2]);
-        assert_eq!(idles.like(r"A\Neutral", "Talk1").count(), 0);
+        let like = |pattern: &str| idles.like(r"A\Neutral", pattern).collect::<Vec<_>>();
+        assert_eq!(like("talk*.hkx"), [r"A\Neutral\Talk1.hkx", r"A\Neutral\Talk2.hkx"], "a * is at least one letter");
+        assert_eq!(like("T*2"), [r"A\Neutral\Talk2.hkx"]);
+        assert!(like("Talk1").is_empty());
     }
 
     #[test]
     fn what_was_done_last_waits() {
-        let all = names([r"A\1", r"A\2", r"A\3", r"A\4"]);
-        let [one, two, three, _] = [0, 1, 2, 3].map(|index| checksum(all[index]));
+        let all = [r"A\1.hkx", r"A\2.hkx", r"A\3.hkx", r"A\4.hkx"];
+        let [one, two, three, _] = all.map(checksum);
         let mut random = Random::new(1);
         let mut chosen = |count: usize, recent| {
             let mut chosen: Vec<_> =
                 (0..100).map(|_| choose(all[..count].to_vec(), recent, &mut random).unwrap()).collect();
-            chosen.sort_by_key(|name| name.to_string());
+            chosen.sort_unstable();
             chosen.dedup();
             chosen
         };
@@ -150,7 +157,13 @@ mod tests {
         assert_eq!(chosen(3, [one, two, 0]), all[1..3]);
         assert_eq!(chosen(2, [one, two, 0]), all[1..2], "one stays of two");
         assert_eq!(chosen(1, [one, 0, 0]), all[..1]);
-        assert_eq!(choose(Vec::new(), [0; 3], &mut random), None);
+        assert_eq!(choose(Vec::<&str>::new(), [0; 3], &mut random), None);
+    }
+
+    #[test]
+    fn checksums_are_of_the_path_before_its_extension() {
+        assert_eq!(checksum("A/Talk.hkx"), crc32(0, *br"a\talk"));
+        assert_eq!(checksum(r"A\Talk"), 0);
     }
 
     #[test]

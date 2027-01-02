@@ -108,15 +108,21 @@ pub enum Change {
 }
 
 impl Contour {
-    pub(super) fn read(reader: &mut Reader, version: u32, limits: &SpeedLimits) -> Result<Self> {
+    /// Reads one that is `depth` contours deep in others.
+    pub(super) fn read(reader: &mut Reader, version: u32, limits: &SpeedLimits, depth: u32) -> Result<Self> {
+        /// The game's own have three in each other. A damaged file must not fill the stack.
+        const DEEPEST: u32 = 32;
         /// The first version whose contours can be in a state of their own.
         const HAS_STATES: u32 = 4;
         const HAS_STOP_DISTANCE: u32 = 5;
 
+        if depth > DEEPEST {
+            return Err(reader.invalid("too many contours in each other"));
+        }
         let kind = match &*name(reader)? {
             "IndividualClipAnimationSpeedContour" => Kind::Clip(OneClip::read(reader)?),
             "SpeedSampledAnimationSpeedContour" => Kind::Sampled(Sampled::read(reader, version)?),
-            "CollectionAnimationSpeedContourName" => Kind::Choice(Choice::read(reader, version, limits)?),
+            "CollectionAnimationSpeedContourName" => Kind::Choice(Choice::read(reader, version, limits, depth)?),
             other => return Err(reader.invalid(format!("unknown contour {other:?}"))),
         };
         let some = |name: Name| (!name.is_empty()).then_some(name);
@@ -257,7 +263,8 @@ impl OneClip {
 impl Sampled {
     fn read(reader: &mut Reader, version: u32) -> Result<Self> {
         const HAS_BEST: u32 = 3;
-        const CAN_BE_SIGNED: u32 = 6;
+        /// Older versions are always signed.
+        const CAN_BE_TURNS: u32 = 6;
 
         // The state, and between which directions and speeds the editor tried. The original uses none of them.
         let (_state, _tried) = (reader.read::<i32>()?, reader.read::<[f32; 4]>()?);
@@ -273,7 +280,7 @@ impl Sampled {
             let count = reader.read::<u32>()? as usize;
             best = reader.list::<[f32; 2]>(count)?.into_iter().map(Entry::from).collect();
         }
-        let is_signed = version >= CAN_BE_SIGNED && reader.read::<u8>()? != 0;
+        let is_signed = version < CAN_BE_TURNS || reader.read::<u8>()? != 0;
         Ok(Self { directions, best, is_signed })
     }
 
@@ -302,11 +309,11 @@ impl Sampled {
 }
 
 impl Choice {
-    fn read(reader: &mut Reader, version: u32, limits: &SpeedLimits) -> Result<Self> {
+    fn read(reader: &mut Reader, version: u32, limits: &SpeedLimits, depth: u32) -> Result<Self> {
         const CAN_BE_BY_DIRECTION: u32 = 2;
 
         let count = reader.read::<u32>()?;
-        let parts = (0..count).map(|_| Contour::read(reader, version, limits)).collect::<Result<_>>()?;
+        let parts = (0..count).map(|_| Contour::read(reader, version, limits, depth + 1)).collect::<Result<_>>()?;
         Ok(Self { parts, is_by_direction: version >= CAN_BE_BY_DIRECTION && reader.read::<u8>()? != 0 })
     }
 
