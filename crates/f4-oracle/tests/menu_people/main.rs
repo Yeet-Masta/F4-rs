@@ -14,6 +14,7 @@ mod movies;
 #[expect(dead_code, reason = "other tests need more of it")]
 mod player;
 mod shop;
+mod stand_ins;
 
 use std::sync::{Mutex, MutexGuard, PoisonError};
 

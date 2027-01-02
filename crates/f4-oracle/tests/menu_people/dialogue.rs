@@ -32,6 +32,7 @@ use super::{
     movies::{FRAME, compare, connect, open_pairs, shown},
     read, rounds,
     shop::c_text,
+    stand_ins::with_stand_ins,
     write, zeros,
 };
 
@@ -54,6 +55,19 @@ static IS_CELEBRATING: AtomicBool = AtomicBool::new(false);
 /// The movie of the game's menu and the menu in it.
 static THEIR_MOVIE: AtomicUsize = AtomicUsize::new(0);
 static THEIR_ROOT: AtomicUsize = AtomicUsize::new(0);
+
+/// What the game has just sent: the name of the menu, and the data.
+static SENT_TO: AtomicUsize = AtomicUsize::new(0);
+static SENT: AtomicUsize = AtomicUsize::new(0);
+/// The kind of message that has data of the menu's own.
+const CUSTOM: u32 = 6;
+
+/// `UIMessageQueue::AddMessage<DialogueMenuUtils::DialogueMessageData>`
+extern "win64" fn send(_: Address, name: &Address, kind: u32, data: &mut Address) {
+    assert_eq!(kind, CUSTOM);
+    SENT_TO.store(*name, Relaxed);
+    SENT.store(std::mem::take(data), Relaxed);
+}
 
 extern "win64" fn nothing() -> usize {
     0
@@ -158,55 +172,45 @@ extern "win64" fn is_open() -> bool {
     HAS_CURSOR.load(Relaxed)
 }
 
-/// Puts functions of this test into the place of those of the game, for as long as `action` runs.
-fn with_stand_ins<R>(game: &mut Game, action: impl FnOnce(&Game) -> R) -> R {
-    fn replace<'a>(game: &mut Game, rest: &'a [(usize, *const c_void)], action: Box<dyn FnOnce(&Game) + 'a>) {
-        let Some(((address, function), rest)) = rest.split_first() else { return action(game) };
-        let again: *mut Game = game;
-        // SAFETY: the signatures are those of the originals, or nothing is read of them. The outer borrow only waits.
-        unsafe { game.with_replaced(*address, *function, |_| replace(&mut *again, rest, action)) };
-    }
-    let functions: [(usize, *const c_void); 31] = [
-        (0x1_4211_0ad0, load_movie as *const c_void),
-        (0x1_41b2_0a70, make_layer as *const c_void),
-        (0x1_41b2_2460, drop_layer as *const c_void),
-        (0x1_41b2_1ea0, allow_actions as *const c_void),
-        (0x1_41b2_8690, pop_keys as *const c_void),
-        (0x1_41b2_85a0, push_keys as *const c_void),
-        (0x1_40f4_35a0, nothing as *const c_void),
-        (0x1_40f4_3620, let_go as *const c_void),
-        (0x1_40ae_2070, set_hud_mode as *const c_void),
-        (0x1_40ae_2030, drop_hud_mode as *const c_void),
-        (0x1_40c8_de10, soften as *const c_void),
-        (0x1_40c8_de50, harden as *const c_void),
-        (0x1_40f4_37d0, turn as *const c_void),
-        (0x1_4211_3cd0, center as *const c_void),
-        (0x1_412b_e320, play as *const c_void),
-        (0x1_4126_c730, tell_celebration as *const c_void),
-        (0x1_4126_c560, end_celebration as *const c_void),
-        (0x1_40ca_3160, choose as *const c_void),
-        (0x1_40ca_2e30, interrupt as *const c_void),
-        (0x1_4124_e7f0, is_camera as *const c_void),
-        (0x1_41b2_bf40, uses_gamepad as *const c_void),
-        (0x1_4204_2160, is_open as *const c_void),
-        // `UI::RefreshCursor`
-        (0x1_4204_43b0, nothing as *const c_void),
-        // What makes, finds and leaves the sources of news about experience points and this menu.
-        (0x1_40a7_7cf0, nothing as *const c_void),
-        (0x1_40a7_a9e0, nothing as *const c_void),
-        (0x1_40a7_cc90, nothing as *const c_void),
-        (0x1_4126_ce00, nothing as *const c_void),
-        // What every menu does with keys, and its time, which goes on here.
-        (0x1_4210_f730, nothing as *const c_void),
-        (0x1_4210_eed0, nothing as *const c_void),
-        // `IMenu::~IMenu`, which would also throw away the movie.
-        (0x1_4210_ed80, nothing as *const c_void),
-        (0x1_4210_ef40, nothing as *const c_void),
-    ];
-    let mut result = None;
-    replace(game, &functions, Box::new(|game| result = Some(action(game))));
-    result.unwrap()
-}
+/// What the tests put into the place of functions of the game.
+const STAND_INS: [(usize, *const c_void); 32] = [
+    (0x1_412b_ab00, send as *const c_void),
+    (0x1_4211_0ad0, load_movie as *const c_void),
+    (0x1_41b2_0a70, make_layer as *const c_void),
+    (0x1_41b2_2460, drop_layer as *const c_void),
+    (0x1_41b2_1ea0, allow_actions as *const c_void),
+    (0x1_41b2_8690, pop_keys as *const c_void),
+    (0x1_41b2_85a0, push_keys as *const c_void),
+    (0x1_40f4_35a0, nothing as *const c_void),
+    (0x1_40f4_3620, let_go as *const c_void),
+    (0x1_40ae_2070, set_hud_mode as *const c_void),
+    (0x1_40ae_2030, drop_hud_mode as *const c_void),
+    (0x1_40c8_de10, soften as *const c_void),
+    (0x1_40c8_de50, harden as *const c_void),
+    (0x1_40f4_37d0, turn as *const c_void),
+    (0x1_4211_3cd0, center as *const c_void),
+    (0x1_412b_e320, play as *const c_void),
+    (0x1_4126_c730, tell_celebration as *const c_void),
+    (0x1_4126_c560, end_celebration as *const c_void),
+    (0x1_40ca_3160, choose as *const c_void),
+    (0x1_40ca_2e30, interrupt as *const c_void),
+    (0x1_4124_e7f0, is_camera as *const c_void),
+    (0x1_41b2_bf40, uses_gamepad as *const c_void),
+    (0x1_4204_2160, is_open as *const c_void),
+    // `UI::RefreshCursor`
+    (0x1_4204_43b0, nothing as *const c_void),
+    // What makes, finds and leaves the sources of news about experience points and this menu.
+    (0x1_40a7_7cf0, nothing as *const c_void),
+    (0x1_40a7_a9e0, nothing as *const c_void),
+    (0x1_40a7_cc90, nothing as *const c_void),
+    (0x1_4126_ce00, nothing as *const c_void),
+    // What every menu does with keys, and its time, which goes on here.
+    (0x1_4210_f730, nothing as *const c_void),
+    (0x1_4210_eed0, nothing as *const c_void),
+    // `IMenu::~IMenu`, which would also throw away the movie.
+    (0x1_4210_ed80, nothing as *const c_void),
+    (0x1_4210_ef40, nothing as *const c_void),
+];
 
 /// The game's menu as the one that answers its movie.
 struct Theirs<'g> {
@@ -465,21 +469,17 @@ impl<'g> Pair<'g> {
         self.ours.with(&mut self.our_movie, |menu, reach| menu.receive(message, reach));
     }
 
-    /// Gives both menus a message with a name and what comes with it: a number, a text, how hard it is, and yes or no.
-    fn tell(&mut self, message: &Message, name: &str, (number, text, challenge, is_so): (u8, &str, u8, bool)) {
+    /// Gives both menus a message. `send` lets the game make its own.
+    fn tell(&mut self, message: &Message, send: impl FnOnce(&Game)) {
         extern "win64" fn data_of(message: Address) -> Address {
             read(message, 0x20)
         }
         static TABLE: [extern "win64" fn(Address) -> Address; 3] = [data_of; 3];
-        const CUSTOM: u32 = 6;
-        let data = zeros(0x40);
-        write(data, 0x18, number);
-        write(data, 0x20, c_text(text));
-        write(data, 0x30, self.name(name));
-        write(data, 0x38, [challenge, is_so.into()]);
+        send(self.game);
+        let [name, data] = [&SENT_TO, &SENT].map(|sent| sent.swap(0, Relaxed));
         let theirs = zeros(0x28);
         write(theirs, 0, TABLE.as_ptr());
-        write(theirs, 0x8, self.name("DialogueMenu"));
+        write(theirs, 0x8, name);
         write(theirs, 0x10, CUSTOM);
         write(theirs, 0x20, data);
         self.there(|game, menu| call!(game, 0x1_4126_b510, fn(Address, Address) -> u32, menu, theirs));
@@ -621,27 +621,31 @@ fn one_step(pair: &mut Pair<'_>, random: &mut Random) -> String {
             pair.ours.engine.answers[usize::from(number)] =
                 Answer { text: text.into(), challenge: CHALLENGES[challenge as usize], is_said };
             let choice = Choice::of_number(number.into()).unwrap();
-            pair.tell(&answer_changed(choice), "DialogueSetButtonText", (number, text, challenge as u8, is_said));
+            let (text, challenge) = (c_text(text), challenge as u8);
+            pair.tell(&answer_changed(choice), |game| {
+                call!(game, 0x1_412b_9fe0, fn(u8, &*const c_char, u8, bool), number, &text, challenge, is_said);
+            });
             "answer".to_owned()
         }
         4 | 5 => {
-            pair.tell(&show_answers(true), "DialogueShowButtons", (0, "", 0, false));
+            pair.tell(&show_answers(true), |game| call!(game, 0x1_412b_a0f0, fn()));
             "show".to_owned()
         }
         6 => {
-            pair.tell(&show_answers(false), "DialogueHideButtons", (0, "", 0, false));
+            pair.tell(&show_answers(false), |game| call!(game, 0x1_412b_a200, fn()));
             "hide".to_owned()
         }
         7 | 8 => {
             let looks = bool_of(random);
-            pair.tell(&look_at_speaker(looks), "DialogueLookingAtSpeaker", (0, "", 0, looks));
+            pair.tell(&look_at_speaker(looks), |game| call!(game, 0x1_412b_9da0, fn(bool), looks));
             format!("look {looks}")
         }
         9 => {
             IS_IN_CAMERA.store(bool_of(random), Relaxed);
             USES_GAMEPAD.store(random.below(4) == 0, Relaxed);
             HAS_CURSOR.store(random.below(4) != 0, Relaxed);
-            pair.tell(&camera_changed(), "DialogueInDialogueCamera", (0, "", 0, false));
+            let is_in_camera = IS_IN_CAMERA.load(Relaxed);
+            pair.tell(&camera_changed(), |game| call!(game, 0x1_412b_9ec0, fn(bool), is_in_camera));
             "camera".to_owned()
         }
         10 | 11 => {
@@ -690,7 +694,7 @@ fn talk_looks_the_same() {
     let first = std::env::var("F4_FROM").map_or(0, |from| from.parse().unwrap());
     for start in (first..first + rounds(96)).step_by(AT_ONCE as usize) {
         let mut movies = open_pairs(FILE, AT_ONCE);
-        with_stand_ins(&mut game(), |game| {
+        with_stand_ins(&mut game(), &STAND_INS, |game| {
             // SAFETY: the game has addresses there, which nobody else uses meanwhile.
             unsafe {
                 for controls in CONTROLS {

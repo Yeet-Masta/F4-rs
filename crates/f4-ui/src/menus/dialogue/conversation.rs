@@ -70,6 +70,8 @@ pub struct Surroundings {
     pub is_menu_open: bool,
     /// Whether the player has a weapon ready.
     pub has_weapon_ready: bool,
+    /// Whether the player is putting their weapon away, or is about to.
+    pub puts_weapon_away: bool,
 }
 
 /// Something that the conversation wants to happen.
@@ -97,9 +99,9 @@ pub enum Cue {
     Choose(Option<Choice>),
     /// Somebody knows that they talk with the player, or do not any more. Then they do not look at the player either.
     Heed(ReferenceKey, bool),
-    /// Somebody begins to talk with the player with a gesture. Unless they are in the middle of one that goes on, they
-    /// choose a new one afterwards.
-    BeginTalk(ReferenceKey),
+    /// Somebody begins to talk with the player with a gesture, and chooses a new one afterwards. If the flag is not set,
+    /// they do not choose one while they are in the middle of one that goes on after their line.
+    BeginTalk(ReferenceKey, bool),
     /// Somebody goes on talking with the player, for this frame.
     GoOn(ReferenceKey),
     /// Somebody was talking with the player, and this is over.
@@ -338,6 +340,7 @@ impl Conversation {
         self.is_camera_ready |= is_forced || actor.is_some() && person.is_some_and(|person| person.is_greeting);
         if let Some(actor) = actor {
             talk.tell(Cue::Greet(actor, is_forced));
+            talk.tell(Cue::BeginTalk(actor, true));
         }
         if let Some((old, before)) = self.known_speaker(talk).filter(|(old, _)| Some(*old) != who) {
             self.end(Some(old), before.scene, false, talk);
@@ -582,20 +585,18 @@ impl Conversation {
             return;
         };
         self.since_shown += seconds;
-        self.follow_aim(scene, around, talk);
+        let now = self.follow_aim(scene, around, talk).unwrap_or(speaker);
 
-        let is_thing = self.known_speaker(talk).is_some_and(|(_, person)| !person.is_actor);
+        let is_thing = talk.person(now).is_some_and(|person| !person.is_actor);
         if (!self.is_open || around.is_at_pipboy) && !is_thing {
             return;
         }
         // As in the original, this frame still looks at the one from before if the player has just turned away from them.
         let actor = person.is_actor.then_some(speaker);
         let begins_on_screen = self.let_begin(actor, person, talk);
-        if let Some(speaker) = self.speaker {
-            talk.tell(Cue::GoOn(speaker));
-        }
+        talk.tell(Cue::GoOn(now));
         let looks = (around.is_in_camera || around.aims_to_talk || begins_on_screen) && !around.is_at_workbench;
-        self.reopen(around, talk);
+        self.reopen(now, around, talk);
         if looks != self.looks_at_speaker {
             self.heed(looks, seconds, around, talk);
         } else if looks && talk.player_scene().is_none() {
@@ -616,10 +617,15 @@ impl Conversation {
         }
     }
 
-    /// Turns to somebody else at whom the player aims, if they talk with the player too.
-    fn follow_aim(&mut self, scene: Link<scene::Scene>, around: &Surroundings, talk: &mut impl Talk) {
-        let Some((aim, other)) = around.aim.and_then(|aim| Some((aim, talk.person(aim)?))) else { return };
-        let Some(new) = other.scene else { return };
+    /// Turns to somebody else at whom the player aims, if they talk with the player too, and says to whom.
+    fn follow_aim(
+        &mut self,
+        scene: Link<scene::Scene>,
+        around: &Surroundings,
+        talk: &mut impl Talk,
+    ) -> Option<ReferenceKey> {
+        let (aim, other) = around.aim.and_then(|aim| Some((aim, talk.person(aim)?)))?;
+        let new = other.scene?;
         let own = talk.player_scene();
         if new == scene || !talk.scene(new).is_with_player {
             if own != Some(new) {
@@ -629,7 +635,7 @@ impl Conversation {
             if other.is_talking {
                 self.allow_skipping(true, talk);
                 self.waits_for_choice = false;
-                return;
+                return None;
             }
             if other.is_actor && other.has_process {
                 talk.tell(Cue::Heed(aim, true));
@@ -642,21 +648,23 @@ impl Conversation {
             self.waits_for_choice = !Self::has_choice(talk);
             self.offers_choice = !self.waits_for_choice;
             self.can_skip = self.offers_choice;
+            return Some(aim);
         }
+        None
     }
 
     /// Lets an actor begin with a gesture if they still have to, and says whether it is enough that one sees them.
     fn let_begin(&mut self, actor: Option<ReferenceKey>, person: Person, talk: &mut impl Talk) -> bool {
         let Some(actor) = actor.filter(|_| self.has_to_begin) else { return false };
         if !person.has_gesture {
-            talk.tell(Cue::BeginTalk(actor));
+            talk.tell(Cue::BeginTalk(actor, false));
         }
         self.has_to_begin = false;
         talk.patience().begins_on_screen && person.is_on_screen
     }
 
     /// Opens the menu if it should be there and is not.
-    fn reopen(&mut self, around: &Surroundings, talk: &mut impl Talk) {
+    fn reopen(&mut self, who: ReferenceKey, around: &Surroundings, talk: &mut impl Talk) {
         let is_wanted = talk.player_scene().is_some_and(|own| !talk.scene(own).has_lost_player);
         if self.until_shown > 0.0 || !is_wanted || around.is_menu_open {
             return;
@@ -664,7 +672,7 @@ impl Conversation {
         if self.is_open {
             talk.tell(Cue::OpenMenu);
         } else {
-            self.begin(self.speaker, false, around, talk);
+            self.begin(Some(who), false, around, talk);
             self.has_to_begin = false;
             self.waits_for_choice = true;
         }
@@ -672,7 +680,7 @@ impl Conversation {
 
     /// Notes that the player looks at who talks, or does not any more. With a weapon ready, the first takes a while.
     fn heed(&mut self, looks: bool, seconds: f32, around: &Surroundings, talk: &mut impl Talk) {
-        if looks && around.has_weapon_ready {
+        if looks && (around.has_weapon_ready || around.puts_weapon_away) {
             match &mut self.heeding {
                 None => {
                     self.heeding = Some(talk.patience().before_heeding);
