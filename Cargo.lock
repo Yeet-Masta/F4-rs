@@ -795,6 +795,7 @@ version = "0.0.0"
 dependencies = [
  "f4-core",
  "glam",
+ "rayon",
  "slotmap",
 ]
 

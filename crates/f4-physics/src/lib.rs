@@ -13,6 +13,7 @@ pub mod body;
 mod cast;
 pub mod character;
 pub mod cloth;
+pub mod debris;
 mod distance;
 pub mod engine;
 pub mod event;
