@@ -47,6 +47,7 @@ pub struct Body {
     pub facing: f32,
     /// How long they count as having fallen, and from where.
     pub fall: (f32, f32),
+    pub lock: Option<Lock>,
 }
 
 impl Default for Body {
@@ -79,6 +80,7 @@ impl Default for Body {
             can_be_moved: true,
             facing: 0.0,
             fall: (1.0, 1.0),
+            lock: None,
         }
     }
 }
@@ -109,6 +111,8 @@ pub struct Around {
     pub held: Option<usize>,
     pub hold: Hold,
     pub can_grab: bool,
+    /// What came out of an explosion.
+    pub came_out: Option<usize>,
 }
 
 impl Default for Around {
@@ -133,8 +137,14 @@ impl Default for Around {
             held: None,
             hold: Hold { distance: 300.0, reach: 500.0 },
             can_grab: true,
+            came_out: None,
         }
     }
+}
+
+/// How hard a lock is where it is, which depends on the place as well.
+pub fn level_here(lock: &Lock) -> i32 {
+    i32::from(lock.level) + 10 * i32::from(lock.flags & Lock::IS_LEVELED != 0)
 }
 
 /// The bits of a number, which are the same for all that are none.
@@ -588,24 +598,26 @@ impl Deeds for Stage {
         self.people[self.index(what)].position.into()
     }
 
-    fn can_have_lock(&self, _: ReferenceKey) -> bool {
-        panic!("locks have a test of their own");
+    fn can_have_lock(&self, what: ReferenceKey) -> bool {
+        self.people[self.index(what)].is_thing
     }
 
-    fn lock(&self, _: ReferenceKey) -> Option<Lock> {
-        panic!("locks have a test of their own");
+    fn lock(&self, what: ReferenceKey) -> Option<Lock> {
+        self.people[self.index(what)].body.lock.clone()
     }
 
-    fn lock_level(&self, _: ReferenceKey) -> i32 {
-        panic!("locks have a test of their own");
+    fn lock_level(&self, what: ReferenceKey) -> i32 {
+        self.lock(what).map_or(0, |lock| level_here(&lock))
     }
 
-    fn set_lock(&mut self, _: ReferenceKey, _: Lock) {
-        panic!("locks have a test of their own");
+    fn set_lock(&mut self, what: ReferenceKey, lock: Lock) {
+        let what = self.index(what);
+        self.deed("is locked", what, &[]);
+        self.people[what].body.lock = Some(lock);
     }
 
-    fn unlock(&mut self, _: ReferenceKey) {
-        panic!("locks have a test of their own");
+    fn unlock(&mut self, what: ReferenceKey) {
+        self.deed("is unlocked", self.index(what), &[]);
     }
 
     fn place_hazard(&mut self, hazard: &Spill) -> Option<ReferenceKey> {
@@ -622,9 +634,8 @@ impl Deeds for Stage {
         self.deed("hazard ends", number, &[]);
     }
 
-    /// There are no explosions.
-    fn came_from(&self, _: ReferenceKey, _: Link<Explosion>, _: Option<ActorKey>) -> bool {
-        false
+    fn came_from(&self, what: ReferenceKey, _: Link<Explosion>, _: Option<ActorKey>) -> bool {
+        self.around.came_out == Some(self.index(what))
     }
 
     fn quest_goals(&mut self) -> Vec<Goal> {

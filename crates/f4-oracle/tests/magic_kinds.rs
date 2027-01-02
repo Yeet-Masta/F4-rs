@@ -2,6 +2,7 @@
 //!
 //! The scenes of `casting.rs` mix all magic. Here each kind has its turn, with others beside it.
 
+#[path = "casting"]
 mod casting {
     #[expect(dead_code, reason = "nobody casts here, effects hit at once")]
     pub mod casters;
@@ -36,17 +37,18 @@ use std::{
 use casting::{
     casters, original,
     scene::{Scene, Theatre, act, address, change_person, has_no_value, hit_anyhow, magic, pick, works_without_player},
-    stage,
+    stage::{self, Did},
 };
 use f4_core::random::Random;
 use f4_forms::{FormId, magic::Archetype};
+use f4_world::lock::Lock;
 use world::World;
 
-/// The numbers of the scenes that each kind gets: 15, or those from `F4_FIRST` on, as many as `F4_CASES` says.
+/// The numbers of the scenes that each kind gets: 20, or those from `F4_FIRST` on, as many as `F4_CASES` says.
 fn scenes() -> Range<u32> {
     let number = |name| std::env::var(name).ok().and_then(|number| number.parse().ok());
     let first = number("F4_FIRST").unwrap_or(0);
-    first..first + number("F4_CASES").unwrap_or(15)
+    first..first + number("F4_CASES").unwrap_or(20)
 }
 
 /// How far effects of one kind came in all scenes.
@@ -93,17 +95,59 @@ fn live(scene: &mut Scene<'_>, kind: Archetype, effect: (FormId, usize), random:
                 let caster = pick(random, &[None, Some(0), Some(who), Some(2)]);
                 hit_anyhow(scene, who, effect, caster, random);
             }
-            3..9 => scene.update(who, pick(random, &[1.0 / 60.0, 0.25, 1.0, 1.5, 7.0])),
+            3..9 => scene.update(who, pick(random, &[1.0 / 60.0, 0.25, 1.0, 1.5, 7.0, 100.0])),
             9 | 10 => {
                 let signal = pick(random, &signals::ALL);
                 signals::send(scene, signal, who);
             }
             11 => scene.save_and_load(who),
-            12 => change_person(scene, who, random),
+            12 => {
+                change_person(scene, who, random);
+                change_lock(scene, who, random);
+            }
             _ => act(scene, random),
         }
         before = life.follow(scene, kind, &before);
     }
+}
+
+/// Magic that locks or opens something hits a door again and again.
+///
+/// The original never lets it, as it asks the wrong question: see `can_be_placed` in `theirs.rs`.
+fn lock_and_open(scene: &mut Scene<'_>, effects: &[(FormId, usize)], random: &mut Random) -> [u32; 2] {
+    /// A thing, which is never the player.
+    const THING: usize = 1;
+    let [mut locked, mut opened] = [0; 2];
+    scene.change(|stage| stage.people[THING].is_thing = true);
+    for _ in 0..60 {
+        match random.number() % 8 {
+            0..3 => hit_anyhow(scene, THING, pick(random, effects), pick(random, &[None, Some(0), Some(2)]), random),
+            3..6 => scene.update(THING, pick(random, &[1.0 / 60.0, 0.25, 1.0])),
+            6 => change_lock(scene, THING, random),
+            _ => scene.save_and_load(THING),
+        }
+        let did = |what| {
+            u32::from(scene.last.iter().any(|did| matches!(did, Did::Deed { what: other, .. } if *other == what)))
+        };
+        (locked, opened) = (locked + did("is locked"), opened + did("is unlocked"));
+    }
+    [locked, opened]
+}
+
+/// Changes the lock of something, and what came out of an explosion.
+fn change_lock(scene: &mut Scene<'_>, who: usize, random: &mut Random) {
+    let lock = Lock {
+        level: pick(random, &[0, 25, 50, 90, 255]),
+        key: None,
+        flags: pick(random, &[0, Lock::IS_LOCKED, 2, 2 | Lock::IS_LOCKED, Lock::IS_LEVELED | Lock::IS_LOCKED]),
+        failed_tries: pick(random, &[0, 3]),
+    };
+    let lock = pick(random, &[false, true, true]).then_some(lock);
+    let came_out = pick(random, &[None, Some(who), Some(who), Some(2)]);
+    scene.change(|stage| {
+        stage.people[who].body.lock = lock.clone();
+        stage.around.came_out = came_out;
+    });
 }
 
 /// Each kind of effect, from all plugins and with made-up records, hits people who change all the time. Everything that
@@ -125,6 +169,10 @@ fn each_kind_lives_the_same() {
             }
         }
         for (number, (kind, effects)) in kinds {
+            if matches!(kind, Archetype::Lock | Archetype::Open) {
+                // They do not work on people, and have a test of their own.
+                continue;
+            }
             let life = &mut lives.entry(number).or_insert((kind, Life::default())).1;
             for scene in scenes() {
                 let seed = number * 10_000 + scene;
@@ -140,6 +188,63 @@ fn each_kind_lives_the_same() {
     let short: Vec<_> = lives.values().filter(|(_, life)| !(life.began && life.went_on && life.ended)).collect();
     assert!(short.is_empty(), "{short:?}");
     println!("{} kinds", lives.len());
+}
+
+/// Locks change in the same way.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn magic_locks_and_opens_the_same() {
+    let world = World::made_up();
+    let theatre = Theatre::new(world);
+    let effects: Vec<_> = magic(world)
+        .iter()
+        .flat_map(|(id, item)| {
+            let is_meant = |kind| matches!(kind, Some(Archetype::Lock | Archetype::Open));
+            let places =
+                item.effects.iter().enumerate().filter(move |(_, effect)| is_meant(effect.base.data.archetype));
+            places.map(|(place, _)| (*id, place))
+        })
+        .collect();
+    let mut done = [0; 2];
+    for seed in scenes() {
+        theatre.play(seed, |scene, random| {
+            let [locked, opened] = lock_and_open(scene, &effects, random);
+            done = [done[0] + locked, done[1] + opened];
+        });
+    }
+    assert!(done.iter().all(|&count| count > 10), "{done:?}");
+}
+
+/// What keeps people from casting magic of some kinds.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn the_same_keeps_from_casting() {
+    use f4_gameplay::magic::effects::{Obstacle, keeps_from_casting};
+
+    let theatre = Theatre::new(World::made_up());
+    let mut found = BTreeSet::new();
+    for seed in scenes().start..scenes().start + 20 * scenes().len() as u32 {
+        theatre.play(seed, |scene, random| {
+            casters::begin(scene.game, scene.people);
+            for who in [0, 1, 2] {
+                change_person(scene, who, random);
+                let held = pick(random, &[None, None, Some(0)]);
+                let slowdown = pick(random, &[0.0, 0.0, 3.0]);
+                scene.change(|stage| (stage.around.held, stage.around.slowdown) = (held, slowdown));
+                let goes_on = pick(random, &[false, false, true]);
+                for kind in [Archetype::SlowTime, Archetype::Telekinesis, Archetype::EnhanceWeapon] {
+                    if kind == Archetype::Telekinesis && scene.stage.player.is_none() {
+                        continue;
+                    }
+                    let ours = keeps_from_casting(&scene.stage, scene.stage.keys[who], kind, goes_on);
+                    let theirs = signals::obstacle(casters::of(scene.people[who], 0), kind, goes_on);
+                    assert_eq!(ours, theirs, "{kind:?} by {who}, {:?}", scene.stage.people[who].body);
+                    found.extend(ours.map(|obstacle: Obstacle| obstacle as u32));
+                }
+            }
+        });
+    }
+    assert_eq!(found.len(), 4);
 }
 
 /// Whether somebody sees how the player puts on a disguise can take a while to find out.

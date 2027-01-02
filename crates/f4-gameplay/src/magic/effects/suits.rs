@@ -185,12 +185,13 @@ impl<W: World> Affected<'_, W> {
 }
 
 /// Why somebody cannot cast an effect, which only its kind knows. See
-/// [`Scene::obstacle`](crate::magic::cast::Scene::obstacle).
-pub fn keeps_from_casting<W: World>(world: &W, who: ActorKey, archetype: Archetype) -> Option<Obstacle> {
+/// [`Scene::obstacle`](crate::magic::cast::Scene::obstacle). Somebody who already holds something by telekinesis can go
+/// on with it.
+pub fn keeps_from_casting<W: World>(world: &W, who: ActorKey, archetype: Archetype, goes_on: bool) -> Option<Obstacle> {
     match archetype {
         Archetype::SlowTime => (world.slowdown() != 0.0).then_some(Obstacle::TimeIsSlow),
         Archetype::Telekinesis => {
-            let can_grab = world.player() == Some(who) && world.held_at().is_none();
+            let can_grab = goes_on || world.player() == Some(who) && world.held_at().is_none();
             (!can_grab).then_some(Obstacle::HoldsSomething)
         }
         Archetype::EnhanceWeapon => Obstacle::for_weapons(world, who),

@@ -5,9 +5,10 @@
 use std::ffi::c_void;
 
 use f4_formats::plugin::Tag;
-use f4_forms::{FormId, magic::Archetype};
+use f4_forms::{FormId, Link, magic::Archetype};
 use f4_gameplay::magic::effects::Arrival;
 use f4_oracle::{game::Game, records::GameForm};
+use f4_world::lock::Lock;
 use glam::Vec3;
 
 use crate::{
@@ -26,6 +27,7 @@ pub struct Parts {
     weapons: Vec<usize>,
     causes: Vec<usize>,
     hazards: Vec<usize>,
+    locks: Vec<usize>,
     /// What shows that somebody comes, as long as an effect has it.
     arrivals: Vec<usize>,
     /// Who was asked whether they see the player, if the answer comes later.
@@ -48,6 +50,14 @@ mod part {
     pub const LIGHT_TARGET: usize = 0xbb8;
     pub const REACH: usize = 0xcd4;
     pub const GRAB_KIND: usize = 0xce8;
+}
+
+/// Places in a lock.
+mod lock {
+    pub const LEVEL: usize = 0;
+    pub const KEY: usize = 8;
+    pub const FLAGS: usize = 0x10;
+    pub const TRIES: usize = 0x14;
 }
 
 /// Places in what moves somebody.
@@ -632,6 +642,83 @@ extern "win64" fn cause_of(actor: usize) -> usize {
     with(|it| it.parts.causes[it.index(actor)])
 }
 
+// Locks, and what comes out of explosions.
+
+extern "win64" fn is_person(target: usize) -> bool {
+    with(|it| !it.stage.people[it.index(target - place::TARGET)].is_thing)
+}
+
+/// Only people resist magic, as their class does it.
+unsafe extern "win64" fn resistance(target: usize, magic: usize, effect: usize, object: usize) -> f32 {
+    const OF_PEOPLE: usize = 0x1_40e1_1940;
+    // SAFETY: the signature of the original.
+    let of_people: unsafe extern "win64" fn(usize, usize, usize, usize) -> f32 =
+        unsafe { std::mem::transmute(OF_PEOPLE) };
+    // SAFETY: the game called this with the same.
+    if is_person(target) { unsafe { of_people(target, magic, effect, object) } } else { 1.0 }
+}
+
+/// Only people absorb magic.
+unsafe extern "win64" fn absorbs(target: usize, caster: usize, magic: usize, effect: usize) -> bool {
+    const OF_PEOPLE: usize = 0x1_40e1_1d30;
+    // SAFETY: the signature of the original.
+    let of_people: unsafe extern "win64" fn(usize, usize, usize, usize) -> bool =
+        unsafe { std::mem::transmute(OF_PEOPLE) };
+    // SAFETY: the game called this with the same.
+    is_person(target) && unsafe { of_people(target, caster, magic, effect) }
+}
+
+/// Whether doors and containers can be in the world. The original asks here whether the kind of record is one of those
+/// for things that are in the world, which it never is, so its magic never finds a lock.
+extern "win64" fn can_be_placed(_: u32) -> bool {
+    true
+}
+
+extern "win64" fn lock_of(what: usize) -> usize {
+    with(|it| {
+        let what = it.index(what);
+        it.stage.people[what].body.lock.as_ref().map_or(0, |_| it.parts.locks[what])
+    })
+}
+
+extern "win64" fn add_lock(what: usize) -> usize {
+    with(|it| {
+        let what = it.index(what);
+        it.stage.deed("is locked", what, &[]);
+        let lock = it.parts.locks[what];
+        if it.stage.people[what].body.lock.is_none() {
+            // SAFETY: the memory of a lock.
+            unsafe { (lock as *mut [u8; 0x20]).write([0; 0x20]) };
+            it.stage.people[what].body.lock = Some(Lock { level: 0, key: None, flags: 0, failed_tries: 0 });
+        }
+        lock
+    })
+}
+
+extern "win64" fn lock_level(what: usize) -> i32 {
+    with(|it| it.stage.people[it.index(what)].body.lock.as_ref().map_or(0, body::level_here))
+}
+
+extern "win64" fn unlock(what: usize) {
+    did_to("is unlocked", what, &[]);
+}
+
+/// Finds an explosion, out of which somebody or something came. Gives whether the search goes on.
+extern "win64" fn find_explosion(search: usize, _: usize) -> u32 {
+    const FOUND: usize = 0x10;
+    const CAME_OUT: usize = 0x598;
+    thread_local!(static EXPLOSION: usize = zeros(0x600));
+    let Some(what) = with(|it| it.stage.around.came_out) else { return 1 };
+    let explosion = EXPLOSION.with(|&explosion| explosion);
+    // SAFETY: an explosion as far as it is looked at, and where the search keeps it.
+    unsafe {
+        write(explosion + place::COUNT, 0x1000_u32);
+        write(explosion + CAME_OUT, handle(Some(what)));
+        write(search + FOUND, explosion);
+    }
+    0
+}
+
 // The way.
 
 extern "win64" fn marker<'a>(_: usize, to: &'a mut u32) -> &'a u32 {
@@ -1012,7 +1099,12 @@ pub const OF_ACTOR: [(usize, *const c_void); 14] = [
 ];
 
 /// The same for the part of them that magic hits.
-pub const OF_TARGET: [(usize, *const c_void); 1] = [(0x28, forget_command as *const c_void)];
+pub const OF_TARGET: [(usize, *const c_void); 4] = [
+    (0x18, is_person as *const c_void),
+    (0x28, forget_command as *const c_void),
+    (0x40, resistance as *const c_void),
+    (0x60, absorbs as *const c_void),
+];
 
 /// Cuts all kinds of effects off from everything around them.
 pub fn prepare(game: &mut Game) {
@@ -1152,11 +1244,18 @@ pub fn prepare(game: &mut Game) {
         (0x1_40e1_0f10, enchantment as *const c_void),
         (0x1_40e1_0ea0, enchant as *const c_void),
     ];
-    const LAST: [(usize, *const c_void); 8] = [
+    const LAST: [(usize, *const c_void); 15] = [
         (0x1_40c5_e210, load_hazard as *const c_void),
         (0x1_40e1_3c90, nothing as *const c_void),
         (0x1_40e1_1710, slot_of_hand as *const c_void),
         (0x1_403f_e540, number_of_slot as *const c_void),
+        (0x1_403f_3850, can_be_placed as *const c_void),
+        (0x1_4047_fee0, lock_of as *const c_void),
+        (0x1_4047_fd20, add_lock as *const c_void),
+        (0x1_403e_dba0, nothing as *const c_void),
+        (0x1_4047_ffb0, lock_level as *const c_void),
+        (0x1_4047_ffe0, unlock as *const c_void),
+        (0x1_40c7_f760, find_explosion as *const c_void),
         (0x1_40c5_8140, join_command as *const c_void),
         // Whether the player jumps, which is asked before whether they fall.
         (0x1_40d7_2930, nothing as *const c_void),
@@ -1175,6 +1274,8 @@ pub fn prepare(game: &mut Game) {
 }
 
 /// The singletons that the game only hands on, or looks at the fields of, which are all 0.
+/// What knows all explosions.
+const EXPLOSIONS: usize = 0x1_45a6_ad70;
 const SINGLETONS: [usize; 9] = [
     0x1_458c_ee98,
     0x1_458e_2a30,
@@ -1184,8 +1285,7 @@ const SINGLETONS: [usize; 9] = [
     0x1_458c_d038,
     0x1_459d_9dc8,
     0x1_45a5_fa60,
-    // Explosions, of which there are none.
-    0x1_45a6_ad70,
+    EXPLOSIONS,
 ];
 
 /// Gives people what their effects look at.
@@ -1197,6 +1297,7 @@ pub fn begin(game: &Game, people: &[usize], stage: &Stage) {
         controllers: people.iter().map(|_| zeros(0x400)).collect(),
         weapons: people.iter().map(|_| zeros(0x20)).collect(),
         causes: people.iter().map(|_| zeros(0x40)).collect(),
+        locks: people.iter().map(|_| zeros(0x20)).collect(),
         hazards: (0..stage.around.hazards.len() as u32).map(make_hazard).collect(),
         ..Parts::default()
     };
@@ -1209,6 +1310,9 @@ pub fn begin(game: &Game, people: &[usize], stage: &Stage) {
         for singleton in SINGLETONS {
             *game.global::<usize>(singleton) = zeros(0x1000);
         }
+        let explosions = *game.global::<usize>(EXPLOSIONS);
+        write(explosions + 0x10, zeros(8));
+        write(explosions + 0x20, 1_u32);
         let processes = *game.global::<usize>(PROCESSES);
         let handles = zeros(0x20);
         for who in 0..people.len() {
@@ -1260,6 +1364,13 @@ pub fn show(it: &Theirs) {
                 write(controller + VELOCITY, motion.climb / read::<f32>(VELOCITY_TO_GAME));
             }
             show_weapons(it.parts.weapons[who], &body.weapons);
+            if let Some(shown) = &body.lock {
+                let at = it.parts.locks[who];
+                write(at + lock::LEVEL, shown.level);
+                write(at + lock::KEY, shown.key.map_or(0, |key| key.id.0 as usize));
+                write(at + lock::FLAGS, shown.flags);
+                write(at + lock::TRIES, shown.failed_tries);
+            }
         }
     }
 }
@@ -1327,6 +1438,16 @@ pub fn look(it: &mut Theirs) {
         for (who, &controller) in it.parts.controllers.iter().enumerate() {
             let fall = (read(controller + motion::FALL_HEIGHT), read(controller + motion::FALL_TIME));
             it.stage.people[who].body.fall = fall;
+            let at = it.parts.locks[who];
+            if let Some(seen) = &mut it.stage.people[who].body.lock {
+                let key: usize = read(at + lock::KEY);
+                *seen = Lock {
+                    level: read(at + lock::LEVEL),
+                    key: (key != 0).then(|| Link::new(FormId(key as u32))),
+                    flags: read(at + lock::FLAGS),
+                    failed_tries: read(at + lock::TRIES),
+                };
+            }
         }
         if let Some(player) = it.stage.player {
             it.stage.around.hold.distance = read(it.people[player] + part::DISTANCE);

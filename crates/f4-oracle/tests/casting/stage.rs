@@ -186,6 +186,8 @@ pub struct Person {
     pub cost_factor: f32,
     /// What only some kinds of effects ask.
     pub body: Body,
+    /// Whether this is no person, but some door.
+    pub is_thing: bool,
     /// What was added to values on each layer.
     pub values: HashMap<FormId, [f32; 3]>,
 }
@@ -213,6 +215,7 @@ impl Person {
             position: [100.0 * index as f32, 0.0, 0.0],
             cost_factor: 1.0,
             body: Body::default(),
+            is_thing: false,
             values: HashMap::new(),
         }
     }
@@ -287,6 +290,9 @@ pub struct Stage {
     /// What only some kinds of effects ask.
     pub around: Around,
 }
+
+/// An obstacle that only counts before held magic hits for the first time.
+pub const AT_FIRST: u32 = 101;
 
 /// How tall somebody is. Everybody differs, so that it shows whose height counts.
 pub fn height(person: usize) -> f32 {
@@ -410,7 +416,11 @@ fn name(notice: Notice) -> Option<&'static str> {
 
 impl World for Stage {
     fn actor(&self, who: ReferenceKey) -> Option<ActorKey> {
-        self.keys.iter().copied().find(|&key| ReferenceKey::from(key) == who)
+        self.keys
+            .iter()
+            .zip(&self.people)
+            .find(|(key, _)| ReferenceKey::from(**key) == who)
+            .and_then(|(&key, person)| (!person.is_thing).then_some(key))
     }
 
     fn player(&self) -> Option<ActorKey> {
@@ -697,8 +707,8 @@ impl Scene for Stage {
         self.did.push(Did::UsedUp { who: self.index(who.into()), source: hand as u32 });
     }
 
-    fn obstacle(&mut self, _: ActorKey, _: FormId, _: usize) -> Option<Obstacle> {
-        self.obstacle.map(Obstacle::Effect)
+    fn obstacle(&mut self, _: ActorKey, _: FormId, _: usize, goes_on: bool) -> Option<Obstacle> {
+        self.obstacle.filter(|&obstacle| !(goes_on && obstacle == AT_FIRST)).map(Obstacle::Effect)
     }
 
     fn hands_at_work(&self, who: ActorKey) -> Vec<Hand> {

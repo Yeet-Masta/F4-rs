@@ -3,13 +3,13 @@
 use f4_forms::magic::Archetype;
 use f4_gameplay::magic::{
     active::{EffectKey, Work},
-    effects::Deed,
+    effects::{Deed, Obstacle},
 };
 use f4_oracle::records::GameForm;
 
 use crate::{
     casting::scene::Scene,
-    original::{self, read, with},
+    original::{self, read, with, write},
     theirs,
 };
 
@@ -140,4 +140,34 @@ pub fn answer(scene: &mut Scene<'_>, who: usize, is_seen: bool) -> bool {
     theirs::answer(asked, is_seen);
     scene.compare(format!("{is_seen} that the player is seen"));
     true
+}
+
+/// What keeps a caster of the game from casting this kind of magic.
+pub fn obstacle(caster: usize, kind: Archetype, goes_on: bool) -> Option<Obstacle> {
+    const NEXT_HIT: usize = 0x40;
+    /// Where the game has the numbers of its reasons, which it gives out when it needs them.
+    const REASONS: [(usize, Obstacle); 4] = [
+        (0x1_4378_7740, Obstacle::TimeIsSlow),
+        (0x1_4378_7b78, Obstacle::HoldsSomething),
+        (0x1_4378_aab0, Obstacle::NoWeapon),
+        (0x1_4378_aab4, Obstacle::WeaponIsEnchanted),
+    ];
+    let check: usize = match kind {
+        Archetype::SlowTime => 0x1_40c8_35e0,
+        Archetype::Telekinesis => 0x1_40c8_9b30,
+        Archetype::EnhanceWeapon => 0x1_40d2_3940,
+        other => panic!("{other:?}"),
+    };
+    let mut reason = 0_u32;
+    // SAFETY: a caster, the signature of all three, and four numbers of the game.
+    unsafe {
+        write(caster + NEXT_HIT, if goes_on { 1.0_f32 } else { 0.0 });
+        let check =
+            std::mem::transmute::<usize, unsafe extern "win64" fn(usize, usize, usize, &mut u32) -> bool>(check);
+        if check(caster, 0, 0, &mut reason) {
+            return None;
+        }
+        let found = REASONS.into_iter().find(|&(at, _)| read::<u32>(at) == reason);
+        Some(found.expect("a reason").1)
+    }
 }

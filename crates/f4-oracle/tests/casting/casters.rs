@@ -25,6 +25,7 @@ mod part {
     pub const STATE: usize = 0x30;
     pub const TIMER: usize = 0x34;
     pub const COST: usize = 0x38;
+    pub const NEXT_HIT: usize = 0x40;
     pub const NEXT_SHOT: usize = 0x44;
     pub const CHARGED: usize = 0xf0;
     pub const SOURCE: usize = 0xf4;
@@ -89,7 +90,7 @@ pub fn begin(game: &Game, people: &[usize]) {
 }
 
 /// The caster of somebody for a source.
-fn of(actor: usize, source: usize) -> usize {
+pub fn of(actor: usize, source: usize) -> usize {
     // SAFETY: `make` put them there.
     unsafe { read(actor + CASTERS + 8 * source) }
 }
@@ -210,8 +211,10 @@ unsafe extern "win64" fn aim(caster: usize, to: &mut Vector, _: usize, _: usize)
 }
 
 /// Whether an archetype lets somebody cast an effect.
-extern "win64" fn lets_cast(_: usize, _: usize, _: usize, reason: &mut u32) -> bool {
-    with(|it| match it.stage.obstacle {
+extern "win64" fn lets_cast(caster: usize, _: usize, _: usize, reason: &mut u32) -> bool {
+    // SAFETY: the game gives a caster.
+    let goes_on = unsafe { read::<f32>(caster + part::NEXT_HIT) } != 0.0;
+    with(|it| match it.stage.obstacle.filter(|&obstacle| !(goes_on && obstacle == stage::AT_FIRST)) {
         Some(obstacle) => {
             *reason = obstacle;
             false

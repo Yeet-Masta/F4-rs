@@ -84,6 +84,8 @@ pub struct Scene<'a> {
     pub story: Vec<String>,
     /// The effects of everybody after the last time that everything was the same.
     pub before: Vec<Vec<Seen>>,
+    /// What ours did the last time.
+    pub last: Vec<Did>,
     /// Whether the scene ends as soon as the strength of something is no number. Random settings can lead to that, and
     /// then the two sort effects in different ways.
     pub needs_numbers: bool,
@@ -162,6 +164,7 @@ impl Scene<'_> {
             }
             panic!("number {at}: ours\n{}\ntheirs\n{}\nafter {}", around(&ours), around(&theirs), told());
         }
+        self.last = ours;
         let has_odd_number = |effects: &ActiveEffects| {
             effects.iter().any(|(_, active)| active.magnitude.is_nan() || active.duration.is_nan())
         };
@@ -613,6 +616,7 @@ impl Theatre {
             numbers: FormNumbers::default(),
             story: vec![format!("seed {seed}")],
             before: Vec::new(),
+            last: Vec::new(),
             needs_numbers: false,
             is_over: false,
         };
@@ -714,7 +718,7 @@ pub fn cast(scene: &mut Scene<'_>, channels: &mut [[Channel; 5]], random: &mut R
             let (can_act, can_launch, has_aim) = (!one_in(random, 6), !one_in(random, 4), !one_in(random, 4));
             let found = [None, Some(0), Some(1), Some(2)];
             let (in_reach, aimed) = (pick(random, &found), pick(random, &found));
-            let obstacle = one_in(random, 8).then_some(100);
+            let obstacle = one_in(random, 8).then(|| pick(random, &[100, stage::AT_FIRST]));
             let used = scene.magic[below(random, scene.magic.len())].0;
             scene.change(|stage| {
                 (stage.can_act, stage.can_launch, stage.in_reach) = (can_act, can_launch, in_reach);

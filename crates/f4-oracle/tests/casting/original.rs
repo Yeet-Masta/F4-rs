@@ -960,10 +960,15 @@ pub fn hit(
 
 /// Lets magic hit one of the people.
 unsafe fn add_target(target: usize, mut data: AddTarget<'_>) -> bool {
+    /// The function of the class for everything but people.
+    const ADD_TO_THING: usize = 0x1_40c7_83f0;
+    let is_thing = with(|it| it.stage.people[it.index(target - place::TARGET)].is_thing);
     // SAFETY: the signature of `MagicTarget::AddTarget`, the first one after the destructor.
     unsafe {
-        let add: usize = read(read::<usize>(target) + 8);
-        mem::transmute::<usize, unsafe extern "win64" fn(usize, &mut AddTarget<'_>) -> bool>(add)(target, &mut data)
+        let add: usize = if is_thing { ADD_TO_THING } else { read(read::<usize>(target) + 8) };
+        let add = mem::transmute::<usize, unsafe extern "win64" fn(usize, &mut AddTarget<'_>) -> bool>(add);
+        // Time goes by for all effects on a thing as soon as it is hit.
+        if is_thing { remove_later(|| add(target, &mut data)) } else { add(target, &mut data) }
     }
 }
 
