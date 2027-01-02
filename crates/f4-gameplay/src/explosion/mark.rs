@@ -1,7 +1,7 @@
 //! The mark that an explosion leaves on the nearest surface.
 
 use f4_core::random::Random;
-use f4_forms::{Link, impact::Impact, physics::MaterialType};
+use f4_forms::{Link, impact::Impact, material::Decal, physics::MaterialType};
 use f4_physics::BodyKey;
 use glam::Vec3;
 
@@ -67,7 +67,15 @@ impl Explosion {
         let Some((set, material)) = self.design.impacts.zip(material) else { return };
         let Some(link) = impact_on(moment.forms, set, material) else { return };
         let Some(impact) = moment.forms.get(link).map(|form| &form.data) else { return };
-        let decal = impact.textures.map(|_| Scorch::any(impact.decal.width, moment.random));
+        let decal = impact.textures.map(|textures| {
+            let of_textures = moment.forms.get(textures).and_then(|textures| textures.data.decal.as_ref());
+            let width = if impact.uses_decal_of_textures {
+                of_textures.map_or(Decal::default().width, |decal| decal.width)
+            } else {
+                impact.decal.width
+            };
+            Scorch::any(width, moment.random)
+        });
         let shows_effect =
             !self.state.contains(State::UNDER_WATER) && impact.model.path.as_ref().is_some_and(|path| !path.is_empty());
         let effect = shows_effect.then(|| {

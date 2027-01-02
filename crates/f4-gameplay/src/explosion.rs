@@ -48,7 +48,7 @@ pub use self::{
     mark::{Mark, Scorch},
     push::{Impulses, Movable, Push, Pushing},
     start::{MagicArea, Spawn, Thrown},
-    target::{ReachedLimb, Target},
+    target::{ReachedLimb, Target, TouchedLimb},
 };
 use crate::hit;
 
@@ -191,7 +191,7 @@ pub struct Explosion {
     pub design: Design,
     /// Where it is.
     pub place: Vec3,
-    /// How it is turned.
+    /// How it is turned, and what it leaves behind. Its model is turned in [another way](Self::shown_rotation).
     pub rotation: Mat3,
     /// Who caused it, if that is known.
     pub owner: Option<Owner>,
@@ -418,11 +418,11 @@ pub trait Surroundings {
     /// Every body within a ball around a place, the nearest first.
     fn touch(&mut self, middle: Vec3, radius: f32) -> Vec<Touched>;
 
-    /// The limbs of somebody within that ball that have a condition. Gives their kind, and how far away they are.
-    fn touch_limbs(&mut self, who: ReferenceKey, middle: Vec3, radius: f32) -> Vec<ReachedLimb>;
+    /// The parts of somebody's body near that ball.
+    fn touch_limbs(&mut self, who: ReferenceKey, middle: Vec3, radius: f32) -> Vec<TouchedLimb>;
 
-    /// Whether an explosion spares somebody: ghosts, and those whom somebody who explodes cannot hurt.
-    fn is_spared(&self, who: ReferenceKey, exploded: Option<ReferenceKey>) -> bool;
+    /// Whether an explosion spares somebody: ghosts, and those whom its owner cannot hurt.
+    fn is_spared(&self, who: ReferenceKey, owner: Option<ReferenceKey>) -> bool;
 
     /// Whether something cannot be hurt any more, as it is gone or switched off.
     fn is_gone(&self, who: ReferenceKey) -> bool;
@@ -433,14 +433,9 @@ pub trait Surroundings {
     /// The middle of the model of somebody or something, or of the pose of somebody. Nothing if it has none.
     fn middle(&self, who: ReferenceKey) -> Option<Vec3>;
 
-    /// The first thing that a line meets on its way to somebody, apart from who caused the explosion and the weapon of
-    /// theirs: which part of the way is before it, and what it belongs to.
-    fn first_on_way(
-        &self,
-        explosion: &Explosion,
-        way: [Vec3; 2],
-        to: ReferenceKey,
-    ) -> Option<(f32, Option<ReferenceKey>)>;
+    /// What a line meets on its way to somebody, the nearest first, apart from the explosion itself: which part of the
+    /// way is before it, and what it belongs to.
+    fn on_way(&self, way: [Vec3; 2], to: ReferenceKey) -> Vec<(f32, Option<ReferenceKey>)>;
 
     /// How somebody is who was reached.
     fn person(&self, who: ReferenceKey) -> Person;

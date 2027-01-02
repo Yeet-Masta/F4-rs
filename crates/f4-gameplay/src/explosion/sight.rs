@@ -14,7 +14,10 @@ impl Explosion {
         let rules = &moment.rules.explosions;
         let [_, normal] = self.surface;
         let start = normal * rules.sight_distance + self.place;
-        let Some((part, first)) = moment.surroundings.first_on_way(self, [start, middle], who) else { return true };
+        // Nobody is as good as an owner here: then the original also looks through walls that are no objects.
+        let owner = self.owner.map(|owner| owner.key);
+        let on_way = moment.surroundings.on_way([start, middle], who);
+        let Some((part, first)) = on_way.into_iter().find(|&(_, what)| what != owner) else { return true };
         let is_far_enough = normal.z >= CEILING || ((middle - start) * part).length() >= rules.sight_tolerance;
         !is_far_enough || first == Some(who)
     }

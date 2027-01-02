@@ -1,16 +1,27 @@
 //! What a hit does, whom explosions and hazards reach, and what saves have of them: ours against the game's own
 //! functions, with the weapons, bodies, explosions and hazards of the owner's plugins.
 
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::{
+    ffi::c_void,
+    sync::{Mutex, MutexGuard, PoisonError},
+};
 
+use f4_oracle::game::Game;
+
+mod blasting;
 #[path = "../limbs/records.rs"]
 #[expect(dead_code, reason = "another test needs more of it")]
 mod bodies;
+mod bursts;
 mod hits;
+#[path = "../impacts/forms.rs"]
+#[expect(dead_code, reason = "another test needs more of it")]
+mod impacts;
 #[path = "../item_cards/loaded.rs"]
 #[expect(dead_code, reason = "another test needs more of it")]
 mod loaded;
 mod people;
+mod room;
 mod weapons;
 
 type Address = usize;
@@ -24,6 +35,18 @@ macro_rules! call {
     };
 }
 use call;
+
+/// Lets the game call these functions in place of its own.
+///
+/// # Safety
+///
+/// Each has the signature of the one that it stands for.
+unsafe fn replace_all(game: &mut Game, functions: &[(usize, *const c_void)]) {
+    for &(address, function) in functions {
+        // SAFETY: the caller vouches for it.
+        unsafe { game.replace(address, function) };
+    }
+}
 
 fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)

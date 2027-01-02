@@ -4,7 +4,7 @@ use f4_forms::{Link, actor_value::ActorValue, explosion::Explosion as Record};
 use f4_physics::BodyKey;
 use f4_world::ReferenceKey;
 
-use super::{Event, Explosion, KnocksDown, Moment, State, Thing};
+use super::{Event, Explosion, KnocksDown, Moment, State, Thing, layer};
 
 /// Something that an explosion reaches.
 #[derive(Clone, Debug, PartialEq)]
@@ -30,6 +30,30 @@ pub struct ReachedLimb {
     pub condition: Link<ActorValue>,
     /// How far away it is.
     pub distance: f32,
+}
+
+/// A part of somebody's body near an explosion.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TouchedLimb {
+    /// Its [layer] of collision.
+    pub layer: u32,
+    /// Whether nothing collides with it.
+    pub is_off: bool,
+    /// The [kind](f4_forms::body::BodyPartNumbers::kind) of the limb that it belongs to.
+    pub limb: Option<u8>,
+    /// The condition of that limb.
+    pub condition: Option<Link<ActorValue>>,
+    /// How far away it is.
+    pub distance: f32,
+}
+
+impl TouchedLimb {
+    /// The limb that is reached, if it is one that can be damaged.
+    fn reached(self) -> Option<ReachedLimb> {
+        let is_limb = matches!(self.layer, layer::LIMBS | layer::DEAD_LIMBS | layer::LOOSE_LIMBS) && !self.is_off;
+        let (limb, condition) = self.limb.zip(self.condition).filter(|_| is_limb)?;
+        Some(ReachedLimb { limb, condition, distance: self.distance })
+    }
 }
 
 impl Target {
@@ -79,18 +103,19 @@ impl Explosion {
     /// Looks for everything within its reach. The player is always among the targets, as they may see it.
     pub(super) fn find_targets(&mut self, moment: &mut Moment<'_>) {
         let (player, place) = moment.surroundings.player();
+        let owner = self.owner.filter(|owner| owner.is_person).map(|owner| owner.key);
         let of_player = self.add_target(player, true, place.distance_squared(self.place));
         self.touched = moment.surroundings.touch(self.place, self.outer_radius);
         for index in 0..self.touched.len() {
             let touched = self.touched[index];
             let Some(key) = touched.thing.key() else { continue };
             let is_person = matches!(touched.thing, Thing::Person(_));
-            if is_person && moment.surroundings.is_spared(key, self.exploded) {
+            if is_person && moment.surroundings.is_spared(key, owner) {
                 continue;
             }
             let target = if key == player {
                 of_player
-            } else if is_person && Some(key) == self.exploded {
+            } else if is_person && Some(key) == owner {
                 continue;
             } else {
                 let is_movable = touched.is_movable && !touched.is_trigger;
@@ -98,7 +123,7 @@ impl Explosion {
             };
             if is_person && !self.targets[target].has_limbs && self.damage(moment) > 0.0 {
                 let limbs = moment.surroundings.touch_limbs(key, self.place, self.outer_radius);
-                limbs.into_iter().for_each(|limb| self.targets[target].add_limb(limb));
+                limbs.into_iter().filter_map(TouchedLimb::reached).for_each(|limb| self.targets[target].add_limb(limb));
                 self.targets[target].has_limbs = true;
             }
         }
@@ -162,7 +187,12 @@ impl Explosion {
             return;
         }
         let damage = self.damage(moment);
-        let taken = moment.surroundings.hurt(self, who, &self.blast(damage, power));
+        // Magic that harms nobody only brings its effect.
+        let taken = if self.state.contains(State::IS_HARMLESS) {
+            0.0
+        } else {
+            moment.surroundings.hurt(self, who, &self.blast(damage, power))
+        };
         if let Some(magic) = self.design.enchantment {
             moment.events.push(Event::Enchanted { who, magic });
         }

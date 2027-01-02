@@ -31,7 +31,6 @@ impl Explosion {
         if let Some(seconds) = seconds.filter(|&seconds| self.seen_for < seconds) {
             self.seen_for = seconds;
         }
-        moment.events.push(Event::Appeared { scale: (fitting * self.scale).abs(), is_hidden });
         // On slow computers, the original does without.
         if let Some(light) = self.design.light.filter(|_| moment.seconds < rules.longest_frame_with_light)
             && self.age < self.seen_for
@@ -39,6 +38,7 @@ impl Explosion {
             self.is_lit = true;
             moment.events.push(Event::Lit(light));
         }
+        moment.events.push(Event::Appeared { scale: (fitting * self.scale).abs(), is_hidden });
         self.reaches_at = reaches_at;
 
         moment.events.push(Event::Noticed);

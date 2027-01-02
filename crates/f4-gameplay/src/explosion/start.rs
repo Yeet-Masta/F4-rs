@@ -98,11 +98,9 @@ impl Explosion {
         state.set(State::SPARES_IMAGE, design.is(Record::IGNORES_IMAGE_SWAP));
         state.set(State::IS_HARMLESS, spawn.effect.is_some_and(|effect| !effect.is_hostile));
         let rotation = if design.is(Record::LIKE_WORLD) { Mat3::IDENTITY } else { spawn.rotation };
-        // References are turned by three angles.
-        let angles = rotation::to_angles(AngleOrder::Zxy, &rotation);
         let explosion = Self {
             place: spawn.place,
-            rotation: rotation::from_angles(AngleOrder::Zxy, angles),
+            rotation,
             owner: spawn.owner,
             exploded: spawn.exploded,
             origin: spawn.origin,
@@ -134,6 +132,14 @@ impl Explosion {
         (explosion, thrown)
     }
 
+    /// How its model is turned, and what flies out of it.
+    ///
+    /// The original takes the three angles of the rotation in one order and turns by them in another. It makes no
+    /// difference for an explosion that is turned around one axis.
+    pub fn shown_rotation(&self) -> Mat3 {
+        rotation::from_angles(AngleOrder::Zxy, rotation::to_angles(AngleOrder::Xyz, &self.rotation))
+    }
+
     /// What flies out of it: in a cone around a direction, each somewhere else in it.
     fn throw(&self, moment: &mut Moment<'_>) -> Vec<Thrown> {
         const QUARTER_TURN: f32 = 90.0;
@@ -142,7 +148,7 @@ impl Explosion {
         let Some(projectile) = self.design.projectile else { return Vec::new() };
         let throw = self.design.throw;
         let [side, _, up] = throw.direction;
-        let mut middle = self.rotation;
+        let mut middle = self.shown_rotation();
         if up != 0.0 {
             middle *= rotation::from_axis(Vec3::X, -up * QUARTER_TURN.to_radians());
         }
