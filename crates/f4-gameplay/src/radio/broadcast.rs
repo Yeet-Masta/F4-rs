@@ -112,6 +112,7 @@ pub struct Studio<'a, V, S> {
 }
 
 /// Whether an action on the radio has more to do.
+#[must_use = "the scene goes on once it is over"]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Progress {
     /// It goes on.

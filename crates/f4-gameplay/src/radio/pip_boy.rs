@@ -3,7 +3,7 @@
 use f4_world::ReferenceKey;
 
 use super::{
-    Notice, Radio, Sounds, Surroundings,
+    Notice, Radio, Sounds, Surroundings, Transmitter,
     reception::{Heard, Meter},
 };
 
@@ -188,7 +188,7 @@ impl Radio {
 
     /// Notes that the Pip-Boy began to hear a transmitter.
     fn find(&mut self, key: ReferenceKey, world: &mut impl Surroundings, sounds: &mut impl Sounds) {
-        let Some(&super::Transmitter { frequency, source, .. }) = self.transmitters.get(key) else { return };
+        let Some(&Transmitter { frequency, source, .. }) = self.transmitters.get(key) else { return };
         if !self.heard.iter().any(|&(heard, _)| heard == frequency) {
             self.announce(source.unwrap_or(key), frequency, true);
             self.note_station(frequency);
@@ -208,7 +208,7 @@ impl Radio {
 
     /// Notes that the Pip-Boy ceased to hear a transmitter.
     pub(super) fn lose(&mut self, key: ReferenceKey, world: &mut impl Surroundings, sounds: &mut impl Sounds) {
-        let Some(&super::Transmitter { frequency, source, .. }) = self.transmitters.get(key) else { return };
+        let Some(&Transmitter { frequency, source, .. }) = self.transmitters.get(key) else { return };
         let Some(place) = self.heard.iter().position(|&(heard, _)| heard == frequency) else { return };
         self.heard[place].1 -= 1;
         if self.heard[place].1 == 0 {

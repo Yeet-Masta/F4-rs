@@ -185,6 +185,7 @@ impl Channel {
         }
         self.is_beginning = false;
         if self.left > 0.0 {
+            // More than fits is longer than any music, which then begins from its start.
             let left = (self.left * 1000.0) as u32;
             let time = sounds.length(music).saturating_sub(left);
             if time > 0 {
