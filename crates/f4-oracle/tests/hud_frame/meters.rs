@@ -11,7 +11,7 @@ use f4_ui::hud::{
     Make, Place,
     ammo::{self, Ammunition, CrosshairMode, Reloaded, Showing, ThrowableKind, Throwables, WeaponState},
     effects::{self, Cause, Choice, Colors, EffectIcons, ShownEffect, Urgency},
-    message::{MeterKind, Order},
+    message::{MeterKind, Order, set_mode},
     meters::{self, ActionPointCosts, Amount, EnemyHealth, Experience, MeleeReleased, TooTired, Vitals, WideSubtitles},
     radiation::{self, Appearing, Radiation, RadiationShare},
     values::{Fact, Knows},
@@ -588,7 +588,7 @@ pub fn chosen_steps() -> Vec<Vec<super::movie::Step>> {
     let flash = || Any::Order(Order::FlashMeter(ACTION_POINTS));
     let keep = |meter, is_kept| Any::Order(Order::KeepMeter { meter, is_kept });
     let subtitles = |is_wide| meters(Step::Subtitles(Some(WideSubtitles(is_wide))));
-    let mode = |mode, is_on| Any::Order(Order::SetMode { mode, is_on });
+    let mode = |mode, is_on| Any::Order(set_mode(mode, is_on));
     let critical = |critical, critical_hits| {
         meters(Step::Vitals(Vitals { critical, critical_hits, most_critical_hits: 3, ..well }))
     };
