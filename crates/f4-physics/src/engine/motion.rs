@@ -5,6 +5,7 @@ use glam::{DMat3, DVec3, Quat, Vec3};
 use super::{
     packed::{cut, rounded, rounded_vector},
     properties::Properties,
+    rotation,
     sleep::Seen,
     weight::Weight,
 };
@@ -190,7 +191,7 @@ impl Motion {
     /// Where the center and the axes are after some seconds, or were before, at a speed.
     pub fn after(&self, seconds: f32, velocity: Vec3, spin: Vec3) -> (Vec3, Quat) {
         let turn = Quat::from_vec4((spin * (seconds * 0.5)).extend(1.0));
-        (self.center + velocity * seconds, (self.axes * turn).normalize())
+        (self.center + velocity * seconds, rotation::unit(rotation::product(self.axes, turn)))
     }
 
     /// Goes on for some seconds as if nothing was in its way, and nothing pulled at it.

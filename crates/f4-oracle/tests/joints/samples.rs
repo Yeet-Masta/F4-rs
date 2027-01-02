@@ -9,6 +9,8 @@ use f4_formats::{
 };
 use f4_oracle::data;
 
+const MESHES: &str = "Fallout4 - Meshes.ba2";
+
 /// The Havok data of a mesh that has joints.
 #[derive(Clone)]
 pub struct Sample {
@@ -106,6 +108,15 @@ pub fn with(kind: &str, most: usize) -> Vec<Sample> {
     with_all(&[kind], most)
 }
 
+/// The data of a mesh of the base game that has joints, by the name of its file.
+pub fn of_mesh(name: &str) -> Sample {
+    let archive = Archive::open(data::folder().join(MESHES)).unwrap();
+    let file = format!("\\{name}.nif").to_ascii_lowercase();
+    let is_it = |entry: &&Entry| data::path_of(entry).to_ascii_lowercase().ends_with(&file);
+    let mut samples = archive.entries().iter().filter(is_it).flat_map(|entry| samples_of(&archive, entry));
+    samples.next().unwrap_or_else(|| panic!("{name} has no joints"))
+}
+
 /// The same for those that have objects of several classes. If `F4_ALL_JOINTS` is set, it takes all.
 pub fn with_all(classes: &[&str], most: usize) -> Vec<Sample> {
     static ALL: LazyLock<Vec<Sample>> = LazyLock::new(all);
@@ -122,7 +133,7 @@ fn has(file: &[u8], class: &str) -> bool {
 
 /// All meshes with joints, in the order of their archive.
 fn all() -> Vec<Sample> {
-    let archive = Archive::open(data::folder().join("Fallout4 - Meshes.ba2")).unwrap();
+    let archive = Archive::open(data::folder().join(MESHES)).unwrap();
     let is_mesh = |entry: &&Entry| data::path_of(entry).to_ascii_lowercase().ends_with(".nif");
     let entries: Vec<_> = archive.entries().iter().filter(is_mesh).collect();
     let threads = std::thread::available_parallelism().map_or(1, NonZero::get);

@@ -2,7 +2,8 @@
 
 use glam::{Vec2, Vec3};
 
-use super::solid::{MOST_CORNERS, Polygon, across};
+use super::solid::{MOST_CORNERS, Polygon};
+use crate::engine::body::Place;
 
 /// Two sides as one sees them along a direction, and the corners of what both cover.
 ///
@@ -52,33 +53,40 @@ impl Overlap {
     pub const MOST: usize = 4;
 
     /// What two sides have in common that are seen along `normal`, which points from the second to the first.
-    pub fn new(first: &Polygon, second: &Polygon, normal: Vec3) -> Self {
+    ///
+    /// Each side is in its own body, and `place` is where the second body is, seen from the first one, as is `normal`.
+    ///
+    /// Sides that lie flat on each other are equally near everywhere but for the last digits, and these then decide which
+    /// corner comes first. So everything is worked out in the order of the original, and the distances of the second side
+    /// in its own body.
+    pub fn new(first: &Polygon, second: &Polygon, place: &Place, normal: Vec3) -> Self {
         /// Edges that end almost on another one still count as ending there.
         const SLACK: f32 = 1e-5;
         /// How far beyond an edge a corner may be, in meters.
         const MARGIN: f32 = 1e-3;
 
-        let (seen_along, slopes) = slopes(first, second, normal);
+        let second_normal = place.rotation * second.normal;
+        let second_distance = second.distance + second_normal.dot(place.position);
+        let (seen_along, [first_part, second_part]) = parts_along(first.normal, second_normal, normal);
+        let slopes = [first.normal * -first_part, second_normal * second_part];
+        let to_second = place.rotation.transpose();
         let (u, v) = across(seen_along);
         let origin = first.corners()[0];
-        let flat = |point: Vec3| Vec2::new((point - origin).dot(u), (point - origin).dot(v));
+        let origin_in_second = place.local(origin);
         let [first_room, second_room] = [first, second].map(|side| side.corners().len().next_multiple_of(4));
 
         // How far something is from the plane of the other side, along the normal.
-        let above_second = |point: Vec3| slopes[1].dot(point) - slopes[1].dot(second.normal) * second.distance;
-        let below_first = |point: Vec3| slopes[0].dot(point) - slopes[0].dot(first.normal) * first.distance;
-        let seen = |side: &Polygon, room: usize, distance: &dyn Fn(Vec3) -> f32| {
-            let corners = side.corners();
-            let last = corners.len() - 1;
-            let mut seen = [(Vec2::ZERO, 0.0); MOST_CORNERS];
-            for (at, seen) in seen.iter_mut().enumerate().take(room) {
-                let corner = corners[at.min(last)];
-                *seen = (flat(corner), distance(corner));
-            }
-            seen
-        };
-        let firsts = seen(first, first_room, &above_second);
-        let seconds = seen(second, second_room, &below_first);
+        let above_second = |point: Vec3| slopes[1].dot(point) - second_distance * second_part;
+        let first_slope_in_second = to_second * slopes[0];
+        let firsts = seen(first, first_room, |corner| {
+            let way = corner - origin;
+            (Vec2::new(way.dot(u), way.dot(v)), above_second(corner))
+        });
+        let (u_in_second, v_in_second) = (to_second * u, to_second * v);
+        let seconds = seen(second, second_room, |corner| {
+            let way = corner - origin_in_second;
+            (Vec2::new(way.dot(u_in_second), way.dot(v_in_second)), way.dot(first_slope_in_second))
+        });
         let edge = |corners: &[(Vec2, f32); MOST_CORNERS], room: usize, at: usize| {
             let (from, to) = (corners[at].0, corners[(at + 1) % room].0);
             Edge { from, way: to - from }
@@ -90,8 +98,8 @@ impl Overlap {
             let own = edge(&seconds, second_room, at);
             let direction = own.way.normalize_or_zero();
             for (beyond, (corner, _)) in beyond.iter_mut().zip(&firsts[..first_room]) {
-                // The second side is counterclockwise in the picture, and the first one clockwise.
-                *beyond = beyond.max((*corner - own.from).perp_dot(direction));
+                // The first side is counterclockwise in the picture, and the second one clockwise.
+                *beyond = beyond.max((own.from - *corner).perp_dot(direction));
             }
             let (mut start, mut end) = (f32::NEG_INFINITY, f32::INFINITY);
             for other in 0..first_room {
@@ -116,8 +124,9 @@ impl Overlap {
         let down = |way: Vec3| way - seen_along * slopes[1].dot(way);
         let plane = Plane { origin: origin - seen_along * above_second(origin), u: down(u), v: down(v) };
         let lowest = first.corners().iter().map(|&corner| normal.dot(corner - origin)).fold(f32::INFINITY, f32::min);
-        let highest =
-            second.corners().iter().map(|&corner| normal.dot(corner - origin)).fold(f32::NEG_INFINITY, f32::max);
+        let normal_in_second = to_second * normal;
+        let highest = second.corners().iter().map(|&corner| normal_in_second.dot(corner - origin_in_second));
+        let highest = highest.fold(f32::NEG_INFINITY, f32::max);
         Self {
             corners,
             first: first_room,
@@ -190,9 +199,11 @@ impl Overlap {
     /// `accuracy` is how exact distances are, in meters.
     pub fn pick(&self, accuracy: f32) -> Picked {
         let mut picked = Picked::default();
-        let Some((nearest, nearest_corner)) = self.best(|corner| -corner.distance, f32::MIN) else { return picked };
+        let Some((nearest, nearest_corner)) = self.best(|corner| -corner.distance, f32::MIN, Tie::Early) else {
+            return picked;
+        };
         let away = |corner: &Corner| corner.place.distance_squared(nearest_corner.place);
-        let (farthest, farthest_corner) = self.best(away, f32::MIN).unwrap_or((nearest, nearest_corner));
+        let (farthest, farthest_corner) = self.best(away, f32::MIN, Tie::Early).unwrap_or((nearest, nearest_corner));
         picked.push(nearest);
         if farthest == nearest {
             return picked;
@@ -200,11 +211,11 @@ impl Overlap {
         let line = nearest_corner.place - farthest_corner.place;
         let aside = |corner: &Corner| {
             let height = corner.distance - nearest_corner.distance + accuracy * 2.0;
-            line.perp_dot(corner.place - nearest_corner.place) / height
+            line.perp_dot(corner.place - nearest_corner.place) * (1.0 / height)
         };
         // Without any, it is the nearest one again.
-        let [right, left] =
-            [-1.0, 1.0].map(|sign| self.best(|corner| aside(corner) * sign, 0.0).map_or(nearest, |(at, _)| at));
+        let [right, left] = [1.0, -1.0]
+            .map(|sign| self.best(|corner| aside(corner) * sign, 0.0, Tie::Late).map_or(nearest, |(at, _)| at));
         picked.push(farthest);
         for at in [right, left] {
             if !picked.contains(at) {
@@ -227,19 +238,38 @@ impl Overlap {
 
     /// The valid corner for which something is largest, and larger than `least`.
     ///
-    /// The original looks at four at once. So of several that are equally good, the first one of each fourth counts, and of
-    /// these the last one.
-    fn best(&self, value: impl Fn(&Corner) -> f32, least: f32) -> Option<(u8, &Corner)> {
-        let mut best: [Option<(u8, &Corner, f32)>; 4] = [None; 4];
+    /// The original looks at four at once. So of several that are equally good, the first one of each fourth counts, and
+    /// `tie` says which of these. It matters a lot: on sides that lie flat on each other, all are equally near.
+    fn best(&self, value: impl Fn(&Corner) -> f32, least: f32, tie: Tie) -> Option<(u8, &Corner)> {
+        let mut lanes: [Option<(u8, &Corner, f32)>; 4] = [None; 4];
         for (at, corner) in self.valid() {
-            let lane = &mut best[usize::from(at % 4)];
+            let lane = &mut lanes[usize::from(at % 4)];
             let value = value(corner);
             if value > lane.map_or(least, |(.., value)| value) {
                 *lane = Some((at, corner, value));
             }
         }
-        let best = best.into_iter().flatten().max_by(|one, other| one.2.total_cmp(&other.2));
+        let best = tie.order().into_iter().filter_map(|lane| lanes[lane]);
+        let best = best.reduce(|best, other| if other.2 > best.2 { other } else { best });
         best.map(|(at, corner, _)| (at, corner))
+    }
+}
+
+/// Which of the four corners that were looked at together is taken if several are equally good.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Tie {
+    Early,
+    Late,
+}
+
+impl Tie {
+    /// The four places, with the one first that wins against all others.
+    fn order(self) -> [usize; 4] {
+        match self {
+            // The original compares the first with the third and the second with the fourth, and then the winners.
+            Self::Early => [0, 2, 1, 3],
+            Self::Late => [3, 2, 1, 0],
+        }
     }
 }
 
@@ -278,37 +308,56 @@ impl Picked {
     }
 }
 
-/// For both sides, how much farther away its plane is for each step along the axes, if one goes along the normal.
+/// The direction along which both sides can be seen, and for each side how much longer a way along that direction is than
+/// the way straight away from its plane.
 ///
-/// A side that one sees from its edge has no such plane. So the normal is turned until both can be seen.
-fn slopes(first: &Polygon, second: &Polygon, normal: Vec3) -> (Vec3, [Vec3; 2]) {
+/// A side that one sees from its edge has no such number. So the direction is turned until both can be seen. If that does
+/// not help, both numbers are 0.
+fn parts_along(first: Vec3, second: Vec3, normal: Vec3) -> (Vec3, [f32; 2]) {
     const MOST_TRIES: usize = 10;
 
     let mut turned = normal;
     for _ in 0..MOST_TRIES {
-        let [along_first, along_second] = [first, second].map(|side| side.normal.dot(turned));
+        let [along_first, along_second] = [first, second].map(|side| side.dot(turned));
         if along_first * along_first >= f32::EPSILON && along_second * along_second >= f32::EPSILON {
-            return (turned, [first.normal / -along_first, second.normal / along_second]);
+            return (turned, [1.0 / along_first, 1.0 / along_second]);
         }
-        turned = (turned + first.normal * 0.001 + second.normal * 0.0015).normalize_or(normal);
+        turned = (turned + first * 0.001 + second * 0.0015).normalize_or(normal);
     }
-    (normal, [Vec3::ZERO; 2])
+    (normal, [0.0; 2])
+}
+
+/// The two axes of the picture that one sees along a direction.
+fn across(direction: Vec3) -> (Vec3, Vec3) {
+    let Vec3 { x, y, z } = direction;
+    let (in_xy, in_xz) = (x * x + y * y, x * x + z * z);
+    let side = if in_xy < in_xz { Vec3::new(-z, 0.0, x) } else { Vec3::new(-y, x, 0.0) };
+    let size = 1.0 / in_xy.max(in_xz).sqrt();
+    (side * size, side.cross(direction) * size)
+}
+
+/// Each corner of a side as `look` sees it: its place in the picture, and how far it is from the other side. The last one
+/// is repeated until there are as many as there is `room` for.
+fn seen(side: &Polygon, room: usize, look: impl Fn(Vec3) -> (Vec2, f32)) -> [(Vec2, f32); MOST_CORNERS] {
+    let corners = side.corners();
+    let last = corners.len() - 1;
+    let mut seen = [(Vec2::ZERO, 0.0); MOST_CORNERS];
+    for (at, seen) in seen.iter_mut().enumerate().take(room) {
+        *seen = look(corners[at.min(last)]);
+    }
+    seen
 }
 
 impl Edge {
-    /// From where to where this edge is on the inner side of an edge of something clockwise, as parts of its length. It can
-    /// go on beyond its ends.
+    /// From where to where this edge is on the inner side of an edge of something counterclockwise, as parts of its length.
+    /// It can go on beyond its ends.
     fn part_inside(self, border: Self) -> (f32, f32) {
-        let outside = border.way.perp_dot(self.from - border.from);
+        /// Stands for 1 / 0.
+        const HUGE: f32 = 1.844_672_6e19;
+
+        let outside = (self.from - border.from).perp_dot(border.way);
         let leaving = border.way.perp_dot(self.way);
-        if leaving > 0.0 {
-            (0.0, -outside / leaving)
-        } else if leaving < 0.0 {
-            (-outside / leaving, 1.0)
-        } else if outside > 0.0 {
-            (f32::INFINITY, 1.0)
-        } else {
-            (f32::NEG_INFINITY, 1.0)
-        }
+        let part = outside * if leaving == 0.0 { HUGE } else { 1.0 / leaving };
+        if leaving < 0.0 { (0.0, part) } else { (part, 1.0) }
     }
 }

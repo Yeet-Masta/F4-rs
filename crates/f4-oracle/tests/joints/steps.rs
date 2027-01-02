@@ -131,6 +131,21 @@ fn rods_hold_as_in_the_game() {
     compare(&game(), &samples::with(samples::ROD, 1), 4).check();
 }
 
+#[test]
+#[ignore = "needs the game's executable and its archives"]
+fn a_lunch_box_has_the_speeds_of_the_game() {
+    let game = game();
+    let sample = samples::of_mesh("LunchBoxKids01");
+    let mut random = Random::new(1);
+    for _ in 0..8 {
+        let mut twins = Twins::that_touch(&game, &sample, any_turn(&mut random));
+        let mut differences = Differences::default();
+        compare_twins(&mut twins, &mut random, &mut differences);
+        let v: Vec<_> = differences.velocities.iter().map(|v| format!("{v:.1e}")).collect();
+        println!("BOX {v:?}");
+    }
+}
+
 /// Joined bodies overlap in many files, so their joint pulls one way and their contact pushes the other way. Who comes
 /// last in a round wins.
 ///

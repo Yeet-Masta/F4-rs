@@ -13,6 +13,7 @@ use super::{
     properties::Properties,
     quality::Quality,
     reach::{self, TOLERANCE},
+    rotation,
     weight::Weight,
 };
 use crate::{
@@ -41,7 +42,7 @@ impl Engine {
         }
         for (&body, description) in bodies.iter().zip(&system.bodies) {
             let pose = description.pose;
-            let rotation = place.rotation * Mat3::from_quat(pose.rotation);
+            let rotation = place.rotation * rotation::matrix(pose.rotation);
             let place = Place { rotation, position: place.point(pose.position) / METER };
             self.put(body, place, Waking::All);
         }

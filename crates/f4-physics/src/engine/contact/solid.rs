@@ -79,17 +79,19 @@ pub const ANGLE_STEPS: f32 = 510.0 / PI;
 impl Solid {
     /// A shape that is one solid piece, in another size. There is none for others.
     pub fn new(shape: &Shape, scale: f32) -> Option<Self> {
-        let size = scale / METER;
+        // Divided, as most numbers then are what they were in meters, and not one digit more or less.
+        let size = |length: f32| length / METER * scale;
+        let place = |point: Vec3| point / METER * scale;
         match shape {
             Shape::Sphere { center, radius } => {
-                Some(Self { points: vec![*center * size], radius: radius * size, sides: Vec::new(), kind: Kind::Ball })
+                Some(Self { points: vec![place(*center)], radius: size(*radius), sides: Vec::new(), kind: Kind::Ball })
             }
-            Shape::Capsule { ends, radius } => Some(Self::capsule(ends.map(|end| end * size), radius * size)),
+            Shape::Capsule { ends, radius } => Some(Self::capsule(ends.map(place), size(*radius))),
             Shape::Convex { points, sides, corners, radius } => {
-                let points: Vec<_> = points.iter().map(|point| *point * size).collect();
-                let planes: Vec<_> = sides.iter().map(|side| (side.normal, side.distance * size)).collect();
+                let points: Vec<_> = points.iter().map(|&point| place(point)).collect();
+                let planes: Vec<_> = sides.iter().map(|side| (side.normal, size(side.distance))).collect();
                 let sides = known_sides(&points, &planes, corners).unwrap_or_else(|| with_corners(&points, &planes));
-                Some(Self { points, radius: radius * size, sides, kind: Kind::Edged })
+                Some(Self { points, radius: size(*radius), sides, kind: Kind::Edged })
             }
             Shape::Mesh(_) | Shape::Heights(_) | Shape::Compound(_) => None,
         }

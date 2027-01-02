@@ -10,6 +10,7 @@ use super::{
     packed::{PackedRotation, cut},
     properties::Properties,
     quality::Quality,
+    rotation,
     weight::Weight,
 };
 use crate::{
@@ -101,7 +102,7 @@ impl Place {
 
     /// Turns a pose in units of the game into a place.
     pub fn new(pose: Pose) -> Self {
-        Self { rotation: Mat3::from_quat(pose.rotation), position: pose.position / METER }
+        Self { rotation: rotation::matrix(pose.rotation), position: pose.position / METER }
     }
 
     /// The same place in units of the game.
@@ -228,7 +229,7 @@ impl Body {
 
     /// Where it is if its motion has a center and axes.
     pub fn place_at(&self, center: Vec3, axes: Quat) -> Place {
-        let rotation = Mat3::from_quat(axes * self.axes.get().conjugate());
+        let rotation = rotation::matrix(rotation::product_with_inverse(axes, self.axes.get()));
         Place { rotation, position: center - rotation * self.center }
     }
 }

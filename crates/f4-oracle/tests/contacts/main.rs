@@ -3,6 +3,7 @@
 
 mod both;
 mod files;
+mod flat;
 mod known;
 #[expect(dead_code, reason = "it can do more than these tests need")]
 #[path = "../bodies/original.rs"]

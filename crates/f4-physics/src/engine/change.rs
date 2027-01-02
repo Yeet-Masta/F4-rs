@@ -9,6 +9,7 @@ use super::{
     motion::Motion,
     properties::Properties,
     quality::Quality,
+    rotation::{self, product},
     weight::Weight,
 };
 use crate::{
@@ -89,7 +90,7 @@ impl Engine {
         let Some(body) = self.bodies.get_mut(key) else { return };
         if !body.place.is_close(&place) {
             body.place = place;
-            self.place_changed(key, Some(Quat::from_mat3(&place.rotation)), Pivot::Origin, waking);
+            self.place_changed(key, Some(rotation::from_matrix(&place.rotation)), Pivot::Origin, waking);
         }
     }
 
@@ -134,7 +135,7 @@ impl Engine {
             motion.center = center;
         }
         if let Some(rotation) = rotation {
-            let axes = rotation * axes;
+            let axes = product(rotation, axes);
             turned = 2.0 * (motion.axes.conjugate() * axes).xyz().length();
             motion.axes = axes;
         }
