@@ -287,6 +287,24 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Real devices** (`2-hardware`): `f4 walk` listens to keyboard, mouse and gamepad by the player's own settings. Nobody has tried it with real ones yet: `notes/2-hardware.md` says how.
 - **The rest of a save** (`2-save-people`): all 50,698 changed forms and 136 parts of the four saves are read to the last byte, and give the same bytes again. Five parts stay bytes.
 - **The player for menus** (`1-ruffle`, in `experiments/ruffle`): all 46 menus do the same in Ruffle as in the game's own player. Pictures and mods that replace a menu are the next session.
+- **Loading and resetting places** (`2-cells`): `f4_world::cells` keeps the cells around the player, and makes rooms and areas new after some days.
+- **The start** (`2-start`): files, plugins, settings and texts are found in the order of the game, and what is missing or broken is left out and named.
+- **Limbs** (`2-dismember`): which limbs a hit breaks or cuts off, and what of a mesh is then shown.
+- **Steps of packages** (`2-ai-procedures`): in which order people do the steps of their packages, for all packages of the owner and made-up ones.
+- **Impacts** (`2-impacts`): sounds, effects and marks of shots, blows and steps, also on skin.
+- **Parts of weapons and armor** (`2-weapons-made`): objects get the same parts, and the same numbers from them.
+- **Who notices whom** (`2-ai-detection`): sight, sound, and what people remember of it.
+- **Inventories** (`2-inventory`): stacks, taking, giving, wearing, prices, and containers that fill themselves.
+- **Scripts on things** (`2-script-events`): things get their scripts and properties, and scripts hear what happens. `2-script-bridge`: all 876 functions of the game get and give the same values. `2-script-linking`: the rest of loading scripts, the same answers to 6,949,046 questions about all scripts.
+- **Heads** (`2-heads`): people in `f4 view` have their heads, as the game's own finished ones.
+- **People who move** (`2-view-animations`): `f4 view` shows somebody with any animation.
+- **Values, and the tree of combat** (`2-ai-values`, `2-ai-tree`): health, points and perks of people, what delays recovery, and the machine that runs fights with all its trees as data.
+- **Grass and distance, drawn** (`2-far-draw`): `f4 view` draws both.
+- **What happens in the world** (`2-ref-events`): `f4_world::events` tells who listens, in the order of the original.
+- **Sound** (`2-mixer`): `f4-audio` mixes 128 sounds with places, echoes and categories, and plays them.
+- **Dialogue and scenes** (`2-dialogue`), **settlements** (`2-settlements`: power, food, water, happiness, rules for building), **crime** (`2-ai-crime`: factions, owners, witnesses, bounties) and **who appears** (`2-who-appears`: levels, health, looks and legendary enemies) in `f4_gameplay` and `f4_forms`: the rules, compared with the game. Nothing calls them yet.
+- **Places** (`2-places`): locations, areas with enemies and regions of all 62,394 cells.
+- **What nothing reaches** (`2-unreachable`): 3,911 more functions that the program cannot reach are closed.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting
@@ -375,8 +393,7 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - Races from before version 0x4e, whose parts of the body have numbers instead of forms (`RBPC`): reported. The values that races get without a `PRPS`, which no file leaves out. Fields of tints in an order in which the
   original would never end are reported too. What the game does with the folders of animations, and the regions of the face that are in files of their own (`ReadFacialBoneRegions`), are not ported yet.
 - People from before version 0x47 (`ACBS`, `DNAM`, `AIDT`), whose numbers have another order, and the fields `NAM0` to `NAM3` and `MWXT` of people: reported. The values that people get without a `PRPS`, which no file leaves out.
-  With the game's own faces (`bUseFaceGenPreprocessedHeads`), the original leaves out the tints of most people; the port always keeps them. What people take from their templates (`CopyFromTemplateForms`) is not ported yet.
-- What the game takes from leveled lists (`CalculateCurrentFormList`), and entries that scripts add to them, are not ported yet.
+  With the game's own faces (`bUseFaceGenPreprocessedHeads`), the original leaves out the tints of most people; the port always keeps them.
 - Furniture whose field `ENAM` asks for more than 65,535 markers: the port rejects it, the original takes all memory. The original only keeps labels of the right kind
   for attach points and the like; the port keeps all, as it does not know their kinds yet when it reads them. Labels in templates that are links to other plugins, and what templates do to an object, which comes with weapons.
 - Meshes of more than 64 KiB against the game, and those of cells as forms (`NAVM`): the game loads them only with their cell, so they wait for cells.
