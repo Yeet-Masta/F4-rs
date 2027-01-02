@@ -14,6 +14,7 @@ use super::{
     Component, Dimension, Error, Program, Result, Signature, Stage, SystemValue,
     program::{Components, Declaration, Index, Instruction, Op, Operand, Place},
 };
+use crate::depths::FROM_PLACE;
 
 /// A shader in WGSL. Its entry point is called `main`.
 #[derive(Clone, Debug, PartialEq)]
@@ -159,7 +160,23 @@ impl Stage {
 ///
 /// If it does something that no shader of the game does, or that `wgpu` cannot do.
 pub fn translate(program: &Program, flat: u32) -> Result<Translation> {
-    let mut writer = Writer::new(program);
+    write(program, flat, Depths::OfGame)
+}
+
+/// As [`translate`], for a shader that draws into a picture of the world or reads its depths. These are 1 near the camera
+/// and 0 far away, and the program goes on seeing them as the game has them.
+///
+/// `depth_slot` is the texture with the depths, if the program reads it.
+///
+/// # Errors
+///
+/// As for [`translate`], or if it compares these depths while it reads them.
+pub fn translate_for_picture(program: &Program, flat: u32, depth_slot: Option<u32>) -> Result<Translation> {
+    write(program, flat, Depths::OfPicture { slot: depth_slot })
+}
+
+fn write(program: &Program, flat: u32, depths: Depths) -> Result<Translation> {
+    let mut writer = Writer::new(program, depths);
     for instruction in &program.code {
         writer.instruction(instruction)?;
     }
@@ -189,9 +206,20 @@ impl Program {
     }
 }
 
+/// Which way the depths go that a program meets.
+#[derive(Clone, Copy, Default, PartialEq)]
+enum Depths {
+    /// From 0 near the camera to 1, as the program thinks.
+    #[default]
+    OfGame,
+    /// From 1 near the camera to 0, also in the texture in this slot.
+    OfPicture { slot: Option<u32> },
+}
+
 /// What the code needs to know of the declarations.
 #[derive(Default)]
 struct Info {
+    directions: Depths,
     textures: BTreeMap<u32, (Dimension, Component)>,
     /// Textures with a depth that is compared. WGSL has a type of its own for them.
     depths: Vec<u32>,
@@ -255,8 +283,8 @@ fn atomic(op: Op) -> Option<(&'static str, bool)> {
 }
 
 impl Writer {
-    fn new(program: &Program) -> Self {
-        let mut info = Info::default();
+    fn new(program: &Program, directions: Depths) -> Self {
+        let mut info = Info { directions, ..Info::default() };
         for declaration in &program.declarations {
             match *declaration {
                 Declaration::Temps(count) => {
@@ -417,7 +445,7 @@ impl Writer {
                 return unsupported("a texture without an order of its numbers");
             };
             let places: Vec<u8> = wanted.iter().map(|&number| places[usize::from(number)]).collect();
-            let (texel, kind) = texel;
+            let (texel, kind) = self.with_game_depth(instruction, texel)?;
             return self.write(target, &format!("{texel}.{}", letters(&places)), kind, saturates);
         }
         match (instruction.op, operands) {
@@ -646,6 +674,22 @@ impl Writer {
         }
         self.close();
         Ok(())
+    }
+
+    /// What was read from a texture, turned around if it is from the one with depths.
+    fn with_game_depth(&self, instruction: &Instruction, (texel, kind): (String, As)) -> Result<(String, As)> {
+        let Depths::OfPicture { slot: Some(slot) } = self.info.directions else { return Ok((texel, kind)) };
+        if !instruction.operands.iter().any(|operand| operand.place == Place::Resource(slot)) {
+            return Ok((texel, kind));
+        }
+        let texel = match instruction.op {
+            Op::Resinfo | Op::Lod => texel,
+            Op::Gather4 => format!("(1.0 - {texel})"),
+            Op::SampleCLz => return unsupported("a comparison with the depth of the picture"),
+            // Only the first number is the depth.
+            _ => format!("(vec4<f32>(1.0, 0.0, 0.0, 0.0) + vec4<f32>(-1.0, 1.0, 1.0, 1.0) * {texel})"),
+        };
+        Ok((texel, kind))
     }
 
     /// What an instruction reads from a texture, as four numbers, or nothing if it is another one.
@@ -1036,6 +1080,10 @@ fn declare(program: &Program, info: &Info, text: &mut String) -> Result<Vec<Bind
             _ => Ok(()),
         };
     }
+    if program.stage == Stage::Vertex && info.directions != Depths::OfGame {
+        bind(text, BindingKind::Constants(1), FROM_PLACE);
+        text.push_str("var<uniform> from_place: vec4<f32>;\n");
+    }
     Ok(bindings)
 }
 
@@ -1044,6 +1092,13 @@ impl Info {
         if self.atomics.contains(&(kind, slot)) { "atomic<u32>" } else { "u32" }
     }
 }
+
+/// Gives a corner its depth, see [`crate::depths::from_place`]. The game puts the sky at the far limit, however far away it
+/// is, and there it stays.
+pub(crate) const DEPTH_FROM_PLACE: &str = "    let in_picture = output.position;
+    let depth = in_picture.z * from_place.x + in_picture.w * from_place.y + from_place.z;
+    output.position.z = select(depth, 0.0, in_picture.z == in_picture.w);
+";
 
 /// Writes the entry point, which gives the inputs to the program and takes its outputs.
 fn write_entry(program: &Program, info: &Info, flat: u32, text: &mut String) -> Result<()> {
@@ -1068,15 +1123,20 @@ fn write_entry(program: &Program, info: &Info, flat: u32, text: &mut String) -> 
     }
     let (mut parameters, mut before) = (String::new(), String::new());
     for value in by_register(&program.inputs) {
-        write_input(program.stage, &value, flat, &mut parameters, &mut before)?;
+        write_input(program.stage, &value, flat, info.directions, &mut parameters, &mut before)?;
     }
     let (mut fields, mut after) = (String::new(), String::new());
     for value in by_register(&outputs) {
         write_output(program.stage, &value, flat, &mut fields, &mut after)?;
     }
+    let is_turned = info.directions != Depths::OfGame;
+    if is_turned && program.stage == Stage::Vertex {
+        after.push_str(DEPTH_FROM_PLACE);
+    }
     if info.writes_depth {
         fields.push_str("    @builtin(frag_depth) depth: f32,\n");
-        after.push_str("    output.depth = bitcast<f32>(depth);\n");
+        let depth = if is_turned { "1.0 - bitcast<f32>(depth)" } else { "bitcast<f32>(depth)" };
+        let _ = writeln!(after, "    output.depth = {depth};");
     }
     let stage = if program.stage == Stage::Pixel { "fragment" } else { "vertex" };
     let early = program.declarations.contains(&Declaration::EarlyDepthTest);
@@ -1141,14 +1201,22 @@ fn interpolation(value: &Signature, flat: u32) -> &'static str {
     if value.component != Component::Float || flat & 1 << value.register != 0 { "@interpolate(flat) " } else { "" }
 }
 
-fn write_input(stage: Stage, value: &Signature, flat: u32, parameters: &mut String, before: &mut String) -> Result<()> {
+fn write_input(
+    stage: Stage,
+    value: &Signature,
+    flat: u32,
+    directions: Depths,
+    parameters: &mut String,
+    before: &mut String,
+) -> Result<()> {
     let register = value.register;
     let first = LETTERS[value.mask.trailing_zeros() as usize & 3];
     let _ = match value.system {
         Some(SystemValue::Position) if stage == Stage::Pixel => {
             let _ = write!(parameters, "@builtin(position) position: vec4<f32>, ");
             // WGSL has 1 divided by the number that Direct3D has at the end.
-            let position = "vec4<f32>(position.xyz, 1.0 / position.w)";
+            let depth = if directions == Depths::OfGame { "position.z" } else { "1.0 - position.z" };
+            let position = format!("vec4<f32>(position.xy, {depth}, 1.0 / position.w)");
             writeln!(before, "    v[{register}] = bitcast<vec4<u32>>({position});")
         }
         Some(SystemValue::VertexIndex) => {

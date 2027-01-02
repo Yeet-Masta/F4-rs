@@ -7,8 +7,8 @@ mod program;
 mod wgsl;
 
 pub use program::{Component, Dimension, Program, Signature, Stage, SystemValue};
-pub(crate) use wgsl::BONES;
-pub use wgsl::{Binding, BindingKind, STORAGE_FORMAT, Translation, translate};
+pub(crate) use wgsl::{BONES, DEPTH_FROM_PLACE};
+pub use wgsl::{Binding, BindingKind, STORAGE_FORMAT, Translation, translate, translate_for_picture};
 
 /// Why a shader cannot be used.
 #[derive(Debug, thiserror::Error)]

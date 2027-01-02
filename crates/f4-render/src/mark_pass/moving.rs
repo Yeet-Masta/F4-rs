@@ -10,7 +10,8 @@ use wgpu::*;
 use super::Mark;
 use crate::{
     View,
-    geometry_pass::{DEPTH_FORMAT, Targets, depth_view, use_world_depths},
+    depths::{self, DEPTH_FORMAT, depth_view, use_world_depths},
+    geometry_pass::Targets,
     layer::seen_bound,
     mesh::{Drawing, Mesh, Pose},
     resources::{buffer, bytes},
@@ -29,13 +30,19 @@ pub struct Moving<'a> {
 /// Draws the corners where the geometry pass has drawn them, and keeps the pixels that are as far away as what is seen
 /// there. Others are behind something, or holes.
 const SHADER: &str = "\
-struct About { to_picture: mat4x4<f32>, near: f32, far: f32, rest: vec2<f32> }
+struct About { to_picture: mat4x4<f32>, from_place: vec4<f32>, near: f32, far: f32, rest: vec2<f32> }
 @group(0) @binding(0) var<uniform> about: About;
 @group(0) @binding(1) var<storage, read> bones: array<mat4x4<f32>>;
 @group(0) @binding(2) var depth: texture_2d<f32>;
 
+fn in_picture(corner: vec4<f32>) -> vec4<f32> {
+    let place = about.to_picture * corner;
+    let depth = place.z * about.from_place.x + place.w * about.from_place.y + about.from_place.z;
+    return vec4<f32>(place.xy, depth, place.w);
+}
+
 @vertex fn still(@location(0) corner: vec4<f32>) -> @builtin(position) vec4<f32> {
-    return about.to_picture * bones[0] * vec4<f32>(corner.xyz, 1.0);
+    return in_picture(bones[0] * vec4<f32>(corner.xyz, 1.0));
 }
 
 @vertex fn bent(@location(0) corner: vec4<f32>, @location(1) parts: vec4<f32>, @location(2) numbers: vec4<u32>)
@@ -44,19 +51,18 @@ struct About { to_picture: mat4x4<f32>, near: f32, far: f32, rest: vec2<f32> }
     for (var bone = 0; bone < 4; bone++) {
         place += parts[bone] * (bones[numbers[bone]] * vec4<f32>(corner.xyz, 1.0));
     }
-    return about.to_picture * vec4<f32>(place.xyz, 1.0);
+    return in_picture(vec4<f32>(place.xyz, 1.0));
 }
 
 fn distance_of(depth: f32) -> f32 {
-    let part = (depth - 0.01) / 0.99;
-    return about.near * about.far / (about.far - part * (about.far - about.near));
+    let part = depth / 0.99;
+    return about.near * about.far / (about.near + part * (about.far - about.near));
 }
 
 @fragment fn main(@builtin(position) position: vec4<f32>) {
     let ours = distance_of(position.z);
     let seen = distance_of(textureLoad(depth, vec2<i32>(position.xy), 0).x);
-    // What is far away has fewer steps of depth.
-    if abs(ours - seen) > 0.1 + ours * 0.001 + ours * ours / about.near * 1e-6 { discard; }
+    if abs(ours - seen) > 0.1 + ours * 0.001 { discard; }
 }";
 
 /// How the corners of a mesh are stored.
@@ -159,7 +165,12 @@ impl Outliner {
         let places = places.iter().flat_map(Mat4::to_cols_array).collect::<Vec<_>>();
         let places = buffer(&self.device, &bytes(&places), BufferUsages::STORAGE);
         let [near, far] = view.depths;
-        let about = [&view.combined().to_cols_array()[..], &Vec4::new(near, far, 0.0, 0.0).to_array()].concat();
+        let about = [
+            &view.combined().to_cols_array()[..],
+            &depths::from_place(view).to_array(),
+            &Vec4::new(near, far, 0.0, 0.0).to_array(),
+        ]
+        .concat();
         let about = buffer(&self.device, &bytes(&about), BufferUsages::UNIFORM);
         let group = self.device.create_bind_group(&BindGroupDescriptor {
             label: None,
