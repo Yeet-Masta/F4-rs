@@ -154,7 +154,7 @@ fn is_chosen(entry: &RegionSound, dice: &mut Random) -> bool {
 /// at least. That is most likely a mistake, as it gives the same number twice.
 fn somewhere_near(listener: Vec3, settings: &SoundSettings, dice: &mut Random) -> Vec3 {
     let mut offset = |greatest: f32| {
-        let distance = dice.between_any_order(settings.distance, greatest);
+        let distance = dice.between(settings.distance, greatest);
         if dice.number() < u32::MAX / 2 { -distance } else { distance }
     };
     let (east, north) = (offset(settings.greatest_distance), offset(settings.distance));

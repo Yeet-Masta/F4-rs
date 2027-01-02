@@ -10,6 +10,7 @@ mod markers;
 #[path = "../movement_agents/original.rs"]
 mod original;
 mod passing;
+mod plugins;
 mod regions;
 mod scene;
 mod sounds;

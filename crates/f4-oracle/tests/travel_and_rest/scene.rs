@@ -14,8 +14,9 @@ use crate::original::Choices;
 const ROOMS: u32 = 0x100;
 const WORLDS: u32 = 0x200;
 const LOCATIONS: u32 = 0x300;
-/// How many of each there are.
+/// How many rooms and locations there are, and how many worlds. Few worlds let journeys often stay in one.
 const COUNT: u32 = 6;
+const WORLD_COUNT: u32 = 2;
 /// How many references there are, from 1 on. The first two are mounts, and nobody travels to them.
 const REFERENCES: u32 = 40;
 
@@ -172,11 +173,11 @@ impl Scene {
     pub fn stand(&self, reference: u32) -> Stand {
         let number = |axis| self.number(Question::HasCell, (reference, axis), -60_000.0, 60_000.0);
         let angle = |axis| self.number(Question::HasCell, (reference, axis), -7.0, 7.0);
-        let form = |first| FormId(first + (self.hash(Question::HasCell, reference) % u64::from(COUNT)) as u32);
+        let form = |first, count| FormId(first + self.hash(Question::HasCell, reference) as u32 % count);
         let place = match self.hash(Question::HasCell, (reference, 9)) % 16 {
             0 => None,
-            1..5 => Some(Place::Room(Link::new(form(ROOMS)))),
-            _ => Some(Place::Square(Link::new(form(WORLDS)), [0, 0])),
+            1..5 => Some(Place::Room(Link::new(form(ROOMS, COUNT)))),
+            _ => Some(Place::Square(Link::new(form(WORLDS, WORLD_COUNT)), [0, 0])),
         };
         Stand {
             place,
@@ -268,7 +269,7 @@ pub fn any_space(choices: &mut Choices) -> Space {
     if choices.one_in(2) {
         Space::Room(room(ROOMS + choices.0.below(COUNT)))
     } else {
-        Space::World(world(WORLDS + choices.0.below(COUNT)))
+        Space::World(world(WORLDS + choices.0.below(WORLD_COUNT)))
     }
 }
 
