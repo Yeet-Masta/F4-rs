@@ -9857,35 +9857,35 @@ address,status,rust_path,note
 0x140b92f70,dropped,,nothing in the executable refers to it
 0x140b92fc0,dropped,,nothing in the executable refers to it
 0x140b92ff0,merged,,0x1409fb6c0
-0x140b93020,todo,,
-0x140b933b0,todo,,
-0x140b935c0,todo,,
+0x140b93020,ported,f4_ui::pipboy::menu::PipboyMenu::open,crates/f4-oracle/tests/pipboy/menu.rs::the_menu_is_of_the_same_kind
+0x140b933b0,ported,f4_ui::pipboy::menu::PipboyMenu::close,"untested: the messages before it are, in crates/f4-oracle/tests/pipboy/menu.rs::the_menu_does_the_same"
+0x140b935c0,ported,f4_ui::pipboy::menu::PipboyMenu::receive,crates/f4-oracle/tests/pipboy/menu.rs::the_menu_does_the_same
 0x140b93c10,todo,,
-0x140b93c80,todo,,
-0x140b93d00,todo,,
-0x140b93d30,todo,,
-0x140b94080,todo,,
+0x140b93c80,ported,f4_ui::pipboy::menu::PipboyMenu::update,crates/f4-oracle/tests/pipboy/menu.rs::the_menu_does_the_same
+0x140b93d00,dropped,,menus run on one thread
+0x140b93d30,ported,f4_ui::pipboy::menu::functions::ALL,crates/f4-oracle/tests/pipboy/menu.rs::the_movie_finds_the_same_functions
+0x140b94080,ported,f4_ui::pipboy::menu::PipboyMenu::call,crates/f4-oracle/tests/pipboy/menu.rs::the_menu_does_the_same
 0x140b94e10,todo,,
-0x140b94e50,todo,,
-0x140b94eb0,todo,,
-0x140b95210,todo,,
-0x140b954e0,todo,,
-0x140b95530,todo,,
-0x140b955f0,todo,,
-0x140b95620,todo,,
-0x140b957c0,todo,,
-0x140b958d0,todo,,
-0x140b959f0,todo,,
-0x140b95a30,todo,,
-0x140b95b10,todo,,
-0x140b95ca0,todo,,
-0x140b95e70,todo,,
-0x140b95ed0,todo,,
-0x140b95f60,todo,,
-0x140b96070,todo,,
+0x140b94e50,ported,f4_ui::pipboy::menu::PipboyMenu::wants,crates/f4-oracle/tests/pipboy/menu.rs::the_menu_does_the_same
+0x140b94eb0,ported,f4_ui::pipboy::menu::PipboyMenu::act,crates/f4-oracle/tests/pipboy/menu.rs::the_menu_does_the_same
+0x140b95210,ported,f4_ui::pipboy::menu::PipboyMenu::stick,crates/f4-oracle/tests/pipboy/menu.rs::the_menu_does_the_same
+0x140b954e0,ported,f4_ui::pipboy::menu::PipboyMenu::act,crates/f4-oracle/tests/pipboy/menu.rs::the_menu_does_the_same
+0x140b95530,ported,f4_ui::pipboy::menu::PipboyMenu::act,crates/f4-oracle/tests/pipboy/menu.rs::the_menu_does_the_same
+0x140b955f0,ported,f4_ui::pipboy::arm::Arm::rest,crates/f4-oracle/tests/pipboy/arm.rs::the_arm_does_the_same
+0x140b95620,ported,f4_ui::pipboy::menu::PipboyMenu::update,crates/f4-oracle/tests/pipboy/menu.rs::the_menu_does_the_same
+0x140b957c0,ported,f4_ui::pipboy::pages::Pages::choose,crates/f4-oracle/tests/pipboy/menu.rs::keys_choose_the_same_page
+0x140b958d0,ported,f4_ui::pipboy::menu::PipboyMenu::refresh_cursor,crates/f4-oracle/tests/pipboy/menu.rs::the_menu_does_the_same
+0x140b959f0,ported,f4_ui::pipboy::menu::PipboyMenu::point,crates/f4-oracle/tests/pipboy/menu.rs::the_menu_does_the_same
+0x140b95a30,ported,f4_ui::pipboy::menu::PipboyMenu::show_all,crates/f4-oracle/tests/pipboy/menu.rs::the_menu_does_the_same
+0x140b95b10,ported,f4_ui::pipboy::menu::PipboyMenu::leave,crates/f4-oracle/tests/pipboy/menu.rs::the_menu_does_the_same
+0x140b95ca0,ported,f4_ui::pipboy::menu::PipboyMenu::enter,crates/f4-oracle/tests/pipboy/menu.rs::the_menu_does_the_same
+0x140b95e70,ported,f4_ui::pipboy::pages::Page::gesture,crates/f4-oracle/tests/pipboy/menu.rs::the_menu_does_the_same
+0x140b95ed0,ported,f4_ui::pipboy::menu::PipboyMenu::show_map,crates/f4-oracle/tests/pipboy/menu.rs::the_menu_does_the_same
+0x140b95f60,ported,f4_ui::pipboy::menu::PipboyMenu::close,"untested: the messages before it are, in crates/f4-oracle/tests/pipboy/menu.rs::the_menu_does_the_same"
+0x140b96070,ported,f4_ui::pipboy::menu::PipboyMenu::refresh_visibility,crates/f4-oracle/tests/pipboy/menu.rs::the_menu_does_the_same
 0x140b960c0,dropped,,nothing in the executable refers to it
-0x140b960f0,todo,,
-0x140b96960,todo,,
+0x140b960f0,ported,f4_ui::pipboy::pages::Pages::entered,crates/f4-oracle/tests/pipboy/menu.rs::the_menu_does_the_same
+0x140b96960,ported,f4_ui::pipboy::Pipboy::begin_game,crates/f4-oracle/tests/pipboy/tree.rs::groups_are_emptied_and_filled_in_the_same_order
 0x140b969b0,todo,,
 0x140b96af0,dropped,,nothing in the executable refers to it
 0x140b96b90,dropped,,nothing in the executable refers to it
@@ -9927,10 +9927,10 @@ address,status,rust_path,note
 0x140b97d10,dropped,,nothing in the executable refers to it
 0x140b97d20,dropped,,nothing in the executable refers to it
 0x140b97d30,dropped,,nothing in the executable refers to it
-0x140b97d40,todo,,
-0x140b97da0,todo,,
-0x140b97e00,todo,,
-0x140b97e60,todo,,
+0x140b97d40,ported,f4_ui::pipboy::pages::Pages::choose,crates/f4-oracle/tests/pipboy/menu.rs::keys_choose_the_same_page
+0x140b97da0,ported,f4_ui::pipboy::pages::Pages::choose,crates/f4-oracle/tests/pipboy/menu.rs::keys_choose_the_same_page
+0x140b97e00,ported,f4_ui::pipboy::pages::Pages::choose,crates/f4-oracle/tests/pipboy/menu.rs::keys_choose_the_same_page
+0x140b97e60,ported,f4_ui::pipboy::pages::Pages::choose,crates/f4-oracle/tests/pipboy/menu.rs::keys_choose_the_same_page
 0x140b97ec0,dropped,,nothing in the executable refers to it
 0x140b97f30,dropped,,nothing in the executable refers to it
 0x140b97fe0,merged,,0x140a02a40
@@ -9950,7 +9950,7 @@ address,status,rust_path,note
 0x140b990e0,dropped,,nothing in the executable refers to it
 0x140b99130,merged,,0x1409ede60
 0x140b99190,dropped,,nothing in the executable refers to it
-0x140b99210,todo,,
+0x140b99210,ported,f4_ui::pipboy::data::Tree::member,crates/f4-oracle/tests/pipboy/tree.rs::the_tree_is_the_same_after_the_same_changes
 0x140b992a0,merged,,0x140b8acf0
 0x140b99330,merged,,0x140b8acf0
 0x140b993d0,generated,,
@@ -10053,9 +10053,9 @@ address,status,rust_path,note
 0x140b9fe00,generated,,
 0x140b9fef0,dropped,,nothing in the executable refers to it
 0x140b9ff40,dropped,,nothing in the executable refers to it
-0x140b9ff90,todo,,
-0x140b9ffb0,todo,,
-0x140ba0030,todo,,
+0x140b9ff90,generated,,
+0x140b9ffb0,ported,f4_ui::pipboy::menu::PipboyMenu::show_all,crates/f4-oracle/tests/pipboy/menu.rs::the_menu_does_the_same
+0x140ba0030,ported,f4_ui::pipboy::menu::PipboyMenu::show_changes,crates/f4-oracle/tests/pipboy/menu.rs::the_menu_does_the_same
 0x140ba0080,dropped,,nothing in the executable refers to it
 0x140ba0100,dropped,,nothing in the executable refers to it
 0x140ba0190,dropped,,nothing in the executable refers to it
@@ -11800,18 +11800,18 @@ address,status,rust_path,note
 0x140c03fe0,dropped,,nothing in the executable refers to it
 0x140c04000,todo,,
 0x140c04050,dropped,,nothing in the executable refers to it
-0x140c04160,todo,,
-0x140c041d0,todo,,
-0x140c04260,todo,,
-0x140c04270,todo,,
-0x140c04300,todo,,
-0x140c04380,todo,,
-0x140c043d0,todo,,
-0x140c04470,todo,,
-0x140c045c0,todo,,
-0x140c04780,todo,,
+0x140c04160,generated,,
+0x140c041d0,generated,,
+0x140c04260,ported,f4_ui::pipboy::data::Tree::items,crates/f4-oracle/tests/pipboy/tree.rs::the_tree_is_the_same_after_the_same_changes
+0x140c04270,ported,f4_ui::pipboy::data::Tree::remove_at,crates/f4-oracle/tests/pipboy/tree.rs::the_tree_is_the_same_after_the_same_changes
+0x140c04300,ported,f4_ui::pipboy::data::Tree::clear,crates/f4-oracle/tests/pipboy/tree.rs::the_tree_is_the_same_after_the_same_changes
+0x140c04380,ported,f4_ui::pipboy::data::Tree::take_changes,crates/f4-oracle/tests/pipboy/tree.rs::the_tree_is_the_same_after_the_same_changes
+0x140c043d0,dropped,,"only the app on a phone, which is left out, gets this"
+0x140c04470,dropped,,"only the app on a phone, which is left out, gets this"
+0x140c045c0,ported,f4_ui::pipboy::data::Tree::push,crates/f4-oracle/tests/pipboy/tree.rs::the_tree_is_the_same_after_the_same_changes
+0x140c04780,ported,f4_ui::pipboy::data::Tree::insert_at,crates/f4-oracle/tests/pipboy/tree.rs::the_tree_is_the_same_after_the_same_changes
 0x140c04950,dropped,,nothing that the game calls leads to it
-0x140c04b40,todo,,
+0x140c04b40,dropped,,"only the app on a phone, which is left out, gets this"
 0x140c04cb0,dropped,,nothing in the executable refers to it
 0x140c04cd0,dropped,,nothing in the executable refers to it
 0x140c04cf0,dropped,,nothing in the executable refers to it
@@ -11820,18 +11820,18 @@ address,status,rust_path,note
 0x140c04db0,dropped,,nothing in the executable refers to it
 0x140c04e10,dropped,,nothing in the executable refers to it
 0x140c04e50,dropped,,nothing in the executable refers to it
-0x140c04e90,todo,,
+0x140c04e90,ported,f4_ui::pipboy::data::Tree::take_changes,crates/f4-oracle/tests/pipboy/tree.rs::the_tree_is_the_same_after_the_same_changes
 0x140c04ea0,dropped,,nothing in the executable refers to it
-0x140c04eb0,todo,,
+0x140c04eb0,dropped,,"only the app on a phone, which is left out, gets this"
 0x140c04ec0,generated,,
 0x140c04f30,dropped,,nothing in the executable refers to it
 0x140c04f70,dropped,,nothing in the executable refers to it
 0x140c04fb0,dropped,,nothing in the executable refers to it
-0x140c05010,todo,,
-0x140c050c0,todo,,
-0x140c05110,todo,,
-0x140c05130,todo,,
-0x140c05150,todo,,
+0x140c05010,generated,,
+0x140c050c0,ported,f4_ui::pipboy::data::refill,crates/f4-oracle/tests/pipboy/tree.rs::groups_are_emptied_and_filled_in_the_same_order
+0x140c05110,dropped,,the tree belongs to one job
+0x140c05130,dropped,,the tree belongs to one job
+0x140c05150,ported,f4_ui::pipboy::data::Tree::take_changes,crates/f4-oracle/tests/pipboy/tree.rs::the_tree_is_the_same_after_the_same_changes
 0x140c051b0,dropped,,nothing in the executable refers to it
 0x140c05200,dropped,,nothing in the executable refers to it
 0x140c05250,dropped,,nothing in the executable refers to it
@@ -11850,16 +11850,16 @@ address,status,rust_path,note
 0x140c059c0,generated,,
 0x140c05ae0,dropped,,nothing in the executable refers to it
 0x140c05b30,dropped,,nothing in the executable refers to it
-0x140c05b80,todo,,
-0x140c06150,todo,,
-0x140c06300,todo,,
-0x140c063e0,todo,,
-0x140c06420,todo,,
-0x140c06470,todo,,
-0x140c06490,todo,,
-0x140c064b0,todo,,
-0x140c064e0,todo,,
-0x140c06510,todo,,
+0x140c05b80,ported,f4_ui::pipboy::data::Tree::default,crates/f4-oracle/tests/pipboy/tree.rs::the_tree_is_the_same_after_the_same_changes
+0x140c06150,generated,,
+0x140c06300,ported,f4_ui::pipboy::data::Tree::take_changes,crates/f4-oracle/tests/pipboy/tree.rs::the_tree_is_the_same_after_the_same_changes
+0x140c063e0,ported,f4_ui::pipboy::data::refill,crates/f4-oracle/tests/pipboy/tree.rs::groups_are_emptied_and_filled_in_the_same_order
+0x140c06420,ported,f4_ui::pipboy::data::refill,crates/f4-oracle/tests/pipboy/tree.rs::groups_are_emptied_and_filled_in_the_same_order
+0x140c06470,ported,f4_ui::pipboy::data::Tree::is_available,crates/f4-oracle/tests/pipboy/menu.rs::the_menu_does_the_same
+0x140c06490,dropped,,"only the app on a phone, which is left out, gets this"
+0x140c064b0,ported,f4_ui::pipboy::menu::PipboyMenu::show_changes,crates/f4-oracle/tests/pipboy/menu.rs::the_menu_does_the_same
+0x140c064e0,ported,f4_ui::pipboy::menu::PipboyMenu::show_changes,crates/f4-oracle/tests/pipboy/menu.rs::the_menu_does_the_same
+0x140c06510,dropped,,"only the app on a phone, which is left out, gets this"
 0x140c065b0,dropped,,nothing in the executable refers to it
 0x140c065f0,dropped,,nothing in the executable refers to it
 0x140c06730,dropped,,nothing in the executable refers to it
@@ -11868,7 +11868,7 @@ address,status,rust_path,note
 0x140c06860,merged,,0x1409edf00
 0x140c068b0,dropped,,nothing in the executable refers to it
 0x140c06900,merged,,0x1409ede60
-0x140c06960,todo,,
+0x140c06960,ported,f4_ui::pipboy::data::Tree::insert,crates/f4-oracle/tests/pipboy/tree.rs::the_tree_is_the_same_after_the_same_changes
 0x140c069e0,dropped,,nothing in the executable refers to it
 0x140c06a60,dropped,,nothing in the executable refers to it
 0x140c06aa0,dropped,,nothing in the executable refers to it
@@ -11893,9 +11893,9 @@ address,status,rust_path,note
 0x140c07b80,merged,,0x140b16d10
 0x140c07c40,merged,,0x140b16d10
 0x140c07d00,merged,,0x140b16d10
-0x140c07dc0,todo,,
-0x140c07e80,todo,,
-0x140c07f50,todo,,
+0x140c07dc0,generated,,
+0x140c07e80,generated,,
+0x140c07f50,generated,,
 0x140c08030,merged,,0x140b02780
 0x140c08100,merged,,0x140b02780
 0x140c081d0,merged,,0x140b02780
@@ -12131,15 +12131,15 @@ address,status,rust_path,note
 0x140c14f30,dropped,,nothing in the executable refers to it
 0x140c14fd0,dropped,,nothing that the game calls leads to it
 0x140c150a0,dropped,,nothing that the game calls leads to it
-0x140c15260,todo,,
-0x140c152f0,todo,,
-0x140c15360,todo,,
+0x140c15260,ported,f4_ui::pipboy::data::Tree::push,crates/f4-oracle/tests/pipboy/tree.rs::the_tree_is_the_same_after_the_same_changes
+0x140c152f0,ported,f4_ui::pipboy::data::Tree::push,crates/f4-oracle/tests/pipboy/tree.rs::the_tree_is_the_same_after_the_same_changes
+0x140c15360,ported,f4_ui::pipboy::data::Tree::push,crates/f4-oracle/tests/pipboy/tree.rs::the_tree_is_the_same_after_the_same_changes
 0x140c153f0,dropped,,nothing in the executable refers to it
 0x140c154b0,dropped,,nothing in the executable refers to it
 0x140c15550,merged,,0x140c154b0
-0x140c155f0,todo,,
-0x140c156a0,todo,,
-0x140c15760,todo,,
+0x140c155f0,ported,f4_ui::pipboy::data::Tree::insert,crates/f4-oracle/tests/pipboy/tree.rs::the_tree_is_the_same_after_the_same_changes
+0x140c156a0,ported,f4_ui::pipboy::data::Tree::insert,crates/f4-oracle/tests/pipboy/tree.rs::the_tree_is_the_same_after_the_same_changes
+0x140c15760,ported,f4_ui::pipboy::data::Tree::insert,crates/f4-oracle/tests/pipboy/tree.rs::the_tree_is_the_same_after_the_same_changes
 0x140c15800,dropped,,nothing in the executable refers to it
 0x140c15850,merged,,0x1409eec70
 0x140c158a0,dropped,,nothing in the executable refers to it
@@ -12294,7 +12294,7 @@ address,status,rust_path,note
 0x140c1abb0,dropped,,nothing in the executable refers to it
 0x140c1abe0,dropped,,nothing in the executable refers to it
 0x140c1ac10,merged,,0x1409f5800
-0x140c1ac20,todo,,
+0x140c1ac20,ported,f4_ui::pipboy::data::Tree::mark,crates/f4-oracle/tests/pipboy/tree.rs::the_tree_is_the_same_after_the_same_changes
 0x140c1ac30,merged,,0x140c1ac20
 0x140c1ac40,merged,,0x140c1ac20
 0x140c1ac50,merged,,0x140c1ac20
@@ -12380,58 +12380,58 @@ address,status,rust_path,note
 0x140c1eb90,generated,,
 0x140c1ecc0,merged,,0x1409f8a10
 0x140c1ed10,dropped,,nothing in the executable refers to it
-0x140c1ed60,todo,,
-0x140c1eef0,todo,,
-0x140c1f010,todo,,
-0x140c1f0c0,todo,,
-0x140c1f0f0,todo,,
-0x140c1f290,todo,,
-0x140c1f390,todo,,
-0x140c1f420,todo,,
-0x140c1f590,todo,,
-0x140c1f700,todo,,
-0x140c1f720,todo,,
+0x140c1ed60,generated,,
+0x140c1eef0,generated,,
+0x140c1f010,ported,f4_ui::pipboy::arm::Arm::open,crates/f4-oracle/tests/pipboy/arm.rs::the_arm_does_the_same
+0x140c1f0c0,ported,f4_ui::pipboy::arm::Arm::open_terminal,crates/f4-oracle/tests/pipboy/arm.rs::the_arm_does_the_same
+0x140c1f0f0,ported,f4_ui::pipboy::arm::Arm::load,crates/f4-oracle/tests/pipboy/arm.rs::the_arm_does_the_same
+0x140c1f290,ported,f4_ui::pipboy::arm::Arm::open_with,crates/f4-oracle/tests/pipboy/arm.rs::the_arm_does_the_same
+0x140c1f390,ported,f4_ui::pipboy::arm::Arm::begin,crates/f4-oracle/tests/pipboy/arm.rs::the_arm_does_the_same
+0x140c1f420,ported,f4_ui::pipboy::arm::Arm::move_on,crates/f4-oracle/tests/pipboy/arm.rs::the_arm_does_the_same
+0x140c1f590,ported,f4_ui::pipboy::arm::Arm::show,crates/f4-oracle/tests/pipboy/arm.rs::the_arm_does_the_same
+0x140c1f700,ported,f4_ui::pipboy::arm::Arm::start_turning,crates/f4-oracle/tests/pipboy/arm.rs::the_arm_does_the_same
+0x140c1f720,ported,f4_ui::pipboy::arm::Arm::stop_turning,crates/f4-oracle/tests/pipboy/arm.rs::the_arm_does_the_same
 0x140c1f7b0,todo,,
-0x140c1f810,todo,,
-0x140c1f950,todo,,
-0x140c1fa60,todo,,
-0x140c1fb30,todo,,
-0x140c1fd20,todo,,
-0x140c1fed0,todo,,
-0x140c1ffd0,todo,,
+0x140c1f810,ported,f4_ui::pipboy::arm::Arm::lower,crates/f4-oracle/tests/pipboy/arm.rs::the_arm_does_the_same
+0x140c1f950,ported,f4_ui::pipboy::arm::Arm::raise,crates/f4-oracle/tests/pipboy/arm.rs::the_arm_does_the_same
+0x140c1fa60,ported,f4_ui::pipboy::arm::Arm::close,crates/f4-oracle/tests/pipboy/arm.rs::the_arm_does_the_same
+0x140c1fb30,ported,f4_ui::pipboy::arm::Arm::sink,crates/f4-oracle/tests/pipboy/arm.rs::the_arm_does_the_same
+0x140c1fd20,ported,f4_ui::pipboy::arm::Arm::finish,crates/f4-oracle/tests/pipboy/arm.rs::the_arm_does_the_same
+0x140c1fed0,ported,f4_ui::pipboy::arm::Arm::forget_what_opens,crates/f4-oracle/tests/pipboy/arm.rs::the_arm_does_the_same
+0x140c1ffd0,ported,f4_ui::pipboy::arm::Arm::is_active,crates/f4-oracle/tests/pipboy/arm.rs::the_arm_does_the_same
 0x140c20040,todo,,
-0x140c20120,todo,,
-0x140c20130,todo,,
-0x140c20170,todo,,
-0x140c20210,todo,,
-0x140c203b0,todo,,
-0x140c20420,todo,,
+0x140c20120,ported,f4_ui::pipboy::menu::kind,crates/f4-oracle/tests/pipboy/menu.rs::the_menu_is_of_the_same_kind
+0x140c20130,ported,f4_ui::pipboy::arm::Arm::is_turning,crates/f4-oracle/tests/pipboy/menu.rs::the_menu_does_the_same
+0x140c20170,ported,f4_ui::pipboy::arm::Arm::follow_stick,crates/f4-oracle/tests/pipboy/arm.rs::the_arm_does_the_same
+0x140c20210,ported,f4_ui::pipboy::arm::Arm::follow_mouse,crates/f4-oracle/tests/pipboy/arm.rs::the_arm_does_the_same
+0x140c203b0,ported,f4_ui::pipboy::menu::PipboyMenu::act,crates/f4-oracle/tests/pipboy/menu.rs::the_menu_does_the_same
+0x140c20420,ported,f4_ui::pipboy::arm::Arm::update,crates/f4-oracle/tests/pipboy/arm.rs::the_arm_does_the_same
 0x140c205e0,dropped,,nothing in the executable refers to it
 0x140c20630,dropped,,nothing in the executable refers to it
-0x140c20660,todo,,
-0x140c20720,todo,,
-0x140c20840,todo,,
-0x140c208a0,todo,,
-0x140c20900,todo,,
-0x140c20960,todo,,
+0x140c20660,ported,f4_ui::pipboy::arm::Arm::reset,crates/f4-oracle/tests/pipboy/arm.rs::the_arm_does_the_same
+0x140c20720,ported,f4_ui::pipboy::screen::Settings::disturbance,crates/f4-oracle/tests/pipboy/menu.rs::the_screen_is_disturbed_the_same
+0x140c20840,ported,f4_ui::pipboy::screen::Settings::disturbance,crates/f4-oracle/tests/pipboy/menu.rs::the_screen_is_disturbed_the_same
+0x140c208a0,ported,f4_ui::pipboy::screen::Settings::disturbance,crates/f4-oracle/tests/pipboy/menu.rs::the_screen_is_disturbed_the_same
+0x140c20900,ported,f4_ui::pipboy::screen::Settings::disturbance,crates/f4-oracle/tests/pipboy/menu.rs::the_screen_is_disturbed_the_same
+0x140c20960,ported,f4_ui::pipboy::screen::Settings::disturbance,crates/f4-oracle/tests/pipboy/menu.rs::the_screen_is_disturbed_the_same
 0x140c209c0,todo,,
 0x140c209f0,todo,,
 0x140c20a20,todo,,
-0x140c20b00,todo,,
-0x140c20e80,todo,,
-0x140c20fb0,todo,,
+0x140c20b00,ported,f4_ui::pipboy::arm::Arm::begin,crates/f4-oracle/tests/pipboy/arm.rs::the_arm_does_the_same
+0x140c20e80,ported,f4_ui::pipboy::arm::Arm::finish,crates/f4-oracle/tests/pipboy/arm.rs::the_arm_does_the_same
+0x140c20fb0,ported,f4_ui::pipboy::arm::turn::Turn::variables,crates/f4-oracle/tests/pipboy/arm.rs::the_arm_does_the_same
 0x140c211f0,dropped,,nothing in the executable refers to it
 0x140c21220,dropped,,nothing in the executable refers to it
 0x140c21240,todo,,
 0x140c21420,todo,,
-0x140c214c0,todo,,
-0x140c21580,todo,,
-0x140c21630,todo,,
+0x140c214c0,ported,f4_ui::pipboy::arm::Arm::make_room,crates/f4-oracle/tests/pipboy/arm.rs::the_arm_does_the_same
+0x140c21580,ported,f4_ui::pipboy::arm::turn::Turn::follow,crates/f4-oracle/tests/pipboy/arm.rs::the_arm_does_the_same
+0x140c21630,ported,f4_ui::pipboy::arm::Arm::keep_mouse_on_screen,crates/f4-oracle/tests/pipboy/arm.rs::the_arm_does_the_same
 0x140c216d0,dropped,,nothing in the executable refers to it
-0x140c21710,todo,,
-0x140c21780,todo,,
+0x140c21710,dropped,,whoever moves the player hands all events of its animation to the arm
+0x140c21780,dropped,,whoever moves the player hands all events of its animation to the arm
 0x140c217f0,dropped,,nothing in the executable refers to it
-0x140c21820,todo,,
+0x140c21820,ported,f4_ui::pipboy::arm::Arm::hear,crates/f4-oracle/tests/pipboy/arm.rs::the_arm_does_the_same
 0x140c21930,dropped,,nothing in the executable refers to it
 0x140c21960,dropped,,nothing in the executable refers to it
 0x140c219a0,todo,,
@@ -12453,7 +12453,7 @@ address,status,rust_path,note
 0x140c22010,dropped,,nothing in the executable refers to it
 0x140c22050,dropped,,nothing in the executable refers to it
 0x140c22090,dropped,,nothing in the executable refers to it
-0x140c220c0,todo,,
+0x140c220c0,dropped,,whoever moves the player hands all events of its animation to the arm
 0x140c221d0,dropped,,nothing in the executable refers to it
 0x140c22220,dropped,,nothing in the executable refers to it
 0x140c22270,merged,,0x1409f1a30
@@ -12597,8 +12597,8 @@ address,status,rust_path,note
 0x140c2ba70,dropped,,nothing in the executable refers to it
 0x140c2bb60,dropped,,nothing in the executable refers to it
 0x140c2bf30,merged,,0x140a00870
-0x140c2bfe0,todo,,
-0x140c2c0d0,todo,,
+0x140c2bfe0,dropped,,"only the app on a phone, which is left out, gets this"
+0x140c2c0d0,dropped,,"only the app on a phone, which is left out, gets this"
 0x140c2c1b0,merged,,0x140c2bfe0
 0x140c2c2a0,dropped,,nothing in the executable refers to it
 0x140c2c2e0,todo,,
@@ -12615,7 +12615,7 @@ address,status,rust_path,note
 0x140c2c950,dropped,,nothing in the executable refers to it
 0x140c2c9e0,merged,,0x1409f2ce0
 0x140c2cb30,dropped,,nothing in the executable refers to it
-0x140c2cb60,todo,,
+0x140c2cb60,dropped,,"only the app on a phone, which is left out, gets this"
 0x140c2cc00,merged,,0x140c2cb60
 0x140c2cca0,merged,,0x140c2cb60
 0x140c2cd50,generated,,
@@ -12631,7 +12631,7 @@ address,status,rust_path,note
 0x140c2d080,dropped,,nothing in the executable refers to it
 0x140c2d0e0,todo,,
 0x140c2d210,dropped,,nothing in the executable refers to it
-0x140c2d230,todo,,
+0x140c2d230,ported,f4_ui::pipboy::data::Tree::set,crates/f4-oracle/tests/pipboy/tree.rs::the_tree_is_the_same_after_the_same_changes
 0x140c2d300,dropped,,nothing in the executable refers to it
 0x140c2d330,dropped,,nothing in the executable refers to it
 0x140c2d360,dropped,,nothing in the executable refers to it
@@ -12689,7 +12689,7 @@ address,status,rust_path,note
 0x140c2ea60,dropped,,nothing in the executable refers to it
 0x140c2ea90,dropped,,nothing in the executable refers to it
 0x140c2eac0,merged,,0x1409f5800
-0x140c2ead0,todo,,
+0x140c2ead0,ported,f4_ui::pipboy::data::Tree::mark,crates/f4-oracle/tests/pipboy/tree.rs::the_tree_is_the_same_after_the_same_changes
 0x140c2eae0,merged,,0x140c2ead0
 0x140c2eaf0,merged,,0x140c2ead0
 0x140c2eb00,merged,,0x140c1ac20
@@ -12725,8 +12725,8 @@ address,status,rust_path,note
 0x140c2fee0,generated,,
 0x140c30000,merged,,0x140a02c50
 0x140c301a0,merged,,0x140a02c50
-0x140c30340,todo,,
-0x140c30400,todo,,
+0x140c30340,dropped,,"only the app on a phone, which is left out, gets this"
+0x140c30400,dropped,,"only the app on a phone, which is left out, gets this"
 0x140c304d0,merged,,0x140c30340
 0x140c30590,generated,,
 0x140c305f0,generated,,
@@ -12790,24 +12790,24 @@ address,status,rust_path,note
 0x140c31210,dropped,,nothing in the executable refers to it
 0x140c31250,dropped,,nothing in the executable refers to it
 0x140c31290,dropped,,nothing in the executable refers to it
-0x140c312d0,todo,,
-0x140c31350,todo,,
-0x140c313d0,todo,,
-0x140c31460,todo,,
-0x140c31580,todo,,
-0x140c31620,todo,,
-0x140c31770,todo,,
-0x140c31a60,todo,,
-0x140c31c50,todo,,
+0x140c312d0,generated,,
+0x140c31350,generated,,
+0x140c313d0,ported,f4_ui::pipboy::data::Tree::remove,crates/f4-oracle/tests/pipboy/tree.rs::the_tree_is_the_same_after_the_same_changes
+0x140c31460,ported,f4_ui::pipboy::data::Tree::clear,crates/f4-oracle/tests/pipboy/tree.rs::the_tree_is_the_same_after_the_same_changes
+0x140c31580,ported,f4_ui::pipboy::data::Tree::take_changes,crates/f4-oracle/tests/pipboy/tree.rs::the_tree_is_the_same_after_the_same_changes
+0x140c31620,dropped,,"only the app on a phone, which is left out, gets this"
+0x140c31770,dropped,,"only the app on a phone, which is left out, gets this"
+0x140c31a60,ported,f4_ui::pipboy::data::Tree::insert,crates/f4-oracle/tests/pipboy/tree.rs::the_tree_is_the_same_after_the_same_changes
+0x140c31c50,dropped,,"only the app on a phone, which is left out, gets this"
 0x140c31da0,dropped,,nothing in the executable refers to it
 0x140c31dd0,dropped,,nothing that the game calls leads to it
 0x140c31e30,dropped,,nothing in the executable refers to it
 0x140c31e90,dropped,,nothing that the game calls leads to it
 0x140c31f70,dropped,,nothing in the executable refers to it
-0x140c31f90,todo,,
+0x140c31f90,generated,,
 0x140c320c0,dropped,,nothing in the executable refers to it
 0x140c32140,merged,,0x140b00d40
-0x140c321e0,todo,,
+0x140c321e0,generated,,
 0x140c32290,dropped,,nothing that the game calls leads to it
 0x140c32320,merged,,0x140b018b0
 0x140c323e0,merged,,0x140c1e270
@@ -12821,7 +12821,7 @@ address,status,rust_path,note
 0x140c32b70,generated,,
 0x140c32bc0,dropped,,nothing in the executable refers to it
 0x140c32d10,generated,,
-0x140c32d90,todo,,
+0x140c32d90,dropped,,"only the app on a phone, which is left out, gets this"
 0x140c32da0,dropped,,nothing in the executable refers to it
 0x140c32dc0,dropped,,nothing in the executable refers to it
 0x140c32de0,dropped,,nothing in the executable refers to it
@@ -13239,11 +13239,11 @@ address,status,rust_path,note
 0x140c469d4,generated,,
 0x140c469e0,generated,,
 0x140c469f0,generated,,
-0x140c46a80,todo,,
+0x140c46a80,dropped,,"only the app on a phone, which is left out, gets this"
 0x140c46ab0,generated,,
-0x140c46ac0,todo,,
-0x140c46b60,todo,,
-0x140c46c30,todo,,
+0x140c46ac0,dropped,,"only the app on a phone, which is left out, gets this"
+0x140c46b60,dropped,,"only the app on a phone, which is left out, gets this"
+0x140c46c30,dropped,,"only the app on a phone, which is left out, gets this"
 0x140c46cc0,dropped,,nothing in the executable refers to it
 0x140c46ce0,dropped,,nothing that the game calls leads to it
 0x140c46d10,dropped,,nothing that the game calls leads to it
@@ -13268,13 +13268,13 @@ address,status,rust_path,note
 0x140c47840,dropped,,nothing in the executable refers to it
 0x140c478b0,generated,,
 0x140c47a00,generated,,
-0x140c47ac0,todo,,
+0x140c47ac0,ported,f4_ui::pipboy::data::Tree::create,crates/f4-oracle/tests/pipboy/tree.rs::the_tree_is_the_same_after_the_same_changes
 0x140c47af0,generated,,
-0x140c47b10,todo,,
-0x140c47b20,todo,,
-0x140c47b80,todo,,
-0x140c47bb0,todo,,
-0x140c47be0,todo,,
+0x140c47b10,ported,f4_ui::pipboy::data::Entry::number,crates/f4-oracle/tests/pipboy/tree.rs::the_tree_is_the_same_after_the_same_changes
+0x140c47b20,dropped,,"only the app on a phone, which is left out, gets this"
+0x140c47b80,ported,f4_ui::pipboy::data::Tree::mark,crates/f4-oracle/tests/pipboy/tree.rs::the_tree_is_the_same_after_the_same_changes
+0x140c47bb0,ported,f4_ui::pipboy::data::Tree::mark,crates/f4-oracle/tests/pipboy/tree.rs::the_tree_is_the_same_after_the_same_changes
+0x140c47be0,dropped,,"only the app on a phone, which is left out, gets this"
 0x140c47c10,dropped,,nothing in the executable refers to it
 0x140c47c30,generated,,
 0x140c47cf0,dropped,,nothing in the executable refers to it
@@ -16889,7 +16889,7 @@ address,status,rust_path,note
 0x142a88520,generated,f4_core::settings::Settings,
 0x142a88590,generated,,
 0x142a885b0,generated,,
-0x142a885d0,todo,,
+0x142a885d0,ported,f4_ui::pipboy::menu::kind,crates/f4-oracle/tests/pipboy/menu.rs::the_menu_is_of_the_same_kind
 0x142a88610,generated,f4_core::settings::Settings,
 0x142a88670,generated,f4_core::settings::Settings,
 0x142a886d0,generated,f4_core::settings::Settings,
@@ -19292,7 +19292,7 @@ address,status,rust_path,note
 0x142bcf290,generated,f4_core::settings::Settings,
 0x142bcf2d0,generated,f4_core::settings::Settings,
 0x142bcf310,generated,f4_core::settings::Settings,
-0x142bcf350,todo,,
+0x142bcf350,generated,,
 0x142bcf3b0,generated,,
 0x142bcf3c0,dropped,,nothing in the executable refers to it
 0x142bcf420,dropped,,nothing in the executable refers to it

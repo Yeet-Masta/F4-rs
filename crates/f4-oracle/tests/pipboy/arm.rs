@@ -604,12 +604,39 @@ impl<'a> Theirs<'a> {
 const EVENTS: [&str; 6] =
     ["pipboyOpened", "pipboyClosed", "pipboyLowered", "pipboyExamineStop", "holotapeLoaded", "FootLeft"];
 
+/// Turns both arms with the right stick or the mouse, and says how.
+fn turn_both(
+    random: &mut Random,
+    with_stick: bool,
+    arm: &mut Arm,
+    ours: &mut Ours,
+    theirs: &Theirs<'_>,
+    seconds: f32,
+) -> String {
+    let (game, manager) = (theirs.game, theirs.manager);
+    if with_stick {
+        let stick = [0; 2].map(|_| if random.below(4) == 0 { 0.0 } else { random.between(-1.2, 1.2) });
+        arm.follow_stick(stick, seconds, ours);
+        let mut event = [0_u32; 0x20];
+        (event[0x30 / 4], event[0x38 / 4], event[0x3c / 4]) = (12, stick[0].to_bits(), stick[1].to_bits());
+        call!(game, 0x1_40c2_0170, (usize, *mut u32), manager + 8, event.as_mut_ptr());
+        format!("moving the stick {stick:?}")
+    } else {
+        let movement = [0; 2].map(|_| random.integer_between(-300, 300));
+        arm.follow_mouse(movement, seconds, ours);
+        let mut event = [0_i32; 0x20];
+        (event[0x38 / 4], event[0x3c / 4]) = (movement[0], movement[1]);
+        call!(game, 0x1_40c2_0210, (usize, *mut i32), manager + 8, event.as_mut_ptr());
+        format!("moving the mouse {movement:?}")
+    }
+}
+
 /// Does one thing with both arms, and says what it was.
 pub fn step(random: &mut Random, arm: &mut Arm, ours: &mut Ours, theirs: &Theirs<'_>, seconds: f32) -> String {
     let (game, manager) = (theirs.game, theirs.manager);
     let flag = random.below(2) == 1;
     let form = random.below(5) + 1;
-    match random.below(24) {
+    match random.below(25) {
         0..3 => {
             let menu = ["PipboyMenu", "PipboyMenu", "BookMenu"][random.below(3) as usize];
             arm.open(Name::new(menu), ours);
@@ -676,22 +703,7 @@ pub fn step(random: &mut Random, arm: &mut Arm, ours: &mut Ours, theirs: &Theirs
             theirs.call(0x1_40c1_f720);
             "stopping to turn".into()
         }
-        17 | 18 => {
-            let stick = [0; 2].map(|_| if random.below(4) == 0 { 0.0 } else { random.between(-1.2, 1.2) });
-            arm.follow_stick(stick, seconds, ours);
-            let mut event = [0_u32; 0x20];
-            (event[0x30 / 4], event[0x38 / 4], event[0x3c / 4]) = (12, stick[0].to_bits(), stick[1].to_bits());
-            call!(game, 0x1_40c2_0170, (usize, *mut u32), manager + 8, event.as_mut_ptr());
-            format!("moving the stick {stick:?}")
-        }
-        19 | 20 => {
-            let movement = [0; 2].map(|_| random.integer_between(-300, 300));
-            arm.follow_mouse(movement, seconds, ours);
-            let mut event = [0_i32; 0x20];
-            (event[0x38 / 4], event[0x3c / 4]) = (movement[0], movement[1]);
-            call!(game, 0x1_40c2_0210, (usize, *mut i32), manager + 8, event.as_mut_ptr());
-            format!("moving the mouse {movement:?}")
-        }
+        choice @ 17..21 => turn_both(random, choice < 19, arm, ours, theirs, seconds),
         21 => {
             arm.to_use = Some(FormId(form));
             arm.destination = flag.then(f4_world::ReferenceKey::default);
@@ -706,6 +718,12 @@ pub fn step(random: &mut Random, arm: &mut Arm, ours: &mut Ours, theirs: &Theirs
             arm.reset(ours);
             call!(game, 0x1_40c2_0660, (usize, usize), manager, 0);
             "a new game".into()
+        }
+        23 => {
+            arm.rest(flag, ours);
+            // `PipboyMenu` hears of this, and uses nothing of its own.
+            call!(game, 0x1_40b9_55f0, (usize, *const bool) -> u32, 0, &flag);
+            format!("waiting {flag}")
         }
         _ => {
             arm.update(seconds, flag, ours);

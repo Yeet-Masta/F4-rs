@@ -28,6 +28,14 @@ pub struct Pipboy {
     pub screen: screen::Settings,
 }
 
+impl Pipboy {
+    /// Shows what a game has that begins or was loaded, from the first page on.
+    pub fn begin_game<E>(&mut self, sources: &mut [Box<dyn data::Source<E>>], engine: &E, is_new_game: bool) {
+        data::refill(sources, &mut self.tree, engine, is_new_game);
+        self.pages = pages::Pages::default();
+    }
+}
+
 /// What the original and movies call things. All of them have to stay as they are.
 mod names {
     use std::sync::LazyLock;

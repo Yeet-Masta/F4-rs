@@ -8,9 +8,13 @@ use std::{
 
 use f4_core::{name::Name, random::Random};
 use f4_oracle::game::{Game, text};
-use f4_ui::pipboy::data::{Entry, Group, New, Tree, Value};
+use f4_ui::pipboy::{
+    Pipboy,
+    data::{Entry, Group, New, Source, Tree, Value},
+    pages::Page,
+};
 
-use super::original::{Address, call, field, fixed, name_at, nothing, with_replaced};
+use super::original::{Address, call, field, fixed, name_at, nothing, set_field, with_replaced};
 
 /// The constructors of the eleven groups, in their order.
 const SOURCES: [usize; 11] = [
@@ -461,6 +465,95 @@ fn the_tree_is_the_same_after_the_same_changes() {
                     change(&mut ours, &mut theirs, random);
                 }
             }
+        }
+    });
+}
+
+/// What the game and we do with the groups when a game begins.
+#[test]
+#[ignore = "needs the game"]
+fn groups_are_emptied_and_filled_in_the_same_order() {
+    thread_local! {
+        static LOG: RefCell<Vec<String>> = RefCell::default();
+    }
+    /// Says what happens to a group, by its place among all.
+    fn note(group: usize, what: &str) {
+        LOG.with_borrow_mut(|log| log.push(format!("{what} {group}")));
+    }
+    /// The number that a made-up group has behind everything else.
+    const NUMBER: usize = 0xa0;
+    unsafe extern "win64" fn fill(group: usize, is_new: bool) {
+        // SAFETY: one of the groups below.
+        note(unsafe { field(group, NUMBER) }, if is_new { "new" } else { "loaded" });
+    }
+    unsafe extern "win64" fn clear(group: usize) {
+        // SAFETY: as above.
+        note(unsafe { field(group, NUMBER) }, "empty");
+    }
+
+    struct Ours(Group);
+    impl Source<()> for Ours {
+        fn group(&self) -> Group {
+            self.0
+        }
+        fn fill(&mut self, tree: &mut Tree, (): &(), is_new_game: bool) {
+            assert!(tree.items(tree.group(self.0)).is_empty() && tree.members(tree.group(self.0)).is_empty());
+            note(self.0 as usize, if is_new_game { "new" } else { "loaded" });
+        }
+        fn update(&mut self, _: &mut Tree, (): &()) {}
+        fn clear(&mut self) {
+            note(self.0 as usize, "empty");
+        }
+    }
+
+    const PAGE: usize = 0x1_45a6_8260;
+    const TABS: usize = 0x1_45a6_8268;
+    let mut all = replacements();
+    // `PipboyInventoryMenu::ClearStoredSelections`.
+    all.push((0x1_40b8_eb00, nothing as *const c_void));
+    with_replaced(&all, |game| {
+        for is_new in [true, false] {
+            let mut pipboy = Pipboy::default();
+            let theirs = Theirs::new(game, &pipboy.tree);
+            let functions: [usize; 4] = [
+                nothing as *const () as usize,
+                fill as *const () as usize,
+                clear as *const () as usize,
+                nothing as *const () as usize,
+            ];
+            for index in 0..Group::ALL.len() {
+                const GROUPS: usize = 0xcc0;
+                // SAFETY: the groups of the made-up manager have room for a number, as the real ones are larger. The
+                // numbers are of the game.
+                unsafe {
+                    let group: usize = field(theirs.manager, GROUPS + index * 8);
+                    set_field(group, 0, functions.as_ptr());
+                    set_field(group, NUMBER, index);
+                }
+            }
+            // SAFETY: the page and the tab of each page.
+            unsafe {
+                set_field(PAGE, 0, 3_u32);
+                set_field(TABS, 0, [3_u32; 5]);
+            }
+            pipboy.pages.page = Page::Map;
+            Page::ALL.into_iter().for_each(|page| pipboy.pages.set_tab(page, 3));
+            LOG.take();
+            for group in Group::ALL {
+                let entry = pipboy.tree.group(group);
+                pipboy.tree.push(entry, 1);
+                pipboy.tree.insert(entry, Name::new("value"), 1);
+            }
+            let mut sources: Vec<Box<dyn Source<()>>> =
+                Group::ALL.iter().map(|group| -> Box<dyn Source<()>> { Box::new(Ours(*group)) }).collect();
+            pipboy.begin_game(&mut sources, &(), is_new);
+            let ours = LOG.take();
+            call!(game, 0x1_40b9_6960, (bool), is_new);
+            assert_eq!(ours, LOG.take());
+            // SAFETY: as above.
+            let theirs = unsafe { (field::<u32>(PAGE, 0), field::<[u32; 5]>(TABS, 0)) };
+            let tabs = Page::ALL.map(|page| pipboy.pages.tab(page));
+            assert_eq!((pipboy.pages.page as u32, tabs), theirs);
         }
     });
 }

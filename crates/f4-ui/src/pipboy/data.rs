@@ -419,7 +419,7 @@ pub trait Source<E> {
 }
 
 /// Empties all groups, and fills them again.
-pub fn refill<E>(sources: &mut [Box<dyn Source<E>>], tree: &mut Tree, engine: &E, is_new_game: bool) {
+pub(super) fn refill<E>(sources: &mut [Box<dyn Source<E>>], tree: &mut Tree, engine: &E, is_new_game: bool) {
     for source in sources.iter_mut().rev() {
         source.clear();
         tree.clear(tree.group(source.group()));

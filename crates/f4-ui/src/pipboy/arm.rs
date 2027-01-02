@@ -6,6 +6,8 @@
 
 pub mod turn;
 
+use std::mem;
+
 use f4_core::{name::Name, settings};
 use f4_forms::FormId;
 use f4_world::{Message, MessageKind, Payload, ReferenceKey};
@@ -342,7 +344,7 @@ impl Arm {
 
     /// Begins the movements that were asked for since the last time.
     pub fn move_on(&mut self, wearer: &mut impl Wearer) {
-        for task in std::mem::take(&mut self.tasks) {
+        for task in mem::take(&mut self.tasks) {
             match task {
                 Task::Open(gesture) if wearer.may_use_pipboy() && wearer.play(gesture) => self.begin(wearer),
                 Task::Open(_) => {
@@ -423,6 +425,11 @@ impl Arm {
         self.was_turned = false;
     }
 
+    /// Lets the player wait, as nothing has been done with the menu for a while, or not any more.
+    pub fn rest(&self, is_idle: bool, wearer: &mut impl Wearer) {
+        wearer.play(if is_idle { Gesture::Idle } else { Gesture::StopIdle });
+    }
+
     /// Turns the arm with the right stick. `seconds` is how long the frame is.
     pub fn follow_stick(&mut self, stick: [f32; 2], seconds: f32, wearer: &mut impl Wearer) {
         self.turn.wanted = stick;
@@ -455,7 +462,7 @@ impl Arm {
         } else {
             self.save(wearer);
         }
-        if std::mem::take(&mut self.closes_menu) {
+        if mem::take(&mut self.closes_menu) {
             send(wearer, *names::PIPBOY, MessageKind::Hide, Payload::Bool(true));
         }
     }
@@ -536,7 +543,7 @@ impl Arm {
             self.closes_menu = true;
         }
         if self.is_active {
-            if std::mem::take(&mut self.had_light) {
+            if mem::take(&mut self.had_light) {
                 wearer.apply(Effect::Light(true));
             }
             wearer.apply(Effect::Bounds(None));
@@ -624,7 +631,7 @@ impl Arm {
     }
 
     fn save(&mut self, wearer: &mut impl Wearer) {
-        if std::mem::take(&mut self.saves) {
+        if mem::take(&mut self.saves) {
             wearer.apply(Effect::Save);
             self.saved_at = wearer.now();
         }

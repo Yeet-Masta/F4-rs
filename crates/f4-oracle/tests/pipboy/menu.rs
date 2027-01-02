@@ -100,7 +100,8 @@ impl Part<Ours> for Notes {
     }
 
     fn call(&mut self, function: &str, arguments: &[Value], reach: &mut Reach<'_, Ours>) -> Value {
-        let numbers: Vec<_> = arguments.iter().filter(|value| !matches!(value, Value::Object(_))).map(shown).collect();
+        let numbers: Vec<_> =
+            arguments.iter().filter(|value| !matches!(value, Value::Object(_) | Value::Null)).map(shown).collect();
         match function {
             // What the original keeps of these is a number for the map.
             "ShowQuestOnMap" | "ShowWorkshopOnMap" => return Value::Undefined,
@@ -652,7 +653,7 @@ impl<'a> Theirs<'a> {
     }
 
     fn call(&self, number: u32, arguments: &[Value]) -> Option<bool> {
-        let values: Vec<[u64; 4]> = arguments.iter().map(|value| scaleform(value)).collect();
+        let values: Vec<[u64; 4]> = arguments.iter().map(scaleform).collect();
         let (mut parameters, mut result) = ([0_u64; 7], [0_u64; 4]);
         parameters[0] = result.as_mut_ptr() as u64;
         parameters[4] = values.as_ptr() as u64;
@@ -772,12 +773,9 @@ fn arguments(function: &str, random: &mut Random) -> Vec<Value> {
             all.pop();
         }
         // Another kind. Which kind of number it is does not count for us.
-        2 if is_checked && !matches!(function, "PopulatePipboyInfoObj") => {
-            if let Some(first) = all.first_mut()
-                && !matches!(first, Value::Object(_))
-            {
-                *first = Value::Null;
-            }
+        2 if is_checked && function != "PopulatePipboyInfoObj" && !all.is_empty() => {
+            let index = random.below(all.len() as u32) as usize;
+            all[index] = Value::Null;
         }
         _ => {}
     }
@@ -801,67 +799,150 @@ impl Mine {
     }
 }
 
+/// Moves a stick for both menus. The directions are the game's numbers.
+fn move_stick(
+    mine: &mut Mine,
+    ours: &mut Ours,
+    theirs: &Theirs<'_>,
+    seconds: f32,
+    is_left: bool,
+    position: [f32; 2],
+    [before, now]: [u32; 2],
+) {
+    const DIRECTIONS: [Option<Direction>; 5] =
+        [None, Some(Direction::Up), Some(Direction::Right), Some(Direction::Down), Some(Direction::Left)];
+    let signal = Signal::Stick {
+        side: if is_left { Side::Left } else { Side::Right },
+        position,
+        before: DIRECTIONS[before as usize],
+        now: DIRECTIONS[now as usize],
+    };
+    let is_taken = mine.with(ours, |menu, reach| menu.stick(&signal, seconds, reach));
+    assert_eq!(is_taken, theirs.takes_keys());
+    if is_taken {
+        theirs.stick(is_left, position, before, now);
+    }
+}
+
+/// Sends the same message to both menus.
+fn send(random: &mut Random, mine: &mut Mine, ours: &mut Ours, theirs: &Theirs<'_>) -> (String, bool) {
+    let flag = random.below(2) == 1;
+    let message = |kind, payload| Message { menu: Name::new("PipboyMenu"), kind, payload };
+    let (kind, name, payload) = match random.below(8) {
+        0 => (MessageKind::Show, "", Payload::Bool(true)),
+        1 => (MessageKind::Show, "", Payload::None),
+        2 => (MessageKind::Hide, "", Payload::None),
+        3 if random.below(4) == 0 => (MessageKind::Hide, "", Payload::Bool(true)),
+        4 if random.below(4) == 0 => (MessageKind::Hide, "ClosingAllMenus", Payload::Text("ClosingAllMenus".into())),
+        5 => (MessageKind::Update, "OnPipboyOpening", Payload::Text("OnPipboyOpening".into())),
+        6 => {
+            let name = "TerminalRenderOverride";
+            (MessageKind::Update, name, Payload::Named(Name::new(name), Box::new(Payload::Bool(flag))))
+        }
+        _ => (MessageKind::InventoryUpdate, "", Payload::Unsigned(1)),
+    };
+    let (number, truth) = match (kind, &payload) {
+        (MessageKind::Show, _) => (1, payload == Payload::Bool(true)),
+        (MessageKind::Hide, _) => (3, payload == Payload::Bool(true)),
+        (MessageKind::Update, _) => (0, flag),
+        _ => (7, false),
+    };
+    let sent = message(kind, payload.clone());
+    let reaction = mine.with(ours, |menu, reach| menu.receive(&sent, reach));
+    let has_data = payload != Payload::None;
+    let answer = theirs.receive(number, name, truth, has_data, 0);
+    // What opens and closes a menu is not passed on, so there the game does not tell these two apart.
+    assert_eq!(reaction == Reaction::Refused, answer == 1, "{sent:?}");
+    let closed = kind == MessageKind::Hide && reaction != Reaction::Refused;
+    if number == 1 && truth {
+        // The pages that one does not see hear on here, which changes nothing that one sees.
+        let seen = ours.pipboy.pages.page.groups();
+        let is_seen = |group: &u32| seen.iter().any(|seen| *seen as u32 == *group);
+        let info = Group::PlayerInfo as u32;
+        outside(|outside| outside.menu.hearing.retain(|group| *group == info || is_seen(group)));
+    }
+    (format!("{sent:?}"), closed)
+}
+
+/// Presses a key, or lets it go, for both menus.
+fn press(random: &mut Random, ends_turning: bool, mine: &mut Mine, ours: &mut Ours, theirs: &Theirs<'_>) -> String {
+    let name = ["Select", "Select", "Cancel", "Pipboy", "ZoomIn", "ZoomOut", "Accept"][random.below(7) as usize];
+    let (value, held) = [(1.0, 0.0), (0.0, 0.2), (1.0, 0.5)][random.below(3) as usize];
+    let (name, value, held) = if ends_turning { ("Select", 0.0, 0.2) } else { (name, value, held) };
+    let action = Action { name: Name::new(name), value, held, is_forbidden: false };
+    let is_wanted = mine.menu.wants(&action);
+    let mut is_taken = false;
+    // A key that is only held reaches nobody, as we do not wait for it.
+    if is_wanted {
+        ours.flush();
+        ours.world.note(format!("invoke ProcessUserEvent {name} {}", action.is_new()));
+        is_taken = mine.with(ours, |menu, reach| menu.act(&action, reach));
+    }
+    assert_eq!(is_wanted, theirs.takes_keys() && held != 0.5, "{name}");
+    if is_wanted {
+        assert_eq!(is_taken, theirs.key(name, value, held), "{action:?}");
+    }
+    format!("the key {action:?}")
+}
+
+/// Calls a function of both menus, as the movie does.
+fn call_both(random: &mut Random, mine: &mut Mine, ours: &mut Ours, theirs: &Theirs<'_>) -> String {
+    let functions = outside(|outside| outside.menu.functions.clone());
+    let (name, number) = &functions[random.below(functions.len() as u32) as usize];
+    if name == "toggleMovementToDirectional" {
+        mine.wants_to_walk ^= true;
+    }
+    let arguments = match &**name {
+        "toggleMovementToDirectional" => vec![mine.wants_to_walk.into()],
+        name => arguments(name, random),
+    };
+    let result = mine.with(ours, |menu, reach| menu.call(name, &arguments, reach));
+    let result = if let Value::Bool(result) = result { Some(result) } else { None };
+    assert_eq!(result, theirs.call(*number, &arguments), "the answer to {name}");
+    format!("{name} {arguments:?}")
+}
+
+/// Opens or closes a menu in front of both.
+fn toggle_both(random: &mut Random, mine: &mut Mine, theirs: &Theirs<'_>) -> String {
+    const MENUS: [&str; 7] =
+        ["BookMenu", "Console", "ExamineMenu", "LevelUpMenu", "PipboyHolotapeMenu", "TerminalMenu", "HUDMenu"];
+    let name = MENUS[random.below(7) as usize];
+    let is_open = !mine.open.contains(&Name::new(name));
+    // These two are never open together. When one closes, the game would forget that the other hides the menu.
+    let hiding = ["ExamineMenu", "PipboyHolotapeMenu"];
+    if is_open && hiding.contains(&name) && hiding.iter().any(|name| mine.open.contains(&Name::new(name))) {
+        return "nothing".into();
+    }
+    if is_open {
+        mine.open.push(Name::new(name));
+    } else {
+        mine.open.retain(|open| **open != *name);
+    }
+    theirs.toggle(name, is_open);
+    // The game hides the list of things once more behind a program, and we say so with the model.
+    outside(|outside| outside.world.log.borrow_mut().retain(|line| !line.starts_with("onComponentView")));
+    format!("the menu {name}, {is_open}")
+}
+
 /// Does one thing with both menus. Returns what it was, and whether the menus are closed now.
 fn act(random: &mut Random, mine: &mut Mine, ours: &mut Ours, theirs: &Theirs<'_>, seconds: f32) -> (String, bool) {
     let flag = random.below(2) == 1;
     let message = |kind, payload| Message { menu: Name::new("PipboyMenu"), kind, payload };
-    let mut closed = false;
     // Who turns the arm lets go of the key some time.
     let ends_turning = ours.pipboy.arm.is_turning() && random.below(5) == 0;
     let what = match if ends_turning { 9 } else { random.below(20) } {
-        0..9 => {
-            let functions = outside(|outside| outside.menu.functions.clone());
-            let (name, number) = &functions[random.below(functions.len() as u32) as usize];
-            if name == "toggleMovementToDirectional" {
-                mine.wants_to_walk ^= true;
-            }
-            let arguments = match &**name {
-                "toggleMovementToDirectional" => vec![mine.wants_to_walk.into()],
-                name => arguments(name, random),
-            };
-            let result = mine.with(ours, |menu, reach| menu.call(name, &arguments, reach));
-            let result = if let Value::Bool(result) = result { Some(result) } else { None };
-            assert_eq!(result, theirs.call(*number, &arguments), "the answer to {name}");
-            format!("{name} {arguments:?}")
-        }
-        9..11 => {
-            let name =
-                ["Select", "Select", "Cancel", "Pipboy", "ZoomIn", "ZoomOut", "Accept"][random.below(7) as usize];
-            let (value, held) = [(1.0, 0.0), (0.0, 0.2), (1.0, 0.5)][random.below(3) as usize];
-            let (name, value, held) = if ends_turning { ("Select", 0.0, 0.2) } else { (name, value, held) };
-            let action = Action { name: Name::new(name), value, held, is_forbidden: false };
-            let is_wanted = mine.menu.wants(&action);
-            let mut is_taken = false;
-            // A key that is only held reaches nobody, as we do not wait for it.
-            if is_wanted {
-                ours.flush();
-                ours.world.note(format!("invoke ProcessUserEvent {name} {}", action.is_new()));
-                is_taken = mine.with(ours, |menu, reach| menu.act(&action, reach));
-            }
-            assert_eq!(is_wanted, theirs.takes_keys() && held != 0.5, "{name}");
-            if is_wanted {
-                assert_eq!(is_taken, theirs.key(name, value, held), "{action:?}");
-            }
-            format!("the key {action:?}")
-        }
+        0..9 => call_both(random, mine, ours, theirs),
+        9..11 => press(random, ends_turning, mine, ours, theirs),
         11..13 => {
             let position = [0; 2].map(|_| random.between(-1.0, 1.0));
-            let position = if random.below(4) == 0 { [0.0; 2] } else { position };
-            const DIRECTIONS: [Option<Direction>; 5] =
-                [None, Some(Direction::Up), Some(Direction::Right), Some(Direction::Down), Some(Direction::Left)];
-            let (before, now) = (random.below(2) * random.below(5), random.below(5));
-            let signal = Signal::Stick {
-                side: if flag { Side::Left } else { Side::Right },
-                position,
-                before: DIRECTIONS[before as usize],
-                now: DIRECTIONS[now as usize],
+            let position = match random.below(4) {
+                0 => [0.0; 2],
+                1 => [position[0].signum(), position[1]],
+                _ => position,
             };
-            let is_taken = mine.with(ours, |menu, reach| menu.stick(&signal, seconds, reach));
-            assert_eq!(is_taken, theirs.takes_keys());
-            if is_taken {
-                theirs.stick(flag, position, before, now);
-            }
-            format!("{signal:?}")
+            let (before, now) = (random.below(2) * random.below(5), random.below(5));
+            move_stick(mine, ours, theirs, seconds, flag, position, [before, now]);
+            format!("the left stick {flag}, {position:?}, {before} to {now}")
         }
         13 => {
             let is_down = random.below(2) == 1;
@@ -883,42 +964,7 @@ fn act(random: &mut Random, mine: &mut Mine, ours: &mut Ours, theirs: &Theirs<'_
             format!("{input:?}")
         }
         14 => {
-            let (kind, name, payload) = match random.below(8) {
-                0 => (MessageKind::Show, "", Payload::Bool(true)),
-                1 => (MessageKind::Show, "", Payload::None),
-                2 => (MessageKind::Hide, "", Payload::None),
-                3 if random.below(4) == 0 => (MessageKind::Hide, "", Payload::Bool(true)),
-                4 if random.below(4) == 0 => {
-                    (MessageKind::Hide, "ClosingAllMenus", Payload::Text("ClosingAllMenus".into()))
-                }
-                5 => (MessageKind::Update, "OnPipboyOpening", Payload::Text("OnPipboyOpening".into())),
-                6 => {
-                    let name = "TerminalRenderOverride";
-                    (MessageKind::Update, name, Payload::Named(Name::new(name), Box::new(Payload::Bool(flag))))
-                }
-                _ => (MessageKind::InventoryUpdate, "", Payload::Unsigned(1)),
-            };
-            let (number, truth) = match (kind, &payload) {
-                (MessageKind::Show, _) => (1, payload == Payload::Bool(true)),
-                (MessageKind::Hide, _) => (3, payload == Payload::Bool(true)),
-                (MessageKind::Update, _) => (0, flag),
-                _ => (7, false),
-            };
-            let sent = message(kind, payload.clone());
-            let reaction = mine.with(ours, |menu, reach| menu.receive(&sent, reach));
-            let has_data = payload != Payload::None;
-            let answer = theirs.receive(number, name, truth, has_data, 0);
-            // What opens and closes a menu is not passed on, so there the game does not tell these two apart.
-            assert_eq!(reaction == Reaction::Refused, answer == 1, "{sent:?}");
-            closed = kind == MessageKind::Hide && reaction != Reaction::Refused;
-            if number == 1 && truth {
-                // The pages that one does not see hear on here, which changes nothing that one sees.
-                let seen = ours.pipboy.pages.page.groups();
-                let is_seen = |group: &u32| seen.iter().any(|seen| *seen as u32 == *group);
-                let info = Group::PlayerInfo as u32;
-                outside(|outside| outside.menu.hearing.retain(|group| *group == info || is_seen(group)));
-            }
-            format!("{sent:?}")
+            return send(random, mine, ours, theirs);
         }
         15 => {
             let uses_gamepad = !ours.world.uses_gamepad;
@@ -929,26 +975,7 @@ fn act(random: &mut Random, mine: &mut Mine, ours: &mut Ours, theirs: &Theirs<'_
             theirs.receive(11, "", false, false, 0);
             format!("another device, a gamepad {uses_gamepad}")
         }
-        16 => {
-            const MENUS: [&str; 7] =
-                ["BookMenu", "Console", "ExamineMenu", "LevelUpMenu", "PipboyHolotapeMenu", "TerminalMenu", "HUDMenu"];
-            let name = MENUS[random.below(7) as usize];
-            let is_open = !mine.open.contains(&Name::new(name));
-            // These two are never open together. When one closes, the game would forget that the other hides the menu.
-            let hiding = ["ExamineMenu", "PipboyHolotapeMenu"];
-            if is_open && hiding.contains(&name) && hiding.iter().any(|name| mine.open.contains(&Name::new(name))) {
-                return ("nothing".into(), false);
-            }
-            if is_open {
-                mine.open.push(Name::new(name));
-            } else {
-                mine.open.retain(|open| **open != *name);
-            }
-            theirs.toggle(name, is_open);
-            // The game hides the list of things once more behind a program, and we say so with the model.
-            outside(|outside| outside.world.log.borrow_mut().retain(|line| !line.starts_with("onComponentView")));
-            format!("the menu {name}, {is_open}")
-        }
+        16 => toggle_both(random, mine, theirs),
         _ => {
             let mut arm = mem::take(&mut ours.pipboy.arm);
             let what = step(random, &mut arm, ours, &theirs.arm, seconds);
@@ -960,7 +987,7 @@ fn act(random: &mut Random, mine: &mut Mine, ours: &mut Ours, theirs: &Theirs<'_
             what
         }
     };
-    (what, closed)
+    (what, false)
 }
 
 /// A frame: both menus hand to the movie what is different in random groups.
@@ -1052,6 +1079,15 @@ fn the_menu_does_the_same() {
             mine.with(&mut ours, |menu, reach| menu.call("PopulatePipboyInfoObj", &begins, reach));
             theirs.call(2, &begins);
             let _ = ours.pipboy.tree.take_changes();
+            if seed % 10 == 0 {
+                // A stick that is held on the map still changes the tab of the next page.
+                for page in [Page::Map, Page::Data] {
+                    let page = [Value::from(page as u32)];
+                    mine.with(&mut ours, |menu, reach| menu.call("onNewPage", &page, reach));
+                    theirs.call(3, &page);
+                    move_stick(&mut mine, &mut ours, &theirs, 0.1, true, [1.0, 0.0], [0, 0]);
+                }
+            }
             for count in 0..60 {
                 // The game forgets what keys a gamepad needs if it is changed without a message.
                 let gamepads = (ours.world.uses_gamepad, ours.world.has_gamepad);
@@ -1102,9 +1138,10 @@ fn compare(mine: &Mine, ours: &Ours, theirs: &Theirs<'_>, what: &str) {
     outside(|outside| {
         assert_eq!(mine.behavior.is_hidden, !outside.menu.is_visible, "hidden after {what}");
     });
-    // SAFETY: the name of what the menu is drawn on. Nobody has said it to the made-up menu at the start.
     if let Surface::Screen = mine.behavior.surface {
-        assert_eq!(unsafe { name_at(name) }, "", "where it is drawn after {what}");
+        // SAFETY: the name of what the menu is drawn on. Nobody has said it to the made-up menu at the start.
+        let surface = unsafe { name_at(name) };
+        assert_eq!(surface, "", "where it is drawn after {what}");
     }
 }
 
@@ -1170,7 +1207,7 @@ fn the_screen_is_disturbed_the_same() {
                 let mut expected = [UNTOUCHED; 6];
                 match disturbance {
                     Some(Disturbance::Burst { intensity, fading }) => {
-                        expected[..2].copy_from_slice(&[intensity, fading])
+                        expected[..2].copy_from_slice(&[intensity, fading]);
                     }
                     Some(Disturbance::Shudder { intensity, duration }) => {
                         expected[2..4].copy_from_slice(&[intensity, duration]);
