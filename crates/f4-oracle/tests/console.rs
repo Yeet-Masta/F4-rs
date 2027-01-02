@@ -13,7 +13,7 @@ use std::{fs, path::Path, sync::LazyLock};
 use f4_formats::plugin::{self, Fields, Item, Items, Tag};
 use f4_forms::FormId;
 use f4_oracle::data;
-use f4_script::console::{self, Command, Commands, Console, Group, Memory, Origin, Session};
+use f4_script::console::{self, Command, Commands, Console, Group, Kind, Memory, Origin, Session};
 
 use self::{
     lines::Lines,
@@ -159,6 +159,27 @@ fn every_command_takes_what_fits() {
     }
     println!("{carried_out} lines did something");
     assert!(carried_out > 3000, "{carried_out}");
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn every_kind_of_parameter_takes_the_same_forms() {
+    let original = original();
+    let mut kinds = Vec::new();
+    for command in COMMANDS.iter().filter(|command| !matches!(command.group, Group::Silent | Group::Gone)) {
+        for (place, parameter) in command.parameters.iter().enumerate() {
+            if !matches!(parameter.kind, Kind::Form(_)) || kinds.contains(&parameter.kind) {
+                continue;
+            }
+            kinds.push(parameter.kind);
+            for form in world::FORMS.iter() {
+                let word = format!("{:x}", form.id);
+                check(&original, &Lines::new(&COMMANDS, 1).with_argument(command, place, &word));
+            }
+        }
+    }
+    println!("{} kinds", kinds.len());
+    assert!(kinds.len() > 40, "{}", kinds.len());
 }
 
 /// Commands that ask something else than the condition with their name.

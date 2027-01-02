@@ -18,6 +18,7 @@ const VALUES: &[&str] = &[
     "-3",
     "2147483647",
     "99999999999",
+    "-99999999999",
     "0.5",
     "-.25",
     "3.",
@@ -115,11 +116,15 @@ impl<'a> Lines<'a> {
 
     /// A line with this command about somebody, whose arguments fit.
     pub fn fitting(&mut self, command: &Command) -> String {
-        let about = "TestACHR.";
-        let mut line = format!("{about}{}", command.name);
-        for parameter in &command.parameters {
+        self.with_argument(command, usize::MAX, "")
+    }
+
+    /// The same with this word in the place of one argument.
+    pub fn with_argument(&mut self, command: &Command, place: usize, word: &str) -> String {
+        let mut line = format!("TestACHR.{}", command.name);
+        for (index, parameter) in command.parameters.iter().enumerate() {
             line += " ";
-            line += &self.argument(parameter.kind, true);
+            line += &if index == place { word.to_owned() } else { self.argument(parameter.kind, true) };
         }
         line
     }
@@ -168,7 +173,7 @@ impl<'a> Lines<'a> {
         }
         match kind {
             Kind::Text => self.one_of(&["word", "\"two words\"", "\"100%\"", "1.5"]).to_owned(),
-            Kind::Whole | Kind::Number | Kind::Unreadable => self.one_of(&VALUES[..17]).to_owned(),
+            Kind::Whole | Kind::Number | Kind::Unreadable => self.one_of(&VALUES[..18]).to_owned(),
             // Some form with the right type, which is found by looking for one that the port takes.
             Kind::Form(kind) => {
                 let fitting: Vec<_> = FORMS.iter().filter(|form| kind.takes(form.kind)).collect();
@@ -222,7 +227,9 @@ impl<'a> Lines<'a> {
 
     fn script(&mut self) -> String {
         let mut lines = Vec::new();
-        for (kind, name) in [("int", "a"), ("float", "b"), ("ref", "r"), ("short", "\"two words\"")] {
+        for (kind, name) in
+            [("int", "a_b"), ("int", "a"), ("float", "b-a"), ("float", "b"), ("ref", "r"), ("short", "\"two words\"")]
+        {
             if !self.once_in(4) {
                 lines.push(format!("{kind} {name}"));
             }
