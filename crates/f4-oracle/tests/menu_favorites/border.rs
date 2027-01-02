@@ -138,7 +138,8 @@ pub mod instead {
         match number {
             1 => "Show",
             3 => "Hide",
-            6 => "Custom",
+            // Terminals have a kind of their own.
+            6 | 12 => "Custom",
             _ => panic!("a message of the kind {number}"),
         }
     }
@@ -234,6 +235,15 @@ impl<T: Copy> Drop for Changed<T> {
 
 /// Runs something with Scaleform, while these functions and the ones of [`instead`] stand for those of the game.
 pub fn with_border<const N: usize>(functions: [(usize, *const c_void); N], action: impl FnOnce()) {
+    with_border_and([], functions, action);
+}
+
+/// The same with two lists of functions.
+pub fn with_border_and<const N: usize, const M: usize>(
+    others: [(usize, *const c_void); M],
+    functions: [(usize, *const c_void); N],
+    action: impl FnOnce(),
+) {
     let mut game = game();
     // SAFETY: the signatures of the functions, without arguments and results that nobody looks at.
     let _replaced = unsafe {
@@ -259,6 +269,7 @@ pub fn with_border<const N: usize>(functions: [(usize, *const c_void); N], actio
                 ],
             ),
             Replaced::new(&mut game, functions),
+            Replaced::new(&mut game, others),
         ]
     };
     let files = Files::open(&["Fallout4 - Interface.ba2"]);
@@ -278,7 +289,7 @@ pub fn with_border<const N: usize>(functions: [(usize, *const c_void); N], actio
 /// Runs a test over many made-up cases. One that fails is made simpler only a few times, as it leaves its movies open and
 /// Scaleform has little room here.
 pub fn check<S: Strategy>(cases: u32, strategy: &S, test: impl Fn(S::Value) -> Result<(), TestCaseError>) {
-    let config = ProptestConfig { cases, failure_persistence: None, max_shrink_iters: 60, ..ProptestConfig::default() };
+    let config = ProptestConfig { cases, failure_persistence: None, max_shrink_iters: 10, ..ProptestConfig::default() };
     if let Err(error) = TestRunner::new(config).run(strategy, test) {
         panic!("{error}");
     }

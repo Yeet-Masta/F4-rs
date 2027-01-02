@@ -132,6 +132,16 @@ impl Theirs {
         get::<u32>(event, 0x24) == TAKEN
     }
 
+    /// The player moves a stick, which an event says.
+    pub fn hear_stick(&self, event: Address) {
+        const WANTS: usize = 8;
+        const TAKE: usize = 0x20;
+        let (user, table) = (self.menu + Self::USER, get::<usize>(self.menu, Self::USER));
+        if call!(get::<usize>(table, WANTS), (Address, Address) -> bool, user, event) {
+            call!(get::<usize>(table, TAKE), (Address, Address), user, event);
+        }
+    }
+
     /// Whether the menu wants something also if the player may not do it.
     pub fn wants_forbidden(&self, action: &str) -> bool {
         const WANTS: usize = 0x70;

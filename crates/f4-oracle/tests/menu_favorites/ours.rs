@@ -4,12 +4,13 @@ use std::{cell::RefCell, rc::Rc};
 
 use f4_core::name::Name;
 use f4_ui::{
-    Calls, MenuKind, Menus, Movie, Object, Value,
-    menu::{Action, Behavior},
+    Calls, Depth, Features, Menu, MenuKind, Menus, Movie, Object, Value,
+    menu::{Action, Behavior, Reach},
     movie::{
         Input, Nobody,
         screen::{Fit, SafeZone, Screen, Stage, begin, files},
     },
+    names::{GameMenu, Named},
     stack::{Player, Stack, Surroundings},
 };
 use f4_world::{Message, MessageKind, Payload};
@@ -139,10 +140,32 @@ pub struct Ours<E> {
 }
 
 impl<E: Surroundings> Ours<E> {
-    /// Opens a menu. `others` are open besides, as far as the menu asks.
-    pub fn open(kind: MenuKind<E>, fit: Fit, show: Message, mut engine: E) -> Self {
+    pub fn open(kind: MenuKind<E>, fit: Fit, show: Message, engine: E) -> Self
+    where
+        E: 'static,
+    {
+        Self::open_beside(&[], kind, fit, show, engine)
+    }
+
+    /// Opens a menu while others are open.
+    pub fn open_beside(others: &[GameMenu], kind: MenuKind<E>, fit: Fit, show: Message, mut engine: E) -> Self
+    where
+        E: 'static,
+    {
+        struct Other;
+        impl<E> Menu<E> for Other {
+            fn call(&mut self, _: &str, _: &[Value], _: &mut Reach<'_, E>) -> Value {
+                Value::Undefined
+            }
+        }
         let (mut menus, mut stack) = (Menus::default(), Stack::default());
         let mut opener = Opener { fit, opened: None };
+        for other in others {
+            let features = Features::empty();
+            let kind = MenuKind::new("VignetteMenu", "root1", Depth::UnderHud, features, [""; 0], |_| Box::new(Other));
+            menus.add(other.name(), kind);
+            engine.messages().push(Message { menu: other.name(), kind: MessageKind::Show, payload: Payload::None });
+        }
         let menu = show.menu;
         menus.add(menu, kind);
         engine.messages().push(show);

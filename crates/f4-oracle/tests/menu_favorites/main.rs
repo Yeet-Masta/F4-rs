@@ -6,6 +6,7 @@
 mod book;
 mod border;
 mod cross;
+mod holotape;
 mod ours;
 #[path = "../scaleform/objects/player.rs"]
 #[expect(dead_code, reason = "other tests need more of it")]
