@@ -112,6 +112,13 @@ impl Graph {
                 continue;
             }
             let Some(slot) = running.state.slot(binding.member) else { continue };
+            if let Slot::Vector(vector) = slot {
+                let place =
+                    if let Source::Variable(variable) = binding.source { part.variable(variable) } else { None };
+                let value = place.and_then(|place| self.values.vector(place));
+                value.into_iter().for_each(|value| *vector = value);
+                continue;
+            }
             match (direction, binding.source) {
                 (Direction::ToNode, source) => {
                     let bits = match source {

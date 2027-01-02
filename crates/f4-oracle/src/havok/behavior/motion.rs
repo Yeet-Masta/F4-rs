@@ -9,7 +9,7 @@ use crate::game::Game;
 
 /// The functions `modify` of the modifiers that change bones or the place of the character, of those classes that files
 /// have.
-const MODIFY_BONES: [usize; 19] = [
+const MODIFY_BONES: [usize; 12] = [
     0x1_41ed_7b60, // hkbFootIkControlsModifier
     0x1_41ed_e530, // hkbGetUpModifier
     0x1_41ed_fa90, // hkbHandIkControlsModifier
@@ -18,15 +18,8 @@ const MODIFY_BONES: [usize; 19] = [
     0x1_41ee_f460, // hkbMirrorModifier
     0x1_41ef_1fe0, // hkbPoweredRagdollControlsModifier
     0x1_41ef_24c0, // hkbRigidBodyRagdollControlsModifier
-    0x1_41ef_6ae0, // hkbTwistModifier
-    0x1_41f6_5340, // BSDirectAtCapturePoseModifier
-    0x1_41f6_5de0, // BSDirectAtModifier
     0x1_41f6_9370, // BSLimbCycleModifier
-    0x1_41f6_c2d0, // BSLookAtCapturePoseModifier
-    0x1_41f6_d5c0, // BSLookAtModifier
     0x1_41f7_1770, // BSPassByTargetTriggerModifier
-    0x1_41f7_41a0, // BSReverseSpineTwistModifier
-    0x1_41f7_5580, // BSRootTwistModifier
     0x1_41f7_64b0, // BSTweenerModifier
     0x1_4200_ce40, // BSOffsetAnimationGeneratorUtils::generateInternal, a shift that is no modifier
 ];

@@ -8,6 +8,7 @@ use std::{
 
 use f4_core::name::Name;
 use f4_formats::{Error, Result, hkx::Packfile};
+use glam::Vec4;
 
 use super::{
     machines::{Machines, playing_parts},
@@ -33,6 +34,8 @@ pub(super) struct Family {
     pub variables: Names,
     /// What each variable holds, and its first value.
     pub starts: Vec<(variables::Kind, i32)>,
+    /// What those that stand for vectors begin with.
+    pub vectors: Vec<Vec4>,
     pub properties: Names,
     /// What each clip plays, by its node.
     pub clips: HashMap<LocalNode, Arc<Source>>,
@@ -127,6 +130,7 @@ impl Family {
             events: Names::default(),
             variables: Names::default(),
             starts: Vec::new(),
+            vectors: Vec::new(),
             properties: Names::default(),
             clips: HashMap::new(),
             machines: Machines::default(),

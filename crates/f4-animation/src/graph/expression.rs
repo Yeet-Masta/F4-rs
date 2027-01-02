@@ -1,6 +1,6 @@
 //! Expressions in graphs, such as `bIsMoving = Speed > 5.0` and `stumbleStop if ( Speed < 20 )`.
 
-mod angle;
+pub(super) mod angle;
 
 use super::{
     names::LocalVariable,

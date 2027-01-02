@@ -3,10 +3,11 @@
 use std::{num::NonZeroU32, sync::Arc};
 
 use super::{
+    aim,
     curve::Curve,
     expression::Expression,
     names::{LocalEvent, LocalVariable},
-    variables::{self, Slot},
+    variables,
 };
 
 /// A part of a graph by its number in a [`Family`](super::family::Family).
@@ -94,8 +95,8 @@ pub(super) enum Member {
     SpeedState,
     Direction,
     GoalSpeed,
-    /// What something that moves bones says about it.
-    BoneOutput(usize),
+    /// Something that belongs to a modifier of bones.
+    OfBones(aim::Setting),
 }
 
 /// What a node is.
@@ -616,12 +617,10 @@ pub(super) enum Modifier {
         lowest: f32,
         ranges: Arc<[Range]>,
     },
-    /// Moves bones, which is not done yet. What it tells variables stays as the file has it.
-    MovesBones {
-        outputs: [BoneOutput; 5],
-        /// The events that change something in it.
-        notices: Box<[LocalEvent]>,
-    },
+    /// Turns and moves bones after something has played.
+    Bones(aim::BoneModifier),
+    /// Works with a ragdoll, which is not done yet.
+    Ragdoll,
 }
 
 /// A variable with the value that it gets.
@@ -636,12 +635,6 @@ pub(super) struct OnTrue {
     pub is_on: bool,
     pub tested: bool,
     pub sent: Signal,
-}
-
-#[derive(Clone, Copy, Debug)]
-pub(super) enum BoneOutput {
-    Bool(bool),
-    Real(f32),
 }
 
 /// An expression whose value a variable gets, or that sends an event.
@@ -673,13 +666,4 @@ pub(super) struct Range {
     pub sent: Signal,
     /// Whether it sends again and again, and not only when the number comes in.
     pub repeats: bool,
-}
-
-impl BoneOutput {
-    pub fn slot(&mut self) -> Slot<'_> {
-        match self {
-            Self::Bool(value) => Slot::Bool(value),
-            Self::Real(value) => Slot::Real(value),
-        }
-    }
 }

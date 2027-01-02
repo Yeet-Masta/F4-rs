@@ -1,8 +1,10 @@
-//! Modifiers that set variables and send events. Those that move bones only hold their place here.
+//! Modifiers that set variables and send events, and how all modifiers run. Those that move bones are in [`super::aim`].
 
 use super::{
     Graph,
     active::Direction,
+    aim::Surroundings,
+    blend::Output,
     names::LocalEvent,
     node::{Assigned, Assignment, Kind, Member, Modifier, Range, SendMode, Signal},
     random::Dice,
@@ -67,7 +69,7 @@ impl Modifier {
             (Self::Damping { gains, .. }, Member::Derivative) => Slot::Real(&mut gains[2]),
             (Self::Damping { input, .. } | Self::Ranges { input, .. }, Member::Input) => Slot::Real(input),
             (Self::Damping { output, .. }, Member::Output) => Slot::Real(output),
-            (Self::MovesBones { outputs, .. }, Member::BoneOutput(index)) => outputs.get_mut(index)?.slot(),
+            (Self::Bones(bones), Member::OfBones(setting)) => return bones.slot(setting),
             _ => return None,
         })
     }
@@ -80,7 +82,7 @@ impl Modifier {
     /// Whether it is looked at again after everything has played.
     fn changes_what_played(&self) -> bool {
         match self {
-            Self::Assign { .. } | Self::Damping { .. } | Self::Ranges { .. } | Self::MovesBones { .. } => true,
+            Self::Assign { .. } | Self::Damping { .. } | Self::Ranges { .. } | Self::Bones(_) | Self::Ragdoll => true,
             Self::Alarm { ends_when_off, .. } => *ends_when_off,
             Self::EveryNth { .. }
             | Self::AtEnd { .. }
@@ -124,7 +126,8 @@ impl Modifier {
             | Self::Approach { .. }
             | Self::IsActive { .. }
             | Self::SpeedSampler { .. }
-            | Self::MovesBones { .. } => Memory::Nothing,
+            | Self::Bones(_)
+            | Self::Ragdoll => Memory::Nothing,
         }
     }
 
@@ -203,7 +206,7 @@ fn find_range(input: f32, lowest: f32, ranges: &[Range], were_true: &mut [bool])
 }
 
 /// How much of the way goes by in a step, if `gain` is that of a thirtieth of a second.
-fn gain_in(gain: f32, seconds: f32) -> f32 {
+pub(super) fn gain_in(gain: f32, seconds: f32) -> f32 {
     const STEPS_PER_SECOND: f32 = 30.0;
     if gain == 1.0 { 1.0 } else { limit(gain * seconds * STEPS_PER_SECOND, 0.0, 1.0) }
 }
@@ -239,6 +242,9 @@ impl Assignment {
 impl Graph {
     pub(super) fn activate_modifier(&mut self, node: NodeId) {
         if let Some((is_enabled, modifier, memory)) = self.nodes.modifier_mut(node) {
+            if let Modifier::Bones(bones) = modifier {
+                bones.activate(&Surroundings { skeleton: &self.body.skeleton, around: &self.around, is_enabled });
+            }
             *memory = modifier.activate(is_enabled, &mut self.dice);
         }
     }
@@ -252,6 +258,7 @@ impl Graph {
                 self.emit(&home, &sent);
             }
             Modifier::IsActive { values, are_inverted } if is_enabled => *values = *are_inverted,
+            Modifier::Bones(bones) => bones.deactivate(),
             _ => {}
         }
     }
@@ -279,6 +286,10 @@ impl Graph {
         let Some((is_enabled, modifier, memory)) = self.nodes.modifier_mut(node) else { return };
         let assignments =
             if let Modifier::Expressions(assignments) = modifier { Some(assignments.clone()) } else { None };
+        if let Modifier::Bones(bones) = modifier {
+            let surroundings = Surroundings { skeleton: &self.body.skeleton, around: &self.around, is_enabled };
+            bones.update(seconds, &surroundings);
+        }
         let events = modifier.update(memory, is_enabled, seconds, &mut self.dice);
         for event in events {
             self.emit(&home, &event);
@@ -332,9 +343,8 @@ impl Graph {
             self.event_in_driven(node, *driven, event);
             return;
         }
-        if matches!(self.nodes.modifier_mut(node), Some((_, Modifier::MovesBones { notices, .. }, _)) if notices.contains(&event))
-        {
-            self.response.has_changed = true;
+        if let Some((_, Modifier::Bones(bones), _)) = self.nodes.modifier_mut(node) {
+            self.response.has_changed |= bones.hear(event);
             return;
         }
         let Some((_, Modifier::EveryNth { wanted, sent, count, least, period }, memory)) =
@@ -375,8 +385,8 @@ impl Graph {
         self.response.has_changed = true;
     }
 
-    /// Lets a modifier, and those in it, work on what was played.
-    pub(super) fn modify(&mut self, node: NodeId) {
+    /// Lets a modifier, and those in it, work on what was played. Without an output only variables change.
+    pub(super) fn modify(&mut self, node: NodeId, mut output: Option<&mut Output>) {
         let Some(running) = self.nodes.get(node).filter(|running| running.is_activated) else { return };
         let home = running.home.clone();
         let changes_what_played = match &running.state {
@@ -393,7 +403,7 @@ impl Graph {
         match home.kind() {
             Some(Kind::Modifiers { modifiers, .. }) => {
                 for modifier in modifiers {
-                    self.modify(home.node(*modifier));
+                    self.modify(home.node(*modifier), output.as_deref_mut());
                 }
             }
             Some(Kind::Driven(driven)) => {
@@ -402,12 +412,23 @@ impl Graph {
                     .get(node)
                     .is_some_and(|running| matches!(running.state, State::Holder { is_on: true, .. }));
                 if let Some(modifier) = driven.modifier.filter(|_| is_on) {
-                    self.modify(home.node(modifier));
+                    self.modify(home.node(modifier), output);
                 }
             }
             _ => {
-                if let Some((_, modifier, memory)) = self.nodes.modifier_mut(node) {
-                    modifier.modify(memory);
+                let event = match (self.nodes.modifier_mut(node), output) {
+                    (Some((is_enabled, Modifier::Bones(bones), _)), Some(output)) => {
+                        let (skeleton, around) = (&self.body.skeleton, &self.around);
+                        bones.modify(output, &Surroundings { skeleton, around, is_enabled })
+                    }
+                    (Some((_, modifier, memory)), _) => {
+                        modifier.modify(memory);
+                        None
+                    }
+                    (None, _) => None,
+                };
+                if let Some(event) = event {
+                    self.emit(&home, &event);
                 }
             }
         }
