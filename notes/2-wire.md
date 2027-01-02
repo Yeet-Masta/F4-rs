@@ -1,6 +1,6 @@
 # 2-wire: the pieces become one game that runs (X1)
 
-Built on group 5 (`claude/2-train5`), with group 4 in it. Groups 6 to 13 came with `main` later. No new package from outside. Between our own crates: `f4` uses `f4-game` and `f4-world`, and `f4-game` uses `f4-animation`, `f4-core`, `f4-formats`, `f4-forms`, `f4-navigation`, `f4-physics`, `f4-platform`, `f4-save`, `f4-scene` and `f4-world`.
+Built on group 5 (`claude/2-train5`), with group 4 in it. Groups 6 to 14 came with `main` later. No new package from outside. Between our own crates: `f4` uses `f4-game` and `f4-world`, and `f4-game` uses `f4-animation`, `f4-core`, `f4-formats`, `f4-forms`, `f4-navigation`, `f4-physics`, `f4-platform`, `f4-save`, `f4-scene` and `f4-world`.
 
 ## Result
 
@@ -125,6 +125,7 @@ Group 4 compiled as it was joined. Group 5 did not. Each repair has a commit of 
 | `main` and the branches for ground, weather and grass had three functions twice: what ground is made of, which world another one takes something from, and which region is somewhere. One of each is left | Have one function for what ground is made of, and one for parents of worlds |
 | The tests of marks load the game, which limits the memory of their program to 6 GB, and the drawing tests beside them need as much. Together they ended with "memory allocation failed", and each alone did not | Test what the game says about marks in a program of its own |
 | The same with `2-cut-limbs`: two of its tests in `drawing` load the game, so that no test there ended | Test what the game says about cut limbs in a program of its own |
+| The same with `2-flash-draw` of group 14, so that no drawing test ended on `main` either. Its two tests that ask the game are in `menu_pictures` now | Test what the game says about pictures of menus in a program of its own |
 | `2-contacts` and I had both written `World::is_back`. Theirs is compared with the game, so it is the one that is left | Merge main, which has group 12 now |
 | `World::add` gives bodies a group since `2-ground`, as `bhkWorld` does, and the test of the engine from `2-bodies` gave the original bodies that had not been through `bhkWorld`. Only the test was wrong | Give the original's bodies their group too where its engine is compared |
 

@@ -2924,8 +2924,8 @@ address,status,rust_path,note
 0x1401e2210,generated,,
 0x1401e2380,dropped,,nothing in the executable refers to it
 0x1401e2400,generated,,
-0x1401e24d0,ported,f4_render::menus::monitor::OldMonitor::default,crates/f4-oracle/tests/drawing/menus.rs::old_monitors_flicker_the_same
-0x1401e2570,ported,f4_render::menus::monitor::OldMonitor::advance,crates/f4-oracle/tests/drawing/menus.rs::old_monitors_flicker_the_same
+0x1401e24d0,ported,f4_render::menus::monitor::OldMonitor::default,crates/f4-oracle/tests/menu_pictures.rs::old_monitors_flicker_the_same
+0x1401e2570,ported,f4_render::menus::monitor::OldMonitor::advance,crates/f4-oracle/tests/menu_pictures.rs::old_monitors_flicker_the_same
 0x1401e2830,dropped,,nothing in the executable refers to it
 0x1401e2880,dropped,,nothing in the executable refers to it
 0x1401e28f0,dropped,,nothing in the executable refers to it
