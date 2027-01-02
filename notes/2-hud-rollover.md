@@ -1,6 +1,6 @@
 # 2-hud-rollover: what one looks at, and the small list of a container (U13, U14)
 
-Slices 13 (`hud-rollover`) and 14 (`quick-container`) of `2-map-interface.md`. **No new dependency.** Begun at `claude/2-train12`. It contains `claude/2-hud-whole` and with it all other parts of the HUD. Both are finished.
+Slices 13 (`hud-rollover`) and 14 (`quick-container`) of `2-map-interface.md`. **No new dependency.** Begun at `claude/2-train12`. It contains `claude/2-hud-whole`, which has joined all other parts of the HUD, and with it a state of `claude/2-train14`. Both have to be merged first.
 
 ## Result
 
