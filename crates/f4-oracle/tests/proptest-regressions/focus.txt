@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc b114f3d9e81cf959062ad9c4881d1f68c7b0c6aa0d103db3fe25f1f4706a8a07 # shrinks to view = View { view: Mat4 { x_axis: Vec4(1.0, 0.0, 0.0, 0.0), y_axis: Vec4(0.0, 1.0, 0.0, 0.0), z_axis: Vec4(0.0, 0.0, 1.0, 0.0), w_axis: Vec4(0.0, 0.0, 0.0, 1.0) }, projection: Mat4 { x_axis: Vec4(1.0, 0.0, 0.0, 0.0), y_axis: Vec4(0.0, 1.0, 0.0, 0.0), z_axis: Vec4(0.0, 0.0, 1.0, 0.0), w_axis: Vec4(0.0, 0.0, 0.0, 1.0) }, position: Vec3(0.0, 0.0, 0.0), depths: [1.0, 100.0] }, rotation = Mat3 { x_axis: Vec3(1.0, 0.0, 0.0), y_axis: Vec3(0.0, 1.0, 0.0), z_axis: Vec3(0.0, 0.0, 1.0) }, from_eye = Vec3(0.0, 0.0, 0.0), beside = Vec3(0.0, 0.0, 0.0), radius = 20.0

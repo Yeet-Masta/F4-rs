@@ -16,6 +16,7 @@ use f4_render::{
 use glam::{Mat3, Mat4, Quat, Vec3};
 use proptest::prelude::*;
 
+mod focus;
 mod sun;
 
 /// What the passes for the sun and for a lamp set for pixels, what the final pass sets, and what is set for the corners of
