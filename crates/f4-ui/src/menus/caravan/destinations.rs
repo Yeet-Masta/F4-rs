@@ -128,6 +128,16 @@ impl Settlement {
 }
 
 impl Request {
+    /// What the player is asked who sends somebody away while building. `question` is `sWorkshopNPCConfirmNewHome` or
+    /// `sWorkshopNPCConfirmCaravan`, and `raiders` as in [`Limits::raiders`].
+    ///
+    /// Raiders only go to outposts of raiders (`is_outpost` is whether they live in one), and others to all but those.
+    pub fn for_worker(asker: Asker, purpose: Purpose, question: Arc<str>, is_outpost: bool, raiders: FormId) -> Self {
+        let keywords = Some(vec![raiders]);
+        let (included, excluded) = if is_outpost { (keywords, None) } else { (None, keywords) };
+        Self { asker: Some(asker), purpose, question, included, excluded, ..Self::default() }
+    }
+
     /// The settlements that are offered, with their locations.
     pub fn destinations<'a>(
         &'a self,
