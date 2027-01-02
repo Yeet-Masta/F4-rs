@@ -87,6 +87,7 @@ Found and not changed:
 ## Found in files of others
 
 - `f4_world::item::Item::set_health` keeps a health that is no number. The game takes it as whole.
+- `f4_gameplay::magic` has a private `truncated` that is the same as `to_whole` in `worth.rs`, and `lowest_bytes` is in `f4_forms::draw`, `f4_forms::instance::change` and `worth.rs`. They came from tasks that ran at once. One of each in `f4-core` is enough.
 
 ## Not done, of the functions that were looked at
 
