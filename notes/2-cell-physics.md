@@ -21,7 +21,7 @@ In `f4-physics`: `engine/carry.rs` has the `Spring` that holds what is carried, 
 
 **How often it steps.** Steps begin at 1/30 second. A frame that is longer than 1/28 second, or more than a step left over, makes them 1.05 times as long, up to 1/30. Any other frame makes them shorter by half a percent, down to 1/60. A frame has at most six; what is left over comes in the next one, and is lost if physics stood still. If time passes more slowly, steps are as much shorter.
 
-**A step, in order:** listeners (`before_step`), springs, contacts, listeners (`between`), the solver, who woke and who rests, listeners (`after_step`). The last one to ask for something does not matter: all listeners hear of one thing before any hears of the next.
+**A step, in order:** listeners (`before_step`), springs, contacts, listeners (`between`), the solver, who woke and who rests, listeners (`after_step`). All listeners hear of one thing before any hears of the next.
 
 **Gravity** is the same in each cell: 9.81 m/s². No record and no setting changes it.
 

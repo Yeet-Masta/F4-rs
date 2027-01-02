@@ -29,7 +29,7 @@ pub struct Spring {
     pub body: BodyKey,
     /// How it is pulled.
     pub pull: Pull,
-    /// Where its [point](Self::point) should be, in units of the game.
+    /// Where the point that is pulled should be, in units of the game.
     pub target: Vec3,
     /// How the body should be turned.
     pub rotation: Mat3,
