@@ -43,9 +43,6 @@ pub struct Finish {
     pub tint: [f32; 4],
 }
 
-/// A color that hides nothing.
-const NO_COLOR: [f32; 4] = [0.0; 4];
-
 /// Colors that lie over a whole picture: red, green and blue, and how much they hide, all from 0 to 1. Menus are not
 /// under them.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -270,7 +267,7 @@ impl<'a> FinishPass<'a> {
         let step = if self.covers.fade[3] > 0.0 { &self.curve_and_fade } else { &self.curve };
         self.run(commands, step, &view(&curved), constants, &sources)?;
         let mut curved = view(&curved);
-        if self.covers.color != NO_COLOR {
+        if self.covers.color[3] > 0.0 {
             let covered = view(&new_target(&self.device, width, height, LIGHT_FORMAT));
             self.run(commands, &self.cover, &covered, [(0, self.covers.color)], &[(0, &curved, &self.smooth)])?;
             curved = covered;

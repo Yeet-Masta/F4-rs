@@ -15,6 +15,31 @@ pub struct Look {
     pub focus: Focus,
 }
 
+impl Default for Look {
+    /// That of a place before its record says anything.
+    fn default() -> Self {
+        /// The sky has no blur of its own.
+        const ALL_BUT_THE_SKY: f32 = 2.0;
+        Self {
+            finish: Finish {
+                exposure: [0.15; 2],
+                average: 3.5,
+                adapt_speed: 3.0,
+                toe: 7.0,
+                bloom_threshold: 0.6,
+                bloom_scale: 0.5,
+                saturation: 0.9,
+                brightness: 1.5,
+                contrast: 1.1,
+                tint: [0.0; 4],
+            },
+            sunlight_scale: 1.8,
+            sky_scale: 1.5,
+            focus: Focus { mode: ALL_BUT_THE_SKY, ..Focus::default() },
+        }
+    }
+}
+
 /// What is not sharp in a picture.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Focus {

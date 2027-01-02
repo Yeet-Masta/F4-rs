@@ -394,6 +394,21 @@ proptest! {
     }
 }
 
+#[test]
+#[ignore = "needs the game's executable"]
+fn looks_begin_the_same() {
+    const NEW: usize = 0x1428_4c680;
+    let mut numbers = [UNSET; 22];
+    // SAFETY: the signature of the constructor.
+    unsafe {
+        let new: unsafe extern "win64" fn(*mut Numbers) -> *mut Numbers = game().function(NEW);
+        new(&raw mut numbers);
+    }
+    // It leaves open what does not matter, as there is no tint and no blur at the border.
+    let numbers = numbers.map(|number| if number == UNSET { 0.0 } else { number });
+    assert_eq!(Look::default(), ours(&numbers));
+}
+
 fn ptr<T>(value: &T) -> *const c_void {
     std::ptr::from_ref(value).cast()
 }

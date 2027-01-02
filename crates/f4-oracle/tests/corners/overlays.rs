@@ -125,6 +125,10 @@ fn menus_lie_on_glass() {
         // It glows beside the block, but one sees that only where the glass is, and the glow itself hides nothing.
         let beside = solid[(64 * SIZE + 30) as usize];
         assert!(beside[0] > 20 && beside[0] > beside[1] && beside[3] == 0, "{beside:?}");
+        // Light spreads over five pixels of an image of a quarter of the size, also from beyond the glass.
+        let (narrow, _) = draw(&[panel], &GlassLook { border: 4.0, ..look });
+        check(&narrow, [28, 64], (shown * 2.0 * (0.2 * 0.375 + 0.4 * 0.625)).extend(0.0));
+        assert_eq!(narrow[(64 * SIZE + 27) as usize], [0; 4]);
         for far in [[10, 64], [70, 5], [100, 64]] {
             check(&solid, far, Vec4::ZERO);
         }
@@ -140,12 +144,14 @@ fn menus_lie_on_glass() {
         assert_eq!(draw(&[], &look).0, whole);
         assert_eq!(draw(&[panel], &GlassLook { is_in_panels: false, ..look }).0, whole);
 
+        // Something that one can draw into.
         let mut commands = card.commands();
-        let before = gray(card, 0.5);
-        let over = pass.draw(&mut commands, &before, &[], &look).unwrap();
-        // That only made an image that one can draw into.
-        pass.lay_over(&mut commands, &view(&over), &view(&before), [0.0; 4]).unwrap();
+        let over = pass.draw(&mut commands, &gray(card, 0.5), &[], &look).unwrap();
         let under = card.pixels(commands, &over);
+        assert!(under[0][0] > 100, "{:?}", under[0]);
+        let mut commands = card.commands();
+        pass.lay_over(&mut commands, &view(&over), &view(&done), [0.0; 4]).unwrap();
+        assert_eq!(card.pixels(commands, &over), under);
         let mut commands = card.commands();
         pass.lay_over(&mut commands, &view(&over), &view(&done), [1.0, 0.5, 1.0, 0.5]).unwrap();
         let laid = card.pixels(commands, &over);
@@ -165,7 +171,9 @@ fn pip_boys_have_lines() {
         // Only the upper half has something.
         let color = Vec3::new(0.5, 0.25, 0.125);
         let menu = picture(card, |_, y| if y < 0.5 { color.extend(1.0) } else { Vec4::ZERO });
-        let [lines, bar] = [0.5, 0.25].map(|light| gray(card, light));
+        // Each line is dark and then bright.
+        let lines = picture(card, |_, y| Vec4::splat(if y < 0.5 { 0.25 } else { 0.75 }));
+        let bar = gray(card, 0.25);
         let colors = PipBoyColors::default();
         let [color_of_arm, color_of_armor] = [
             Vec3::new(colors.red, colors.green, colors.blue),
@@ -181,16 +189,19 @@ fn pip_boys_have_lines() {
         let light = color.dot((RED * 100.0).round() / 100.0);
         // 60 percent are the picture with its lines and the bar, and 40 that of 25 pixels around.
         let expected = |lines: f32, burst: f32| light * (0.6 * lines * 1.25 + 0.4 * (1.0 + burst));
-        let quiet = Monitor::default();
+        let quiet = Monitor { lines: 4.0, ..Monitor::default() };
         let shown = draw(&quiet, false);
-        check(&shown, [64, 20], (color_of_arm * expected(0.5, 0.0)).extend(shown[64][3] as f32 / 255.0));
+        for (y, line) in [(10, 0.25), (20, 0.75), (42, 0.25), (52, 0.75)] {
+            let alpha = f32::from(shown[(y * SIZE + 64) as usize][3]) / 255.0;
+            check(&shown, [64, y], (color_of_arm * expected(line, 0.0)).extend(alpha));
+        }
         assert_eq!(shown[(100 * SIZE + 64) as usize][..3], [0; 3]);
         let without = draw(&Monitor { lines: 0.0, brightness: 1.5, burst: 0.5, ..quiet }, true);
         let ours = color_of_armor * expected(1.0, 0.5) * 1.5;
-        check(&without, [64, 20], ours.extend(without[64][3] as f32 / 255.0));
+        check(&without, [64, 20], ours.extend(f32::from(without[(20 * SIZE + 64) as usize][3]) / 255.0));
         // What slips down by a quarter comes back at the other end.
         let slipped = draw(&Monitor { slip: 0.25, ..quiet }, false);
-        assert_eq!(slipped[(100 * SIZE + 64) as usize], shown[64 * 20]);
+        assert_eq!(slipped[(106 * SIZE + 64) as usize], shown[(10 * SIZE + 64) as usize]);
         assert_eq!(slipped[(50 * SIZE + 64) as usize][..3], [0; 3]);
     });
 }

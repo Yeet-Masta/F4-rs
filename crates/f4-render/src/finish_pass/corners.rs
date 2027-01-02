@@ -70,14 +70,17 @@ pub fn blur(size: [u32; 2]) -> [f32; 4] {
 /// How many groups of threads each of the five shaders needs for a picture with this size: for distances, for smaller
 /// images of them, for corners, and for blur to the sides and up and down.
 pub fn threads(size: [u32; 2]) -> [[u32; 2]; 5] {
+    /// How many pixels a group of the first two and of the third has in each direction.
+    const SMALL: u32 = 8;
+    const LARGE: u32 = 16;
     /// How many pixels a group blurs to the sides, and up and down.
     const BLURRED: [u32; 2] = [960, 540];
     let small = half(size);
     let [width, height] = small;
     [
-        small.map(|pixels| pixels.div_ceil(8)),
-        size.map(|pixels| (pixels / 8).div_ceil(8)),
-        small.map(|pixels| pixels.div_ceil(16)),
+        small.map(|pixels| pixels.div_ceil(SMALL)),
+        size.map(|pixels| (pixels / 8).div_ceil(SMALL)),
+        small.map(|pixels| pixels.div_ceil(LARGE)),
         [width.div_ceil(BLURRED[0]), height],
         [width, height.div_ceil(BLURRED[1])],
     ]

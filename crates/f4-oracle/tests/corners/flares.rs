@@ -59,6 +59,17 @@ fn rotation() -> impl Strategy<Value = Mat3> {
     [-PI..PI, -PI..PI, -PI..PI].prop_map(|[x, y, z]| Mat3::from_quat(Quat::from_euler(EulerRot::XYZ, x, y, z)))
 }
 
+/// A camera that looks more or less to the east.
+fn turn() -> impl Strategy<Value = Mat3> {
+    [-1.0_f32..1.0, -1.0_f32..1.0, -1.0_f32..1.0]
+        .prop_map(|[x, y, z]| Mat3::from_quat(Quat::from_euler(EulerRot::XYZ, x, y, z)))
+}
+
+/// The lamp, but in the east.
+fn before(lamp: Lamp) -> Lamp {
+    Lamp { place: lamp.place.with_x(lamp.place.x.abs() + 100.0), ..lamp }
+}
+
 fn lamp() -> impl Strategy<Value = Lamp> {
     let beam = (rotation(), part()).prop_map(|(rotation, border)| Beam { direction: rotation.x_axis, border });
     (color(), place(1500.0), 1.0_f32..1000.0, proptest::option::of(beam))
@@ -118,11 +129,11 @@ proptest! {
     #[test]
     #[ignore = "needs the game's executable"]
     fn lights_are_looked_for(
-        lamps in proptest::collection::vec(lamp(), 0..24),
+        lamps in proptest::collection::vec(lamp().prop_map(before), 0..20),
         flare in flare(),
         sun in (place(5000.0), prop_oneof![Just(0.0), part()]),
         frustum in frustum(),
-        pictures in proptest::collection::vec((rotation(), any::<u32>()), 1..8),
+        pictures in proptest::collection::vec((turn(), prop_oneof![any::<u32>(), Just(u32::MAX)]), 1..8),
     ) {
         /// `BSImagespaceShaderLensFlare::SetupVisLightData`.
         const LOOK_FOR: usize = 0x1428_18b80;

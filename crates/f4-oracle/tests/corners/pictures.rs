@@ -20,6 +20,7 @@ use f4_render::{
     light::LIGHT_FORMAT,
 };
 use glam::{Vec2, Vec3};
+use half::f16;
 use wgpu::*;
 
 /// Waits for something that `wgpu` has ready at once.
@@ -390,6 +391,79 @@ fn corners_look_as_computed() {
     assert_eq!(first(64, &CornerLook { is_on: false, ..look }), None);
 }
 
+/// When the camera turns, each pixel looks where its surface was in the last picture, which can be between two pixels.
+#[test]
+#[ignore = "needs the game's files"]
+fn corners_move_with_the_picture() {
+    const SIZE: u32 = 256;
+    const SMALL: usize = SIZE as usize / 2;
+    /// Half a pixel of the small image, as a part of the whole.
+    const SPEED: f32 = 0.5 / SMALL as f32;
+    const PILLAR: usize = 64;
+    let card = Card::get();
+    let package = package();
+    let groups = read_shaders(&package).unwrap();
+    let mut pass = CornerPass::new(&card.device, &groups).unwrap();
+    let look = CornerLook::default();
+    // With a pillar that ends in the middle, the floor is as far away along each row.
+    let scene = |place: Vec2| Seen { distance: room(place).distance, ..room(Vec2::new(place.x.min(0.0), place.y)) };
+    let mut draw = |speed: f32, angle: f32| {
+        let mut commands = card.commands();
+        let (mut drawn, seen) = targets(card, &mut commands, SIZE, scene);
+        let format = drawn.images[5].format();
+        assert_eq!(format, TextureFormat::Rg16Float);
+        let pixel = [f16::from_f32(speed), f16::ZERO].map(f16::to_le_bytes);
+        drawn.images[5] = card.image([SIZE; 2], format, &pixel.as_flattened().repeat((SIZE * SIZE) as usize));
+        let image = pass.draw(&mut commands, &drawn, &view(), &look, angle).unwrap().unwrap();
+        (card.pixels(commands, image.texture()), seen)
+    };
+    let (_, seen) = draw(0.0, 1.25);
+    let expected = Expected::new(&seen, SIZE as usize);
+    let first = expected.mixed(&seen, &look, 1.25, None);
+    let moved: Vec<_> = first
+        .chunks(SMALL)
+        .flat_map(|row| {
+            (0..SMALL).map(|x| {
+                let [[light, distance], [next, _]] = [row[x], row[(x + 1).min(SMALL - 1)]];
+                [(light + next) / 2.0, distance]
+            })
+        })
+        .collect();
+    let (shown, _) = draw(SPEED, 0.5);
+    let light = expected.mixed(&seen, &look, 0.5, Some(&moved));
+    for (index, (ours, shown)) in expected.blurred(&light).iter().zip(&shown).enumerate() {
+        // Where the pillar ends, distances are mixed, too.
+        let is_edge = (index % SMALL).abs_diff(PILLAR * 13 / 10) < 12;
+        let shown = f32::from(shown[0]) / 255.0;
+        assert!(is_edge || (ours - shown).abs() < 0.01, "{}, {}: {ours} is not {shown}", index % SMALL, index / SMALL);
+    }
+}
+
+/// What is near is not darker in the first picture, although nothing was seen of it before.
+#[test]
+#[ignore = "needs the game's files"]
+fn corners_begin_without_a_past() {
+    const SIZE: u32 = 128;
+    const SCALE: f32 = 0.06;
+    let card = Card::get();
+    let package = package();
+    let groups = read_shaders(&package).unwrap();
+    let mut pass = CornerPass::new(&card.device, &groups).unwrap();
+    // So large that it is looked for in the smallest images of distances.
+    let look = CornerLook { radius: 40.0, bias: 0.0, strength: 20.0, is_on: true };
+    let mut commands = card.commands();
+    let small_room = |place: Vec2| Seen { distance: room(place).distance * SCALE, ..room(place) };
+    let (drawn, seen) = targets(card, &mut commands, SIZE, small_room);
+    let image = pass.draw(&mut commands, &drawn, &view(), &look, 1.25).unwrap().unwrap();
+    let shown = card.pixels(commands, image.texture());
+    let expected = Expected::new(&seen, SIZE as usize);
+    let light = expected.mixed(&seen, &look, 1.25, None);
+    for (index, (ours, shown)) in expected.blurred(&light).iter().zip(&shown).enumerate() {
+        let shown = f32::from(shown[0]) / 255.0;
+        assert!((ours - shown).abs() < 0.02, "{index}: {ours} is not {shown}");
+    }
+}
+
 /// Says how long each step takes. It is no comparison with a graphics card.
 #[test]
 #[ignore = "needs the game's files, and only measures"]
@@ -471,7 +545,10 @@ fn flares_fade_behind_things() {
 
     let mut picture = |wall: f32, look: &FlareLook| {
         let mut commands = card.commands();
-        let (drawn, _) = targets(card, &mut commands, SIZE, |_| Seen { distance: wall, normal: Vec3::NEG_Z });
+        // In the lower half, there is always something before the light.
+        let distance = |place: Vec2| if place.y < 0.0 { 0.5 * AWAY } else { wall };
+        let scene = |place| Seen { distance: distance(place), normal: Vec3::NEG_Z };
+        let (drawn, _) = targets(card, &mut commands, SIZE, scene);
         let image = lit(card, &mut commands, SIZE, 0.25);
         pass.draw(&mut commands, (&image, &drawn.depth), &view, &[light], look).unwrap();
         card.pixels(commands, &image)
