@@ -79,7 +79,7 @@ address,status,rust_path,note
 0x14065f030,todo,,
 0x14065f2f0,todo,,
 0x14065f340,todo,,
-0x14065f6d0,todo,,
+0x14065f6d0,ported,f4_gameplay::vats::chance::WeaponAccuracy::of,crates/f4-oracle/tests/vats/chance.rs::all_weapons_against_all_parts
 0x14065f920,todo,,
 0x14065fa90,todo,,
 0x14065fbe0,ported,f4_core::formulas::damage::Resistance::part_let_through,
@@ -111,7 +111,7 @@ address,status,rust_path,note
 0x140660be0,dropped,,nothing in the executable refers to it
 0x140660c80,ported,f4_core::formulas::hits::ScreenBlood::splatters,
 0x140660cf0,todo,,
-0x140660e70,todo,,
+0x140660e70,ported,f4_gameplay::vats::chance::ChanceSettings::of,crates/f4-oracle/tests/vats/chance.rs::all_weapons_against_all_parts
 0x140661300,todo,,
 0x140661380,todo,,
 0x140661430,todo,,
@@ -155,7 +155,7 @@ address,status,rust_path,note
 0x140662eb0,todo,,
 0x140662fa0,dropped,,nothing in the executable refers to it
 0x140662fc0,dropped,,nothing in the executable refers to it
-0x140663060,todo,,
+0x140663060,ported,f4_gameplay::vats::chance::crippled_arms,crates/f4-oracle/tests/vats/chance.rs::all_weapons_against_all_parts
 0x140663110,dropped,,nothing in the executable refers to it
 0x1406631a0,dropped,,nothing in the executable refers to it
 0x140663210,dropped,,nothing in the executable refers to it
