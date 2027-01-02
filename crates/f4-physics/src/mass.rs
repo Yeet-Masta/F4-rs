@@ -327,13 +327,25 @@ mod tests {
 
     #[test]
     fn what_has_parts_counts_as_a_block() {
-        let corners = [Vec3::ZERO, Vec3::new(2.0, 0.0, 0.0), Vec3::new(0.0, 4.0, 6.0)].map(|corner| corner * METER);
+        // 1 * 3 * 5 meters, and a radius that makes it 2 * 4 * 6.
+        let corners = [Vec3::ZERO, Vec3::X, Vec3::new(0.0, 3.0, 5.0)].map(|corner| corner * METER);
         let triangle = crate::shape::Triangle { corners: [0, 1, 2], material: 0 };
-        let mesh = Mesh { points: corners.to_vec(), triangles: vec![triangle], ..Mesh::default() };
+        let mesh = Mesh { points: corners.to_vec(), triangles: vec![triangle], radius: 0.5 * METER, ..Mesh::default() };
         let inertia = Vec3::new(52.0, 40.0, 20.0) * (48.0 / 12.0 * 1.5);
-        assert_is(of(&Shape::Mesh(mesh)), 48.0, Vec3::new(1.0, 2.0, 3.0), inertia);
+        assert_is(of(&Shape::Mesh(mesh)), 48.0, Vec3::new(0.5, 1.5, 2.5), inertia);
         assert_eq!(Mass::of(&Shape::Mesh(Mesh::default())), None);
         assert_eq!(Mass::of(&Shape::Convex { points: Vec::new(), sides: Vec::new(), radius: 1.0 }), None);
+    }
+
+    /// The original does not trust its own sums for them.
+    #[test]
+    fn tiny_solids_count_as_blocks() {
+        let pyramid = |size: f32| {
+            let points = [Vec3::ZERO, Vec3::X, Vec3::Y, Vec3::Z].map(|corner| corner * size * METER);
+            of(&Shape::Convex { points: points.to_vec(), sides: Vec::new(), radius: 0.0 })
+        };
+        assert!((pyramid(1.0).kilograms - 1.0 / 6.0).abs() < 1e-4);
+        assert_is(pyramid(0.01), 1e-6, Vec3::splat(0.005), Vec3::splat(1e-10 / 6.0 * 1.5));
     }
 
     #[test]

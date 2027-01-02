@@ -488,9 +488,9 @@ fn points_make_the_same_solid() {
     }
     println!("as they are: {made_off} of the size, {made:?}\nmoved out: {grown_off} of the size, {grown:?}");
     // The game gives each point one of 16,383 places along each axis, and then goes on with that place.
-    assert!(made_off < 1e-5 && grown_off < 3e-3, "the solids have other corners");
-    made.check([0.01, 1e-3, 0.02]);
-    grown.check([0.02, 1e-3, 0.03]);
+    assert!(made_off < 1e-5 && grown_off < 2e-3, "the solids have other corners");
+    made.check([0.01, 1e-3, 0.01]);
+    grown.check([0.01, 1e-3, 0.01]);
 }
 
 /// What a side of a block must be to have this weight.
@@ -578,12 +578,20 @@ fn shapes_of_any_points_weigh_the_same() {
         let (ours, theirs) = both(&game, &points, radius);
         solid.add(ours.off(&theirs, extent(&points)));
     }
-    println!("{kinds:?}\n{solid:?}");
+    // Some millimeters large.
+    let mut tiny = Differences::default();
+    for _ in 0..TRIES {
+        let points: Vec<_> = (0..6).map(|_| any_vector(&mut random) * 0.005).collect();
+        let (ours, theirs) = both(&game, &points, 0.001);
+        tiny.add(ours.off(&theirs, extent(&points)));
+    }
+    println!("{kinds:?}\n{solid:?}\n{tiny:?}");
     assert!(kinds[2].count > 50, "there are too few triangles");
     for kind in &kinds {
         kind.check([1e-4; 3]);
     }
     solid.check([0.02, 0.01, 0.03]);
+    tiny.check([1e-5; 3]);
 }
 
 /// Whether a triangle lies so that the game does not trust its own inertia, and mixes it with that of the box around it:
