@@ -131,7 +131,7 @@ fn follow_stirs(worlds: &mut Worlds, random: &mut Random, told: &mut [usize; 2])
 fn the_middle_follows_as_in_the_game() {
     let (mut game, mut random) = (game(), Random::new(9));
     prepare(&mut game);
-    let (mut moves, mut farthest) = (0, 0.0_f32);
+    let (mut moves, mut others, mut farthest) = (0, 0, 0.0_f32);
     for _ in 0..20 {
         let start = any_vector(&mut random) * 200_000.0;
         let (stage, mut ours) = (Stage::new(&game, false, start), CellPhysics::outside(layers(), start));
@@ -149,8 +149,9 @@ fn the_middle_follows_as_in_the_game() {
                 check(stage.address, &somebody.to_array());
             }
             let (own, other) = (ours.engine.center() / METER, stage.middle());
-            // The middle goes by whole cells, each 6 centimeters long. What is left are errors of rounding.
-            assert!(own.abs_diff_eq(other, 0.01), "{own} and {other} for {somebody}");
+            // The middle goes by whole cells, each 6 centimeters long. At the border of one, rounding decides.
+            assert!(own.abs_diff_eq(other, 0.07), "{own} and {other} for {somebody}");
+            others += usize::from(!own.abs_diff_eq(other, 0.01));
             moves += usize::from(before != ours.engine.center());
             farthest = farthest.max(own.abs().max_element() * METER);
         }
@@ -160,8 +161,8 @@ fn the_middle_follows_as_in_the_game() {
         room.follow(-start);
         assert_eq!(room.engine.center(), middle);
     }
-    println!("{moves} moves, up to {farthest} from the middle");
-    assert!(moves > 1000 && farthest > 188_000.0);
+    println!("{moves} moves, {others} times another cell, up to {farthest} from the middle");
+    assert!(moves > 1000 && others * 50 < moves && farthest > 188_000.0);
 }
 
 /// Something that `hknpBSWorld` does later if it is asked to.

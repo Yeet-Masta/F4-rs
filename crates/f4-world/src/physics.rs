@@ -16,6 +16,7 @@
 
 mod center;
 mod commands;
+mod flight;
 mod pace;
 pub mod rest;
 #[cfg(test)]
@@ -27,9 +28,11 @@ use f4_physics::{
     engine::{Space, carry::Spring},
 };
 use glam::Vec3;
+use slotmap::SecondaryMap;
 
 pub use self::{
     commands::{Command, Commands},
+    flight::Flight,
     pace::{ClothSteps, Pace, Steps},
     winds::{PhysicsWindSettings, Winds},
 };
@@ -48,6 +51,7 @@ pub struct CellPhysics {
     pub springs: Vec<Spring>,
     /// How its middle follows the player, if it does.
     roaming: Option<Roaming>,
+    flights: SecondaryMap<BodyKey, Flight>,
     stirs: Vec<(BodyKey, Stir)>,
 }
 
@@ -107,7 +111,7 @@ impl CellPhysics {
         let mut engine = Engine::new(layers, space);
         // The middle is always one of a cell of the grid, which begins in the middle of the world.
         engine.recenter(center);
-        Self { engine, is_on: true, springs: Vec::new(), roaming, stirs: Vec::new() }
+        Self { engine, is_on: true, springs: Vec::new(), roaming, flights: SecondaryMap::new(), stirs: Vec::new() }
     }
 
     /// Moves the middle of the world outside along, if somebody has gone so far from it that it is worth it. Returns the
@@ -146,8 +150,9 @@ impl CellPhysics {
             return;
         }
         pace.went_on(steps);
-        let Self { engine, springs, stirs, .. } = self;
+        let Self { engine, springs, flights, stirs, .. } = self;
         springs.retain(|spring| engine.details(spring.body).is_some());
+        flights.retain(|body, _| engine.details(body).is_some());
         // The next step should find what is carried where the player looks now.
         if steps.count == 0 {
             springs.iter().for_each(|spring| spring.pull_between(engine, steps.time));
