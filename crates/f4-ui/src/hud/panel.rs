@@ -62,6 +62,8 @@ pub struct Panel {
     modes: Shown<'static>,
     fits_mode: bool,
     wanted: Wanted,
+    /// Whether something else needs its place, so that one does not see it.
+    is_covered: bool,
     fade: Fade,
 }
 
@@ -75,6 +77,7 @@ impl Panel {
             modes,
             fits_mode: false,
             wanted: Wanted::No,
+            is_covered: false,
             fade: Fade::Shown,
         }
     }
@@ -120,9 +123,25 @@ impl Panel {
         }
     }
 
+    /// Lets something else have its place from now on, or gives the place back. Until then it fades out and stays away,
+    /// whoever wants to see it.
+    pub fn set_covered(&mut self, is_covered: bool) {
+        self.is_covered = is_covered;
+    }
+
     /// Whether it should be seen now.
     pub fn can_be_seen(&self, now: &Moment) -> bool {
+        self.would_be_seen(now) && !self.is_covered
+    }
+
+    /// Whether it should be seen now, or would be if it were not [covered](Self::set_covered).
+    pub fn would_be_seen(&self, now: &Moment) -> bool {
         self.is_wanted(now) && self.fits_mode && !now.player_is_dead
+    }
+
+    /// Whether it has faded out.
+    pub fn has_gone(&self) -> bool {
+        self.fade == Fade::Hidden
     }
 
     /// The player does something else, of which the last mode counts. What does not go with that is gone at once.

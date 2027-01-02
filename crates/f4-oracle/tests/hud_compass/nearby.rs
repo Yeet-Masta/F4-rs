@@ -380,7 +380,7 @@ fn the_same_things_are_on_the_compass() {
             call!(0x1_40a5_1c40, (Address), model);
 
             let handle_of = |marker: &Marker| scene.things.handle_of(marker.target);
-            let found: Vec<_> = nearby.markers().iter().map(|marker| ours(marker, handle_of)).collect();
+            let found: Vec<_> = nearby.markers.iter().map(|marker| ours(marker, handle_of)).collect();
             assert_eq!(found, theirs(model), "round {round}, frame {frame}: {around:#?}");
             found.iter().for_each(|(_, [icon, ..], ..)| counts[*icon as usize] += 1);
             most = most.max(found.len());

@@ -135,7 +135,7 @@ address,status,rust_path,note
 0x1418a5d90,dropped,,nothing in the executable refers to it
 0x1418a6030,dropped,,nothing in the executable refers to it
 0x1418a60a0,dropped,,nothing in the executable refers to it
-0x1418b8c20,todo,,
+0x1418b8c20,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x1418b8c50,generated,,
 0x1418b8c60,generated,,
 0x1418b8cd0,dropped,,nothing in the executable refers to it
@@ -155,7 +155,7 @@ address,status,rust_path,note
 0x1418b94f0,dropped,,nothing in the executable refers to it
 0x1418b9550,dropped,,nothing in the executable refers to it
 0x1418b95b0,dropped,,nothing in the executable refers to it
-0x1418b9610,todo,,
+0x1418b9610,generated,,
 0x1418b99d0,dropped,,nothing in the executable refers to it
 0x1418b9a20,dropped,,nothing in the executable refers to it
 0x1418b9a90,dropped,,nothing in the executable refers to it
@@ -182,7 +182,7 @@ address,status,rust_path,note
 0x1418ba8d0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x1418ba8e0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x1418ba910,dropped,,nothing in the executable refers to it
-0x1418baa30,todo,,
+0x1418baa30,dropped,,hands out the description of a class; a class is a name for f4_formats::hkx::Object::is_a
 0x1418baa40,generated,,
 0x1418baa60,generated,,
 0x1418baa70,generated,,
@@ -513,14 +513,14 @@ address,status,rust_path,note
 0x1419b3a80,dropped,,nothing in the executable refers to it
 0x1419b3b00,dropped,,nothing in the executable refers to it
 0x1419b3b40,dropped,,nothing in the executable refers to it
-0x1419b3bc0,todo,,
+0x1419b3bc0,dropped,,hands out the description of a class; a class is a name for f4_formats::hkx::Object::is_a
 0x1419b3bd0,dropped,,nothing in the executable refers to it
 0x1419b3be0,dropped,,nothing in the executable refers to it
 0x1419b3bf0,generated,,
-0x1419b3c00,todo,,
+0x1419b3c00,generated,,
 0x1419b3c70,generated,,
 0x1419b3c90,generated,,
-0x1419b3ca0,todo,,
+0x1419b3ca0,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x1419b3cd0,generated,,
 0x1419b3ce0,generated,,
 0x1419b3dd0,dropped,,nothing in the executable refers to it
@@ -664,7 +664,7 @@ address,status,rust_path,note
 0x141a84440,dropped,,only functions that nothing reaches refer to it
 0x141ddf3a0,todo,,
 0x141ddf3b0,todo,,
-0x141ddf3c0,todo,,
+0x141ddf3c0,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141ddf3e0,generated,,
 0x141ddf3f0,generated,,
 0x141ddf400,dropped,,nothing in the executable refers to it
@@ -690,7 +690,7 @@ address,status,rust_path,note
 0x141e12760,dropped,,nothing in the executable refers to it
 0x141e12770,dropped,,nothing in the executable refers to it
 0x141e127c0,todo,,
-0x141e12830,todo,,
+0x141e12830,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141e12850,generated,,
 0x141e12860,generated,,
 0x141e12870,dropped,,nothing in the executable refers to it
@@ -733,7 +733,7 @@ address,status,rust_path,note
 0x141e133b0,dropped,,nothing in the executable refers to it
 0x141e133c0,dropped,,nothing in the executable refers to it
 0x141e133d0,dropped,,nothing in the executable refers to it
-0x141e133e0,todo,,
+0x141e133e0,generated,,
 0x141e13690,dropped,,nothing in the executable refers to it
 0x141e136e0,generated,,
 0x141e13750,todo,,
@@ -1319,37 +1319,37 @@ address,status,rust_path,note
 0x142036060,ported,f4_animation::reach::gaze::Gaze::look_at,crates/f4-oracle/tests/pose_tools/main.rs::heads_look_at_the_same_places
 0x142036d00,ported,f4_animation::reach::gaze::Range::limit,crates/f4-oracle/tests/pose_tools/main.rs::heads_look_at_the_same_places
 0x142036ed0,ported,f4_animation::reach::gaze::Range::limit,crates/f4-oracle/tests/pose_tools/main.rs::heads_look_at_the_same_places
-0x142ae2250,todo,,
-0x142ae22d0,todo,,
+0x142ae2250,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142ae22d0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142ae22e0,generated,,
-0x142ae2340,todo,,
+0x142ae2340,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142ae23b0,generated,,
 0x142ae2410,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x142ae2480,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
-0x142ae26a0,todo,,
+0x142ae26a0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142ae2710,generated,,
-0x142ae4960,todo,,
-0x142ae4970,todo,,
+0x142ae4960,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142ae4970,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142ae49e0,todo,,
 0x142ae4a50,todo,,
 0x142ae4ab0,todo,,
 0x142ae4b20,todo,,
 0x142ae4b80,todo,,
-0x142ae4be0,todo,,
-0x142ae4c50,todo,,
-0x142ae4cb0,todo,,
+0x142ae4be0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142ae4c50,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142ae4cb0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142ae4d20,generated,,
 0x142ae4d80,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x142ae4de0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x142ae4e60,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x142ae4e70,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x142ae4ed0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
-0x142ae7dd0,todo,,
-0x142ae7e30,todo,,
-0x142ae7e90,todo,,
-0x142ae80a0,todo,,
+0x142ae7dd0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142ae7e30,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142ae7e90,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142ae80a0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142af9380,todo,,
-0x142af93e0,todo,,
+0x142af93e0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142af9450,todo,,
 0x142af94c0,generated,,
 0x142af9520,todo,,
@@ -1359,7 +1359,7 @@ address,status,rust_path,note
 0x142b13cb0,todo,,
 0x142b13d10,todo,,
 0x142b13d80,todo,,
-0x142b13de0,todo,,
+0x142b13de0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b13e50,generated,,
 0x142b13eb0,todo,,
 0x142b13f20,todo,,
@@ -1369,7 +1369,7 @@ address,status,rust_path,note
 0x142b140c0,todo,,
 0x142b14120,todo,,
 0x142b14190,todo,,
-0x142b141f0,todo,,
+0x142b141f0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b14260,generated,,
 0x142b142c0,todo,,
 0x142b14330,todo,,

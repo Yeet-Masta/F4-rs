@@ -54,7 +54,7 @@ impl Shape {
         match self {
             &Self::Sphere { center, radius } => Surface::of_ball(center, radius, STEPS),
             &Self::Capsule { ends, radius } => Surface::of_capsule(ends, radius, 1, STEPS.into()),
-            Self::Convex { points, sides, radius } if rounding == Rounding::Sharp && !sides.is_empty() => {
+            Self::Convex { points, sides, radius, .. } if rounding == Rounding::Sharp && !sides.is_empty() => {
                 let solid = Polyhedron::around(points).and_then(|solid| solid.grown(*radius));
                 solid.map_or_else(|| Surface::around(points, *radius, rounding), |solid| Surface::of_solid(&solid))
             }

@@ -269,7 +269,8 @@ impl Scene {
         self.dice(("recovery", value, self.moment.number)).between(0.0, 10.0)
     }
 
-    pub fn should_cast(&self, form: FormId, slot: FormId) -> bool {
+    pub fn should_cast(&mut self, form: FormId, slot: FormId, ranges: [f32; 2], best: u32, score: f32) -> bool {
+        self.log.push(format!("asked for {form} in {slot} with {ranges:?}, {best} and {score}"));
         self.dice(("cast", form, slot, self.moment.number)).below(4) != 0
     }
 

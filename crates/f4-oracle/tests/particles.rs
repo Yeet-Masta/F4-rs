@@ -22,7 +22,7 @@ use glam::{Mat3, Vec3, Vec4};
 
 /// The classes that particles need.
 fn is_needed(class: &str) -> bool {
-    const OTHERS: [&str; 19] = [
+    const OTHERS: [&str; 20] = [
         "NiNode",
         "NiSwitchNode",
         "NiBillboardNode",
@@ -41,6 +41,7 @@ fn is_needed(class: &str) -> bool {
         "NiFloatInterpolator",
         "NiFloatData",
         "NiBoolInterpolator",
+        "NiBoolTimelineInterpolator",
         "NiBoolData",
     ];
     class.starts_with("NiPSys") || OTHERS.contains(&class)
