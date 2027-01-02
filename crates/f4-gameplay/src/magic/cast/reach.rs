@@ -3,8 +3,9 @@
 use std::ptr;
 
 use f4_forms::{
-    FormId,
+    FormId, Link,
     magic::{Archetype, Casting, Delivery, SpellKind},
+    projectile::Projectile,
 };
 use f4_world::{ActorKey, ReferenceKey};
 use glam::Vec3;
@@ -37,6 +38,8 @@ impl Default for Release {
 /// Something that flew and hits now.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Landing {
+    /// What flew. It counts for held magic, which comes out again and again.
+    pub projectile: Option<Link<Projectile>>,
     /// The magic that it carries.
     pub magic: FormId,
     /// Who shot it. Otherwise it is who owns the channel.
@@ -398,23 +401,29 @@ impl<'a, S: Scene> AtWork<'a, S> {
             self.sign_of(landing.magic, Sign::DoesNothing);
         }
         if landing.struck.is_none() && near.is_empty() {
-            self.teach_without_target(item, &choice, caster, landing.magic);
+            self.teach_without_target(item, &choice, caster, landing);
         }
     }
 
     /// Some magic teaches its caster something although it hit nobody, as a light does.
-    fn teach_without_target(&mut self, item: &MagicItem<'_>, choice: &Choice, caster: Option<ActorKey>, magic: FormId) {
+    fn teach_without_target(
+        &mut self,
+        item: &MagicItem<'_>,
+        choice: &Choice,
+        caster: Option<ActorKey>,
+        landing: &Landing,
+    ) {
         let rules = self.rules;
         let (Some(caster), Some(main)) = (caster, choice.main) else { return };
         let effect = &item.effects[main];
         let teaches = effect.nature().is_some_and(|nature| nature.traits.contains(Traits::TEACHES_WITHOUT_TARGET));
         let lesson = item.skill_use(&rules.tuning.costs, Some(effect)).filter(|_| teaches);
         let Some(lesson) = lesson.filter(|lesson| !lesson.in_its_own_way) else { return };
-        let projectile = effect.base.data.projectile.and_then(|projectile| rules.forms.get(projectile));
+        let projectile = landing.projectile.and_then(|projectile| rules.forms.get(projectile));
         let share = match (item.casting(), projectile) {
             (Some(Casting::WhileHeld), Some(projectile)) => projectile.data.relaunch_time,
             _ => 1.0,
         };
-        self.scene.learn(caster, lesson.skill, lesson.amount * share, Some(magic));
+        self.scene.learn(caster, lesson.skill, lesson.amount * share, Some(landing.magic));
     }
 }

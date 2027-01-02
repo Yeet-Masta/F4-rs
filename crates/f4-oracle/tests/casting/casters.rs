@@ -482,9 +482,12 @@ pub fn step(game: &Game, plugins: &Plugins, people: &[usize], (who, source): (us
                 const MAGIC: usize = 0x1c8;
                 const SHOOTER: usize = 0x1a8;
                 const FLAGS: usize = 0x260;
+                const BASE: usize = 0xe0;
                 const WITH_BOTH_HANDS: u32 = 1 << 28;
                 type Land = unsafe extern "win64" fn(usize, &Vector, usize, usize, f32, f32, bool, bool);
                 let projectile = zeros(0x400);
+                let base = plugins.forms.get(landing.projectile.expect("something that flies"));
+                write(projectile + BASE, plugins.theirs(base.expect("a projectile")));
                 write(projectile + MAGIC, magic(landing.magic));
                 write(projectile + SHOOTER, shooter.map_or(0, |who| who as u32 + 1));
                 write(projectile + FLAGS, if landing.with_both_hands { WITH_BOTH_HANDS } else { 0 });

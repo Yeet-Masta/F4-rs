@@ -348,7 +348,8 @@ impl<'a, W: World> Affected<'a, W> {
             self.world.tell(Event::Irradiated { person, is_ingested });
         }
         let health = Known::Health.link();
-        let takes_health = value == health && amount < 0.0;
+        let gives = amount >= 0.0;
+        let takes_health = value == health && !gives;
         let hostile = step.effect.flags().contains(EffectFlags::HOSTILE);
         let by = step.caster.filter(|_| hostile);
         if step.recovers() && self.is_for_good(step, who, value) {

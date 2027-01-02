@@ -87,6 +87,10 @@ struct Scene<'a> {
     numbers: FormNumbers,
     /// What was done so far, to find out what went wrong.
     story: Vec<String>,
+    /// Whether the scene ends as soon as the strength of something is no number. Random settings can lead to that, and
+    /// then the two sort effects in different ways.
+    needs_numbers: bool,
+    is_over: bool,
 }
 
 impl Scene<'_> {
@@ -154,6 +158,13 @@ impl Scene<'_> {
                 }
             }
             panic!("number {at}: ours\n{}\ntheirs\n{}\nafter {}", around(&ours), around(&theirs), told());
+        }
+        let has_odd_number = |effects: &ActiveEffects| {
+            effects.iter().any(|(_, active)| active.magnitude.is_nan() || active.duration.is_nan())
+        };
+        self.is_over |= self.needs_numbers && self.effects.iter().any(has_odd_number);
+        if self.is_over {
+            return;
         }
         for who in 0..self.people.len() {
             let ours = self.ours(who);
@@ -368,15 +379,20 @@ fn random_step(scene: &Scene<'_>, source: usize, random: &mut Random) -> Step {
         return match below(random, 4) {
             0 => {
                 let release = Release { strength, only_hostile: other, object: None, is_loaded: flag };
-                Step::AtOnce { magic, target, magnitude: pick(random, &[None, None, Some(7.5)]), release }
+                // In the original, the magnitude of a drug becomes that of its addiction as well.
+                let is_drug = scene.rules.item(magic).unwrap().kind() == Some(SpellKind::Potion);
+                let magnitude = pick(random, &[None, None, Some(7.5)]).filter(|_| !is_drug);
+                Step::AtOnce { magic, target, magnitude, release }
             }
             1 => Step::Worn { enchantment: magic, object, is_loaded: flag },
             2 => Step::Update(0.25),
             _ => Step::Quick { magic, target, quick: QuickRelease { target: None, object, is_loaded: flag } },
         };
     }
+    // In the original, whoever takes a drug with a hand breaks off what they cast at once, if that makes them addicted.
+    let is_drug = scene.rules.item(magic).unwrap().kind() == Some(SpellKind::Potion);
     match below(random, 16) {
-        0..4 => Step::Cast { magic, target, is_loaded: flag },
+        0..4 if !is_drug => Step::Cast { magic, target, is_loaded: flag },
         4 => Step::Charge,
         5 => Step::Start,
         6 | 7 => Step::Release { object },
@@ -385,7 +401,10 @@ fn random_step(scene: &Scene<'_>, source: usize, random: &mut Random) -> Step {
         13 if other => Step::SkipChecks,
         14 | 15 => {
             let place = Vec3::new(random.number() as f32 % 300.0, 0.0, 0.0);
+            let projectiles = scene.plugins.forms.projectiles.iter();
+            let projectiles: Vec<_> = projectiles.map(|projectile| Link::new(projectile.id)).collect();
             let landing = Landing {
+                projectile: Some(pick(random, &projectiles)),
                 magic,
                 shooter: None,
                 place,
@@ -500,6 +519,8 @@ impl Theatre {
             effects: vec![ActiveEffects::default(); self.people.len()],
             numbers: FormNumbers::default(),
             story: vec![format!("seed {seed}")],
+            needs_numbers: false,
+            is_over: false,
         };
         act(&mut scene, &mut random);
     }
@@ -530,7 +551,7 @@ fn people_under_magic_feel_the_same() {
 fn people_cast_the_same() {
     for world in [World::real(), World::made_up()] {
         let theatre = Theatre::new(world);
-        let mut added = 0;
+        let (mut added, mut frames) = (0, 0);
         for seed in seeds() {
             theatre.play(seed, |scene, random| {
                 let hands = [Hand::Left, Hand::Right, Hand::Voice, Hand::Instant];
@@ -538,13 +559,19 @@ fn people_cast_the_same() {
                 let mut channels: Vec<_> =
                     keys.map(|&key| hands.map(|hand| Channel::new(Who::Person(key, hand)))).collect();
                 casters::begin(scene.game, scene.people);
+                scene.needs_numbers = true;
                 for _ in 0..200 {
-                    cast(scene, &mut channels, random);
+                    if !scene.is_over {
+                        cast(scene, &mut channels, random);
+                        frames += 1;
+                    }
                 }
                 added += scene.effects.iter().map(ActiveEffects::len).sum::<usize>();
             });
         }
         assert_ne!(added, 0);
+        println!("{frames} things happened");
+        assert!(frames > 190 * seeds().len());
     }
 }
 
