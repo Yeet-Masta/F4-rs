@@ -274,6 +274,8 @@ Mistakes that mods may rely on:
 - What `*` and `?` match in patterns (`f4_core::wildcard`), and which paths count as being in a folder (`in_folder`).
 - What stays of a record if a later plugin replaces it without saying it: the decal of an impact, the message of a key, how somebody looks from far away, and the sliders, body textures and hair colors of a race. Each `FormType::again` says what. A mod can look right only because of that.
 - What is not a number equals every number in conditions (`Comparison::holds`).
+- Clear things and effects that more lamps reach than they can be drawn with keep the lamps that reach them least, if they are smaller than 150 units.
+- A clear thing in the passage between two rooms does not get the light of a lamp that only reaches the room that comes first.
 - If `PlayerMoveToAndWait` gets the name of a place that does not exist, the script waits until the player comes into another cell for some other reason.
 - A world takes the height of its water from where its land comes from, and the kind of water from elsewhere. What the worlds of the game look like follows from it.
 - If a repeater of a radio station is found before its source, scripts are told that the source is not heard (`OnPipboyRadioDetection`).

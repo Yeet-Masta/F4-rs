@@ -323,6 +323,7 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Worlds** (`2-worlds`): what a world takes from its parent, its map, and which parts of the local map one has seen.
 - **Heads that follow somebody** (`2-head-tracking`): whom people look at, and how eyes, head and body turn.
 - **Scripts in a frame** (`2-script-frame`): when scripts run, what is put off for them, their logs, and the functions of `Debug`. The running game does not call it yet.
+- **Lamps** (`2-lamps`): which lamps light what, how bright a place is, flickering, and sharper shadows of the sun for people. What draws the picture does not use it yet.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting
