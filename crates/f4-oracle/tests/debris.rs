@@ -685,11 +685,8 @@ impl Found {
                 // Of a part that is stretched along one axis, the game takes that of x for all.
                 let exact = if has_sized_parts(shape) { 0.05 } else { 1e-3 };
                 let is_same = |ours: f32, theirs: f32| (ours - theirs).abs() <= 1e-3 + theirs * exact;
-                // Havok takes a hundredth off the radius of a capsule when it makes one, as it does for those in meshes.
-                // Those with a shape of their own are stored without it.
-                let of_mesh = if matches!(shape, Shape::Mesh(_)) { 0.99 } else { 1.0 };
                 assert!(
-                    is_same(*radius * of_mesh, *their_radius) && is_same(*half_length, *their_half),
+                    is_same(*radius, *their_radius) && is_same(*half_length, *their_half),
                     "{ours:?} and {theirs:?}"
                 );
                 assert_close(ours.pose.position, theirs.position, NEAR, "capsule");
