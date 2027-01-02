@@ -117,12 +117,12 @@ impl Patience {
 
 impl Moment {
     /// How far it is from now, as saves have it: the clock begins anew with each start of the game.
-    fn saved(self, now: f32) -> f32 {
+    pub(super) fn saved(self, now: f32) -> f32 {
         if self.is_a_time() { self.0 - now } else { self.0 }
     }
 
     /// The moment that a save has as so many seconds from now.
-    fn from_saved(seconds: f32, now: f32) -> Self {
+    pub(super) fn from_saved(seconds: f32, now: f32) -> Self {
         let saved = Self(seconds);
         if saved.is_a_time() { Self(seconds + now) } else { saved }
     }
