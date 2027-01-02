@@ -355,7 +355,10 @@ impl Notifications {
             }
             return;
         }
-        let delay = self.delay.get_or_insert(Countdown::new(0));
+        let Some(delay) = &mut self.delay else {
+            self.delay = Some(Countdown::new(0));
+            return;
+        };
         if !delay.is_over() {
             delay.go_on(now.seconds);
         } else if self.headline.get().is_some() {

@@ -165,11 +165,14 @@ impl<E: Host> Widget<E> for Headlines {
     fn update(&mut self, scene: &mut Scene<'_, '_, E>) {
         if let Some(headline) = news(&mut self.watch, scene, |told| &told.notifications.headline) {
             self.panel.set_shown(headline.is_some());
-            if let Some(Headline { heading, name }) = &headline {
-                for (place, text) in [(&self.heading, heading), (&self.name, name)] {
-                    if let Some(place) = place {
-                        place.show_text(scene.reach.movie, text);
-                    }
+            if let Some(Headline { heading, name }) = headline {
+                if let Some(place) = &self.heading {
+                    place.show_text(scene.reach.movie, &heading);
+                }
+                if let Some(place) = &self.name {
+                    let (is_html, is_upper_case) = (false, true);
+                    let arguments = [name.into(), is_html.into(), is_upper_case.into()];
+                    scene.with_movie(|movie, game| movie.invoke(place.object(), "SetText", &arguments, game));
                 }
             }
         }

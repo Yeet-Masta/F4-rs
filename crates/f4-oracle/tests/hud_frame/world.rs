@@ -80,6 +80,7 @@ pub struct Given {
     pub wears_power_armor: bool,
     pub cannot_move: bool,
     pub is_loading: bool,
+    pub is_console_open: bool,
     pub is_inside_memory: bool,
     pub beginning: u32,
     /// Actor values with their damage, by the address of the `ActorValueInfo`.
@@ -127,8 +128,12 @@ extern "win64" fn is_event_enabled(_: Address, event: u32) -> bool {
 /// Only for the game.
 unsafe extern "win64" fn is_menu_open(_: Address, menu: *const usize) -> bool {
     // SAFETY: the game gives a name.
-    assert_eq!(text(unsafe { *menu }), "LoadingMenu");
-    given(|given| given.is_loading)
+    let menu = text(unsafe { *menu });
+    given(|given| match &*menu {
+        "LoadingMenu" => given.is_loading,
+        "Console" => given.is_console_open,
+        _ => panic!("somebody asks for {menu}"),
+    })
 }
 
 /// `ActorValueOwner::GetActorValue`
@@ -152,7 +157,13 @@ extern "win64" fn nothing() -> usize {
 ///
 /// Only for the game.
 unsafe extern "win64" fn play_sound(sound: *const c_char) {
-    lock(&SOUNDS).push(text_at(sound));
+    // Nothing is heard for a name that is empty.
+    lock(&SOUNDS).extend(Some(text_at(sound)).filter(|sound| !sound.is_empty()));
+}
+
+/// `UIUtils::PlayMenuSound` for a record, which is only a number here.
+extern "win64" fn play_form(sound: usize, _: bool) {
+    lock(&SOUNDS).extend((sound != 0).then(|| format!("the sound {sound}")));
 }
 
 /// Lets the game ask the made-up world, until this is dropped.
@@ -166,6 +177,7 @@ pub fn stand_ins(game: &mut Game) -> Replaced {
                 (0x1_41b2_0ce0, is_event_enabled as *const c_void),
                 (0x1_4204_2160, is_menu_open as *const c_void),
                 (0x1_412b_e320, play_sound as *const c_void),
+                (0x1_412b_e3f0, play_form as *const c_void),
                 // `Interface3D::Renderer::GetByName`, `UI::UpdateControllerType`, `Actor::GetMount` and
                 // `PlayerCharacter::GetActorDoingPlayerCommand`
                 (0x1_40ae_5ca0, nothing as *const c_void),
