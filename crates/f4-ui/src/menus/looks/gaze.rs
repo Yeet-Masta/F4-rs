@@ -82,14 +82,7 @@ impl Gaze {
 
 /// Where the camera is on its way around the body, from 0 to 1, after it has moved on.
 pub(super) fn around_body(place: f32, by: f32) -> f32 {
-    let place = place + by;
-    if place > 1.0 {
-        1.0
-    } else if place < 0.0 {
-        0.0
-    } else {
-        place
-    }
+    (place + by).clamp(0.0, 1.0)
 }
 
 #[cfg(test)]

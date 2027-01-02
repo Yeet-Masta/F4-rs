@@ -1,6 +1,6 @@
 //! Changes somebody's looks, one thing at a time.
 
-use std::sync::Arc;
+use std::{cmp::Ordering, sync::Arc};
 
 use bitflags::bitflags;
 use f4_forms::{
@@ -223,7 +223,7 @@ impl Editor {
         let numbers = |bones: &BoneShape| [bones.position, bones.rotation, bones.scale];
         let (now, before) = (numbers(&bones), numbers(&usual));
         // What is no number counts as usual, so that it does not stay in a face.
-        let is_other = |(now, before): (&f32, &f32)| now < before || now > before;
+        let is_other = |(now, before): (&f32, &f32)| now.partial_cmp(before).is_some_and(Ordering::is_ne);
         if !now.as_flattened().iter().zip(before.as_flattened()).any(is_other) {
             bones_of_face.retain(|(id, _)| *id != region);
         } else if let Some((_, old)) = bones_of_face.iter_mut().find(|(id, _)| *id == region) {
@@ -240,7 +240,7 @@ impl Editor {
         }
         let shown = self.choices.mapping.region_axis(region, axis);
         let amount = shown.axis.amount(&self.bones(region));
-        if shown.is_reversed { amount * -1.0 } else { amount }
+        if shown.is_reversed { -amount } else { amount }
     }
 
     /// Changes a region along an axis of the movie.
@@ -250,7 +250,7 @@ impl Editor {
         }
         let shown = self.choices.mapping.region_axis(region, axis);
         let mut bones = self.bones(region);
-        shown.axis.set_amount(&mut bones, if shown.is_reversed { amount * -1.0 } else { amount });
+        shown.axis.set_amount(&mut bones, if shown.is_reversed { -amount } else { amount });
         self.set_bones(region, bones);
         self.old |= Old::BONES;
     }
@@ -295,7 +295,7 @@ impl Editor {
     pub fn slider_amount(&self, region: u32, axis: Axis) -> f32 {
         let Some((id, is_reversed)) = self.slider(region, axis) else { return 0.0 };
         let amount = self.shape(id);
-        if is_reversed { amount * -1.0 } else { amount }
+        if is_reversed { -amount } else { amount }
     }
 
     /// Changes how much there is of a pair of changes.

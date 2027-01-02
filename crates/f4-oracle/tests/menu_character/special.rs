@@ -139,7 +139,6 @@ extern "win64" fn keyboard(_: Address) -> Address {
 }
 
 /// `MessageMenuManager::Create`
-#[expect(clippy::too_many_arguments, reason = "the original has them")]
 extern "win64" fn ask(
     _: Address,
     _: *const c_char,
