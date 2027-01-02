@@ -1,4 +1,6 @@
-//! The particles of a cell: smoke, steam, dust and so on.
+//! What changes with time in a cell: smoke, steam, dust, screens that flicker and so on.
+
+use std::rc::Rc;
 
 use f4_core::random::Random;
 use f4_formats::{
@@ -9,12 +11,15 @@ use f4_render::{
     View,
     effect_pass::{Look, Slot, Sprite, Squares},
     is_seen,
+    mesh::Mesh,
 };
-use f4_scene::particles::{Particle, Surroundings, System};
+use f4_scene::particles::{LookChanges, Particle, Surroundings, System};
 use glam::{Vec3, Vec4};
 use wgpu::{Device, TextureView};
 
-/// All particles of a cell.
+use super::draw::Placed;
+
+/// What changes with time in a cell: all particles, and other effects whose look changes.
 pub struct Clouds {
     clouds: Vec<Cloud>,
     random: Random,
@@ -22,16 +27,27 @@ pub struct Clouds {
     seconds: f32,
 }
 
-/// The particles of a system and how they look.
+/// Something that changes with time, and how it looks.
 pub struct Cloud {
-    pub system: System,
-    /// Where the mesh is that they come from.
-    pub origin: Vec3,
-    /// Whether each has a color of its own. The others are white.
-    pub has_colors: bool,
+    pub shape: Shape,
     pub look: Look,
+    pub changes: LookChanges,
     pub textures: [(Slot, TextureView); 5],
     pub tiling: Tiling,
+}
+
+/// What a [`Cloud`] is made of.
+pub enum Shape {
+    /// The particles of a system.
+    Particles {
+        system: System,
+        /// Where the mesh is that they come from.
+        origin: Vec3,
+        /// Whether each has a color of its own. The others are white.
+        have_colors: bool,
+    },
+    /// Triangles that stay the same.
+    Triangles { mesh: Rc<Mesh>, place: Placed },
 }
 
 impl Clouds {
@@ -41,14 +57,14 @@ impl Clouds {
         Self { clouds: Vec::new(), random: Random::new(SEED), seconds: 0.0 }
     }
 
-    /// Adds the particles of a system.
+    /// Adds something that changes.
     pub fn add(&mut self, cloud: Cloud) {
         self.clouds.push(cloud);
     }
 
-    /// How many systems there are.
+    /// How many particle systems there are.
     pub fn count(&self) -> usize {
-        self.clouds.len()
+        self.clouds.iter().filter(|cloud| matches!(cloud.shape, Shape::Particles { .. })).count()
     }
 
     /// Lets so much time go by that smoke has risen and as much is gone as is new.
@@ -60,12 +76,15 @@ impl Clouds {
         }
     }
 
-    /// Lets particles move for some seconds, which should be less than one. `wind` is how far it blows in a second.
+    /// Lets everything change for some seconds, which should be less than one. `wind` is how far it blows in a second.
     pub fn go_on(&mut self, seconds: f32, camera: Vec3, wind: Vec3) {
         self.seconds += seconds;
-        for Cloud { system, origin, .. } in &mut self.clouds {
-            let surroundings = Surroundings { wind, distance: camera.distance(*origin) };
-            system.update(self.seconds, &surroundings, &mut self.random);
+        for Cloud { shape, look, changes, .. } in &mut self.clouds {
+            changes.apply(self.seconds, look);
+            if let Shape::Particles { system, origin, .. } = shape {
+                let surroundings = Surroundings { wind, distance: camera.distance(*origin) };
+                system.update(self.seconds, &surroundings, &mut self.random);
+            }
         }
     }
 
@@ -77,24 +96,31 @@ impl Clouds {
 }
 
 impl Cloud {
-    /// Its particles for a camera, if it has any.
+    /// What there is to draw for a camera. Particles can all be gone.
     fn squares(&self, view: &View, device: &Device) -> Option<Squares> {
-        let sprites: Vec<_> = self.system.particles().iter().map(|particle| self.sprite(particle)).collect();
-        let look = self.look.sprites.as_ref().filter(|_| !sprites.is_empty())?;
-        Some(look.squares(device, &sprites, self.system.bound(), self.system.place(), view))
-    }
-
-    fn sprite(&self, particle: &Particle) -> Sprite {
-        let &Particle { position, velocity, color, radius, size, angle, frame, .. } = particle;
-        Sprite {
-            position,
-            velocity,
-            color: if self.has_colors { color } else { Vec4::ONE },
-            size: radius * size,
-            angle,
-            frame,
-            part_of_life: particle.part_of_life(),
+        match &self.shape {
+            Shape::Particles { system, have_colors, .. } => {
+                let sprites: Vec<_> =
+                    system.particles().iter().map(|particle| sprite(particle, *have_colors)).collect();
+                let look = self.look.sprites.as_ref().filter(|_| !sprites.is_empty())?;
+                Some(look.squares(device, &sprites, system.bound(), system.place(), view))
+            }
+            Shape::Triangles { mesh, place } => Some(Squares { mesh: mesh.clone(), place: place.seen_from(view) }),
         }
+    }
+}
+
+/// What one sees of a particle.
+fn sprite(particle: &Particle, has_color: bool) -> Sprite {
+    let &Particle { position, velocity, color, radius, size, angle, frame, .. } = particle;
+    Sprite {
+        position,
+        velocity,
+        color: if has_color { color } else { Vec4::ONE },
+        size: radius * size,
+        angle,
+        frame,
+        part_of_life: particle.part_of_life(),
     }
 }
 
@@ -145,6 +171,27 @@ mod tests {
     };
 
     use super::*;
+
+    #[test]
+    fn particles_are_seen_as_they_are() {
+        let mut particle = Particle::default();
+        (particle.position, particle.velocity) = (Vec3::new(1.0, 2.0, 3.0), Vec3::new(-4.0, 5.0, 6.0));
+        particle.color = Vec4::new(0.1, 0.2, 0.3, 0.4);
+        (particle.radius, particle.size) = (8.0, 0.75);
+        (particle.angle, particle.frame) = (0.9, 7);
+        (particle.age, particle.life_span) = (1.5, 6.0);
+        let expected = Sprite {
+            position: Vec3::new(1.0, 2.0, 3.0),
+            velocity: Vec3::new(-4.0, 5.0, 6.0),
+            color: Vec4::new(0.1, 0.2, 0.3, 0.4),
+            size: 6.0,
+            angle: 0.9,
+            frame: 7,
+            part_of_life: 0.25,
+        };
+        assert_eq!(sprite(&particle, true), expected);
+        assert_eq!(sprite(&particle, false), Sprite { color: Vec4::ONE, ..expected });
+    }
 
     fn placed(flags: u32) -> Placed {
         let object = Object { name: Name::new(""), extra_data: Vec::new(), controller: Link(None) };
