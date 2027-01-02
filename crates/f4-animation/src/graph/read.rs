@@ -522,7 +522,7 @@ impl Reader<'_> {
         for way in list.objects("transitions")?.into_iter().map(Members) {
             ways.push(Way {
                 event: self.event(way, "eventId")?,
-                condition: way.object("condition")?.map(|condition| self.condition(Members(condition))).transpose()?,
+                condition: self.condition(way)?,
                 effect: self.link(way, "transition")?,
                 to: narrow(way, "toStateId")?,
                 from_nested: narrow(way, "fromNestedStateId")?,
@@ -545,13 +545,17 @@ impl Reader<'_> {
         })
     }
 
-    fn condition(&self, members: Members) -> Result<Condition> {
-        match members.0.class_name() {
+    /// What has to be true for a transition, if something has to be.
+    fn condition(&self, way: Members) -> Result<Option<Condition>> {
+        let Some(condition) = way.object("condition")?.map(Members) else { return Ok(None) };
+        match condition.0.class_name() {
             "hkbExpressionCondition" => {
-                Ok(Condition::Expression(self.expression(&members.text("expression")?.replace(['\t', '\n'], ""))))
+                let text = condition.text("expression")?.replace(['\t', '\n'], "");
+                Ok(Some(Condition(self.expression(&text))))
             }
-            "hkbStringCondition" => Ok(Condition::Text),
-            other => Err(members.invalid(format!("conditions of the class {other} are not known"))),
+            // The original would give its text to a function that nobody sets, and takes it for true without one.
+            "hkbStringCondition" => Ok(None),
+            other => Err(condition.invalid(format!("conditions of the class {other} are not known"))),
         }
     }
 

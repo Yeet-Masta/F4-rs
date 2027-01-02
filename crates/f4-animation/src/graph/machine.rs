@@ -587,10 +587,7 @@ impl Graph {
 
     /// Whether a condition is true now. Throws the dice if it has some.
     fn is_true(&mut self, home: &Home, condition: &Condition) -> bool {
-        match condition {
-            Condition::Text | Condition::Expression(None) => false,
-            Condition::Expression(Some(expression)) => self.value_of(home, expression) != 0.0,
-        }
+        condition.0.as_ref().is_some_and(|expression| self.value_of(home, expression) != 0.0)
     }
 
     /// The value of an expression in the graph of a part.

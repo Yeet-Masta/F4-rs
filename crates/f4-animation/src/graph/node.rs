@@ -298,14 +298,9 @@ pub(super) struct Window {
     pub exit_time: f32,
 }
 
-/// What has to be true for a transition.
+/// What has to be true for a transition. An expression without sense, for which there is none here, never is.
 #[derive(Clone, Debug)]
-pub(super) enum Condition {
-    /// An expression without sense is never true.
-    Expression(Option<Expression>),
-    /// Text that the original only gives to a function that nobody sets. It is never true.
-    Text,
-}
+pub(super) struct Condition(pub Option<Expression>);
 
 /// How one thing that plays turns into another.
 #[derive(Clone, Debug)]
