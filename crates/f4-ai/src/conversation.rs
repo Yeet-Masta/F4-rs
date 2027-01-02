@@ -7,6 +7,7 @@
 //! - [`remarks`]: what people say about something that the player does.
 //! - [`greeting`]: how somebody speaks to the player, or is spoken to, and what ends that.
 //! - [`with_player`]: somebody who talks with the player, until one of them has enough.
+//! - [`parts`]: what follows from it that somebody joins a scene or leaves it.
 //! - [`meeting`]: two people who go to each other to talk.
 //! - [`steps`]: the steps of packages in which people talk.
 //!
@@ -17,6 +18,7 @@ pub mod chatter;
 pub mod greeting;
 pub mod meeting;
 pub mod partners;
+pub mod parts;
 pub mod remarks;
 pub mod steps;
 #[cfg(test)]
@@ -363,6 +365,27 @@ pub enum Deed {
     Flinch(remarks::PlayerAction),
     /// They look for another package.
     LookForPackage,
+    /// They look for another package as soon as it is their turn.
+    LookForPackageSoon,
+    /// Their package is looked at anew, as if the time for that was over.
+    RecheckPackage,
+    /// No scene holds them to their package any more, unless a save is being loaded.
+    StopKeepingPackage,
+    /// Their package for every day counts as their own again, and not as one from a scene.
+    ReleasePackage,
+    /// They no longer look at whom they look if there is nothing better.
+    ForgetUsualTarget,
+    /// The scene that the player can come back to is forgotten.
+    ForgetKeptScene,
+    /// Scripts are told that the player talks with them.
+    TellTalkWithPlayer,
+    /// Something that they do disturbs the scene that they have just joined.
+    DisturbNewScene {
+        /// Which scene.
+        scene: Link<Scene>,
+        /// What they do.
+        by: parts::Outside,
+    },
     /// Their face goes back to how it was before the scene.
     RestFace,
     /// They leave their fight.
@@ -587,13 +610,22 @@ pub struct Talk {
     pub greets_player: bool,
     /// Whether a package has sent them to speak to the player.
     pub is_sent_to_player: bool,
+    /// What holds for them because of their scene.
+    pub ties: parts::Ties,
     /// What only those have who are near the player.
     pub near: Option<Near>,
 }
 
 impl Talk {
     fn new() -> Self {
-        Self { with: None, chats: false, greets_player: false, is_sent_to_player: false, near: None }
+        Self {
+            with: None,
+            chats: false,
+            greets_player: false,
+            is_sent_to_player: false,
+            ties: parts::Ties::default(),
+            near: None,
+        }
     }
 }
 

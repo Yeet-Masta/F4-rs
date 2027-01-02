@@ -4,6 +4,7 @@
 //! The people are made up. What they say comes from the quests and topics of the owner.
 
 mod original;
+mod parts;
 mod passing;
 #[expect(dead_code, reason = "the other tests of dialogue need more of it")]
 #[path = "../talking/stage.rs"]

@@ -10,7 +10,7 @@ use f4_forms::{Link, answer::Answer, scene::Scene};
 use f4_world::ReferenceKey;
 
 use crate::{
-    original::{self, read, write, zeros},
+    original::{self, read, set_bits, write, zeros},
     passing::Both,
     street::{CROWD, Choices, Note, Street, once_in, pick},
 };
@@ -223,15 +223,6 @@ mod places {
 const IS_LINE_OVER: u32 = 1 << 8;
 const IS_FADING: u32 = 1 << 7;
 const MAY_GO_ON: u8 = 1 << 5;
-
-fn set_bits<T: Copy + std::ops::Not<Output = T> + std::ops::BitAnd<Output = T> + std::ops::BitOr<Output = T>>(
-    at: usize,
-    bits: T,
-    is_on: bool,
-) {
-    let before: T = read(at);
-    write(at, if is_on { before | bits } else { before & !bits });
-}
 
 /// Lets somebody go on talking with the player on both sides.
 pub fn go_on(both: &mut Both<'_, '_>, seed: u32) {

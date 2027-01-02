@@ -11,6 +11,7 @@ use f4_ai::{
     conversation::{
         Chat, Deed, Intent, Near, Rest, Subject, Talk,
         meeting::{Invitation, Meeting, Step},
+        parts::Ties,
         remarks::PlayerAction,
     },
     packages::rules::{
@@ -19,10 +20,11 @@ use f4_ai::{
     },
 };
 use f4_formats::plugin::Tag;
-use f4_forms::{FormId, Link, answer::Answer, dialogue::Topic};
+use f4_forms::{FormId, Link, answer::Answer, dialogue::Topic, scene::Scene};
 use f4_oracle::game::Game;
 
 use crate::{
+    parts::{self, Case},
     stage::Stage,
     street::{CROWD, Note, Street},
     with_player::{LOOKS_AHEAD, LOST, Moment},
@@ -96,6 +98,11 @@ thread_local! {
     /// The step that sends somebody to the player, and the topic of their package.
     static SENT: Cell<(usize, usize)> = const { Cell::new((0, 0)) };
     static AUDIO: usize = zeros(0x300);
+    /// What holds for somebody who joins or leaves a scene, the one that they join, and where the game put them.
+    static CASE: Cell<Case> = Cell::new(Case::default());
+    static NEW_SCENE: usize = zeros(0x100);
+    static PARTING: Cell<usize> = const { Cell::new(0) };
+    static JOINED: Cell<Option<Option<Link<Scene>>>> = const { Cell::new(None) };
     static ORDERS: Cell<Orders> = const { Cell::new(Orders { inputs: [0; 5], listener: None }) };
     /// What makes the steps of packages by their names. It only knows how somebody talks.
     static MAKERS: usize = makers();
@@ -131,6 +138,16 @@ fn makers() -> usize {
     write(maker, functions);
     write(functions + 0x8, new_talk as Function);
     table
+}
+
+/// Sets or clears bits.
+pub fn set_bits<T: Copy + std::ops::Not<Output = T> + std::ops::BitAnd<Output = T> + std::ops::BitOr<Output = T>>(
+    at: usize,
+    bits: T,
+    is_on: bool,
+) {
+    let before: T = read(at);
+    write(at, if is_on { before | bits } else { before & !bits });
 }
 
 /// Memory with zeros that is never freed.
@@ -374,10 +391,6 @@ stand_ins! { functions:
     }
     0x1_40e4_55d0 look_away(_: usize, who: usize, slowly: bool) { did(actor(who), Deed::LookAway { slowly }); }
     0x1_4015_3b00 have_spoken(who: usize, _: bool) { did(actor(who), Deed::HaveSpoken); }
-    0x1_4058_d890 disturb(_: usize, who: usize, what: u32, is_over: bool) {
-        if what != 2 { stop("another disturbance"); }
-        did(actor(who), Deed::DisturbScene { is_over });
-    }
     0x1_40da_eda0 stand_still(who: usize, _: f32) { did(actor(who), Deed::StandStill); }
     0x1_40e3_9650 turn_after(_: usize, who: usize, _: bool, _: bool) { did(actor(who), Deed::TurnAfterPlayer); }
     0x1_4089_ffd0 leave_combat(fight: usize) { did(who_has(fight, |body| body.fight), Deed::LeaveCombat); }
@@ -449,6 +462,50 @@ stand_ins! { functions:
     }
     0x1_40e3_a9c0 say_waiting(_: usize, who: usize) { did(actor(who), Deed::SayWaitingLine); }
     0x1_40d9_3bf0 listen(who: usize, _: usize) { did(actor(who), Deed::Listen); }
+    // Joining scenes and leaving them.
+    0x1_4058_c9e0 says_of(_: usize, _: usize, flag: u32) -> bool {
+        let part = CASE.get().part;
+        match flag {
+            1 => part.is_optional,
+            2 => part.follows_only_scene,
+            3 => part.cannot_be_commanded,
+            _ => stop("another flag of a part"),
+        }
+    }
+    0x1_4043_8460 tell_scripts(who: &usize) { did(actor(*who), Deed::TellTalkWithPlayer); }
+    0x1_40df_f300 ignores_combat(_: usize) -> bool { CASE.get().ignores_combat }
+    0x1_4058_d890 disturb_new(scene: usize, who: usize, number: u32, is_over: bool) {
+        let who = actor(who);
+        if scene == new_scene() {
+            let scene = link_of(scene).unwrap_or_else(|| stop("no scene"));
+            let by = parts::outside(number).unwrap_or_else(|| stop("another disturbance"));
+            did(who, Deed::DisturbNewScene { scene, by });
+        } else {
+            if number != 2 { stop("another disturbance"); }
+            did(who, Deed::DisturbScene { is_over });
+        }
+    }
+    0x1_4008_faa0 note_scene(_: usize, scene: usize) { JOINED.set(Some(link_of(scene))); }
+    0x1_40e4_5440 forget_usual(_: usize, who: usize) { did(actor(who), Deed::ForgetUsualTarget); }
+    0x1_40e3_b0f0 is_held_by_command(_: usize, _: usize) -> bool { CASE.get().is_commanded }
+    0x1_40ea_d9f0 is_moved_by_game(_: usize) -> bool { CASE.get().is_moved_by_game }
+    0x1_40d1_dae0 hour(_: usize) -> f32 { 12.0 }
+    0x1_40e2_91d0 hurry(process: usize, hour: f32, _: bool) {
+        if hour != 11.0 { stop("another hour"); }
+        // The flags say that it is wanted, but not at once.
+        if read::<u32>(body(thinker(process)).actor + 0x2d0) >> 16 & 3 != 1 { stop("no package is wanted"); }
+        did(thinker(process), Deed::LookForPackageSoon);
+    }
+    0x1_40e3_bfe0 recheck(process: usize, seconds: f32) {
+        if seconds != 0.0 { stop("another time"); }
+        did(thinker(process), Deed::RecheckPackage);
+    }
+    0x1_4071_7db0 set_from_scene(package: usize, is_on: bool) {
+        if is_on { stop("a package from a scene"); }
+        let who = PARTING.get();
+        if package != body(street(|street| street.shared[who])).packages[0] { stop("another package"); }
+        did(who, Deed::ReleasePackage);
+    }
     // The package that sends somebody to the player.
     0x1_40e7_2d30 running_step(_: usize) -> usize { 0 }
     0x1_4009_3c70 step_of(_: usize) -> usize { SENT.get().0 }
@@ -685,6 +742,9 @@ mod table {
         let who = actor(who);
         asks(who, |it| it.person.scene.map_or(0, |_| body(who).scene))
     }
+    extern "win64" fn be_with_player(who: usize, is_on: bool) {
+        set_bits(who + 0x440, 8u32, is_on);
+    }
     extern "win64" fn join(who: usize, scene: usize) {
         let who = actor(who);
         street(|street| street.joins(who, link_of(scene).unwrap_or_else(|| stop("no scene"))));
@@ -775,6 +835,9 @@ mod table {
     }
     /// An actor value: the two about chatter, by the places of their records among the game's.
     extern "win64" fn value(owner: usize, which: usize) -> f32 {
+        if which == read::<usize>(values() + 0x278) {
+            return f32::from(u8::from(CASE.get().is_forbidden));
+        }
         let number = usize::from(which == read::<usize>(values() + 0xf0));
         asks(actor(owner - 0x58), |it| it.person.own_chatter[number])
     }
@@ -801,12 +864,14 @@ mod table {
                 write(table + place, unexpected as Function);
             }
         }
-        let functions: [(usize, Function); 19] = [
+        let functions: [(usize, Function); 21] = [
             // A new package has not been done yet, which the one for a meeting says when it is made.
             (0x570, nothing as Function),
             (0x270, is_talking as Function),
             (0x2e0, scene as Function),
             (0x2e8, join as Function),
+            (0x68, nothing as Function),
+            (0x6f0, be_with_player as Function),
             (0x2f8, opening as Function),
             (0x308, stop_talking as Function),
             (0x460, model as Function),
@@ -959,28 +1024,9 @@ impl Original {
     /// Shows the game what has changed about the people, and what this frame is like.
     pub fn show(&self, stage: &mut Stage, frame: &Frame) {
         for who in 0..CROWD {
-            let (scene, opening) = asks(who, |it| (it.person.scene, it.person.opening));
+            let opening = asks(who, |it| it.person.opening);
             let it = body(who);
-            let is_lost = scene.is_some_and(|scene| street(|street| street.lost.contains(&scene.scene)));
-            let bits = scene.map_or(0, |scene| {
-                u32::from(scene.is_paused) << 2 | u32::from(scene.is_chat) << 5 | if is_lost { LOST } else { 0 }
-            });
-            let record = scene.and_then(|scene| street(|street| street.words.forms).get(scene.scene));
-            write(it.scene + 0x14, scene.map_or(0, |scene| scene.scene.id.0));
-            write(it.scene + 0xb8, record.map_or(0, |record| record.data.flags));
-            let (mut record, mut at) = (record, it.scene);
-            while let Some(scene) = record {
-                let forms = street(|street| street.words.forms);
-                let template = stage.game_forms.address(&stage.game, scene.data.template);
-                write(at + 0xb0, template);
-                record = scene.data.template.and_then(|template| forms.get(template));
-                if let Some(other) = record {
-                    write(template + 0xb8, other.data.flags);
-                }
-                at = template;
-            }
-            write(it.scene + 0xd8, street(|street| street.moment.width));
-            write(it.scene + 0x28, bits);
+            show_scene(stage, who);
             write(it.actor + 0x2d4, 0.0f32);
             write(it.opening + 0x30, stage.game_forms.address(&stage.game, opening));
             show(who);
@@ -1069,6 +1115,11 @@ impl Original {
             chats: read::<u32>(it.actor + 0x43c) & 0x10 != 0,
             greets_player: more & 1 != 0,
             is_sent_to_player: read::<u32>(it.actor + 0x2d0) & 0x1000 != 0,
+            ties: Ties {
+                is_with_player: more & 8 != 0,
+                follows_only_scene: more & 0x200 != 0,
+                cannot_be_commanded: more & 0x2000 != 0,
+            },
             near: Some(Near {
                 // The player has the time since somebody said something there.
                 until_chatter: Some(chatter).filter(|&seconds| seconds != f32::MAX && who != 0),
@@ -1144,8 +1195,38 @@ fn make_body(game: &Game, who: usize, actor: usize, tables: [usize; 8]) -> Body 
     it
 }
 
+/// Shows the game the scene that somebody is in.
+pub fn show_scene(stage: &mut Stage, who: usize) {
+    let (it, scene) = (body(who), asks(who, |it| it.person.scene));
+    let is_lost = scene.is_some_and(|scene| street(|street| street.lost.contains(&scene.scene)));
+    let bits = scene.map_or(0, |scene| {
+        u32::from(scene.is_paused) << 2 | u32::from(scene.is_chat) << 5 | if is_lost { LOST } else { 0 }
+    });
+    put_scene(stage, scene.map(|scene| scene.scene), it.scene);
+    write(it.scene + 0xd8, street(|street| street.moment.width));
+    write(it.scene + 0x28, bits);
+}
+
+/// Writes what a record says of a scene, and of those that it is made from.
+fn put_scene(stage: &mut Stage, scene: Option<Link<Scene>>, place: usize) {
+    let forms = street(|street| street.words.forms);
+    let record = scene.and_then(|scene| forms.get(scene));
+    write(place + 0x14, scene.map_or(0, |scene| scene.id.0));
+    write(place + 0xb8, record.map_or(0, |record| record.data.flags));
+    let (mut record, mut at) = (record, place);
+    while let Some(scene) = record {
+        let template = stage.game_forms.address(&stage.game, scene.data.template);
+        write(at + 0xb0, template);
+        record = scene.data.template.and_then(|template| forms.get(template));
+        if let Some(other) = record {
+            write(template + 0xb8, other.data.flags);
+        }
+        at = template;
+    }
+}
+
 /// Writes what the street says of somebody to where the game looks without asking.
-fn show(who: usize) {
+pub fn show(who: usize) {
     let it = body(who);
     street(|street| {
         let person = &street.crowd[who].person;
@@ -1157,12 +1238,12 @@ fn show(who: usize) {
         let is_changing = person.seat.is_some_and(|seat| seat.is_changing);
         write(it.actor + 0x134, u32::from(is_changing) << 18 | if person.has_weapon_out { 3 << 1 } else { 0 });
         write(it.actor + 0x404, 0u32);
-        let flags: u32 = read::<u32>(it.actor + 0x2d0) & 0x1000;
+        let flags: u32 = read::<u32>(it.actor + 0x2d0) & 0x1000 | u32::from(person.scene.is_some()) << 3;
         let own = u32::from(person.is_companion) << 26 | u32::from(person.is_guard) << 30;
         write(it.actor + 0x2d0, flags | own);
         write(it.actor + 0x310, 1usize);
         write(it.actor + 0x318, it.mover);
-        let more: u32 = read::<u32>(it.actor + 0x43c) & 0x10;
+        let more: u32 = read::<u32>(it.actor + 0x43c) & 0x11;
         let own = u32::from(person.can_speak) << 13 | u32::from(person.is_trespassing) << 12;
         write(it.actor + 0x43c, more | own);
         write(it.actor + 0x489, if person.has_subtitle { 3u8 } else { 0 });
@@ -1263,6 +1344,26 @@ pub fn set_moment(moment: &Moment, wanted: Option<[u32; 2]>) {
     });
     let topic = moment.topic_of_package().map_or(0, |topic| TOPICS.with_borrow(|topics| topics[&topic.id.0]));
     SENT.set((step, topic));
+}
+
+/// What the game is told of somebody who joins a scene, or leaves theirs.
+pub fn set_part(stage: &mut Stage, who: usize, case: &Case, scene: Option<Link<Scene>>) {
+    CASE.set(*case);
+    PARTING.set(who);
+    JOINED.set(None);
+    let place = new_scene();
+    put_scene(stage, scene, place);
+    write(place + 0x28, parts::running(case));
+}
+
+/// Where the scene is that somebody joins.
+pub fn new_scene() -> usize {
+    NEW_SCENE.with(|scene| *scene)
+}
+
+/// In which scene somebody was put, if they were.
+pub fn take_joined() -> Option<Option<Link<Scene>>> {
+    JOINED.take()
 }
 
 /// Lets the game find the topics by their numbers.

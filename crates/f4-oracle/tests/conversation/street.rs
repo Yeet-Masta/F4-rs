@@ -111,6 +111,10 @@ pub struct Street<'a> {
     pub moment: Moment,
     pub can_skip: bool,
     pub lost: Vec<Link<Scene>>,
+    /// Whether the player can still come back to another scene.
+    pub has_kept_scene: bool,
+    /// Whether a scene holds somebody to their package.
+    pub is_kept_to_package: bool,
     pub chats: u32,
     pub notes: Vec<Note>,
     pub words: Words<'a>,
@@ -442,6 +446,14 @@ impl Street<'_> {
             }
             Deed::LookAroundSoon => {
                 somebody.looks_around = true;
+                return;
+            }
+            Deed::StopKeepingPackage => {
+                self.is_kept_to_package = false;
+                return;
+            }
+            Deed::ForgetKeptScene => {
+                self.has_kept_scene = false;
                 return;
             }
             Deed::AllowSkipping => {

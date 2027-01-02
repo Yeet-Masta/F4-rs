@@ -16,6 +16,7 @@ use f4_gameplay::dialogue::{Memory, Topics};
 
 use crate::{
     original::{self, Frame, Original},
+    parts,
     stage::{Plugins, Stage, World, changed_plugins, with_stage},
     steps::{self, Steps},
     street::{CROWD, Choices, Facts, Street, keys, once_in, pick},
@@ -91,7 +92,7 @@ pub struct Both<'a, 'b> {
     around: Around,
     seen: &'a mut BTreeMap<String, u32>,
     plugins: &'b Plugins,
-    choices: &'b Choices,
+    pub choices: &'b Choices,
 }
 
 impl Both<'_, '_> {
@@ -175,6 +176,8 @@ fn one_street(
         moment: facts.moment,
         can_skip: false,
         lost: Vec::new(),
+        has_kept_scene: false,
+        is_kept_to_package: false,
         chats: 0,
         notes: Vec::new(),
         words: Words { forms, topics, running: running.clone(), memory, dice: Random::new(1), world },
@@ -269,6 +272,7 @@ fn one_step(both: &mut Both<'_, '_>, random: &mut Random, answers: &[Link<Answer
         take_turn(both, who, turn, seed + who as u32);
     }
     with_player::go_on(both, seed);
+    parts::go_on(both, random, seed);
     both.compare(
         "chatter",
         seed,
@@ -505,7 +509,7 @@ fn pass_time(both: &mut Both<'_, '_>, random: &mut Random, seed: u32) {
         }
         if once_in(random, 6) {
             both.talks.get_mut(both.ours.keys[who]).unwrap().greets_player = false;
-            original::write(it.actor + 0x440, 0u32);
+            original::set_bits(it.actor + 0x440, 1u32, false);
         }
     }
     both.compare(
