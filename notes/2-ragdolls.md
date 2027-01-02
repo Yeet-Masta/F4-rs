@@ -44,7 +44,7 @@ All of `tests/ragdolls`, in meters and radians a second. "All" is with `F4_ALL_R
 | The same for ragdolls of 0.6 to 1.6 times the size | 156 / 1,560 | 0.006 / 0.008 | 0.14 / 0.15 |
 | Limits that give way for a quarter of a second | 650 | 0.004 | 0.04 |
 
-- Poses become bodies and come back within 0.04 units of the game, for all 26.
+- Poses become bodies and come back within 0.04 units of the game, for all but the vertibird. That one is 843 units long, and up to 0.15 apart: it differs by processor, as the original estimates some roots.
 - Whole graphs with random events, one run of 400 steps for each creature (five with all): every step says the same about the ragdoll in all its parts, plays the same pose, and gets up at the same place. Of 10,400 steps of bodies, 10 were more than 0.2 apart, and with all 315 of 52,000. In none of them was a bone pulled and followed at once.
 - Somebody limp who hangs from the hips is within 5 millimeters after 300 steps for half of all creatures, and within 5 centimeters for 22 of 26. Pulled by motors, it is 0.4 millimeters after 100 steps, and 24 of 26. The rest swing: the tail of a deathclaw, or limbs too heavy for the motors.
 

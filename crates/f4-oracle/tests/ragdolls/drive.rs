@@ -154,12 +154,17 @@ impl Found {
         self.poses = std::array::from_fn(|place| self.poses[place].max(between(both)[place]));
     }
 
-    /// Checks the poses of one, and forgets them.
-    fn check_poses(&mut self, who: &str, farthest: f32) {
+    /// Checks the poses of one, and forgets them. What rounding does grows with the size of somebody: a vertibird is
+    /// 843 units long, and its parts are up to 0.15 units apart.
+    fn check_poses(&mut self, person: &Person, farthest: f32) {
         let [far, turned, moved, heading] = std::mem::take(&mut self.poses);
+        let skeleton = person.ragdoll.skeleton();
+        let rest = skeleton.rest_pose().in_model(skeleton);
+        let size = rest.bones.iter().map(|bone| bone.translation.length()).fold(0.0, f32::max);
         assert!(
-            far < 0.04 && turned < 1e-3 && moved < farthest && heading < 1e-3,
-            "{who}: {far} {turned} {moved} {heading}"
+            far < (size * 3e-4).max(0.04) && turned < 1e-3 && moved < farthest && heading < 1e-3,
+            "{}: {far} {turned} {moved} {heading}",
+            person.path
         );
     }
 
@@ -233,7 +238,7 @@ fn poses_become_bodies_and_come_back() {
             let both = person.take_over(&controls, &pose, place);
             found.add(&both);
         }
-        found.check_poses(person.path, 0.005);
+        found.check_poses(person, 0.005);
     });
     // The original moves a body a little that is where it should be, as it takes an arc cosine of almost 1.
     found.check_steps(0.05, 0.1);
@@ -259,7 +264,7 @@ fn a_driven_ragdoll_moves_as_in_the_game() {
             person.follow();
             found.add(&person.take_over(&controls, &pose, place));
         }
-        found.check_poses(person.path, 0.005);
+        found.check_poses(person, 0.005);
     });
     found.check_steps(0.01, 0.1);
 }
@@ -284,7 +289,7 @@ fn ragdolls_of_other_sizes_move_as_in_the_game() {
             person.follow();
             found.add(&person.take_over(&controls, &pose, place));
         }
-        found.check_poses(person.path, 0.05);
+        found.check_poses(person, 0.05);
     });
     found.check_steps(0.01, 0.2);
 }
@@ -310,7 +315,7 @@ fn each_bone_is_driven_as_the_graph_says() {
                 }
             }
         }
-        found.check_poses(person.path, 0.05);
+        found.check_poses(person, 0.05);
     });
     found.check_steps(0.01, 0.1);
 }
