@@ -490,11 +490,11 @@ fn pause_restoring(value: Option<Link<ActorValue>>, moment: &mut Moment<'_, impl
 
 /// Whether the fighter needs a ward now. One that lasts for long is there before anybody attacks.
 fn is_time_for_ward(view: View<'_, impl Mage>, charm: &Charm) -> bool {
-    let (duration, spans) = (charm.magic.duration, &view.rules.spans);
-    if duration > spans.short {
-        return if duration > spans.long { view.is_target_detected() } else { view.is_engaged() };
+    match charm.magic.duration {
+        duration if duration > view.rules.spans.long => view.is_target_detected(),
+        duration if duration > view.rules.spans.short => view.is_engaged(),
+        _ => view.is_under_attack(false) || view.is_shot_at(),
     }
-    view.is_under_attack(false) || view.is_shot_at()
 }
 
 /// Whether somebody near has a weapon that magic can take away.
