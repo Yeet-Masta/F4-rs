@@ -5,6 +5,7 @@ mod combat_styles;
 mod filters;
 mod forms;
 mod models;
+mod scripts;
 mod trees;
 
 use std::{collections::BTreeMap, fs, iter, sync::LazyLock};
