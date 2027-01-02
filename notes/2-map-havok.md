@@ -17,6 +17,8 @@ Nothing was ported, and there is no new dependency. The nine ledgers had 20,655 
 
 **The 6,529 that are left are about 4,200 functions with work to do**, 999 of a few bytes, and 1,346 that describe a class or that no rule could prove. 33 rows that a rule would have closed were left alone, as `2-shapes` and `2-animations` close them in another way.
 
+All numbers here are from before `2-animations` was merged. It ported 54 rows more, nearly all of slice 23, and the ledger has 6,475 open rows with it.
+
 What matters most for the plan:
 
 - **60 % of the open rows are not used by the game.** They were found by following every call, address and table in the executable from the rest of the game (section 5). Nothing outside Havok reaches them, or only by way of a class that no file has.
@@ -542,7 +544,7 @@ The tools are in `f4-private`, branch `claude/2-map-havok`, `tools/reading/`: `g
 - The numbers "real" and "left" follow from rules, not from reading. About 1,400 rows were looked at for the 30 samples, and few others.
 - Nobody read each function of a slice: expect some in the wrong one, and let the first that needs a function take it.
 - Whether a `bhkWorld` can run on one thread in tests is still open (slice 15).
-- `2-shapes`, `2-animations`, `2-behavior-graph` and `2-pose-tools` were read as they were on 1 January 2027, and are not merged.
+- `2-shapes`, `2-behavior-graph` and `2-pose-tools` were read as they were on 1 January 2027, when none of them was merged.
 
 Questions for whoever plans:
 
