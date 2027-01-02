@@ -1,6 +1,6 @@
 use f4_core::name::Name;
 use f4_forms::{FormId, Link};
-use f4_save::{FormNumbers, Part, Reader, Saved, Writer};
+use f4_save::{FormNumbers, Part, PartContents, Reader, Writer};
 use f4_script::{Handle, Request, Value};
 
 use super::{Event, Labels, Stat, Statistics, Victim, Watcher};
@@ -65,7 +65,7 @@ fn a_save_has_name_group_and_value() {
     let mut statistics = Statistics::default();
     statistics.set(Stat::LocationsDiscovered, -2);
     let mut writer = Writer::new(&mut forms);
-    statistics.save(Part::Statistics, &mut writer);
+    PartContents::Statistics(statistics.saved()).write(&mut writer);
     let data = writer.finish();
     assert!(
         data.starts_with(b"\x63\0\0\0\x14\0Locations Discovered\0\xfe\xff\xff\xff\x10\0Dungeons Cleared\0\0\0\0\0")
@@ -78,14 +78,13 @@ fn what_is_not_known_is_not_loaded() {
     let data = b"\x02\0\0\0\x07\0Unknown\x07\x01\0\0\0\x0a\0caps FOUND\0\x09\0\0\0";
     let forms = FormNumbers::default();
     let mut statistics = Statistics::default();
-    let mut reader = Reader::new(data, &forms, LAYOUT);
-    statistics.load(Part::Statistics, &mut reader).unwrap();
-    reader.finish().unwrap();
+    let read = |data| PartContents::read(Part::Statistics, Reader::new(data, &forms, LAYOUT));
+    let PartContents::Statistics(saved) = read(data).unwrap() else { panic!("another part") };
+    statistics.load(&saved);
     assert_eq!(statistics.numbers().len(), Stat::ALL.len());
     assert_eq!(statistics.get(Stat::CapsFound), 9);
 
-    let mut reader = Reader::new(&data[..data.len() - 1], &forms, LAYOUT);
-    assert!(statistics.load(Part::Statistics, &mut reader).is_err());
+    assert!(read(&data[..data.len() - 1]).is_err());
 }
 
 #[test]
