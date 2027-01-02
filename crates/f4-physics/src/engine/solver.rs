@@ -28,8 +28,8 @@
 mod bounce;
 mod contact;
 mod friction;
-mod movers;
-mod rows;
+pub(super) mod movers;
+pub(super) mod rows;
 
 use std::{ops::Range, sync::LazyLock};
 
