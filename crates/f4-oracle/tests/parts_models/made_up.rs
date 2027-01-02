@@ -12,13 +12,13 @@ use f4_forms::{
 use f4_oracle::scenes::SceneObject;
 use f4_scene::{
     mesh::extra,
-    parts::{Order, Paint, Piston, Thing, Viewer, Whole, put_together},
+    parts::{Order, Paint, Piston, Thing, Viewer, put_together},
 };
 
 use super::{
     Address, call, original, read,
     things::{FORMS, Owned, forget_made_up, make_up},
-    whole::{compare, is_same_place, place},
+    whole::{compare, is_same_place, may_hang_on_itself, place},
     zeros,
 };
 
@@ -181,25 +181,6 @@ pub fn mesh(random: &mut Random, kinds: &[&str], [has_places, belongs, is_chain]
 fn piston_of(object: SceneObject<'_>) -> Option<Address> {
     const COLLISION: usize = 0x100;
     Some(read::<Address>(object.address(), COLLISION)).filter(|&piston| piston != 0)
-}
-
-/// Whether the game could hang a part on something that hangs on it already, and then never come to an end. That needs
-/// one that came before it and is below it, and that it finds no place on the thing itself.
-fn may_hang_on_itself(whole: &Whole) -> bool {
-    let root = whole.mesh.roots[0].0.unwrap();
-    let on_thing = extra::below(&whole.mesh, root);
-    let first_others = whole.pieces.iter().map(|piece| piece.blocks.start).min().unwrap_or(0);
-    (0..whole.pieces.len()).any(|number| {
-        let part = whole.pieces[number].blocks.start;
-        let below = extra::below(&whole.mesh, part);
-        let parent =
-            whole.mesh.blocks.iter().position(|block| {
-                block.node().is_some_and(|node| node.children.iter().any(|child| child.0 == Some(part)))
-            });
-        let belongs_to_thing = on_thing.contains(&part) && parent.is_some_and(|parent| parent < first_others);
-        !(belongs_to_thing && whole.pieces[number].is_attached)
-            && whole.pieces[..number].iter().any(|other| below.contains(&other.blocks.start))
-    })
 }
 
 /// Five parts with different meshes. Any will do, as their meshes are made up.

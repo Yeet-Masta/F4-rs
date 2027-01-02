@@ -3,11 +3,13 @@
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
     env, fs,
+    path::PathBuf,
     sync::{LazyLock, Mutex, atomic::Ordering},
 };
 
 use f4_core::random::Random;
 use f4_formats::{
+    archive::Archive,
     nif::{Block, Link as Child, Nif},
     plugin::{self, Fields, Header, Item, Items, Record, Tag},
 };
@@ -131,9 +133,7 @@ pub struct Owned;
 
 static MESHES: Mutex<BTreeMap<String, Option<Read>>> = Mutex::new(BTreeMap::new());
 
-static ARCHIVES: LazyLock<Vec<(std::path::PathBuf, f4_formats::archive::Archive)>> = LazyLock::new(|| {
-    { archives() }.into_iter().filter(|(path, _)| path.to_string_lossy().contains("Meshes")).collect()
-});
+static ARCHIVES: LazyLock<Vec<(PathBuf, Archive)>> = LazyLock::new(archives);
 
 static PLACES: LazyLock<HashMap<String, (usize, usize)>> = LazyLock::new(|| {
     let mut places = HashMap::new();

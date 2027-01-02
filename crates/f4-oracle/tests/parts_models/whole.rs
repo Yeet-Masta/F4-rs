@@ -8,7 +8,10 @@ use f4_forms::{
     keyword::call::ModelCall,
 };
 use f4_oracle::{game::Game, scenes::SceneObject};
-use f4_scene::parts::{Files, Order, Paint, Thing, Viewer, Whole, put_together};
+use f4_scene::{
+    mesh::extra,
+    parts::{Files, Order, Paint, Thing, Viewer, Whole, put_together},
+};
 
 use super::{
     Address, original, read,
@@ -87,12 +90,48 @@ pub fn is_same_place(ours: &Transform, theirs: &Transform) -> bool {
         && (ours.scale - theirs.scale).abs() < 1e-6
 }
 
+/// Whether the game could hang a part on something that hangs on it already, and then never come to an end. That needs
+/// one that came before it and is below it, and that it finds no place on the thing itself.
+pub fn may_hang_on_itself(whole: &Whole) -> bool {
+    let root = whole.mesh.roots[0].0.unwrap();
+    let on_thing = extra::below(&whole.mesh, root);
+    let first_others = whole.pieces.iter().map(|piece| piece.blocks.start).min().unwrap_or(0);
+    (0..whole.pieces.len()).any(|number| {
+        let part = whole.pieces[number].blocks.start;
+        let below = extra::below(&whole.mesh, part);
+        let parent =
+            whole.mesh.blocks.iter().position(|block| {
+                block.node().is_some_and(|node| node.children.iter().any(|child| child.0 == Some(part)))
+            });
+        let belongs_to_thing = on_thing.contains(&part) && parent.is_some_and(|parent| parent < first_others);
+        !(belongs_to_thing && whole.pieces[number].is_attached)
+            && whole.pieces[..number].iter().any(|other| below.contains(&other.blocks.start))
+    })
+}
+
 /// What was compared.
 pub struct Found<'a> {
     /// The blocks, each with its object in the game.
     pub pairs: Vec<(usize, SceneObject<'a>)>,
     /// How many shapes have bones, another material, and another color.
     pub shapes: [usize; 3],
+}
+
+/// Compares the objects of a mesh with those of the game: what hangs on what, and where.
+pub fn same_tree<'a>(mesh: &Nif, theirs: SceneObject<'a>) -> Result<Vec<(usize, SceneObject<'a>)>, String> {
+    let mut found = Vec::new();
+    pairs(mesh, mesh.roots[0].0.unwrap(), theirs, &mut found)?;
+    for &(block, object) in &found {
+        let placed = mesh.blocks[block].placed().unwrap();
+        let name = placed.object.name;
+        if !is_same_place(&placed.transform, &place(object)) {
+            return Err(format!("place of {name}: {:?} {:?}", placed.transform, place(object)));
+        }
+        if placed.flags & 1 != u32::from(read::<u8>(object.address(), 0x108) & 1) {
+            return Err(format!("{name} is hidden in one of them"));
+        }
+    }
+    Ok(found)
 }
 
 /// Compares a thing with that of the game, and says what differs first.
@@ -104,22 +143,14 @@ pub fn compare<'a>(ours: &Whole, theirs: SceneObject<'a>) -> Result<Found<'a>, S
     const SKELETON: usize = 0x48;
     let mesh = &ours.mesh;
     let mut shapes = [0; 3];
-    let mut found = Vec::new();
-    pairs(mesh, mesh.roots[0].0.unwrap(), theirs, &mut found)?;
+    let found = same_tree(mesh, theirs)?;
     let address_of = |block: Option<usize>| {
         block.map_or(Some(0), |block| {
             found.iter().find(|(other, _)| *other == block).map(|(_, object)| object.address())
         })
     };
     for &(block, object) in &found {
-        let placed = mesh.blocks[block].placed().unwrap();
-        let name = placed.object.name;
-        if !is_same_place(&placed.transform, &place(object)) {
-            return Err(format!("place of {name}: {:?} {:?}", placed.transform, place(object)));
-        }
-        if placed.flags & 1 != u32::from(read::<u8>(object.address(), 0x108) & 1) {
-            return Err(format!("{name} is hidden in one of them"));
-        }
+        let name = mesh.blocks[block].placed().unwrap().object.name;
         let Some(shape) = mesh.blocks[block].shape() else { continue };
         let skin: Address = read(object.address(), SKIN);
         if let Some(Block::BSSkinInstance(own)) = mesh.get(shape.geometry.skin) {
@@ -182,6 +213,10 @@ impl Case {
         let base = Owned.mesh(path).unwrap();
         let thing = Thing { assembly, paint: *paint, additions, viewer: *viewer, order: *order };
         let ours = put_together(base, &thing, &FORMS, &Owned).unwrap();
+        // Random parts can do that, and those that the owner's forms usually have never do.
+        if may_hang_on_itself(&ours) {
+            return Ok([0; 4]);
+        }
         let (theirs, attached) = original::put_together(game, &contents, &thing, &moved_nodes(additions));
         let parts = || {
             let names = assembly.parts.iter().filter_map(|part| FORMS.get(part.part)?.data.model.model.path.clone());

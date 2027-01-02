@@ -4,7 +4,7 @@ use f4_core::random::Random;
 use f4_formats::nif::Nif;
 use f4_forms::instance::{Assembly, Attached, MadeWeapon};
 use f4_oracle::{game::Game, scenes::SceneObject};
-use f4_scene::parts::{Files, Order, Paint, Thing, Viewer, Whole, casing_exit, grip, muzzle, put_together};
+use f4_scene::parts::{Files, Order, Paint, Thing, Viewer, Whole, casing_exit, grip, muzzle, node_at, put_together};
 use glam::{Mat3, Vec3};
 
 use super::{
@@ -12,7 +12,7 @@ use super::{
     made_up::{mesh, some_parts},
     original, read,
     things::{FORMS, Owned, change_parts, contents, forget_made_up, make_up, sample, usual_parts},
-    whole::{Found, compare, moved_nodes},
+    whole::{Found, compare, moved_nodes, same_tree},
     write, zeros,
 };
 
@@ -153,4 +153,44 @@ fn weapons_shoot_from_the_same_places() {
     }
     println!("{muzzles} muzzles, {exits} exits");
     assert!(muzzles > 100 && exits > 20, "{muzzles} {exits}");
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn places_get_the_same_nodes() {
+    const KINDS: [&str; 5] = ["AttachLight", "Arm|0", "Arm|1", "Arm", "Barrel"];
+    let game = original::ready();
+    let mut random = Random::new(5);
+    let (mut new, mut old) = (0, 0);
+    for round in 0..2000 {
+        let file = mesh(&mut random, &KINDS, [true, false, false]);
+        let mut ours = Nif::read(&file).unwrap();
+        let before = ours.blocks.len();
+        let theirs = original::load(&game, &file);
+        theirs.update(None);
+        let kind = KINDS[random.below(KINDS.len() as u32) as usize];
+        let number = (random.below(2) == 0).then(|| random.below(4) as u8);
+        let text = number.map(|number| format!("{number}\0").into_bytes());
+        // `BSConnectPoint::FindOrCreateNode`.
+        let node = call!(
+            game,
+            0x1_41d6_7e20,
+            fn(Address, &Address, *const u8, Address, Address) -> Address,
+            theirs.address(),
+            &original::name(&game, &format!("C-{kind}")),
+            text.as_ref().map_or(std::ptr::null(), |text| text.as_ptr()),
+            0,
+            0
+        );
+        let found = node_at(&mut ours, &format!("C-{kind}"), number);
+        assert_eq!(found.is_some(), node != 0, "round {round}: {kind} {number:?}");
+        // The tree is the same too, with the new node in it.
+        let pairs = same_tree(&ours, theirs).unwrap_or_else(|problem| panic!("round {round}: {problem}"));
+        let Some(found) = found else { continue };
+        let (_, object) = pairs.iter().find(|(block, _)| *block == found).unwrap();
+        assert_eq!(object.address(), node, "round {round}: {kind} {number:?}");
+        *if found < before { &mut old } else { &mut new } += 1;
+    }
+    println!("{new} new nodes, {old} that were there");
+    assert!(new > 200 && old > 10, "{new} {old}");
 }

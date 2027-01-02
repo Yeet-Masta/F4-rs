@@ -29,7 +29,7 @@ pub use self::{
     bodies::{Joined, joined_bodies},
     paint::Paint,
     piston::{Piston, Stroke},
-    spots::{casing_exit, grip, muzzle},
+    spots::{casing_exit, grip, muzzle, node_at},
 };
 use self::{paint::Painter, tree::Tree};
 
