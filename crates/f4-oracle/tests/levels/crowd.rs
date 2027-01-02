@@ -324,8 +324,8 @@ fn the_same_crowd_walks_through_cells() {
                     continue;
                 }
                 let key = both.ours.keys[who];
-                if let Some(mind) = both.levels.mind_mut(key) {
-                    mind.is_led = is_led;
+                if both.levels.mind(key).is_some() {
+                    both.levels.set_led(key, is_led);
                     both.original.lead(who, is_led);
                 }
                 if !chance(&mut random, 4) {

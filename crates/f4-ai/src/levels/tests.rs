@@ -239,9 +239,9 @@ fn who_vanishes_is_not_changed() {
 #[test]
 fn midnight_counts_once() {
     let (mut levels, _, [actor]) = crowd(AWAY);
-    let mind = levels.mind_mut(actor).expect("somebody who thinks");
     // The 23rd of October 2287, which the game counts as 287.
-    mind.note_thought(&Now { hour: 23.0, day: (287 << 4 | 10) << 9 | 23, ..NOON });
+    levels.note_thought(actor, &Now { hour: 23.0, day: (287 << 4 | 10) << 9 | 23, ..NOON });
+    let mind = levels.mind(actor).expect("somebody who thinks");
     assert_eq!(mind.last_date(), [23, 10, 287]);
     // Two hours of the calendar are six minutes of play.
     assert_eq!(mind.seconds_since_thought(&Now { hour: 1.0, ..NOON }), 360.0);

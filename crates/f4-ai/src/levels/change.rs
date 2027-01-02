@@ -13,6 +13,7 @@ use crate::{
 };
 
 /// What became of somebody for whom the attention was to change.
+#[must_use = "who is gone has to be deleted"]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Change {
     /// Everything is as it should be, whether it had to change or not.
@@ -71,7 +72,8 @@ impl Levels {
                 self.lower_to_low(actor, now, people);
                 self.stop_thinking(actor, people);
             } else {
-                self.change(actor, person.place.attention(), true, now, people);
+                // Who has no place without the cell is left alone, as in the original.
+                let _ = self.change(actor, person.place.attention(), true, now, people);
             }
         }
     }
@@ -514,7 +516,7 @@ fn vanish(actor: ActorKey, who: &Mover, at_once: bool, people: &mut impl People)
             people.act(actor, Deed::Disable { at_once });
             Some(Change::Vanishing)
         }
-        _ => None,
+        Fading::None | Fading::In | Fading::Out | Fading::Arriving | Fading::Leaving => None,
     }
 }
 

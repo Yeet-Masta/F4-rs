@@ -47,7 +47,9 @@ pub struct Now {
 impl Now {
     /// The time of a calendar.
     pub fn new(calendar: &Calendar) -> Self {
-        let [year, month, day] = [calendar.year, calendar.month, calendar.day].map(|number| number as u32);
+        // A script can set the calendar to any number. The original has 16 bits for the month and 8 for the day.
+        let [year, month, day] = [calendar.year, calendar.month, calendar.day].map(|number| number as i64);
+        let (year, month, day) = (year as u32, u32::from(month as u16), i32::from(day as i8) as u32);
         let day = (year << 4 | month) << 9 | day;
         Self { hour: calendar.hour, day, time_scale: calendar.time_scale, hours_passed: calendar.whole_hours_passed() }
     }
@@ -80,7 +82,7 @@ impl Mind {
     }
 
     /// Notes that somebody has thought just now.
-    pub fn note_thought(&mut self, now: &Now) {
+    fn note_thought(&mut self, now: &Now) {
         self.last = LastThought { hour: now.hour, day: now.day };
         self.made_up_hours = 0.0;
     }
@@ -136,9 +138,18 @@ impl Levels {
         self.minds.get(actor)
     }
 
-    /// As [`mind`](Self::mind), to change it.
-    pub fn mind_mut(&mut self, actor: ActorKey) -> Option<&mut Mind> {
-        self.minds.get_mut(actor)
+    /// Notes that somebody has thought just now, if they think. Turns do that themselves.
+    pub fn note_thought(&mut self, actor: ActorKey, now: &Now) {
+        if let Some(mind) = self.minds.get_mut(actor) {
+            mind.note_thought(now);
+        }
+    }
+
+    /// Lets somebody be [led](Mind::is_led) by whom they follow, or not any more.
+    pub fn set_led(&mut self, actor: ActorKey, is_led: bool) {
+        if let Some(mind) = self.minds.get_mut(actor) {
+            mind.is_led = is_led;
+        }
     }
 
     /// How closely the game looks at somebody, if they think.

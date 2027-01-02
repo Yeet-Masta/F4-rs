@@ -127,6 +127,11 @@ fn there_is_as_much_time_in_a_frame() {
         now.month = random.between(1.0, 12.9);
         now.day = random.between(1.0, 31.9);
         now.hour = random.between(0.0, 24.0);
+        if chance(&mut random, 10) {
+            now.year = random.between(-300.0, 70_000.0);
+            now.month = random.between(-70_000.0, 70_000.0);
+            now.day = random.between(-300.0, 300.0);
+        }
         for (global, value) in globals.iter().zip([now.year, now.month, now.day, now.hour]) {
             write(global + 0x30, value);
         }
@@ -298,9 +303,9 @@ fn the_last_thought_was_as_long_ago() {
     for case in 0..20_000 {
         let scale = random.between(0.5, 100.0);
         TIME_SCALE[0x30 / 4].store(scale.to_bits(), std::sync::atomic::Ordering::Relaxed);
-        let mind = levels.mind_mut(actor).expect("somebody who thinks");
         let before = Now { hour: random.between(0.0, 24.0), day: random.number() >> 5, ..Now::default() };
-        mind.note_thought(&before);
+        levels.note_thought(actor, &before);
+        let mind = levels.mind(actor).expect("somebody who thinks");
         let now = Now { hour: random.between(0.0, 24.0), time_scale: scale, ..Now::default() };
         HOUR.set(now.hour);
         write(process + 0x48, mind.last.hour);
