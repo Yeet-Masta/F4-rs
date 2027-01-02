@@ -471,6 +471,29 @@ fn give_up(stage: &mut Stage, random: &mut Random) {
     }
 }
 
+/// Lets the player refuse to come with guards, or not any more, and asks some time later whether they still do.
+fn resist(stage: &mut Stage, random: &mut Random) {
+    let factions = stage.factions();
+    let faction = factions[random.below(factions.len() as u32) as usize];
+    let theirs = stage.town.game_faction(faction);
+    if random.below(3) > 0 {
+        let resists = random.below(4) > 0;
+        stage.act(|law, scene| law.set_resisting(faction, resists, scene));
+        stage.act_there(|game, people| {
+            call!(game, 0x1_40d8_5010, fn(usize, bool, usize), people[0], resists, theirs);
+        });
+    }
+    let mut now = stage.now;
+    now.seconds += random.below(400) as f32;
+    stage.set_time(now.seconds, now.day, now.date);
+    let fights_guard = random.below(4) == 0;
+    stage.set_fights_guard(fights_guard);
+    let patience = stage.rules.patience;
+    let ours = stage.act(|law, scene| law.grudges.is_resisted(faction, fights_guard, scene.now, &patience));
+    let there = stage.act_there(|game, _| call!(game, 0x1_405a_60f0, fn(usize) -> bool, theirs));
+    assert_eq!(ours, there);
+}
+
 /// Lets factions make peace with the player if they were angry for long enough, on both sides.
 fn wait_days(stage: &mut Stage, random: &mut Random) {
     let mut now = stage.now;
@@ -487,7 +510,7 @@ fn wait_days(stage: &mut Stage, random: &mut Random) {
 
 /// A test of many scenes, in which some of these things happen one after the other.
 macro_rules! scenes {
-    ($name:ident: $($act:ident),*) => {
+    (fn $name:ident($($act:ident),*)) => {
         proptest! {
             #![proptest_config(few_cases())]
 
@@ -506,17 +529,51 @@ macro_rules! scenes {
     };
 }
 
-scenes!(attacks_have_the_same_consequences: attack);
-scenes!(murders_have_the_same_consequences: murder);
-scenes!(pickpockets_are_treated_alike: pick_pocket);
-scenes!(thieves_are_treated_alike: steal);
-scenes!(trespassers_are_treated_alike: trespass);
-scenes!(witnesses_react_alike: attack, murder, steal, pick_pocket, react, react, react, react);
-scenes!(crimes_are_forgotten_alike: attack, murder, steal, pick_pocket, wait, wait, react);
+scenes!(fn attacks_have_the_same_consequences(attack));
+scenes!(fn murders_have_the_same_consequences(murder));
+scenes!(fn pickpockets_are_treated_alike(pick_pocket));
+scenes!(fn thieves_are_treated_alike(steal));
+scenes!(fn trespassers_are_treated_alike(trespass));
+scenes!(fn witnesses_react_alike(attack, murder, steal, pick_pocket, react, react, react, react));
+scenes!(fn crimes_are_forgotten_alike(attack, murder, steal, pick_pocket, wait, wait, react));
 
-scenes!(factions_make_peace_alike: attack, murder, steal, wait_days);
-scenes!(players_who_give_up_are_treated_alike: attack, murder, steal, pick_pocket, give_up);
-scenes!(people_who_leave_are_forgotten_alike: attack, murder, steal, pick_pocket, leave);
+scenes!(fn factions_make_peace_alike(attack, murder, steal, wait_days));
+scenes!(fn players_who_give_up_are_treated_alike(attack, murder, steal, pick_pocket, give_up));
+scenes!(fn players_who_resist_are_treated_alike(attack, murder, resist, resist, resist, wait_days));
+scenes!(fn people_who_leave_are_forgotten_alike(attack, murder, steal, pick_pocket, leave));
+
+proptest! {
+    #![proptest_config(few_cases())]
+
+    #[test]
+    #[ignore = "needs the game's files"]
+    fn the_player_pretends_alike(seed: u32) {
+        let random = &mut Random::new(seed);
+        let mut stage = Stage::new(random);
+        for _ in 0..6 {
+            let place = random.below(stage.keys.len() as u32) as usize;
+            let who = (place > 0).then(|| stage.keys[place]);
+            let ends = random.below(2) == 0;
+            let ended = stage.act(|law, _| {
+                if ends { law.stop_pretending(who) } else { law.pretend(who); false }
+            });
+            let ended_there = stage.act_there(|game, people| {
+                let whom = if place > 0 { people[place] } else { 0 };
+                if ends {
+                    return call!(game, 0x1_40eb_7b40, fn(usize, usize) -> bool, people[0], whom);
+                }
+                call!(game, 0x1_40eb_7a80, fn(usize, usize), people[0], whom);
+                false
+            });
+            prop_assert_eq!(ended, ended_there);
+            let is_now = stage.act_there(|game, people| {
+                let whom = call!(game, 0x1_40eb_7bf0, fn(usize) -> usize, people[0]);
+                people.iter().position(|&other| other == whom)
+            });
+            prop_assert_eq!(stage.law.identity.and_then(|who| stage.keys.iter().position(|&key| key == who)), is_now);
+        }
+    }
+}
 
 /// So that the tests above mean something: each kind of thing that can happen does, and not only by chance.
 #[test]

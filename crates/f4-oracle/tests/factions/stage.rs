@@ -62,6 +62,7 @@ struct Answers {
     people: Vec<Object>,
     /// How well each notices each other.
     detection: Vec<Vec<i32>>,
+    fights_guard: bool,
     attacks: Vec<Vec<bool>>,
     helps: Vec<Vec<bool>>,
     combatants: Vec<bool>,
@@ -107,6 +108,11 @@ extern "win64" fn would_help(who: Object, whom: Object) -> bool {
 
 extern "win64" fn is_combatant(who: Object) -> bool {
     with(|answers| place(answers, who).is_some_and(|who| answers.combatants[who]))
+}
+
+/// Whom the player fights who is a guard, or nobody.
+extern "win64" fn guard_in_combat(_: Object) -> Object {
+    with(|answers| Object::from(answers.fights_guard))
 }
 
 extern "win64" fn is_in_combat(who: Object) -> bool {
@@ -336,8 +342,9 @@ const STATE: usize = 0x130;
 const PROCESS: usize = 0x300;
 
 fn replace_all(game: &mut Game) {
-    let stand_ins: [(usize, *const c_void); 37] = [
+    let stand_ins: [(usize, *const c_void); 38] = [
         (0x1_40da_a580, detection as *const c_void),
+        (0x1_40df_e470, guard_in_combat as *const c_void),
         (0x1_40d9_06e0, would_attack as *const c_void),
         (0x1_40d9_0cc0, would_help as *const c_void),
         (0x1_40df_e140, is_combatant as *const c_void),
@@ -474,6 +481,11 @@ impl Stage {
         stage
     }
 
+    /// Lets the player fight against a guard, or end it.
+    pub fn set_fights_guard(&self, fights: bool) {
+        with(|answers| answers.fights_guard = fights);
+    }
+
     /// The player hides, so that somebody does not see them any more.
     pub fn hide_player_from(&self, who: usize) {
         with(|answers| answers.detection[who][0] = 0);
@@ -504,6 +516,7 @@ impl Stage {
             *answers = Answers {
                 people: people.clone(),
                 detection,
+                fights_guard: false,
                 attacks,
                 helps,
                 combatants,
@@ -528,6 +541,8 @@ impl Stage {
             write(read(process, HIGH), IS_ARRESTED, is_arrested);
             write(read(process, MIDDLE), NOTICED_PICKPOCKET, false);
         }
+        self.law.is_enforced = random.below(20) > 0;
+        call!(self.town.game, 0x1_40e9_9c40, fn(Object, bool), people[0], self.law.is_enforced);
         /// Where the game has the player's handle.
         const PLAYER_HANDLE: usize = 0x1_45aa_4390;
         // SAFETY: a number of the game.
