@@ -402,8 +402,12 @@ fn worlds_of(plugin: &Plugin, data: &[u8]) -> Vec<(FormId, u32, u16, Vec<u8>)> {
                 let name = format!("World {:x}", record.id);
                 // Some worlds are not on the map. Few of the owner's are.
                 let is_hidden = record.id % 7 == 3;
+                // Nobody can travel from some others.
+                const NO_TRAVEL: u8 = 1 << 1;
+                let flags = if record.id % 7 == 5 { NO_TRAVEL } else { 0 };
                 let data = fields.flat_map(|field| match &field.tag.0 {
                     b"FULL" => words(b"FULL", &name),
+                    b"DATA" => bytes_field(b"DATA", &[&[field.data[0] | flags], &field.data[1..]].concat()),
                     b"ONAM" if is_hidden => numbers(b"ONAM", &[-1.0_f32, 0.0, 0.0, 0.0].map(f32::to_bits)),
                     tag => bytes_field(tag, field.data),
                 });
@@ -1058,6 +1062,11 @@ impl Stage {
 
     /// A way to something, and the game's object for it.
     pub fn any_way(&self, random: &mut Random) -> (Option<Way>, Object) {
+        self.way_through(&self.things, random)
+    }
+
+    /// A way through some of these things.
+    pub fn way_through(&self, doors: &[Thing], random: &mut Random) -> (Option<Way>, Object) {
         if random.below(8) == 0 {
             return (None, 0);
         }
@@ -1070,7 +1079,9 @@ impl Stage {
             })
             .collect();
         let doors: Vec<_> = (0..count.saturating_sub(1) + u32::from(random.below(8) == 0))
-            .map(|_| (self.thing(random), Vec3::from([0; 3].map(|_| coordinate(random, 9000)))))
+            .map(|_| {
+                (doors[random.below(doors.len() as u32) as usize], Vec3::from([0; 3].map(|_| coordinate(random, 9000))))
+            })
             .collect();
         let is_only_for_world = random.below(6) == 0;
         let path = zeros(0x50);

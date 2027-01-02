@@ -8,7 +8,7 @@ use std::{
 };
 
 use f4_core::{name::Name, random::Random};
-use f4_forms::{FormId, Link, world::World};
+use f4_forms::{FormId, Link, world::World, world_location::WorldLocation};
 use f4_oracle::game::Game;
 use f4_platform::input::{controls::Context, gamepad::Side};
 use f4_ui::{
@@ -36,7 +36,7 @@ use glam::Vec2;
 
 use super::{
     original::{call, field, nothing, set_field, with_replaced},
-    stage::{MARKERS, Object, Stage, text_at, zeros},
+    stage::{Object, Stage, Thing, text_at, zeros},
     tree::{TheirMap, all_replaced, happen},
 };
 
@@ -594,6 +594,10 @@ fn page_replaced() -> Vec<(usize, *const c_void)> {
         (0x1_40f1_c960, instead::mount as *const c_void),
         (0x1_40eb_aa70, instead::can_land as *const c_void),
         (0x1_40eb_06b0, instead::difficulty as *const c_void),
+        // What the menu does for each page.
+        (0x1_40b9_60f0, nothing as *const c_void),
+        (0x1_40f4_2fe0, nothing as *const c_void),
+        (0x1_40c0_64b0, nothing as *const c_void),
         (0x1_427d_61f0, instead::open_picture as *const c_void),
         // Names of pictures, and who shows them.
         (0x1_4211_4570, nothing as *const c_void),
@@ -614,9 +618,11 @@ struct TheirPage<'a> {
 impl<'a> TheirPage<'a> {
     const QUEST: usize = 0x50;
     const PLACE: usize = 0x54;
+    /// Where the page is in the menu.
+    const IN_MENU: usize = 0x1c0;
 
     fn new(game: &'a Game) -> Self {
-        let page = zeros(0x60);
+        let page = zeros(0x300) + Self::IN_MENU;
         let info = zeros(0x20);
         // SAFETY: a value with the object of the movie, and the fields of the page.
         unsafe {
@@ -629,6 +635,18 @@ impl<'a> TheirPage<'a> {
         unsafe { instead::write_value(map, &Shown::Object(Screen::MAP)) };
         call!(game, 0x1_40b8_5d60, (usize, usize), page, map);
         Self { game, page }
+    }
+
+    /// Has the menu turn to the page. `checks_travel` is what it finds out when it opens.
+    fn enter(&self, checks_travel: Option<bool>) {
+        const MAP: u32 = 3;
+        const CHECKS_TRAVEL: usize = 0x25c;
+        let menu = self.page - Self::IN_MENU;
+        if let Some(checks_travel) = checks_travel {
+            // SAFETY: a field of the menu.
+            unsafe { set_field(menu, CHECKS_TRAVEL, checks_travel) };
+        }
+        call!(self.game, 0x1_40b9_5ca0, (usize, u32), menu, MAP);
     }
 
     /// Does what `PipboyMenu::Call` does for a function of the movie.
@@ -927,20 +945,36 @@ fn obstacle_text(game: &Game, setting: &str) -> String {
     text_at(unsafe { *game.global::<*const u8>(address + 8) })
 }
 
-/// Adds ways between the markers of locations, some of which are not on the map.
+/// Adds ways between the markers of locations. Most lead past places on the map that are in the world where they begin.
 fn add_ways(stage: &mut Stage, random: &mut Random) {
     instead::WAYS.with_borrow_mut(BTreeMap::clear);
     stage.ways.clear();
-    let markers: Vec<_> = stage.things[..MARKERS as usize].to_vec();
+    let known = stage.known();
+    let marker_of = |location: Link<WorldLocation>| known.references.key(known.forms.get(location)?.data.marker?.id);
+    let locations = known.forms.locations.iter().map(|location| Link::new(location.id));
+    let markers: Vec<_> = locations.filter_map(marker_of).map(|marker| stage.object(marker)).collect();
+    let is_at_place = |thing: &&Thing| {
+        let location = known.atlas.location_of(thing.key, known.references, known.forms);
+        location.and_then(marker_of).is_some_and(|marker| stage.travel_markers().contains(&marker))
+    };
+    let near: Vec<_> = stage.things.iter().filter(is_at_place).copied().collect();
+    let mut ways = Vec::new();
+    let world_of = |thing: &Thing| known.forms.get(known.references.get(thing.key)?.cell?)?.data.world;
     for from in &markers {
+        let near: Vec<_> = near.iter().filter(|thing| world_of(thing) == world_of(from)).copied().collect();
         for to in &markers {
-            let (way, path) = stage.any_way(random);
+            let (way, path) = if near.is_empty() || random.below(4) == 0 {
+                stage.any_way(random)
+            } else {
+                stage.way_through(&near, random)
+            };
             if let Some(way) = way {
-                stage.ways.insert((from.key, to.key), way);
+                ways.push(((from.key, to.key), way));
                 instead::WAYS.with_borrow_mut(|ways| ways.insert([from.object, to.object], path));
             }
         }
     }
+    stage.ways.extend(ways);
     let known = stage.known();
     let locations = stage.things.iter().filter_map(|thing| {
         let location = known.atlas.location_of(thing.key, known.references, known.forms)?;
@@ -996,12 +1030,22 @@ fn same_center(ours: &str, theirs: &str, tree: &f4_ui::pipboy::data::Tree) -> bo
     ours == theirs || quests(ours).zip(quests(theirs)).is_some_and(|(ours, theirs)| !ours.is_disjoint(&theirs))
 }
 
+/// The same line with the text of a setting in place of its name.
+fn in_words(game: &Game, line: String) -> String {
+    match line.strip_prefix("message ") {
+        Some(setting) => format!("message {}", obstacle_text(game, setting)),
+        None => line,
+    }
+}
+
 /// What the comparison came across.
 #[derive(Debug, Default)]
 struct Seen {
     markers: usize,
     lines: usize,
     without_lines: usize,
+    /// How often the player was told at their first look why they cannot travel.
+    told: usize,
     calls: BTreeMap<String, usize>,
 }
 
@@ -1096,10 +1140,7 @@ impl<'a> Both<'a> {
             _ => panic!("a number"),
         };
         let mut ours = mem::take(&mut self.movie.log);
-        ours.extend(self.engine.log.drain(..).map(|line| match line.strip_prefix("message ") {
-            Some(setting) => format!("message {}", obstacle_text(self.game, setting)),
-            None => line,
-        }));
+        ours.extend(self.engine.log.drain(..).map(|line| in_words(self.game, line)));
         if let Some(message) = self.engine.messages.pop() {
             assert_eq!((&*message.menu, message.kind), ("PipboyMenu", MessageKind::Hide));
             let to = self.engine.pipboy.arm.destination.take().expect("a place to go to");
@@ -1125,14 +1166,27 @@ impl<'a> Both<'a> {
         }
     }
 
-    /// Opens the page, and compares which picture of the world it wants.
-    fn open(&mut self) {
+    /// Opens the page and looks at it twice. This compares which picture of the world it wants, and what the player is
+    /// told.
+    fn open(&mut self, seen: &mut Seen) {
         PICTURE.take();
         // SAFETY: the picture of the local map, which there is not yet.
         unsafe { *self.game.global::<usize>(LOCAL_MAP_PICTURE) = 0 };
         call!(self.game, 0x1_40b8_78f0, (usize), self.theirs.page);
         with_reach(&mut self.movie, &mut self.engine, |reach| self.ours.hear(Event::Opened, reach));
         assert_eq!(mem::take(&mut self.engine.log), [format!("pictures {}", PICTURE.take())]);
+
+        let known = self.engine.stage.known();
+        let cell = known.references.get(self.engine.stage.player().key).and_then(|player| player.cell);
+        let is_in_room = cell.and_then(|cell| known.forms.get(cell)).is_some_and(|cell| cell.data.is_room());
+        let checks_travel = !is_in_room && !self.engine.hindrances.has(Question::Survival);
+        for checks_travel in [Some(checks_travel), None] {
+            self.theirs.enter(checks_travel);
+            with_reach(&mut self.movie, &mut self.engine, |reach| self.ours.hear(Event::Entered, reach));
+            let ours: Vec<_> = self.engine.log.drain(..).map(|line| in_words(self.game, line)).collect();
+            assert_eq!(ours, on_screen(|screen| mem::take(&mut screen.log)), "{:?}", self.engine.hindrances);
+            seen.told += ours.len();
+        }
     }
 
     /// Moves the map with a stick, and compares what the movies hear.
@@ -1154,7 +1208,7 @@ impl<'a> Both<'a> {
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn the_movie_shows_and_does_the_same() {
-    let rounds = std::env::var("F4_MAP_ROUNDS").map_or(50, |rounds| rounds.parse().unwrap());
+    let rounds = std::env::var("F4_MAP_ROUNDS").map_or(150, |rounds| rounds.parse().unwrap());
     let mut seen = Seen::default();
     with_replaced(&page_replaced(), |game| {
         for round in 0..rounds {
@@ -1165,12 +1219,12 @@ fn the_movie_shows_and_does_the_same() {
                 for _ in 0..4 {
                     both.call_any(&mut random, &what, &mut seen);
                 }
+                both.open(&mut seen);
                 let way = [0; 2].map(|_| random.below(200) as f32 / 100.0 - 1.0);
                 for side in [Side::Left, Side::Right] {
                     assert_eq!(both.push_stick(side, way).len(), 1);
                 }
             }
-            both.open();
             // Once the movie lets its map go, that hears nothing any more.
             call!(game, 0x1_40b8_5e00, (usize), both.theirs.page);
             both.call("UnregisterMap", &[]);
@@ -1178,7 +1232,7 @@ fn the_movie_shows_and_does_the_same() {
         }
     });
     println!("{seen:#?}");
-    assert!(seen.markers > 3000 && seen.lines > 20);
+    assert!(seen.markers > 3000 && seen.lines > 100 && seen.told > 100);
     // Each function did each thing that it can do.
     let all = [
         "CenterMarkerRequest SetCenterMarker",
