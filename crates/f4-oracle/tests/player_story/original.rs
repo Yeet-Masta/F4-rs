@@ -358,6 +358,13 @@ impl Original {
         /// `PlayerCamera::SetCameraRoot`, which makes the views.
         const MAKE_VIEWS: usize = 0x1_4124_8ee0;
 
+        /// What the game keeps outside of the player and the camera: how the camera shakes, what a talk forbids, and
+        /// how long a list for magic is.
+        const SET_SHAKING: usize = 0x1_4082_e050;
+        const DIALOGUE_LAYER: usize = 0x1_4374_d160;
+        const NO_LAYER: u32 = 0x7fff_ffff;
+        const CROSSHAIRS: usize = 0x1_4378_6528 + 0x10;
+
         let mut game = game();
         let all = [STAND_INS, devices::STAND_INS, resting::STAND_INS, senses::STAND_INS];
         for &(address, function) in all.into_iter().flatten() {
@@ -376,6 +383,10 @@ impl Original {
             for waits in [RADIO_WAITS, LIGHT_WAITS] {
                 game.global::<bool>(waits).write(false);
             }
+            // A player whom an earlier test loaded left these behind.
+            game.function::<unsafe extern "win64" fn(f32, f32)>(SET_SHAKING)(0.0, 0.0);
+            game.global::<u32>(DIALOGUE_LAYER).write(NO_LAYER);
+            game.global::<u32>(CROSSHAIRS).write(0);
             type Construct = unsafe extern "win64" fn(*mut Memory) -> usize;
             game.with_actor_values(|| game.function::<Construct>(CONSTRUCTOR)(&raw mut *player));
             let camera = game.global::<usize>(CAMERA).read();

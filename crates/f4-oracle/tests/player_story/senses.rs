@@ -94,7 +94,8 @@ fn the_picture_shows_wounds_the_same() {
     }
     let mut ours = Senses::default();
     let mut random = Random::new(6);
-    let mut settings = (HeartbeatSettings::default(), ConcussionSettings::default());
+    // This also checks the names and the defaults, which it can do only before anything else changes them.
+    let mut settings: (HeartbeatSettings, ConcussionSettings) = (original.game.settings(0), original.game.settings(0));
     let (mut beats, mut blurs) = (0, 0);
     for step in 0..30_000 {
         if random.below(20) == 0 {
@@ -103,8 +104,9 @@ fn the_picture_shows_wounds_the_same() {
                 (original.game.settings(seed), original.game.settings(seed))
             } else {
                 // Those of the game, with times that fit the test.
-                let beat = HeartbeatSettings { interval: random.between(0.0, 3.0), ..HeartbeatSettings::default() };
-                let blur = ConcussionSettings { interval: random.between(0.0, 5.0) };
+                let mut quarters = |most| random.below(most) as f32 * 0.25;
+                let beat = HeartbeatSettings { interval: quarters(12), ..HeartbeatSettings::default() };
+                let blur = ConcussionSettings { interval: quarters(20) };
                 // SAFETY: two settings of the game. The rest gets its own values again.
                 unsafe {
                     write_settings(&original, &beat);
@@ -147,7 +149,9 @@ fn the_picture_shows_wounds_the_same() {
                     ours.stop_heartbeat();
                 }
                 _ => {
-                    let seconds = random.between(0.0, 0.7);
+                    // Often a part of the interval, so that it is over to the point.
+                    let is_part = random.below(4) > 0;
+                    let seconds = if is_part { random.below(4) as f32 * 0.25 } else { random.between(0.0, 0.7) };
                     original.game.function::<unsafe extern "win64" fn(*mut Memory, f32)>(GO_ON)(player, seconds);
                     let pictures: Vec<_> = ours.go_on(seconds, health, heartbeat, concussion).collect();
                     let theirs = std::mem::take(&mut shown().pictures);
