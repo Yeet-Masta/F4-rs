@@ -6,6 +6,7 @@
 
 use f4_forms::{
     Any, FormId, Link,
+    instance::Assembly,
     keyword::LocationRefType,
     placed::{PowerLink, Radio},
     world_location::WorldLocation,
@@ -29,6 +30,10 @@ pub struct Extra {
     pub doors: SecondaryMap<ReferenceKey, Door>,
     /// Items that differ from others of their base.
     pub items: SecondaryMap<ReferenceKey, Item>,
+    /// What things with parts are made of.
+    pub assemblies: SecondaryMap<ReferenceKey, Assembly>,
+    /// How good loose parts are.
+    pub part_ranks: SecondaryMap<ReferenceKey, u32>,
     /// What things are for in the location that they are in.
     pub roles: SecondaryMap<ReferenceKey, Role>,
     /// What the map shows.
@@ -94,6 +99,8 @@ impl Extra {
             locks,
             doors,
             items,
+            assemblies,
+            part_ranks,
             roles,
             map_markers,
             attached_to,
@@ -110,6 +117,8 @@ impl Extra {
         locks.remove(key);
         doors.remove(key);
         items.remove(key);
+        assemblies.remove(key);
+        part_ranks.remove(key);
         roles.remove(key);
         map_markers.remove(key);
         attached_to.remove(key);
