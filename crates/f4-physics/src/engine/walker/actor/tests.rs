@@ -100,7 +100,11 @@ fn nobody_falls_through_a_mesh_from_any_height() {
     for kind in KINDS {
         for height in 1..40 {
             let mut engine = world();
-            floor(&mut engine);
+            if height % 2 == 0 {
+                waves(&mut engine, false);
+            } else {
+                floor(&mut engine);
+            }
             let start = height as f32 * 0.37;
             let who = put(&mut engine, &person(kind), Vec3::new(1.0, 2.0, start));
             let events = walk(&mut engine, who, &Steering::default(), 240);
@@ -382,4 +386,55 @@ fn nobody_collides_with_the_body_of_a_shape() {
     let [from, to] = [-3.0, 3.0].map(|x| (middle + Vec3::X * x) * METER);
     let ray = Ray { from, to, sought: Sought { filter: Filter::default(), layers: None } };
     assert_eq!(engine.ray(&ray).map(|hit| hit.body), Some(own));
+}
+
+/// A wavy floor of many triangles, whose front is up or down. In a corner of it is a mast, so that its box is high.
+fn waves(engine: &mut Engine, is_upside_down: bool) {
+    const COUNT: u32 = 24;
+    const SIZE: f32 = 0.5;
+    let point = |place: u32| {
+        let (x, y) = ((place % COUNT) as f32, (place / COUNT) as f32);
+        let height = (x * 2.1).sin() * 0.03 + (y * 1.7).cos() * 0.03;
+        Vec3::new((x - COUNT as f32 * 0.5) * SIZE, (y - 2.0) * SIZE, height) * METER
+    };
+    let square = |place: u32| {
+        let corners = [[0, 1, COUNT], [1, COUNT + 1, COUNT]].map(|corners| corners.map(|corner| corner + place));
+        corners.map(|[a, b, c]| Triangle { corners: if is_upside_down { [a, c, b] } else { [a, b, c] }, material: 0 })
+    };
+    let squares = (0..COUNT * (COUNT - 1)).filter(|place| place % COUNT < COUNT - 1);
+    let mast = Triangle { corners: [0, 1, COUNT * COUNT], material: 0 };
+    let triangles = squares.flat_map(square).chain([mast]).collect();
+    let points = (0..COUNT * COUNT).map(point).chain([point(0) + Vec3::Z * 20.0 * METER]).collect();
+    let mesh = Mesh { points, triangles, ..Mesh::default() };
+    add(engine, Shape::Mesh(mesh), Vec3::ZERO, Quat::IDENTITY, 0.0);
+}
+
+/// The lowest and the highest speed of somebody who runs over waves.
+fn speeds(kind: Kind) -> [f32; 2] {
+    let mut engine = world();
+    waves(&mut engine, false);
+    let who = put(&mut engine, &person(kind), Vec3::new(0.1, 0.0, 0.1));
+    walk(&mut engine, who, &north(3.0), 20);
+    (0..120).fold([f32::MAX, 0.0], |[least, most], _| {
+        walk(&mut engine, who, &north(3.0), 1);
+        let speed = engine.character(who).unwrap().velocity.with_z(0.0).length() / METER;
+        [least.min(speed), most.max(speed)]
+    })
+}
+
+#[test]
+fn real_bodies_do_not_catch_on_edges_between_triangles() {
+    let [least, most] = speeds(Kind::Body);
+    assert!(least > 2.9 && most < 3.1, "{least} to {most}");
+}
+
+#[test]
+fn shapes_go_through_the_back_of_a_floor() {
+    for (kind, stands) in [(Kind::Shape, false), (Kind::Body, true)] {
+        let mut engine = world();
+        waves(&mut engine, true);
+        let who = put(&mut engine, &person(kind), Vec3::new(0.1, 1.0, 0.5));
+        walk(&mut engine, who, &Steering::default(), 90);
+        assert_eq!(feet(&engine, who).z > -0.5, stands, "{kind:?}");
+    }
 }

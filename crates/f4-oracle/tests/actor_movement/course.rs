@@ -41,7 +41,6 @@ fn any_course(near: Vec3, random: &mut Random) -> Course {
         swims_at_surface: is(2),
         gravity: if is(2) { 1.0 } else { 0.7 },
         acrobatics: if is(4) { 0.0 } else { 0.8 },
-        ..Skills::default()
     };
     let (is_still, is_flat, has_gap, is_pushed, rests) = (is(5), is(4), is(2), is(4), is(8));
     let (has_wish, falls_long, is_new, covers_shoulders, is_dry) = (is(3), is(2), is(5), is(2), is(4));
@@ -210,7 +209,6 @@ fn update(game: &Game, controller: &mut MadeUp) {
         let state = states.byte_add(0x10).cast::<*const *const usize>().add(stance as usize).read();
         let update: unsafe extern "win64" fn(*const c_void, *mut Memory) =
             std::mem::transmute((*state).add(UPDATE).read());
-        let _ = game;
         update(state.cast(), &raw mut *controller.memory);
     }
 }
