@@ -515,4 +515,15 @@ mod tests {
         assert!(Output::layers(parts(), 3).captured.direct.is_none());
         assert!(capturing().fade(&plain(), 1.0, 1.0).captured.direct.is_some());
     }
+
+    #[test]
+    fn of_several_captured_poses_the_last_one_counts() {
+        let captured = |x: f32| {
+            let pose = Arc::new(Pose { bones: vec![at(x)] });
+            Captured { look: Some(Arc::clone(&pose)), direct: (x > 2.0).then_some(pose) }
+        };
+        let all = [captured(3.0), captured(1.0), Captured::default()];
+        let Captured { look, direct } = Captured::of(all.iter());
+        assert_eq!([look, direct].map(|pose| pose.unwrap().bones[0]), [at(1.0), at(3.0)]);
+    }
 }

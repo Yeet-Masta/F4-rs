@@ -80,11 +80,14 @@ impl LimbCycle {
             return false;
         }
         let event = Some(event);
-        self.front = match () {
-            () if event == self.left => self.front.checked_sub(1).unwrap_or(count - 1),
-            () if event == self.right => (self.front + 1) % count,
-            () if event == self.reset => 0,
-            () => return false,
+        self.front = if event == self.left {
+            self.front.checked_sub(1).unwrap_or(count - 1)
+        } else if event == self.right {
+            (self.front + 1) % count
+        } else if event == self.reset {
+            0
+        } else {
+            return false;
         };
         true
     }

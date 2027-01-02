@@ -115,23 +115,22 @@ impl Graph {
                 continue;
             }
             let Some(slot) = running.state.slot(binding.member) else { continue };
+            let place = if let Source::Variable(variable) = binding.source { part.variable(variable) } else { None };
             if let Slot::Vector(vector) = slot {
-                let place =
-                    if let Source::Variable(variable) = binding.source { part.variable(variable) } else { None };
-                let value = place.and_then(|place| self.values.vector(place));
-                value.into_iter().for_each(|value| *vector = value);
+                if let Some(value) = place.and_then(|place| self.values.vector(place)) {
+                    *vector = value;
+                }
                 continue;
             }
             if let Slot::Grip(grip) = slot {
-                let place =
-                    if let Source::Variable(variable) = binding.source { part.variable(variable) } else { None };
-                match direction {
-                    Direction::ToNode => {
-                        place.and_then(|place| self.values.grip(place)).into_iter().for_each(|held| *grip = held);
+                match (direction, place) {
+                    (Direction::ToNode, Some(place)) => *grip = self.values.grip(place).unwrap_or(*grip),
+                    (Direction::FromNode, Some(place)) => {
+                        if let Some(held) = self.values.grip_mut(place) {
+                            *held = *grip;
+                        }
                     }
-                    Direction::FromNode => {
-                        place.and_then(|place| self.values.grip_mut(place)).into_iter().for_each(|held| *held = *grip);
-                    }
+                    (_, None) => {}
                 }
                 continue;
             }

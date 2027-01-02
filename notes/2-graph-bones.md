@@ -73,7 +73,9 @@ The original divides and takes roots by way of estimates of the processor, and k
 
 ### Planted errors
 
-PLANTS
+20 errors were put in one by one, and all are found now: 6 by unit tests and by the tests with the game, 9 only by those with the game, and 5 only by unit tests (what eyes may turn, a hand that lets go while something else takes over, what layers leave for feet, which of several captured poses counts, and a hand that holds the whole character).
+
+Three of them were found by nothing at first and have a unit test since: eyes, the hand that lets go, and several captured poses. Two more only a unit test saw, as the tests with the game were too short: a captured pose with next to no weight, and something that is passed already at the start. So the whole person now runs four times, and what is passed 24 times.
 
 ## What was not tested
 
@@ -119,6 +121,7 @@ All are of tasks that are merged or in this branch.
 
 - `f4-animation/src/graph/`: `modifier.rs` and `active.rs` call the new modifiers, and give them a place for what was played. `read.rs` and `node.rs` read them, in place of `MovesBones`, which did nothing. `variables.rs` has vectors, lists of bones and grips. `blend/mix.rs` and `blend/played.rs` mix captured poses and what feet and hands do. A few lines in `graph.rs`, `family.rs`, `machines.rs`, `project.rs`, `running.rs`, `blend.rs`, `clip/pose.rs`, `expression.rs` and `tests.rs`.
 - `f4-animation/src/`: `animation.rs` (`frames`, `frame`), `members.rs` (`part`, moved from `read.rs`), `mirror.rs` (`place` for the crate).
+- `f4-animation/src/idles/tests.rs`: a chair has another name in one test. Names keep the first spelling of the process, and another test there says `Chair`, so the test failed now and then, by the order of threads.
 - `f4-oracle`: `havok/behavior.rs`, `behavior/motion.rs` (the stand-ins that are gone, and `play_at`), and comments of `graph_poses.rs` and `graph_steps.rs`. `behavior/limbs.rs` is new.
 
 ## Ledger
