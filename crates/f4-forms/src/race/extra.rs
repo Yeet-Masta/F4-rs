@@ -22,3 +22,24 @@ impl BodyShapes {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{super::BodyShapes, bone_limits_file};
+
+    #[test]
+    fn the_last_limits_for_a_bone_count() {
+        let mut shapes = BodyShapes { scales: vec![("Chest".into(), [[1.0; 3]; 3])], ..BodyShapes::default() };
+        shapes.take_limits(Some(vec![("Chest".into(), [1.0; 4]), ("chest".into(), [2.0; 4])]), false);
+        shapes.take_limits(None, false);
+        assert_eq!(shapes.limits, [("Chest".to_owned(), [2.0; 4])]);
+        shapes.take_limits(None, true);
+        assert!(shapes.limits.is_empty());
+    }
+
+    #[test]
+    fn files_are_named_after_the_race_and_the_sex() {
+        let name = bone_limits_file("HumanRace", true);
+        assert_eq!(name, r"Meshes\Actors\Character\CharacterAssets\HumanRaceBoneModifiersFemale.txt");
+    }
+}

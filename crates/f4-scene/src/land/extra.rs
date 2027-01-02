@@ -16,6 +16,6 @@ pub fn is_within(square: [i32; 2], point: Vec2, [least, greatest]: [Vec2; 2]) ->
 
 /// The quarters of a land that a sphere touches, by their places. The sphere counts from the same point as the corners
 /// of the quarters.
-pub fn touched<'a>(grounds: &'a [Ground], sphere: Sphere) -> impl Iterator<Item = (usize, &'a Ground)> {
+pub fn touched(grounds: &[Ground], sphere: Sphere) -> impl Iterator<Item = (usize, &Ground)> {
     grounds.iter().enumerate().filter(move |(_, ground)| sphere.meets(Vec3::ZERO, ground.bound, Vec3::ZERO, 0.0))
 }

@@ -107,3 +107,40 @@ impl LargeReferences {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::{Form, Forms, world::World};
+    use glam::{Vec2, Vec3};
+
+    use super::{turned_to_north, visitable_squares, water_nearby};
+
+    #[test]
+    fn a_world_without_borders_is_open_everywhere() {
+        let mut data = World::default();
+        data.bounds = [[-4097.0, 0.0], [8192.0, 4095.0]];
+        let world = Form { data, ..Form::default() };
+        for margin in [None, Some(3)] {
+            assert_eq!(visitable_squares(&world, margin, &Forms::default()), [[-2, 0], [2, 0]]);
+        }
+    }
+
+    #[test]
+    fn a_quarter_turn_brings_the_north_to_a_side() {
+        let turn = std::f32::consts::FRAC_PI_2;
+        let sides = [true, false].map(|is_clockwise| turned_to_north(Vec3::Y, turn, is_clockwise).round());
+        assert_eq!(sides[0], -sides[1]);
+        assert_eq!(sides[0].abs(), Vec3::X);
+        assert_eq!(turned_to_north(Vec3::ONE, 0.0, true), Vec3::ONE);
+    }
+
+    #[test]
+    fn water_is_only_as_near_as_somebody_looks() {
+        let has_water = |square| square == [1, 1];
+        let nowhere = || None;
+        let corner = Vec2::splat(4000.0);
+        assert_eq!(water_nearby(corner, 100.0, has_water, nowhere), Some([1, 1]));
+        assert_eq!(water_nearby(corner, 50.0, has_water, nowhere), None);
+        assert_eq!(water_nearby(Vec2::splat(1000.0), 9000.0, |_| false, || Some([5, 5])), Some([5, 5]));
+    }
+}

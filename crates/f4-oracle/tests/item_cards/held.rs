@@ -102,7 +102,7 @@ fn compare_worn(held: &Held, stacks: &[Address], item: Address, game: &Game, cou
             break;
         }
     }
-    let theirs = Some(read::<u16>(found, 8).into()).filter(|_| read::<Address>(found, 0) != 0);
+    let theirs = (read::<Address>(found, 0) != 0).then(|| read::<u16>(found, 8).into());
     assert_eq!(held.worn_stack(0), theirs);
     counts[usize::from(theirs.is_some())] += 1;
 

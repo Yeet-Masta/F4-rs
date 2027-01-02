@@ -137,3 +137,50 @@ pub fn in_other_conversations(people: &[Near], player: ActorKey) -> impl Iterato
 pub fn aim_of_weapon(weapon: Option<&Mat3>, want: f32) -> f32 {
     weapon.map_or(want, |weapon| rotation::to_angles(AngleOrder::Zxy, weapon).x)
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::{FormId, Link};
+    use glam::Vec3;
+
+    use super::{HealthView, is_close_to_ground, is_guide_behind};
+
+    #[test]
+    fn guides_are_behind_if_the_player_is_nearer() {
+        let [near, far] = [10.0, 20.0].map(|x| Vec3::new(x, 0.0, 0.0));
+        let rooms = [1, 2].map(|id| Some(Link::new(FormId(id))));
+        assert!(is_guide_behind(Vec3::ZERO, far, near, [None; 2]));
+        assert!(!is_guide_behind(Vec3::ZERO, near, far, [None; 2]));
+        assert!(!is_guide_behind(Vec3::ZERO, near, near, [None; 2]));
+        assert!(!is_guide_behind(Vec3::ZERO, far, near, rooms));
+        assert!(is_guide_behind(Vec3::ZERO, far, near, [rooms[0]; 2]));
+    }
+
+    #[test]
+    fn who_has_no_hips_is_on_the_ground() {
+        assert!(is_close_to_ground(None, Some(0.0), -1.0));
+        assert!(is_close_to_ground(Some(60.0), Some(0.0), 60.0));
+        assert!(!is_close_to_ground(Some(61.0), Some(0.0), 60.0));
+    }
+
+    #[test]
+    fn only_who_is_hurt_shows_it() {
+        let hurt = HealthView {
+            health: 50.0,
+            full_health: 100.0,
+            is_dead: false,
+            is_active: true,
+            is_in_picture: true,
+            distance: 700.0,
+            angle: 0.0,
+        };
+        assert!(hurt.is_shown());
+        let hidden = [
+            HealthView { health: 100.0, ..hurt },
+            HealthView { is_dead: true, ..hurt },
+            HealthView { distance: 701.0, ..hurt },
+            HealthView { angle: 2.0, ..hurt },
+        ];
+        assert!(hidden.iter().all(|view| !view.is_shown()));
+    }
+}

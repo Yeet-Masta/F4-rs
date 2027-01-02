@@ -39,3 +39,26 @@ impl Warnings {
         self.seconds_left.get_or_insert(time.seconds);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{SafeToSave, WarningTime, Warnings};
+
+    #[test]
+    fn a_second_warning_does_not_last_longer() {
+        let (time, mut warnings) = (WarningTime::default(), Warnings::default());
+        warnings.warn(&time);
+        warnings.seconds_left = Some(2.0);
+        warnings.warn(&time);
+        assert_eq!(warnings, Warnings { count: 2, seconds_left: Some(2.0) });
+    }
+
+    #[test]
+    fn nobody_saves_in_a_fight() {
+        let safe = SafeToSave::default();
+        assert_eq!(
+            [(false, 0.5), (true, 0.5), (false, 0.25)].map(|(fights, health)| safe.allows(fights, health)),
+            [true, false, false]
+        );
+    }
+}

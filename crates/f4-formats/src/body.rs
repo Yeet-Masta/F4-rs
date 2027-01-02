@@ -162,6 +162,14 @@ fn json<T: for<'a> Deserialize<'a>>(data: &[u8]) -> Result<T> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn limits_for_bones_come_from_json() {
+        let text = br#"[{"bone": "Chest", "miny": -1, "minz": 0.5, "maxy": 2, "maxz": 3}, {"bone": "Neck"}]"#;
+        let expected = [("Chest".to_owned(), [-1.0, 0.5, 2.0, 3.0]), ("Neck".to_owned(), [0.0; 4])];
+        assert_eq!(read_bone_limits(text).unwrap(), expected);
+        assert!(read_bone_limits(b"[").is_err());
+    }
+
     fn bones(text: &str) -> SegmentBones {
         SegmentBones::read(format!("{{ \"Body:0\": {{ {text} }} }}").as_bytes()).unwrap().remove("Body:0").unwrap()
     }

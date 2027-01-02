@@ -98,7 +98,7 @@ fn answers_are_the_same(plugins: &Plugins, step: usize) {
                     memory.stop_resting(ours);
                     // SAFETY: the signature is that of `PlayerCharacter::RemoveSayOnceTopicInfo`.
                     unsafe {
-                        stage.game.function::<unsafe extern "win64" fn(usize, usize)>(0x1_40eb_8090)(player, theirs)
+                        stage.game.function::<unsafe extern "win64" fn(usize, usize)>(0x1_40eb_8090)(player, theirs);
                     };
                 }
                 stage.check_memory(&memory, &topic.data.answers);
