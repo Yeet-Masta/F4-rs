@@ -169,6 +169,8 @@ fn usage_monitor() -> Vec<u8> {
     let mut data = [0; 38];
     // The flag of an effect whose changes are undone when it ends.
     data[0] = 2;
+    // The archetype of scripts, which needs nothing. The game takes for granted that others have a value.
+    data[16] = 1;
     record(b"MGEF", USAGE_MONITOR, &[text(b"DNAM", "Used <mag>"), field(b"DATA", &numbers(&data))])
 }
 

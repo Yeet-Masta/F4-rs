@@ -564,7 +564,7 @@ impl Theatre {
         let everything = &self.everything;
         let mut magic: Vec<_> = (0..12).map(|_| everything[below(&mut random, everything.len())].clone()).collect();
         // Few drugs count how often somebody takes them.
-        if !self.counted.is_empty() && one_in(&mut random, 4) {
+        if !self.counted.is_empty() && one_in(&mut random, 2) {
             magic[2] = self.counted[below(&mut random, self.counted.len())].clone();
         }
         let mut scene = Scene {
@@ -841,6 +841,10 @@ fn act(scene: &mut Scene<'_>, random: &mut Random) {
                     is_from_afar: one_in(random, 2),
                 };
                 scene.hit(who, &hit, caster);
+            }
+            let addiction = scene.plugins.forms.ingestibles.get(id).and_then(|drug| drug.data.addiction);
+            if addiction.is_some_and(|addiction| works(scene, addiction.id)) && one_in(random, 2) && !scene.is_over {
+                scene.ask(who, caster, Ask::Risk(id));
             }
         }
         6..16 => {
