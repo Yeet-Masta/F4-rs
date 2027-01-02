@@ -754,6 +754,31 @@ mod tests {
     }
 
     #[test]
+    fn squares_of_land_belong_to_the_last_location_that_says_so() {
+        const WORLD: u32 = 0x900;
+        /// Two squares in the east, as north and east.
+        const SQUARES: [u32; 2] = [1 << 16, 1 << 16 | 1];
+        let change = |tag, id, flags, squares: &[u32]| {
+            let numbers: Vec<_> = [WORLD].iter().chain(squares).flat_map(|number| number.to_le_bytes()).collect();
+            record("LCTN", id, flags, &[(tag, &numbers)])
+        };
+        let squares = |second: &[Vec<u8>]| {
+            let first = [change("LCEC", 0x801, 0, &SQUARES), change("LCEC", 0x802, 0, &[])];
+            let forms = load(&first, second);
+            SQUARES.map(|square| {
+                let square = [(square >> 16) as i16, square as i16];
+                forms.squares.get(&(Link::new(FormId(WORLD)), square)).map(|location| location.id.0)
+            })
+        };
+        assert_eq!(squares(&[]), [Some(0x801); 2]);
+        // A new location takes both, and then the older one says that one of them is its own no more.
+        let taken = change("ACEC", 0x0100_0803, 0, &SQUARES);
+        let given_back = change("RCEC", 0x801, PARTIAL, &SQUARES[..1]);
+        assert_eq!(squares(&[taken.clone(), given_back.clone()]), [None, Some(0x0100_0803)]);
+        assert_eq!(squares(&[given_back, taken]), [Some(0x0100_0803); 2]);
+    }
+
+    #[test]
     fn worlds_keep_their_cells() {
         const CELLS_OF_WORLD: u32 = 1;
         let cell = |id, flags, position: [i32; 2]| {

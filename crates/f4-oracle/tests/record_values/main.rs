@@ -251,9 +251,7 @@ fn compare<T: Stored>(
     can_be_short: bool,
     mut same: impl FnMut(&Form<T>, &GameForm),
 ) {
-    if std::env::var_os("F4_ONLY_LINKED").is_none() {
-        compare_records(text, rare, can_be_short, &mut same);
-    }
+    compare_records(text, rare, can_be_short, &mut same);
     linked::compare(same);
 }
 

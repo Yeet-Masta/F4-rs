@@ -19,9 +19,11 @@ use f4_forms::{
     dialogue::Topic,
     equipment::Armor,
     keyword::{Action, Keyword, LocationRefType},
+    leveled::LeveledItem,
     list::FormList,
     load_order::{ADD_ONS, Found, LoadOrder, MAIN, Plugin, Slot},
     music::MusicTrack,
+    perk::Perk,
     person::Person,
     quest::Quest,
     race::Race,
@@ -314,7 +316,34 @@ impl MadeUp<'_> {
         if tag == Armor::TAG {
             data = self.with_base(&data);
         }
+        if tag == Perk::TAG {
+            data = self.with_items(&data);
+        }
         self.write(tag, Raw { flags: original.flags, version: original.version, data })
+    }
+
+    /// Lets some effects of a perk have a list of items, which none of the owner's perks has.
+    fn with_items(&mut self, data: &[u8]) -> Vec<u8> {
+        /// The kind of what an effect has, and what it has.
+        const KIND: Tag = Tag(*b"EPFT");
+        const VALUE: Tag = Tag(*b"EPFD");
+        const ITEMS: u8 = 3;
+
+        let mut is_changed = false;
+        let fields = Fields::new(data).map(Result::unwrap).flat_map(|part| {
+            if part.tag == KIND {
+                is_changed = self.random.below(2) == 0;
+            }
+            match part.tag {
+                KIND if is_changed => field(KIND, &[ITEMS]),
+                VALUE if is_changed => {
+                    let others = [LeveledItem::TAG, LeveledItem::TAG, Armor::TAG][self.random.below(3) as usize];
+                    field(VALUE, &self.any(&self.by_type[&others.0]).0.to_le_bytes())
+                }
+                _ => field(part.tag, part.data),
+            }
+        });
+        fields.collect()
     }
 
     /// Makes armor from other armor, mostly made-up one, which can be made from other armor itself.
@@ -760,16 +789,7 @@ pub fn compare<T: Stored>(mut same: impl FnMut(&Form<T>, &GameForm)) {
     for id in &ids {
         let form = GameForm { address: address(id) };
         let old = numbers_for_links(&form);
-        if std::env::var_os("F4_ONLY_LINKED").is_some() {
-            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                same(T::table(&linked.forms).get(*id).unwrap(), &form)
-            }));
-            if result.is_err() {
-                println!("WRONG {} {id}", T::TAG);
-            }
-        } else {
-            same(T::table(&linked.forms).get(*id).unwrap(), &form);
-        }
+        same(T::table(&linked.forms).get(*id).unwrap(), &form);
         for (place, value) in old {
             // SAFETY: what was there before.
             unsafe { (place as *mut usize).write(value) };
@@ -834,18 +854,4 @@ pub fn compare_squares() {
     println!("{} squares of {} worlds and {} records", theirs.len(), linked.forms.worlds.len(), linked.locations.len());
     assert_eq!(ours, theirs);
     assert_ne!(ours.len(), 0);
-}
-pub fn debug(id: u32) {
-    let (_, _, raw) = &LINKED.records[&FormId(id)];
-    for part in Fields::new(&raw.data).map(Result::unwrap) {
-        let link = part.data.first_chunk::<4>().map(|id| LINKED.forms.type_of(FormId(u32::from_le_bytes(*id))));
-        println!("FIELD {} {:?} {:x?}", part.tag, link, &part.data[..part.data.len().min(40)]);
-    }
-}
-#[test]
-fn debug_forms() {
-    for id in std::env::var("F4_IDS").unwrap_or_default().split(' ') {
-        println!("== {id}");
-        debug(u32::from_str_radix(id, 16).unwrap());
-    }
 }

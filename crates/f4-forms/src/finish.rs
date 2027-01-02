@@ -226,3 +226,128 @@ impl Forms {
         });
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::{
+        FormId, FormType, Forms,
+        component::Component,
+        equipment::{Armor, ArmorModel},
+        head::HeadPart,
+        item::MiscItem,
+        list::FormList,
+        made_up::{forms, numbers, record},
+        quest::Quest,
+        scene::Scene,
+    };
+
+    /// The number of a form that does not exist.
+    const MISSING: u32 = 0x999;
+
+    fn finished(records: &[Vec<u8>]) -> Forms {
+        let mut forms = forms(records);
+        forms.finish();
+        forms
+    }
+
+    #[test]
+    fn lists_lose_what_does_not_exist() {
+        let forms = finished(&[record(
+            FormList::TAG,
+            1,
+            &[(b"LNAM", numbers(&[1])), (b"LNAM", numbers(&[MISSING])), (b"LNAM", numbers(&[1]))],
+        )]);
+        let list = &forms.lists.get(FormId(1)).unwrap().data.forms;
+        assert_eq!(list.iter().map(|form| form.unwrap().id.0).collect::<Vec<_>>(), [1, 1]);
+    }
+
+    #[test]
+    fn armor_takes_what_its_base_has_from_its_base() {
+        let armor = |id, base: u32, price| {
+            let name = b"FULL".map(|_| b'0' + id as u8);
+            let worn = [(b"INDX", vec![0, 0]), (b"MODL", numbers(&[9]))];
+            let own = [(b"EDID", name.to_vec()), (b"TNAM", numbers(&[base])), (b"DATA", numbers(&[price, 0, 0]))];
+            record(Armor::TAG, id, &[&own[..], &worn[..]].concat())
+        };
+        // The second is made from the third, the third from the first, and the last two from each other.
+        let forms = finished(&[
+            armor(1, 0, 10),
+            armor(2, 3, 20),
+            armor(3, 1, 30),
+            armor(4, MISSING, 40),
+            armor(5, 6, 50),
+            armor(6, 5, 60),
+            record(ArmorModel::TAG, 9, &[]),
+        ]);
+        let prices = [1, 2, 3, 4, 5, 6].map(|id| forms.armor.get(FormId(id)).unwrap().data.price);
+        assert_eq!(prices, [10, 10, 10, 40, 50, 60]);
+        assert!(forms.armor.iter().all(|armor| armor.data.worn.len() == 1));
+    }
+
+    #[test]
+    fn scrap_costs_what_it_is_made_of() {
+        let item = |id, flags: u32| {
+            let made_of = [7, 2, MISSING, 5, 8, 1];
+            let mut item = record(MiscItem::TAG, id, &[(b"DATA", numbers(&[100, 0])), (b"CVPA", numbers(&made_of))]);
+            item[8..12].copy_from_slice(&flags.to_le_bytes());
+            item
+        };
+        let component = |id, price| record(Component::TAG, id, &[(b"DATA", numbers(&[price]))]);
+        let forms =
+            finished(&[item(1, 0), item(2, MiscItem::IS_WORTH_ITS_COMPONENTS), component(7, 30), component(8, 4)]);
+        let price = |id| forms.misc_items.get(FormId(id)).unwrap().data.item.worth.price;
+        assert_eq!([price(1), price(2)], [100, 64]);
+    }
+
+    #[test]
+    fn heads_only_get_parts_for_them() {
+        /// The bits of parts for men, for women, and of those that only come with others.
+        const MEN: u8 = 1 << 1;
+        const WOMEN: u8 = 1 << 2;
+        const EXTRA: u8 = 1 << 3;
+        let part = |id, flags: u8, others: &[u32]| {
+            let others = others.iter().map(|&other| (b"HNAM", numbers(&[other])));
+            record(HeadPart::TAG, id, &[(b"DATA", vec![flags])].into_iter().chain(others).collect::<Vec<_>>())
+        };
+        let forms = finished(&[
+            part(1, MEN, &[2, 3, 4, 5, MISSING]),
+            part(2, EXTRA, &[]),
+            part(3, EXTRA | WOMEN, &[]),
+            part(4, MEN, &[]),
+            part(5, EXTRA | MEN, &[]),
+        ]);
+        let others = &forms.head_parts.get(FormId(1)).unwrap().data.extra_parts;
+        assert_eq!(others.iter().map(|part| part.unwrap().id.0).collect::<Vec<_>>(), [5, 2]);
+    }
+
+    #[test]
+    fn scenes_need_a_quest_with_their_actors() {
+        let scene = |id, quest: u32, flags: u32, template: u32| {
+            let links = [(b"PNAM", numbers(&[quest])), (b"TNAM", numbers(&[template])), (b"FNAM", numbers(&[flags]))];
+            let actors = [(MISSING, 1_u32), (4, 2)].map(|(alias, progression)| {
+                [(b"ALID", numbers(&[alias])), (b"LNAM", numbers(&[0])), (b"DNAM", numbers(&[progression << 4]))]
+            });
+            record(Scene::TAG, id, &[actors.as_flattened(), &links].concat())
+        };
+        let quest = record(Quest::TAG, 1, &[(b"ALST", numbers(&[4])), (b"ALED", Vec::new())]);
+        let forms = finished(&[
+            quest,
+            scene(2, MISSING, 0, 0),
+            scene(3, 1, 0, 0),
+            scene(4, 1, Scene::PLAYER_TALKS, 0),
+            // Templates decide, also if they lead back to each other.
+            scene(5, 1, 0, 4),
+            scene(6, 1, Scene::PLAYER_TALKS, 3),
+            scene(7, 1, 0, 8),
+            scene(8, 1, 0, 7),
+        ]);
+        let actors = |id| {
+            let actors = &forms.scenes.get(FormId(id)).unwrap().data.actors;
+            actors.iter().map(|actor| (actor.alias, actor.progression >> 4)).collect::<Vec<_>>()
+        };
+        assert_eq!(actors(2), []);
+        // The bits stay at their place.
+        assert_eq!(actors(3), [(4, 1)]);
+        assert_eq!([4, 5, 6, 7, 8].map(|id| actors(id)[0].1), [0, 0, 1, 1, 1]);
+    }
+}

@@ -14,7 +14,12 @@ use f4_forms::{
 };
 use f4_oracle::{game::game, records::GameForm};
 
-use crate::{Special, found, linked, number_at, weather::WEATHERS};
+use crate::{
+    Special, compare, found, in_map,
+    linked::{self, number_of},
+    number_at, raw,
+    weather::WEATHERS,
+};
 
 pub const SPECIAL: Special = Special::NONE;
 
@@ -118,4 +123,17 @@ pub fn same_keywords(ours: &Keywords, theirs: &GameForm, offset: usize) {
     };
     // The game reads these as numbers of the first plugin.
     assert_eq!(ours.0.iter().map(|&link| found(link)).collect::<Vec<_>>(), theirs);
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn keywords_mean_the_same() {
+    /// Where the game has the rules of keywords by which people are drawn to objects.
+    const ATTRACTIONS: usize = 0x1_4371_3b68;
+
+    compare::<Keyword>(&[b"FULL", b"NNAM"], &[b"DATA"], false, |ours, theirs| {
+        // SAFETY: a map from forms to forms.
+        let rule = unsafe { in_map(ATTRACTIONS, theirs.address).map_or(0, |entry| entry.get::<u64>(8)) };
+        assert_eq!(raw(ours.data.attraction), number_of(rule));
+    });
 }
