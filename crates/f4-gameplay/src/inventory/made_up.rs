@@ -26,9 +26,13 @@ pub const QUEST: FormId = FormId(0x806);
 /// A faction.
 pub const FACTION: FormId = FormId(0x807);
 
+/// A field of a record.
+pub fn field(tag: &[u8; 4], data: &[u8]) -> Vec<u8> {
+    [&tag[..], &(data.len() as u16).to_le_bytes(), data].concat()
+}
+
 /// A plugin with these forms.
 pub fn forms() -> Forms {
-    let field = |tag: &[u8; 4], data: &[u8]| [&tag[..], &(data.len() as u16).to_le_bytes(), data].concat();
     let alias = |number: u32, flags: u32| {
         [field(b"ALST", &number.to_le_bytes()), field(b"FNAM", &flags.to_le_bytes()), field(b"ALED", &[])].concat()
     };
@@ -43,6 +47,13 @@ pub fn forms() -> Forms {
         (b"QUST", QUEST, [alias(1, 1 << 2), alias(2, 0)].concat()),
         (b"FACT", FACTION, Vec::new()),
     ];
+    let forms = load(&records);
+    assert_eq!(forms.type_of(ARMOR), Some(Tag(*b"ARMO")));
+    forms
+}
+
+/// A plugin with these records.
+pub fn load(records: &[(&[u8; 4], FormId, Vec<u8>)]) -> Forms {
     let record = |tag: &[u8; 4], id: u32, data: &[u8]| {
         let head = [data.len() as u32, 0, id, 0, 131].map(u32::to_le_bytes);
         [tag, head.as_flattened(), data].concat()
@@ -52,7 +63,6 @@ pub fn forms() -> Forms {
     let plugin = Plugin { name: String::new(), header: Header::default(), slot: Slot::Normal(0), masters: Vec::new() };
     let mut forms = Forms::default();
     forms.load(&plugin, &data, None).unwrap();
-    assert_eq!(forms.type_of(ARMOR), Some(Tag(*b"ARMO")));
     forms
 }
 

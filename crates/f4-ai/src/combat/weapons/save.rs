@@ -325,14 +325,14 @@ fn load_range(reader: &mut Reader<'_>) -> Result<Range> {
     Ok(Range { min, max })
 }
 
-fn save_object(object: Option<Object>, holdings: &impl Holdings, writer: &mut Writer<'_>) {
+pub(in crate::combat) fn save_object(object: Option<Object>, holdings: &impl Holdings, writer: &mut Writer<'_>) {
     save_link(object.map(|object| object.form), writer);
     let stack = object.filter(|object| object.parts.is_some()).and_then(|object| holdings.stack(object));
     writer.bytes(stack.unwrap_or(NO_STACK).to_le_bytes());
 }
 
 /// Reads something that somebody has. Nothing if there is no such form any more.
-fn load_object(holdings: &impl Holdings, reader: &mut Reader<'_>) -> Result<Option<Object>> {
+pub(in crate::combat) fn load_object(holdings: &impl Holdings, reader: &mut Reader<'_>) -> Result<Option<Object>> {
     let form = load_existing(holdings, reader)?;
     let stack = Some(reader.read()?).filter(|stack| *stack != NO_STACK);
     Ok(form.map(|form| Object { form, parts: stack.and_then(|stack| holdings.parts(form, stack)) }))

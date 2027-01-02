@@ -73,7 +73,7 @@ impl Totals {
 }
 
 /// How somebody got ahead in the last seconds.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub(super) struct History {
     /// The marks. Once there is no more room, the oldest one gets replaced.
     pub(super) marks: Vec<Mark>,
@@ -86,7 +86,20 @@ pub(super) struct History {
     pub(super) totals: Totals,
 }
 
+impl Default for History {
+    /// Of somebody who has not gone anywhere yet. Nothing counts the sums until they do, but saves have them.
+    fn default() -> Self {
+        const UNKNOWN: f32 = f32::MAX;
+        let totals =
+            Totals { seconds: UNKNOWN, missed: UNKNOWN, missed_level: UNKNOWN, wanted: UNKNOWN, actual: UNKNOWN };
+        Self { marks: Vec::new(), newest: 0, is_full: false, window: Self::SHORTEST, totals }
+    }
+}
+
 impl History {
+    /// Nobody remembers fewer seconds.
+    const SHORTEST: f32 = 2.0;
+
     /// How many marks it has room for, in a game with 30 frames per second.
     pub(super) fn room(window: f32) -> usize {
         const MARKS_PER_SECOND: f32 = 30.0;
@@ -95,10 +108,9 @@ impl History {
     }
 
     fn new(position: Vec3, window: f32) -> Self {
-        const SHORTEST: f32 = 2.0;
         let mark = Mark { wanted: position, actual: position, ..Mark::default() };
-        let window = if window > SHORTEST { window } else { SHORTEST };
-        Self { marks: vec![mark], window, ..Self::default() }
+        let window = if window > Self::SHORTEST { window } else { Self::SHORTEST };
+        Self { marks: vec![mark], newest: 0, is_full: false, window, totals: Totals::default() }
     }
 
     fn add(&mut self, wanted: Vec3, actual: Vec3, seconds: f32) {

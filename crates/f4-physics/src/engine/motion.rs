@@ -173,18 +173,26 @@ impl Motion {
         if self.is_keyframed() {
             return;
         }
+        let arm = (point - self.center).as_dvec3();
+        let turning = (self.axes.as_dquat() * self.spin.as_dvec3()).cross(arm);
+        let impulse = self.impulse_for(velocity.as_dvec3() - turning - self.velocity.as_dvec3(), point);
+        self.velocity += (impulse * f64::from(self.inverse_mass)).as_vec3();
+        let turned = self.axes.as_dquat().conjugate() * arm.cross(impulse);
+        self.spin += (turned * self.inverse_inertia.as_dvec3()).as_vec3();
+    }
+
+    /// How hard it has to be hit at a point to change the velocity of that point. There is no answer for what only the game
+    /// moves.
+    pub(super) fn impulse_for(&self, change: DVec3, point: Vec3) -> DVec3 {
         // Thin things turn so easily around their length that 32 bits are too few for what comes in between.
         let axes = DMat3::from_quat(self.axes.as_dquat());
-        let (inverse_mass, inverse_inertia) = (f64::from(self.inverse_mass), self.inverse_inertia.as_dvec3());
         let arm = (point - self.center).as_dvec3();
-        let change = velocity.as_dvec3() - (axes * self.spin.as_dvec3()).cross(arm) - self.velocity.as_dvec3();
         let cross = DMat3::from_cols(DVec3::X.cross(arm), DVec3::Y.cross(arm), DVec3::Z.cross(arm));
-        let inverse_tensor = axes * DMat3::from_diagonal(inverse_inertia) * axes.transpose();
+        let inverse_tensor = axes * DMat3::from_diagonal(self.inverse_inertia.as_dvec3()) * axes.transpose();
         // How much an impulse of 1 changes the velocity of the point, for each direction.
-        let response = DMat3::from_diagonal(DVec3::splat(inverse_mass)) + cross * inverse_tensor * cross.transpose();
-        let impulse = response.inverse() * change;
-        self.velocity += (impulse * inverse_mass).as_vec3();
-        self.spin += (axes.transpose() * arm.cross(impulse) * inverse_inertia).as_vec3();
+        let response =
+            DMat3::from_diagonal(DVec3::splat(self.inverse_mass.into())) + cross * inverse_tensor * cross.transpose();
+        response.inverse() * change
     }
 
     /// Where the center and the axes are after some seconds, or were before, at a speed.
