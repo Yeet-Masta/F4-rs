@@ -18,7 +18,8 @@ impl VatsMenu {
         host.begin_playback(self.peeks);
         host.remove_keys(Context::Vats);
         host.add_keys(Context::VatsPlayback);
-        host.forget_plan();
+        host.order(Order::AimAtPlan);
+        host.clear_plan();
         self.show_plan(false, reach);
         self.tell(reach, "ShowPlaybackButtons", &[]);
         let host = &mut *reach.engine;

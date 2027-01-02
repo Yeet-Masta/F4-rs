@@ -96,14 +96,13 @@ impl VatsMenu {
 
     /// Goes to the target beside the one that is chosen.
     pub(super) fn cycle_target<E: Host>(&mut self, to_the_right: bool, reach: &mut Reach<'_, E>) {
-        let count = self.targets.len();
-        if count == 0 {
-            return;
-        }
-        // To the left of no target is the one before the last.
-        let chosen = self.target.map_or(count * 2 - 1, |chosen| chosen + count);
         self.go_to(State::Choosing, reach);
-        self.choose_target(if to_the_right { chosen + 1 } else { chosen - 1 } % count, reach);
+        let count = self.targets.len();
+        if count > 0 {
+            // To the left of no target is the one before the last.
+            let chosen = self.target.map_or(count * 2 - 1, |chosen| chosen + count);
+            self.choose_target(if to_the_right { chosen + 1 } else { chosen - 1 } % count, reach);
+        }
     }
 
     /// Goes to the part after the one that is chosen, or to the one before it.

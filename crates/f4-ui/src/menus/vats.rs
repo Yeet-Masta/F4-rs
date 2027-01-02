@@ -164,6 +164,8 @@ pub struct VatsMenu {
     target_stick: Pushed,
     strikes: bool,
     peeks: bool,
+    /// Whether the camera does not follow the player.
+    holds_camera: bool,
     /// Whether the player wants to look around.
     wants_to_look: bool,
     /// Whether the key for closing is held since the menu opened.
@@ -210,6 +212,7 @@ impl VatsMenu {
 
         let host = &mut *reach.engine;
         host.order(Order::EndCommand);
+        host.clear_plan();
         host.order(Order::Light(true));
         self.strikes = host.player().strikes;
         self.timers = Timers {
@@ -334,16 +337,20 @@ impl VatsMenu {
             State::Leaving | State::Ending => {
                 self.shown = None;
                 self.show_plan(false, reach);
-                self.mark_costs(reach.engine);
                 reach.engine.order(Order::Highlight(None));
-                reach.engine.order(Order::ShowPlayer);
+                if self.holds_camera {
+                    reach.engine.order(Order::ShowPlayer);
+                }
                 reach.engine.play("UIVATSExitSD");
             }
             State::Over => {
                 let host = &mut *reach.engine;
-                host.order(Order::ReleaseCamera);
-                keep_meters(false, host);
-                host.order(Order::RestoreRate(None));
+                // The menu can close before it has begun, when there is nothing to take back.
+                if std::mem::take(&mut self.holds_camera) {
+                    host.order(Order::ReleaseCamera);
+                    keep_meters(false, host);
+                    host.order(Order::RestoreRate(None));
+                }
                 host.order(Order::ShowTarget(None));
                 host.order(Order::ShowHealth(None));
                 host.messages().push(message(GameMenu::Vignette, MessageKind::Hide));
@@ -364,6 +371,7 @@ impl VatsMenu {
         }
         let host = &mut *reach.engine;
         host.order(Order::HoldCamera);
+        self.holds_camera = true;
         keep_meters(true, host);
         host.order(Order::RestoreRate(Some(host.settings().time_choosing * 100.0)));
         host.messages().push(message(GameMenu::Vignette, MessageKind::Show));

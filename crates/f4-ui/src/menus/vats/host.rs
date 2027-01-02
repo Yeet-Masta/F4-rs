@@ -122,8 +122,8 @@ pub trait Host: Surroundings + BarHost {
     /// Begins to carry out the plan. Without the menu's light, and through the player's eyes if they look around a corner.
     fn begin_playback(&mut self, peeks: bool);
 
-    /// Lets the player turn to the first target of the plan, and forgets it.
-    fn forget_plan(&mut self);
+    /// Forgets all that is planned.
+    fn clear_plan(&mut self);
 
     /// What is left of it.
     fn playback(&self) -> Playback;
@@ -299,7 +299,7 @@ pub struct Shown {
     pub number: u32,
     /// Who is attacked.
     pub target: Option<ReferenceKey>,
-    /// Whether it is a blow that is critical without the player having used one of theirs.
+    /// Whether it is critical without the player having used one of their critical hits for it.
     pub is_free_critical: bool,
 }
 
@@ -410,6 +410,8 @@ pub enum Order {
     Look(Look, f32),
     /// The player looks where the camera does.
     TurnPlayer,
+    /// The player turns to where the first attack of the plan goes.
+    AimAtPlan,
     /// The base of the actor value `ActionPointsRateMult`, in percent. Nothing brings back what it was before.
     RestoreRate(Option<f32>),
     /// Everybody stops what they were about to do: keys that are held count as let go, the player does not attack any more,
