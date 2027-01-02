@@ -20,7 +20,7 @@ const FIRST_EVENT: u32 = 0x0100_0900;
 const FIRST_BRANCH: u32 = 0x0100_0910;
 const FIRST_LIST: u32 = 0x0100_0920;
 /// Events that no quest of the owner begins with.
-const EVENTS: [[u8; 4]; 3] = [*b"CURE", *b"ARRT", *b"PICK"];
+pub const EVENTS: [[u8; 4]; 3] = [*b"CURE", *b"ARRT", *b"PICK"];
 /// The number for the player where records name an alias.
 const PLAYER_ALIAS: u32 = u32::MAX - 1;
 /// `TimeScale`, `GameHour` and `GameYear`.
@@ -86,7 +86,7 @@ fn objectives(random: &mut Random, aliases: u32) -> Vec<u8> {
         data.extend(number(b"FNAM", random.below(2)));
         data.extend(field(b"NNAM", b"Do it\0"));
         for _ in 0..random.below(3) {
-            let target = [random.below(aliases), 0, 0].map(u32::to_le_bytes);
+            let target = [random.below(aliases + 1), 0, 0].map(u32::to_le_bytes);
             data.extend(field(b"QSTA", target.as_flattened()));
             data.extend(condition(random, 2));
         }
@@ -116,7 +116,12 @@ fn aliases(random: &mut Random, count: u32) -> Vec<u8> {
         }
         data.extend(field(b"ALID", format!("Alias{alias}\0").as_bytes()));
         data.extend(number(b"FNAM", OPTIONAL | flags(random, &KINDS)));
-        match random.below(4) {
+        let kind = random.below(4);
+        // Behind all others is one that they fill. What is made would get an entry for nobody there.
+        if !is_for_several && kind != 0 && once_in(random, 2) {
+            data.extend(number(b"ALFI", count));
+        }
+        match kind {
             0 => {
                 let at = pick(random, &[PLAYER_ALIAS, 0, 1, IS_INSIDE, IS_INSIDE | 1]);
                 data.extend([number(b"ALCO", BOTTLECAPS), number(b"ALCA", at), number(b"ALCL", 0)].concat());
@@ -129,6 +134,8 @@ fn aliases(random: &mut Random, count: u32) -> Vec<u8> {
         data.extend(number(b"VTCK", 0));
         data.extend(field(b"ALED", &[]));
     }
+    data.extend([number(b"ALCS", count), field(b"ALMI", &[0]), number(b"ALST", count)].concat());
+    data.extend([number(b"FNAM", OPTIONAL | flags(random, &KINDS)), number(b"VTCK", 0), field(b"ALED", &[])].concat());
     data
 }
 

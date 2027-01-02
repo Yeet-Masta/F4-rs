@@ -22,7 +22,7 @@ use f4_gameplay::quests::{
 use crate::{
     aliases::{make_event, make_world, same_filling, shown},
     facts::{Ours, Thing, facts, once_in, pick},
-    made_up::is_made_up,
+    made_up::{self, is_made_up},
     original::{self, Log, NEXT_CREATED, Object, Originals, call, object, originals, place, read, take_log},
 };
 
@@ -325,6 +325,8 @@ impl Both<'_> {
         };
         let from_events: Vec<_> = running.iter().copied().filter(|&quest| self.record(quest).event.is_some()).collect();
         match what {
+            // What an alias stands for can change while the references of the quest are loaded.
+            Step::Alias if !self.loading.is_empty() && once_in(random, 3) => pick(random, &self.loading),
             Step::Stop if !from_events.is_empty() && once_in(random, 2) => pick(random, &from_events),
             Step::Start if once_in(random, 3) => pick_from(random, &self.groups.rare),
             Step::Start if once_in(random, 2) => pick_from(random, &self.groups.rich),
@@ -472,6 +474,7 @@ impl Both<'_> {
             Step::Time => {
                 let mut world = facts();
                 world.days += random.between(0.0, 0.2);
+                world.one_fails_of = pick(random, &[3, 10, 1000]);
                 let quests = self.ours.running().to_vec();
                 world.talked_about = quests.into_iter().filter(|_| once_in(random, 4)).collect();
                 ("time", None)
@@ -524,10 +527,14 @@ impl Both<'_> {
         self.groups.share_what_is_made.iter().copied().any(begins)
     }
 
-    /// Most often one that quests begin with.
+    /// Most often one that quests begin with, and above all made-up ones.
     fn choose_event(&self, random: &mut Random) -> EventKind {
         let known: Vec<_> = self.forms.quests.iter().filter_map(|quest| EventKind::named(quest.data.event?)).collect();
-        if once_in(random, 4) { pick(random, &KINDS) } else { *pick(random, &known) }
+        match random.below(4) {
+            0 => pick(random, &KINDS),
+            1 | 2 => *EventKind::named(pick(random, &made_up::EVENTS)).unwrap(),
+            _ => *pick(random, &known),
+        }
     }
 
     fn start(&mut self, random: &mut Random, quest: FormId) {
@@ -633,6 +640,16 @@ impl Both<'_> {
         let record = self.forms.quests.get(quest).map(|quest| &quest.data).unwrap();
         let place = random.below(record.aliases.len() as u32) as usize;
         let alias = &record.aliases[place];
+        // The game makes things only once the quest is loaded, and nothing where nobody is any more, or that the alias has
+        // lost. The port does so when the aliases are filled.
+        let is_made_there = |other: &Alias| {
+            const NUMBER: u32 = u32::MAX >> 1;
+            matches!(other.fill, Fill::Created { at, .. } if at & NUMBER == alias.number)
+        };
+        let is_not_made = can_be_made(record, alias, alias.number) || record.aliases.iter().any(is_made_there);
+        if is_not_made && self.loading.contains(&quest) {
+            return;
+        }
         let id = AliasId { quest, number: alias.number };
         let references: Vec<_> = facts().references.keys().copied().collect();
         let reference = pick(random, &references);

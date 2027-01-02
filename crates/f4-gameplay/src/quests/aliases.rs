@@ -330,7 +330,9 @@ impl Quests {
         let Some(state) = self.states.get_mut(&quest) else { return };
         let filled = &mut state.filled[found.place];
         filled.retain(|&reference| with.world.status(reference).is_some());
-        for reference in filled.clone() {
+        // As in the original, of several that other aliases are added to, only the first gets what the alias has for them.
+        let most = if found.flags.contains(AliasFlags::FILLED_BY_ANOTHER) { 1 } else { filled.len() };
+        for reference in filled.iter().take(most).copied().collect::<Vec<_>>() {
             self.begin_role(AliasId { quest, number: found.record.number }, found, reference, with);
         }
     }

@@ -74,6 +74,7 @@ These are as in the game, and may be worth a repair of their own:
 - After how many hours a quest of the story can begin again: the original divides what the quest says by 24 twice, so that a day is an hour. What the list says for all is right.
 - If the place closest to something is used already, the one that is farthest is tried next, as the last of the list takes its place.
 - An alias that looks for something linked to another one takes the last that it drew, also if the quest uses it already.
+- If other aliases fill an alias for several, only the first reference gets what this alias gives: packages, factions, spells, items. Those that a script adds later do get it.
 - A failed quest counts as finished too.
 - Something can be put into the player's place in the record of an alias, but nothing is made there.
 
@@ -82,6 +83,8 @@ These are as in the game, and may be worth a repair of their own:
 | What | Original | Here | Who notices | Test |
 |---|---|---|---|---|
 | Two quests have an alias for somebody who is not loaded, or for something that is only made when the first one is loaded, and one of them ends or is loaded first | The other alias loses them: both share one stand-in, which the first quest destroys | The other alias keeps them | Quests that take over an alias of another quest while that one begins | None: the test keeps such quests apart, see `Groups::share_what_is_made` in `crates/f4-oracle/tests/quests/lives.rs` |
+| A script changes an alias while its quest is being loaded, and something is to be made for it, or there for another alias | It is made where the alias is when all is loaded, or not at all if the alias is empty by then. Another alias that it was added to has something that never comes into the world | It is made where the alias was when the quest began | Scripts that change an alias within a moment after the quest began | None: the test leaves such aliases alone while a quest is loaded |
+| An alias for several gets something that is made for another alias | It begins with an entry for nobody, and the thing stands at the end. Nobody gets what the alias gives | It stands where it was added | Mods. No quest of the owner has this | None: the made-up quests leave it out |
 | Many quests can begin with one event | The search stops when the time for the frame is over, and goes on in the next one | The search for one event is done at once | Nobody, if it is fast | None |
 
 ## Ledger
