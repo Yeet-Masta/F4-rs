@@ -591,7 +591,8 @@ impl RagdollModifier {
 
 #[cfg(test)]
 mod tests {
-    use super::{PlaceMode, Power, RagdollControls, RagdollMix, Shares, find_marks};
+    use super::{PlaceMode, Power, RagdollControls, RagdollMix, RagdollModifier, Shares, find_marks};
+    use crate::graph::{names::LocalEvent, node::Signal};
     use crate::ragdoll::{Ragdoll, frame::Marks};
 
     fn power(torque: f32) -> Option<Power> {
@@ -634,6 +635,19 @@ mod tests {
         assert_eq!(over.bones, [None, None, Some(5.0)]);
         assert_eq!(Shares::overlay(Some(before), over.clone()).bones, [Some(1.0), Some(1.0), Some(5.0)]);
         assert_eq!(Shares::overlay(None, over.clone()), over);
+    }
+
+    #[test]
+    fn whoever_waits_for_a_touch_is_told_once() {
+        let signal = Signal { event: Some(LocalEvent(3)), payload: None };
+        let mut modifier = RagdollModifier::Touch { sent: signal.clone(), bones: [1, 2].into(), is_touched: false };
+        modifier.touch(&|bone| bone == 0);
+        assert!(modifier.update(0.1).is_none());
+        modifier.touch(&|bone| bone == 2);
+        // What comes before the next step does not take it back.
+        modifier.touch(&|_| false);
+        assert_eq!(modifier.update(0.1).and_then(|sent| sent.event), signal.event);
+        assert!(modifier.update(0.1).is_none());
     }
 
     /// The bug of the original that is kept: each time, the numbers are taken for those of a graph again.
