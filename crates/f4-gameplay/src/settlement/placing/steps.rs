@@ -42,9 +42,9 @@ pub enum Step {
     OpenSeats,
     /// Let the person stand still, without hearing, seeing or being hurt.
     Freeze,
-    /// Let the person live again. It stays [`unconscious`](Self::Thaw::is_awake) as long as it has no power.
+    /// Let the person live again. A turret that needs power stays off without it.
     Thaw {
-        /// Whether it wakes up too.
+        /// Whether it wakes up.
         is_awake: bool,
     },
     /// It is not put in the middle of where it was made any more.
@@ -127,8 +127,8 @@ pub struct Handled {
     pub is_person: bool,
     /// Whether wires can lead to it.
     pub takes_wires: bool,
-    /// Whether it is known where its wires lead: it was built by the player, or somebody has looked already. For a
-    /// wire, whether both of its ends are known is enough.
+    /// Whether it is known where its wires lead: it was built by the player, or somebody has looked already. A
+    /// wire also knows it if both of its ends are in the plugin.
     pub knows_wires: bool,
     /// Whether it belongs to the settlement already.
     pub is_member: bool,
