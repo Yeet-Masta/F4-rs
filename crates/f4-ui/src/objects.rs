@@ -6,6 +6,8 @@
 pub mod color;
 pub mod hook;
 
+use std::convert::identity;
+
 use crate::movie::{Calls, Movie, Nobody, Object, Value, screen::Rect};
 
 /// Changes up to this size are not worth telling the movie.
@@ -158,16 +160,16 @@ impl Clip {
         let before = self.placement(movie);
         let mut after = before;
         change(&mut after);
-        for (name, before, after, whole) in [
-            ("x", before.x, after.x, 1.0),
-            ("y", before.y, after.y, 1.0),
-            ("rotation", before.rotation, after.rotation, 1.0),
-            ("scaleX", before.scale[0], after.scale[0], 100.0),
-            ("scaleY", before.scale[1], after.scale[1], 100.0),
-            ("alpha", before.alpha, after.alpha, 100.0),
+        for (name, before, after, to_movie) in [
+            ("x", before.x, after.x, identity as fn(f64) -> f64),
+            ("y", before.y, after.y, identity),
+            ("rotation", before.rotation, after.rotation, within_half_a_turn),
+            ("scaleX", before.scale[0], after.scale[0], from_percent),
+            ("scaleY", before.scale[1], after.scale[1], from_percent),
+            ("alpha", before.alpha, after.alpha, from_percent),
         ] {
             if (after - before).abs() > TOO_SMALL {
-                movie.set_member(&self.object, name, (f64::from(after) / whole).into());
+                movie.set_member(&self.object, name, to_movie(after.into()).into());
             }
         }
         if after.is_visible != before.is_visible {
@@ -215,14 +217,33 @@ impl Clip {
         movie.set_member(&self.object, "htmlText", if text.is_empty() { " " } else { text }.into());
     }
 
-    /// Goes to a frame, by its label or its number from 1, and runs from there.
+    /// Goes to a frame, by its label or its number from 1, and runs from there. If there is no such label, nothing happens.
     pub fn play_from(&self, movie: &mut dyn Movie, frame: impl Into<Value>, game: &mut dyn Calls) {
-        movie.invoke(&self.object, "gotoAndPlay", &[frame.into()], game);
+        self.go_to(movie, "gotoAndPlay", frame.into(), game);
     }
 
-    /// Goes to a frame, by its label or its number from 1, and stays there.
+    /// Goes to a frame, by its label or its number from 1, and stays there. If there is no such label, nothing happens.
     pub fn stop_at(&self, movie: &mut dyn Movie, frame: impl Into<Value>, game: &mut dyn Calls) {
-        movie.invoke(&self.object, "gotoAndStop", &[frame.into()], game);
+        self.go_to(movie, "gotoAndStop", frame.into(), game);
+    }
+
+    fn go_to(&self, movie: &mut dyn Movie, function: &str, frame: Value, game: &mut dyn Calls) {
+        // Scripts would go to the last frame for a label that is not there.
+        if let Value::Text(label) = &frame
+            && label.parse::<u32>().is_err()
+            && !self.has_label(movie, label)
+        {
+            return;
+        }
+        movie.invoke(&self.object, function, &[frame], game);
+    }
+
+    fn has_label(&self, movie: &mut dyn Movie, wanted: &str) -> bool {
+        let Value::Object(labels) = movie.member(&self.object, "currentLabels") else { return false };
+        items(movie, &labels)
+            .iter()
+            .filter_map(Value::object)
+            .any(|label| movie.member(label, "name").text().eq_ignore_ascii_case(wanted))
     }
 
     /// How little transparent it is for the player's eyes, from 0 to 1: with all that it is in.
@@ -247,9 +268,25 @@ impl Clip {
     }
 }
 
+fn from_percent(percent: f64) -> f64 {
+    percent / 100.0
+}
+
+/// The same direction, from -180 to 180 degrees.
+fn within_half_a_turn(degrees: f64) -> f64 {
+    let degrees = degrees % 360.0;
+    if degrees > 180.0 {
+        degrees - 360.0
+    } else if degrees < -180.0 {
+        degrees + 360.0
+    } else {
+        degrees
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::Placement;
+    use super::{Placement, within_half_a_turn};
 
     const SHOWN: Placement =
         Placement { x: 0.0, y: 0.0, rotation: 0.0, scale: [100.0; 2], alpha: 50.0, is_visible: true };
@@ -272,5 +309,11 @@ mod tests {
         assert_eq!(placement.change_alpha(50.0), 100.0);
         assert_eq!(placement.change_alpha(-500.0), 0.0);
         assert!(!placement.is_visible);
+    }
+
+    #[test]
+    fn directions_are_within_half_a_turn() {
+        let degrees = [0.0, 180.0, 181.0, -181.0, 540.0, -900.0, 725.0];
+        assert_eq!(degrees.map(within_half_a_turn), [0.0, 180.0, -179.0, 179.0, 180.0, -180.0, 5.0]);
     }
 }
