@@ -1,0 +1,307 @@
+//! The camera of the local map, and what lies over what the player has not seen.
+
+use std::{cell::RefCell, ffi::c_void};
+
+use f4_core::random::Random;
+use f4_forms::{FormId, Link};
+use f4_oracle::{
+    game::{Game, game},
+    numbers::same,
+};
+use f4_scene::local_map::{Camera, Darkness, Settings};
+use f4_world::{
+    cells::Place,
+    seen::{SeenCells, Sight},
+};
+use glam::{Vec2, Vec3};
+
+use super::original::{call, field, nothing, set_field, with_replaced};
+
+/// So many bytes of 0, which are never freed.
+fn zeros(size: usize) -> usize {
+    Box::leak(vec![0_u128; size.div_ceil(16)].into_boxed_slice()).as_mut_ptr().expose_provenance()
+}
+
+/// The object for the local map, with its camera in it.
+struct TheirCamera {
+    map: usize,
+}
+
+impl TheirCamera {
+    const CAMERA: usize = 0x1a0;
+    const MAP: usize = 0x1_45a6_7eb0;
+
+    fn new(game: &Game, player: Vec3, north: f32, is_in_room: bool, settings: &Settings) -> Self {
+        let map = zeros(0x2b0);
+        let camera = map + Self::CAMERA;
+        call!(game, 0x1_401d_c830, (usize) -> usize, camera);
+        let (radius, width) = if is_in_room {
+            (settings.room_radius, settings.least_room_width)
+        } else {
+            (settings.radius, settings.least_width)
+        };
+        let corners = [player - radius, player + radius].map(|corner| corner.to_array());
+        call!(game, 0x1_401d_cb30, (usize, *const [f32; 3]), camera, &player.to_array());
+        call!(game, 0x1_401d_cda0, (usize, f32, f32), camera, width, width * 0.5625);
+        call!(game, 0x1_401d_cd60, (usize, *const [f32; 3], *const [f32; 3]), camera, &corners[1], &corners[0]);
+        call!(game, 0x1_401d_cba0, (usize, f32), camera, -north);
+        let theirs = Self { map };
+        theirs.change(game, Vec3::ZERO, 0.0);
+        theirs
+    }
+
+    fn change(&self, game: &Game, by: Vec3, zoom: f32) {
+        const INPUT: usize = 0x10;
+        const ZOOM: usize = 0x1c;
+        const STATE: usize = 0x50;
+        let camera = self.map + Self::CAMERA;
+        // SAFETY: fields of `TESCamera`, and of the camera of the local map.
+        let state = unsafe {
+            set_field(camera, INPUT, by.to_array());
+            set_field(camera, ZOOM, zoom);
+            field::<usize>(camera, STATE)
+        };
+        let mut next = 0_usize;
+        call!(game, 0x1_401d_df10, (usize, *mut usize), state, &mut next);
+    }
+
+    fn corners(&self, game: &Game) -> [Vec3; 3] {
+        let mut corners = [[0.0_f32; 3]; 3];
+        let [left, right, lower] = &mut corners;
+        // SAFETY: the game has the pointer to the map there.
+        unsafe { *game.global::<usize>(Self::MAP) = self.map };
+        call!(game, 0x1_40b8_8720, (*mut [f32; 3], *mut [f32; 3], *mut [f32; 3]), left, right, lower);
+        // SAFETY: as above.
+        unsafe { *game.global::<usize>(Self::MAP) = 0 };
+        corners.map(Vec3::from)
+    }
+
+    /// The place of the camera, its three axes, and the numbers of what it sees.
+    fn view(&self) -> (Vec3, [[f32; 3]; 3], [f32; 6], bool) {
+        const NODE: usize = TheirCamera::CAMERA + 0x58;
+        /// Where a node is in the world, as rows with four numbers.
+        const IN_WORLD: usize = 0x70;
+        const FRUSTUM: usize = 0x160;
+        // SAFETY: the camera of the game.
+        unsafe {
+            let camera = field::<usize>(self.map, NODE);
+            let rows = field::<[[f32; 4]; 4]>(camera, IN_WORLD);
+            let axes = [0, 1, 2].map(|row| [rows[row][0], rows[row][1], rows[row][2]]);
+            let place = Vec3::new(rows[3][0], rows[3][1], rows[3][2]);
+            (place, axes, field(camera, FRUSTUM), field(camera, FRUSTUM + 0x18))
+        }
+    }
+}
+
+fn number(random: &mut Random, most: u32) -> f32 {
+    (random.below(most * 2) as f32 - most as f32) + random.below(64) as f32 / 64.0
+}
+
+/// For turned maps, the game has a shorter way to sine and cosine, which is off by up to a ten-millionth. At places this
+/// far away, that is less than this.
+const TURNED: f32 = 0.1;
+
+/// Compares numbers bit for bit, or roughly if the map is turned.
+fn same_numbers<const N: usize>(ours: [f32; N], theirs: [f32; N], is_turned: bool, what: &str) {
+    let is_same = |(ours, theirs): (f32, f32)| same(ours, theirs) || is_turned && (ours - theirs).abs() < TURNED;
+    assert!(ours.into_iter().zip(theirs).all(is_same), "{what}: {ours:?}, in the game {theirs:?}");
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn the_camera_sees_the_same() {
+    let game = game();
+    let mut random = Random::new(1);
+    let mut moved = 0;
+    for round in 0..3000 {
+        let settings = game.settings::<Settings>(round / 3);
+        let player = Vec3::from([0; 3].map(|_| number(&mut random, 60_000)));
+        let north = if round % 4 == 0 { 0.0 } else { number(&mut random, 4) };
+        let is_in_room = round % 2 == 0;
+        let mut ours = Camera::new(player, north, is_in_room, &settings);
+        let theirs = TheirCamera::new(&game, player, north, is_in_room, &settings);
+        for step in 0..6 {
+            if step > 0 {
+                let by = Vec3::from([0; 3].map(|_| number(&mut random, 2000)));
+                let zoom = number(&mut random, 1) * 0.5;
+                let before = ours.place().translation;
+                ours.change(by, zoom);
+                theirs.change(&game, by, zoom);
+                moved += usize::from(ours.place().translation != before);
+            }
+            let what = format!("round {round}, step {step}, {settings:?}");
+            let (place, axes, frustum, is_flat) = theirs.view();
+            let transform = ours.place();
+            same_numbers(transform.translation.into(), place.into(), north != 0.0, &what);
+            let our_axes = [transform.rotation.x_axis, transform.rotation.y_axis, transform.rotation.z_axis];
+            for (ours, theirs) in our_axes.into_iter().zip(axes) {
+                assert!(ours.abs_diff_eq(theirs.into(), 1e-6), "{what}: {ours}, in the game {theirs:?}");
+            }
+            let f = ours.frustum();
+            let seen = [f.left, f.right, f.top, f.bottom, f.near, f.far];
+            same_numbers(seen, frustum, north != 0.0, &what);
+            assert_eq!(f.orthographic, is_flat);
+            for (ours, theirs) in ours.corners().into_iter().zip(theirs.corners(&game)) {
+                same_numbers(ours.into(), theirs.into(), north != 0.0, &what);
+            }
+        }
+    }
+    println!("{moved} times somewhere else");
+    assert!(moved > 5000);
+}
+
+/// What the game makes for the darkness over a cell.
+#[derive(Debug, Default)]
+struct Made {
+    places: Vec<[f32; 3]>,
+    colors: Vec<[f32; 4]>,
+    triangles: Vec<[u16; 3]>,
+}
+
+thread_local! {
+    static MADE: RefCell<Vec<Made>> = RefCell::default();
+    /// What the player saw, and in which cell the game looks now.
+    static SEEN: RefCell<(SeenCells, Option<Place>)> = RefCell::default();
+}
+
+/// `BSGraphics::Utility::CreateTriShape`, of whose arguments only the first ones and the colors matter.
+unsafe extern "win64" fn make_shape(
+    triangles: u32,
+    indices: *const [u16; 3],
+    corners: u32,
+    places: *const [f32; 3],
+    _: usize,
+    _: usize,
+    _: usize,
+    _: usize,
+    _: usize,
+    colors: *const [f32; 4],
+) -> usize {
+    // SAFETY: the game gives so many of each.
+    let made = unsafe {
+        Made {
+            places: std::slice::from_raw_parts(places, corners as usize).to_vec(),
+            colors: std::slice::from_raw_parts(colors, corners as usize).to_vec(),
+            triangles: std::slice::from_raw_parts(indices, triangles as usize).to_vec(),
+        }
+    };
+    MADE.with_borrow_mut(|all| all.push(made));
+    shape()
+}
+
+/// A node whose functions do nothing.
+fn shape() -> usize {
+    thread_local!(static TABLE: usize = {
+        let table = zeros(0x200 * 8);
+        for slot in 0..0x200 {
+            // SAFETY: the table has as many places.
+            unsafe { set_field(table, slot * 8, nothing as *const c_void) };
+        }
+        table
+    });
+    let shape = zeros(0x400);
+    // SAFETY: an object that only this test has. It begins with its table.
+    unsafe { set_field(shape, 0, TABLE.with(|table| *table)) };
+    shape
+}
+
+/// The constructor of an object with a name, which gets a table.
+unsafe extern "win64" fn make_object(object: usize) -> usize {
+    // SAFETY: the game gives memory for the object.
+    unsafe { set_field(object, 0, field::<usize>(shape(), 0)) };
+    object
+}
+
+/// The constructor of `BSEffectShaderProperty`, which gets a material too.
+unsafe extern "win64" fn make_effect(effect: usize) -> usize {
+    const MATERIAL: usize = 0x58;
+    // SAFETY: as above.
+    unsafe {
+        set_field(effect, MATERIAL, zeros(0x200));
+        make_object(effect)
+    }
+}
+
+unsafe extern "win64" fn how_much_is_seen(place: *const [f32; 3]) -> u32 {
+    // SAFETY: the game gives a place.
+    let [x, y, _] = unsafe { *place };
+    SEEN.with_borrow(|(seen, cell)| seen.brightness(cell.expect("a cell"), Vec2::new(x, y)))
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn the_same_places_are_dark() {
+    const SURROUNDINGS: usize = 0x1_45aa_4288;
+    const ROOM: usize = 0x58;
+    let replaced: [(usize, *const c_void); 6] = [
+        (0x1_41d2_6960, make_shape as *const c_void),
+        (0x1_403c_1b20, how_much_is_seen as *const c_void),
+        (0x1_427c_aac0, make_effect as *const c_void),
+        (0x1_427b_c560, nothing as *const c_void),
+        (0x1_41b9_7820, nothing as *const c_void),
+        (0x1_41b9_7f10, make_object as *const c_void),
+    ];
+    let mut random = Random::new(2);
+    let (mut bright, mut skipped) = ([0; 5], 0);
+    with_replaced(&replaced, |game| {
+        let surroundings = zeros(0x100);
+        // SAFETY: the game has a pointer there, and nobody else uses it meanwhile.
+        let before = unsafe { std::mem::replace(&mut *game.global::<usize>(SURROUNDINGS), surroundings) };
+        for round in 0..300 {
+            let is_room = round % 3 == 0;
+            let square = [0; 2].map(|_| random.below(40) as i16 - 20);
+            let place =
+                if is_room { Place::Room(Link::new(FormId(1))) } else { Place::Square(Link::new(FormId(2)), square) };
+            let middle = Vec2::from(square.map(f32::from)) * 4096.0 + 2048.0;
+            let player = (middle + Vec2::from([0; 2].map(|_| number(&mut random, 2000)))).extend(50.0);
+            let mut seen = SeenCells::default();
+            for _ in 0..random.below(6) {
+                let at = player.truncate() + Vec2::from([0; 2].map(|_| number(&mut random, 3000)));
+                seen.look(place, at, false, &Sight { radius: 900.0, enough: 300 });
+            }
+            SEEN.set((seen.clone(), Some(place)));
+            let camera = Camera::new(player, 0.0, is_room, &Settings::default());
+            let flags = if random.below(10) == 0 { 1 << 13 } else { 1 << random.below(13) };
+            let ours = Darkness::over(place, flags, &camera, &seen);
+
+            let (cell, parent) = (zeros(0x200), shape());
+            let [least, greatest] = camera.bounds().map(|corner| corner.to_array());
+            let builder = zeros(0x40);
+            // SAFETY: a cell with its flags and its place, and the object that makes the darkness.
+            unsafe {
+                set_field(surroundings, ROOM, if is_room { cell } else { 0 });
+                set_field(cell, 0x10, flags);
+                set_field(cell, 0x40, u16::from(is_room));
+                let data = zeros(0x40);
+                set_field(data, 0x1c, square.map(|number| f32::from(number) * 4096.0));
+                set_field(cell, 0x50, data);
+                set_field(builder, 0, parent);
+                set_field(builder, 8, if is_room { 32_u16 } else { 16 });
+                set_field(builder, 0xc, least);
+                set_field(builder, 0x18, greatest);
+            }
+            assert_eq!(call!(game, 0x1_401d_fa20, (usize, usize) -> u32, builder, cell), 1);
+            let made = MADE.take().pop();
+            assert_eq!(ours.is_some(), made.is_some(), "{flags:x}");
+            let (Some(ours), Some(made)) = (ours, made) else {
+                skipped += 1;
+                continue;
+            };
+            assert_eq!(ours.triangles, made.triangles);
+            assert_eq!(ours.corners.len(), made.places.len());
+            // The game's shape stands at the corner of the cell.
+            // SAFETY: the builder keeps the lowest place.
+            let origin = unsafe { field::<[f32; 2]>(builder, 0xc) };
+            for (ours, (place, color)) in ours.corners.iter().zip(made.places.iter().zip(&made.colors)) {
+                let theirs = Vec2::new(place[0], place[1]) + Vec2::from(origin);
+                assert!(same(ours.place.x, theirs.x) && same(ours.place.y, theirs.y), "{} {theirs}", ours.place);
+                assert_eq!([0.0, 0.0, 0.0, ours.seen], *color);
+                bright[(ours.seen * 4.0) as usize] += 1;
+            }
+        }
+        // SAFETY: as above.
+        unsafe { *game.global::<usize>(SURROUNDINGS) = before };
+    });
+    println!("{bright:?} corners, {skipped} cells stay dark");
+    assert!(bright.iter().all(|count| *count > 300) && skipped > 10);
+}
