@@ -83,3 +83,22 @@ impl<W: World> Affected<'_, W> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::FormId;
+    use f4_world::{Reference, References};
+
+    use super::{Goal, nearest};
+
+    #[test]
+    fn the_nearest_goal_is_the_one_with_the_shortest_way() {
+        let mut references = References::default();
+        let [far, near, unreachable] = [1, 2, 3].map(|id| references.add(Reference::object(FormId(id))).unwrap());
+        let goals =
+            [(far, 900.0), (near, 20.0), (unreachable, f32::MAX)].map(|(reference, walk)| Goal { reference, walk });
+        assert_eq!(nearest(&goals), Some(near));
+        assert_eq!(nearest(&goals[2..]), None);
+        assert_eq!(nearest(&[]), None);
+    }
+}

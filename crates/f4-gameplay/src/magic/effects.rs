@@ -161,7 +161,7 @@ impl<'a, W: World> Affected<'a, W> {
         match step.archetype {
             Archetype::Dispel => self.start_dispel(&step),
             Archetype::CureDisease | Archetype::CurePoison | Archetype::CureAddiction | Archetype::CureParalysis => {
-                self.start_cure(step.archetype)
+                self.start_cure(step.archetype);
             }
             Archetype::Disarm => self.start_disarm(&step),
             Archetype::Stagger => {
@@ -241,7 +241,16 @@ impl<'a, W: World> Affected<'a, W> {
                     self.world.forget_command(target);
                 }
             }
-            _ => {}
+            Some(
+                Deed::Plain
+                | Deed::Light(_)
+                | Deed::Cloak(_)
+                | Deed::Guide(_)
+                | Deed::Hazard(_)
+                | Deed::Disguise(_)
+                | Deed::Telekinesis(_),
+            )
+            | None => {}
         }
     }
 
@@ -256,7 +265,16 @@ impl<'a, W: World> Affected<'a, W> {
         match self.deed(key) {
             Some(Deed::Summoning(_)) => self.finish_loading_summons(key),
             Some(Deed::Disguise(_)) => self.finish_loading_disguise(key),
-            Some(_) => {}
+            Some(
+                Deed::Plain
+                | Deed::Light(_)
+                | Deed::Cloak(_)
+                | Deed::Obedience(_)
+                | Deed::Guide(_)
+                | Deed::SlowTime(_)
+                | Deed::Hazard(_)
+                | Deed::Telekinesis(_),
+            ) => {}
             None => self.finish_loading_valued(key),
         }
     }

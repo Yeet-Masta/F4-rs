@@ -85,16 +85,24 @@ impl Life {
 fn live(scene: &mut Scene<'_>, kind: Archetype, effect: (FormId, usize), random: &mut Random, life: &mut Life) {
     let count = scene.people.len();
     let mut before = vec![BTreeSet::new(); count];
+    // In a calm scene, little but time and what the effect itself hears of changes anything, so that it goes on.
+    let is_calm = pick(random, &[false, true]);
+    let player = scene.stage.player.unwrap_or(0);
     for _ in 0..80 {
         if scene.is_over {
             return;
         }
-        let who = pick(random, &[0, 0, 1, 2]);
-        match random.number() % 16 {
+        let who = if is_calm { player } else { pick(random, &[0, 0, 1, 2]) };
+        let what = match random.number() % 16 {
+            what if is_calm => [0, 3, 3, 3, 3, 4, 4, 4, 4, 4, 9, 9, 9, 9, 12, 13][what as usize],
+            what => what,
+        };
+        match what {
             0..3 => {
                 let caster = pick(random, &[None, Some(0), Some(who), Some(2)]);
                 hit_anyhow(scene, who, effect, caster, random);
             }
+            4 if is_calm => scene.update(who, pick(random, &[1.0 / 60.0, 0.1, 0.25])),
             3..9 => scene.update(who, pick(random, &[1.0 / 60.0, 0.25, 1.0, 1.5, 7.0, 100.0])),
             9 | 10 => {
                 if let signals @ [_, ..] = signals::of_kind(kind) {
@@ -146,7 +154,7 @@ fn change_lock(scene: &mut Scene<'_>, who: usize, random: &mut Random) {
     let lock = pick(random, &[false, true, true]).then_some(lock);
     let came_out = pick(random, &[None, Some(who), Some(who), Some(2)]);
     scene.change(|stage| {
-        stage.people[who].body.lock = lock.clone();
+        stage.people[who].body.lock = lock;
         stage.around.came_out = came_out;
     });
 }

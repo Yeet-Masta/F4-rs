@@ -293,7 +293,7 @@ impl Scene<'_> {
                     return affected.dispel(&Chosen { caster, ..Chosen::magic(magic) }, like).into();
                 }
                 Ask::EndPlace { magic, place, only_first, .. } => {
-                    affected.dispel_place(magic, place, caster, only_first)
+                    affected.dispel_place(magic, place, caster, only_first);
                 }
                 Ask::EndKind(kind) => affected.dispel_kind(kind),
                 Ask::EndEffect { effect, .. } => affected.dispel_effect(Link::new(effect), caster),

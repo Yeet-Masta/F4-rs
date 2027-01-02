@@ -116,9 +116,7 @@ impl<W: World> Affected<'_, W> {
         let is_far = distance >= tuning.least_distance;
         if !is_far {
             distance = tuning.least_distance;
-            if telekinesis.grip == Grip::Pulls {
-                (telekinesis.grip, telekinesis.throw) = (Grip::Holds, 0.0);
-            }
+            telekinesis.grip = Grip::Holds;
         }
         let most = tuning.reach * hold.reach;
         self.world.set_hold(if distance > most { most } else { distance });
@@ -144,5 +142,25 @@ impl<W: World> Affected<'_, W> {
             self.world.let_fly(damage, speed);
         }
         self.world.drop_all();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Grip, Telekinesis};
+    use crate::magic::effects::TelekinesisTuning;
+
+    #[test]
+    fn things_come_faster_and_fly_farther_with_time() {
+        let tuning = TelekinesisTuning::default();
+        let mut held = Telekinesis::default();
+        // At least 50, and 400 more each second, up to 1000.
+        held.go_on(&tuning, 0.5);
+        assert_eq!(held.speed, 250.0);
+        held.go_on(&tuning, 10.0);
+        assert_eq!((held.speed, held.throw, held.throws), (1000.0, 0.0, false));
+        held.grip = Grip::Holds;
+        held.go_on(&tuning, 2.0);
+        assert_eq!((held.speed, held.throw, held.throws), (0.0, 20.0, true));
     }
 }

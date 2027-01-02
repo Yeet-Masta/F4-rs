@@ -47,7 +47,8 @@ impl<W: World> Affected<'_, W> {
             return;
         };
         let base = step.effect.base.data.associated;
-        let place = self.choose_place(summoner, base, wanted);
+        // The middle of the world stands for no place, also if they came there when the effect started before.
+        let place = self.choose_place(summoner, base, wanted.filter(|&wanted| wanted != Vec3::ZERO));
         let (_, rotation) = self.world.stance(summoner);
         if let Some(summoning) = self.summoning(step.key) {
             (summoning.place, summoning.rotation, summoning.is_arriving) = (Some(place), rotation, true);

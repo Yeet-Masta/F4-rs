@@ -92,7 +92,7 @@ impl<W: World> Affected<'_, W> {
             .unwrap_or(growth.most);
         let now = self.world.value(target, value);
         let amount = if now + amount > limit { limit - now } else { amount };
-        self.change_growth(key, |growth| growth.gathered = amount + growth.gathered);
+        self.change_growth(key, |growth| growth.gathered += amount);
         Some(amount)
     }
 

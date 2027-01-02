@@ -436,7 +436,7 @@ impl<'a, W: World> Affected<'a, W> {
         }
     }
 
-    /// The caster learns from an effect that changes values, as much as it really changed them.
+    /// The caster learns from an effect. If it changes a value, they learn as much as it really changed.
     pub(in crate::magic) fn teach(&mut self, key: EffectKey, seconds: f32) {
         let Some(active) = self.effects.get(key) else { return };
         let rules = self.rules;

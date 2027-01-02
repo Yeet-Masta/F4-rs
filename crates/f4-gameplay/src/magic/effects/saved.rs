@@ -300,3 +300,68 @@ impl SavedWork {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_save::FormNumbers;
+
+    use super::*;
+
+    const LATEST: u8 = 68;
+
+    /// Writes what one effect has of its own, and reads it again.
+    fn write_and_read(saved: &SavedWork, archetype: Archetype, version: u8) -> Option<SavedWork> {
+        let mut numbers = FormNumbers::default();
+        let mut writer = Writer::new(&mut numbers);
+        saved.write_first(&mut writer);
+        saved.write_rest(&mut writer);
+        let bytes = writer.finish();
+        assert_eq!(bytes.len(), saved.size(), "{archetype:?}");
+        let mut reader = Reader::new(&bytes, &numbers, version);
+        let first = SavedWork::read_first(archetype as u32, &mut reader).unwrap();
+        match SavedWork::rest(archetype as u32, version) {
+            Rest::Size(size) => assert_eq!(size, reader.left(), "{archetype:?}"),
+            Rest::AtLeast(size) => assert!(size <= reader.left(), "{archetype:?}"),
+        }
+        first.read_rest(archetype as u32, &mut reader).unwrap()
+    }
+
+    #[test]
+    fn everything_comes_back_from_a_save() {
+        let who = FormId(0x1_2345);
+        let state = Summoning {
+            place: Some(Vec3::new(1.0, 2.0, 3.0)),
+            rotation: Vec3::Z,
+            who: None,
+            is_placed: true,
+            has_appeared: false,
+            is_shown: true,
+            is_arriving: true,
+        };
+        let here = Summoning { is_arriving: false, ..state };
+        let all = [
+            (Archetype::DualValueModifier, SavedWork::Weight(0.5)),
+            (Archetype::EnhanceWeapon, SavedWork::Weight(2.0)),
+            (Archetype::Stimpak, SavedWork::Stimpak(0.25, true)),
+            (Archetype::AccumulatingMagnitude, SavedWork::Growth(Growth { gathered: 1.0, most: 50.0, rest: 0.5 })),
+            (Archetype::Script, SavedWork::Script),
+            (Archetype::SlowTime, SavedWork::SlowTime(SlowTime { is_aiming: false, change: Some(false) })),
+            (Archetype::Disguise, SavedWork::Disguise(Sight::Unseen)),
+            (Archetype::Reanimate, SavedWork::Obedience { who, is_rising: true }),
+            (Archetype::Guide, SavedWork::Guide(vec![who; 0x41])),
+            (Archetype::SummonCreature, SavedWork::Summoning { state: here, who, arrival: None }),
+            (Archetype::SummonCreature, SavedWork::Summoning { state, who, arrival: Some(vec![7; 9]) }),
+            (Archetype::Light, SavedWork::None),
+        ];
+        for (archetype, saved) in all {
+            assert_eq!(write_and_read(&saved, archetype, LATEST).as_ref(), Some(&saved));
+        }
+    }
+
+    #[test]
+    fn variables_of_old_scripts_are_not_understood() {
+        let numbers = FormNumbers::default();
+        let mut reader = Reader::new(&[1, 0, 0], &numbers, LATEST);
+        assert_eq!(SavedWork::None.read_rest(Archetype::Script as u32, &mut reader).unwrap(), None);
+    }
+}

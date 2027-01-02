@@ -489,7 +489,12 @@ fn remove_later<R>(action: impl FnOnce() -> R) -> R {
     with(|it| it.removed = Some(Vec::new()));
     let result = action();
     for (target, effect) in with(|it| it.removed.take()).unwrap_or_default() {
-        change_list(at::REMOVE, target, effect);
+        // What one of them does as it ends can have taken another one out already.
+        let list = with(|it| it.lists[target as usize - 1]);
+        // SAFETY: a list of effects.
+        if unsafe { GameForm { address: list }.array::<usize>(0) }.contains(&effect) {
+            change_list(at::REMOVE, target, effect);
+        }
     }
     result
 }

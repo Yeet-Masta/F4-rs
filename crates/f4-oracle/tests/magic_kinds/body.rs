@@ -605,7 +605,7 @@ impl Deeds for Stage {
     }
 
     fn lock(&self, what: ReferenceKey) -> Option<Lock> {
-        self.people[self.index(what)].body.lock.clone()
+        self.people[self.index(what)].body.lock
     }
 
     fn lock_level(&self, what: ReferenceKey) -> i32 {
