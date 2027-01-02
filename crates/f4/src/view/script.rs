@@ -66,7 +66,7 @@ fn step(words: &[&str]) -> Result<Option<Step>> {
 }
 
 /// The key with a name. Letters and digits are their own.
-fn button(name: &str) -> Result<Button> {
+pub fn button(name: &str) -> Result<Button> {
     Ok(Button(match name.as_bytes() {
         &[letter @ (b'A'..=b'Z' | b'0'..=b'9')] => letter.into(),
         b"Space" => 0x20,
@@ -82,6 +82,14 @@ fn button(name: &str) -> Result<Button> {
 pub struct Keys {
     down: Vec<Button>,
     moved: [i32; 2],
+}
+
+impl Keys {
+    /// These keys are down all the time.
+    #[cfg(test)]
+    pub fn with(down: Vec<Button>) -> Self {
+        Self { down, ..Self::default() }
+    }
 }
 
 impl Hardware for Keys {
@@ -116,12 +124,16 @@ impl<'v, 'scope, 'env, 'a: 'scope> Windowless<'v, 'scope, 'env, 'a> {
         Self { viewer, card, last: None, has_arrived: false, processor, frame }
     }
 
-    /// Writes the last picture into a `.bmp` file.
-    pub fn write(&self, file: &Path) -> Result<()> {
+    /// The last picture.
+    pub fn read(&self) -> Result<card::Picture> {
         let last = self.last.as_ref().context("there is no picture yet")?;
         let commands = self.card.device.create_command_encoder(&CommandEncoderDescriptor::default());
-        let picture = card::Picture::read(&self.card.device, &self.card.queue, commands, last)?;
-        fs::write(file, picture.bitmap()).with_context(|| format!("cannot write {}", file.display()))
+        card::Picture::read(&self.card.device, &self.card.queue, commands, last)
+    }
+
+    /// Writes the last picture into a `.bmp` file.
+    pub fn write(&self, file: &Path) -> Result<()> {
+        fs::write(file, self.read()?.bitmap()).with_context(|| format!("cannot write {}", file.display()))
     }
 }
 

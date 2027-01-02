@@ -538,7 +538,7 @@ address,status,rust_path,note
 0x1401829a0,dropped,,nothing in the executable refers to it
 0x140182a40,ported,f4_scene::decals::marks::Marks::remove,crates/f4-oracle/tests/impacts/marks.rs::old_decals_give_way_as_in_the_game
 0x140182b50,ported,f4_scene::decals::marks::Marks::remove,untested: read only
-0x140182c10,todo,,
+0x140182c10,ported,f4_render::mark_pass::boxes::MarkPass::draw,crates/f4-oracle/tests/drawing/marks.rs::marks_stay_on_what_moves
 0x140182d90,ported,f4_scene::decals::spray::Spray::new,untested: read only
 0x140182dc0,dropped,,nothing in the executable refers to it
 0x140182e10,ported,f4_scene::decals::spray::Spray::throw,crates/f4-oracle/tests/impacts/spray.rs::drops_match
@@ -548,8 +548,8 @@ address,status,rust_path,note
 0x1401838f0,dropped,,nothing in the executable refers to it
 0x140183950,dropped,,only functions and tables that nothing uses refer to it
 0x1401839e0,dropped,,nothing in the executable refers to it
-0x140183ac0,todo,,
-0x140183b50,todo,,
+0x140183ac0,dropped,,the numbers of things in the stencil are given anew for each picture
+0x140183b50,dropped,,the numbers of things in the stencil are given anew for each picture
 0x140183be0,todo,,
 0x140183d80,dropped,,nothing in the executable refers to it
 0x140183e00,dropped,,nothing in the executable refers to it
@@ -2367,19 +2367,19 @@ address,status,rust_path,note
 0x1401ce1b0,dropped,,nothing in the executable refers to it
 0x1401ce2e0,todo,,
 0x1401ce2f0,dropped,,nothing in the executable refers to it
-0x1401ce310,todo,,
+0x1401ce310,ported,f4_world::calendar::date::Date::new,crates/f4-oracle/tests/sky/calendar.rs::times_are_written_as_in_the_game
 0x1401ce380,dropped,,nothing in the executable refers to it
 0x1401ce3a0,generated,,
 0x1401ce3b0,dropped,,nothing in the executable refers to it
-0x1401ce3c0,todo,,
+0x1401ce3c0,dropped,,gives out a field
 0x1401ce3d0,dropped,,nothing in the executable refers to it
 0x1401ce400,dropped,,nothing in the executable refers to it
-0x1401ce440,todo,,
-0x1401ce460,todo,,
-0x1401ce470,todo,,
+0x1401ce440,ported,f4_world::calendar::date::Date::day_and_month,crates/f4-oracle/tests/sky/calendar.rs::times_are_written_as_in_the_game
+0x1401ce460,ported,f4_world::calendar::date::Date::day_and_month,crates/f4-oracle/tests/sky/calendar.rs::times_are_written_as_in_the_game
+0x1401ce470,ported,f4_world::calendar::date::Date::weekday,crates/f4-oracle/tests/sky/calendar.rs::times_are_written_as_in_the_game
 0x1401ce4a0,dropped,,nothing in the executable refers to it
 0x1401ce610,todo,,
-0x1401ce630,todo,,
+0x1401ce630,ported,f4_world::calendar::date::Date::after,crates/f4-oracle/tests/sky/calendar.rs::times_are_written_as_in_the_game
 0x1401ce680,dropped,,nothing in the executable refers to it
 0x1401ce6c0,dropped,,nothing in the executable refers to it
 0x1401ce6e0,dropped,,nothing in the executable refers to it
@@ -2387,13 +2387,13 @@ address,status,rust_path,note
 0x1401ce730,dropped,,nothing in the executable refers to it
 0x1401ce760,dropped,,nothing in the executable refers to it
 0x1401ce790,dropped,,nothing in the executable refers to it
-0x1401ce7c0,todo,,
+0x1401ce7c0,ported,f4_world::calendar::date::days_in_month,crates/f4-oracle/tests/sky/calendar.rs::time_goes_by_as_in_the_game
 0x1401ce7f0,dropped,,only functions and tables that nothing uses refer to it
 0x1401ce820,dropped,,nothing in the executable refers to it
 0x1401ce860,dropped,,nothing in the executable refers to it
 0x1401ce870,dropped,,nothing in the executable refers to it
 0x1401ce8c0,dropped,,nothing in the executable refers to it
-0x1401ce920,todo,,
+0x1401ce920,ported,f4_world::calendar::date::Date::day_and_month,crates/f4-oracle/tests/sky/calendar.rs::times_are_written_as_in_the_game
 0x1401ce9d0,dropped,,nothing in the executable refers to it
 0x1401ce9f0,dropped,,nothing in the executable refers to it
 0x1401cea10,dropped,,nothing in the executable refers to it

@@ -6,23 +6,15 @@ use std::{
 };
 
 use f4_formats::Error;
-use f4_forms::Forms;
-use f4_gameplay::{
-    commands::{Files, Running},
-    saved::Globals,
-};
+use f4_gameplay::commands::{Files, Running};
 use f4_platform::settings::current::CurrentSettings;
 use f4_script::console::{Answer, Commands, Console, Wish};
-use f4_world::calendar::Calendar;
 
 use crate::{Game, stage::Pace};
 
-/// The console, and what only it changes yet.
+/// The console.
 pub struct Typing {
     console: Console,
-    globals: Globals,
-    /// The real calendar, which follows the [stand-in](crate::calendar) of the game.
-    calendar: Calendar,
     /// The folder of the game, which has the batch files.
     folder: PathBuf,
 }
@@ -33,13 +25,8 @@ impl Typing {
     /// # Errors
     ///
     /// If it is another program, or another version that has its commands elsewhere.
-    pub fn new(program: &[u8], folder: &Path, forms: &Forms) -> Result<Self, Error> {
-        Ok(Self {
-            console: Console::new(Commands::find(program)?),
-            globals: Globals::default(),
-            calendar: Calendar::new(forms),
-            folder: folder.to_owned(),
-        })
+    pub fn new(program: &[u8], folder: &Path) -> Result<Self, Error> {
+        Ok(Self { console: Console::new(Commands::find(program)?), folder: folder.to_owned() })
     }
 }
 
@@ -68,20 +55,15 @@ impl Files for FilesOfPlayer<'_> {
 impl Game {
     /// Does what somebody types into the console, and gives back what it prints. Without a console, nothing happens.
     pub fn type_line(&mut self, line: &str) -> Vec<String> {
-        const HOURS_PER_DAY: f32 = 24.0;
-        let Some(Typing { console, globals, calendar, folder }) = &mut self.typing else { return Vec::new() };
-        calendar.days_passed = (self.calendar.whole_hours_passed() as f32 + self.calendar.hour.fract()) / HOURS_PER_DAY;
-        (calendar.hour, calendar.time_scale) = (self.calendar.hour, self.calendar.time_scale);
-
+        let Some(Typing { console, folder }) = &mut self.typing else { return Vec::new() };
         let mut files = FilesOfPlayer { settings: &mut self.settings, folder };
-        let mut running = Running::new(&mut self.engine, globals, calendar, &mut files);
+        let mut running = Running::new(&mut self.engine, &mut files);
         running.is_in_menu = self.pace == Pace::Paused;
         let wish = console.enter(line, &mut running);
         let mut lines = running.lines;
         if matches!(wish, Some(Wish::ReadMacros | Wish::WriteMacros)) {
             lines.push("Macros are not kept in files yet.".to_owned());
         }
-        (self.calendar.hour, self.calendar.time_scale) = (calendar.hour, calendar.time_scale);
         lines
     }
 }

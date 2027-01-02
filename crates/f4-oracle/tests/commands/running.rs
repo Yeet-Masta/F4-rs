@@ -17,7 +17,6 @@ use f4_game::{Game, Typing, Viewpoint};
 use f4_gameplay::{
     Engine,
     commands::{Files, Running},
-    saved::Globals,
 };
 use f4_oracle::data;
 use f4_platform::{
@@ -27,7 +26,6 @@ use f4_platform::{
 use f4_script::console::{Answer, Console, Group, World};
 use f4_world::{
     Reference, Scale,
-    calendar::Calendar,
     cells::{CellRecords, Place},
     extra::MapMarker,
     lock::Lock,
@@ -41,8 +39,6 @@ use super::asking::COMMANDS;
 /// What a console needs.
 pub struct Stage {
     engine: Engine,
-    globals: Globals,
-    calendar: Calendar,
     files: NoFiles,
 }
 
@@ -67,11 +63,11 @@ impl Stage {
     pub fn new(forms: Forms) -> Self {
         let mut engine = Engine { forms: Arc::new(forms), ..Engine::default() };
         engine.references.add(Reference::actor(FormId(0x14))).unwrap();
-        Self { engine, globals: Globals::default(), calendar: Calendar::default(), files: NoFiles }
+        Self { engine, files: NoFiles }
     }
 
     pub fn running(&mut self) -> Running<'_> {
-        Running::new(&mut self.engine, &mut self.globals, &mut self.calendar, &mut self.files)
+        Running::new(&mut self.engine, &mut self.files)
     }
 
     fn type_line(&mut self, console: &mut Console, line: &str) -> Vec<String> {
@@ -113,7 +109,7 @@ fn no_command_says_nothing() {
 fn lines_change_the_time_and_globals() {
     let mut stage = Stage::new(Forms::default());
     let mut console = Console::new(COMMANDS.clone());
-    stage.calendar.hour = 7.5;
+    stage.engine.calendar.hour = 7.5;
     for (line, expected) in [
         ("getcurrenttime", &["GetCurrentTime >> 7.50"][..]),
         ("istimespansunrise", &["IsTimeSpanSunrise >> 1.00"]),
@@ -202,7 +198,7 @@ fn lines_ask_the_running_game() {
     let mut game = Game::new(Arc::new(forms), Arc::new(records), settings, input);
     game.typing = Some(Typing::new(&program, Path::new("nowhere"), &game.engine.forms).unwrap());
     game.go_to(Place::Room(Link::new(FormId(room))), Viewpoint::default());
-    game.calendar.hour = 18.25;
+    game.engine.calendar.hour = 18.25;
 
     // Two people, of whom one is somebody for herself and the other one of many.
     for (id, name) in [(0xff00_0001, "CompanionPiper"), (0xff00_0002, "LvlRaider")] {
@@ -256,7 +252,7 @@ fn lines_ask_the_running_game() {
     assert_eq!(type_line("getcurrenttime"), ["GetCurrentTime >> 18.25"]);
     assert_eq!(type_line("set gamehour to 6.5; getcurrenttime"), ["GetCurrentTime >> 6.50"]);
     assert_eq!(type_line("bat nothing"), ["Batch file could not be found/opened."]);
-    assert_eq!(game.calendar.hour, 6.5);
+    assert_eq!(game.engine.calendar.hour, 6.5);
 }
 
 #[test]

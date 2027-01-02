@@ -371,11 +371,11 @@ impl Scripts for Running<'_> {
 
 impl Clock for Running<'_> {
     fn hour(&self) -> f32 {
-        self.calendar.hour
+        self.engine.calendar.hour
     }
 
     fn day_of_week(&self) -> u32 {
-        self.calendar.weekday()
+        self.engine.calendar.weekday()
     }
 
     fn is_within(&self, hour: f32, span: TimeSpan) -> bool {

@@ -22,7 +22,7 @@ use f4_forms::{
     quest::Quest,
 };
 use f4_script::console::{self, Answer, Call, Forms, Found};
-use f4_world::{ActorKey, Reference, ReferenceKey, calendar::Calendar, cells::Place};
+use f4_world::{ActorKey, Reference, ReferenceKey, cells::Place};
 use glam::Vec3;
 
 use super::{answers, object_types};
@@ -33,7 +33,6 @@ use crate::{
         people::{self as about_people, Player},
         world::{self as about_world, positions::Reach},
     },
-    saved::Globals,
     statistics::Statistics,
 };
 
@@ -44,10 +43,6 @@ use crate::{
 pub struct Running<'g> {
     /// Everything that scripts and menus can work on.
     pub engine: &'g mut Engine,
-    /// The values of global variables.
-    pub globals: &'g mut Globals,
-    /// What time it is.
-    pub calendar: &'g mut Calendar,
     /// What is outside of the world.
     pub files: &'g mut dyn Files,
     /// Whether a menu is open that stops the game. The console itself does not count.
@@ -85,13 +80,8 @@ impl<'g> Running<'g> {
     const PLAYER: FormId = FormId(0x14);
 
     /// Lends the game to the console.
-    pub fn new(
-        engine: &'g mut Engine,
-        globals: &'g mut Globals,
-        calendar: &'g mut Calendar,
-        files: &'g mut dyn Files,
-    ) -> Self {
-        Self { engine, globals, calendar, files, is_in_menu: false, lines: Vec::new(), is_unknown: Cell::new(false) }
+    pub fn new(engine: &'g mut Engine, files: &'g mut dyn Files) -> Self {
+        Self { engine, files, is_in_menu: false, lines: Vec::new(), is_unknown: Cell::new(false) }
     }
 
     /// Says that a command does nothing yet, and fails.
@@ -162,7 +152,8 @@ impl Surroundings for Running<'_> {
     }
 
     fn global(&self, global: Link<Global>) -> f32 {
-        self.globals.get(global, self.calendar, &self.engine.forms).unwrap_or_default()
+        let Engine { globals, calendar, forms, .. } = &*self.engine;
+        globals.get(global, calendar, forms).unwrap_or_default()
     }
 
     fn signature(&self, condition: &Condition) -> Option<Signature> {
@@ -252,7 +243,7 @@ impl console::World for Running<'_> {
     }
 
     fn set_global(&mut self, global: FormId, value: f32) {
-        self.globals.set(Link::new(global), value, self.calendar);
+        self.engine.globals.set(Link::new(global), value, &mut self.engine.calendar);
     }
 
     fn answer(&mut self, call: &Call<'_>) -> Option<Answer> {

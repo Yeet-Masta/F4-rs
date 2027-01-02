@@ -16,7 +16,7 @@ use anyhow::{Context, Result, bail, ensure};
 
 use self::{
     play::Way,
-    view::{Guest, Options, Script, Wish},
+    view::{Guest, Lost, Options, Script, Start, Wish},
 };
 
 const USAGE: &str = "\
@@ -32,23 +32,24 @@ usage: f4 inspect <file> [<path in it>]
   listener, goes far away and comes back, is in a large hall, or comes from an old radio.
 
        f4 view [<Data folder>] <cell> <picture.bmp> [<x> <y> <z> <heading> <pitch> [<hour>]]
-               [with <who> <animation> [<seconds>]] [<options>]
+               [with <who> <animation> [<seconds>] [without <bone> [<distance>]]] [<options>]
 
   Draws a cell of the game, by its name or number. The camera stands where visitors do, or at a
   place and looks in a direction in degrees: clockwise from north, and down. Outside, it is noon
   or another hour.
   With somebody, a person, a race or a thing that moves, by name or number, stands before the
   camera. The animation is a name without its folders, such as WalkForward, and the seconds say
-  how long it has played.
+  how long it has played. They can have lost a limb, which is shown beside them: it is cut at a
+  bone such as LArm_ForeArm1, where the body allows it next to a distance along that bone.
 
        f4 walk [<Data folder>] <cell> [<x> <y> <z> <heading> <pitch> [<hour>]]
-               [with <who> <animation>] [<options>]
+               [with <who> <animation> [without <bone> [<distance>]]] [<options>]
 
   Opens a window in the same place. Keys, mouse and gamepad do what they do in the game, with the
-  player's own controls and settings: one moves with W, A, S and D, up with Space, down with the
-  left Ctrl, and faster with the left Shift. A click on the window lets the mouse turn the view,
-  until Escape. E goes through the door before one. T makes time go faster, and one more Escape
-  ends the program.
+  player's own controls and settings: one walks with W, A, S and D, and faster with the left
+  Shift. E goes through the door before one. G lets one fly through walls, up with Space and down
+  with the left Ctrl, until it is pressed again. A click on the window lets the mouse turn the
+  view, until Escape. T makes time go faster, and one more Escape ends the program.
 
        f4 walk ... by <list of keys> <folder for pictures>
 
@@ -62,7 +63,14 @@ usage: f4 inspect <file> [<path in it>]
 
   --settings <folder>   where Fallout4.ini and the files beside it are
   --plugins <folder>    where Plugins.txt is
-  --language <name>     the language of texts and voices, such as de";
+  --language <name>     the language of texts and voices, such as de
+
+  And these are for other beginnings:
+
+  --save <file>         goes on from a save of the game, which takes the place of <cell>. People,
+                        quests and what one carries are not as in the save yet. Nothing is written
+  --hits <impact>       puts marks of some hits where the camera looks. An impact is, for example,
+                        BulletConcreteImpact";
 
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -75,15 +83,14 @@ fn main() -> Result<()> {
             None => play::file(&mut out, file.as_ref(), way),
         },
         ["view", ref rest @ ..] => {
-            let (options, rest) = take_options(rest)?;
-            let [cell, picture, ref rest @ ..] = rest[..] else { bail!("{USAGE}") };
-            view::picture(&mut out, &wish(options, cell, rest)?, picture.as_ref())
+            let (begin, rest) = begin(rest)?;
+            let [picture, ref rest @ ..] = rest[..] else { bail!("{USAGE}") };
+            view::picture(&mut out, &wish(begin, rest)?, picture.as_ref())
         }
         ["walk", ref rest @ ..] => {
             let (script, rest) = take_script(rest)?;
-            let (options, rest) = take_options(&rest)?;
-            let [cell, ref rest @ ..] = rest[..] else { bail!("{USAGE}") };
-            let wish = wish(options, cell, rest)?;
+            let (begin, rest) = begin(&rest)?;
+            let wish = wish(begin, &rest)?;
             match script {
                 Some(script) => view::follow(&mut out, &wish, &script),
                 None => view::walk(&mut out, &wish),
@@ -106,6 +113,28 @@ fn played<'a>(words: &[&'a str]) -> Option<(Option<&'a str>, Way)> {
         [path, way] => Some((Some(path), Way::named(way)?)),
         _ => None,
     }
+}
+
+/// Takes out of the arguments with what a game begins: the options, and then the cell, unless there is a save. The rest
+/// of what one wants to see is still missing in it.
+fn begin<'a>(args: &[&'a str]) -> Result<(Wish<'a>, Vec<&'a str>)> {
+    let (hits, rest) = take_option(args, "--hits");
+    let (save, rest) = take_option(&rest, "--save");
+    let (options, mut rest) = take_options(&rest)?;
+    let start = match save {
+        Some(file) => Start::Save(file.as_ref()),
+        None if rest.is_empty() => bail!("{USAGE}"),
+        None => Start::Cell(rest.remove(0)),
+    };
+    Ok((Wish { options, start, from: None, hour: None, guest: None, hits }, rest))
+}
+
+/// Takes an option with its value out of the arguments, if it is there.
+fn take_option<'a>(args: &[&'a str], name: &str) -> (Option<&'a str>, Vec<&'a str>) {
+    let Some(at) = args.iter().position(|arg| *arg == name) else { return (None, args.to_vec()) };
+    // Without a value, it stays and is a mistake.
+    let Some(value) = args.get(at + 1) else { return (None, args.to_vec()) };
+    (Some(value), [&args[..at], &args[at + 2..]].concat())
 }
 
 /// Takes the list of keys and the folder for pictures from the end of the arguments, if the word `by` is before them.
@@ -146,20 +175,28 @@ fn folder(name: &str) -> Result<PathBuf> {
     Ok(name.into())
 }
 
-/// What one wants to see: from a place and at an hour, if there are numbers for these, and with somebody, if the word
-/// `with` says so.
-fn wish<'a>(options: Options, cell: &'a str, rest: &[&'a str]) -> Result<Wish<'a>> {
+/// Adds what else one wants to see: from a place and at an hour, if there are numbers for these, and with somebody, if
+/// the word `with` says so.
+fn wish<'a>(begin: Wish<'a>, rest: &[&'a str]) -> Result<Wish<'a>> {
     let with = rest.iter().position(|&word| word == "with");
     let (from, guest) = rest.split_at(with.unwrap_or(rest.len()));
     let from = from.iter().map(|word| number(word)).collect::<Result<Vec<_>>>()?;
+    let without = guest.iter().position(|&word| word == "without");
+    let (guest, lost) = guest.split_at(without.unwrap_or(guest.len()));
+    let lost = match *lost {
+        [] => None,
+        [_, bone] => Some(Lost { bone, offset: 0.0 }),
+        [_, bone, offset] => Some(Lost { bone, offset: number(offset)? }),
+        _ => bail!("{USAGE}"),
+    };
     let guest = match *guest {
         [] => None,
-        [_, who, animation] => Some(Guest { who, animation, seconds: 0.0 }),
-        [_, who, animation, seconds] => Some(Guest { who, animation, seconds: number(seconds)? }),
+        [_, who, animation] => Some(Guest { who, animation, seconds: 0.0, lost }),
+        [_, who, animation, seconds] => Some(Guest { who, animation, seconds: number(seconds)?, lost }),
         _ => bail!("{USAGE}"),
     };
     ensure!(matches!(from.len(), 0 | 5 | 6), "{USAGE}");
-    Ok(Wish { options, cell, from: from.first_chunk().copied(), hour: from.get(5).copied(), guest })
+    Ok(Wish { from: from.first_chunk().copied(), hour: from.get(5).copied(), guest, ..begin })
 }
 
 fn number(word: &str) -> Result<f32> {
@@ -169,6 +206,17 @@ fn number(word: &str) -> Result<f32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_game_begins_in_a_cell_or_with_a_save() {
+        let (wish, rest) = begin(&["Cell", "--hits", "Name", "-1"]).unwrap();
+        assert_eq!((wish.start, wish.hits, rest), (Start::Cell("Cell"), Some("Name"), vec!["-1"]));
+        let (wish, rest) = begin(&["picture.bmp", "--save", "1.fos", "2"]).unwrap();
+        assert_eq!((wish.start, wish.hits, rest), (Start::Save("1.fos".as_ref()), None, vec!["picture.bmp", "2"]));
+        for wrong in [&[][..], &["Cell", "--hits"], &["Cell", "--save"]] {
+            assert!(begin(wrong).is_err(), "{wrong:?}");
+        }
+    }
 
     #[test]
     fn options_can_be_anywhere() {
@@ -193,10 +241,10 @@ mod tests {
     #[test]
     fn somebody_comes_after_the_place() {
         let wish = |rest: &[&'static str]| {
-            let Wish { from, hour, guest, .. } = wish(Options::default(), "cell", rest).ok()?;
+            let Wish { from, hour, guest, .. } = wish(begin(&["cell"]).ok()?.0, rest).ok()?;
             Some((from, hour, guest))
         };
-        let dog = |seconds| Some(Guest { who: "Dogmeat", animation: "Idle", seconds });
+        let dog = |seconds| Some(Guest { who: "Dogmeat", animation: "Idle", seconds, lost: None });
         let place = Some([1.0, 2.0, 3.0, 4.0, 5.0]);
         assert_eq!(wish(&[]), Some((None, None, None)));
         assert_eq!(wish(&["with", "Dogmeat", "Idle"]), Some((None, None, dog(0.0))));
