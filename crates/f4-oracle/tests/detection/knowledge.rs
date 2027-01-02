@@ -28,6 +28,7 @@ const LISTENERS: usize = 3;
 const OWN: usize = 0;
 
 const LINE_TO_PART: usize = 0x898 / 8;
+const COMBAT_GROUP: usize = 0x790 / 8;
 
 /// What happened, in an order that has to be the same in both.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -120,7 +121,9 @@ unsafe extern "win64" fn visible_place(_actor: usize, place: *mut [f32; 3], _par
     place
 }
 
-extern "win64" fn nothing() {}
+extern "win64" fn nothing() -> usize {
+    0
+}
 
 extern "win64" fn precise_time() -> i64 {
     script(Script::time)
@@ -186,6 +189,7 @@ fn priority(number: u32) -> Option<Priority> {
 enum Step {
     Wait(f32),
     Request(usize, usize, u32),
+    Notices(usize, usize),
     Listen(usize, usize, usize, u32),
     StopListening(usize, usize, usize),
     Run,
@@ -235,6 +239,7 @@ impl Both {
         let mut actors: Vec<_> = (1..=ACTORS as u32).map(|index| Actor::new(&game, index)).collect();
         for (index, actor) in actors.iter_mut().enumerate() {
             actor.functions[LINE_TO_PART] = visible_place as *const c_void;
+            actor.functions[COMBAT_GROUP] = nothing as *const c_void;
             actor.place(Vec3::new(index as f32, 10.0, -3.5));
         }
         let listener_functions = Box::new([
@@ -332,6 +337,15 @@ impl Both {
                 let ours = key.and_then(|key| self.ours.request(key, priority(number)?, clock));
                 let levels = theirs.map(|state| Levels { sight: state[0x26], sound: state[0x27] });
                 prop_assert_eq!(ours.map(|known| known.levels), levels);
+            }
+            Step::Notices(observer, target) => {
+                // SAFETY: the signature of `Actor::CanDetectActor`.
+                let theirs = unsafe {
+                    let notices: unsafe extern "win64" fn(usize, usize) -> bool = self.game.function(0x140daaa10);
+                    notices(self.address(observer), self.address(target))
+                };
+                let key = self.know(observer, target);
+                prop_assert_eq!(key.is_some_and(|key| self.ours.notices(key, clock)), theirs);
             }
             Step::Listen(observer, target, listener, number) => {
                 // SAFETY: the signature of `Actor::AddDetectionListener`.
@@ -657,6 +671,7 @@ fn step() -> impl Strategy<Value = Step> {
         4 => select(vec![0.0f32, 0.1, 0.25, 0.4, 0.5, 1.0, 1.5, 4.5]).prop_map(Step::Wait),
         1 => Just(Step::Wait(31.0)),
         4 => (who(), who(), 1u32..=5).prop_map(|(a, b, priority)| Step::Request(a, b, priority)),
+        1 => (who(), who()).prop_map(|(a, b)| Step::Notices(a, b)),
         3 => (who(), who(), 1..LISTENERS, 0u32..=5).prop_map(|(a, b, who, priority)| Step::Listen(a, b, who, priority)),
         1 => (who(), who(), 1..LISTENERS).prop_map(|(a, b, who)| Step::StopListening(a, b, who)),
         6 => Just(Step::Run),
@@ -694,7 +709,7 @@ proptest! {
         let mut both = Both::new(script);
         for (number, step) in steps.iter().enumerate() {
             let is_about = |actor| match *step {
-                Step::Request(a, b, _) | Step::Listen(a, b, ..) | Step::StopListening(a, b, _) => a == actor || b == actor,
+                Step::Request(a, b, _) | Step::Notices(a, b) | Step::Listen(a, b, ..) | Step::StopListening(a, b, _) => a == actor || b == actor,
                 Step::Force(a, b, ..) | Step::Hint(a, b, _) | Step::LookAround(a, b, _) => a == actor || b == actor,
                 _ => false,
             };

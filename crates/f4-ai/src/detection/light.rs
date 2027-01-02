@@ -57,6 +57,18 @@ settings! {
     }
 }
 
+/// The light on somebody, as it was last worked out.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Exposure {
+    /// How much it is. 100 is as bright as white.
+    pub level: f32,
+    /// When it was worked out.
+    pub known_at: TimeStamp,
+    /// Whether somebody asked for a look at them since then. See
+    /// [`Detection::take_unlit`](super::Detection::take_unlit).
+    pub is_wanted: bool,
+}
+
 /// The light at one place, in the units of the renderer.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Sample {
@@ -85,11 +97,22 @@ pub struct Surrounding {
 }
 
 impl Lighting {
-    /// Whether the light on somebody has to be worked out again. `is_wanted` says whether somebody asked for a look at
-    /// them since the last time; indoors this does not matter.
-    pub fn is_due(&self, is_player: bool, is_wanted: bool, is_interior: bool, last: TimeStamp, clock: Clock) -> bool {
+    /// Works the light on somebody out again if it is time for that. `level` does it, mostly by [`level`](Self::level).
+    /// It gives 0 for somebody who is not drawn.
+    ///
+    /// Outdoors this happens only if somebody [wants](Exposure::is_wanted) it.
+    pub fn update(
+        &self,
+        exposure: &mut Exposure,
+        is_player: bool,
+        is_interior: bool,
+        clock: Clock,
+        level: impl FnOnce() -> f32,
+    ) {
         let interval = if is_player { self.player_interval } else { self.interval };
-        (is_wanted || is_interior) && last.elapsed(clock) > interval
+        if (exposure.is_wanted || is_interior) && exposure.known_at.elapsed(clock) > interval {
+            *exposure = Exposure { level: level(), known_at: TimeStamp::now(clock), is_wanted: false };
+        }
     }
 
     /// The light on somebody. 100 is as bright as white.

@@ -90,7 +90,8 @@ impl Conspicuousness {
         Self { amount, seconds: lasting.action }
     }
 
-    /// Lets time pass. At the end it starts again, with nothing.
+    /// Lets time pass for the player. At the end it starts again, with nothing. For others, it only loses its amount
+    /// then.
     #[must_use]
     pub fn after(self, seconds: f32, lasting: &Lasting) -> Self {
         if self.seconds > 0.0 { Self { seconds: self.seconds - seconds, ..self } } else { Self::of(0.0, lasting) }

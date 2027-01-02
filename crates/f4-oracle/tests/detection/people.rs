@@ -655,7 +655,7 @@ proptest! {
         }
 
         *STAGE.lock().unwrap_or_else(PoisonError::into_inner) = Some(stage_of_both.clone());
-        let mut data = Object::new(size_of::<Data>());
+        let data = Object::new(size_of::<Data>());
         // SAFETY: the signatures of the constructor of the data, of `Actor::CalculateDetectionFormula`, and of all that
         // is replaced.
         let theirs = unsafe {
@@ -743,20 +743,25 @@ proptest! {
 fn is_defined(senses: &Senses) -> bool {
     let observer =
         Observer { perception: 5.0, blindness: 0.0, deafness: 0.0, alert: false, asleep: false, fights_target: false };
-    [(0.0, false), (0.0, true), (1e6, false)].into_iter().all(|(distance, exterior)| {
+    let is_defined = |distance, hearing_range, exterior| {
         let around = Surroundings {
             distance,
             exterior,
             angle: 0.0,
             light: 100.0,
             sound: 1,
-            sight_range: 500.0,
-            hearing_range: 500.0,
+            sight_range: hearing_range,
+            hearing_range,
             in_sight: true,
             unobstructed: true,
             ambush: 0,
         };
-        senses.detect_event(observer, around).iter().all(|level| level.is_finite())
+        senses.detect_event(observer, around).iter().all(|level| level.abs() < 1e20)
+    };
+    [0.0, 1.0, 50.0, 1e3, 1e6].into_iter().all(|distance| {
+        [-5e3, -500.0, -1.0, 1.0, 100.0, 500.0, 5e3]
+            .into_iter()
+            .all(|range| [false, true].into_iter().all(|exterior| is_defined(distance, range, exterior)))
     })
 }
 

@@ -6,12 +6,12 @@ use std::{
 };
 
 use f4_ai::detection::{
-    Awareness, BodyPart, Cause, Collector, Levels, SavedKnowledge,
+    Awareness, BodyPart, Cause, Collector, Levels, Priority, SavedKnowledge,
     attraction::{Attraction, Candidate, Glimpses, Pauses},
-    light::{Flash, Flashes, Lighting, Sample, Surrounding, TorchPlace, Torches},
+    light::{Exposure, Flash, Flashes, Lighting, Sample, Surrounding, TorchPlace, Torches},
     noise::{Conspicuousness, Lasting, Noises},
     reactions::{self, Action, Flight, Mind, Opponent},
-    stealth::{MeterScale, Mode, Notice, Situation},
+    stealth::{Lessons, MeterScale, Mode, Notice, Situation},
 };
 use f4_core::{
     random::Random,
@@ -21,11 +21,7 @@ use f4_forms::{
     FormId, Link,
     keyword::{AttractionRule, Keyword},
 };
-use f4_oracle::{
-    assert_same,
-    game::{Game, game},
-    numbers::number,
-};
+use f4_oracle::{assert_same, game::game, numbers::number};
 use f4_save::{FormNumbers, Reader, Writer};
 use f4_world::{ActorKey, ReferenceKey, time::TimeStamp};
 use glam::Vec3;
@@ -149,27 +145,29 @@ proptest! {
         ];
         // SAFETY: pointers in the image, the signatures of `AIProcess::CalculateLightValue` and
         // `Actor::CalculateNormalizedLightLevel`, and those of all in the list.
-        let for_scripts = unsafe {
+        let (was_wanted, for_scripts) = unsafe {
             *game.global::<usize>(SCENE) = scene.address();
             *game.global::<usize>(IMAGE_SPACE) = image_space.address();
             let calculate: unsafe extern "win64" fn(usize, usize, bool) = game.function(0x140e76a60);
             let (process, this) = (actor.process.address(), actor.address());
             replaced(&mut game, &functions, || calculate(process, this, false));
+            let was_wanted = actor.middle_high.get::<bool>(0x4ac);
             let normalized: unsafe extern "win64" fn(usize) -> f32 = game.function(0x140dac2e0);
             // Without a world, everything that is no interior is outdoors here.
-            replaced(&mut game, &[(0x14040f290, nothing as *const c_void)], || normalized(this))
+            let for_scripts = replaced(&mut game, &[(0x14040f290, nothing as *const c_void)], || normalized(this));
+            (was_wanted, for_scripts)
         };
 
         let level: f32 = actor.high.get(LEVEL);
-        let is_due = lighting.is_due(is_player, is_wanted, is_interior, last, clock);
-        prop_assert_eq!(is_due, actor.high.get::<f32>(TIME_OF_LEVEL) == now && age != 0.0);
-        if is_due {
-            let sample = Sample { ambient, directional, points, flashes, directional_scale };
-            let is_in_sun = has_sun && (!is_player || !is_exterior || reaches);
-            assert_same!(lighting.level(sample, Surrounding { is_interior, is_exterior, is_in_sun }), level);
-        } else {
-            prop_assert_eq!(level, OLD_LEVEL);
-        }
+        let sample = Sample { ambient, directional, points, flashes, directional_scale };
+        let is_in_sun = has_sun && (!is_player || !is_exterior || reaches);
+        let mut exposure = Exposure { level: OLD_LEVEL, known_at: last, is_wanted };
+        lighting.update(&mut exposure, is_player, is_interior, clock, || {
+            lighting.level(sample, Surrounding { is_interior, is_exterior, is_in_sun })
+        });
+        assert_same!(exposure.level, level);
+        prop_assert_eq!(exposure.known_at.elapsed(clock), now - actor.high.get::<f32>(TIME_OF_LEVEL));
+        prop_assert_eq!(exposure.is_wanted, was_wanted);
         assert_same!(lighting.for_scripts(level, !is_interior), for_scripts);
 
         let [mut weapon, mut data, mut shot, mut lamp] =
@@ -346,6 +344,11 @@ proptest! {
             replaced(&mut game, &functions, || show(player.address(), 1.0));
             *game.global::<u32>(MODE)
         };
+        let shown = done();
+        // SAFETY: the signature of `PlayerCharacter::StealthMeterChanged`.
+        unsafe { game.function::<unsafe extern "win64" fn(usize, bool)>(0x140eb3110)(player.address(), is_moving) };
+        let lessons: Lessons = game.settings(0);
+        prop_assert_eq!(lessons.for_hiding(is_fighting, is_moving).map(Done::Teach).into_iter().collect::<Vec<_>>(), done());
         let situation = match (is_fighting, lost < 1.0) {
             (true, true) => Situation::Fight { lost },
             (true, false) => Situation::Search { points },
@@ -367,10 +370,10 @@ proptest! {
                 expected.push(Done::Teach(percent));
             }
         }
-        prop_assert_eq!(expected, done());
+        prop_assert_eq!(expected, shown);
     }
 
-    /// `HandleDetection` and `CheckShouldListen`.
+    /// `StandardDetectionListener::DetectionUpdated` with `HandleDetection`, and `CheckShouldListen`.
     #[test]
     #[ignore = "needs the game's executable"]
     fn reactions(
@@ -379,6 +382,7 @@ proptest! {
         others in any::<[bool; 6]>(),
         flight in select(vec![Flight::None, Flight::Retreat, Flight::Panic]),
         can_react in prop::bool::weighted(0.95),
+        levels in prop::option::weighted(0.9, [-5i16..20, -5i16..20]),
     ) {
         let mut game = game();
         let [mut observer, mut target, killer] = [1, 2, 3].map(|index| Actor::new(&game, index));
@@ -414,18 +418,25 @@ proptest! {
         });
         let mut lists = Object::new(0x40);
         lists.set(0x30, true);
-        let mut knowledge = Object::new(0x58);
+        let [mut knowledge, mut state] = [Object::new(0x58), Object::new(0x58)];
         knowledge.set(0x10, [observer.handle(), target.handle()]);
+        state.set(8, 9u32);
+        if let Some(levels) = levels {
+            state.set(0x4c, levels);
+            knowledge.set(0x28, state.address());
+        }
         // SAFETY: a pointer in the image, the signatures of both functions, and those of all in the list.
-        let (stays, listens) = unsafe {
+        let (again, listens) = unsafe {
             *game.global::<usize>(0x1_458c_ee98) = lists.address();
-            let react: unsafe extern "win64" fn(usize) -> bool = game.function(0x140e61e40);
+            let hear: unsafe extern "win64" fn(usize, usize) -> u32 = game.function(0x140e6c530);
             let should_listen: unsafe extern "win64" fn(usize, usize) -> bool = game.function(0x140e64d70);
             replaced(&mut game, &REACTIONS, || {
-                (react(knowledge.address()), should_listen(observer.address(), target.address()))
+                (hear(0, knowledge.address()), should_listen(observer.address(), target.address()))
             })
         };
-        prop_assert_eq!(reactions::react(&mut mind), stays);
+        let levels = levels.map(|[sight, sound]| Levels { sight, sound });
+        let priority = reactions::hear(levels, &mut mind);
+        prop_assert!(priority.is_none() && again == 0 || priority == Some(Priority::Normal) && again == 3);
         prop_assert_eq!(&mind.done, &done());
         prop_assert_eq!(reactions::is_of_interest(&mut mind), listens);
     }

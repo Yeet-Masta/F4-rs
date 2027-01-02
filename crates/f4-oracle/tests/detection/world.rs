@@ -483,7 +483,7 @@ proptest! {
     ) {
         type Cone = unsafe extern "win64" fn(usize, &[f32; 3], f32) -> bool;
 
-        let game = game();
+        let mut game = game();
         let point = if is_above { position.with_z(point.z) } else { point };
         let [mut observer, _] = two(&game, [position; 2]);
         let mut graph = Box::new([std::ptr::null::<c_void>(); 0x20]);
@@ -495,18 +495,23 @@ proptest! {
         let (this, at) = (observer.address(), point.to_array());
         let mut offset = [0.0f32; 2];
         // SAFETY: the signatures of all these functions.
-        let (between, cones, sides, can_aim) = unsafe {
+        let (between, cones, sides, can_aim, to_aim) = unsafe {
             let turn: unsafe extern "win64" fn(f32, f32) -> f32 = game.function(0x1406c7d90);
             let offsets: unsafe extern "win64" fn(usize, &[f32; 3], f32, *mut f32, *mut f32) =
                 game.function(0x140dab560);
             offsets(this, &at, height, &raw mut offset[0], &raw mut offset[1]);
             let sides: unsafe extern "win64" fn(usize, &[f32; 3], f32, f32) -> bool = game.function(0x140dab9f0);
             let can_aim: unsafe extern "win64" fn(usize, &[f32; 3]) -> bool = game.function(0x140dab730);
+            let to_aim: unsafe extern "win64" fn(usize, &[f32; 3]) -> f32 = game.function(0x140dab8b0);
+            let in_cone = [0x140dab4a0, 0x140dab700, 0x140dab9c0].map(|address| game.function::<Cone>(address));
+            let aim = [(0x140db6ec0, heading as *const c_void)];
+            let cones = replaced(&mut game, &aim, || in_cone.map(|is_in| is_in(this, &at, cone)));
             (
                 turn(facing, other),
-                [0x140dab4a0, 0x140dab9c0].map(|address| game.function::<Cone>(address)(this, &at, cone)),
+                cones,
                 sides(this, &at, left, right),
                 can_aim(this, &at),
+                replaced(&mut game, &aim, || to_aim(this, &at)),
             )
         };
         assert_same!(cones::turn(facing, other), between);
@@ -515,7 +520,8 @@ proptest! {
         assert_same!(ours.turn, offset[0]);
         assert_same!(ours.rise, offset[1]);
         let turn = cones::turn_to(position, facing, point);
-        prop_assert_eq!([cones::is_within(turn, cone); 2], cones);
+        prop_assert_eq!([cones::is_within(turn, cone); 3], cones);
+        assert_same!(turn.abs(), to_aim);
         prop_assert_eq!(cones::is_between(turn, left, right), sides);
         prop_assert_eq!(cones::can_aim(turn, limits), can_aim);
     }

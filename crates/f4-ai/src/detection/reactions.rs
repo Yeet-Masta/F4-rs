@@ -1,5 +1,7 @@
 //! What somebody does when they notice somebody else.
 
+use super::{Levels, Priority};
+
 /// The questions that an observer asks themselves about somebody they know of, and what they can do about them.
 ///
 /// The rules behind the questions belong to crimes, factions and combat.
@@ -102,6 +104,13 @@ pub fn is_of_interest(mind: &mut impl Mind) -> bool {
         || mind.should_report_trespass()
         || mind.should_arrest()
         || mind.should_react_to_body()
+}
+
+/// What the listener of an observer does when it [hears](super::Hearers::hear) of a target: lets them react if they
+/// noticed at least something. Gives when it wants to hear again, or nothing if they did something about it.
+pub fn hear(levels: Option<Levels>, mind: &mut impl Mind) -> Option<Priority> {
+    let is_noticed = levels.is_some_and(|levels| levels.highest() >= 0);
+    (!is_noticed || react(mind)).then_some(Priority::Normal)
 }
 
 /// Lets somebody react to a target that they noticed. Gives whether they still have to listen for the target: who does

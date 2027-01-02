@@ -219,6 +219,12 @@ impl<L: Copy + PartialEq> Detection<L> {
         awareness
     }
 
+    /// Whether the observer knows where the target is now. For somebody whose group fights the target, the level of the
+    /// group counts instead.
+    pub fn notices(&mut self, key: KnowledgeKey, clock: Clock) -> bool {
+        self.request(key, Priority::Low, clock).is_some_and(|known| known.levels.highest() > 0)
+    }
+
     /// Asks for a look at some time. The sooner one counts if somebody else has asked too.
     pub fn look_at(&mut self, key: KnowledgeKey, due: TimeStamp) {
         let Some(knowledge) = self.knowledge.get_mut(key) else { return };

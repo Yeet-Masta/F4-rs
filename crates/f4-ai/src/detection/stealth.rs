@@ -14,6 +14,21 @@ settings! {
     }
 }
 
+settings! {
+    /// How much the player learns to sneak.
+    pub struct Lessons {
+        /// For hiding from everybody in a fight.
+        hidden: f32 = Game("fSkillUsageSneakHidden", 2.5),
+    }
+}
+
+impl Lessons {
+    /// What the player learns when it changes whether all in a fight have lost them.
+    pub fn for_hiding(&self, is_in_combat: bool, is_hidden: bool) -> Option<f32> {
+        (is_in_combat && is_hidden).then_some(self.hidden)
+    }
+}
+
 /// What the word on the meter says.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Mode {

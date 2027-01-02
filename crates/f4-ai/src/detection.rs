@@ -3,7 +3,8 @@
 //! What somebody notices of somebody else goes through these steps:
 //!
 //! 1. Somebody [asks](Detection::request) for it, or [listens](Detection::listen) to all that changes. How soon they
-//!    need it is their [`Priority`], and that decides when the pair is looked at next.
+//!    need it is their [`Priority`], and that decides when the pair is looked at next. Every second or two, each
+//!    observer [looks around](Detection::look_around) and begins to listen for those who matter to them: see [`rounds`].
 //! 2. [`Detection::run`] looks at the pairs whose time has come, if they are within [`reach`]. A [`survey`] finds out what matters for one of them:
 //!    how far away the target is, whether something is between the two, how much light there is. The formulas of
 //!    [`f4_core::formulas::perception`] make two [`Levels`] out of that, one for sight and one for sound.
@@ -28,6 +29,7 @@ pub mod noise;
 mod queue;
 pub mod reach;
 pub mod reactions;
+pub mod rounds;
 pub mod sight;
 pub mod stealth;
 pub mod survey;
