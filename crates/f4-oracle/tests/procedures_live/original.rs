@@ -161,16 +161,19 @@ pub fn table(functions: &[(usize, *const c_void)]) -> Object {
 thread_local! {
     static THING_TABLE: Object = table(&[
         (0x138, is_ignored_by_sandbox as _), (0x270, is_talking as _), (0x3f0, is_child as _), (0x488, race as _),
-        (0x638, heading as _), (0x7c8, get_up as _),
+        (0x460, model as _), (0x590, own_model as _), (0x638, heading as _), (0x668, use_at_once as _),
+        (0x7c8, get_up as _), (0x7f0, fights as _),
     ]);
     static STATE_TABLE: Object = table(&[(0x118, set_posture as _), (0x120, posture as _)]);
     static LABEL_TABLE: Object = table(&[(8, has_label as _)]);
     static AREA_TABLE: Object = table(&[
-        (0x08, copy_area as _), (0x28, is_in_area as _), (0x30, area_heading as _), (0x38, area_position as _),
+        (0x08, copy_area as _), (0x18, std::ptr::with_exposed_provenance(IS_IN_SAME_SPACE)), (0x28, is_in_area as _), (0x30, area_heading as _), (0x38, area_position as _),
         (0x40, area_cell as _), (0x48, area_world as _), (0x50, area_outer_radius as _), (0x58, area_radius as _),
         (0x68, area_turns as _), (0x88, area_is_round as _), (0x90, area_reference as _),
         (0x98, is_area_valid as _), (0xb8, area_name as _), (0xc0, save_area as _), (0xd0, finish_area as _),
     ]);
+    /// The game's menus, of which only is asked whether one stops the game.
+    static MENUS: Object = room(0x200);
     static BASE_TABLE: Object = table(&[(0x170, is_object as _)]);
     static CELLS: [Object; 4] = std::array::from_fn(|number| {
         let cell = room(0x100);
@@ -193,10 +196,7 @@ pub fn worldspace(number: usize) -> Object {
 }
 
 pub fn cell_object(cell: Option<Link<f4_forms::cell::Cell>>) -> Object {
-    let number = cell.map(|cell| match cell.id.0 {
-        id if ROOMS.contains(&id) => (id - ROOMS[0]) as usize,
-        id => (id - OUTDOORS[0]) as usize + 2,
-    });
+    let number = cell.map(World::cell_number);
     number.map_or(0, |number| CELLS.with(|cells| cells[number]))
 }
 
@@ -253,6 +253,7 @@ pub fn enter(world: World) {
 pub fn update() {
     const PLAYER_HANDLE: Object = 0x1_45aa_4390;
     const CLOCK: Object = 0x1_45ac_7a08;
+    const UI: Object = 0x1_458d_0898;
     with(|stage| {
         for (number, thing) in stage.world.things.iter().enumerate() {
             let (object, base) = (stage.things[number], stage.bases[number]);
@@ -295,6 +296,13 @@ pub fn update() {
             }
         }
         let (world, me) = (&stage.world, stage.things[ME]);
+        for (number, &is_loaded) in world.loaded_cells.iter().enumerate() {
+            CELLS.with(|cells| put(cells[number], 0x44, if is_loaded { 2_u8 } else { 1 }));
+        }
+        MENUS.with(|&menus| {
+            put(menus, 0x1e0, u32::from(world.is_stopped));
+            put(UI, 0, menus);
+        });
         put(me, 0x130, (world.flight as u32) << 14);
         put(me, 0x134, u32::from(world.is_entering) << 18);
         put(me, 0x2d0, u32::from(world.is_paralyzed) << 31 | 1 << 22);
@@ -603,7 +611,6 @@ extern "win64" fn mover(_: Object) -> *const Object {
 extern "win64" fn is_cell_loaded(_: Object, _: Object, _: bool) -> bool {
     with_world(|world| world.things[ME].presence.is_cell_loaded)
 }
-#[expect(clippy::too_many_arguments, reason = "so has the original")]
 extern "win64" fn warp(
     _: Object,
     to: &[f32; 3],
@@ -621,6 +628,9 @@ extern "win64" fn warp(
 }
 
 // Areas.
+
+/// `BGSAIWorldLocation::IsInSameSpaceAs`, which asks the others here.
+const IS_IN_SAME_SPACE: Object = 0x1_4000_1090;
 
 /// An `IAIWorldLocation`.
 pub fn area_object(area: Area) -> Object {
@@ -816,7 +826,6 @@ extern "win64" fn can_interact(_: Object, thing: Object) -> bool {
     with(|stage| stage.world.things[stage.number(thing)].can_interact)
 }
 extern "win64" fn settle(_: Object, _: bool) {}
-#[expect(clippy::too_many_arguments, reason = "so has the original")]
 extern "win64" fn has_animations(
     _race: Object,
     _sex: u32,
@@ -876,6 +885,74 @@ extern "win64" fn ways_in(
         put(out, 0x18, places.len() as u32);
         true
     })
+}
+
+/// Stands for `GetAllAvailableExitPoints`.
+extern "win64" fn ways_out(
+    _who: Object,
+    _race: Object,
+    _sex: u32,
+    _for_player: bool,
+    minds_player: bool,
+    thing: Object,
+    out: Object,
+) -> bool {
+    const PLACE: usize = 0x28;
+    assert!(!minds_player);
+    with(|stage| {
+        let places = &stage.world.things[stage.number(thing)].exits;
+        if places.is_empty() {
+            return false;
+        }
+        // SAFETY: a new block.
+        let list = unsafe { libc_calloc(PLACE * places.len()) };
+        for (number, &place) in places.iter().enumerate() {
+            put(list, PLACE * number, place);
+        }
+        put(out, 8, list);
+        put(out, 0x10, places.len() as u32);
+        put(out, 0x18, places.len() as u32);
+        true
+    })
+}
+extern "win64" fn model(thing: Object) -> usize {
+    with(|stage| stage.world.things[stage.number(thing)].has_model.into())
+}
+extern "win64" fn own_model(_: Object) -> usize {
+    with_world(|world| world.is_drawn.into())
+}
+extern "win64" fn fights(_: Object) -> bool {
+    with_world(|world| world.fights)
+}
+extern "win64" fn is_for_fights(thing: Object) -> bool {
+    with(|stage| stage.world.things[stage.number(thing)].is_for_fights)
+}
+extern "win64" fn use_free(thing: Object, _: Object, ignores_reserved: bool) -> u32 {
+    assert!(ignores_reserved);
+    with(|stage| stage.world.use_first_free(stage.number(thing))).unwrap_or(u32::MAX)
+}
+extern "win64" fn use_at_once(_: Object, thing: Object, place: u32) -> bool {
+    with(|stage| {
+        let furniture = stage.key(Some(stage.number(thing))).unwrap();
+        stage.act(Deed::UseAtOnce { furniture, place });
+    });
+    true
+}
+/// Stands for `AIProcess::SetSitSleepState`.
+extern "win64" fn rest_from_now(_: Object, _: Object, posture: u32) {
+    let posture = match posture {
+        3 => Posture::Sitting,
+        7 => Posture::Sleeping,
+        other => stop(format_args!("nobody begins in posture {other}")),
+    };
+    with(|stage| stage.act(Deed::Pose(posture)));
+}
+
+/// Stands for `Pathing::MakePathingLocation`. People who begin get one for where they are, which nothing looks at.
+extern "win64" fn no_ground(_: Object, out: Object, _: Object, _: Object) -> Object {
+    const CONSTRUCT: Object = 0x1_4248_8da0;
+    // SAFETY: the signature of the constructor, with the room that the game has for it.
+    unsafe { std::mem::transmute::<Object, extern "win64" fn(Object) -> Object>(CONSTRUCT)(out) }
 }
 
 /// Memory as the game's own allocator gives it here.
@@ -1094,7 +1171,6 @@ extern "win64" fn animate(_: Object, _: Object, mode: u32, as_package_wants: boo
     });
 }
 const HURRY: u32 = 0x7777;
-#[expect(clippy::too_many_arguments, reason = "so has the original")]
 extern "win64" fn choose_speed(
     _: Object,
     _: Object,
@@ -1457,132 +1533,142 @@ pub fn thing(number: usize) -> Object {
     with(|stage| stage.things[number])
 }
 
+/// The functions of the game that ask the world, and those here that answer instead.
+const REPLACED: &[(Object, *const c_void)] = &[
+    (0x1_4002_a010, fill_scene_no_more as _),
+    (0x1_4000_7ff0, area_at as _),
+    (0x1_4000_be80, area_around as _),
+    (0x1_4006_b2a0, defaults as _),
+    (0x1_4008_dc80, linked as _),
+    (0x1_4009_3a10, has_shape as _),
+    (0x1_4009_3b50, patrol as _),
+    (0x1_400f_73a0, is_cell_loaded as _),
+    (0x1_4014_08a0, has_idle as _),
+    (0x1_4014_0990, possible_idles as _),
+    (0x1_4019_9140, has_animations as _),
+    (0x1_4019_b1c0, ways_in as _),
+    (0x1_4019_b2d0, ways_out as _),
+    (0x1_401e_29d0, power_armor_label as _),
+    (0x1_402f_7b50, instance as _),
+    (0x1_401a_5f80, scratch_item as _),
+    (0x1_4031_5370, is_for_fights as _),
+    (0x1_4031_60d0, completes_group as _),
+    (0x1_4032_8bd0, can_interact as _),
+    (0x1_4037_a8e0, markers_near as _),
+    (0x1_4037_a940, furniture_near as _),
+    (0x1_403f_4c10, settle as _),
+    (0x1_4040_11f0, container as _),
+    (0x1_4040_f290, world_of as _),
+    (0x1_4041_1410, handle_of as _),
+    (0x1_4047_bd90, user as _),
+    (0x1_4047_c180, reserve as _),
+    (0x1_4047_c410, first_free as _),
+    (0x1_4047_c640, use_free as _),
+    (0x1_4047_c6e0, reserve_free as _),
+    (0x1_4047_c9d0, is_perch as _),
+    (0x1_4047_f770, may_use as _),
+    (0x1_4047_fee0, lock as _),
+    (0x1_4049_35a0, parent_world as _),
+    (0x1_406a_2db0, may_search as _),
+    (0x1_406a_2df0, count_path as _),
+    (0x1_406a_2e00, take_path_turn as _),
+    (0x1_406a_2e20, may_look as _),
+    (0x1_406a_2e40, count_look as _),
+    (0x1_406a_d9d0, free_area as _),
+    (0x1_406c_3d20, begin_use as _),
+    (0x1_406c_3f40, use_object as _),
+    (0x1_406c_3fe0, set_path_of_use as _),
+    (0x1_4071_50c0, end_pause as _),
+    (0x1_4071_50f0, stroll as _),
+    (0x1_4071_5210, begin_stroll as _),
+    (0x1_4076_8690, no_ground as _),
+    (0x1_4076_87a0, no_ground as _),
+    (0x1_4076_c840, cell_of_path as _),
+    (0x1_4076_c860, world_of_path as _),
+    (0x1_409c_c980, wears_power_armor as _),
+    (0x1_409c_cfd0, enter_power_armor as _),
+    (0x1_40ca_5d20, change_archetype as _),
+    (0x1_40ca_5ed0, change_flavor as _),
+    (0x1_40d1_dae0, hour as _),
+    (0x1_40d1_dbd0, day as _),
+    (0x1_40d7_04e0, location as _),
+    (0x1_40d7_1a40, always_flies as _),
+    (0x1_40d7_1c70, can_fly as _),
+    (0x1_40d7_4630, sex as _),
+    (0x1_40d7_7c50, warp as _),
+    (0x1_40d7_9b00, is_resting as _),
+    (0x1_40d7_a580, base_energy as _),
+    (0x1_40d8_1060, give_up_path as _),
+    (0x1_40d8_6820, float_height as _),
+    (0x1_40d8_72f0, usual_speed as _),
+    (0x1_40d8_e180, best_food as _),
+    (0x1_40d8_9690, handle_of as _),
+    (0x1_40da_7680, is_child_allowed as _),
+    (0x1_40da_dbf0, mover as _),
+    (0x1_40da_e310, go as _),
+    (0x1_40da_e8e0, current_path as _),
+    (0x1_40da_ea10, turn as _),
+    (0x1_40da_eec0, clear_path as _),
+    (0x1_40da_f050, build_request as _),
+    (0x1_40da_f7c0, has_arrived as _),
+    (0x1_40da_f7e0, waits as _),
+    (0x1_40da_f800, is_walking as _),
+    (0x1_40da_f860, has_failed as _),
+    (0x1_40da_fed0, look_ahead as _),
+    (0x1_40db_03e0, destination as _),
+    (0x1_40db_8230, fly as _),
+    (0x1_40db_8920, closeness as _),
+    (0x1_40e0_eaa0, stand_at_once as _),
+    (0x1_40e1_2040, eat as _),
+    (0x1_40e1_bcd0, equip as _),
+    (0x1_40e2_a1f0, finish_action as _),
+    (0x1_40e2_a2a0, set_target as _),
+    (0x1_40e2_a2e0, set_idle_target as _),
+    (0x1_40e2_a510, set_item as _),
+    (0x1_40e2_a710, running_package as _),
+    (0x1_40e3_52d0, play_about as _),
+    (0x1_40e3_5510, play as _),
+    (0x1_40e3_58c0, stop_idle as _),
+    (0x1_40e3_5d80, wants_idle as _),
+    (0x1_40e3_6080, remember as _),
+    (0x1_40e3_7850, has_area as _),
+    (0x1_40e3_7870, stay_in as _),
+    (0x1_40e3_9170, load_graph as _),
+    (0x1_40e3_9fd0, begin_anew as _),
+    (0x1_40e3_b300, wants_to_greet as _),
+    (0x1_40e3_bae0, choose_speed as _),
+    (0x1_40e3_bc40, animate as _),
+    (0x1_40e3_bf70, wait_to_think as _),
+    (0x1_40e4_6030, current_idle as _),
+    (0x1_40e6_fbc0, clear_furniture as _),
+    (0x1_40e7_3b90, set_eating as _),
+    (0x1_40e7_3bb0, is_eating as _),
+    (0x1_40e7_52f0, set_furniture_idle as _),
+    (0x1_40e7_49c0, rest_from_now as _),
+    (0x1_40e7_5310, furniture_place as _),
+    (0x1_40e7_5350, set_place as _),
+    (0x1_40e7_5370, current_furniture as _),
+    (0x1_40e7_53a0, occupied_furniture as _),
+    (0x1_40e7_5620, way_in_position as _),
+    (0x1_40e7_5640, set_entry_position as _),
+    (0x1_40e7_5670, way_in_heading as _),
+    (0x1_40e7_5690, set_entry_heading as _),
+    (0x1_40e7_56e0, set_no_steps as _),
+    (0x1_40e7_5730, set_graph as _),
+    (0x1_40e7_5750, furniture_place as _),
+    (0x1_40e7_5800, set_steps as _),
+    (0x1_40e7_5840, choose_place as _),
+    (0x1_40e7_7e90, set_furniture as _),
+    (0x1_40e7_8c30, close_eyes as _),
+    (0x1_40e9_9520, is_time_skipped as _),
+    (0x1_424a_4760, next_answer as _),
+    (0x1_424a_4ab0, search as _),
+];
+
 /// The game, with functions of its own in place of those that ask the world.
 pub fn made_up_world() -> MutexGuard<'static, Game> {
     /// Tells the game's classes of what packages consist of. The game does it when it starts.
     const REGISTER_CLASSES: Object = 0x1_406b_2eb0;
-    const REPLACED: &[(Object, *const c_void)] = &[
-        (0x1_4002_a010, fill_scene_no_more as _),
-        (0x1_4000_7ff0, area_at as _),
-        (0x1_4000_be80, area_around as _),
-        (0x1_4006_b2a0, defaults as _),
-        (0x1_4008_dc80, linked as _),
-        (0x1_4009_3a10, has_shape as _),
-        (0x1_4009_3b50, patrol as _),
-        (0x1_400f_73a0, is_cell_loaded as _),
-        (0x1_4014_08a0, has_idle as _),
-        (0x1_4014_0990, possible_idles as _),
-        (0x1_4019_9140, has_animations as _),
-        (0x1_4019_b1c0, ways_in as _),
-        (0x1_401e_29d0, power_armor_label as _),
-        (0x1_402f_7b50, instance as _),
-        (0x1_401a_5f80, scratch_item as _),
-        (0x1_4031_60d0, completes_group as _),
-        (0x1_4032_8bd0, can_interact as _),
-        (0x1_4037_a8e0, markers_near as _),
-        (0x1_4037_a940, furniture_near as _),
-        (0x1_403f_4c10, settle as _),
-        (0x1_4040_11f0, container as _),
-        (0x1_4040_f290, world_of as _),
-        (0x1_4041_1410, handle_of as _),
-        (0x1_4047_bd90, user as _),
-        (0x1_4047_c180, reserve as _),
-        (0x1_4047_c410, first_free as _),
-        (0x1_4047_c6e0, reserve_free as _),
-        (0x1_4047_c9d0, is_perch as _),
-        (0x1_4047_f770, may_use as _),
-        (0x1_4047_fee0, lock as _),
-        (0x1_4049_35a0, parent_world as _),
-        (0x1_406a_2db0, may_search as _),
-        (0x1_406a_2df0, count_path as _),
-        (0x1_406a_2e00, take_path_turn as _),
-        (0x1_406a_2e20, may_look as _),
-        (0x1_406a_2e40, count_look as _),
-        (0x1_406a_d9d0, free_area as _),
-        (0x1_406c_3d20, begin_use as _),
-        (0x1_406c_3f40, use_object as _),
-        (0x1_406c_3fe0, set_path_of_use as _),
-        (0x1_4071_50c0, end_pause as _),
-        (0x1_4071_50f0, stroll as _),
-        (0x1_4071_5210, begin_stroll as _),
-        (0x1_4076_c840, cell_of_path as _),
-        (0x1_4076_c860, world_of_path as _),
-        (0x1_409c_c980, wears_power_armor as _),
-        (0x1_409c_cfd0, enter_power_armor as _),
-        (0x1_40ca_5d20, change_archetype as _),
-        (0x1_40ca_5ed0, change_flavor as _),
-        (0x1_40d1_dae0, hour as _),
-        (0x1_40d1_dbd0, day as _),
-        (0x1_40d7_04e0, location as _),
-        (0x1_40d7_1a40, always_flies as _),
-        (0x1_40d7_1c70, can_fly as _),
-        (0x1_40d7_4630, sex as _),
-        (0x1_40d7_7c50, warp as _),
-        (0x1_40d7_9b00, is_resting as _),
-        (0x1_40d7_a580, base_energy as _),
-        (0x1_40d8_1060, give_up_path as _),
-        (0x1_40d8_6820, float_height as _),
-        (0x1_40d8_72f0, usual_speed as _),
-        (0x1_40d8_e180, best_food as _),
-        (0x1_40da_7680, is_child_allowed as _),
-        (0x1_40da_dbf0, mover as _),
-        (0x1_40da_e310, go as _),
-        (0x1_40da_e8e0, current_path as _),
-        (0x1_40da_ea10, turn as _),
-        (0x1_40da_eec0, clear_path as _),
-        (0x1_40da_f050, build_request as _),
-        (0x1_40da_f7c0, has_arrived as _),
-        (0x1_40da_f7e0, waits as _),
-        (0x1_40da_f800, is_walking as _),
-        (0x1_40da_f860, has_failed as _),
-        (0x1_40da_fed0, look_ahead as _),
-        (0x1_40db_03e0, destination as _),
-        (0x1_40db_8230, fly as _),
-        (0x1_40db_8920, closeness as _),
-        (0x1_40e0_eaa0, stand_at_once as _),
-        (0x1_40e1_2040, eat as _),
-        (0x1_40e1_bcd0, equip as _),
-        (0x1_40e2_a1f0, finish_action as _),
-        (0x1_40e2_a2a0, set_target as _),
-        (0x1_40e2_a2e0, set_idle_target as _),
-        (0x1_40e2_a510, set_item as _),
-        (0x1_40e2_a710, running_package as _),
-        (0x1_40e3_52d0, play_about as _),
-        (0x1_40e3_5510, play as _),
-        (0x1_40e3_58c0, stop_idle as _),
-        (0x1_40e3_5d80, wants_idle as _),
-        (0x1_40e3_6080, remember as _),
-        (0x1_40e3_7850, has_area as _),
-        (0x1_40e3_7870, stay_in as _),
-        (0x1_40e3_9170, load_graph as _),
-        (0x1_40e3_9fd0, begin_anew as _),
-        (0x1_40e3_b300, wants_to_greet as _),
-        (0x1_40e3_bae0, choose_speed as _),
-        (0x1_40e3_bc40, animate as _),
-        (0x1_40e3_bf70, wait_to_think as _),
-        (0x1_40e4_6030, current_idle as _),
-        (0x1_40e6_fbc0, clear_furniture as _),
-        (0x1_40e7_3b90, set_eating as _),
-        (0x1_40e7_3bb0, is_eating as _),
-        (0x1_40e7_52f0, set_furniture_idle as _),
-        (0x1_40e7_5350, set_place as _),
-        (0x1_40e7_5370, current_furniture as _),
-        (0x1_40e7_53a0, occupied_furniture as _),
-        (0x1_40e7_5620, way_in_position as _),
-        (0x1_40e7_5640, set_entry_position as _),
-        (0x1_40e7_5670, way_in_heading as _),
-        (0x1_40e7_5690, set_entry_heading as _),
-        (0x1_40e7_56e0, set_no_steps as _),
-        (0x1_40e7_5730, set_graph as _),
-        (0x1_40e7_5750, furniture_place as _),
-        (0x1_40e7_5800, set_steps as _),
-        (0x1_40e7_5840, choose_place as _),
-        (0x1_40e7_7e90, set_furniture as _),
-        (0x1_40e7_8c30, close_eyes as _),
-        (0x1_40e9_9520, is_time_skipped as _),
-        (0x1_424a_4760, next_answer as _),
-        (0x1_424a_4ab0, search as _),
-    ];
     static ONCE: Once = Once::new();
 
     let mut game = game();

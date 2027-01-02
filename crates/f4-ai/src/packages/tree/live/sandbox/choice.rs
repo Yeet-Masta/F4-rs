@@ -15,7 +15,7 @@ impl<P: Clone + PartialEq, U, S> Sandbox<P, U, S> {
     /// Without a `chance`, one is chosen. If that is other furniture than now, the person [seeks a
     /// way](Stage::SeekingWays) into some first, and does not begin yet. With `uses_way_in`, they take the way that was
     /// found.
-    pub(super) fn choose<R: Resident<Path = P, Use = U, Stroll = S>>(
+    pub(in crate::packages::tree::live) fn choose<R: Resident<Path = P, Use = U, Stroll = S>>(
         &mut self,
         chance: Option<u32>,
         uses_way_in: bool,

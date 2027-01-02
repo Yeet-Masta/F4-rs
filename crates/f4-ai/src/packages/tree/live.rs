@@ -6,10 +6,13 @@
 //! procedures only keep what those remember, as the types `P`, `U` and `S` of their parameters.
 
 pub mod idle_marker;
+pub mod loading;
 pub mod meal;
 pub mod rest;
 pub mod sandbox;
 pub mod saves;
+#[cfg(test)]
+mod tests;
 
 use f4_core::{
     formulas::activities::{DailyRoutine, Pastimes},

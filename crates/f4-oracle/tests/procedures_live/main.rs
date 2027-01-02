@@ -6,6 +6,7 @@
 //! After each frame, both must have done the same in the same order, and remember the same.
 
 mod eating;
+mod loading;
 mod original;
 mod resting;
 mod sandbox;

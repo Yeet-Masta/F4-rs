@@ -18,7 +18,10 @@ use f4_ai::packages::{
             idle_marker::AtMarker,
             meal::{Food, Meal},
             rest::Rest,
-            sandbox::{Chance as Pick, Doing, Options, PASTIMES, Preferences, Sandbox, Stage, is_smooth, lets_chat},
+            sandbox::{
+                Allowed, Chance as Pick, Doing, Options, PASTIMES, Preferences, Sandbox, Stage, WaysIn,
+                appointment::Appointments, is_smooth, lets_chat,
+            },
         },
     },
 };
@@ -40,7 +43,7 @@ use super::{
     world::{Chance, Event, OTHER, World},
 };
 
-type OurSandbox = Sandbox<u32, Option<u32>, ()>;
+pub type OurSandbox = Sandbox<u32, Option<u32>, ()>;
 
 /// The places of the fields of `BGSProcedureSandboxExecState`.
 mod field {
@@ -75,7 +78,7 @@ mod field {
 const LABEL: u32 = 0x13794;
 
 thread_local! {
-    static AREA: std::cell::RefCell<Option<Area>> = const { std::cell::RefCell::new(None) };
+    pub static AREA: std::cell::RefCell<Option<Area>> = const { std::cell::RefCell::new(None) };
 }
 
 /// Stands for `BGSProcedureBase::AllocateLocation`.
@@ -118,6 +121,8 @@ pub struct Frame {
     pub inputs: Object,
     pub context: Object,
     pub package: Object,
+    /// What the game passes around for all steps.
+    pub shared: Object,
 }
 
 impl Frame {
@@ -133,7 +138,7 @@ impl Frame {
         put(shared, 0, original::thing(0));
         put(shared, 0x18, package);
         put(context, 0, [shared, state]);
-        Self { procedure, inputs, context, package }
+        Self { procedure, inputs, context, package, shared }
     }
 
     pub fn go_on(&self, game: &Game, address: Object) -> Outcome {
@@ -151,7 +156,7 @@ impl Frame {
 }
 
 /// The inputs of a package, on both sides.
-struct Given {
+pub struct Given {
     inputs: Inputs,
     procedure: Procedure,
 }
@@ -197,7 +202,7 @@ impl Given {
         }
     }
 
-    fn options(&self) -> Options {
+    pub fn options(&self) -> Options {
         Options::new(&self.procedure, &self.inputs, original::ENERGY, &Preferences::default())
     }
 }
@@ -256,45 +261,39 @@ fn usable(chance: &mut Chance, world: &World) -> (PackageTarget, Object) {
 }
 
 /// Somebody in a sandbox on both sides.
-struct Pair {
-    ours: OurSandbox,
-    our_world: World,
-    theirs: Object,
-    stage: Frame,
-    given: Given,
-    area: Area,
-    chance: Chance,
+pub struct Pair {
+    pub ours: OurSandbox,
+    pub our_world: World,
+    pub theirs: Object,
+    pub stage: Frame,
+    pub given: Given,
+    pub area: Area,
+    pub chance: Chance,
 }
 
-/// What the game remembers of the seven pastimes, as we have it.
-fn their_sandbox(state: Object, ours: &OurSandbox) -> OurSandbox {
-    let world = |number: Option<usize>| -> Option<ReferenceKey> {
-        number.map(|number| original::with_world(|world| world.things[number].key))
-    };
-    let reference = |offset: usize| {
-        let number = by_handle(get(state, offset));
-        // Both forget things that are gone at some time, but not always at the same one.
-        world(number.filter(|&number| original::with_world(|world| world.here(number).is_some())))
-    };
-    let moment = |offset: usize| match get::<f32>(state, offset) {
-        f32::MIN => Moment::LONG_AGO,
-        time => Moment::after(time, 0.0),
-    };
+fn thing_key(number: Option<usize>) -> Option<ReferenceKey> {
+    number.map(|number| original::with_world(|world| world.things[number].key))
+}
+
+fn their_chances(state: Object) -> Vec<Pick> {
     let [chances, _]: [Object; 2] = get(state, field::CHANCES);
-    let chances = (0..get::<u32>(state, field::CHANCES + 0x10) as usize)
+    (0..get::<u32>(state, field::CHANCES + 0x10) as usize)
         .map(|number| {
             let chance = chances + 0x14 * number;
             Pick {
-                object: world(by_handle(get(chance, 0))),
+                object: thing_key(by_handle(get(chance, 0))),
                 pastime: PASTIMES.get(get::<u32>(chance, 4) as usize).copied(),
                 weight: get(chance, 8),
                 furniture: Some(get::<u32>(chance, 0xc)).filter(|&place| place != u32::MAX),
                 score: get(chance, 0x10),
             }
         })
-        .collect();
+        .collect()
+}
+
+fn their_furniture(state: Object, ours: &OurSandbox) -> Vec<WaysIn<u32>> {
     let furniture: Object = get(state, field::FURNITURE);
-    let furniture = (0..get::<u32>(state, field::FURNITURE + 0x10) as usize)
+    (0..get::<u32>(state, field::FURNITURE + 0x10) as usize)
         .map(|number| {
             let it = furniture + 0x50 * number;
             let place: u32 = get(it, 0x40);
@@ -306,7 +305,7 @@ fn their_sandbox(state: Object, ours: &OurSandbox) -> OurSandbox {
                 steps: Steps { left: steps[0], right: steps[1] },
             };
             let entry = (place != u32::MAX).then_some((place, entry));
-            f4_ai::packages::tree::live::sandbox::WaysIn {
+            WaysIn {
                 tried: Some(get::<u32>(it, 0)).filter(|&tried| tried != u32::MAX),
                 path: original::path_number(get(it, 8)),
                 entry,
@@ -315,7 +314,20 @@ fn their_sandbox(state: Object, ours: &OurSandbox) -> OurSandbox {
                 has_walking_entry: get(it, 0x48),
             }
         })
-        .collect();
+        .collect()
+}
+
+/// What the game remembers of the seven pastimes, as we have it.
+fn their_sandbox(state: Object, ours: &OurSandbox) -> OurSandbox {
+    let reference = |offset: usize| {
+        let number = by_handle(get(state, offset));
+        // Both forget things that are gone at some time, but not always at the same one.
+        thing_key(number.filter(|&number| original::with_world(|world| world.here(number).is_some())))
+    };
+    let moment = |offset: usize| match get::<f32>(state, offset) {
+        f32::MIN => Moment::LONG_AGO,
+        time => Moment::after(time, 0.0),
+    };
     let pastime = PASTIMES.get(get::<u32>(state, field::PASTIME) as usize).copied();
     let bits: u32 = get(state, field::ALLOWED);
     let is_on = |bit: u32| bits & 1 << bit != 0;
@@ -326,7 +338,7 @@ fn their_sandbox(state: Object, ours: &OurSandbox) -> OurSandbox {
     Sandbox {
         area: original::area_of(get(state, field::AREA)),
         options: Options {
-            pastimes: f4_ai::packages::tree::live::sandbox::Allowed {
+            pastimes: Allowed {
                 eating: is_on(0),
                 sleeping: is_on(1),
                 idle_markers: is_on(3),
@@ -345,8 +357,8 @@ fn their_sandbox(state: Object, ours: &OurSandbox) -> OurSandbox {
         },
         stage: [Stage::Arriving, Stage::Ending, Stage::Approaching, Stage::Busy, Stage::SeekingWays]
             [get::<u32>(state, field::STAGE) as usize],
-        chances,
-        furniture,
+        chances: their_chances(state),
+        furniture: their_furniture(state, ours),
         searches: get(state, field::SEARCHES),
         path: original::path_number(get(state, field::PATH)),
         pastime,
@@ -360,7 +372,7 @@ fn their_sandbox(state: Object, ours: &OurSandbox) -> OurSandbox {
         look_at: moment(field::LOOK_AT),
         arrives_at: moment(field::ARRIVES_AT),
         weights: get(state, field::WEIGHTS),
-        appointments: f4_ai::packages::tree::live::sandbox::appointment::Appointments {
+        appointments: Appointments {
             routine: routines.get(get::<u32>(state, field::ROUTINE) as usize).copied(),
             day: get(state, field::APPOINTMENT),
             start: get(state, field::APPOINTMENT + 4),
@@ -450,7 +462,7 @@ fn construct(game: &Game) -> Object {
 }
 
 impl Pair {
-    fn new(game: &Game, seed: u32) -> Self {
+    pub fn new(game: &Game, seed: u32) -> Self {
         const BEGIN: Object = 0x1_406f_3470;
 
         let mut chance = Chance::new(u64::from(seed) ^ 0x5555_0000);
@@ -528,7 +540,12 @@ impl Pair {
         original::forget_old_answers(get(loaded, field::ANSWERS));
     }
 
-    fn compare(&self) {
+    /// The game's list of answers.
+    pub fn their_answers(&self) -> Object {
+        get(self.theirs, field::ANSWERS)
+    }
+
+    pub fn compare(&self) {
         let (ours, theirs) = (format!("{:#?}", self.ours), format!("{:#?}", their_sandbox(self.theirs, &self.ours)));
         let differs = ours.lines().zip(theirs.lines()).find(|(one, other)| one != other);
         assert!(ours == theirs, "here and in the game {differs:?} of {ours}");
@@ -548,7 +565,7 @@ impl Pair {
     }
 
     /// Goes on for a frame on both sides, and compares.
-    fn go_on(&mut self, game: &Game, habits: &Habits) -> Result<Vec<Event>, String> {
+    pub fn go_on(&mut self, game: &Game, habits: &Habits) -> Result<Vec<Event>, String> {
         const PROCESS: Object = 0x1_406f_3d40;
 
         // If the way to furniture gets so short that it does not count any more, the game can have no way in left, and

@@ -64,6 +64,7 @@ pub enum Event {
     CountLook,
     Reserve(usize, u32, bool),
     ReserveFree(usize),
+    UseFree(usize, u32),
     ChoosePlace,
     Turn(f32, f32),
     Play(Option<Link<Idle>>),
@@ -140,6 +141,10 @@ pub struct Thing {
     pub label: Option<Link<Keyword>>,
     /// Whether somebody else rests.
     pub rests: bool,
+    pub has_model: bool,
+    /// The places that one can get out of.
+    pub exits: Vec<u32>,
+    pub is_for_fights: bool,
 }
 
 /// A way that somebody asked for.
@@ -205,6 +210,11 @@ pub struct World {
     pub aimed: Option<Target>,
     /// Whether the package still has its input when it is loaded.
     pub has_input: bool,
+    /// Whether the cells are nearly loaded: the two rooms, and the two outdoors.
+    pub loaded_cells: [bool; 4],
+    pub is_drawn: bool,
+    pub fights: bool,
+    pub is_stopped: bool,
 }
 
 fn link<T>(id: u32) -> Link<T> {
@@ -263,6 +273,10 @@ impl World {
             targets: VecDeque::new(),
             aimed: None,
             has_input: true,
+            loaded_cells: [false; 4],
+            is_drawn: false,
+            fights: false,
+            is_stopped: false,
             chance,
         };
         let home = world.chance.below(4);
@@ -350,6 +364,9 @@ impl World {
             pause: chance.one_in(2).then(|| chance.between(-1.0, 5.0)),
             label: None,
             rests: chance.one_in(2),
+            has_model: false,
+            exits: Vec::new(),
+            is_for_fights: false,
         };
         thing.presence.is_absent = thing.is_disabled || thing.is_deleted;
         if kind == Kind::Furniture {
@@ -374,6 +391,14 @@ impl World {
 
     pub fn number(&self, key: ReferenceKey) -> usize {
         self.keys[key]
+    }
+
+    /// The order of a cell: the rooms first, and then the two outdoors.
+    pub fn cell_number(cell: Link<Cell>) -> usize {
+        match cell.id.0 {
+            id if ROOMS.contains(&id) => (id - ROOMS[0]) as usize,
+            id => (id - OUTDOORS[0]) as usize + 2,
+        }
     }
 
     pub fn here(&self, number: usize) -> Option<&Thing> {
@@ -608,6 +633,10 @@ impl World {
             Deed::SetEating(is_eating) => self.is_eating = *is_eating,
             Deed::Pose(posture) => self.posture = *posture,
             Deed::StandAtOnce => self.posture = Posture::Up,
+            Deed::UseAtOnce { furniture, place } => {
+                self.occupied = Some(self.number(*furniture));
+                (self.furniture, self.place, self.posture) = (self.occupied, Some(*place), Posture::Sitting);
+            }
             _ => {}
         }
         self.log(Event::Deed(deed));
@@ -645,6 +674,13 @@ impl World {
         self.log(Event::ReserveFree(number));
         let place = self.first_free(number, true)?;
         self.things[number].reserved[place as usize] = Some(ME);
+        Some(place)
+    }
+
+    pub fn use_first_free(&mut self, number: usize) -> Option<u32> {
+        let place = self.first_free(number, false)?;
+        self.log(Event::UseFree(number, place));
+        self.things[number].users[place as usize] = Some(ME);
         Some(place)
     }
 

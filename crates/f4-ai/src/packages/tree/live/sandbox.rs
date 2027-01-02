@@ -384,12 +384,12 @@ impl<P: Clone + PartialEq, U, S> Sandbox<P, U, S> {
     }
 
     /// The area, if one can still go there.
-    fn area(&self, person: &impl Resident) -> Option<Area> {
+    pub(super) fn area(&self, person: &impl Resident) -> Option<Area> {
         self.area.filter(|area| area.is_valid(person))
     }
 
     /// What the person chose, if it is still there. Otherwise they forget it.
-    fn object_there(&mut self, person: &impl Resident) -> Option<ReferenceKey> {
+    pub(super) fn object_there(&mut self, person: &impl Resident) -> Option<ReferenceKey> {
         self.object = self.object.filter(|&object| person.presence(object).is_some());
         self.object
     }
@@ -733,7 +733,7 @@ impl<P: Clone + PartialEq, U, S> Sandbox<P, U, S> {
     }
 
     /// Ends what the person did, and begins something else.
-    fn begin_doing<R: Resident<Path = P, Use = U, Stroll = S>>(
+    pub(super) fn begin_doing<R: Resident<Path = P, Use = U, Stroll = S>>(
         &mut self,
         pastime: Pastime,
         object: Option<ReferenceKey>,

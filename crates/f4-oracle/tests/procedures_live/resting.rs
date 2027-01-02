@@ -20,7 +20,7 @@ pub const LEVELS: [Closeness; 6] =
     [Closeness::High, Closeness::High, Closeness::High, Closeness::MiddleHigh, Closeness::MiddleLow, Closeness::Low];
 
 /// A world on both sides, and how closely the game looks at the person.
-fn begin(game: &Game, seed: u32, wanted: Kind) -> (World, Chance) {
+pub fn begin(game: &Game, seed: u32, wanted: Kind) -> (World, Chance) {
     let mut chance = Chance::new(u64::from(seed) ^ 0x7777_0000);
     let mut world = World::new(seed, game.random(seed));
     world.closeness = chance.one_of(&LEVELS);
@@ -37,7 +37,7 @@ fn begin(game: &Game, seed: u32, wanted: Kind) -> (World, Chance) {
     (world, chance)
 }
 
-fn construct(game: &Game, constructor: Object, size: usize) -> Object {
+pub fn construct(game: &Game, constructor: Object, size: usize) -> Object {
     let state = room(size);
     // SAFETY: the constructor, and room for what it makes.
     unsafe { game.function::<unsafe extern "win64" fn(Object) -> Object>(constructor)(state) };

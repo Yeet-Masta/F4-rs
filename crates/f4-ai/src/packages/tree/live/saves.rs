@@ -312,7 +312,7 @@ impl<P: Clone + PartialEq, U, S> Doing<P, U, S> {
             Some(Remembered::UseIdleMarker) => Self::Marker(AtMarker::load(keepsakes, reader)?),
             Some(other) => {
                 // The reader of saves does not say where it is.
-                let problem = format!("nobody in a sandbox does {}", other.name()).into();
+                let problem = format!("nobody in a sandbox does {}", other.name());
                 return Err(Error::Invalid { position: 0, problem });
             }
         }))
@@ -382,7 +382,7 @@ impl<P: Clone + PartialEq, U, S> Sandbox<P, U, S> {
             3 => Stage::Busy,
             4 => Stage::SeekingWays,
             other => {
-                let problem = format!("nobody in a sandbox can be at stage {other}").into();
+                let problem = format!("nobody in a sandbox can be at stage {other}");
                 return Err(Error::Invalid { position: 0, problem });
             }
         };
