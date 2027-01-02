@@ -46,15 +46,18 @@ The profiles are `exe`, `pdb` and `plugins`. The tests read the owner's plugins 
 | `every_quest_can_begin_and_end` | Without the game's functions: all 1,905 quests of the owner begin in a world that has what they look for, come to all of their stages, and end. Nobody keeps a role |
 | `events_are_those_of_the_game` | The 38 kinds of events with their members against the game's list |
 
-All four together take about 22 s in debug. `F4_QUEST_STEPS` and `F4_QUEST_SEED` change how long and which lives. SEEDS
+All four together take about 20 s in debug. `F4_QUEST_STEPS` and `F4_QUEST_SEED` change how long and which lives. 17 seeds with up to 16,000 steps passed.
 
-In the crate, 16 tests need nothing.
+In the crate, 18 tests need nothing.
 
-**Planted errors:** PLANTED
+**Planted errors:** 38 different ones, one at a time. 36 were found, 33 by the tests against the game and three by those in the crate. Most were planted before the last changes of the test and not again after them. Several were missed at first. That is why there are made-up quests, steps that are mostly about the story, and some of the plain tests. The two that no test finds:
+
+- A variable of the quest that its texts do not know yet is added to them. Only a save from an older version of a plugin can lead there.
+- In a list in any order, a quest that was refused is not tried again for the same event when the list starts over. It has had its turn by then anyway, unless it ran before.
 
 ### What the comparison found in the port
 
-Each was wrong at first and is right now: conditions of a quest know the event that it began with; whom an alias from a place may stand for; in which order the closest place is looked for; the order in which aliases are emptied; large numbers in texts (the processor gives the lowest number there is, `as` the highest); what is kept in memory if an alias changes while the quest is still loading; and that nothing can be made at the player.
+Each was wrong at first and is right now: conditions of a quest know the event that it began with; whom an alias from a place may stand for; in which order the closest place is looked for; the order in which aliases are emptied; large numbers in texts (the processor gives the lowest number there is, `as` the highest); what is kept in memory if an alias changes while the quest is still loading; that nothing can be made at the player; and who of several gets what an alias has if others fill it.
 
 ### What the test does without
 
@@ -65,6 +68,7 @@ Scenes, lines, saving and the screen are replaced, and so is what loads referenc
 - **All quests in one value**, with references, places and people by `FormId`: quests look for who is not loaded, for whom there is no key of `References`.
 - **Requests instead of calls.** So quests need no scripts, menus or sounds, and the order of what they do can be compared.
 - **The search for quests is not cut in the middle of an event.** The original stops when the time of a frame is over and goes on in the next one, with a cache of conditions for that. Here `update` asks between two events whether there is time. The flag `REPEATS_CONDITIONS` is only for that cache.
+- **What changes while a quest is being loaded** is kept and let go of by what the aliases stand for, not by who got something from them. `Request::Load` stands for all that a quest begins with, `Keep` only for what is added later.
 - **Limits are fields**: `JournalLimits::most_objectives` is `iMaxQuestObjectives`.
 
 ## Found in the original and kept
