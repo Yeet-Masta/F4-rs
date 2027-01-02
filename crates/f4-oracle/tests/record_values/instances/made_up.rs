@@ -280,7 +280,7 @@ impl<'a> MadeUp<'a> {
             for _ in 0..self.below(8) {
                 let text = self.below(12) as u8;
                 data.extend(field(Tag(*b"WNAM"), super::made_up_text(&[text])));
-                let labels = self.some(&self.keywords.clone(), 2);
+                let labels: Vec<_> = (0..self.below(3)).map(|_| self.form(b"KYWD")).collect();
                 if !labels.is_empty() {
                     data.extend(number_field(b"KSIZ", &[labels.len() as u32]));
                     data.extend(number_field(b"KWDA", &labels));

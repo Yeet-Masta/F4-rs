@@ -30,12 +30,12 @@ pub trait Described {
 
 impl NamingRules {
     /// Makes a name from the first rule of each set that the object meets. Gives nothing if none adds a text.
-    pub fn name<T: Described>(&self, object: &T) -> Option<String> {
+    pub fn name<T: Described>(&self, object: &T, forms: &Forms) -> Option<String> {
         if self.object_type != T::OBJECT_TYPE {
             return None;
         }
         let texts = self.sets.iter().filter_map(|rules| {
-            let rule = rules.iter().find(|rule| rule.is_met_by(object))?;
+            let rule = rules.iter().find(|rule| rule.is_met_by(object, forms))?;
             // The name of the object itself.
             let text = if rule.text.starts_with('*') { object.title() } else { &rule.text };
             text.contains(|letter| !matches!(letter, ' ' | '-')).then_some(text)
@@ -59,9 +59,10 @@ impl NamingRules {
 }
 
 impl NamingRule {
-    /// Whether an object has all labels of the rule, and the property is as it says.
-    fn is_met_by<T: Described>(&self, object: &T) -> bool {
-        self.keywords.0.iter().all(|keyword| object.keywords().contains(keyword))
+    /// Whether an object has all labels of the rule that there are, and the property is as it says.
+    fn is_met_by<T: Described>(&self, object: &T, forms: &Forms) -> bool {
+        let mut keywords = self.keywords.0.iter().filter(|keyword| forms.get(**keyword).is_some());
+        keywords.all(|keyword| object.keywords().contains(keyword))
             && self.property.is_none_or(|rule| {
                 rule.property >= T::PROPERTY_COUNT
                     || object.property(rule.property).is_some_and(|value| rule.holds_for(value))
@@ -98,7 +99,7 @@ fn name_of<'a, T: Described>(
         return Cow::Borrowed(title);
     }
     let rules = equipment.naming_rules.and_then(|rules| forms.get(rules));
-    rules.and_then(|rules| rules.data.name(object)).map_or(Cow::Borrowed(object.title()), Cow::Owned)
+    rules.and_then(|rules| rules.data.name(object, forms)).map_or(Cow::Borrowed(object.title()), Cow::Owned)
 }
 
 macro_rules! named {
@@ -118,10 +119,15 @@ named!(MadeWeapon MadeArmor);
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{FormId, keyword::Keywords};
+    use crate::{
+        FormId, FormType,
+        keyword::Keywords,
+        made_up::{forms, record},
+    };
 
     const HEAVY: u32 = 1;
     const LIGHT: u32 = 2;
+    const MISSING: u32 = 3;
 
     /// A weapon that is 30 worth and has a label.
     struct Pistol([Link<Keyword>; 1]);
@@ -150,7 +156,12 @@ mod tests {
     }
 
     fn name(sets: Vec<Vec<NamingRule>>) -> Option<String> {
-        NamingRules { object_type: 43, sets }.name(&Pistol([Link::new(FormId(HEAVY))]))
+        name_by(&NamingRules { object_type: 43, sets })
+    }
+
+    fn name_by(rules: &NamingRules) -> Option<String> {
+        let labels = [HEAVY, LIGHT].map(|id| record(Keyword::TAG, id, &[]));
+        rules.name(&Pistol([Link::new(FormId(HEAVY))]), &forms(&labels))
     }
 
     #[test]
@@ -164,6 +175,8 @@ mod tests {
         ];
         assert_eq!(name(sets).as_deref(), Some("Heavy Pistol"));
         assert_eq!(name(vec![vec![rule("-", &[], None, 0)]]), None);
+        // Labels that do not exist do not count.
+        assert_eq!(name(vec![vec![rule("Heavy", &[HEAVY, MISSING], None, 0)]]).as_deref(), Some("Heavy"));
     }
 
     #[test]
@@ -180,7 +193,7 @@ mod tests {
     #[test]
     fn rules_for_other_objects_give_no_name() {
         let rules = NamingRules { object_type: 29, sets: vec![vec![rule("Heavy", &[], None, 0)]] };
-        assert_eq!(rules.name(&Pistol([Link::new(FormId(HEAVY))])), None);
+        assert_eq!(name_by(&rules), None);
     }
 
     #[test]

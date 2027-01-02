@@ -114,36 +114,40 @@ numbers!(Shooting {
 
 /// The flag that a property means.
 fn flag_of(property: u16) -> Option<u32> {
-    let bit = match property {
-        // Only for the player.
-        16 => 0,
-        17 => return Some(Weapon::OTHERS_USE_AMMO),
-        // Shots are loaded one after the other.
-        18 => 3,
-        19 => return Some(Weapon::IS_MINOR_CRIME),
-        // The range does not change.
-        20 => 5,
-        // The critical effect happens when somebody dies.
-        21 => 8,
-        // The gamepad shakes in another way.
-        22 => 10,
-        23 => return Some(Weapon::IS_NON_HOSTILE),
-        24 => return Some(Weapon::IGNORES_RESISTANCE),
-        25 => return Some(Weapon::IS_AUTOMATIC),
-        26 => return Some(Weapon::CANNOT_BE_DROPPED),
-        27 => return Some(Weapon::IS_NOT_PLAYABLE),
-        48 => return Some(Weapon::HAS_SCOPE),
-        81 => return Some(Weapon::HAS_BOLT),
-        85 => return Some(Weapon::HOLD_FOR_POWER),
-        // Single shots follow each other while the button is held.
-        86 => 16,
-        // No shells fall out.
-        92 => 24,
-        // An attack gets stronger with time.
-        93 => 9,
+    const ONLY_FOR_PLAYER: u32 = 1;
+    const LOADS_EACH_SHOT: u32 = 1 << 3;
+    const HAS_FIXED_RANGE: u32 = 1 << 5;
+    /// The critical effect happens when somebody dies.
+    const HAS_EFFECT_ON_DEATH: u32 = 1 << 8;
+    /// An attack gets stronger with time.
+    const CHARGES_ATTACK: u32 = 1 << 9;
+    /// The gamepad shakes in another way.
+    const HAS_OTHER_RUMBLE: u32 = 1 << 10;
+    /// Single shots follow each other while the button is held.
+    const REPEATS_SINGLE_SHOTS: u32 = 1 << 16;
+    const HAS_NO_SHELLS: u32 = 1 << 24;
+
+    Some(match property {
+        16 => ONLY_FOR_PLAYER,
+        17 => Weapon::OTHERS_USE_AMMO,
+        18 => LOADS_EACH_SHOT,
+        19 => Weapon::IS_MINOR_CRIME,
+        20 => HAS_FIXED_RANGE,
+        21 => HAS_EFFECT_ON_DEATH,
+        22 => HAS_OTHER_RUMBLE,
+        23 => Weapon::IS_NON_HOSTILE,
+        24 => Weapon::IGNORES_RESISTANCE,
+        25 => Weapon::IS_AUTOMATIC,
+        26 => Weapon::CANNOT_BE_DROPPED,
+        27 => Weapon::IS_NOT_PLAYABLE,
+        48 => Weapon::HAS_SCOPE,
+        81 => Weapon::HAS_BOLT,
+        85 => Weapon::HOLD_FOR_POWER,
+        86 => REPEATS_SINGLE_SHOTS,
+        92 => HAS_NO_SHELLS,
+        93 => CHARGES_ATTACK,
         _ => return None,
-    };
-    Some(1 << bit)
+    })
 }
 
 /// All kinds of weapons, at their numbers.
