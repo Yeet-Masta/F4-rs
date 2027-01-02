@@ -171,6 +171,10 @@ pub enum MenuCue {
     Show,
     /// The player talks with somebody else from now on, without closing it.
     TalkWith(ReferenceKey),
+    /// It closes, as the scene that it belongs to is over.
+    Close,
+    /// It stays open when the scene ends, as the player goes on talking in another one, or does not.
+    StayOpen(bool),
     /// What one can choose is hidden, and the player cannot choose any more.
     HideChoices,
     /// The player can go on with a button before a line is over, or cannot.
@@ -206,6 +210,8 @@ pub struct Menu {
     pub is_open: bool,
     /// Whether one sees it.
     pub is_shown: bool,
+    /// Whether it stays open when the scene ends. See [`MenuCue::StayOpen`].
+    pub stays_open: bool,
     /// Whether the player can go on with a button before a line is over.
     pub can_skip: bool,
     /// Whether the player can choose now.

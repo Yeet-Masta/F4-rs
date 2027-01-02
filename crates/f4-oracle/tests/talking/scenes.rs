@@ -164,6 +164,8 @@ impl Cast for Actors {
         self.calls.push(Call::Gather);
     }
 
+    fn note_begin(&mut self, _: &Performance) {}
+
     fn dismiss(&mut self, _: &mut Performance) {
         self.calls.push(Call::Dismiss);
     }

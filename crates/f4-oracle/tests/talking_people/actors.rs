@@ -164,6 +164,7 @@ impl Known {
         }
         let menu = self.menu;
         self.troupe().menu.can_choose = read(menu, 0x55);
+        self.troupe().menu.stays_open = read(menu, 0x52);
         if read::<bool>(menu, 0x53) {
             write(menu, 0x53, false);
             self.troupe().note(Note::Menu(MenuCue::ShowHelp));
@@ -209,6 +210,7 @@ impl Known {
         write(self.menu, 0x4c, menu.is_open);
         write(self.menu, 0x4e, menu.can_skip);
         write(self.menu, 0x55, menu.can_choose);
+        write(self.menu, 0x52, menu.stays_open);
         write(self.menu, 0x2c, menu.until_shown);
     }
 }
@@ -506,6 +508,10 @@ mod stand_ins {
         true
     }
 
+    pub extern "win64" fn close(_: usize, _: usize, _: usize, _: bool) {
+        cue(|_| MenuCue::Close);
+    }
+
     pub extern "win64" fn show() {
         cue(|_| MenuCue::Show);
     }
@@ -742,6 +748,24 @@ mod stand_ins {
         data_of(answer).scene.map_or(0, |scene| {
             KNOWN.with_borrow(|known| known.addresses.get(&scene.id.0).copied().unwrap_or(known.any))
         })
+    }
+
+    /// `TESTopicInfo::GetForcedAlias`.
+    pub extern "win64" fn number_for_answer(answer: usize) -> u32 {
+        data_of(answer).forced_alias.unwrap_or(u32::MAX)
+    }
+
+    /// `TESTopicInfo::GetSceneStartPhaseIndex`.
+    pub extern "win64" fn first_phase(answer: usize) -> u32 {
+        data_of(answer).scene_phase
+    }
+
+    /// `TESQuest::ForceRefIntoAlias`.
+    pub extern "win64" fn set_member(_: usize, number: u32, form: usize) {
+        with(|known| {
+            let who = known.who(form).unwrap();
+            known.troupe().note(Note::Member(number, who));
+        });
     }
 
     pub extern "win64" fn challenge(answer: usize) -> u32 {
@@ -1090,6 +1114,7 @@ pub fn stand_ins() -> Vec<(usize, *const c_void)> {
         (0x1_40ca_30f0, stand_ins::start_camera as *const c_void),
         (0x1_40ca_3100, stand_ins::stop_camera as *const c_void),
         (0x1_40ca_29a0, stand_ins::open as *const c_void),
+        (0x1_40ca_3f50, stand_ins::close as *const c_void),
         (0x1_412b_9ca0, stand_ins::show as *const c_void),
         (0x1_4204_2160, stand_ins::is_shown as *const c_void),
         (0x1_4204_af50, stand_ins::any as *const c_void),
@@ -1121,6 +1146,9 @@ pub fn stand_ins() -> Vec<(usize, *const c_void)> {
         (0x1_4048_1000, stand_ins::linked as *const c_void),
         (0x1_4062_2620, stand_ins::scene_of_answer as *const c_void),
         (0x1_4062_1a60, stand_ins::challenge as *const c_void),
+        (0x1_4062_1840, stand_ins::number_for_answer as *const c_void),
+        (0x1_4062_26d0, stand_ins::first_phase as *const c_void),
+        (0x1_405d_b0b0, stand_ins::set_member as *const c_void),
         (0x1_4062_1cb0, stand_ins::result as *const c_void),
         (0x1_4062_1d50, stand_ins::set_result as *const c_void),
         (0x1_40eb_8c00, stand_ins::tried as *const c_void),
@@ -1414,6 +1442,11 @@ impl Actors {
     /// The form of somebody.
     pub fn form(who: usize) -> usize {
         with(|known| known.address(who))
+    }
+
+    /// The object of an answer.
+    pub fn answer(answer: Link<Answer>) -> usize {
+        with(|known| known.addresses[&answer.id.0])
     }
 
     /// Who has a handle.

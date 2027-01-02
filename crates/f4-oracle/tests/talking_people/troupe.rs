@@ -314,6 +314,11 @@ impl Troupe {
                     self.menu.speaker = Some(who);
                 }
                 MenuCue::Show => self.menu.is_shown = true,
+                MenuCue::Close => self.menu.is_open = false,
+                MenuCue::StayOpen(stays_open) => {
+                    self.menu.stays_open = stays_open;
+                    return;
+                }
                 MenuCue::HideChoices => self.menu.can_choose = false,
                 MenuCue::AllowSkipping(can_skip) => self.menu.can_skip = can_skip,
                 _ => {}

@@ -118,17 +118,19 @@ impl<W: People> Company<'_, W> {
     }
 
     /// Tells a scene that something keeps somebody from it.
-    fn disturb(&self, scene: &mut Performance, who: ReferenceKey, by: Disturbance) {
-        if let Some(number) = self.number_of(scene.plan(), who) {
-            scene.disturb(number, by);
+    pub fn disturb(&mut self, scene: &mut Performance, who: ReferenceKey, by: Disturbance) {
+        let number = self.number_of(scene.plan(), who);
+        let pauses = number.is_some_and(|number| scene.disturb(number, by));
+        if pauses && scene.plan().is_with_player && self.people.menu().is_open {
+            self.people.tell_menu(MenuCue::Close);
         }
     }
 
     /// Tells another scene that the player talks to somebody in it.
     pub(super) fn disturb_other(&mut self, scene: Link<Scene>, who: ReferenceKey) {
-        let number = self.scenes.get(&scene).and_then(|other| self.number_of(other.plan(), who));
-        if let Some((number, other)) = number.zip(self.scenes.get_mut(&scene)) {
-            other.disturb(number, Disturbance::Dialogue);
+        if let Some(mut other) = self.scenes.remove(&scene) {
+            self.disturb(&mut other, who, Disturbance::Dialogue);
+            self.scenes.insert(scene, other);
         }
     }
 
@@ -306,8 +308,8 @@ impl<W: People> Cast for Company<'_, W> {
     }
 
     fn gather(&mut self, scene: &mut Performance) {
-        let menu = self.people.menu();
         for number in self.numbers(scene) {
+            let menu = self.people.menu();
             let Some(who) = self.member(scene.plan(), number) else { continue };
             let player_scene = self.people.player().and_then(|player| self.people.person(player).scene);
             let player_talks = player_scene.is_some_and(|other| {
@@ -350,11 +352,20 @@ impl<W: People> Cast for Company<'_, W> {
         }
     }
 
+    fn note_begin(&mut self, scene: &Performance) {
+        if scene.plan().is_with_player {
+            self.people.tell_menu(MenuCue::StayOpen(false));
+        }
+    }
+
     fn dismiss(&mut self, scene: &mut Performance) {
         /// How long people go on facing each other after they talked with the player, in seconds.
         const KEEP_FACING: f32 = 20.0;
 
-        let own = Some(scene.plan().scene);
+        let (own, menu) = (Some(scene.plan().scene), self.people.menu());
+        if scene.plan().is_with_player && menu.is_open && !menu.stays_open {
+            self.people.tell_menu(MenuCue::Close);
+        }
         for number in self.numbers(scene) {
             let Some(who) = self.member(scene.plan(), number) else { continue };
             let person = self.people.person(who);

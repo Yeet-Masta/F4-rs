@@ -288,10 +288,10 @@ impl Performance {
         is_looping(&self.plan.actions[place])
     }
 
-    /// Lets the phase end before all is done in it, as far as scripts are told.
+    /// Lets the phase end before all is done in it, as far as scripts are told. Some phases keep quiet then.
     pub(super) fn end_phase_early(&mut self) -> Option<Event> {
-        let phase = self.phase.filter(|&phase| self.phases.get(phase).is_some_and(|phase| !phase.asked_scripts))?;
-        Some(self.tell_end(phase))
+        let phase = self.phase.filter(|&phase| phase < self.phases.len())?;
+        (self.plan.phases[phase].flags & KEEPS_QUIET == 0).then(|| self.tell_end(phase))
     }
 
     fn follows_talk(&self) -> bool {
@@ -387,13 +387,18 @@ impl Performance {
         self.phase = Some(phase + rest.take_while(|phase| phase.flags & IS_FOR_WALK_AWAY == 0).count());
     }
 
-    /// Notes that something keeps an actor from the scene. What that means depends on the actor.
-    pub fn disturb(&mut self, actor: u32, by: Disturbance) {
-        match self.reaction(actor, by) {
+    /// Notes that something keeps an actor from the scene, and tells whether that pauses it. What it means depends on
+    /// the actor.
+    ///
+    /// The menu for talking has to close for that, which [`Company::disturb`](super::Company::disturb) does.
+    pub fn disturb(&mut self, actor: u32, by: Disturbance) -> bool {
+        let reaction = self.reaction(actor, by);
+        match reaction {
             Some(Reaction::Pause) => self.pause(by),
             Some(Reaction::End) => self.should_end = true,
             None => {}
         }
+        reaction == Some(Reaction::Pause)
     }
 
     /// Notes that a disturbance is over.
@@ -463,6 +468,7 @@ impl Performance {
         self.phase = Some(self.next_phase.take().unwrap_or(0));
         // With the player, nothing waits for the scripts.
         self.is_paused = !self.plan.is_with_player;
+        director.cast.note_begin(self);
     }
 
     fn try_to_go_on<C: Cast>(&mut self, director: &mut Director<'_, C>) {
@@ -513,18 +519,8 @@ impl Performance {
         }
         self.stop_actions(director);
         director.cast.dismiss(self);
-        self.phases.fill(PhaseState::default());
-        self.phase = None;
-        self.next_phase = None;
-        self.actions_are_done = false;
-        self.scripts_are_over = false;
-        self.is_ending = false;
-        self.is_active = false;
-        self.is_paused = false;
-        self.should_end = false;
+        self.stop();
         self.lingers = None;
-        self.disturbances.clear();
-        self.player_walked_away = false;
         director.events.extend(self.plan.quest.filter(|_| self.plan.stops_quest).map(Event::StopQuest));
     }
 
@@ -841,10 +837,7 @@ impl Performance {
         }
         let state = &mut self.actions[place];
         (state.is_active, state.is_complete) = (false, true);
-        let phase = self.phase.filter(|&phase| phase < self.phases.len());
-        if let Some(phase) = phase.filter(|&phase| self.plan.phases[phase].flags & KEEPS_QUIET == 0) {
-            self.ask_end_scripts(director, phase);
-        }
+        director.events.extend(self.end_phase_early());
         let action = &self.plan.actions[place];
         let ActionKind::StartScenes { scenes, greets_after } = &action.kind else { return };
         if *greets_after {
@@ -928,6 +921,34 @@ impl Performance {
             state.timer = TimerState { limit: state.timer.limit, ..TimerState::default() };
             self.leave_action(director, place);
         }
+    }
+
+    /// Forgets all that was done in it, as the original does when a line begins it, and when a save is loaded.
+    ///
+    /// It is an ordinary scene from then on, even if it was a small talk, which looks like a mistake.
+    pub(super) fn forget(&mut self) {
+        self.forget_actions();
+        self.broadcasts.clear();
+        self.was_heard = false;
+        self.plan.is_small_talk = false;
+        (self.speaker, self.listener, self.turns_to_targets) = (None, None, false);
+        self.asks_actors_again = false;
+        self.stop();
+    }
+
+    /// Forgets how far it is, so that it does not go on any more.
+    fn stop(&mut self) {
+        self.phases.fill(PhaseState::default());
+        self.phase = None;
+        self.next_phase = None;
+        self.actions_are_done = false;
+        self.scripts_are_over = false;
+        self.is_ending = false;
+        self.should_end = false;
+        self.is_active = false;
+        self.is_paused = false;
+        self.disturbances.clear();
+        self.player_walked_away = false;
     }
 
     fn forget_actions(&mut self) {

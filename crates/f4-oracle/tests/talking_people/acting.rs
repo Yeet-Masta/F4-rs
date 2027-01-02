@@ -5,7 +5,7 @@
 
 use std::{
     cell::RefCell,
-    collections::{BTreeMap, BTreeSet},
+    collections::{BTreeMap, BTreeSet, HashMap},
     env,
     ffi::c_void,
 };
@@ -13,6 +13,7 @@ use std::{
 use f4_core::random::Random;
 use f4_forms::{
     FormId, Link,
+    answer::Answer,
     quest::Quest,
     scene::{Action, ActionKind, Scene},
 };
@@ -24,6 +25,7 @@ use f4_gameplay::{
     },
 };
 use f4_oracle::{game::Game, records::GameForm};
+use f4_world::ReferenceKey;
 
 use crate::{
     actors::{Actors, stand_ins},
@@ -208,11 +210,16 @@ fn link_action(actors: &mut Actors, ours: &Action, theirs: &GameForm) {
     }
 }
 
+/// The answers that begin each scene.
+type Beginnings = HashMap<Link<Scene>, Vec<Link<Answer>>>;
+
 /// A scene on both sides, with others that its people are in.
 struct Both<'a> {
     plugins: &'a Plugins,
     topics: &'a Topics,
     quests: &'a [Link<Quest>],
+    /// The answers that begin scenes.
+    answers: &'a Beginnings,
     form: GameForm,
     ours: Performance,
     troupe: Troupe,
@@ -408,8 +415,7 @@ fn difference(troupe: &Troupe, ours: &Performance, theirs: &GameForm) -> Option<
 fn all_stand_ins() -> Vec<(usize, *const c_void)> {
     let mut all = stand_ins();
     all.extend([
-        // `MenuTopicManager::SpeakerShutMenu` and `ComputeCenterPoint`.
-        (0x1_40ca_3f50, tells::nothing as *const c_void),
+        // `MenuTopicManager::ComputeCenterPoint`.
         (0x1_40ca_41c0, tells::nothing as *const c_void),
         // `BGSScene::FindSceneCenterPoint`, `TESObjectREFR::GetDistanceFromPoint`, `Actor::StartGreetingPlayer`.
         (0x1_4058_f2f0, tells::nothing as *const c_void),
@@ -447,7 +453,7 @@ fn begin<'a>(
     stage: &mut Stage,
     plugins: &'static Plugins,
     actors: &mut Actors,
-    (topics, quests): (&'static Topics, &'a [Link<Quest>]),
+    (topics, quests, answers): (&'static Topics, &'a [Link<Quest>], &'a Beginnings),
     scenes: [Link<Scene>; 3],
     seed: u32,
 ) -> Both<'a> {
@@ -540,6 +546,7 @@ fn begin<'a>(
         plugins,
         topics,
         quests,
+        answers,
         form,
         ours: Performance::new(plan),
         troupe,
@@ -625,6 +632,7 @@ fn interfere(both: &mut Both<'_>, stage: &Stage, seed: u32, frame: u32) {
         9 => {
             both.do_both(stage, |ours, _| ours.request_end(), |_, form| set_state(form, 0x10_0000));
         }
+        18..24 => begin_another(both, stage, dice / 64, key),
         // The two people of a small talk have met.
         10..18 if both.ours.plan().is_small_talk => {
             let theirs = |_: &Game, form: &GameForm| {
@@ -636,6 +644,35 @@ fn interfere(both: &mut Both<'_>, stage: &Stage, seed: u32, frame: u32) {
         }
         _ => {}
     }
+}
+
+/// Lets somebody say a line that begins one of the scenes, if there is any.
+fn begin_another(both: &mut Both<'_>, stage: &Stage, dice: u32, who: ReferenceKey) {
+    const START: usize = 0x1_4062_3680;
+    type Start = unsafe extern "win64" fn(usize, usize);
+
+    let own = both.ours.plan().scene;
+    let scenes: Vec<Link<Scene>> = both.others.iter().map(|(scene, _)| *scene).chain([own]).collect();
+    let scene = scenes[dice as usize % scenes.len()];
+    let answers = both.answers.get(&scene).map_or(&[][..], |answers| answers);
+    let Some(&answer) = answers.get(dice as usize / 8 % answers.len().max(1)) else { return };
+    if env::var_os("F4_TRACE").is_some() {
+        let listener = both.ours.listener.map(|who| both.troupe.place(who));
+        println!("BEGINS {answer:?} {scene:?} {who:?} {listener:?} {:?}", both.troupe.people[both.troupe.place(who)]);
+    }
+    let (address, form) = (Actors::answer(answer), Actors::form(both.troupe.place(who)));
+    both.do_both(
+        stage,
+        |ours, director| {
+            // All scenes are where the others are.
+            let plan = ours.plan().clone();
+            director.cast.scenes.insert(own, std::mem::replace(ours, Performance::new(plan)));
+            director.events.extend(director.cast.begin_scene(answer, who).map(|(_, event)| event));
+            *ours = director.cast.scenes.remove(&own).unwrap();
+        },
+        // SAFETY: the signature is that of `TESTopicInfo::StartScene`.
+        |game, _| unsafe { game.function::<Start>(START)(address, form) },
+    );
 }
 
 /// The flags of a scene in the game.
@@ -673,6 +710,12 @@ fn people_do_the_same_in_scenes() {
                 let topics: &'static Topics = Box::leak(Box::new(Topics::new(&plugins.forms)));
                 let quests: Vec<Link<Quest>> = plugins.forms.quests.iter().map(|quest| Link::new(quest.id)).collect();
                 actors.learn(&plugins.forms, topics);
+                let mut answers = Beginnings::new();
+                for answer in &plugins.forms.answers {
+                    if let Some(scene) = answer.data.scene {
+                        answers.entry(scene).or_default().push(Link::new(answer.id));
+                    }
+                }
                 let with_quest = |scene: &&f4_forms::Form<Scene>| scene.data.quest.is_some();
                 let scenes: Vec<_> =
                     plugins.forms.scenes.iter().filter(with_quest).map(|scene| Link::new(scene.id)).collect();
@@ -682,7 +725,7 @@ fn people_do_the_same_in_scenes() {
                 for place in (from + round as usize..scenes.len()).step_by(sample) {
                     let seed = place as u32 * ROUNDS + round + world * 1_000_003;
                     let three = [0, 1, 2].map(|next| scenes[(place + next) % scenes.len()]);
-                    play(stage, plugins, &mut actors, (topics, &quests), three, seed, FRAMES, &mut seen);
+                    play(stage, plugins, &mut actors, (topics, &quests, &answers), three, seed, FRAMES, &mut seen);
                     occasions.extend(actors.end());
                 }
             }
@@ -698,7 +741,7 @@ fn play(
     stage: &mut Stage,
     plugins: &'static Plugins,
     actors: &mut Actors,
-    chooses: (&'static Topics, &[Link<Quest>]),
+    chooses: (&'static Topics, &[Link<Quest>], &Beginnings),
     scenes: [Link<Scene>; 3],
     seed: u32,
     frames: u32,

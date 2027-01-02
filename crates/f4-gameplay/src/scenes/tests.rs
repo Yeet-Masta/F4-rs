@@ -58,6 +58,8 @@ impl Cast for Actors {
 
     fn gather(&mut self, _: &mut Performance) {}
 
+    fn note_begin(&mut self, _: &Performance) {}
+
     fn dismiss(&mut self, _: &mut Performance) {}
 
     fn start(&mut self, _: &mut Performance, _: usize, _: &mut Random) -> Doing {

@@ -8,7 +8,7 @@ use f4_forms::{
 };
 use f4_world::ReferenceKey;
 
-use super::{Company, Event, People, Performance, Plan};
+use super::{Cast, Company, Event, MenuCue, People, Performance, Plan};
 
 impl<W: People> Company<'_, W> {
     /// Begins the scene that an answer has, for somebody who says it. They leave the scene that they are in, if that
@@ -28,6 +28,10 @@ impl<W: People> Company<'_, W> {
         if let Some((quest, number)) = new.plan().quest.zip(said.forced_alias) {
             self.people.set_member(quest, number, who);
         }
+        for place in 0..new.plan().actions.len() {
+            self.forget(&mut new, place);
+        }
+        new.forget();
         new.go_to(phase);
         let number = self.number_of(new.plan(), who);
         let listener = if person.is_actor { person.talks_to } else { self.people.player() };
@@ -44,6 +48,9 @@ impl<W: People> Company<'_, W> {
         let (is_with_player, holds_player) = (other.plan().is_with_player, other.plan().holds_player);
         if !belongs_to_scene && (holds_player || !is_with_player) && self.can_miss(other.plan(), who) {
             return None;
+        }
+        if new.is_with_player && is_with_player {
+            self.people.tell_menu(MenuCue::StayOpen(true));
         }
         if new.is_with_player && !is_with_player {
             self.disturb_other(old, who);

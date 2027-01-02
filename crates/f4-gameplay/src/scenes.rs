@@ -109,6 +109,9 @@ pub trait Cast: Circumstances {
     /// Tells all actors that they are in the scene.
     fn gather(&mut self, scene: &mut Performance);
 
+    /// Notes that the scene has begun.
+    fn note_begin(&mut self, scene: &Performance);
+
     /// Tells all actors that they are not in the scene any more.
     fn dismiss(&mut self, scene: &mut Performance);
 
