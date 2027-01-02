@@ -210,6 +210,10 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | A script changes an alias while its quest is being loaded, and something is to be made for it, or there for another alias | It is made where the alias is when all is loaded, or not at all if the alias is empty by then. Another alias that it was added to has something that never comes into the world | It is made where the alias was when the quest began | Scripts that change an alias within a moment after the quest began | None: the test leaves such aliases alone while a quest is loaded |
 | An alias for several gets something that is made for another alias | It begins with an entry for nobody, and the thing stands at the end. Nobody gets what the alias gives | It stands where it was added | Mods. No quest of the owner has this | None: the made-up quests leave it out |
 | Many quests can begin with one event | The search stops when the time for the frame is over, and goes on in the next one | The search for one event is done at once | Nobody, if it is fast | None |
+| An entry of the log with many functions | Cut off after 1,023 letters, with `<truncated stack>` | Whole | Who reads the log | None: the tests allow it |
+| Something that has to be tried again while 512 new things were put off | Is forgotten, and its script waits for ever | Is kept | Nobody, unless a mod puts off hundreds of things in each frame | None |
+| `bEnableProfiling:Papyrus` | Writes files with the times of scripts | Does nothing | Who measures scripts | None |
+| Logs in letters that are not English | In the code page of Windows | In UTF-8 | Who reads such a log | None |
 
 ## Found, and not changed yet
 
@@ -270,6 +274,7 @@ Mistakes that mods may rely on:
 - What `*` and `?` match in patterns (`f4_core::wildcard`), and which paths count as being in a folder (`in_folder`).
 - What stays of a record if a later plugin replaces it without saying it: the decal of an impact, the message of a key, how somebody looks from far away, and the sliders, body textures and hair colors of a race. Each `FormType::again` says what. A mod can look right only because of that.
 - What is not a number equals every number in conditions (`Comparison::holds`).
+- If `PlayerMoveToAndWait` gets the name of a place that does not exist, the script waits until the player comes into another cell for some other reason.
 - A world takes the height of its water from where its land comes from, and the kind of water from elsewhere. What the worlds of the game look like follows from it.
 - If a repeater of a radio station is found before its source, scripts are told that the source is not heard (`OnPipboyRadioDetection`).
 - An entry of a leveled list is missing one percent more often than it says. The chance of the whole list is exact. So are other odds of loot and of templates, which `notes/1-templates.md` lists.
