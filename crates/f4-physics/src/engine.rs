@@ -296,6 +296,9 @@ impl Engine {
                 left.push(Todo { weight: false, ..todo });
             }
         }
+        if left.len() < self.todo_places.len() {
+            self.world.clean();
+        }
         self.todo_places = left.iter().enumerate().map(|(place, todo)| (todo.body, place)).collect();
         self.todo = left;
         for motion in self.gone.drain(..) {
@@ -304,10 +307,14 @@ impl Engine {
         self.wake_marked();
     }
 
-    /// Forgets what was [to do](Self::todo), at the end of a step that has done it.
+    /// Forgets what was [to do](Self::todo), the [pairs](Self::new_pairs), and who [woke](Self::woken) or should
+    /// [rest](Self::tired), at the end of a step that has seen to it.
     pub fn finish(&mut self) {
         self.todo.clear();
         self.todo_places.clear();
+        self.new_pairs.clear();
+        self.woken.clear();
+        self.tired.clear();
     }
 
     /// Moves the space by whole cells until a point is about in its middle, and returns the bodies that are outside

@@ -90,6 +90,11 @@ impl World {
         for body in self.take_out(system) {
             self.forget(body);
         }
+        self.clean();
+    }
+
+    /// Lets go of what was worked out for shapes that no body has any more.
+    pub(crate) fn clean(&mut self) {
         self.forms.clean();
     }
 

@@ -103,7 +103,11 @@ fn what_rests_together_wakes_together() {
     assert_eq!(awake(&engine), [false; 3]);
     engine.change(beside, Change::Velocity(Velocity { linear: Vec3::Z * METER, ..Velocity::default() }));
     assert_eq!((awake(&engine), engine.awake().len()), ([true, true, false], 0));
-    engine.step(0.1, &mut Vec::new());
+    engine.prepare();
+    engine.change(beside, Change::Sleep);
+    assert_eq!((engine.woken(), engine.tired()), ([near, beside].as_slice(), [beside].as_slice()));
+    engine.finish();
+    assert!(engine.woken().is_empty() && engine.tired().is_empty());
     assert_eq!((awake(&engine), engine.awake()), ([true, true, false], [near, beside].as_slice()));
     // What is added beside something that is awake does not rest.
     let late = add(&mut engine, Motion::Dynamic, 4.0, Start::Resting);

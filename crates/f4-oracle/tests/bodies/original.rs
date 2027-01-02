@@ -216,6 +216,9 @@ impl Scheduled {
 }
 
 impl<'a> World<'a> {
+    /// Where the list of new pairs is in a `hknpCollisionCacheManager`.
+    const NEW_PAIRS: usize = 0xc00;
+
     /// An empty world as the game makes them, but with Havok's own size. It is for several threads, and has 16 cells.
     pub fn new(game: &'a Game) -> Self {
         const ALLOCATOR: usize = 0x30;
@@ -312,9 +315,8 @@ impl<'a> World<'a> {
 
     /// The pairs of bodies for which contacts are asked.
     pub fn new_pairs(&self) -> &[[Number; 2]] {
-        const PAIRS: usize = 0xc00;
         // SAFETY: a `hknpCollisionCacheManager` has the list here.
-        unsafe { list(self.memory.get(0x1f0), PAIRS) }
+        unsafe { list(self.memory.get(0x1f0), Self::NEW_PAIRS) }
     }
 
     /// The motions in a cell of the solver. The first one stands for all that never moves.
@@ -659,9 +661,12 @@ impl<'a> World<'a> {
         }
     }
 
-    /// `clearAllScheduledBodyChanges`, which the end of a step calls.
+    /// `clearAllScheduledBodyChanges`, which the end of a step calls. The step also empties the list of new pairs when it
+    /// has looked for their contacts.
     pub fn finish(&mut self) {
         const BODIES: usize = 0x10;
+        // SAFETY: a `hknpCollisionCacheManager` has the list here, whose second part says how long it is.
+        unsafe { self.memory.get::<*mut u32>(0x1f0).byte_add(Self::NEW_PAIRS + size_of::<usize>()).write(0) };
         // SAFETY: its signature.
         unsafe {
             let clear: unsafe extern "win64" fn(*mut c_void) = self.game.function(0x1_416e_5250);
