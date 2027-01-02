@@ -47,7 +47,15 @@ All are in `f4_ai::combat`. The numbers are those of the slices in `2-ai-map.md`
 - **`questions`, `lines`, `hearing`, `styles`:** what is asked of a state, who is quiet how long, who is told in which order, and which trees a style changes.
 - **15 tests without the game** are in the modules and run in CI.
 
-PLANTED
+### Planted errors
+
+126 were planted in the shipped code, one at a time and chosen by chance: another comparison, sign or constant, or a line left out. The tests with the game found 112 at once. 14 were missed, two of them the same one:
+
+- **Ten showed gaps, and are found now.** That somebody was hit was filtered out of the comparison. Nobody looked whether stances follow a new way, whether two fighters can have things with the same number, whether places of groups are given up, or what happens for a target straight along an axis. The others were exact limits, such as two minutes after an attack.
+- **Two are exact limits of distances** that random places do not hit: in `should_hide`, and the shortest way in `StraightPath::goal`.
+- **One changes nothing:** how long a line is quiet that has no timer.
+
+Two more in `end` and `use_door`, which came later, were found.
 
 ## What was not tested
 

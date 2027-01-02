@@ -419,7 +419,7 @@ proptest! {
         let (start, end, aim) = (place(80.0), place(80.0), place(100.0));
         let range = random.between(50.0, 250.0);
         let cuts = [(); 3].map(|()| (random.below(3) == 0).then(|| random.unit()));
-        let (speed, min_distance) = (random.between(10.0, 400.0), [-1.0, 0.0, 20.0, 70.0][random.below(4) as usize]);
+        let (speed, min_distance) = (random.between(10.0, 400.0), [-1.0, 0.0, 0.5, 20.0, 70.0][random.below(5) as usize]);
         let ours = Judge { seed, aim: Some((aim, range)), cuts, is_far_enough: random.below(5) > 0 };
         let way = StraightPath { start, end, speed, min_distance };
         let expected = way.goal(PlaceChecks::from_bits_retain(checks), &settings, &ours);

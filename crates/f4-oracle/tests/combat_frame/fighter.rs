@@ -1271,7 +1271,7 @@ fn ours_do(step: Step, fighter: &mut Fighter, settings: &FightSettings, tick: Ti
 /// The game changes its weapons without a call, so their place among the others is not known.
 fn normalized(log: &str) -> Vec<String> {
     let mut lines: Vec<_> = log.lines().filter(|line| !line.starts_with("renew weapons")).map(str::to_owned).collect();
-    lines.retain(|line| line != "hold view" && line != "event Hit");
+    lines.retain(|line| line != "hold view");
     if log.contains("renew weapons") {
         lines.push("renewed weapons".to_owned());
     }
@@ -1282,7 +1282,7 @@ fn normalized(log: &str) -> Vec<String> {
 }
 
 fn theirs_normalized(log: &str) -> Vec<String> {
-    log.lines().filter(|line| *line != "event Hit").map(str::to_owned).collect()
+    log.lines().map(str::to_owned).collect()
 }
 
 /// Ends the fight on both sides. What the game only does to its own memory is left out.
@@ -1427,6 +1427,7 @@ fn fight(seed: u32, steps: usize) -> Result<(), TestCaseError> {
         f4_ai::combat::events::EventKind::AreaChanged,
         f4_ai::combat::events::EventKind::NewThreat,
         f4_ai::combat::events::EventKind::MeleeAttack,
+        f4_ai::combat::events::EventKind::Hit,
         f4_ai::combat::events::EventKind::UnreachableTarget,
     ] {
         fighter.listeners.listen(kind, Listener::Tree);
