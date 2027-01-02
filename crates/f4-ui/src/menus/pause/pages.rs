@@ -24,6 +24,7 @@ use crate::{
     menu::{Reach, Reaction},
     menus::{
         lock::{Bar, BarHost},
+        mods::{self, HasMods, ModPage},
         saves::{self, HasSaves, Save, SaveList},
         settings::{self, Page, SettingsPages},
     },
@@ -98,7 +99,7 @@ pub const FUNCTIONS: [&str; 52] = [
     "AcceptLegalDoc",
 ];
 
-/// The functions of the page for mods, which [`Host::manage_mods`] answers.
+/// The functions of the page for mods, see [`mods`].
 pub const MOD_FUNCTIONS: [&str; 28] = [
     "InitModManager",
     "FollowMod",
@@ -131,7 +132,7 @@ pub const MOD_FUNCTIONS: [&str; 28] = [
 ];
 
 /// What both menus need from the rest of the game.
-pub trait Host: BarHost + settings::Host + saves::Host {
+pub trait Host: BarHost + settings::Host + saves::Host + mods::Host {
     /// Sends a message to a menu.
     fn send(&mut self, message: Message);
 
@@ -172,11 +173,8 @@ pub trait Host: BarHost + settings::Host + saves::Host {
     /// Loads a save, which the loading screen shows with the level and experience of the player.
     fn load(&mut self, save: &Save);
 
-    /// Whether there is somebody who shows and changes mods. Without that, the menu has no entry for it.
+    /// Whether the folder with the mods is known. Without that, the menu has no entry for them.
     fn manages_mods(&self) -> bool;
-
-    /// Answers one of [`MOD_FUNCTIONS`].
-    fn manage_mods(&mut self, function: &str, arguments: &[Value], menu: &Object) -> Value;
 }
 
 settings! {
@@ -306,6 +304,8 @@ pub struct Pages {
     pub saves: SaveList,
     /// The settings.
     pub settings: SettingsPages,
+    /// The page with mods.
+    pub mods: ModPage,
     /// All that has a color.
     parts: Vec<Colored>,
     /// Where the sample of a color is among them.
@@ -422,7 +422,7 @@ fn number(value: &Value) -> f64 {
 }
 
 /// A menu with these pages.
-pub(in crate::menus) trait HasPages<E: Host>: HasSaves<E> {
+pub(in crate::menus) trait HasPages<E: Host>: HasSaves<E> + HasMods<E> {
     /// The pages.
     fn pages(&mut self) -> &mut Pages;
 
@@ -486,6 +486,7 @@ pub(in crate::menus) trait HasPages<E: Host>: HasSaves<E> {
                 self.tell("OnRightStickInput", &position.map(Value::from), reach);
             }
         }
+        self.update_mods(reach);
         self.pages().recolor(reach);
     }
 
@@ -538,7 +539,10 @@ pub(in crate::menus) trait HasPages<E: Host>: HasSaves<E> {
                 }
             }
             ("PlayOKSound", _) => play_setting(reach.engine, SoundFile::OK),
-            ("PlayCancelSound", _) => play_setting(reach.engine, SoundFile::CANCEL),
+            ("PlayCancelSound", _) => {
+                play_setting(reach.engine, SoundFile::CANCEL);
+                self.leave_library(reach);
+            }
             ("PlayFocusSound", _) => play_setting(reach.engine, SoundFile::FOCUS),
             ("DeleteSave", [index]) => self.pages().saves.delete(index.integer(), reach.engine),
             ("SetBackgroundVisible", [panel, is_visible]) => {
@@ -591,11 +595,8 @@ pub(in crate::menus) trait HasPages<E: Host>: HasSaves<E> {
                 let is_wanted = reach.engine.settings().group::<Hidden>().shows_mods;
                 return (is_wanted && reach.engine.manages_mods()).into();
             }
-            _ if MOD_FUNCTIONS.contains(&function) => {
-                if let Some(root) = &self.pages().root {
-                    return reach.engine.manage_mods(function, arguments, root);
-                }
-            }
+            ("onFinishInit", _) => self.show_library(reach),
+            _ if MOD_FUNCTIONS.contains(&function) => return self.answer_mods(function, arguments, reach),
             _ => self.pages().bar.call(function, arguments, reach),
         }
         Value::Undefined

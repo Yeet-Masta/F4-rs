@@ -3,6 +3,7 @@
 use std::{
     cell::{Cell, RefCell},
     collections::HashMap,
+    path::PathBuf,
     sync::OnceLock,
 };
 
@@ -42,6 +43,8 @@ pub struct World {
     pub has_data: bool,
     /// Whether the menu has the entry for mods. What is behind it is another menu's.
     pub shows_mods: bool,
+    /// Where ours finds the mods, with the folders `game` and `player` in it.
+    pub mods: PathBuf,
     pub difficulty: u32,
     pub has_left_survival: bool,
     /// Whether the game has the survival that came later, if that is not up to its setting.
@@ -68,6 +71,7 @@ impl Default for World {
             has_mods: false,
             has_data: true,
             shows_mods: false,
+            mods: PathBuf::new(),
             difficulty: 2,
             has_left_survival: false,
             has_true_survival: None,

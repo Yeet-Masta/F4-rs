@@ -18,6 +18,7 @@ pub mod looks;
 pub mod main;
 pub mod message;
 pub mod message_parts;
+pub mod mods;
 pub mod pause;
 pub mod prompt;
 pub mod saves;

@@ -9084,14 +9084,14 @@ address,status,rust_path,note
 0x140b5f460,dropped,,nothing in the executable refers to it
 0x140b5f470,dropped,,nothing in the executable refers to it
 0x140b5f4c0,dropped,,nothing in the executable refers to it
-0x140b5f510,todo,,
-0x140b5fae0,todo,,
-0x140b5fd40,todo,,
-0x140b60360,todo,,
-0x140b60440,todo,,
-0x140b60460,todo,,
-0x140b60480,todo,,
-0x140b604a0,todo,,
+0x140b5f510,dropped,,no Bethesda.net (the owner): only the service knows which mods are banned
+0x140b5fae0,ported,f4_ui::menus::main::kind,crates/f4-oracle/tests/menu_start/kinds.rs::the_menus_are_of_the_same_kind
+0x140b5fd40,ported,f4_ui::menus::mods::HasMods::answer_mods,crates/f4-oracle/tests/menu_mods/page.rs::players_change_their_mods_the_same
+0x140b60360,ported,f4_ui::menus::mods::HasMods::update_mods,crates/f4-oracle/tests/menu_mods/page.rs::the_page_waits_for_the_plugins
+0x140b60440,dropped,,no Bethesda.net (the owner)
+0x140b60460,dropped,,a comparison: whether the page is open is Stage
+0x140b60480,ported,f4_ui::menus::mods::HasMods::close_mods,crates/f4-oracle/tests/menu_mods/page.rs::the_page_waits_for_the_plugins
+0x140b604a0,dropped,,gives out a field
 0x140b604b0,dropped,,nothing in the executable refers to it
 0x140b60520,dropped,,nothing in the executable refers to it
 0x140b60570,dropped,,no Bethesda.net (the owner)
@@ -9126,15 +9126,15 @@ address,status,rust_path,note
 0x140b637f0,dropped,,no Bethesda.net (the owner)
 0x140b638c0,dropped,,no Bethesda.net (the owner)
 0x140b642d0,dropped,,no Bethesda.net (the owner)
-0x140b64460,todo,,
+0x140b64460,dropped,,"no Bethesda.net (the owner): a mod as a whole has its name only from the service, so the list has plugins"
 0x140b64670,ported,f4_platform::mods::Manifest::plugins,crates/f4-oracle/tests/mods.rs::plugins_of_manifests_match
 0x140b648d0,ported,f4_platform::mods::files_of_mod,crates/f4-oracle/tests/mods.rs::the_same_files_are_deleted
 0x140b64c80,dropped,,nothing that the game calls leads to it
 0x140b64cf0,ported,f4_forms::load_order::library::Library::new,crates/f4-oracle/tests/load_order.rs::the_order_matches
-0x140b64dc0,todo,,
-0x140b64fa0,todo,,
-0x140b65210,todo,,
-0x140b65330,todo,,
+0x140b64dc0,ported,f4_ui::menus::mods::HasMods::answer_mods,crates/f4-oracle/tests/menu_mods/page.rs::players_change_their_mods_the_same
+0x140b64fa0,ported,f4_ui::menus::mods::HasMods::open_mods,crates/f4-oracle/tests/menu_mods/page.rs::players_change_their_mods_the_same
+0x140b65210,dropped,,no Bethesda.net (the owner)
+0x140b65330,ported,f4_ui::menus::mods::HasMods::show_busy,crates/f4-oracle/tests/menu_mods/page.rs::the_page_waits_for_the_plugins
 0x140b653c0,dropped,,no Bethesda.net (the owner)
 0x140b65510,dropped,,no Bethesda.net (the owner)
 0x140b65730,dropped,,nothing in the executable refers to it
@@ -9142,60 +9142,60 @@ address,status,rust_path,note
 0x140b659a0,dropped,,nothing in the executable refers to it
 0x140b65b40,dropped,,nothing in the executable refers to it
 0x140b65b70,dropped,,no Bethesda.net (the owner)
-0x140b67650,todo,,
+0x140b67650,ported,f4_ui::menus::mods::HasMods::show_shelf,crates/f4-oracle/tests/menu_mods/page.rs::players_change_their_mods_the_same
 0x140b678e0,dropped,,no Bethesda.net (the owner)
-0x140b67a20,todo,,
+0x140b67a20,dropped,,no Bethesda.net (the owner)
 0x140b67af0,dropped,,nothing in the executable refers to it
 0x140b67bc0,dropped,,no Bethesda.net (the owner)
-0x140b67cc0,todo,,
-0x140b687d0,todo,,
+0x140b67cc0,dropped,,no Bethesda.net (the owner)
+0x140b687d0,dropped,,"no Bethesda.net (the owner): a mod as a whole has its name only from the service, so the list has plugins"
 0x140b689c0,dropped,,no Bethesda.net (the owner)
 0x140b68be0,dropped,,no Bethesda.net (the owner)
 0x140b68e00,dropped,,no Bethesda.net (the owner)
 0x140b69020,dropped,,no Bethesda.net (the owner)
 0x140b69240,dropped,,no Bethesda.net (the owner)
-0x140b69500,todo,,
+0x140b69500,dropped,,no Bethesda.net (the owner)
 0x140b69670,dropped,,no Bethesda.net (the owner)
 0x140b698d0,dropped,,no Bethesda.net (the owner)
-0x140b69d40,todo,,
-0x140b69ed0,todo,,
-0x140b69f40,todo,,
-0x140b6a380,todo,,
-0x140b6a3e0,todo,,
-0x140b6a5e0,todo,,
-0x140b6a680,todo,,
+0x140b69d40,dropped,,no Bethesda.net (the owner)
+0x140b69ed0,dropped,,"no Bethesda.net (the owner): a mod as a whole has its name only from the service, so the list has plugins"
+0x140b69f40,dropped,,"no Bethesda.net (the owner): a mod as a whole has its name only from the service, so the list has plugins"
+0x140b6a380,dropped,,"no Bethesda.net (the owner): a mod as a whole has its name only from the service, so the list has plugins"
+0x140b6a3e0,dropped,,"no Bethesda.net (the owner): a mod as a whole has its name only from the service, so the list has plugins"
+0x140b6a5e0,ported,f4_ui::menus::mods::HasMods::turn_on,crates/f4-oracle/tests/menu_mods/page.rs::players_change_their_mods_the_same
+0x140b6a680,ported,f4_ui::menus::mods::shelf::Shelf::turn_off,crates/f4-oracle/tests/menu_mods/page.rs::players_change_their_mods_the_same
 0x140b6a720,dropped,,no Bethesda.net (the owner)
-0x140b6a9d0,todo,,
-0x140b6aab0,todo,,
-0x140b6ae80,todo,,
-0x140b6af60,todo,,
-0x140b6b5c0,todo,,
-0x140b6b870,todo,,
+0x140b6a9d0,dropped,,"no Bethesda.net (the owner): a mod as a whole has its name only from the service, so the list has plugins"
+0x140b6aab0,dropped,,"no Bethesda.net (the owner): a mod as a whole has its name only from the service, so the list has plugins"
+0x140b6ae80,ported,f4_ui::menus::mods::HasMods::ask_to_delete,crates/f4-oracle/tests/menu_mods/page.rs::players_change_their_mods_the_same
+0x140b6af60,ported,f4_ui::menus::mods::HasMods::delete,crates/f4-oracle/tests/menu_mods/page.rs::players_change_their_mods_the_same
+0x140b6b5c0,dropped,,"no Bethesda.net (the owner): a mod as a whole has its name only from the service, so the list has plugins"
+0x140b6b870,ported,f4_ui::menus::mods::HasMods::change,crates/f4-oracle/tests/menu_mods/page.rs::players_change_their_mods_the_same
 0x140b6bac0,dropped,,no Bethesda.net (the owner)
-0x140b6be60,todo,,
+0x140b6be60,dropped,,no Bethesda.net (the owner)
 0x140b6bf60,dropped,,no Bethesda.net (the owner)
 0x140b6c020,dropped,,no Bethesda.net (the owner)
 0x140b6c2c0,dropped,,no Bethesda.net (the owner)
 0x140b6c6c0,dropped,,no Bethesda.net (the owner)
-0x140b6c9f0,todo,,
-0x140b6cfa0,todo,,
-0x140b6d030,todo,,
+0x140b6c9f0,dropped,,no Bethesda.net (the owner): only the service knows which mods are banned
+0x140b6cfa0,dropped,,no Bethesda.net (the owner): only the service knows which mods are banned
+0x140b6d030,dropped,,no Bethesda.net (the owner): only the service knows which mods are banned
 0x140b6d0c0,dropped,,no Bethesda.net (the owner)
 0x140b6d420,dropped,,no Bethesda.net (the owner)
 0x140b6d750,dropped,,no Bethesda.net (the owner)
-0x140b6d900,todo,,
+0x140b6d900,dropped,,no Bethesda.net (the owner)
 0x140b6d9b0,dropped,,no Bethesda.net (the owner)
-0x140b6da70,todo,,
+0x140b6da70,dropped,,no Bethesda.net (the owner)
 0x140b6db30,dropped,,no Bethesda.net (the owner)
-0x140b6dc10,todo,,
-0x140b6dd10,todo,,
-0x140b6ddf0,todo,,
-0x140b6e190,todo,,
-0x140b6e220,todo,,
+0x140b6dc10,dropped,,no Bethesda.net (the owner)
+0x140b6dd10,ported,f4_ui::menus::mods::HasMods::close_mods,crates/f4-oracle/tests/menu_mods/page.rs::the_page_waits_for_the_plugins
+0x140b6ddf0,ported,f4_ui::menus::mods::HasMods::close_mods,crates/f4-oracle/tests/menu_mods/page.rs::players_change_their_mods_the_same
+0x140b6e190,ported,f4_ui::menus::mods::HasMods::ask_to_delete,crates/f4-oracle/tests/menu_mods/page.rs::players_change_their_mods_the_same
+0x140b6e220,ported,f4_ui::menus::mods::shelf::Shelf::turn_all_off,crates/f4-oracle/tests/menu_mods/page.rs::players_change_their_mods_the_same
 0x140b6e470,dropped,,no Bethesda.net (the owner)
-0x140b6e8c0,todo,,
+0x140b6e8c0,dropped,,no Bethesda.net (the owner)
 0x140b6e9c0,dropped,,no Bethesda.net (the owner)
-0x140b6ec20,todo,,
+0x140b6ec20,dropped,,no Bethesda.net (the owner)
 0x140b6ed40,dropped,,no Bethesda.net (the owner)
 0x140b6edc0,dropped,,no Bethesda.net (the owner)
 0x140b6ee70,dropped,,no Bethesda.net (the owner)
@@ -9205,34 +9205,34 @@ address,status,rust_path,note
 0x140b6f2a0,dropped,,no Bethesda.net (the owner)
 0x140b6f350,dropped,,no Bethesda.net (the owner)
 0x140b6f470,dropped,,no Bethesda.net (the owner)
-0x140b6f670,todo,,
+0x140b6f670,dropped,,no Bethesda.net (the owner)
 0x140b6f770,dropped,,no Bethesda.net (the owner)
 0x140b6f7e0,dropped,,no Bethesda.net (the owner)
 0x140b6fa20,dropped,,nothing in the executable refers to it
 0x140b6fa70,dropped,,nothing that the game calls leads to it
-0x140b6fb70,todo,,
-0x140b70130,todo,,
-0x140b70360,todo,,
-0x140b70390,todo,,
-0x140b73eb0,todo,,
+0x140b6fb70,ported,f4_ui::menus::mods::shelf::Shelf::lines,crates/f4-oracle/tests/menu_mods/page.rs::players_change_their_mods_the_same
+0x140b70130,dropped,,"no Bethesda.net (the owner): a mod as a whole has its name only from the service, so the list has plugins"
+0x140b70360,dropped,,no Bethesda.net (the owner)
+0x140b70390,dropped,,no Bethesda.net (the owner); filling the list at its end is HasMods::open_mods
+0x140b73eb0,ported,f4_ui::menus::mods::HasMods::update_mods,crates/f4-oracle/tests/menu_mods/page.rs::the_page_waits_for_the_plugins
 0x140b74050,ported,f4_forms::load_order::library::Library::new,crates/f4-oracle/tests/load_order.rs::plugins_without_their_masters_are_turned_off
 0x140b74250,dropped,,nothing in the executable refers to it
 0x140b74330,ported,f4_platform::mods::files_of_mod,crates/f4-oracle/tests/mods.rs::the_manifest_of_a_plugin_matches
-0x140b745b0,todo,,
-0x140b74890,todo,,
-0x140b748c0,todo,,
-0x140b749c0,todo,,
+0x140b745b0,ported,f4_ui::menus::mods::HasMods::delete,crates/f4-oracle/tests/menu_mods/page.rs::players_change_their_mods_the_same
+0x140b74890,dropped,,no Bethesda.net (the owner)
+0x140b748c0,ported,f4_ui::menus::mods::HasMods::answer_mods,crates/f4-oracle/tests/menu_mods/page.rs::players_change_their_mods_the_same
+0x140b749c0,dropped,,no Bethesda.net (the owner): only the service knows which mods are banned
 0x140b74b30,dropped,,nothing in the executable refers to it
 0x140b74bb0,merged,,0x1409f8a10
 0x140b74c40,dropped,,nothing in the executable refers to it
 0x140b74c60,merged,,0x1409edf00
 0x140b74cb0,dropped,,nothing in the executable refers to it
 0x140b74d00,merged,,0x1409ede60
-0x140b74ec0,todo,,
+0x140b74ec0,generated,,
 0x140b74f50,dropped,,nothing in the executable refers to it
 0x140b75000,dropped,,nothing in the executable refers to it
 0x140b750f0,dropped,,no Bethesda.net (the owner)
-0x140b753a0,todo,,
+0x140b753a0,generated,,
 0x140b75530,dropped,,nothing in the executable refers to it
 0x140b755a0,dropped,,no Bethesda.net (the owner)
 0x140b75720,dropped,,nothing in the executable refers to it
@@ -9247,18 +9247,18 @@ address,status,rust_path,note
 0x140b75d80,dropped,,nothing in the executable refers to it
 0x140b75f30,dropped,,nothing in the executable refers to it
 0x140b760e0,dropped,,nothing in the executable refers to it
-0x140b76290,todo,,
+0x140b76290,dropped,,no Bethesda.net (the owner): only the service knows which mods are banned
 0x140b76440,dropped,,nothing in the executable refers to it
 0x140b764b0,dropped,,nothing in the executable refers to it
 0x140b76760,dropped,,nothing in the executable refers to it
 0x140b76780,dropped,,nothing in the executable refers to it
 0x140b767a0,dropped,,nothing in the executable refers to it
 0x140b76800,dropped,,nothing in the executable refers to it
-0x140b76820,todo,,
-0x140b76910,todo,,
+0x140b76820,generated,,
+0x140b76910,generated,,
 0x140b76a00,merged,,0x140b76910
 0x140b76af0,dropped,,nothing in the executable refers to it
-0x140b76d20,todo,,
+0x140b76d20,dropped,,no Bethesda.net (the owner)
 0x140b76f90,dropped,,no Bethesda.net (the owner)
 0x140b77020,dropped,,nothing in the executable refers to it
 0x140b77080,dropped,,nothing in the executable refers to it
@@ -9267,7 +9267,7 @@ address,status,rust_path,note
 0x140b771f0,dropped,,no Bethesda.net (the owner)
 0x140b77270,dropped,,nothing in the executable refers to it
 0x140b77350,dropped,,nothing in the executable refers to it
-0x140b773b0,todo,,
+0x140b773b0,dropped,,no Bethesda.net (the owner)
 0x140b77410,dropped,,no Bethesda.net (the owner)
 0x140b774f0,dropped,,nothing in the executable refers to it
 0x140b77530,dropped,,nothing in the executable refers to it
@@ -9294,13 +9294,13 @@ address,status,rust_path,note
 0x140b78070,generated,,
 0x140b78320,dropped,,nothing in the executable refers to it
 0x140b78360,dropped,,nothing in the executable refers to it
-0x140b783c0,todo,,
-0x140b78410,todo,,
-0x140b78420,todo,,
-0x140b78430,todo,,
-0x140b78440,todo,,
-0x140b78460,todo,,
-0x140b78490,todo,,
+0x140b783c0,dropped,,no Bethesda.net (the owner)
+0x140b78410,ported,f4_ui::menus::mods::HasMods::take_mod_answer,crates/f4-oracle/tests/menu_mods/page.rs::players_change_their_mods_the_same
+0x140b78420,ported,f4_ui::menus::mods::HasMods::take_mod_answer,crates/f4-oracle/tests/menu_mods/page.rs::players_change_their_mods_the_same
+0x140b78430,dropped,,"no Bethesda.net (the owner): a mod as a whole has its name only from the service, so the list has plugins"
+0x140b78440,ported,f4_ui::menus::main::MainMenu::start_with_other_mods,crates/f4-oracle/tests/menu_mods/page.rs::players_change_their_mods_the_same
+0x140b78460,dropped,,no Bethesda.net (the owner)
+0x140b78490,dropped,,no Bethesda.net (the owner)
 0x140b78760,generated,,
 0x140b78840,generated,,
 0x140b78890,generated,,
@@ -9348,7 +9348,7 @@ address,status,rust_path,note
 0x140b79770,generated,,
 0x140b79780,generated,,
 0x140b797c0,generated,,
-0x140b79820,todo,,
+0x140b79820,dropped,,no Bethesda.net (the owner)
 0x140b79950,dropped,,no Bethesda.net (the owner)
 0x140b79a00,dropped,,nothing in the executable refers to it
 0x140b79a10,dropped,,nothing in the executable refers to it
@@ -10648,7 +10648,7 @@ address,status,rust_path,note
 0x140bbc050,ported,f4_ui::menus::pause::pages::FUNCTIONS,crates/f4-oracle/tests/menu_start/pause.rs::the_menu_opens_the_same
 0x140bbc4b0,ported,f4_ui::menus::pause::PauseMenu::receive,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
 0x140bbc5d0,ported,f4_ui::menus::pause::pages::HasPages::answer,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
-0x140bbcd00,todo,,
+0x140bbcd00,dropped,,no Bethesda.net (the owner)
 0x140bbcd10,ported,f4_ui::menus::pause::PauseMenu::is_ready,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
 0x140bbcd20,ported,f4_ui::menus::pause::pages::HasPages::answer,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
 0x140bbcd50,ported,f4_ui::menus::pause::pages::HasPages::answer,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
