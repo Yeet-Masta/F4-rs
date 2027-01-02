@@ -48,6 +48,8 @@ pub struct Library {
     fraction: f32,
     /// The world of physics.
     pub world: usize,
+    /// The numbers of its bodies that are triggers.
+    pub triggers: Vec<u32>,
 }
 
 /// A solid as the library gets it.
@@ -396,6 +398,16 @@ fn asset(balls: Vec<Vec4>) -> *const Asset {
 unsafe extern "win64" fn world() -> usize {
     library().world
 }
+/// Stands for `bhkNPCollisionObject::Getbhk`. What it returns is only asked whether it is a trigger.
+unsafe extern "win64" fn collision_object(body: *const u8) -> usize {
+    const NUMBER: usize = 0x60;
+    // SAFETY: a `hknpBody` has its number here.
+    let number = unsafe { *body.add(NUMBER).cast::<u32>() };
+    usize::from(library().triggers.contains(&number))
+}
+unsafe extern "win64" fn is_trigger(_: usize) -> bool {
+    true
+}
 /// Stands for the constructor of `bhkPickData`.
 unsafe extern "win64" fn start_ray(pick: *mut u8, filter: u32, from: *const [f32; 3], to: *const [f32; 3]) -> *mut u8 {
     const SIZE: usize = 0xe0;
@@ -497,7 +509,9 @@ fn prepare(game: &mut Game) {
         // SAFETY: the table of imports has the address of a function there, and the stand-in takes its arguments.
         unsafe { *game.global(slot) = function };
     }
-    let replaced: [(usize, *const c_void); 6] = [
+    let replaced: [(usize, *const c_void); 8] = [
+        (0x1_41d7_f270, collision_object as _),
+        (0x1_41d8_0870, is_trigger as _),
         (0x1_4027_4b10, world as _),
         (0x1_4025_f660, load_debris as _),
         (0x1_4026_8b90, nothing as _), // `TestScreenShot`, which tells the makers of the game what has no debris yet
@@ -775,14 +789,37 @@ impl<'a> Original<'a> {
         }
     }
 
-    /// Lets the game collect the solids in the box, by `updateCollisionGeometryCache`.
-    pub fn collect_solids(&mut self) -> Vec<Given> {
+    /// Lets the game collect the solids in the box, by `updateCollisionGeometryCache`, with the numbers of their bodies.
+    pub fn collect_solids(&mut self) -> Vec<(u32, Vec<Given>)> {
+        /// A `CollisionObjectInfo`.
+        #[derive(Clone, Copy)]
+        #[repr(C)]
+        struct Known {
+            geometries: u32,
+            solids: u32,
+            first_geometry: u32,
+            first_solid: u32,
+            index: u32,
+            body: u32,
+            flags: u32,
+        }
+        const KNOWN: usize = 0x580;
+
         // SAFETY: its signature.
         unsafe {
             let collect: unsafe extern "win64" fn(*mut Memory, f32) = self.game.function(0x1_4026_c720);
             collect(&raw mut *self.simulation, 0.0);
         }
-        mem::take(&mut library().solids)
+        let solids = mem::take(&mut library().solids);
+        let count = self.simulation.get::<u32>(KNOWN + 0x10) as usize;
+        let known = self.simulation.get::<*const Known>(KNOWN);
+        (0..count)
+            .map(|index| {
+                // SAFETY: a list with this many items.
+                let Known { solids: count, first_solid, body, .. } = unsafe { *known.add(index) };
+                (body, solids[first_solid as usize..][..count as usize].to_vec())
+            })
+            .collect()
     }
 
     /// Random numbers that are the same as the game's next ones.
