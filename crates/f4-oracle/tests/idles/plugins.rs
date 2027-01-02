@@ -6,7 +6,9 @@ use f4_animation::idles::{Idle, IdleFlags, IdleTrees, Parent};
 use f4_core::{name::Name, random::Random};
 use f4_formats::plugin::{self, Fields, GroupKind, Header, Item, Tag};
 use f4_forms::{
-    Form, FormId, FormType, Link, idle,
+    Form, FormId, FormType, Link,
+    activator::{Furniture, Terminal},
+    idle,
     load_order::{Found, LoadOrder, Plugin},
     record::Origin,
 };
@@ -36,9 +38,19 @@ pub struct Loaded {
     pub record: idle::Idle,
 }
 
+/// Furniture, or a terminal at which one sits: its record for the game, and what we read.
+pub struct Seat {
+    pub tag: Tag,
+    pub version: u16,
+    pub data: Vec<u8>,
+    pub record: Furniture,
+}
+
 pub struct Plugins {
     pub idles: Vec<Loaded>,
     pub actions: Vec<FormId>,
+    /// All furniture that has places.
+    pub seats: Vec<Seat>,
 }
 
 impl Plugins {
@@ -74,13 +86,25 @@ impl Plugins {
     }
 }
 
-/// The fields of an idle, with the numbers that its neighbors have in the game.
+/// The fields of an idle or of furniture, with the numbers that what they name has in the game.
 fn with_ids(data: &[u8], plugin: &Plugin) -> Vec<u8> {
     let mut whole = Vec::new();
     for field in Fields::new(data).map(Result::unwrap) {
+        // Scripts need their machine, and a mesh for walking is a form with a number of its own.
+        if [*b"VMAD", *b"NVNM"].contains(&field.tag.0) {
+            continue;
+        }
         whole.extend(field.tag.0);
         whole.extend(u16::try_from(field.data.len()).unwrap().to_le_bytes());
-        if field.tag.0 == *b"ANAM" {
+        let (numbers, rest) = field.data.as_chunks::<4>();
+        // Markers have a position, a heading, a label and a number each.
+        if field.tag.0 == *b"SNAM" && rest.is_empty() && numbers.len() % 6 == 0 {
+            for (index, number) in numbers.iter().enumerate() {
+                let id = u32::from_le_bytes(*number);
+                let id = if index % 6 == 4 && id != 0 { plugin.form_id(id).0 } else { id };
+                whole.extend(id.to_le_bytes());
+            }
+        } else if field.tag.0 == *b"ANAM" && field.data.len() == 8 {
             for id in field.data.as_chunks().0 {
                 let id = u32::from_le_bytes(*id);
                 whole.extend(if id == 0 { 0 } else { plugin.form_id(id).0 }.to_le_bytes());
@@ -101,13 +125,13 @@ pub fn plugins() -> &'static Plugins {
         });
         let chosen: String = PLUGINS.iter().map(|name| format!("*{name}\n")).collect();
         let order = LoadOrder::new(found.collect(), &[], &chosen).unwrap();
-        let mut all = Plugins { idles: Vec::new(), actions: Vec::new() };
+        let mut all = Plugins { idles: Vec::new(), actions: Vec::new(), seats: Vec::new() };
         for plugin in order.plugins() {
             let (_, data) = contents.iter().find(|(name, _)| *name == plugin.name).unwrap();
             for item in plugin::read(data).unwrap().1 {
                 let Item::Group(group) = item.unwrap() else { continue };
                 let GroupKind::Type(tag) = group.kind else { continue };
-                if tag != ACTION && tag != idle::Idle::TAG {
+                if ![ACTION, idle::Idle::TAG, Furniture::TAG, Terminal::TAG].contains(&tag) {
                     continue;
                 }
                 for item in group.items {
@@ -117,7 +141,20 @@ pub fn plugins() -> &'static Plugins {
                         all.actions.push(id);
                         continue;
                     }
-                    let (form, _) = Form::read(&record, Origin { plugin, texts: None }, None).unwrap();
+                    let origin = Origin { plugin, texts: None };
+                    if tag != idle::Idle::TAG {
+                        let form = if tag == Terminal::TAG {
+                            Form::<Terminal>::read(&record, origin, None).unwrap().0.data.furniture
+                        } else {
+                            Form::<Furniture>::read(&record, origin, None).unwrap().0.data
+                        };
+                        let (data, version) = (with_ids(&record.data().unwrap(), plugin), record.version);
+                        if !form.markers.is_empty() {
+                            all.seats.push(Seat { tag, version, data, record: form });
+                        }
+                        continue;
+                    }
+                    let (form, _) = Form::read(&record, origin, None).unwrap();
                     let data = with_ids(&record.data().unwrap(), plugin);
                     let (is_deleted, version) = (form.is_deleted(), record.version);
                     all.idles.push(Loaded { id, is_deleted, version, data, record: form.data });
