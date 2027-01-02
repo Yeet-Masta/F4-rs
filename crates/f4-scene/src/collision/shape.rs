@@ -7,12 +7,12 @@ use std::{
 
 use f4_core::maths::{Plane, Transform};
 use f4_formats::Result;
-use f4_physics::{Filter, METER, Material, Shape, shape::Part};
-use glam::Vec3;
+use f4_physics::{Filter, METER, Material, Shape, body::Mass, shape::Part};
+use glam::{Quat, Vec3};
 
 use super::{
     fields::{Fields, invalid},
-    filter, mesh,
+    filter, mesh, unit,
 };
 
 /// Shapes that have been read, so that bodies with the same one share it.
@@ -97,10 +97,46 @@ fn surface(shape: Fields) -> Result<Surface> {
 /// The list of surfaces that is attached to a shape.
 fn surface_list(shape: Fields<'_>) -> Result<Option<Fields<'_>>> {
     const KEY: usize = 0xf601;
+    property(shape, KEY)
+}
+
+/// What a shape weighs if a cubic meter of it weighs 1 kg, if the file says so. Only solid shapes with sides do.
+pub fn mass(shape: Fields) -> Result<Option<Mass>> {
+    const KEY: usize = 0xf100;
+    let Some(known) = property(shape, KEY)? else { return Ok(None) };
+    let known = known.link("compressedMassProperties")?;
+    let four = |name: &str| {
+        let numbers = known.numbers(name, i16::from_le_bytes)?;
+        numbers.try_into().map_err(|_| invalid(&known.0, &format!("{name} has not four numbers")))
+    };
+    Ok(Some(Mass {
+        kilograms: known.real("mass")?,
+        center: packed_vector(four("centerOfMass")?) * METER,
+        inertia: Some(packed_vector(four("inertia")?) * METER * METER),
+        axes: packed_rotation(four("majorAxisSpace")?),
+    }))
+}
+
+/// Three numbers with 16 bits each, and what they are multiplied with.
+fn packed_vector([x, y, z, factor]: [i16; 4]) -> Vec3 {
+    // The factor is the upper half of a number with 32 bits, and the others are meant to be upper halves, too.
+    let factor = f32::from_bits(u32::from(factor.cast_unsigned()) << 16);
+    Vec3::from_array([x, y, z].map(|part| (i32::from(part) << 16) as f32)) * factor
+}
+
+/// A rotation, whose numbers begin at the lowest one that 16 bits can have.
+fn packed_rotation(parts: [i16; 4]) -> Quat {
+    /// Stands for 0.
+    const MIDDLE: i32 = 1 << 15;
+    unit(Quat::from_array(parts.map(|part| (i32::from(part.cast_unsigned()) - MIDDLE) as f32)))
+}
+
+/// Something that is attached to a shape under a number.
+fn property(shape: Fields<'_>, key: usize) -> Result<Option<Fields<'_>>> {
     let Some(properties) = shape.optional_link("properties")? else { return Ok(None) };
     for entry in properties.structs("entries")? {
         let entry = entry?;
-        if entry.number("key")? == KEY {
+        if entry.number("key")? == key {
             return entry.optional_link("object");
         }
     }
@@ -219,4 +255,19 @@ fn parts<'a>(shape: Fields<'a>, surfaces: &mut Surfaces<'a>) -> Result<Vec<Part>
         parts.push(Part { shape, place, material: surfaces.listed(tag)?.unwrap_or(own) });
     }
     Ok(parts)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn packed_numbers_are_unpacked() {
+        // 0x3f80 is the upper half of 1, and 0x3000 that of 2⁻³¹.
+        assert_eq!(packed_vector([1, -2, 0, 0x3f80]), Vec3::new(65_536.0, -131_072.0, 0.0));
+        assert_eq!(packed_vector([i16::MAX, i16::MIN, 1 << 14, 0x3000]), Vec3::new(32_767.0 / 32_768.0, -1.0, 0.5));
+        assert_eq!(packed_rotation([i16::MIN, i16::MIN, i16::MIN, -1]), Quat::from_xyzw(0.0, 0.0, 0.0, 1.0));
+        let turned = packed_rotation([i16::MIN, -2_768, i16::MIN, -2_768]);
+        assert!(turned.abs_diff_eq(Quat::from_rotation_y(std::f32::consts::FRAC_PI_2), 1e-6), "{turned}");
+    }
 }

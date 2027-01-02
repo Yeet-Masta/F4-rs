@@ -138,6 +138,11 @@ impl World {
         self.bodies.get(body).map(|body| body.bounds)
     }
 
+    /// The shape of a body, and in which size it has it.
+    pub fn shape(&self, body: BodyKey) -> Option<(&Arc<Shape>, f32)> {
+        self.bodies.get(body).map(|body| (&body.form.shape, body.place.scale))
+    }
+
     /// What collides with what here.
     pub fn layers(&self) -> &Layers {
         &self.layers

@@ -453,10 +453,13 @@ fn rays_meet_balls_at_the_same_place() {
             pose: Pose::default(),
             motion: Motion::Fixed,
             mass: Mass::default(),
+            shape_mass: None,
             damping: Damping::default(),
             top_speed: TopSpeed::default(),
             filter: Filter::default(),
             is_trigger: false,
+            reports_hits: false,
+            starts_held: false,
         };
         let mut ours = World::new(layers());
         ours.add(&System { bodies: vec![body], joints: Vec::new() }, &Transform::IDENTITY);

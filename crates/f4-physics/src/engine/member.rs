@@ -16,7 +16,7 @@ use super::{
 };
 use crate::{
     BodyKey, METER, SystemKey,
-    body::{self as description, Joint, System},
+    body::{self as description, Joint, Mass, System},
     shape::Bounds,
 };
 
@@ -59,7 +59,8 @@ impl Engine {
     fn create(&mut self, key: BodyKey, description: &description::Body, scale: f32) {
         let weight = weight(description, scale);
         let properties = Properties::of(description.damping, description.top_speed);
-        self.bodies.insert(key, Body::new(Place::new(description.pose), weight, properties));
+        let body = Body::new(Place::new(description.pose), weight, properties);
+        self.bodies.insert(key, Body { shape_mass: description.shape_mass, ..body });
         if description.is_trigger {
             self.triggers.push(key);
         }
@@ -333,7 +334,7 @@ impl Engine {
         };
         let properties = if others.is_keyframed() { Properties::MOVING } else { others.properties };
         self.let_go(key);
-        let Some(weight) = self.bodies.get(key).map(|body| body.weight.times(others.heaviness)) else { return };
+        let Some(weight) = self.weight_among(key, &others) else { return };
         let new_key = self.add_motion(key, &weight, properties);
         let bounds = self.own_bounds(key);
         if let (Some(body), Some(new)) = (self.bodies.get_mut(key), self.motions.get_mut(new_key)) {
@@ -402,20 +403,40 @@ impl Engine {
     }
 
     fn weigh_motion(&mut self, key: MotionKey) {
-        let Some(motion) = self.motions.get_mut(key).filter(|motion| !motion.is_keyframed()) else { return };
+        let Some(motion) = self.motions.get(key).filter(|motion| !motion.is_keyframed()) else { return };
         let bodies = motion.bodies.clone();
-        let weights = bodies.iter().filter_map(|body| {
-            let body = self.bodies.get(*body)?;
-            Some(body.weight.at(&body.place).times(motion.heaviness))
+        let weights = bodies.iter().filter_map(|key| {
+            let weight = self.weight_among(*key, motion)?;
+            Some(weight.at(&self.bodies.get(*key)?.place))
         });
-        let weights: Vec<_> = weights.collect();
-        if weights.is_empty() {
-            return;
-        }
+        let Some(weight) = Weight::of_all(&weights.collect::<Vec<_>>()) else { return };
+        let Some(motion) = self.motions.get_mut(key) else { return };
         let (last_velocity, last_spin) = (motion.last_velocity, motion.last_spin);
-        motion.set_weight(&Weight::of_all(&weights));
+        motion.set_weight(&weight);
         (motion.last_velocity, motion.last_spin) = (last_velocity, last_spin);
         self.follow_weight(key);
+    }
+
+    /// What the shape of a body weighs in its size, in the body, if a cubic meter of it weighs 1 kg. The center and the
+    /// inertia of what is [held together](Self::attach) follow from this, and not from what the body has by itself.
+    fn weight_of_shape(&self, key: BodyKey) -> Option<Weight> {
+        let (shape, scale) = self.world.shape(key)?;
+        let known = self.bodies.get(key)?.shape_mass.or_else(|| Mass::of(shape))?;
+        Some(Weight::from(known).scaled(scale))
+    }
+
+    /// What a cubic meter of a body weighs, if that is known.
+    fn density(&self, key: BodyKey) -> Option<f32> {
+        let weight = self.bodies.get(key)?.weight;
+        weight.is_known().then_some(weight.kilograms / self.weight_of_shape(key)?.kilograms)
+    }
+
+    /// What one of the bodies of a motion weighs, in the body. One of which no weight is known is as dense as the first of
+    /// which it is.
+    fn weight_among(&self, key: BodyKey, motion: &Motion) -> Option<Weight> {
+        let density = self.density(key).or_else(|| motion.bodies.iter().find_map(|other| self.density(*other)));
+        // Nothing at all is known of bodies that only the game ever moved.
+        Some(self.weight_of_shape(key)?.times(density.unwrap_or(1.0) * motion.heaviness))
     }
 
     /// The motion of a body, if it can move.
@@ -632,23 +653,13 @@ fn number(key: impl Key) -> u32 {
 
 /// How heavy a body is by its description, in meters.
 fn weight(body: &description::Body, scale: f32) -> Weight {
-    let (mass, size) = (body.mass, scale / METER);
-    let weight = Weight { center: mass.center * size, axes: mass.axes, ..Weight::NONE };
-    if mass.kilograms <= 0.0 {
-        return weight;
+    let known = Weight::from(body.mass);
+    if body.mass.kilograms <= 0.0 {
+        return Weight { center: known.center * scale, ..known.held() };
     }
-    let inertia = mass.inertia.unwrap_or_else(|| inertia_of(&body.shape, mass.kilograms));
-    Weight { kilograms: mass.kilograms, inertia: inertia * (size * size), ..weight }
-}
-
-/// The inertia of a block that is as large as a shape. All files say what theirs is.
-fn inertia_of(shape: &crate::Shape, kilograms: f32) -> Vec3 {
-    let mut bounds = Bounds::EMPTY;
-    crate::form::Form::each_solid(shape, &Transform::IDENTITY, &mut |hull, place| {
-        let points = hull.points.iter().map(|&point| place.point(point));
-        bounds = bounds.with(Bounds::around(points).grown(hull.radius));
-    });
-    let sides = bounds.half_size() * 2.0;
-    let squares = sides * sides;
-    Vec3::new(squares.y + squares.z, squares.x + squares.z, squares.x + squares.y) * (kilograms / 12.0)
+    let weight = match body.mass.inertia {
+        Some(_) => known,
+        None => Mass::of(&body.shape).map_or(known, |mass| Weight::from(mass).weighing(known.kilograms)),
+    };
+    weight.scaled(scale)
 }

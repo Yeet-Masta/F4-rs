@@ -17,10 +17,13 @@ fn body(shape: Shape, surfaces: &[u32]) -> Body {
         pose: Pose::default(),
         motion: Motion::Fixed,
         mass: Mass::default(),
+        shape_mass: None,
         damping: Damping::default(),
         top_speed: TopSpeed::default(),
         filter: Filter::default(),
         is_trigger: false,
+        reports_hits: false,
+        starts_held: false,
     }
 }
 
