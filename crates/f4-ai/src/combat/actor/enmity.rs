@@ -309,3 +309,67 @@ fn truncated(value: f32) -> i32 {
     const TOO_HIGH: f32 = 2_147_483_648.0;
     if (-TOO_HIGH..TOO_HIGH).contains(&value) { value as i32 } else { i32::MIN }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Aggression, Cause, Person, Society, should_attack, should_help};
+    use crate::detection::FightReaction;
+    use f4_world::ActorKey;
+    use slotmap::KeyData;
+
+    fn key(number: u64) -> ActorKey {
+        KeyData::from_ffi(1 << 32 | number).into()
+    }
+
+    /// People with the same aggression, who all think the same of each other. Two of them command each other.
+    struct Circle(f32, FightReaction);
+
+    impl Society for Circle {
+        fn player(&self) -> ActorKey {
+            key(9)
+        }
+        fn person(&self, _: ActorKey) -> Person {
+            Person { aggression: self.0, is_attacked_on_sight: true, ..Person::default() }
+        }
+        fn reaction(&self, _: ActorKey, _: ActorKey) -> FightReaction {
+            self.1
+        }
+        fn commander(&self, who: ActorKey) -> Option<ActorKey> {
+            [(key(1), key(2)), (key(2), key(1))].into_iter().find(|(one, _)| *one == who).map(|(_, other)| other)
+        }
+        fn is_fighting(&self, _: ActorKey, _: ActorKey) -> bool {
+            false
+        }
+        fn targets(&self, _: ActorKey) -> Vec<ActorKey> {
+            Vec::new()
+        }
+        fn is_resisted_by_player(&self, _: ActorKey) -> bool {
+            false
+        }
+        fn is_player_escaping(&self) -> bool {
+            false
+        }
+        fn is_alarm_over(&self) -> bool {
+            false
+        }
+        fn with_perks(&self, _: ActorKey, _: ActorKey, attacks: bool) -> bool {
+            attacks
+        }
+    }
+
+    #[test]
+    fn two_who_command_each_other_can_be_asked() {
+        let circle = Circle(1.0, FightReaction::Enemy);
+        // What comes of it does not matter, only that something does.
+        let _ = should_attack(key(1), key(3), Cause::Sight, &circle);
+        assert!(!should_help(key(1), key(3), &circle));
+    }
+
+    #[test]
+    fn aggression_decides_who_is_attacked() {
+        let attacks = |aggression, reaction| should_attack(key(3), key(4), Cause::Sight, &Circle(aggression, reaction));
+        assert!(attacks(1.0, FightReaction::Enemy) && attacks(2.0, FightReaction::Neutral));
+        assert!(!attacks(1.0, FightReaction::Neutral) && !attacks(-1.0, FightReaction::Enemy));
+        assert_eq!(Aggression::from_value(3.9), Aggression::Frenzied);
+    }
+}

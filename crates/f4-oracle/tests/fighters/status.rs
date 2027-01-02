@@ -7,7 +7,7 @@ use f4_ai::{
         actor::{
             hands::Hands,
             status::{
-                Bump, Bumped, Duties, FightState, IgnoringChange, Styles, fights_only_fighters, is_in_active_combat,
+                Bump, Bumped, Duties, FightState, IgnoringChange, Styles, fights_only_combatants, is_in_active_combat,
                 recovers_at_once, speaks_for, watch_fight, witnesses,
             },
         },
@@ -277,9 +277,9 @@ fn somebody() -> Object {
 
 /// Answers by a mark of the test at the end of somebody.
 extern "win64" fn in_combatant_faction(who: Object) -> bool {
-    read(who, FIGHTS_FOR_A_LIVING)
+    read(who, COMBATANT_MARK)
 }
-const FIGHTS_FOR_A_LIVING: usize = 0xf00;
+const COMBATANT_MARK: usize = 0xf00;
 
 fn set_watching(who: Object, watches: bool) {
     let its_process: Object = read(who, place::PROCESS);
@@ -410,7 +410,7 @@ fn fights_are_ignored_the_same() {
 
 #[test]
 #[ignore = "needs the game's executable"]
-fn soldiers_are_found_the_same() {
+fn combatants_are_found_the_same() {
     const IS_COMPANION: u32 = 1 << 26;
     const IS_COMMANDED: u32 = 1 << 16;
     const IS_COMBATANT: u32 = 1 << 1;
@@ -452,7 +452,7 @@ fn soldiers_are_found_the_same() {
                 write(targets, place * TARGET_SIZE, person);
             }
             for person in [who, player, chief] {
-                write(person, FIGHTS_FOR_A_LIVING, random.below(3) != 0);
+                write(person, COMBATANT_MARK, random.below(3) != 0);
             }
             write(its_group, 8, targets);
             write(its_group, 0x18, count);
@@ -460,11 +460,11 @@ fn soldiers_are_found_the_same() {
             stage(|stage| stage.group = if has_group { its_group } else { 0 });
             let theirs = call!(game, 0x1_40df_e180, fn(Object) -> bool, who);
             let there = people.iter().filter(|&&person| person != 0).map(|&person| key(person));
-            let is_soldier = |target| {
+            let is_combatant_now = |target| {
                 let person = stage(|stage| stage.people[number(target) as usize - 1]);
-                read(person, FIGHTS_FOR_A_LIVING)
+                read(person, COMBATANT_MARK)
             };
-            let ours = has_group && fights_only_fighters(people.len(), there, is_soldier);
+            let ours = has_group && fights_only_combatants(people.len(), there, is_combatant_now);
             assert_eq!(ours, theirs, "case {case}: {people:?}");
         }
     });

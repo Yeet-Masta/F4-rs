@@ -244,9 +244,11 @@ fn a_package_can_keep_somebody_from_noticing_the_fight() {
 #[test]
 fn everything_hears_what_it_listens_to() {
     let guide = guide();
-    let (warrior, lent) = fight(begin(Made::new(), &guide), &guide, 5);
+    let (warrior, mut lent) = fight(begin(Made::new(), &guide), &guide, 5);
+    lent.world.target = None;
     let me: ActorKey = key(ME);
     let mut acting = Acting::new(warrior, Arc::clone(&guide), lent);
+    assert_eq!(acting.tools.lent.world.target, Some(key(ENEMY)), "the world knows from the beginning whose turn it is");
     let to = Vec3::new(700.0, 0.0, 0.0);
     assert!(acting.tell(&Event::Moved { actor: me, to }));
     assert_eq!(acting.tools.lent.field.places.of(me, Purpose::Main), Some(to));

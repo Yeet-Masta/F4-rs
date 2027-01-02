@@ -1,4 +1,4 @@
-//! How somebody begins to fight, how the fight goes on in each frame, and how it ends.
+//! How somebody begins to fight, and how the fight ends.
 //!
 //! Whoever wants somebody to fight calls [`enter`]. It looks whether they can, lets go of what they did so far, and then
 //! [begins](begin) the fight itself. What others have to do comes out as [`Deed`]s, in the order of the original.

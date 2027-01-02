@@ -98,8 +98,10 @@ impl IgnoringChange {
     }
 }
 
-/// Whose factions say whether somebody is one of those who fight for a living, such as soldiers: the player's for their
-/// companions, and those of whoever commands them for others. Nobody's if that one is gone.
+/// Whose factions say whether somebody is a combatant, which are those of a faction whose members may fight each other:
+/// the player's for their companions, and for others those of whoever commands them. Nobody's if that one is gone.
+///
+/// `commander` is there for who is commanded, and has nobody in it if the commander is gone.
 pub fn speaks_for(
     who: ActorKey,
     is_companion: bool,
@@ -109,14 +111,14 @@ pub fn speaks_for(
     if is_companion { Some(player) } else { commander.unwrap_or(Some(who)) }
 }
 
-/// Whether all whom a group fights are such people. `targets` are those who are still there, and `count` is how many
+/// Whether all whom a group fights are combatants. `targets` are those who are still there, and `count` is how many
 /// the group has.
-pub fn fights_only_fighters(
+pub fn fights_only_combatants(
     count: usize,
     targets: impl IntoIterator<Item = ActorKey>,
-    is_fighter: impl FnMut(ActorKey) -> bool,
+    is_combatant: impl FnMut(ActorKey) -> bool,
 ) -> bool {
-    count != 0 && targets.into_iter().all(is_fighter)
+    count != 0 && targets.into_iter().all(is_combatant)
 }
 
 /// What can say how somebody fights. The first one that is there counts.
@@ -222,4 +224,43 @@ pub fn watch_fight<W>(
 /// Who learns that somebody is dead: everybody who fights, but for the player.
 pub fn witnesses(fighters: impl IntoIterator<Item = ActorKey>, player: ActorKey) -> impl Iterator<Item = ActorKey> {
     fighters.into_iter().filter(move |&fighter| fighter != player)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Bump, Bumped, Duties, FightState, fights_only_combatants};
+    use crate::packages::rules::flags::Flags;
+    use f4_world::ActorKey;
+
+    #[test]
+    fn the_shown_value_never_gets_lower() {
+        assert_eq!(FightState::None.shown_value(2.0), None);
+        assert_eq!(FightState::Fighting.shown_value(0.0), Some(2.0));
+        assert_eq!(FightState::Searching.shown_value(0.0), Some(1.0));
+        assert_eq!(FightState::Searching.shown_value(2.0), Some(2.0));
+    }
+
+    #[test]
+    fn a_command_counts_as_it_was_given() {
+        let running = Some([Flags::empty(), Flags::IGNORES_COMBAT]);
+        assert!(!Duties { running, ..Duties::default() }.ignore_fights());
+        assert!(Duties { running, is_commanded: true, ..Duties::default() }.ignore_fights());
+        assert!(Duties { waits_for_player: 1.0, ..Duties::default() }.ignore_fights());
+    }
+
+    #[test]
+    fn who_is_busy_does_not_make_way() {
+        let idle = Bumped { is_near: true, is_other_there: true, ..Bumped::default() };
+        assert_eq!(idle.response(), Bump::Responds);
+        assert_eq!(Bumped { is_moving: true, ..idle }.response(), Bump::Waits);
+        assert_eq!(Bumped { is_in_combat: true, ..idle }.response(), Bump::Forgets);
+    }
+
+    #[test]
+    fn a_group_without_targets_fights_nobody() {
+        let gone = [ActorKey::default(); 0];
+        assert!(!fights_only_combatants(0, gone, |_| true));
+        // Those who are gone do not count.
+        assert!(fights_only_combatants(1, gone, |_| false));
+    }
 }

@@ -427,3 +427,25 @@ impl GunPose {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Hands, Held, Use};
+    use crate::combat::attacks::{AttackState, EquipIndex, GunState};
+
+    #[test]
+    fn a_shot_belongs_to_a_gun_and_a_blow_to_the_body() {
+        let gun = EquipIndex(0);
+        let held = Held { index: gun, use_of: Use::Shoot, is_automatic: false, state: AttackState::None };
+        let mut hands = Hands::new(vec![held]);
+        hands.set_state(gun, AttackState::Firing);
+        assert_eq!((hands.state(gun), hands.strike()), (AttackState::Firing, AttackState::None));
+        assert!(hands.is_shooting(None) && hands.fires_blindly(true, GunState::Ready));
+        assert!(!hands.fires_blindly(true, GunState::Sighted) && !hands.fires_blindly(false, GunState::Ready));
+
+        hands.clear();
+        assert!(!hands.is_attacking(None));
+        hands.set_state(EquipIndex(1), AttackState::Bash);
+        assert_eq!(hands.strike(), AttackState::Bash);
+    }
+}

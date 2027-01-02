@@ -9827,8 +9827,8 @@ address,status,rust_path,note
 0x140dfde80,todo,,
 0x140dfdf90,todo,,
 0x140dfe140,dropped,,"a cached answer, which is worked out when somebody asks: `actor::status::speaks_for`"
-0x140dfe180,ported,f4_ai::combat::actor::status::fights_only_fighters,crates/f4-oracle/tests/fighters/status.rs::soldiers_are_found_the_same
-0x140dfe2c0,ported,f4_ai::combat::actor::status::speaks_for,crates/f4-oracle/tests/fighters/status.rs::soldiers_are_found_the_same
+0x140dfe180,ported,f4_ai::combat::actor::status::fights_only_combatants,crates/f4-oracle/tests/fighters/status.rs::combatants_are_found_the_same
+0x140dfe2c0,ported,f4_ai::combat::actor::status::speaks_for,crates/f4-oracle/tests/fighters/status.rs::combatants_are_found_the_same
 0x140dfe470,dropped,,"asks the group of somebody: `Group::is_target`, `Squad::guard` and `Squad::is_valid_target` do it"
 0x140dfe4a0,dropped,,"a field: the group of somebody, or whether they ignore fights, began one or were attacked"
 0x140dfe4c0,dropped,,"a field: the group of somebody, or whether they ignore fights, began one or were attacked"
