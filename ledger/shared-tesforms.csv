@@ -11648,32 +11648,32 @@ address,status,rust_path,note
 0x14049f2f0,dropped,,nothing in the executable refers to it
 0x14049f300,dropped,,nothing in the executable refers to it
 0x14049f310,dropped,,nothing in the executable refers to it
-0x14049f320,todo,,
-0x14049f370,todo,,
+0x14049f320,generated,,
+0x14049f370,generated,,
 0x14049f4d0,ported,f4_forms::camera::CameraPath,
-0x14049f4f0,todo,,
+0x14049f4f0,generated,,
 0x14049f5f0,todo,,
 0x14049f810,ported,f4_forms::camera::CameraPath,
-0x14049fb80,todo,,
-0x14049fd10,todo,,
-0x14049ff20,todo,,
+0x14049fb80,ported,f4_gameplay::camera::path::CameraPaths::new,crates/f4-oracle/tests/cameras/path_choice.rs::the_same_paths_are_chosen
+0x14049fd10,ported,f4_gameplay::camera::path::CameraPaths::new,crates/f4-oracle/tests/cameras/path_choice.rs::the_same_paths_are_chosen
+0x14049ff20,ported,f4_gameplay::camera::path::CameraPaths::new,crates/f4-oracle/tests/cameras/path_choice.rs::the_same_paths_are_chosen
 0x1404a0100,dropped,,nothing in the executable refers to it
-0x1404a0280,todo,,
-0x1404a0340,todo,,
+0x1404a0280,ported,f4_gameplay::camera::path::CameraPaths::add,crates/f4-oracle/tests/cameras/path_choice.rs::the_same_paths_are_chosen
+0x1404a0340,dropped,,"Only reads or sets one value, or calls one function"
 0x1404a0350,dropped,,nothing in the executable refers to it
 0x1404a0370,dropped,,nothing in the executable refers to it
 0x1404a0380,dropped,,nothing in the executable refers to it
-0x1404a03a0,todo,,
+0x1404a03a0,dropped,,"Only reads or sets one value, or calls one function"
 0x1404a03c0,dropped,,nothing in the executable refers to it
 0x1404a03d0,dropped,,nothing in the executable refers to it
 0x1404a03e0,dropped,,nothing in the executable refers to it
-0x1404a0400,todo,,
+0x1404a0400,dropped,,"Only reads or sets one value, or calls one function"
 0x1404a0410,dropped,,nothing in the executable refers to it
-0x1404a0420,todo,,
+0x1404a0420,ported,f4_gameplay::camera::path::CameraPaths::choose_part,crates/f4-oracle/tests/cameras/path_choice.rs::the_same_paths_are_chosen
 0x1404a06e0,dropped,,nothing in the executable refers to it
 0x1404a0750,dropped,,nothing that the game calls leads to it
 0x1404a0890,dropped,,nothing in the executable refers to it
-0x1404a08f0,todo,,
+0x1404a08f0,generated,,
 0x1404a09d0,dropped,,nothing in the executable refers to it
 0x1404a0a10,dropped,,nothing in the executable refers to it
 0x1404a0ae0,dropped,,nothing in the executable refers to it
@@ -11696,10 +11696,10 @@ address,status,rust_path,note
 0x1404a1510,generated,,
 0x1404a1580,dropped,,nothing in the executable refers to it
 0x1404a1620,dropped,,nothing in the executable refers to it
-0x1404a16f0,todo,,
+0x1404a16f0,generated,,
 0x1404a1790,dropped,,nothing in the executable refers to it
 0x1404a17f0,dropped,,only functions and tables that nothing uses refer to it
-0x1404a18c0,todo,,
+0x1404a18c0,generated,,
 0x1404a18d0,merged,,0x1402a2bb0
 0x1404a18e0,dropped,,nothing in the executable refers to it
 0x1404a18f0,dropped,,nothing in the executable refers to it
@@ -11714,15 +11714,15 @@ address,status,rust_path,note
 0x1404a1bb0,dropped,,nothing in the executable refers to it
 0x1404a1ce0,dropped,,nothing in the executable refers to it
 0x1404a1d30,dropped,,nothing in the executable refers to it
-0x1404a1d80,todo,,
+0x1404a1d80,generated,,
 0x1404a1dd0,generated,,
-0x1404a1e10,todo,,
-0x1404a1f10,todo,,
-0x1404a1f20,todo,,
-0x1404a2010,todo,,
-0x1404a20e0,todo,,
-0x1404a21e0,todo,,
-0x1404a21f0,todo,,
+0x1404a1e10,ported,f4_gameplay::camera::path::CameraPaths::new,crates/f4-oracle/tests/cameras/path_choice.rs::the_same_paths_are_chosen
+0x1404a1f10,dropped,,"Only reads or sets one value, or calls one function"
+0x1404a1f20,ported,f4_gameplay::camera::path::CameraPaths::new,crates/f4-oracle/tests/cameras/path_choice.rs::the_same_paths_are_chosen
+0x1404a2010,ported,f4_gameplay::camera::path::CameraPaths::new,crates/f4-oracle/tests/cameras/path_choice.rs::the_same_paths_are_chosen
+0x1404a20e0,generated,,
+0x1404a21e0,dropped,,"Only reads or sets one value, or calls one function"
+0x1404a21f0,ported,f4_gameplay::camera::path::CameraPaths::choose,crates/f4-oracle/tests/cameras/path_choice.rs::the_same_paths_are_chosen
 0x1404a22e0,dropped,,nothing in the executable refers to it
 0x1404a2360,dropped,,nothing in the executable refers to it
 0x1404a23f0,dropped,,nothing in the executable refers to it
@@ -11743,33 +11743,33 @@ address,status,rust_path,note
 0x1404a2bf0,dropped,,nothing in the executable refers to it
 0x1404a2c50,dropped,,nothing in the executable refers to it
 0x1404a2c90,ported,f4_forms::camera::CameraShot,
-0x1404a2d50,todo,,
+0x1404a2d50,generated,,
 0x1404a2dd0,ported,f4_forms::camera::CameraShot,
 0x1404a2e20,ported,f4_forms::camera::CameraShot,
 0x1404a2e40,todo,,
 0x1404a2e80,ported,f4_forms::camera::CameraShot::read,
-0x1404a3100,todo,,
-0x1404a34c0,todo,,
-0x1404a3510,todo,,
-0x1404a3530,todo,,
-0x1404a38a0,todo,,
-0x1404a3c50,todo,,
-0x1404a3e50,todo,,
-0x1404a4050,todo,,
-0x1404a51e0,todo,,
-0x1404a5480,todo,,
-0x1404a54a0,todo,,
+0x1404a3100,ported,f4_gameplay::camera::shot::Shots::begin,crates/f4-oracle/tests/cameras/shots.rs::shots_follow_people
+0x1404a34c0,dropped,,"Only reads or sets one value, or calls one function"
+0x1404a3510,ported,f4_gameplay::camera::shot::Shots::end,crates/f4-oracle/tests/cameras/shots.rs::shots_follow_people
+0x1404a3530,ported,f4_gameplay::camera::shot::Shots::stand_at,crates/f4-oracle/tests/cameras/shots.rs::shots_follow_people
+0x1404a38a0,ported,f4_gameplay::camera::shot::Shots::look_at,crates/f4-oracle/tests/cameras/shots.rs::shots_follow_people
+0x1404a3c50,ported,f4_gameplay::camera::shot::Shots::stand_at,crates/f4-oracle/tests/cameras/shots.rs::shots_follow_people
+0x1404a3e50,ported,f4_gameplay::camera::shot::Shots::look_at,crates/f4-oracle/tests/cameras/shots.rs::shots_follow_people
+0x1404a4050,ported,f4_gameplay::camera::shot::Shots::update,crates/f4-oracle/tests/cameras/shots.rs::shots_follow_people
+0x1404a51e0,ported,f4_gameplay::camera::shot::Shots::target,crates/f4-oracle/tests/cameras/shots.rs::shots_follow_people
+0x1404a5480,dropped,,"Only reads or sets one value, or calls one function"
+0x1404a54a0,dropped,,"Only reads or sets one value, or calls one function"
 0x1404a54c0,dropped,,only functions and tables that nothing uses refer to it
-0x1404a54e0,todo,,
+0x1404a54e0,dropped,,"Only reads or sets one value, or calls one function"
 0x1404a5500,dropped,,nothing in the executable refers to it
 0x1404a5520,dropped,,nothing in the executable refers to it
 0x1404a5540,dropped,,nothing in the executable refers to it
 0x1404a5560,dropped,,nothing in the executable refers to it
 0x1404a5580,dropped,,nothing in the executable refers to it
 0x1404a55a0,dropped,,nothing in the executable refers to it
-0x1404a55c0,todo,,
-0x1404a55e0,todo,,
-0x1404a5600,todo,,
+0x1404a55c0,ported,f4_gameplay::camera::shot::Shots::forget,crates/f4-oracle/tests/cameras/shots.rs::shots_follow_people
+0x1404a55e0,ported,f4_gameplay::camera::shot::Shots::forget_direction,crates/f4-oracle/tests/cameras/shots.rs::shots_follow_people
+0x1404a5600,ported,f4_gameplay::camera::shot::Shots::still,crates/f4-oracle/tests/cameras/shots.rs::shots_follow_people
 0x1404a5620,dropped,,nothing in the executable refers to it
 0x1404a5630,dropped,,nothing in the executable refers to it
 0x1404a5660,dropped,,nothing in the executable refers to it
@@ -11786,21 +11786,21 @@ address,status,rust_path,note
 0x1404a5aa0,dropped,,nothing in the executable refers to it
 0x1404a5af0,dropped,,nothing in the executable refers to it
 0x1404a5b20,dropped,,nothing in the executable refers to it
-0x1404a5bd0,todo,,
+0x1404a5bd0,ported,f4_gameplay::camera::shot::Shots::forget,crates/f4-oracle/tests/cameras/shots.rs::shots_follow_people
 0x1404a5e90,dropped,,nothing in the executable refers to it
 0x1404a5ec0,dropped,,nothing in the executable refers to it
-0x1404a5ef0,todo,,
+0x1404a5ef0,generated,,
 0x1404a6020,generated,,
 0x1404a6090,generated,,
 0x1404a6100,generated,,
 0x1404a6160,generated,,
-0x1404a6200,todo,,
+0x1404a6200,generated,,
 0x1404a6210,merged,,0x1402a2bb0
 0x1404a6220,dropped,,nothing in the executable refers to it
 0x1404a6230,dropped,,nothing in the executable refers to it
 0x1404a6240,merged,,0x1402e40d0
 0x1404a6250,merged,,0x1402a2bd0
-0x1404a6260,todo,,
+0x1404a6260,generated,,
 0x1404a6270,dropped,,nothing in the executable refers to it
 0x1404a6280,dropped,,nothing in the executable refers to it
 0x1404a62a0,dropped,,nothing in the executable refers to it
@@ -11809,12 +11809,12 @@ address,status,rust_path,note
 0x1404a62f0,dropped,,nothing in the executable refers to it
 0x1404a6300,dropped,,nothing in the executable refers to it
 0x1404a6310,dropped,,nothing in the executable refers to it
-0x1404a6370,todo,,
-0x1404a65b0,todo,,
-0x1404a67f0,todo,,
+0x1404a6370,ported,f4_gameplay::camera::shot::Shots::end,crates/f4-oracle/tests/cameras/shots.rs::shots_follow_people
+0x1404a65b0,ported,f4_gameplay::camera::shot::Shots::forget,crates/f4-oracle/tests/cameras/shots.rs::shots_follow_people
+0x1404a67f0,dropped,,Passes a change on through nodes. Places are plain values here
 0x1404a6880,dropped,,nothing in the executable refers to it
-0x1404a68a0,todo,,
-0x1404a6960,todo,,
+0x1404a68a0,ported,f4_gameplay::camera::spring::Spring::follow,crates/f4-oracle/tests/cameras/views.rs::from_behind_with_all_that_one_does
+0x1404a6960,ported,f4_gameplay::camera::spring::Spring::follow,crates/f4-oracle/tests/cameras/views.rs::from_behind_with_all_that_one_does
 0x1404a6c00,todo,,
 0x1404a6c70,generated,,
 0x1404a6d00,ported,f4_forms::physics::CollisionLayer::read,
@@ -22445,7 +22445,7 @@ address,status,rust_path,note
 0x1429cf700,dropped,,nothing in the executable refers to it
 0x1429cf710,dropped,,nothing in the executable refers to it
 0x1429cf720,dropped,,nothing in the executable refers to it
-0x1429cf730,todo,,
+0x1429cf730,generated,,
 0x1429cf750,generated,,
 0x1429cf770,generated,,
 0x1429cf790,generated,,
