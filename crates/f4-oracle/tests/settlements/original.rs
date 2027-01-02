@@ -362,8 +362,12 @@ pub fn known_form(place: usize) -> Object {
 }
 
 /// Puts a copy of a table of virtual functions in the place of the one that an object has, with other functions.
+///
+/// It may be a copy already, so all copies are equally long.
 pub fn change_functions(object: Object, place: usize, functions: &[(usize, *const c_void)]) {
-    let count = if place == 0 { 240 } else { 11 };
+    /// Actors have the most, and no table of the game is at the end of its memory.
+    const MOST: usize = 400;
+    let count = if place == 0 { MOST } else { 11 };
     let mut table: Vec<usize> = (0..count).map(|slot| read(read(object, place), slot * 8)).collect();
     for &(slot, function) in functions {
         table[slot] = function as usize;
