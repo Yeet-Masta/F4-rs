@@ -211,6 +211,9 @@ fn stairs() -> (f4_physics::Engine, Solid) {
         top_speed: TopSpeed::default(),
         filter: Filter { layer: 31, ..Filter::default() },
         is_trigger: false,
+        shape_mass: None,
+        reports_hits: false,
+        starts_held: false,
     };
     let layers = Layers { collides: [u64::MAX; 64], triggers: 0 };
     let mut world = f4_physics::Engine::new(layers, Space::EXTERIOR);
