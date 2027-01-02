@@ -10,6 +10,7 @@ mod weapon_in_hand {
     mod loading;
     mod muzzles;
     mod scene;
+    mod sounds;
     #[path = "../detection/stage.rs"]
     #[expect(dead_code, reason = "weapons need less of it than detection")]
     mod stage;
