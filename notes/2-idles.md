@@ -36,7 +36,7 @@ Nothing of `f4_animation` knows about forms: idles, actions and labels are type 
 
 ## Proof
 
-`crates/f4-oracle/tests/idles`, 19 tests, all against the game, 20 s in debug and RELEASE in release. Profiles: `exe plugins`. The game reads the idles and furniture of `Fallout4.esm` and the six add-ons itself, and runs its own functions; what these ask the rest of the world comes from stand-ins that answer both sides alike.
+`crates/f4-oracle/tests/idles`, 19 tests, all against the game, 20 s in debug and 5 s in release. Profiles: `exe plugins`. The game reads the idles and furniture of `Fallout4.esm` and the six add-ons itself, and runs its own functions; what these ask the rest of the world comes from stand-ins that answer both sides alike.
 
 | What | Compared |
 |---|---|
