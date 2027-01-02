@@ -15,6 +15,7 @@ use f4_forms::{
 };
 use f4_gameplay::{
     Engine,
+    camera::Eye,
     furnishings::opening::{is_open, set_open},
 };
 use f4_physics::{
@@ -267,7 +268,8 @@ impl Hardware for Keys {
 /// Remembers the last picture.
 #[derive(Default)]
 struct Seen {
-    viewpoint: Viewpoint,
+    eye: Eye,
+    width: f32,
     changes: Vec<Change>,
     has_arrived: bool,
     seconds: f32,
@@ -279,9 +281,9 @@ impl Screen for Seen {
 
     fn show(&mut self, picture: &Picture<'_>) -> Result<(), Infallible> {
         note(&self.log, "picture");
-        let &Picture { changes, has_arrived, viewpoint, seconds, .. } = picture;
+        let &Picture { changes, has_arrived, eye, width, seconds, .. } = picture;
         (self.changes, self.has_arrived) = (changes.to_vec(), has_arrived);
-        (self.viewpoint, self.seconds) = (viewpoint, seconds);
+        (self.eye, self.width, self.seconds) = (eye, width, seconds);
         Ok(())
     }
 }
@@ -414,7 +416,7 @@ fn a_frame_goes_through_its_stages_in_their_order() {
 fn a_menu_stops_time_and_the_player_but_not_the_keys() {
     let mut play = Play::at(2000.0);
     play.frame(&[W]);
-    assert_eq!((play.seen.viewpoint.place.x, play.seen.seconds), (2040.0, 0.1));
+    assert_eq!((play.game.viewpoint.place.x, play.seen.seconds), (2040.0, 0.1));
     let begun = TimeStamp::from_now(-0.1, Clock::default());
     assert_eq!(begun.elapsed(play.game.engine.clock), 0.2);
     // A minute is 20 in the game, and 2,000 with T.
@@ -426,7 +428,7 @@ fn a_menu_stops_time_and_the_player_but_not_the_keys() {
 
     play.game.pace = Pace::Paused;
     play.frame(&[W, T, E, ESCAPE]);
-    assert_eq!((play.seen.viewpoint.place.x, play.seen.seconds), (2040.0, 0.0));
+    assert_eq!((play.game.viewpoint.place.x, play.seen.seconds), (2040.0, 0.0));
     assert_eq!((play.game.engine.clock, play.game.engine.calendar), (clock, calendar));
     assert!(play.game.wants_to_leave);
 }
@@ -442,7 +444,7 @@ fn cells_come_in_the_frame_after_the_player_moved() {
     assert_eq!(loaded(&play.seen.changes), [[0; 2]; 0]);
     play.frame(&[W, LEFT_SHIFT]);
     // Running is 3,200 in a second, and a frame has a tenth of one.
-    assert_eq!(play.seen.viewpoint.place.x, 6143.0 + 320.0);
+    assert_eq!(play.game.viewpoint.place.x, 6143.0 + 320.0);
     assert_eq!((loaded(&play.seen.changes), play.seen.has_arrived), (Vec::new(), false));
     play.frame(&[]);
     assert_eq!(loaded(&play.seen.changes), [-2, -1, 0, 1, 2].map(|y| [3, y]));
@@ -456,25 +458,25 @@ fn the_ground_of_cells_carries_the_player_until_they_fly() {
     let mut play = Play::at(2000.0);
     play.game.viewpoint.place.z = STANDING + 300.0;
     play.frame(&[]);
-    let height = play.seen.viewpoint.place.z;
+    let height = play.game.viewpoint.place.z;
     assert!(height < STANDING + 300.0 && height > STANDING, "{height}");
     // Who comes to another place in the middle of a fall begins it anew there.
     let way = STANDING + 300.0 - height;
     play.frame(&[]);
-    let place = Viewpoint { place: play.seen.viewpoint.place.with_z(STANDING + 300.0), ..play.seen.viewpoint };
+    let place = Viewpoint { place: play.game.viewpoint.place.with_z(STANDING + 300.0), ..play.game.viewpoint };
     play.game.go_to(Place::Square(Link::new(FormId(WORLD)), [0, 0]), place);
     play.frame(&[]);
-    assert_eq!(STANDING + 300.0 - play.seen.viewpoint.place.z, way);
+    assert_eq!(STANDING + 300.0 - play.game.viewpoint.place.z, way);
     (0..20).for_each(|_| play.frame(&[]));
-    assert!((play.seen.viewpoint.place.z - STANDING).abs() < 0.1, "{}", play.seen.viewpoint.place);
+    assert!((play.game.viewpoint.place.z - STANDING).abs() < 0.1, "{}", play.game.viewpoint.place);
     // Running as far as the cells of the beginning do not reach any more.
     (0..60).for_each(|_| play.frame(&[W, LEFT_SHIFT]));
-    let place = play.seen.viewpoint.place;
+    let place = play.game.viewpoint.place;
     assert!(place.x > 20_000.0 && (place.z - STANDING).abs() < 0.1, "{place}");
     play.frame(&[G]);
     play.frame(&[SPACE]);
     play.frame(&[]);
-    assert!((play.seen.viewpoint.place.z - STANDING - 40.0).abs() < 0.1, "{}", play.seen.viewpoint.place);
+    assert!((play.game.viewpoint.place.z - STANDING - 40.0).abs() < 0.1, "{}", play.game.viewpoint.place);
 
     // Each square has four quarters of ground, and a room has none.
     let bodies = |play: &Play| {
@@ -508,7 +510,7 @@ fn a_door_leads_into_a_room_and_out_again() {
     assert!(!play.seen.has_arrived, "one is behind the door when the next frame begins");
     play.frame(&[E]);
     assert!(play.seen.has_arrived);
-    let Viewpoint { place, heading, .. } = play.seen.viewpoint;
+    let Viewpoint { place, heading, .. } = play.game.viewpoint;
     assert_eq!((place, heading), (Vec3::new(200.0, 0.0, Viewpoint::HEIGHT), FRAC_PI_2));
     assert_eq!(play.around(), BTreeSet::from([DOORS[1], 0xe00]));
 
@@ -521,7 +523,7 @@ fn a_door_leads_into_a_room_and_out_again() {
     play.frame(&[E]);
     play.frame(&[]);
     assert!(play.seen.has_arrived);
-    assert_eq!(play.seen.viewpoint.place, Vec3::new(5900.0, 2000.0, FLOOR + Viewpoint::HEIGHT));
+    assert_eq!(play.game.viewpoint.place, Vec3::new(5900.0, 2000.0, FLOOR + Viewpoint::HEIGHT));
     assert_eq!(play.around(), outside);
 }
 

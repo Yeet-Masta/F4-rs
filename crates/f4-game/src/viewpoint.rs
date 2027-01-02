@@ -4,8 +4,12 @@
 
 use std::fmt;
 
-use f4_gameplay::controls::{Facing, Settings};
-use glam::{Vec2, Vec3};
+use f4_core::maths::{AngleOrder, Transform, rotation};
+use f4_gameplay::{
+    camera::Eye,
+    controls::{Facing, Settings},
+};
+use glam::{Quat, Vec2, Vec3};
 
 /// A place and the direction in which one looks from there.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -25,6 +29,23 @@ impl Viewpoint {
     /// The eyes of somebody who stands at a place and is turned like this, in radians around each axis.
     pub fn standing(place: Vec3, angle: Vec3) -> Self {
         Self { place: place + Vec3::Z * Self::HEIGHT, heading: angle.z, pitch: 0.0 }
+    }
+
+    /// Where the feet are of whoever looks.
+    pub fn feet(&self) -> Vec3 {
+        self.place - Vec3::Z * Self::HEIGHT
+    }
+
+    /// Where the body of whoever looks stands, and how it is turned.
+    pub fn stand(&self) -> Transform {
+        let rotation = rotation::from_angles(AngleOrder::Zxy, Vec3::Z * self.heading);
+        Transform { rotation, translation: self.feet(), scale: 1.0 }
+    }
+
+    /// The place and the turn of a camera that sees what is seen from here.
+    pub fn eye(&self) -> Eye {
+        let angles = Vec3::new(self.pitch, 0.0, self.heading);
+        Eye { position: self.place, turn: Quat::from_mat3(&rotation::from_angles(AngleOrder::Zxy, angles)) }
     }
 
     /// Turns it to the right and up by these angles, but not further than a person in the game can look.
@@ -83,6 +104,17 @@ mod tests {
         // Two ways at once are not faster, and none goes nowhere.
         after(viewpoint(0.0, 0.0), [1.0, -1.0, 0.0], Vec3::new(-1.0, 1.0, 0.0) * 50_f32.sqrt());
         after(viewpoint(0.0, 0.0), [0.0; 3], Vec3::ZERO);
+    }
+
+    #[test]
+    fn eyes_look_where_viewpoints_do() {
+        for (heading, pitch) in [(0.0, 0.0), (90.0, 30.0), (200.0, -70.0)] {
+            let from = viewpoint(heading, pitch);
+            let Eye { position, turn } = from.eye();
+            let [ahead, right] = from.ways();
+            assert_eq!(position, PLACE);
+            assert!((turn * Vec3::Y).abs_diff_eq(ahead, 1e-6) && (turn * Vec3::X).abs_diff_eq(right, 1e-6), "{turn}");
+        }
     }
 
     #[test]

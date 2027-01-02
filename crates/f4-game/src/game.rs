@@ -6,7 +6,7 @@ mod tests;
 use std::{mem, sync::Arc};
 
 use f4_forms::{Forms, Link, impact::Impact};
-use f4_gameplay::Engine;
+use f4_gameplay::{Engine, inventory::moving::PLAYER};
 use f4_platform::{
     files::Files,
     input::{Hardware, Input},
@@ -21,10 +21,11 @@ use f4_world::{
 };
 
 use crate::{
+    camera::{Camera, Situation},
     day::{Day, cell_of, here},
     doors,
     footing::Footing,
-    hands::Hands,
+    hands::{Hands, Wishes},
     hits::{Flight, Hits},
     picture::{Picture, Screen},
     saved::{SaveError, SavedGame, Waiting},
@@ -66,8 +67,10 @@ pub struct Game {
     pub day: Day,
     /// What the player does with keys, mouse and gamepad.
     pub hands: Hands,
-    /// Where the player's eyes are.
+    /// Where the player's eyes are. Who changes the place [puts](Self::put) them there.
     pub viewpoint: Viewpoint,
+    /// What they see the game through.
+    pub camera: Camera,
     /// How they move.
     pub footing: Footing,
     /// What stops and carries them.
@@ -78,6 +81,8 @@ pub struct Game {
     pub wants_to_leave: bool,
     /// What happened to cells since the last picture.
     changes: Vec<Change>,
+    /// What the player's hands want in this frame.
+    wishes: Wishes,
     /// Whether the player came to another place since the last picture.
     has_arrived: bool,
     /// The door that the player uses. They are behind it when the next frame begins, as in the original.
@@ -93,6 +98,7 @@ impl Game {
     pub fn new(sources: Sources, mut settings: CurrentSettings, input: Input) -> Self {
         let (solids, hits) = (Solids::new(sources.clone()), Hits::new(&mut settings));
         let Sources { forms, records, .. } = sources;
+        let camera = Camera::new(&forms, &mut settings);
         let mut engine = Engine { cells: Cells::new(settings.group(), forms.settings.group()), ..Engine::default() };
         engine.cells.start(records, &mut engine.references, &forms);
         Self {
@@ -104,6 +110,8 @@ impl Game {
             settings,
             engine: Engine { calendar: Calendar::new(&forms), forms, ..engine },
             viewpoint: Viewpoint::default(),
+            camera,
+            wishes: Wishes::default(),
             footing: Footing::default(),
             solids,
             hits,
@@ -125,6 +133,13 @@ impl Game {
             }
         });
         self.arrive(viewpoint, changes.unwrap_or_default());
+    }
+
+    /// Puts the player somewhere at once, near to where they are. The world around them only follows with the next frame.
+    pub fn put(&mut self, viewpoint: Viewpoint) {
+        self.viewpoint = viewpoint;
+        self.footing.arrive();
+        self.camera.arrive(&viewpoint);
     }
 
     /// Goes on from a save. This has to be the first thing that happens in a game.
@@ -163,7 +178,10 @@ impl Game {
                         physics.step(seconds, &mut self.engine.physics_events);
                     }
                 }
-                Stage::Surroundings => self.day.go_on(&mut self.engine, pace.of_world(seconds)),
+                Stage::Surroundings => {
+                    self.look(seconds);
+                    self.day.go_on(&mut self.engine, pace.of_world(seconds));
+                }
                 Stage::Picture => self.show(pace.of_world(seconds), screen)?,
                 // What they call does not exist yet.
                 Stage::Actors
@@ -241,8 +259,7 @@ impl Game {
     }
 
     fn arrive(&mut self, viewpoint: Viewpoint, changes: Vec<Change>) {
-        self.viewpoint = viewpoint;
-        self.footing.arrive();
+        self.put(viewpoint);
         self.follow(changes);
         // Else one would fall through the floor that is not there yet.
         self.solids.wait();
@@ -251,28 +268,38 @@ impl Game {
 
     /// Does what the player wants. While the game is paused, that is only to leave.
     fn listen(&mut self, pace: Pace, seconds: f32, devices: &mut impl Hardware) {
-        /// How far one gets in a second, and how many times faster one runs.
-        const SPEED: f32 = 400.0;
-        const RUN: f32 = 8.0;
         /// How many times faster time goes by.
         const HASTE: f32 = 100.0;
         let wishes = self.hands.read(devices, seconds);
+        self.wishes = wishes;
         self.wants_to_leave = wishes.leaves;
         if pace == Pace::Paused {
             return;
         }
-        self.viewpoint.turn(wishes.turn, &self.hands.settings);
-        let speed = if wishes.runs { SPEED * RUN } else { SPEED };
+        if self.camera.lets_player_turn(&wishes) {
+            self.viewpoint.turn(wishes.turn, &self.hands.settings);
+        }
         if wishes.flies {
             self.footing.fly();
         }
-        self.footing.go_on(&mut self.viewpoint, &self.solids.world, wishes.ways, speed, seconds);
+        self.footing.go_on(&mut self.viewpoint, &self.solids.world, wishes.ways, wishes.top_speed(), seconds);
         if wishes.hurries {
             self.engine.calendar.go_on(seconds * (HASTE - 1.0));
         }
         if wishes.uses {
             self.door = doors::in_reach(&self.viewpoint, &self.engine.references, &self.engine.cells);
         }
+    }
+
+    /// Moves the camera to where the player is now.
+    fn look(&mut self, seconds: f32) {
+        let situation = Situation {
+            wishes: &self.wishes,
+            footing: &self.footing,
+            solids: &self.solids,
+            player: self.engine.references.key(PLAYER),
+        };
+        self.camera.go_on(&mut self.viewpoint, &situation, seconds);
     }
 
     /// Shows what everything is now.
@@ -283,7 +310,8 @@ impl Game {
             changes: &changes,
             marks: &self.hits.marks,
             has_arrived: mem::take(&mut self.has_arrived),
-            viewpoint: self.viewpoint,
+            eye: self.camera.eye(),
+            width: self.camera.width(),
             day: &self.day,
             seconds,
         })

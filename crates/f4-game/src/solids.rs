@@ -16,14 +16,16 @@ use f4_forms::{
     cell::CellKind,
     world::{FromParent, World as WorldRecord},
 };
-use f4_gameplay::{Engine, furnishings::opening::is_open};
-use f4_physics::{System, SystemKey, World};
+use f4_gameplay::{Engine, camera::solid::Owner, furnishings::opening::is_open};
+use f4_physics::{BodyKey, System, SystemKey, World};
 use f4_platform::files::in_folder;
 use f4_scene::{collision, model::Appearance};
 use f4_world::{
+    ReferenceKey,
     cells::{Change, Place, PlacedThing},
     world::Worldspace,
 };
+use slotmap::SecondaryMap;
 
 use crate::{
     game::Sources,
@@ -38,13 +40,19 @@ pub struct Solids {
     pub world: World,
     /// What could not be read.
     pub problems: Vec<String>,
+    /// Whose bodies they are. That of ground has no owner.
+    owners: SecondaryMap<BodyKey, Owner>,
     jobs: Sender<Job>,
     done: Receiver<Done>,
     cells: BTreeMap<Place, CellBodies>,
 }
 
-/// Bodies with the place of the thing that has them.
-type Placed = (Arc<System>, Transform);
+/// Bodies with the place of the thing that has them, which ground is not.
+struct Placed {
+    system: Arc<System>,
+    place: Transform,
+    reference: Option<ReferenceKey>,
+}
 
 /// The bodies of a cell.
 #[derive(Default)]
@@ -69,6 +77,7 @@ struct Job {
 
 /// Something whose bodies are wanted.
 struct Solid {
+    key: ReferenceKey,
     record: Arc<PlacedThing>,
     place: Transform,
     /// Whether it is open, such as a door.
@@ -91,7 +100,7 @@ impl Solids {
         let (results, done) = mpsc::channel();
         let reader = Reader { sources, known: HashMap::new() };
         thread::spawn(move || reader.work(&to_do, &results));
-        Self { world, problems: Vec::new(), jobs, done, cells: BTreeMap::new() }
+        Self { world, problems: Vec::new(), owners: SecondaryMap::new(), jobs, done, cells: BTreeMap::new() }
     }
 
     /// Follows what happened to cells.
@@ -100,7 +109,8 @@ impl Solids {
             match change {
                 Change::Loaded { place, .. } => {
                     let cell = CellBodies::default();
-                    let things = things_in(*place, engine).map(|Thing { reference, record, .. }| Solid {
+                    let things = things_in(*place, engine).map(|Thing { key, reference, record, .. }| Solid {
+                        key,
                         record,
                         place: reference.place(),
                         is_open: is_open(reference, &engine.forms),
@@ -118,7 +128,7 @@ impl Solids {
                 Change::Detached(place) => {
                     if let Some(cell) = self.cells.get_mut(place) {
                         cell.is_attached = false;
-                        cell.leave(&mut self.world);
+                        cell.leave(&mut self.world, &mut self.owners);
                     }
                 }
                 // It was detached before, so none of its bodies are in the world any more.
@@ -133,7 +143,7 @@ impl Solids {
             self.keep(done);
         }
         if let Some(cell) = self.cells.values_mut().find(|cell| cell.is_ready()) {
-            cell.enter(&mut self.world);
+            cell.enter(&mut self.world, &mut self.owners);
         }
     }
 
@@ -144,7 +154,14 @@ impl Solids {
         {
             self.keep(done);
         }
-        self.cells.values_mut().filter(|cell| cell.is_ready()).for_each(|cell| cell.enter(&mut self.world));
+        for cell in self.cells.values_mut().filter(|cell| cell.is_ready()) {
+            cell.enter(&mut self.world, &mut self.owners);
+        }
+    }
+
+    /// Whose a body is, unless it is ground.
+    pub fn owner(&self, body: BodyKey) -> Option<Owner> {
+        self.owners.get(body).copied()
     }
 
     /// Keeps what was read, if it is still wanted.
@@ -165,13 +182,23 @@ impl CellBodies {
         self.is_attached && self.systems.is_empty() && self.bodies.as_ref().is_some_and(|bodies| !bodies.is_empty())
     }
 
-    fn enter(&mut self, world: &mut World) {
-        let bodies = self.bodies.iter().flatten();
-        self.systems = bodies.map(|(system, place)| world.add(system, place)).collect();
+    fn enter(&mut self, world: &mut World, owners: &mut SecondaryMap<BodyKey, Owner>) {
+        for Placed { system, place, reference } in self.bodies.iter().flatten() {
+            let system = world.add(system, place);
+            if let Some(reference) = *reference {
+                let position = place.translation;
+                let owner = Owner { reference: Some(reference), position, ball: (position, 0.0), ..Owner::default() };
+                owners.extend(world.bodies(system).iter().map(|&body| (body, owner)));
+            }
+            self.systems.push(system);
+        }
     }
 
-    fn leave(&mut self, world: &mut World) {
-        self.systems.drain(..).for_each(|system| world.remove(system));
+    fn leave(&mut self, world: &mut World, owners: &mut SecondaryMap<BodyKey, Owner>) {
+        for system in self.systems.drain(..) {
+            world.bodies(system).iter().for_each(|&body| _ = owners.remove(body));
+            world.remove(system);
+        }
     }
 }
 
@@ -198,16 +225,21 @@ impl Reader {
         let (mut bodies, mut problems) = (Vec::new(), Vec::new());
         if let Place::Square(world, at) = place {
             match self.ground(world, at) {
-                Ok(ground) => bodies.extend(ground.map(|ground| (Arc::new(ground), Transform::IDENTITY))),
+                Ok(ground) => bodies.extend(ground.map(|ground| Placed {
+                    system: Arc::new(ground),
+                    place: Transform::IDENTITY,
+                    reference: None,
+                })),
                 Err(error) => problems.push(format!("the ground at {at:?}: {error}")),
             }
         }
-        for Solid { record, place, is_open } in things {
+        for Solid { key, record, place, is_open } in things {
             let PlacedThing::Object(form) = &*record else { continue };
             let Some(path) = Appearance::of(&form.data, &self.sources.forms).map(|look| look.path.to_owned()) else {
                 continue;
             };
-            bodies.extend(self.mesh(&path, is_open, &mut problems).map(|system| (system, place)));
+            let system = self.mesh(&path, is_open, &mut problems);
+            bodies.extend(system.map(|system| Placed { system, place, reference: Some(key) }));
         }
         Done { place, is_wanted, bodies, problems }
     }

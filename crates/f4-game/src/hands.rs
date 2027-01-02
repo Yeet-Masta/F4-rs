@@ -4,7 +4,10 @@ use std::f32::consts::PI;
 
 use f4_core::name::Name;
 use f4_forms::Forms;
-use f4_gameplay::controls::{self, Hand, Looking, Situation, fastest_turn};
+use f4_gameplay::{
+    camera::third_person::{self, Press as ViewPress},
+    controls::{self, Hand, Looking, Situation, fastest_turn},
+};
 use f4_platform::input::{
     Hardware, Input,
     buttons::{Button, Device},
@@ -12,7 +15,7 @@ use f4_platform::input::{
     event::{Event, Meaning, Press, Signal},
     rumble::Motor,
 };
-use glam::Vec2;
+use glam::{Vec2, Vec3};
 
 /// What the player wants in a frame.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -21,6 +24,14 @@ pub struct Wishes {
     pub ways: [f32; 3],
     /// How far to turn to the right and up, in radians.
     pub turn: Vec2,
+    /// The same as a part of the fastest turn, for a camera that turns by itself.
+    pub look: Vec2,
+    /// Whether they use a gamepad.
+    pub uses_gamepad: bool,
+    /// The button that changes the view, while it is down and when it is let go.
+    pub toggle: Option<third_person::Button>,
+    /// Whether the camera should come nearer or go away.
+    pub zoom: Option<ViewPress>,
     /// Whether to run.
     pub runs: bool,
     /// Whether to use what one looks at.
@@ -31,6 +42,20 @@ pub struct Wishes {
     pub hurries: bool,
     /// Whether to leave the game. The original opens a menu for that.
     pub leaves: bool,
+}
+
+impl Wishes {
+    /// How fast one gets on who wants to go all the way, each second. This stands for the speeds of the player's race.
+    pub fn top_speed(&self) -> f32 {
+        const SPEED: f32 = 400.0;
+        const RUN: f32 = 8.0;
+        if self.runs { SPEED * RUN } else { SPEED }
+    }
+
+    /// How fast they want to go.
+    pub fn speed(&self) -> f32 {
+        self.top_speed() * Vec3::from(self.ways).length().min(1.0)
+    }
 }
 
 /// Input with the player's own settings and controls.
@@ -84,8 +109,10 @@ impl Hands {
         }
         // Nobody rides here, and nobody aims.
         let situation = Situation { seconds, fastest: self.fastest, is_riding: false, sights: None };
-        let still = if self.input.gamepad.is_connected() { Hand::Stick([0.0; 2]) } else { Hand::Mouse([0; 2]) };
-        wishes.turn = self.looking.turn(look.unwrap_or(still), &situation, &self.settings).speed * seconds;
+        wishes.uses_gamepad = self.input.gamepad.is_connected();
+        let still = if wishes.uses_gamepad { Hand::Stick([0.0; 2]) } else { Hand::Mouse([0; 2]) };
+        let turn = self.looking.turn(look.unwrap_or(still), &situation, &self.settings);
+        (wishes.turn, wishes.look) = (turn.speed * seconds, turn.part);
         wishes
     }
 
@@ -94,6 +121,9 @@ impl Hands {
         const SHAKING: f32 = 0.3;
 
         let is = |name| action == Name::new(name);
+        if is("TogglePOV") {
+            wishes.toggle = Some(third_person::Button { is_down: !press.is_released(), held: press.held });
+        }
         if press.is_released() {
             return;
         }
@@ -116,6 +146,10 @@ impl Hands {
             wishes.uses |= press.is_new();
         } else if is("Pause") {
             wishes.leaves |= press.is_new();
+        } else if is("ZoomIn") && press.is_new() {
+            wishes.zoom = Some(ViewPress::ZoomIn);
+        } else if is("ZoomOut") && press.is_new() {
+            wishes.zoom = Some(ViewPress::ZoomOut);
         } else if is("PrimaryAttack") && press.is_new() {
             self.input.rumble.shake(Motor::Heavy, 1.0, SHAKING);
         } else if is("SecondaryAttack") && press.is_new() {
@@ -245,6 +279,6 @@ mod tests {
         made.keys = vec![W, ESCAPE];
         made.gamepad = Some(State::default());
         let wishes = hands.read(&mut made, 0.02);
-        assert_eq!(wishes, Wishes { leaves: true, ..Wishes::default() });
+        assert_eq!(wishes, Wishes { leaves: true, uses_gamepad: true, ..Wishes::default() });
     }
 }

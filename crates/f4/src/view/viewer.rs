@@ -121,7 +121,7 @@ impl<'scope, 'env, 'a: 'scope> Viewer<'scope, 'env, 'a> {
 
     /// Draws a picture. It waits for what has to be there, if the player has just arrived.
     pub fn draw(&mut self, picture: &Picture<'_>) -> Result<(CommandEncoder, Texture)> {
-        let &Picture { engine, changes, has_arrived, viewpoint, day, marks, seconds } = picture;
+        let &Picture { engine, changes, has_arrived, eye, width, day, marks, seconds } = picture;
         self.look_around(engine)?;
         let scene = self.scene.as_ref().context("the player is nowhere")?;
         let moment = scene.moment(day, engine)?;
@@ -131,7 +131,7 @@ impl<'scope, 'env, 'a: 'scope> Viewer<'scope, 'env, 'a> {
             let parts = self.sky.insert(parts.unwrap_or_else(|| SkyParts::new(&self.library, sky, climate)));
             parts.follow(&self.library, sky, has_arrived);
         }
-        let view = camera(&viewpoint, self.size);
+        let view = camera(&eye, width, self.size);
         self.around.follow(changes, engine, &view, &moment);
         if has_arrived {
             self.around.wait();

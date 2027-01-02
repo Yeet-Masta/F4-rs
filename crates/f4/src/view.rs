@@ -126,12 +126,12 @@ impl Wish<'_> {
                 let about = || file.display().to_string();
                 let saved = SavedGame::read(&fs::read(file).with_context(about)?, &game.installed.order);
                 running.go_on_from(saved.with_context(about)?).with_context(about)?;
-                running.viewpoint = from.unwrap_or(running.viewpoint);
+                running.put(from.unwrap_or(running.viewpoint));
                 running.engine.calendar.hour = self.hour.unwrap_or(running.engine.calendar.hour);
             }
         }
         if let Some(impact) = self.hits {
-            let view = camera::camera(&running.viewpoint, SIZE);
+            let view = camera::camera(&running.viewpoint.eye(), running.camera.width(), SIZE);
             marks::hit(&mut running, &view, impact)?;
         }
         writeln!(out, "seen from {}", where_and_when(&running))?;

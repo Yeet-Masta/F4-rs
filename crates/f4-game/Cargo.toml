@@ -21,4 +21,5 @@ f4-script.workspace = true
 f4-ui.workspace = true
 f4-world.workspace = true
 glam.workspace = true
+slotmap.workspace = true
 thiserror.workspace = true
