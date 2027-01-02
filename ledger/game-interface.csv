@@ -7791,16 +7791,16 @@ address,status,rust_path,note
 0x140b11330,todo,,
 0x140b114b0,todo,,
 0x140b11810,todo,,
-0x140b11a30,todo,,
+0x140b11a30,ported,f4_gameplay::crafting::recipes::Menu::of,crates/f4-oracle/tests/crafting.rs::the_same_can_be_cooked
 0x140b11ba0,todo,,
-0x140b11c90,todo,,
+0x140b11c90,ported,f4_gameplay::crafting::recipes::Menu::of,crates/f4-oracle/tests/crafting.rs::the_same_can_be_cooked
 0x140b11dc0,dropped,,nothing in the executable refers to it
-0x140b11e00,todo,,
+0x140b11e00,ported,f4_gameplay::crafting::recipes::by_title,crates/f4-oracle/tests/crafting.rs::the_same_can_be_cooked
 0x140b11e50,dropped,,nothing in the executable refers to it
-0x140b11ec0,todo,,
+0x140b11ec0,ported,f4_gameplay::crafting::recipes::by_title,crates/f4-oracle/tests/crafting.rs::the_same_can_be_cooked
 0x140b11f50,dropped,,nothing in the executable refers to it
 0x140b11fb0,dropped,,nothing in the executable refers to it
-0x140b12070,todo,,
+0x140b12070,ported,f4_gameplay::crafting::recipes::Menu::offers,crates/f4-oracle/tests/crafting.rs::the_same_can_be_cooked
 0x140b121b0,todo,,
 0x140b125d0,todo,,
 0x140b12780,dropped,,nothing in the executable refers to it
@@ -7819,9 +7819,9 @@ address,status,rust_path,note
 0x140b12c30,dropped,,nothing in the executable refers to it
 0x140b12c50,merged,,0x1409edf00
 0x140b12ca0,dropped,,nothing in the executable refers to it
-0x140b12d60,todo,,
-0x140b12eb0,todo,,
-0x140b12fd0,todo,,
+0x140b12d60,ported,f4_gameplay::crafting::sorting::divide,crates/f4-oracle/tests/crafting.rs::the_same_can_be_cooked
+0x140b12eb0,ported,f4_gameplay::crafting::sorting::divide,crates/f4-oracle/tests/crafting.rs::the_same_can_be_cooked
+0x140b12fd0,ported,f4_gameplay::crafting::sorting::divide,crates/f4-oracle/tests/crafting.rs::the_same_can_be_cooked
 0x140b130c0,merged,,0x140a31860
 0x140b13150,merged,,0x140a31860
 0x140b131e0,merged,,0x140a31860
@@ -7834,7 +7834,7 @@ address,status,rust_path,note
 0x140b13530,dropped,,nothing in the executable refers to it
 0x140b135c0,dropped,,nothing in the executable refers to it
 0x140b13630,todo,,
-0x140b13720,todo,,
+0x140b13720,ported,f4_gameplay::crafting::recipes::categories_of,crates/f4-oracle/tests/crafting.rs::the_same_can_be_cooked
 0x140b13830,dropped,,nothing in the executable refers to it
 0x140b13890,dropped,,nothing in the executable refers to it
 0x140b13900,merged,,0x140a32440
@@ -7958,8 +7958,8 @@ address,status,rust_path,note
 0x140b1b280,todo,,
 0x140b1b310,todo,,
 0x140b1b7e0,todo,,
-0x140b1b950,todo,,
-0x140b1bd00,todo,,
+0x140b1b950,ported,f4_gameplay::crafting::parts::Subject::offers,crates/f4-oracle/tests/crafting.rs::the_same_parts_can_be_put_on
+0x140b1bd00,ported,f4_gameplay::crafting::parts::Subject::add_loose,crates/f4-oracle/tests/crafting.rs::the_same_parts_can_be_put_on
 0x140b1bda0,todo,,
 0x140b1c060,todo,,
 0x140b1c160,todo,,
@@ -7984,7 +7984,7 @@ address,status,rust_path,note
 0x140b1db00,todo,,
 0x140b1de10,todo,,
 0x140b1e910,todo,,
-0x140b1eba0,todo,,
+0x140b1eba0,ported,f4_gameplay::crafting::parts::Offer::can_be_made,crates/f4-oracle/tests/crafting.rs::the_same_parts_can_be_put_on
 0x140b1ec30,todo,,
 0x140b1edc0,todo,,
 0x140b1f0d0,todo,,
@@ -8010,20 +8010,20 @@ address,status,rust_path,note
 0x140b20a70,todo,,
 0x140b20b40,todo,,
 0x140b20b70,todo,,
-0x140b20c30,todo,,
+0x140b20c30,ported,f4_gameplay::crafting::scrap::scrap,crates/f4-oracle/tests/crafting.rs::scrap_is_the_same
 0x140b20fe0,todo,,
 0x140b211b0,todo,,
 0x140b213c0,todo,,
 0x140b215a0,todo,,
 0x140b21660,todo,,
-0x140b218f0,todo,,
+0x140b218f0,ported,f4_gameplay::crafting::tags::Tags::action,crates/f4-gameplay/src/crafting/tags.rs::the_button_tags_what_is_missing_and_then_takes_it_back
 0x140b21a10,todo,,
 0x140b21c70,todo,,
 0x140b22280,todo,,
 0x140b22470,todo,,
 0x140b225b0,todo,,
-0x140b226c0,todo,,
-0x140b22850,todo,,
+0x140b226c0,ported,f4_gameplay::crafting::Catalog::new,crates/f4-oracle/tests/crafting.rs::scrap_is_the_same
+0x140b22850,ported,f4_gameplay::crafting::tags::Tags::press,crates/f4-gameplay/src/crafting/tags.rs::the_button_tags_what_is_missing_and_then_takes_it_back
 0x140b22ae0,dropped,,nothing in the executable refers to it
 0x140b22b50,todo,,
 0x140b22c80,todo,,
@@ -8031,9 +8031,9 @@ address,status,rust_path,note
 0x140b230d0,dropped,,nothing in the executable refers to it
 0x140b23180,todo,,
 0x140b23510,todo,,
-0x140b23960,todo,,
-0x140b23b60,todo,,
-0x140b23c50,todo,,
+0x140b23960,ported,f4_gameplay::crafting::parts::Subject::offers,crates/f4-oracle/tests/crafting.rs::the_same_parts_can_be_put_on
+0x140b23b60,ported,f4_gameplay::crafting::parts::Subject::add_loose,"untested: only for containers that nobody looked into, which are filled here before"
+0x140b23c50,ported,f4_gameplay::crafting::parts::Subject::add_loose,crates/f4-oracle/tests/crafting.rs::the_same_parts_can_be_put_on
 0x140b23d50,todo,,
 0x140b23ea0,todo,,
 0x140b24630,todo,,
@@ -8045,16 +8045,16 @@ address,status,rust_path,note
 0x140b25200,dropped,,nothing in the executable refers to it
 0x140b25240,dropped,,nothing in the executable refers to it
 0x140b25290,todo,,
-0x140b256e0,todo,,
+0x140b256e0,ported,f4_gameplay::crafting::parts::came_off,crates/f4-oracle/tests/crafting.rs::the_same_parts_can_be_put_on
 0x140b258a0,todo,,
 0x140b259a0,todo,,
 0x140b25ac0,dropped,,nothing in the executable refers to it
-0x140b25af0,todo,,
-0x140b25f50,todo,,
+0x140b25af0,ported,f4_gameplay::crafting::bench::left_over,crates/f4-oracle/tests/crafting.rs::the_same_things_are_used_up
+0x140b25f50,ported,f4_gameplay::crafting::bench::left_over,crates/f4-oracle/tests/crafting.rs::the_same_things_are_used_up
 0x140b26070,todo,,
 0x140b26160,todo,,
 0x140b26220,dropped,,nothing in the executable refers to it
-0x140b26300,todo,,
+0x140b26300,ported,f4_gameplay::crafting::bench::left_over,crates/f4-oracle/tests/crafting.rs::the_same_things_are_used_up
 0x140b264c0,todo,,
 0x140b26640,dropped,,nothing in the executable refers to it
 0x140b26680,dropped,,nothing in the executable refers to it
@@ -8071,8 +8071,8 @@ address,status,rust_path,note
 0x140b275f0,todo,,
 0x140b276b0,dropped,,nothing in the executable refers to it
 0x140b27740,dropped,,nothing in the executable refers to it
-0x140b27840,todo,,
-0x140b27aa0,todo,,
+0x140b27840,ported,f4_gameplay::crafting::tags::Tags::action,crates/f4-gameplay/src/crafting/tags.rs::the_button_tags_what_is_missing_and_then_takes_it_back
+0x140b27aa0,ported,f4_gameplay::crafting::parts::Offer::compare,crates/f4-oracle/tests/crafting.rs::the_same_parts_can_be_put_on
 0x140b27c60,dropped,,nothing in the executable refers to it
 0x140b27ce0,dropped,,nothing in the executable refers to it
 0x140b27d60,dropped,,nothing in the executable refers to it
@@ -8207,9 +8207,9 @@ address,status,rust_path,note
 0x140b2cc70,todo,,
 0x140b2cd70,merged,,0x1409f0b40
 0x140b2ce60,todo,,
-0x140b2cfd0,todo,,
+0x140b2cfd0,ported,f4_gameplay::crafting::parts::came_off,crates/f4-oracle/tests/crafting.rs::the_same_parts_can_be_put_on
 0x140b2d0d0,todo,,
-0x140b2d180,todo,,
+0x140b2d180,ported,f4_gameplay::crafting::scrap::scrap,crates/f4-oracle/tests/crafting.rs::scrap_is_the_same
 0x140b2d280,merged,,0x140b2cab0
 0x140b2d350,merged,,0x1409f0b40
 0x140b2d440,todo,,
@@ -8221,7 +8221,7 @@ address,status,rust_path,note
 0x140b2da80,merged,,0x140af6380
 0x140b2daf0,merged,,0x140af6380
 0x140b2db60,merged,,0x140af6380
-0x140b2dbd0,todo,,
+0x140b2dbd0,ported,f4_gameplay::crafting::scrap::add,crates/f4-oracle/tests/crafting.rs::scrap_is_the_same
 0x140b2dd80,merged,,0x140af6380
 0x140b2ddf0,merged,,0x140b2dbd0
 0x140b2df40,merged,,0x140af6380
@@ -8321,7 +8321,7 @@ address,status,rust_path,note
 0x140b31f00,todo,,
 0x140b321e0,dropped,,nothing in the executable refers to it
 0x140b32210,dropped,,nothing in the executable refers to it
-0x140b32230,todo,,
+0x140b32230,ported,f4_gameplay::crafting::parts::Subject::attach,crates/f4-oracle/tests/crafting.rs::the_same_parts_can_be_put_on
 0x140b324e0,todo,,
 0x140b325a0,generated,,
 0x140b326d0,todo,,
@@ -11459,7 +11459,7 @@ address,status,rust_path,note
 0x140beafb0,todo,,
 0x140beb060,todo,,
 0x140beb0d0,todo,,
-0x140beb170,todo,,
+0x140beb170,ported,f4_gameplay::crafting::bench::Bench::choose,crates/f4-oracle/tests/crafting.rs::the_same_things_are_used_up
 0x140beb310,todo,,
 0x140beb430,todo,,
 0x140beb980,todo,,
@@ -11469,7 +11469,7 @@ address,status,rust_path,note
 0x140bebbc0,todo,,
 0x140bebc50,todo,,
 0x140bebca0,todo,,
-0x140bebd00,todo,,
+0x140bebd00,ported,f4_gameplay::crafting::recipes::NeededPerk::new,crates/f4-oracle/tests/crafting.rs::the_same_can_be_cooked
 0x140bebe50,todo,,
 0x140bebe90,todo,,
 0x140bec1c0,dropped,,nothing in the executable refers to it
@@ -11478,7 +11478,7 @@ address,status,rust_path,note
 0x140bec300,todo,,
 0x140bec310,todo,,
 0x140bec340,todo,,
-0x140bec360,todo,,
+0x140bec360,ported,f4_gameplay::crafting::bench::take_from,crates/f4-oracle/tests/crafting.rs::the_same_containers_are_emptied_first
 0x140bec530,todo,,
 0x140bec580,dropped,,nothing in the executable refers to it
 0x140bec6e0,dropped,,nothing in the executable refers to it
@@ -11498,8 +11498,8 @@ address,status,rust_path,note
 0x140becbb0,merged,,0x1409edf00
 0x140becc20,generated,,
 0x140beccf0,todo,,
-0x140bece00,todo,,
-0x140bed200,todo,,
+0x140bece00,ported,f4_gameplay::crafting::stock::Stock::sorted,crates/f4-oracle/tests/crafting.rs::the_same_things_are_used_up
+0x140bed200,ported,f4_gameplay::crafting::stock::Stock::of,crates/f4-oracle/tests/crafting.rs::the_same_things_are_used_up
 0x140bed340,merged,,0x140a31860
 0x140bed3d0,merged,,0x140a31860
 0x140bed4f0,merged,,0x140b16650
@@ -13813,10 +13813,10 @@ address,status,rust_path,note
 0x141270000,todo,,
 0x141270140,todo,,
 0x1412702e0,dropped,,nothing in the executable refers to it
-0x1412704b0,todo,,
+0x1412704b0,ported,f4_gameplay::crafting::tags::Tags::toggle,crates/f4-oracle/tests/crafting.rs::things_are_marked_the_same
 0x141270670,todo,,
-0x141270710,todo,,
-0x1412707b0,todo,,
+0x141270710,ported,f4_gameplay::crafting::tags::Tags::has,crates/f4-oracle/tests/crafting.rs::things_are_marked_the_same
+0x1412707b0,ported,f4_gameplay::crafting::tags::Tags::marks,crates/f4-oracle/tests/crafting.rs::things_are_marked_the_same
 0x141270960,todo,,
 0x141270af0,todo,,
 0x141270f30,todo,,
