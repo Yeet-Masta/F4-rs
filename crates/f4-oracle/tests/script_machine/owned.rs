@@ -154,6 +154,7 @@ fn run(game: &mut Game, files: &[(String, Vec<u8>)], part: usize, parts: usize) 
     let scripts: Vec<_> = files.iter().map(|(_, data)| Script::read(data).unwrap()).collect();
     let classes: HashMap<_, _> = scripts.iter().map(|script| (script.objects[0].name, &script.objects[0])).collect();
     let mut both = Both::new(game, files.to_vec(), &[]);
+    both.add_listening();
     let (mut count, mut left, mut steps, mut differences) = (0, 0, HashSet::new(), Vec::new());
     for (form, script) in (0x800..).zip(&scripts).skip(part).step_by(parts) {
         let class = &script.objects[0];
@@ -207,6 +208,7 @@ fn run_loops(game: &mut Game, files: &[(String, Vec<u8>)], part: usize, parts: u
     while calls.peek().is_some() {
         // What never ends would get into the way of the next one, which gets machines of its own.
         let mut both = Both::with_files(game, files.clone(), &[]);
+        both.add_listening();
         both.set_tick(1);
         for (form, (class, name, function, arguments)) in calls.by_ref() {
             let object = (!function.is_global).then(|| both.object(&class.name, Some(form)));

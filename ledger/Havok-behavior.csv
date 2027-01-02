@@ -203,7 +203,7 @@ address,status,rust_path,note
 0x1417262a0,todo,,
 0x1417262b0,todo,,
 0x1417262c0,todo,,
-0x141726310,todo,,
+0x141726310,dropped,,nothing that the game calls leads to it
 0x141726320,todo,,
 0x1417263c0,todo,,
 0x1417263e0,todo,,

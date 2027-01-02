@@ -4,17 +4,20 @@ mod canvas;
 mod card;
 mod clouds;
 mod draw;
+mod far;
 mod footing;
 mod hands;
 mod library;
 mod load;
+mod mover;
+mod people;
 mod scene;
 mod sky;
 mod viewpoint;
 mod waters;
 mod window;
 
-use std::{collections::HashMap, f32::consts::PI, fs, io::Write, path::Path};
+use std::{collections::HashMap, f32::consts::PI, fs, io::Write, path::Path, thread};
 
 use anyhow::{Context, Result};
 use f4_core::name::Name;
@@ -22,6 +25,7 @@ use f4_formats::shader::read_shaders;
 use f4_forms::{
     cell::Cell,
     form::{Form, FormId},
+    inheritance::People,
 };
 use f4_gameplay::controls::fastest_turn;
 use f4_platform::input::hardware::Devices;
@@ -39,10 +43,12 @@ use self::{
     card::Card,
     clouds::Clouds,
     draw::{Painter, Things},
+    far::Far,
     footing::{Footing, Surroundings},
     hands::Hands,
     library::Library,
     load::{Game, WindowSettings},
+    mover::Mover,
     scene::{Moment, Scene},
     viewpoint::Viewpoint,
     window::{Clock, Start, Walk},
@@ -64,12 +70,31 @@ pub struct Wish<'a> {
     pub from: Option<[f32; 5]>,
     /// Hours since midnight, or else noon. Only what is outside changes with it.
     pub hour: Option<f32>,
+    /// Somebody who stands before the camera.
+    pub guest: Option<Guest<'a>>,
+}
+
+/// Somebody or something that moves.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Guest<'a> {
+    /// The name or number of a person, a race, or a thing with a behavior of its own such as a door.
+    pub who: &'a str,
+    /// The name of an animation, which can have folders before it.
+    pub animation: &'a str,
+    /// How long it has played in a picture, in seconds.
+    pub seconds: f32,
+}
+
+/// The form with a name or a number.
+fn find(game: &Game, form: &str) -> Option<FormId> {
+    game.forms.named(Name::new(form)).or_else(|| u32::from_str_radix(form, 16).ok().map(FormId))
 }
 
 impl Wish<'_> {
     fn cell<'a>(&self, game: &'a Game) -> Result<&'a Form<Cell>> {
-        let id = game.forms.named(Name::new(self.cell)).or_else(|| u32::from_str_radix(self.cell, 16).ok().map(FormId));
-        id.and_then(|id| game.forms.cells.get(id)).with_context(|| format!("there is no cell {}", self.cell))
+        find(game, self.cell)
+            .and_then(|id| game.forms.cells.get(id))
+            .with_context(|| format!("there is no cell {}", self.cell))
     }
 
     fn viewpoint(&self, scene: &Scene<'_>) -> Result<Viewpoint> {
@@ -97,6 +122,8 @@ pub fn picture(out: &mut impl Write, wish: &Wish<'_>, file: &Path) -> Result<()>
     let (mut library, things, mut clouds, mut lights) = collect(out, &game, &scene, &card, &view)?;
     clouds.settle(view.position, moment.wind);
     (lights.sun, lights.ambient) = (moment.sun, moment.ambient);
+    let guest = wish.guest.as_ref();
+    let mover = guest.map(|guest| Mover::new(out, &game, &card, guest, &viewpoint)).transpose()?;
 
     let package = shaders(&library)?;
     let groups = read_shaders(&package)?;
@@ -104,10 +131,25 @@ pub fn picture(out: &mut impl Write, wish: &Wish<'_>, file: &Path) -> Result<()>
     let ready = canvas.prepare(&mut library, &things);
     let colors = library.color_table(moment.image_space.colors.as_deref());
     let (seconds, passed) = (0.0, 0.0);
-    let shot =
-        Shot { view: &view, lights: &lights, moment: &moment, seconds, passed, clouds: &clouds, colors: &colors };
-    let (commands, drawn) = canvas.draw(&mut library, &things, &ready, &shot)?;
+    let shot = Shot {
+        view: &view,
+        lights: &lights,
+        moment: &moment,
+        seconds,
+        passed,
+        clouds: &clouds,
+        mover: mover.as_ref().map(|mover| &mover.things),
+        colors: &colors,
+    };
+    let (commands, drawn) = thread::scope(|scope| {
+        let mut far = scene.outside.as_ref().map(|outside| Far::new(scope, &game, outside, &card, &mut library));
+        if let Some(far) = &mut far {
+            canvas.go_on(&mut library, far, &view, None);
+        }
+        canvas.draw(&mut library, &things, &ready, far.as_mut(), &shot)
+    })?;
     let drawn = card::Picture::read(&card.device, &card.queue, commands, &drawn)?;
+    writeln!(out, "far away and grass: {:?}", canvas.count)?;
     library.report(out)?;
     fs::write(file, drawn.bitmap()).with_context(|| format!("cannot write {}", file.display()))
 }
@@ -120,6 +162,8 @@ pub fn walk(out: &mut impl Write, wish: &Wish<'_>) -> Result<()> {
     let events = EventLoop::new()?;
     let card = Card::new(InstanceDescriptor::new_with_display_handle(Box::new(events.owned_display_handle())))?;
     let (mut library, things, mut clouds, lights) = collect(out, &game, &scene, &card, &viewpoint.camera([1; 2]))?;
+    let guest = wish.guest.as_ref();
+    let mover = guest.map(|guest| Mover::new(out, &game, &card, guest, &viewpoint)).transpose()?;
     let package = shaders(&library)?;
     let groups = read_shaders(&package)?;
     let mut canvas = Canvas::new(&card, &groups, [1; 2])?;
@@ -136,10 +180,13 @@ pub fn walk(out: &mut impl Write, wish: &Wish<'_>) -> Result<()> {
     clouds.settle(viewpoint.place, scene.moment(clock.hour)?.wind);
     let window = game.installed.settings.group::<WindowSettings>();
     let footing = Footing::new(surroundings);
-    let start = Start { scene: &scene, clouds, lights, viewpoint, clock, footing, window, devices, hands };
-    let mut walk = Walk::new(&card, canvas, &mut library, (&things, &ready), start);
-    events.run_app(&mut walk)?;
-    walk.finish(out)
+    thread::scope(|scope| {
+        let far = scene.outside.as_ref().map(|outside| Far::new(scope, &game, outside, &card, &mut library));
+        let start = Start { scene: &scene, clouds, mover, lights, viewpoint, clock, footing, window, devices, hands };
+        let mut walk = Walk::new(&card, canvas, &mut library, (&things, &ready), far, start);
+        events.run_app(&mut walk)?;
+        walk.finish(out)
+    })
 }
 
 /// The fastest that people can turn who stand, to the right and up, in radians per second.
@@ -153,6 +200,12 @@ fn fastest(game: &Game) -> Vec2 {
         Some(own.map_or(&game.forms.get(walking)?.data.speeds, |(_, speeds)| speeds))
     });
     speeds.map_or(USUAL, |speeds| fastest_turn(speeds, 0.0, false))
+}
+
+/// All people as they are when a game starts.
+fn people(game: &Game) -> People<'_> {
+    const FIRST_LEVEL: u16 = 1;
+    People::new(&game.forms, FIRST_LEVEL, game.installed.settings.group())
 }
 
 /// Loads the game, and writes what was left out.
@@ -187,6 +240,7 @@ fn collect<'a>(
     let Moment { sun, ambient, sky, .. } = scene.moment(NOON)?;
     let mut lights = Lights { sun, ambient, lamps: Vec::new(), masks: Vec::new() };
     let count = add_things(game, scene, camera, &mut painter, &mut lights);
+    let heads = people::add_heads(game, scene, &mut painter)?;
     for (place, water) in &scene.waters {
         painter.add_water(water::SQUARE, place, Some(water));
     }
@@ -199,7 +253,12 @@ fn collect<'a>(
         painter.add_sky(&sky);
     }
     let (library, things, clouds) = painter.finish();
-    writeln!(out, "{count} things, {} lamps and {} particle systems", lights.lamps.len(), clouds.count())?;
+    writeln!(
+        out,
+        "{count} things, {heads} heads of people, {} lamps and {} particle systems",
+        lights.lamps.len(),
+        clouds.count()
+    )?;
     Ok((library, things, clouds, lights))
 }
 

@@ -71,7 +71,7 @@ address,status,rust_path,note
 0x1400590e0,dropped,,only functions that nothing reaches refer to it
 0x1400591c0,todo,,
 0x140059330,todo,,
-0x140059480,todo,,
+0x140059480,dropped,,nothing that the game calls leads to it
 0x140059550,todo,,
 0x140059620,todo,,
 0x140059740,dropped,,nothing in the executable refers to it
@@ -304,8 +304,8 @@ address,status,rust_path,note
 0x140063b00,dropped,,nothing in the executable refers to it
 0x140063ba0,dropped,,only functions that nothing reaches refer to it
 0x140063c60,dropped,,only functions that nothing reaches refer to it
-0x140063ce0,todo,,
-0x140063eb0,todo,,
+0x140063ce0,dropped,,nothing that the game calls leads to it
+0x140063eb0,dropped,,nothing that the game calls leads to it
 0x140063fe0,dropped,,nothing in the executable refers to it
 0x140064000,dropped,,nothing in the executable refers to it
 0x140064090,dropped,,nothing in the executable refers to it
@@ -361,13 +361,13 @@ address,status,rust_path,note
 0x140066dd0,dropped,,nothing in the executable refers to it
 0x140066de0,dropped,,nothing in the executable refers to it
 0x140066df0,generated,,
-0x140066fa0,todo,,
-0x1400670b0,todo,,
-0x1400671f0,todo,,
-0x140067340,todo,,
+0x140066fa0,dropped,,nothing that the game calls leads to it
+0x1400670b0,dropped,,nothing that the game calls leads to it
+0x1400671f0,dropped,,nothing that the game calls leads to it
+0x140067340,dropped,,nothing that the game calls leads to it
 0x1400674e0,todo,,
-0x140067600,todo,,
-0x140067690,todo,,
+0x140067600,dropped,,nothing that the game calls leads to it
+0x140067690,dropped,,nothing that the game calls leads to it
 0x140067850,todo,,
 0x1400678c0,todo,,
 0x1400678f0,dropped,,nothing in the executable refers to it
@@ -525,7 +525,7 @@ address,status,rust_path,note
 0x140632ff0,dropped,,nothing in the executable refers to it
 0x140633030,dropped,,nothing in the executable refers to it
 0x140633070,generated,,
-0x1406330b0,todo,,
+0x1406330b0,dropped,,nothing that the game calls leads to it
 0x140633120,todo,,
 0x140633140,todo,,
 0x140633160,dropped,,nothing in the executable refers to it
