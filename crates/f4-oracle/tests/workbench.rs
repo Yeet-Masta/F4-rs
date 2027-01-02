@@ -27,7 +27,7 @@ use f4_forms::{
     equipment::{AimModel, Ammo, Armor, Weapon},
     global::Global,
     instance::{Assembler, Assembly, Attached, Buildable, PartSettings},
-    item::MiscItem,
+    item::{MiscItem, Ownership},
     keyword::{Keyword, KeywordKind},
     leveled::LeveledItem,
     list::{DefaultObject, DefaultObjects, FormList},
@@ -46,7 +46,7 @@ use f4_gameplay::{
     },
     inventory::{
         Inventory, Marks, Particulars, Stack,
-        moving::{Event as Moving, Exchange, Holder, HolderKind, PLAYER, Supply},
+        moving::{Dice, Event as Moving, Exchange, Holder, HolderKind, PLAYER, Supply},
         stack::UniqueNumber,
     },
     progress::{Bench as Place, Deed as Doing, Earnings},
@@ -671,15 +671,14 @@ impl Loaded {
         let addresses = locked(&KNOWN).addresses.iter().map(|(&id, &form)| (id, form)).collect();
 
         // The default objects that the rules are about.
-        /// Where the list of them has the label of parts that stand for none.
-        const NO_PART: usize = 0xb18;
         let (bench, shown) = (BenchForms::find(&forms), ShownForms::find(&forms));
-        write(objects, NO_PART, find(bench.no_part.unwrap().id));
-        for (place, id) in [
-            (0x1_458e_3018, bench.skill_labels.unwrap().id),
-            (0x1_458e_3050, bench.skill_ranks.unwrap().id),
-            (0x1_459d_de80, shown.places.unwrap().id),
-        ] {
+        /// Where the list of them has the label of parts that stand for none.
+        const NO_PART_PLACE: usize = 0xb18;
+        assert_eq!(bench.no_part.unwrap().id.0, NO_PART);
+        write(objects, NO_PART_PLACE, find(FormId(NO_PART)));
+        for (place, id) in
+            [(0x1_458e_3018, bench.skill_labels.unwrap().id), (0x1_458e_3050, bench.skill_ranks.unwrap().id)]
+        {
             // SAFETY: the game has a pointer to a form there.
             unsafe { *game.global::<Object>(place) = find(id) };
         }
@@ -694,7 +693,9 @@ impl Loaded {
         let products = forms.recipes.iter().filter(can_be_made).filter_map(|recipe| Some(recipe.data.product?.id));
         let is_carried = |id: &FormId| forms.ingestibles.get(*id).is_some() || forms.weapons.get(*id).is_some();
         let made = products.filter(is_carried).collect();
-        Self { forms, addresses, all, with_places, made }
+        let new = Self { forms, addresses, all, with_places, made };
+        new.set_shown(game, &shown);
+        new
     }
 
     fn address(&self, id: FormId) -> Object {
@@ -703,6 +704,13 @@ impl Loaded {
 
     fn catalog(&self) -> Catalog<'_> {
         Catalog::new(&self.forms, BenchForms::find(&self.forms))
+    }
+
+    /// Tells the game the list with the order of places.
+    fn set_shown(&self, game: &Game, shown: &ShownForms) {
+        const PLACES: usize = 0x1_459d_de80;
+        // SAFETY: the game has a pointer to a form there.
+        unsafe { *game.global::<Object>(PLACES) = find(shown.places.unwrap().id) };
     }
 
     fn with_assembler<R>(&self, game: &Game, action: impl FnOnce(&Assembler<'_>) -> R) -> R {
@@ -754,6 +762,9 @@ fn made_up_text(number: &[u8], is_rule: bool) -> Vec<u8> {
     }
 }
 
+/// The label of parts that stand for none.
+const NO_PART: u32 = 0x5_e10b;
+
 /// The official plugins of the owner in their order, with the records of each that are read here.
 fn records() -> (Vec<Plugin>, Vec<Vec<Raw>>) {
     /// The types of which only the port needs to know.
@@ -778,7 +789,12 @@ fn records() -> (Vec<Plugin>, Vec<Vec<Raw>>) {
                         _ => field(part.tag, part.data),
                     });
                     let (tag, id, flags) = (record.tag, record.id, record.flags & !IS_PACKED);
-                    records.push(Raw { tag, id, flags, version: record.version, data: data.collect() });
+                    let mut data: Vec<u8> = data.collect();
+                    // Few parts stand for none, and where one does, there are others. So some more do here.
+                    if tag == Part::TAG && id % 3 == 0 {
+                        data.extend(field(Tag(*b"FNAM"), &NO_PART.to_le_bytes()));
+                    }
+                    records.push(Raw { tag, id, flags, version: record.version, data });
                 }
             }
         }
@@ -1041,6 +1057,82 @@ fn things_come_into_the_world_with_the_same_parts() {
     });
 }
 
+/// Dice that take the same from every leveled list.
+struct Given<'a> {
+    dice: Dice<'a>,
+    object: FormId,
+    count: i32,
+    level: u32,
+}
+
+impl Supply for Given<'_> {
+    fn assemble(&mut self, object: FormId, conditions: Option<&Conditions>) -> Option<Assembly> {
+        self.dice.assemble(object, conditions)
+    }
+
+    fn draw(&mut self, _: FormId, _: u16, _: u16) -> Vec<Taken<'_>> {
+        vec![Taken {
+            form: self.object,
+            title: None,
+            count: self.count,
+            ownership: Ownership { owner: None, condition: 0, health: 1.0 },
+            conditions: Conditions { level: self.level, ..Conditions::default() },
+        }]
+    }
+
+    fn rank(&mut self, part: &Form<Part>, level: u32) -> u8 {
+        self.dice.rank(part, level)
+    }
+}
+
+/// Loose parts that somebody gets from a leveled list are as good, by `AddCalcedObjectToInventoryFunctor`.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn lists_give_the_same_loose_parts() {
+    /// Where what comes from a list has how many, how whole and for which level, and its size.
+    const COUNT: usize = 0x10;
+    const HEALTH_OF_RESULT: usize = 0x28;
+    const LEVEL: usize = 0x30;
+    const SIZE: usize = 0x58;
+    with_forms(|loaded, game| {
+        let forms = &loaded.forms;
+        let loose = forms.parts.iter().filter_map(|part| Some(part.data.loose_item?.id));
+        let loose: Vec<_> = loose.filter(|&item| forms.misc_items.get(item).is_some()).collect();
+        let junk: Vec<_> = forms.misc_items.iter().map(|item| item.id).take(20).collect();
+        let random = &mut Random::new(7);
+        let mut ranks = [0; 5];
+        for round in 0..1000 {
+            let things = if random.below(10) == 0 { &junk } else { &loose };
+            let (object, count) = (pick(things, random), 1 + random.below(3) as i32);
+            let level = pick(&[0, 1, 4, 12, 30, 80], random);
+            let who = make_reference(game, OWNER, FormId(0), true);
+            write(who, INVENTORY, make_inventory(game));
+            let drawn = zeros(SIZE);
+            write(drawn, 0, find(object));
+            write(drawn, COUNT, count);
+            write(drawn, HEALTH_OF_RESULT, 1.0_f32);
+            write(drawn, LEVEL, level);
+            let ours = &mut game.random(round);
+            let adding = [who, 0, 0];
+            call!(game, 0x1_4042_79d0, fn(&[Object; 3], Object) -> u32, &adding, drawn);
+
+            let mut inventory = Inventory::default();
+            let holder = Holder { id: OWNER, base: OWNER, kind: HolderKind::Living, owner: None, level: 1 };
+            loaded.with_assembler(game, |&assembler| {
+                let mut supply = Given { dice: Dice { assembler, random: ours }, object, count, level };
+                let exchange = &mut Exchange { forms, supply: &mut supply, events: &mut Vec::new() };
+                inventory.receive_drawn(&holder, FormId(1), exchange);
+            });
+            let stack = &inventory.get(object).unwrap().stacks()[0];
+            let (rank, count) = (stack.particulars.part_rank, stack.count);
+            assert_eq!(take_deeds(), [Deed::Added(OWNER, object, count, rank)], "round {round}");
+            ranks[rank.unwrap_or(0) as usize] += 1;
+        }
+        println!("{ranks:?} of each rank, beginning with none");
+        assert!(ranks.iter().all(|&count| count > 15));
+    });
+}
+
 /// The port's side for scripts.
 struct World<'a> {
     forms: &'a Forms,
@@ -1055,6 +1147,18 @@ struct World<'a> {
 /// Who carries things, and something in the world.
 const OWNER: FormId = FormId(0xff00_0900);
 const THING: FormId = FormId(0xff00_0901);
+
+impl<'a> World<'a> {
+    /// Somebody with these things, and one of `base` beside them.
+    fn new(inventory: Inventory, base: FormId, forms: &'a Forms) -> (Self, ReferenceKey) {
+        let mut references = References::default();
+        let mut reference = Reference::object(THING);
+        reference.base = Some(Link::new(base));
+        let key = references.add(reference).unwrap();
+        let (cells, locations, marks) = (Cells::default(), Locations::default(), ScriptMarks::default());
+        (Self { forms, references, cells, locations, marks, inventory, deeds: Vec::new() }, key)
+    }
+}
 
 impl Surroundings for World<'static> {
     fn script(&mut self, _: Name) -> Result<Script, NoScript> {
@@ -1194,6 +1298,132 @@ impl Both {
     }
 }
 
+/// Somebody with up to four stacks of these things. The last one is junk, which has no parts.
+fn some_things(objects: [FormId; 3], random: &mut Random, loaded: &Loaded, game: &Game) -> Both {
+    let forms = &loaded.forms;
+    let [.., junk] = objects;
+    let mut things = Both::new(game);
+    let mut last = None;
+    for number in 1..=4 {
+        let mut object = pick(&objects, random);
+        let mut particulars = Particulars::default();
+        if object != junk && random.below(3) > 0 {
+            particulars.assembly = Some(some_assembly(object, random, loaded));
+        }
+        if random.below(3) == 0 {
+            // Somebody can write the name that the parts give it as well.
+            let of_parts = particulars.assembly.as_ref().and_then(|parts| parts.name_for(object, forms));
+            particulars.item.rename(of_parts.as_deref().filter(|_| random.below(2) == 0).unwrap_or("Lucky"));
+        }
+        if let Some((last, parts)) = last.filter(|_| random.below(4) == 0) {
+            (object, particulars.assembly) = (last, parts);
+        }
+        last = Some((object, particulars.assembly.clone()));
+        particulars.unique = (random.below(2) == 0).then_some(UniqueNumber { number, container: OWNER });
+        let mut marks = Marks::from_bits_retain([0, 0, 1, 9][random.below(4) as usize]);
+        let mut count = 1 + random.below(2);
+        // What has a number is single, and only one thing of a kind is worn.
+        let is_worn = things.ours.get(object).is_some_and(|held| held.stacks().iter().any(Stack::is_worn));
+        if is_worn {
+            marks = Marks::empty();
+        }
+        if particulars.unique.is_some() || !marks.is_empty() {
+            count = 1;
+        }
+        let stack = Stack { count, marks, particulars };
+        things.add(object, stack, loaded, game);
+    }
+    things
+}
+
+/// A complaint as the game has it. It has the number of the form that it is about in front, as `describe` gives it here.
+/// Where the original has the editor's name of an item, which is always empty in the game, ours has the title.
+fn complained(Complaint { text, .. }: &Complaint, item: FormId, forms: &Forms) -> Deed {
+    let text = text.replace(&format!("'{}'", title_of(item, forms)), "''");
+    match text.split_once(": ") {
+        Some((form, text)) => Deed::Complained(FormId(form.parse().unwrap()), text.trim_end_matches('.').to_owned()),
+        None => Deed::Complained(FormId(0), text),
+    }
+}
+
+/// What a script asks for.
+struct Asked {
+    /// The `RefrOrInventoryObj` of the game.
+    thing: Object,
+    /// Who carries things.
+    owner: Object,
+    item: Option<FormId>,
+    part: Option<FormId>,
+    index: u32,
+}
+
+impl Asked {
+    /// Lets the game do one of the functions, and gives its name, its arguments for ours, and what it answers.
+    fn ask(&self, game: &Game, random: &mut Random) -> (&'static str, Vec<Value>, Option<bool>) {
+        let Self { thing, owner, item, part, index } = *self;
+        let (vm, mod_there, item_there) = (machine(), part.map_or(0, find), item.map_or(0, find));
+        let value = |class: &str, form: Option<FormId>| match form {
+            Some(form) => Value::Object { handle: Handle::Form(form), class: Name::new(class) },
+            None => Value::None,
+        };
+        let mod_here = value("ObjectMod", part);
+        let item_here = value("Form", item);
+        match random.below(8) {
+            0..=2 => {
+                let answer = call!(
+                    game,
+                    0x1_4140_3b10,
+                    fn(Object, u32, Object, Object, u32) -> bool,
+                    vm,
+                    0,
+                    thing,
+                    mod_there,
+                    index
+                );
+                ("AttachMod", vec![mod_here, Value::Integer(index as i32)], Some(answer))
+            }
+            3 | 4 => {
+                call!(game, 0x1_4140_d9c0, fn(Object, u32, Object, Object), vm, 0, thing, mod_there);
+                ("RemoveMod", vec![mod_here], None)
+            }
+            5 if random.below(2) == 0 => {
+                call!(game, 0x1_4140_d900, fn(Object, u32, Object), vm, 0, thing);
+                ("RemoveAllMods", vec![], None)
+            }
+            5 | 6 => {
+                let answer = call!(
+                    game,
+                    0x1_4140_3bf0,
+                    fn(Object, u32, Object, Object, Object) -> bool,
+                    vm,
+                    0,
+                    owner,
+                    item_there,
+                    mod_there
+                );
+                ("AttachModToInventoryItem", vec![item_here, mod_here], Some(answer))
+            }
+            _ if random.below(2) == 0 => {
+                call!(
+                    game,
+                    0x1_4140_db60,
+                    fn(Object, u32, Object, Object, Object),
+                    vm,
+                    0,
+                    owner,
+                    item_there,
+                    mod_there
+                );
+                ("RemoveModFromInventoryItem", vec![item_here, mod_here], None)
+            }
+            _ => {
+                call!(game, 0x1_4140_d990, fn(Object, u32, Object, Object), vm, 0, owner, item_there);
+                ("RemoveAllModsFromInventoryItem", vec![item_here], None)
+            }
+        }
+    }
+}
+
 /// Scripts put the same parts on things and take the same off, in the world and in inventories.
 #[test]
 #[ignore = "needs the game's executable and files"]
@@ -1209,52 +1439,11 @@ fn scripts_change_the_same_parts() {
         let (mut done, mut changed, mut complaints, mut worn) = (0, 0, 0, 0);
         for round in 0..700 {
             let objects = [pick(&loaded.with_places, random), pick(&loaded.with_places, random), junk];
-            let mut things = Both::new(game);
-            let mut last = None;
-            for number in 1..=4 {
-                let mut object = pick(&objects, random);
-                let mut particulars = Particulars::default();
-                if object != junk && random.below(3) > 0 {
-                    particulars.assembly = Some(some_assembly(object, random, loaded));
-                }
-                if random.below(3) == 0 {
-                    // Somebody can write the name that the parts give it as well.
-                    let of_parts = particulars.assembly.as_ref().and_then(|parts| parts.name_for(object, forms));
-                    particulars.item.rename(of_parts.as_deref().filter(|_| random.below(2) == 0).unwrap_or("Lucky"));
-                }
-                if let Some((last, parts)) = last.filter(|_| random.below(4) == 0) {
-                    (object, particulars.assembly) = (last, parts);
-                }
-                last = Some((object, particulars.assembly.clone()));
-                particulars.unique = (random.below(2) == 0).then_some(UniqueNumber { number, container: OWNER });
-                let mut marks = Marks::from_bits_retain([0, 0, 1, 9][random.below(4) as usize]);
-                let mut count = 1 + random.below(2);
-                // What has a number is single, and only one thing of a kind is worn.
-                let is_worn = things.ours.get(object).is_some_and(|held| held.stacks().iter().any(Stack::is_worn));
-                if is_worn {
-                    marks = Marks::empty();
-                }
-                if particulars.unique.is_some() || !marks.is_empty() {
-                    count = 1;
-                }
-                let stack = Stack { count, marks, particulars };
-                things.add(object, stack, loaded, game);
-            }
+            let things = some_things(objects, random, loaded, game);
             let owner = make_reference(game, OWNER, FormId(0), true);
             write(owner, INVENTORY, things.theirs);
             let thing = make_reference(game, THING, objects[0], false);
-            let mut world = World {
-                forms,
-                references: References::default(),
-                cells: Cells::default(),
-                locations: Locations::default(),
-                marks: ScriptMarks::default(),
-                inventory: things.ours,
-                deeds: Vec::new(),
-            };
-            let mut reference = Reference::object(THING);
-            reference.base = Some(Link::new(objects[0]));
-            let key = world.references.add(reference).unwrap();
+            let (mut world, key) = World::new(things.ours, objects[0], forms);
 
             for step in 0..8 {
                 let context = format!("round {round}, step {step}");
@@ -1286,68 +1475,9 @@ fn scripts_change_the_same_parts() {
                     _ => [thing, 0, 0],
                 };
                 let theirs = std::ptr::from_ref(&theirs).expose_provenance();
-                let (vm, mod_there) = (machine(), part.map_or(0, find));
-                let value = |class: &str, form: Option<FormId>| match form {
-                    Some(form) => Value::Object { handle: Handle::Form(form), class: Name::new(class) },
-                    None => Value::None,
-                };
-                let mod_here = value("ObjectMod", part);
-                let item_here = value("Form", Some(object).filter(|_| random.below(9) > 0));
-                let item_there = if item_here == Value::None { 0 } else { find(object) };
-                type OnThing = (&'static str, Vec<Value>, Option<bool>);
-                let (name, arguments, answer): OnThing = match random.below(8) {
-                    0..=2 => {
-                        let answer = call!(
-                            game,
-                            0x1_4140_3b10,
-                            fn(Object, u32, Object, Object, u32) -> bool,
-                            vm,
-                            0,
-                            theirs,
-                            mod_there,
-                            index
-                        );
-                        ("AttachMod", vec![mod_here, Value::Integer(index as i32)], Some(answer))
-                    }
-                    3 | 4 => {
-                        call!(game, 0x1_4140_d9c0, fn(Object, u32, Object, Object), vm, 0, theirs, mod_there);
-                        ("RemoveMod", vec![mod_here], None)
-                    }
-                    5 if random.below(2) == 0 => {
-                        call!(game, 0x1_4140_d900, fn(Object, u32, Object), vm, 0, theirs);
-                        ("RemoveAllMods", vec![], None)
-                    }
-                    5 | 6 => {
-                        let answer = call!(
-                            game,
-                            0x1_4140_3bf0,
-                            fn(Object, u32, Object, Object, Object) -> bool,
-                            vm,
-                            0,
-                            owner,
-                            item_there,
-                            mod_there
-                        );
-                        ("AttachModToInventoryItem", vec![item_here, mod_here], Some(answer))
-                    }
-                    _ if random.below(2) == 0 => {
-                        call!(
-                            game,
-                            0x1_4140_db60,
-                            fn(Object, u32, Object, Object, Object),
-                            vm,
-                            0,
-                            owner,
-                            item_there,
-                            mod_there
-                        );
-                        ("RemoveModFromInventoryItem", vec![item_here, mod_here], None)
-                    }
-                    _ => {
-                        call!(game, 0x1_4140_d990, fn(Object, u32, Object, Object), vm, 0, owner, item_there);
-                        ("RemoveAllModsFromInventoryItem", vec![item_here], None)
-                    }
-                };
+                let item = (random.below(9) > 0).then_some(object);
+                let asked = Asked { thing: theirs, owner, item, part, index };
+                let (name, arguments, answer) = asked.ask(game, random);
                 let context = format!("{context}: {name} on {receiver:?} with {arguments:?}");
                 let receiver = if name.ends_with("InventoryItem") { Handle::Form(OWNER) } else { receiver };
                 // Where the game shows something anew when a part was put on is inside of a function for that.
@@ -1365,16 +1495,7 @@ fn scripts_change_the_same_parts() {
                     assert_eq!(ours, [Deed::Shown(THING)], "{context}");
                     ours.clear();
                 }
-                // Each complaint about a form has its number in front, as `describe` gives it here. Where the original has
-                // the editor's name of an item, which is always empty in the game, ours has the title.
-                let title = format!("'{}'", title_of(object, forms));
-                let texts = log.into_iter().map(|Complaint { text, .. }| text.replace(&title, "''"));
-                ours.extend(texts.map(|text| match text.split_once(": ") {
-                    Some((form, text)) => {
-                        Deed::Complained(FormId(form.parse().unwrap()), text.trim_end_matches('.').to_owned())
-                    }
-                    None => Deed::Complained(FormId(0), text),
-                }));
+                ours.extend(log.into_iter().map(|complaint| complained(&complaint, object, forms)));
                 let theirs = take_deeds();
                 assert_eq!(ours, theirs, "{context}");
                 complaints += theirs.iter().filter(|deed| matches!(deed, Deed::Complained(..))).count();
@@ -1399,7 +1520,7 @@ fn the_same_places_are_shown() {
     with_forms(|loaded, game| {
         let forms = &loaded.forms;
         let catalog = loaded.catalog();
-        let shown = ShownForms::find(forms);
+        let usual = ShownForms::find(forms);
         let random = &mut Random::new(3);
         let all: Vec<_> = forms.keywords.iter().filter(|label| label.data.kind == KeywordKind::AttachPoint).collect();
         let loose: Vec<_> = forms.parts.iter().filter_map(|part| Some(part.data.loose_item?.id)).collect();
@@ -1431,6 +1552,13 @@ fn the_same_places_are_shown() {
                 container.add(junk, Stack::new(1, Particulars::default()), loaded, game);
             }
             call!(game, 0x1_40be_d7a0, fn(Object, &u8), container.theirs + 0x58, &0);
+            // In some rounds, another list says in which order places are.
+            let mut shown = usual;
+            if random.below(3) == 0 {
+                let list = forms.lists.iter().nth(random.below(forms.lists.len() as u32) as usize).unwrap();
+                shown.places = Some(Link::new(list.id));
+            }
+            loaded.set_shown(game, &shown);
             let stock = Stock::of([&container.ours], &catalog);
             let reference = make_reference(game, FormId(0xff00_0a00), object, false);
             write(reference, INVENTORY, container.theirs);
@@ -1485,6 +1613,7 @@ fn the_same_places_are_shown() {
             assert_eq!(ours.iter().map(|place| place.id).collect::<Vec<_>>(), theirs, "round {round}: {object}");
             places += theirs.len();
         }
+        loaded.set_shown(game, &usual);
         println!("{yes} are shown, {by_loose} of them only for loose parts, {no} not; {places} in lists");
         assert!(yes > 500 && no > 300 && by_loose > 20 && places > 500);
     });
@@ -1500,6 +1629,10 @@ impl Supply for NoChance {
 
     fn draw(&mut self, _: FormId, _: u16, _: u16) -> Vec<Taken<'_>> {
         Vec::new()
+    }
+
+    fn rank(&mut self, _: &Form<Part>, _: u32) -> u8 {
+        unreachable!("nothing comes from leveled lists")
     }
 }
 
@@ -1567,6 +1700,7 @@ impl<'a> Room<'a> {
 
         let functions = vec![stand_ins::nothing as *const c_void as usize; 0x100].leak();
         functions[0xc8 / 8] = stand_ins::row as *const c_void as usize;
+        functions[0xf0 / 8] = stand_ins::object as *const c_void as usize;
         functions[0x128 / 8] = stand_ins::parts_before as *const c_void as usize;
         functions[0x130 / 8] = stand_ins::parts_after as *const c_void as usize;
         let menu = zeros(0x900);
@@ -1686,6 +1820,20 @@ fn learned(built: &Built, place: Place) -> Option<Deed> {
     (points > 0.0).then(|| Deed::Learned(points.to_bits()))
 }
 
+/// What the menu of the game has: the thing, the row, and the parts as they are and as they will be.
+fn show(room: &Room<'_>, object: FormId, assembly: &Assembly, offer: &Offer<'_>, game: &Game) {
+    let forms = &room.loaded.forms;
+    let mut after = assembly.clone();
+    let new = Attached { part: Link::new(offer.part.id), index: 0, rank: offer.rank, is_disabled: false };
+    after.attach(new, Buildable::find(forms, object).unwrap(), forms);
+    let parts = [assembly, &after].map(|assembly| make_parts(game, assembly));
+    let row = make_row(offer.part.id, offer.recipe.map(|recipe| recipe.id), &offer.ingredients, offer.rank);
+    let item = items_in(room.player.theirs)[0];
+    let mut known = locked(&KNOWN);
+    (known.parts, known.row, known.item) = (parts, row, item);
+    known.is_loose = offer.loose.is_some();
+}
+
 /// The player puts parts on things at a workbench: `ExamineMenu::BuildConfirmed` itself, with a menu that answers what
 /// was chosen.
 #[test]
@@ -1739,25 +1887,23 @@ fn parts_are_built_the_same() {
             };
             let chosen = Chosen { object, stack: 0 };
 
-            // What the menu of the game has: the thing, the row, and the parts as they are and as they will be.
-            {
-                let mut after = assembly.clone();
-                let new = Attached { part: Link::new(part.id), index: 0, rank, is_disabled: false };
-                after.attach(new, Buildable::find(forms, object).unwrap(), forms);
-                let parts = [assembly, &after].map(|assembly| make_parts(game, assembly));
-                let row = make_row(part.id, Some(recipe.id), &ingredients, rank);
-                let item = items_in(room.player.theirs)[0];
-                let mut known = locked(&KNOWN);
-                (known.parts, known.row, known.item) = (parts, row, item);
-                known.is_loose = offer.loose.is_some();
-            }
+            show(&room, object, assembly, &offer, game);
             let menu = room.menu(game);
 
             let (built, ours) = room.here(|workbench, rules, exchange| {
                 let mut bench = workbench.look(rules.catalog);
                 workbench.build(chosen, &offer, &mut bench, rules, exchange)
             });
+            // The player names one of them, now or after it was changed: `ExamineMenu::RenameCurrent`.
+            let held = |listed: Listed| listed.into_iter().find(|(held, _)| *held == object);
+            let name_it = |room: &mut Room<'_>| {
+                call!(game, 0x1_40b1_d8e0, fn(Object, *const c_char), menu, c"Bess".as_ptr());
+                room.player.ours.rename(chosen, "Bess", &room.catalog);
+                let (here, there) = (listed_here(&room.player.ours), listed_there(game, room.player.theirs));
+                assert_eq!(held(here), held(there), "round {round}: one of {object} is named");
+            };
             let Some(built) = built else {
+                name_it(&mut room);
                 refused += 1;
                 continue;
             };
@@ -1766,7 +1912,6 @@ fn parts_are_built_the_same() {
             let context = format!("round {round}: {} on {object}, with {ingredients:?}", part.id);
             assert_eq!(ours, moves(&theirs), "{context}");
             // The same one without what the game only wrote down that it gave to others.
-            let held = |listed: Listed| listed.into_iter().find(|(held, _)| *held == object);
             let (here, there) = (listed_here(&room.player.ours), listed_there(game, room.player.theirs));
             assert_eq!(held(here), held(there), "{context}");
             for deed in &theirs {
@@ -1785,6 +1930,7 @@ fn parts_are_built_the_same() {
                 panic!("{built:?}")
             };
             assert!(has(&Deed::Told(item.id, new.id)), "{context}");
+            name_it(&mut room);
             loose += usize::from(offer.loose.is_some());
             made += usize::from(offer.loose.is_none());
             worn += usize::from(built.is_worn);

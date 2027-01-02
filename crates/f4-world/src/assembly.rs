@@ -94,9 +94,7 @@ impl References {
     /// Decides how good something is that came into the world, if it is a loose part. `level` is that of its place.
     pub fn rank_loose_part(&mut self, key: ReferenceKey, level: u16, assembler: &Assembler<'_>, random: &mut Random) {
         let Some(part) = self.base(key).and_then(|object| loose_part(object, assembler.draw.forms)) else { return };
-        // The original takes the level as a number with a sign, and then that as one without.
-        let level = i32::from(level.cast_signed()).cast_unsigned();
-        self.extra.part_ranks.insert(key, assembler.loose_rank(part, level, random).into());
+        self.extra.part_ranks.insert(key, assembler.loose_rank(part, level.into(), random).into());
         self.note_parts(key);
     }
 

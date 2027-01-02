@@ -12,7 +12,7 @@ use std::{
 use f4_core::random::Random;
 use f4_formats::plugin::Tag;
 use f4_forms::{
-    Any, FormId, FormType, Forms, Link,
+    Any, Form, FormId, FormType, Forms, Link,
     draw::{Conditions, Taken},
     equipment::{Ammo, Armor, Weapon},
     faction::Faction,
@@ -22,6 +22,7 @@ use f4_forms::{
     item::{ContainedItem, Contents, MiscItem, Ownership as Owned},
     leveled::LeveledItem,
     list::Outfit,
+    part::Part,
     person::Person,
 };
 use f4_gameplay::inventory::{
@@ -157,6 +158,10 @@ impl Supply for Ours {
             conditions: Conditions::default(),
         });
         taken.collect()
+    }
+
+    fn rank(&mut self, part: &Form<Part>, _: u32) -> u8 {
+        unreachable!("{} is no loose item here", part.id)
     }
 }
 

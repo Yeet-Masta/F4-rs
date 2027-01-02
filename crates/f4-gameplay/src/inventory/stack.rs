@@ -199,8 +199,8 @@ fn has_same_name(ours: Option<&GivenName>, theirs: Option<&GivenName>) -> bool {
 
 /// Whether things are put together in the same way, in whatever order.
 ///
-/// The template does not count in menus, but there, too, nothing is like something without any parts and template. As in the original, a part that is off for now counts as one, but not as the
-/// same one.
+/// The template does not count in menus, but something without any parts and template is never like something with them.
+/// As in the original, a part that is off for now counts as one, but not as the same one.
 fn has_same_parts(ours: &Assembly, theirs: &Assembly, comparison: Comparison, forms: &Forms) -> bool {
     /// The flag of the record of a part that only stands for others.
     const IS_COLLECTION: u32 = 1 << 7;

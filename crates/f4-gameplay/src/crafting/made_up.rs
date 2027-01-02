@@ -2,11 +2,12 @@
 
 use f4_formats::plugin::Header;
 use f4_forms::{
-    Any, FormId, Forms, Link,
+    Any, Form, FormId, Forms, Link,
     draw::{Conditions, Taken},
     instance::Assembly,
     item::Ownership,
     load_order::{Plugin, Slot},
+    part::Part,
 };
 
 use super::{BenchForms, Catalog};
@@ -186,5 +187,9 @@ impl Supply for Hammers {
             ownership: Ownership { owner: None, condition: 0, health: 1.0 },
             conditions: Conditions::default(),
         }]
+    }
+
+    fn rank(&mut self, _: &Form<Part>, _: u32) -> u8 {
+        1
     }
 }
