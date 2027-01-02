@@ -318,11 +318,21 @@ fn any_path(choices: &mut Choices, from: Vec3, to: Vec3, place: Place) -> Path {
     let outcome = any_outcome(choices);
     let count = choices.one_of(&[0, 1, 2, 2, 3, 5]);
     let stretches = choices.one_of(&[0.02, 0.3, 1.0]);
+    // Some paths are straight, and end where the search for a place on them just finds one, or just does not.
+    let spacing = choices.one_in(2).then(|| {
+        let edge = choices.one_of(&[99.0, 101.0, 66.0, 101.0 / 1.5, 49.5, 50.5, 198.0]);
+        edge + choices.between(-0.1, 0.1) * choices.one_of(&[1.0, 0.1])
+    });
     let points = (0..count).map(|number| {
-        let part = number as f32 / count as f32 * stretches;
-        let tangent = if choices.one_in(3) { Vec3::ZERO } else { choices.vector(300.0) };
-        let position = from + (to - from) * part + if number == 0 { Vec3::ZERO } else { choices.vector(40.0) };
         let action = choices.one_in(4).then_some(Action::Jump);
+        let (position, tangent) = if let Some(spacing) = spacing {
+            let tangent = if choices.one_in(3) { Vec3::ZERO } else { Vec3::X * spacing };
+            (from + Vec3::X * spacing * number as f32, tangent)
+        } else {
+            let part = number as f32 / count as f32 * stretches;
+            let tangent = if choices.one_in(3) { Vec3::ZERO } else { choices.vector(300.0) };
+            (from + (to - from) * part + if number == 0 { Vec3::ZERO } else { choices.vector(40.0) }, tangent)
+        };
         PathPoint { footing: Footing::Unknown, position, tangent, is_in_water: false, action, is_not_loaded: false }
     });
     let points: Vec<_> = points.collect();
@@ -377,6 +387,20 @@ struct Asked {
     size: [f32; 2],
     doors: u32,
     moves: u8,
+}
+
+impl Asked {
+    /// Puts hazards that are exactly as far from the goal in a fixed order, as it depends on how the game sorts. All
+    /// others have to be in the right one.
+    fn settled(mut self) -> Self {
+        let goal = Vec3::from(self.goal.0.map(f32::from_bits));
+        let distance = |hazard: &[u32; 9]| {
+            goal.distance_squared(Vec3::from([hazard[0], hazard[1], hazard[2]].map(f32::from_bits))).to_bits()
+        };
+        assert!(self.hazards.is_sorted_by_key(distance));
+        self.hazards.sort_by_key(|hazard| (distance(hazard), *hazard));
+        self
+    }
 }
 
 /// Where a `BSPathingRequest` has its start and its goal.
@@ -579,7 +603,8 @@ impl Both<'_> {
         };
         let ours = [&back, &ahead].map(|search| of_ours(&search.request, &search.walker));
         let [first, second] = theirs[..] else { panic!("{} requests", theirs.len()) };
-        assert_eq!(ours, [first, second].map(|(request, _)| of_game(request)));
+        let theirs = [first, second].map(|(request, _)| of_game(request));
+        assert_eq!(ours.map(Asked::settled), theirs.map(Asked::settled));
         let to = traveler.position;
         let paths = [
             any_path(choices, back.request.start.position, to, traveler.place),

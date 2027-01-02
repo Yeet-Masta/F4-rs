@@ -245,7 +245,9 @@ impl Choices {
     }
 
     pub fn between(&mut self, low: f32, high: f32) -> f32 {
-        low + (high - low) * self.0.below(1 << 20) as f32 / (1 << 20) as f32
+        // With fewer bits, sums would be exact, and the order of additions would not show.
+        let part = f64::from(self.0.below(u32::MAX)) / f64::from(u32::MAX);
+        low + (high - low) * part as f32
     }
 
     pub fn vector(&mut self, longest: f32) -> Vec3 {

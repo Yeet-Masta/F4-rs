@@ -111,11 +111,11 @@ mod tests {
         }
     }
 
-    /// A single triangle that goes up to the north.
+    /// A single triangle that goes up to the north, and less to the east.
     fn slope() -> NavMesh {
         let none = [u16::MAX; 3];
         NavMesh {
-            vertices: vec![[0.0; 3], [100.0, 0.0, 0.0], [0.0, 100.0, 50.0]],
+            vertices: vec![[0.0; 3], [100.0, 0.0, 20.0], [0.0, 100.0, 50.0]],
             triangles: vec![Triangle { vertices: [0, 1, 2], neighbors: none, height: 100.0, ..Triangle::default() }],
             grid: Grid {
                 size: 1,
@@ -147,13 +147,13 @@ mod tests {
         let ground = Ground { map: &map, meshes: &meshes, surroundings: &Open };
 
         let at = |z| Vec3::new(10.0, 20.0, z);
-        // The ground is at 10 there. Somebody can be 64 below it, or in the room above it.
-        let heights = [-55.0, -50.0, 10.0, 110.0, 111.0].map(|z| ground.height(at(z), room, Moves::WALK));
-        assert_eq!(heights.map(|height| height.map(f32::round)), [None, Some(10.0), Some(10.0), Some(10.0), None]);
-        assert!(ground.is_on_mesh(at(10.0), room, Moves::WALK) && !ground.is_on_mesh(at(-55.0), room, Moves::WALK));
+        // The ground is at 12 there. Somebody can be 64 below it, or in the room above it.
+        let heights = [-55.0, -50.0, 12.0, 111.0, 113.0].map(|z| ground.height(at(z), room, Moves::WALK));
+        assert_eq!(heights.map(|height| height.map(f32::round)), [None, Some(12.0), Some(12.0), Some(12.0), None]);
+        assert!(ground.is_on_mesh(at(12.0), room, Moves::WALK) && !ground.is_on_mesh(at(-55.0), room, Moves::WALK));
         let middle = ground.middle(at(-400.0), room).unwrap();
-        assert!((middle - Vec3::new(100.0, 100.0, 50.0) / 3.0).abs().max_element() < 0.001, "{middle}");
-        assert!((ground.closest(at(10.5), room, Moves::WALK).unwrap() - at(10.0)).abs().max_element() < 0.001);
+        assert!((middle - Vec3::new(100.0, 100.0, 70.0) / 3.0).abs().max_element() < 0.001, "{middle}");
+        assert!((ground.closest(at(12.5), room, Moves::WALK).unwrap() - at(12.0)).abs().max_element() < 0.001);
         assert_eq!(ground.middle(at(0.0), Place::Cell(None)), None);
     }
 }
