@@ -212,7 +212,8 @@ fn folders() -> impl Strategy<Value = Vec<(String, Stored)>> {
         select(vec!["000000AA_", "000000AAM", "000000AAM", "000000AASM", "000000BBS", "000000BBSM", "000000CC_"]);
     let name = (
         select(vec!["Save", "Autosave", "Autosave", "Autosave", "Quicksave", "Exitsave", "boss"]),
-        0u32..4,
+        // Higher than there are autosaves, as if the player had wanted more of them before.
+        0u32..7,
         character,
         1u32..100,
     );
@@ -275,31 +276,33 @@ fn folders_are_listed_the_same() {
         }
 
         // The next autosave replaces the one with its number, or the newest of them if several have it.
-        let scene = Scene {
-            player: b"Nora",
-            place: b"World",
-            level: 5,
-            play_time: PlayTime::default(),
-            is_survival: false,
-            is_modded: true,
-            moment: Moment(BEGINNING + 100 * SECOND),
-        };
         let id = CharacterId { number: 0xaa, is_survival: false, is_modded: true };
-        {
-            let mut world = world();
-            (world.player, world.place, world.is_modded) = (scene.player.into(), scene.place.into(), true);
-            world.now = scene.moment.0;
-        }
         loader.set_character(id, 0);
-        loader.save(Kind::Autosave);
-        let new = Stored { time: scene.moment.0, number: 0, player: b"Nora".into() };
-        let bytes = |number| Stored { number, ..new.clone() }.bytes();
-        let before = place.files().len();
         let mut saves = Saves::new(folder.clone(), Settings::default(), id);
-        saves.save(Target::Next(Kind::Autosave), &scene, bytes).unwrap();
-        let theirs: BTreeSet<_> = world().files.keys().cloned().collect();
-        prop_assert_eq!(place.files(), theirs);
-        replaced += u32::from(place.files().len() == before);
+        for round in 0..4 {
+            let scene = Scene {
+                player: b"Nora",
+                place: b"World",
+                level: 5,
+                play_time: PlayTime::default(),
+                is_survival: false,
+                is_modded: true,
+                moment: Moment(BEGINNING + (100 + round) * SECOND),
+            };
+            {
+                let mut world = world();
+                (world.player, world.place, world.is_modded) = (scene.player.into(), scene.place.into(), true);
+                world.now = scene.moment.0;
+            }
+            loader.save(Kind::Autosave);
+            let new = Stored { time: scene.moment.0, number: 0, player: b"Nora".into() };
+            let bytes = |number| Stored { number, ..new.clone() }.bytes();
+            let before = place.files().len();
+            saves.save(Target::Next(Kind::Autosave), &scene, bytes).unwrap();
+            let theirs: BTreeSet<_> = world().files.keys().cloned().collect();
+            prop_assert_eq!(place.files(), theirs);
+            replaced += u32::from(place.files().len() == before);
+        }
         Ok(())
     });
     assert_eq!(people.len(), 5, "{people:?}");
