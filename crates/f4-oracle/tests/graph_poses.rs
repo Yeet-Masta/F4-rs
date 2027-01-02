@@ -33,12 +33,12 @@ const STEP: f32 = 1.0 / 30.0;
 /// Other times, of which one comes now and then.
 const ODD_STEPS: [f32; 5] = [1.0 / 144.0, 0.016, 0.1, 0.7, 0.0];
 
-/// How much a rotation or a size may be off, and a place as a part of its distance, or in game units if that is less than
-/// 1. Each of several animations that are mixed, and the sum of their weights, adds an error of a few parts in 2^23, and
-/// where an animation moves fast the time of it does too. The largest that was seen is half of this.
+/// How much a rotation or a size may be off, and a place as a part of its distance, or in game units if it is nearer than
+/// one of them. Each of several animations that are mixed, and the sum of their weights, adds an error of a few parts in
+/// 2^23, and where an animation moves fast the time of it does too. The largest that was seen is 3.7e-5.
 const TOLERANCE: f32 = 4e-5;
-/// How much the way of the whole character in a step may be off in game units, beside its own [`TOLERANCE`]. It is the difference of two places in an
-/// animation, which can be hundreds of units from its start.
+/// How much the way of the whole character in a step may be off in game units, beside its own [`TOLERANCE`]. It is the
+/// difference of two places in an animation, which can be hundreds of units from its start.
 const MOTION_TOLERANCE: f32 = 4e-4;
 /// The original divides times by way of an estimate too. Where a bone jumps within an animation, or is turned by half a
 /// turn so that both ways round are as short, it can be on the other side than ours. Then ours has to be there this many
@@ -118,7 +118,8 @@ const PERSON_ON_FOOT: Actor<'static> = Actor {
         ("iIsPlayer", 2.0),
     ],
     steps: 900,
-    seed: 1,
+    // A switch of a modifier changes within a step there, just before an event.
+    seed: 7,
 };
 const PERSON_WITH_WEAPON: Actor<'static> = Actor {
     entrance: Some("g_weapForceEquipInstant"),
@@ -156,8 +157,6 @@ const PERSON_WITH_WEAPON: Actor<'static> = Actor {
         ("iIsInSneak", 2.0),
         ("iIsPlayer", 2.0),
     ],
-    // A switch of a modifier changes within a step there, just before an event.
-    seed: 7,
     ..PERSON_ON_FOOT
 };
 /// Only in cover something else often plays between two states.

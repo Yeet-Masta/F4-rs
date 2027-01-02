@@ -74,7 +74,7 @@ impl Properties {
 }
 
 /// The event that stands for each one if left and right change places.
-fn mirrored(events: &Names, pairs: &[(String, String)]) -> Arc<[EventId]> {
+fn mirror(events: &Names, pairs: &[(String, String)]) -> Arc<[EventId]> {
     /// Stands for the first of a pair while the second takes its place.
     const MARK: &str = "\u{0}";
     let mut mirrored: Vec<_> = (0..events.len() as u32).map(EventId).collect();
@@ -128,8 +128,9 @@ impl Project {
         let character = first(&file, "hkbCharacterData")?;
         let properties = Properties::read(character, strings)?;
         let skeleton = skeleton(&join(folder, &strings.text("rigName")?), files)?;
-        let mirror = character.object("mirroredSkeletonInfo")?;
-        let mirror = mirror.map(|mirror| Mirror::read(mirror, &skeleton)).transpose()?;
+        let swap = character.object("mirroredSkeletonInfo")?;
+        let swap = swap.map(|swap| Mirror::read(swap, &skeleton)).transpose()?;
+        let body = Arc::new(Body { skeleton, mirror: swap });
         let sides = ["mirroredSyncPointSubstringsA", "mirroredSyncPointSubstringsB"].map(|name| strings.texts(name));
         let [one, two] = sides;
         let pairs: Vec<_> = one?.into_iter().zip(two?).collect();
@@ -141,8 +142,7 @@ impl Project {
             animations.extend(listed.into_iter().map(|path| (file_name(&path), path)));
         }
         let family = Family::load(&graph, Folders::Project { folder, animations: &animations }, files)?;
-        let mirrored = mirrored(&family.events, &pairs);
-        let body = Arc::new(Body { skeleton, mirror });
+        let mirrored = mirror(&family.events, &pairs);
         Ok(Self { family: Arc::new(family), listens, properties: Arc::new(properties), mirrored, body })
     }
 
@@ -176,7 +176,7 @@ mod tests {
         for name in ["FootLeft", "FootRight", "Both", "HandLeft"] {
             events.add(name);
         }
-        let mirrored = mirrored(&events, &[("Left".into(), "Right".into())]);
+        let mirrored = mirror(&events, &[("Left".into(), "Right".into())]);
         assert_eq!(mirrored.iter().map(|event| event.0).collect::<Vec<_>>(), [1, 0, 2, 3]);
     }
 }

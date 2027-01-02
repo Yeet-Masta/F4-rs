@@ -420,6 +420,28 @@ fn something_can_play_between_two_states() {
     assert_eq!(after(0.125), [at("Walk", 0.25)]);
 }
 
+/// What plays between two states can play already. Then it begins again, even if what the transition leads to would go on.
+#[test]
+fn what_plays_between_begins_again() {
+    let time_after = |to_self| {
+        let project = project(|family| {
+            let [rise, walk] = [("Rise", 2.0), ("Walk", 2.0)].map(|(name, duration)| clip(family, name, duration));
+            let between =
+                TransitionKind::Through { generator: Some(rise), fade_in: 0.25, fade_out: 0.25, keeps_step: false };
+            let rises = node(family, "Rises", Kind::Transition(Transition { way: between, to_self, listens: None }));
+            let lies = state(1, "Lies", rise, vec![way(GO, 2, Some(rises), WayFlags::empty())]);
+            machine(family, "Legs", vec![lies, state(2, "Walks", walk, Vec::new())], Vec::new())
+        });
+        let mut graph = Graph::new(&project, 1);
+        graph.step(0.5);
+        assert!(graph.send("Go"));
+        graph.step(0.125);
+        graph.clips().into_iter().find(|clip| clip.name == "Rise").map(|clip| clip.time)
+    };
+    let times = [ToSelf::Continue, ToSelf::IfCyclic, ToSelf::Blend, ToSelf::Reset].map(time_after);
+    assert_eq!(times, [Some(0.125); 4]);
+}
+
 /// A graph with a pose gives the same events as one without, and without animations everything stays at rest.
 #[test]
 fn a_pose_changes_nothing_else() {

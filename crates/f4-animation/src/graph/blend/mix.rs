@@ -54,7 +54,7 @@ impl Sum {
         // A rotation and its opposite are the same, so the nearer of the two is taken.
         let rotation = if place.rotation.dot(self.rotation) < 0.0 { -place.rotation } else { place.rotation };
         self.translation += place.translation * weight;
-        self.rotation = self.rotation + rotation * weight;
+        self.rotation += rotation * weight;
         self.scale += place.scale * weight;
         self.weight += weight;
     }
@@ -401,6 +401,17 @@ mod tests {
         assert_eq!(places(&mixed), [5.0, 2.0, 5.0]);
         let added = part(output(&[1.0; 3], &[1.0; 3], Layer::AddsToBone), 1.0, &[]);
         assert_eq!(places(&Output::layers(vec![low(), added], 3)), [3.0; 3]);
+    }
+
+    #[test]
+    fn the_top_layer_moves_the_character_first() {
+        let layer = |way: f32, weight| {
+            let output = output(&[0.0], &[1.0], Layer::Replaces);
+            part(Output { motion: at(way), ..output }, weight, &[])
+        };
+        // What the top leaves is a quarter.
+        assert_eq!(Output::layers(vec![layer(2.0, 1.0), layer(6.0, 0.75)], 1).motion, at(5.0));
+        assert_eq!(Output::layers(vec![layer(2.0, 1.0), layer(6.0, 1.0)], 1).motion, at(6.0));
     }
 
     #[test]
