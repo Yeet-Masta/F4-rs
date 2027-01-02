@@ -15,6 +15,7 @@ use f4_forms::{
     component::Component,
     equipment::Ammo,
     instance::{MadeArmor, MadeWeapon},
+    keyword::Keyword,
     load_order::{Plugin, Slot},
     magic::{AppliedEffect, Enchantment, MagicEffect},
 };
@@ -197,6 +198,15 @@ const KEYS: [(usize, [u8; 4]); 10] = [
 /// The form that a default object means.
 pub fn default_object(name: &str, forms: &Forms) -> Option<FormId> {
     Some(forms.default_objects.get(forms.named(Name::new(name))?)?.data.form?.id)
+}
+
+/// The labels that decide about the pictures of favorites.
+pub fn labels_for_pictures(forms: &Forms) -> Vec<Link<Keyword>> {
+    let named = OBJECTS.iter().filter_map(|(_, name)| default_object(name, forms));
+    let lists = forms.default_object_lists.iter();
+    let keyed =
+        lists.flat_map(|list| KEYS.iter().filter_map(|(_, key)| *list.data.forms.get(key)?).map(|form| form.id));
+    named.chain(keyed).map(Link::new).filter(|label| forms.keywords.get(label.id).is_some()).collect()
 }
 
 fn set_default_objects(loaded: &Loaded, game: &Game) {

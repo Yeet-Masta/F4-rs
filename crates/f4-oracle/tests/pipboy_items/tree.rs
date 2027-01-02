@@ -10,12 +10,13 @@ use f4_forms::{FormId, FormType, Forms, Link, actor_value::ActorValue};
 use f4_gameplay::inventory::{Marks, Stack};
 use f4_oracle::game::text;
 use f4_ui::{
-    items::{Object, order::SortBy},
+    items::{Object, Thing, Worn, order::SortBy},
     pipboy::{
         data::{Entry, Group, Source, Tree, Value},
-        items::{self, Change, source::Items},
+        items::{self, Change, icon::Icons, source::Items},
     },
 };
+use f4_world::item::Item;
 
 use super::{
     Address, call,
@@ -24,7 +25,7 @@ use super::{
     read, rounds,
     stage::{
         Belongings, IS_SURVIVAL, LOOKS_FOR, Listener, PLAYER, PLAYS_HOLOTAPE, Shelf, Theirs, default_object, is_thing,
-        made_up, rules, some_object, their_form, with_stage,
+        labels_for_pictures, made_up, rules, some_object, their_form, with_stage,
     },
     write, zeros,
 };
@@ -188,6 +189,8 @@ struct Both<'a> {
     list: Items,
     /// Their number for each line by ours.
     pairs: HashMap<u32, u32>,
+    /// Our group when it was compared last.
+    before: Option<Node>,
 }
 
 /// How often something came up, as a test that never sees it proves nothing.
@@ -251,6 +254,20 @@ impl Both<'_> {
                 lines.collect::<Vec<_>>()
             );
         }
+        if let Some(before) = &self.before {
+            let (old, new) = (before.lines(), ours.lines());
+            for (number, line) in new.iter().filter(|(_, line)| !line.is_changed) {
+                let mut differences = Vec::new();
+                match old.get(number) {
+                    Some(old) => compare(line, old, "unmarked", &mut differences),
+                    None => differences.push("it is new".into()),
+                }
+                assert!(differences.is_empty(), "{about}: {number} is not marked: {differences:?}");
+            }
+            let mut differences = Vec::new();
+            compare(&ours, before, "", &mut differences);
+            assert!(ours.is_changed || differences.is_empty(), "{about}: the group is not marked: {differences:?}");
+        }
         // The game counts a new version also if nothing of it is to be seen.
         assert!(theirs.is_changed || !ours.is_changed, "{about}: only our group is changed");
 
@@ -263,6 +280,8 @@ impl Both<'_> {
         assert_eq!(keys(&order), keys(&their_order), "{about}: order");
         assert_eq!(order.iter().copied().collect::<BTreeSet<_>>(), listed, "{about}: lines in the order");
         *seen.entry("lines").or_default() += order.len() as u32;
+        drop(lines);
+        self.before = Some(ours);
 
         let _ = self.tree.take_changes();
         // `PipboyValue::ClearDirtyToGame`, the second function of each value.
@@ -600,7 +619,7 @@ fn begin<'a>(
     let shelf = Shelf::new(forms, &belongings.both, vec![]);
     list.fill(&mut tree, &shelf, true);
     theirs.fill();
-    Both { theirs, tree, list, pairs: HashMap::new() }
+    Both { theirs, tree, list, pairs: HashMap::new(), before: None }
 }
 
 #[test]
@@ -849,5 +868,82 @@ fn the_game_keeps_shots_that_are_gone() {
         belongings.hand_over(player, loaded, game);
         both.list.update(&mut both.tree, &Shelf::new(forms, &belongings.both, vec![Change::Thing(ammo)]));
         assert_eq!(shots(&both), [0, 33]);
+    });
+}
+
+/// One thing without anything of its own.
+fn bare<'a>(object: Object<'a>, item: &'a Item) -> Thing<'a> {
+    Thing {
+        object,
+        stack: 0,
+        count: 1,
+        item,
+        assembly: None,
+        worn: Worn::empty(),
+        is_worn_again: false,
+        is_temporary: false,
+        is_needed_by_quest: false,
+        is_safe_from_thieves: false,
+        has_reference: false,
+        is_loose_part: false,
+        name: "".into(),
+        weight: 0.0,
+        load: 0.0,
+        price: 0,
+    }
+}
+
+/// The picture among favorites, for a thing of each kind that has any two of the labels that decide.
+///
+/// Few things of the plugins have two of them, and only then does it matter which one comes first.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn pictures_follow_from_the_labels() {
+    with_stage(|loaded, game, _| {
+        let forms = &loaded.forms;
+        let labels = labels_for_pictures(forms);
+        let icons = Icons::find(forms);
+        let item = Item::default();
+        let mut weapon = forms.weapons.iter().next().unwrap().clone();
+        let mut armor = forms.armor.iter().next().unwrap().clone();
+        let mut junk = forms.misc_items.iter().next().unwrap().clone();
+        // Effects have labels too, so this one has none.
+        let food = forms.ingestibles.iter().find(|form| {
+            let effects = form.data.magic.effects.iter().filter_map(|effect| forms.get(effect.effect));
+            effects.flat_map(|effect| &effect.data.keywords.0).all(|label| !labels.contains(label))
+        });
+        let mut food = food.unwrap().clone();
+        let mut seen = BTreeSet::new();
+        for one in &labels {
+            for other in &labels {
+                let both = vec![*one, *other];
+                weapon.data.equipment.keywords.0.clone_from(&both);
+                armor.data.equipment.keywords.0.clone_from(&both);
+                junk.data.item.keywords.0.clone_from(&both);
+                food.data.magic.keywords.0.clone_from(&both);
+                let addresses = both.iter().map(|label| loaded.address(label.id)).collect::<Vec<_>>();
+                // Each kind of form has its labels in another place.
+                let objects = [
+                    (Object::Weapon(&weapon), 0x150),
+                    (Object::Armor(&armor), 0x208),
+                    (Object::Misc(&junk), 0x128),
+                    (Object::Ingestible(&food), 0x78),
+                ];
+                for (object, place) in objects {
+                    let form = loaded.address(object.id());
+                    let old: (Address, u32) = (read(form, place + 0x10), read(form, place + 0x18));
+                    write(form, place + 0x10, addresses.as_ptr());
+                    write(form, place + 0x18, 2_u32);
+                    // `PipboyInventoryData::GetItemIconID`.
+                    let theirs = call!(game, 0x1_40c0_c4a0, fn(Address, Address) -> u32, form, 0);
+                    write(form, place + 0x10, old.0);
+                    write(form, place + 0x18, old.1);
+                    assert_eq!(icons.of(&bare(object, &item), forms), theirs, "{} with {both:?}", object.id());
+                    seen.insert(theirs);
+                }
+            }
+        }
+        println!("{} labels, pictures {seen:?}", labels.len());
+        assert!([10, 11, 3, 4, 41, 44, 45, 47].iter().all(|icon| seen.contains(icon)), "{seen:?}");
     });
 }

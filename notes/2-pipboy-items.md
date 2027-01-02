@@ -52,7 +52,7 @@ With `F4_ALL_ITEMS` set, the made-up situations are twenty times as many.
 
 ## Decisions
 
-- **Marks for changed entries.** The original marks a value as changed also when it writes the same number again. Ours marks only what is different. The test asks that everything that we mark is marked there too, and that everything that differs is marked.
+- **Marks for changed entries.** The original marks a value as changed also when it writes the same number again. Ours marks only what is different. The test asks for both: each line that we mark is marked there too, and each line that differs from before is marked here. The same goes for the whole group.
 - **Numbers of entries** are not equal after cards were written again, as the original makes some entries that it throws away. The test pairs them. Nothing that stays depends on them.
 - **Lines are found through the tree**, not through pointers that are kept beside it. Only the lines of each form have a table.
 - **Three small functions are here a second time**: where a new line goes, the flag of a hidden effect, and the way to change a value of an object. They are private in files that are not ours. One slice can join them later.
@@ -67,12 +67,12 @@ Changed:
 | The list of components counts wrong when several lines are made of the same, or when there are more or fewer of a thing: 8 and 11 in a case where 6 and 8 are right | Each line adds what it is made of, and takes the same away | `the_game_counts_components_wrong` |
 | The card of a weapon keeps its number of shots after the last one is gone: 33 in the test | It says 0 | `the_game_keeps_shots_that_are_gone` |
 | When all lines of a kind go, every other one stays in the list by sections, which only the app for the phone showed | All go | `the_list_is_the_same_whatever_happens` |
-| After another game is loaded, the list is sorted by name, while the button says something else | The button says how the list is sorted | `the_page_does_the_same` |
-| Food that does not heal any more keeps the health that it gave before | The number goes | `the_list_is_the_same_whatever_happens` |
-| A row whose ammunition changes from a dash to a number writes one over the other | The value is replaced with its kind | The same |
-| A line or a place that does not exist crashes the game | Nothing happens | `the_page_does_the_same` |
-| Lines that are the same in everything change places when the list is sorted again | They stay as they are | The same |
-| After something was dropped, the next model is shown while the list is still the old one | It is shown when the list is right | The same |
+| After another game is loaded, the list is sorted by name, while the button says something else | The button says how the list is sorted | None: it was read |
+| Food that does not heal any more keeps the health that it gave before | The number goes | None: it was read |
+| A row whose ammunition changes from a dash to a number writes one over the other | The value is replaced with its kind | None: it was read |
+| A line or a place that does not exist crashes the game | Nothing happens | `places_without_a_line_have_none` in `f4-ui` |
+| Lines that are the same in everything change places when the list is sorted again | They stay as they are | `the_list_is_the_same_whatever_happens` asks only for equal keys in the order |
+| After something was dropped, the next model is shown while the list is still the old one | It is shown when the list is right | `the_page_does_the_same` |
 
 Found, and not changed:
 

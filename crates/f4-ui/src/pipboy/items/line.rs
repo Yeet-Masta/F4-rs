@@ -134,3 +134,21 @@ pub(super) fn sorting(tree: &Tree) -> SortBy {
     let number = Line::new(tree, tree.group(Group::Inventory)).unsigned(*names::SORT_BY);
     super::order::ALL.get(number as usize).copied().unwrap_or_default()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Line, names};
+    use crate::pipboy::data::{Group, New, Tree};
+
+    #[test]
+    fn places_without_a_line_have_none() {
+        let mut tree = Tree::default();
+        assert!(Line::at(&tree, 0).is_none(), "the group is not filled yet");
+        let group = tree.group(Group::Inventory);
+        let line = tree.insert(group, *names::CARD, New::Object);
+        let order = tree.insert(group, *names::ORDER, New::List);
+        tree.push(order, line.number());
+        let found = [-1, 0, 1, i32::MIN].map(|place| Line::at(&tree, place).map(|line| line.entry));
+        assert_eq!(found, [None, Some(line), None, None]);
+    }
+}
