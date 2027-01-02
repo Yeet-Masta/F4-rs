@@ -44,8 +44,8 @@ pub trait Keeper {
         Handle::from_bits(thing.0)
     }
 
-    /// What its forms say about the scripts of a thing. Those that still have to begin anew when the game is loaded begin
-    /// with that.
+    /// What its forms say about the scripts of a thing. Scripts that still have to begin anew when the game is loaded begin
+    /// with that, and those that are new on their things take from it what never changes.
     fn given(&self, handle: Handle) -> Given<'_>;
 
     /// Where the scripts of a thing were before, if the game has moved them to it since the save.

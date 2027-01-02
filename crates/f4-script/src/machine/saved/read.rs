@@ -596,9 +596,8 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
                     *own = variable;
                 }
             }
-            let is_hasty = is_whole && found.awaits_reset && found.inside.is_some();
-            if is_hasty {
-                self.hasty.insert(StackId(object.inside.unwrap_or_default()));
+            if is_whole && found.awaits_reset {
+                self.hasty.extend(inside);
             }
             if !is_whole {
                 self.problem(LoadProblem::Contents { what: "object", number: object.number.0 });

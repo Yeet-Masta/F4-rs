@@ -747,7 +747,7 @@ address,status,rust_path,note
 0x1426e38d0,dropped,,nothing in the executable refers to it
 0x1426e39a0,todo,,
 0x1426e3bc0,ported,f4_script::machine::Machine::bind,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
-0x1426e3c40,todo,,
+0x1426e3c40,ported,f4_script::machine::saved::read::Loader::make_objects,crates/f4-oracle/tests/script_saves/lives.rs::any_life_goes_on_after_loading
 0x1426e3ca0,dropped,,nothing in the executable refers to it
 0x1426e3d10,dropped,,nothing in the executable refers to it
 0x1426e3e90,dropped,,nothing in the executable refers to it
@@ -2439,7 +2439,7 @@ address,status,rust_path,note
 0x1427376f0,todo,,
 0x142737720,ported,f4_script::machine::binding::Machine::can_be_on,crates/f4-oracle/tests/script_events/life.rs::what_cannot_be_there_is_in_the_log
 0x1427378a0,ported,f4_script::machine::Machine::bind,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
-0x142737a00,todo,,
+0x142737a00,ported,f4_script::machine::saved::read::Loader::make_objects,crates/f4-oracle/tests/script_saves/lives.rs::any_life_goes_on_after_loading
 0x1427381f0,ported,f4_script::machine::Machine::unbind_all,crates/f4-script/src/machine/tests.rs::what_is_gone_has_no_scripts
 0x142738330,todo,,
 0x1427385c0,ported,f4_script::machine::Machine::unbind_all,crates/f4-script/src/machine/tests.rs::what_is_gone_has_no_scripts
@@ -2537,12 +2537,12 @@ address,status,rust_path,note
 0x142748e60,ported,f4_script::machine::saved::read::Loader::fill_stacks,crates/f4-oracle/tests/script_saves.rs::changed_scripts_keep_the_same
 0x142749700,ported,f4_script::machine::saved::write::Writer::errand,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
 0x142749820,ported,f4_script::machine::saved::read::Loader::fill_queues,crates/f4-oracle/tests/script_saves.rs::damaged_saves_do_the_same
-0x142749ac0,todo,,
-0x142749cb0,todo,,
+0x142749ac0,ported,f4_script::machine::saved::write::Writer::write,crates/f4-oracle/tests/script_saves/lives.rs::objects_go_when_their_stacks_end
+0x142749cb0,ported,f4_script::machine::saved::read::Loader::fill_loans,crates/f4-oracle/tests/script_saves/lives.rs::objects_go_when_their_stacks_end
 0x142749f90,ported,f4_script::machine::saved::write::Writer::write,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
 0x14274a0c0,ported,f4_script::machine::saved::read::Loader::fill_frozen,crates/f4-oracle/tests/script_saves.rs::damaged_saves_do_the_same
-0x14274a340,todo,,
-0x14274a470,todo,,
+0x14274a340,ported,f4_script::machine::saved::write::Writer::write,crates/f4-oracle/tests/script_saves/lives.rs::any_life_is_saved_as_by_the_game
+0x14274a470,ported,f4_script::machine::saved::read::Loader::fill_listeners,crates/f4-oracle/tests/script_saves/lives.rs::damaged_wishes_do_the_same
 0x14274a6c0,ported,f4_script::machine::saved::write::Writer::suspended,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
 0x14274a990,ported,f4_script::machine::saved::read::Loader::fill_queues,crates/f4-oracle/tests/script_saves.rs::damaged_saves_do_the_same
 0x14274b100,todo,,
@@ -2613,7 +2613,7 @@ address,status,rust_path,note
 0x14274e830,crate,,std
 0x14274e940,dropped,,nothing in the executable refers to it
 0x14274e9a0,todo,,
-0x14274ead0,todo,,
+0x14274ead0,ported,f4_script::machine::saved::read::Loader::hurry,crates/f4-oracle/tests/script_saves/lives.rs::who_is_in_an_object_that_begins_anew_comes_first
 0x14274ed90,todo,,
 0x14274eef0,todo,,
 0x14274f010,todo,,
@@ -2681,7 +2681,7 @@ address,status,rust_path,note
 0x142751ed0,generated,,
 0x142751fa0,dropped,,nothing that the game calls leads to it
 0x142752040,dropped,,nothing that the game calls leads to it
-0x1427520c0,todo,,
+0x1427520c0,ported,f4_script::machine::saved::write::Writer::write,crates/f4-oracle/tests/script_saves/lives.rs::any_life_is_saved_as_by_the_game
 0x1427521b0,dropped,,nothing that the game calls leads to it
 0x142752250,dropped,,nothing that the game calls leads to it
 0x1427522f0,dropped,,nothing that the game calls leads to it
@@ -4449,13 +4449,13 @@ address,status,rust_path,note
 0x142795220,ported,f4_script::machine::events::listeners::Listeners::remove_from_events,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x142795360,ported,f4_script::machine::events::listeners::Listeners::remove_from_all_events,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x1427953f0,ported,f4_script::machine::events::Machine::tell,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
-0x142795620,todo,,
-0x1427956d0,todo,,
-0x142795800,todo,,
+0x142795620,ported,f4_script::machine::saved::write::Writer::targets,crates/f4-oracle/tests/script_saves/lives.rs::any_life_is_saved_as_by_the_game
+0x1427956d0,ported,f4_script::machine::saved::write::Writer::targets,crates/f4-oracle/tests/script_saves/lives.rs::any_life_is_saved_as_by_the_game
+0x142795800,ported,f4_script::machine::saved::read::Loader::listeners,crates/f4-oracle/tests/script_saves/lives.rs::damaged_wishes_do_the_same
 0x142795f70,todo,,
 0x142796040,ported,f4_script::machine::events::listeners::Listeners::remove_from_all_events,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x1427960c0,dropped,,nothing in the executable refers to it
-0x142796100,todo,,
+0x142796100,ported,f4_script::machine::saved::write::Writer::targets,crates/f4-oracle/tests/script_saves/lives.rs::any_life_is_saved_as_by_the_game
 0x1427962a0,ported,f4_script::machine::events::Machine::owner_of_event,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x142796430,ported,f4_script::machine::events::Machine::tell,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x1427966f0,ported,f4_script::machine::events::Machine::tell,crates/f4-oracle/tests/script_events/life.rs::many_listen_to_one
@@ -4495,7 +4495,7 @@ address,status,rust_path,note
 0x1427980a0,dropped,,nothing in the executable refers to it
 0x1427980e0,merged,,0x1412dce50
 0x142798160,dropped,,nothing in the executable refers to it
-0x142798300,todo,,
+0x142798300,ported,f4_script::machine::saved::write::Writer::targets,crates/f4-oracle/tests/script_saves/lives.rs::any_life_is_saved_as_by_the_game
 0x1427983a0,generated,,
 0x142798410,generated,,
 0x142798470,dropped,,nothing in the executable refers to it
