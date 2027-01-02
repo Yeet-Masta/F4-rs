@@ -870,6 +870,7 @@ version = "0.0.0"
 dependencies = [
  "bitflags 2.13.3",
  "f4-core",
+ "f4-forms",
  "f4-platform",
  "f4-world",
  "glam",
