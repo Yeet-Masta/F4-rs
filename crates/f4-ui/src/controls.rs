@@ -5,6 +5,7 @@
 //! itself goes no further. The rest is for favorites, then for the mouse ([`moves_cursor`]), and then for the open menus,
 //! see [`Stack::act`](crate::stack::Stack::act).
 
+pub mod extra;
 pub mod remap;
 
 use std::mem;

@@ -1,7 +1,7 @@
 //! The trees of idles, and what is chosen out of them.
 
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     sync::{Mutex, MutexGuard, PoisonError},
 };
 
@@ -33,6 +33,8 @@ const MANAGER: usize = 0x1_458d_0aa0;
 struct Scene {
     /// Forms by their numbers.
     forms: HashMap<u32, Address>,
+    /// The actions in their order.
+    actions: Vec<Address>,
     /// Makes up what conditions say.
     seed: u32,
     /// The idles whose conditions were asked about, in this order.
@@ -62,6 +64,12 @@ extern "win64" fn form_by_number(id: u32) -> Address {
 }
 
 extern "win64" fn nothing() {}
+
+/// Stands for `GetFormOfTypeAtIndex`, which is asked for actions here.
+extern "win64" fn action_at(_: Address, kind: u8, place: u32) -> Address {
+    assert_eq!(kind, 6);
+    with_scene(|scene| scene.actions.get(place as usize).copied().unwrap_or(0))
+}
 
 /// Stands for `TESCondition::IsTrue`.
 unsafe extern "win64" fn conditions_hold(conditions: Address, about: *const [Address; 2]) -> bool {
@@ -138,6 +146,7 @@ impl Original {
             game.replace(0x1_4072_aae0, nothing as *const _);
             game.replace(0x1_4072_b6b0, conditions_hold as *const _);
             game.replace(0x1_405b_2fa0, own_graph as *const _);
+            game.replace(0x1_4011_2760, action_at as *const _);
             game.replace(0x1_40d7_14d0, resting as *const _);
             game.replace(0x1_40d7_1320, knows as *const _);
         }
@@ -154,7 +163,10 @@ impl Original {
             // SAFETY: a `BGSAction` has its place there.
             unsafe { set_field(form.address, 0x28, place) };
             actions.insert(id, (form.address, place));
-            with_scene(|scene| scene.forms.insert(id.0, form.address));
+            with_scene(|scene| {
+                scene.forms.insert(id.0, form.address);
+                scene.actions.push(form.address);
+            });
         }
         let idles = Self::load(game, plugins);
         // SAFETY: the signature of `InitLoadedIdles`.
@@ -429,6 +441,48 @@ fn each_wish(
         }
         check(&mut random, seed, &Wish { graphs: &used, action, resting: &resting }, own);
     }
+}
+
+#[test]
+#[ignore = "needs the game and its files"]
+fn questions_about_trees_have_the_same_answers() {
+    with_both(|game, original, trees| {
+        let manager = original.manager.address();
+        let actions: HashMap<_, _> = original.actions.iter().map(|(&id, &(address, _))| (address, id)).collect();
+        let (mut roots, mut loose) = (0, 0);
+        for graph in plugins().graphs() {
+            let name = std::ffi::CString::new(&*graph).unwrap();
+            // SAFETY: the signatures are those of `GetIdleAnimRoot`, `GetLooseIdleArray`, `IsRootIdle` and
+            // `FindActionForRootIdle`.
+            let (root, list, is_root, action) = unsafe {
+                type Find = unsafe extern "win64" fn(Address, *const std::ffi::c_char) -> Address;
+                type IsRoot = unsafe extern "win64" fn(Address, Address, Address) -> bool;
+                type Action = unsafe extern "win64" fn(Address, Address, Address) -> Address;
+                let root = game.function::<Find>(0x1_405a_ac80)(manager, name.as_ptr());
+                let list = game.function::<Find>(0x1_405a_aee0)(manager, name.as_ptr());
+                (root, list, game.function::<IsRoot>(0x1_405a_a550), game.function::<Action>(0x1_405a_a5e0))
+            };
+            let theirs: HashSet<FormId> =
+                if list == 0 { HashSet::new() } else { Original::listed(list).into_iter().flatten().collect() };
+            assert_eq!(trees.loose(graph), theirs, "{graph}");
+            loose += theirs.len();
+            // The first ones of all trees, and some of the others: the game looks through its whole list for each.
+            let is_asked = |id: FormId| trees.is_root(graph, id) || id.0.is_multiple_of(16);
+            for (&id, &idle) in original.idles.iter().filter(|(id, _)| is_asked(**id)) {
+                // SAFETY: as above.
+                let (is_root, action) = unsafe { (is_root(manager, idle, root), action(manager, idle, root)) };
+                let action = actions.get(&action).copied();
+                assert_eq!(trees.is_root(graph, id), is_root, "{graph} {id:?}");
+                // Of several actions, the game gives the first one.
+                let ours = trees.actions_of_root(graph, id);
+                let ours = ours.into_iter().min_by_key(|action| original.actions[action].1);
+                assert_eq!(ours, action, "{graph} {id:?}");
+                roots += u32::from(action.is_some());
+            }
+        }
+        println!("{roots} first idles, {loose} in no tree");
+        assert!(roots > 100 && loose > 100);
+    });
 }
 
 #[test]

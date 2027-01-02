@@ -5,7 +5,7 @@
 use f4_forms::{Any, FormId, Forms, Link, equipment::Ammo, keyword::Keyword};
 
 use super::{Mode, Side, is_explosive};
-use crate::items::{KnownForms, Object, Thing, list::Entry};
+use crate::items::{KnownForms, Thing, list::Entry};
 
 /// Something that the menu lets the game do.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -270,7 +270,7 @@ impl Transfer<'_> {
                     game.perform(Deed::Tell(Refusal::Needed));
                     return Outcome::Needed;
                 }
-                if self.container.is_power_armor && self.is_core(first) {
+                if self.container.is_power_armor && self.known.is_battery(first.object) {
                     game.perform(Deed::EjectCores);
                     game.perform(Deed::Close);
                 }
@@ -327,11 +327,6 @@ impl Transfer<'_> {
             Mode::Steal | Mode::Pickpocket | Mode::StealPowerArmor => Reason::Theft,
             Mode::Loot | Mode::PowerArmor | Mode::JunkJet | Mode::Workbench | Mode::Syringer => Reason::Storage,
         }
-    }
-
-    fn is_core(&self, thing: &Thing<'_>) -> bool {
-        let can_be_core = matches!(thing.object, Object::Ammo(_) | Object::Ingestible(_) | Object::Misc(_));
-        can_be_core && self.known.battery.is_some_and(|label| thing.object.labels().contains(&label))
     }
 
     /// Whether a container that is only for some things is for this one.

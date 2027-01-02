@@ -1,5 +1,6 @@
 //! What people wear and fight with.
 
+pub mod extra;
 mod slots;
 
 use f4_formats::plugin::Tag;

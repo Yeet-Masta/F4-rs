@@ -22,22 +22,25 @@ use crate::{
     cursor::{self, Cursor},
     menu::{Action, Behavior, Depth, Display, Features, Menu, MenuKind, Menus, Reach, Reaction},
     movie::{Input, Movie, Object},
+    names::Named,
 };
 
 /// Names that the stack itself looks for.
 pub(crate) mod names {
     use super::{LazyLock, Name};
+    use crate::names::{GameMenu, Named as _, Word};
 
     /// Stands for whatever menu is on top.
-    pub static TOP: LazyLock<Name> = LazyLock::new(|| Name::new("TopMenu"));
+    pub static TOP: LazyLock<Name> = LazyLock::new(|| Word::TopMenu.name());
     /// The menu that stops the game.
-    pub static PAUSE: LazyLock<Name> = LazyLock::new(|| Name::new("PauseMenu"));
+    pub static PAUSE: LazyLock<Name> = LazyLock::new(|| GameMenu::Pause.name());
     /// The picture of the mouse.
-    pub static CURSOR: LazyLock<Name> = LazyLock::new(|| Name::new("CursorMenu"));
+    pub static CURSOR: LazyLock<Name> = LazyLock::new(|| GameMenu::Cursor.name());
     /// What belongs to messages that close everything.
-    pub const CLOSING_ALL: &str = "ClosingAllMenus";
+    pub const CLOSING_ALL: Word = Word::ClosingAllMenus;
     /// Menus that stay when everything closes.
-    pub const LASTING: [&str; 5] = ["HUDMenu", "PowerArmorHUDMenu", "DebugTextMenu", "CursorMenu", "ButtonBarMenu"];
+    pub const LASTING: [GameMenu; 5] =
+        [GameMenu::Hud, GameMenu::PowerArmorHud, GameMenu::DebugText, GameMenu::Cursor, GameMenu::ButtonBar];
 }
 
 /// What the stack needs of the game.
@@ -256,9 +259,9 @@ impl<E: Surroundings> Stack<E> {
     /// Closes all menus but the HUD, the mouse, and what the buttons do.
     pub fn close_all(&mut self, menus: &Menus<E>, engine: &mut E) {
         self.is_closing_all = true;
-        for name in menus.names().filter(|name| !names::LASTING.iter().any(|lasting| *name == Name::new(lasting))) {
+        for name in menus.names().filter(|name| !names::LASTING.iter().any(|lasting| *name == lasting.name())) {
             if self.is_open(name) || self.is_about_to_open(name, engine) {
-                let payload = Payload::Text(names::CLOSING_ALL.into());
+                let payload = Payload::Text(names::CLOSING_ALL.text().into());
                 engine.messages().push(Message { menu: name, kind: MessageKind::Hide, payload });
             }
         }

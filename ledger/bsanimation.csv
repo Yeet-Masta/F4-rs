@@ -257,7 +257,7 @@ address,status,rust_path,note
 0x1414afe30,todo,,
 0x1414afeb0,ported,f4_animation::library::GraphId::new,crates/f4-oracle/tests/clips/races.rs::every_set_has_a_list_of_its_files
 0x1414b0010,todo,,
-0x1414b0030,todo,,
+0x1414b0030,ported,f4_animation::library::events::is_wrapping,crates/f4-oracle/tests/anim_events/events.rs::graphs_have_the_same_events
 0x1414b0050,dropped,,nothing in the executable refers to it
 0x1414b0080,dropped,,nothing in the executable refers to it
 0x1414b00b0,dropped,,nothing in the executable refers to it
