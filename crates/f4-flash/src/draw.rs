@@ -393,3 +393,82 @@ impl RenderBackend for Sheet {
         self.backend.resolve_sync_handle(handle, with_rgba)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use ruffle_core::swf::{BlendMode, ColorTransform};
+    use ruffle_render::{backend::ShapeHandleImpl, matrix::Matrix, transform::Transform};
+
+    use super::*;
+
+    #[derive(Debug)]
+    struct Shape;
+
+    impl ShapeHandleImpl for Shape {}
+
+    fn shape() -> ShapeHandle {
+        ShapeHandle(Arc::new(Shape))
+    }
+
+    /// Draws a shape to the right, more or less solid.
+    fn at(shape: &ShapeHandle, right: f32, alpha: f32) -> Command {
+        let color_transform = ColorTransform { a_multiply: Fixed8::from_f32(alpha), ..ColorTransform::IDENTITY };
+        let matrix = Matrix { a: right, ..Matrix::IDENTITY };
+        Command::RenderShape {
+            shape: shape.clone(),
+            transform: Transform { matrix, color_transform, ..Transform::default() },
+        }
+    }
+
+    fn list(commands: impl Into<Vec<Command>>) -> CommandList {
+        let mut list = CommandList::new();
+        list.commands = commands.into();
+        list
+    }
+
+    #[test]
+    fn each_difference_counts() {
+        let (shape, other) = (shape(), shape());
+        let blend = |mode, command| Command::Blend(list([command]), RenderBlendMode::Builtin(mode));
+        let first = || list([at(&shape, 1.0, 1.0), blend(BlendMode::Add, at(&shape, 1.0, 1.0)), Command::PopMask]);
+        assert!(draw_the_same(&first(), &first()));
+        let add = BlendMode::Add;
+        for changed in [
+            [at(&other, 1.0, 1.0), blend(add, at(&shape, 1.0, 1.0)), Command::PopMask],
+            [at(&shape, 2.0, 1.0), blend(add, at(&shape, 1.0, 1.0)), Command::PopMask],
+            [at(&shape, 1.0, 0.5), blend(add, at(&shape, 1.0, 1.0)), Command::PopMask],
+            [at(&shape, 1.0, 1.0), blend(BlendMode::Screen, at(&shape, 1.0, 1.0)), Command::PopMask],
+            [at(&shape, 1.0, 1.0), blend(add, at(&shape, 2.0, 1.0)), Command::PopMask],
+            [at(&shape, 1.0, 1.0), blend(add, at(&shape, 1.0, 1.0)), Command::PushMask],
+        ] {
+            assert!(!draw_the_same(&first(), &list(changed.clone())), "{changed:?}");
+        }
+        let mut longer = first();
+        longer.commands.push(Command::PushMask);
+        assert!(!draw_the_same(&first(), &longer));
+    }
+
+    #[test]
+    fn clear_shapes_only_count_in_masks() {
+        let shape = shape();
+        let (clear, solid) = (|| at(&shape, 1.0, 0.0), || at(&shape, 1.0, 1.0));
+        let blend = |commands: Vec<Command>| Command::Blend(list(commands), RenderBlendMode::Builtin(BlendMode::Add));
+        let (push, activate, deactivate, pop) =
+            (Command::PushMask, Command::ActivateMask, Command::DeactivateMask, Command::PopMask);
+        let shown = list([
+            clear(),
+            push.clone(),
+            clear(),
+            activate.clone(),
+            clear(),
+            solid(),
+            deactivate.clone(),
+            clear(),
+            pop.clone(),
+            clear(),
+            blend(vec![solid(), clear()]),
+        ]);
+        let expected = list([push, clear(), activate, solid(), deactivate, clear(), pop, blend(vec![solid()])]);
+        assert!(draw_the_same(&without_clear(shown), &expected));
+    }
+}

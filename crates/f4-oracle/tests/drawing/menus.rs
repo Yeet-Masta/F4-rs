@@ -1,6 +1,6 @@
 //! Menus over the picture.
 
-use std::{ffi::c_void, sync::Mutex, time::Instant};
+use std::{env, ffi::c_void, sync::Mutex, time::Instant};
 
 use f4_core::random::Random;
 use f4_flash::{Canvas, Flash, Wanted};
@@ -589,13 +589,24 @@ fn pixels_of((device, queue): (&Device, &Queue), image: &Texture) -> Vec<[u8; 4]
     bytes.chunks(row).flat_map(|row| row[..width * 4].as_chunks().0.iter().copied()).collect()
 }
 
+/// With `F4_ALL_MENUS`, this is done with all menus that the game opens, but for those in add-ons.
 #[test]
 #[ignore = "needs the game's files"]
 fn movies_are_drawn_only_when_they_change() {
     const FRAMES: u32 = 40;
+    /// The first always moves, and the second has parts that it keeps as pictures of their own.
+    const OTHERS: [&str; 2] = ["LoadingMenu", "LockpickingMenu"];
+    /// Their movies are for the older kind of scripts, which the game does not run.
+    const NOT_OPENED: [&str; 2] = ["SafeZoneMenu", "TutorialMenu"];
+    let names: Vec<_> = if env::var_os("F4_ALL_MENUS").is_some() {
+        let is_there = |name: &&str| !NOT_OPENED.contains(name) && !name.contains("Automatron");
+        MENUS.iter().map(|menu| menu.name).filter(is_there).collect()
+    } else {
+        [&DRAWN[..], &OTHERS].concat()
+    };
     let files = Files::open(&["Fallout4 - Interface.ba2"]);
     let (device, queue, canvas) = canvas();
-    for name in DRAWN {
+    for name in names {
         let [mut often, mut seldom] = [(); 2].map(|()| open(&canvas, &files, name, SCREEN));
         let mut versions = Vec::new();
         for _ in 0..FRAMES {
@@ -612,7 +623,7 @@ fn movies_are_drawn_only_when_they_change() {
         // A picture that missed a change would differ from one that is drawn at the end.
         let [often, seldom] = [&often_drawn, &seldom_drawn].map(|drawn| pixels_of((&device, &queue), &drawn.image));
         assert!(often == seldom, "{name} has an old picture");
-        assert!(often.contains(&[0; 4]), "{name} hides the whole world");
+        assert!(!DRAWN.contains(&name) || often.contains(&[0; 4]), "{name} hides the whole world");
     }
 }
 
