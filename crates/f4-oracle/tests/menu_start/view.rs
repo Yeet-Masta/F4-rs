@@ -3,7 +3,7 @@
 use f4_ui::{
     Movie, Object, Value,
     movie::Nobody,
-    objects::{self, color::Area},
+    objects,
 };
 
 use super::player::Running;
@@ -81,13 +81,4 @@ pub fn differences(ours: &[Reading], theirs: &[Reading]) -> Vec<String> {
 pub fn texts(readings: &[Reading]) -> Vec<String> {
     let texts = readings.iter().filter(|(_, name, _)| *name == "text");
     texts.map(|(.., text)| text.text().to_string()).filter(|text| !text.trim().is_empty()).collect()
-}
-
-/// An area that is colored or darkened, in numbers that can be compared and sorted. Places are in ten thousandths.
-pub fn describe(area: &Area) -> String {
-    let place = [area.place.left, area.place.top, area.place.right, area.place.bottom];
-    let place = place.map(|edge| (edge * 1000.0).round() as i32);
-    let paint = area.paint.map(|paint| (paint.color.map(|share| (share * 1000.0).round() as i32), paint.brightness));
-    let shade = area.shade.map(|shade| shade.color.map(|share| (share * 1000.0).round() as i32));
-    format!("{place:?} {paint:?} {shade:?}")
 }

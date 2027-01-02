@@ -1,7 +1,7 @@
 //! The main menu, as the game has it and ours, side by side.
 
 use f4_core::random::Random;
-use f4_ui::menus::main;
+use f4_ui::menus::main::{self, MainMenu};
 
 use super::{
     border::World,
@@ -10,7 +10,7 @@ use super::{
 };
 
 fn with_pair(is_first: bool, world: World, seed: u32, action: impl FnOnce(&mut Pair)) {
-    with_both(MAIN, main::kind(), (main::opening(is_first), is_first), world, seed, action);
+    with_both::<MainMenu>(MAIN, main::kind(), (main::opening(is_first), is_first), world, seed, action);
 }
 
 #[test]

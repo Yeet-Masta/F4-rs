@@ -56,16 +56,16 @@ pub fn kind<E: Host + 'static>() -> MenuKind<E> {
     MenuKind::new("CreditsMenu", ROOT, Depth::Message, features, functions, |_| Box::new(CreditsMenu::default()))
 }
 
-/// The lines of the file. They are as long as the original can read them at once, and what is longer goes on in the next
-/// line.
+/// The lines of the file, as long as the original can read them at once. What is longer goes on in the next line.
+///
+/// The carriage return that ends each line of a file from Windows stays, as the movie makes lines higher by it. An empty line
+/// without one ends the credits in the original. Here it is as high as others.
 fn lines(text: &[u8]) -> impl Iterator<Item = &[u8]> {
     const LONGEST: usize = 259;
+    const EMPTY: &[u8] = b"\r";
     let text = text.strip_suffix(b"\n").unwrap_or(text);
     let lines = text.split(|byte| *byte == b'\n').filter(move |_| !text.is_empty());
-    lines.flat_map(|line| {
-        let line = line.strip_suffix(b"\r").unwrap_or(line);
-        line.chunks(LONGEST).chain(line.is_empty().then_some(line))
-    })
+    lines.flat_map(|line| line.chunks(LONGEST).chain(line.is_empty().then_some(EMPTY)))
 }
 
 impl CreditsMenu {
@@ -169,7 +169,8 @@ mod tests {
         let long = [b'x'; 300];
         let text = [&b"[1]Name\r\n\r\nOther\n"[..], &long].concat();
         let lengths: Vec<_> = lines(&text).map(<[u8]>::len).collect();
-        assert_eq!(lengths, [7, 0, 5, 259, 41]);
+        assert_eq!(lengths, [8, 1, 5, 259, 41]);
         assert_eq!(lines(b"").count(), 0);
+        assert_eq!(lines(b"A\n\nB").collect::<Vec<_>>(), [&b"A"[..], b"\r", b"B"]);
     }
 }

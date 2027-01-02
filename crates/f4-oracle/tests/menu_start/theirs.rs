@@ -18,6 +18,7 @@ use f4_ui::{
 use f4_world::MessageKind;
 
 use super::{
+    areas::{self, Areas},
     border::{self, Hand, NOW, Save, TOPICS, change_world, say, world},
     ours::{self, ADD_ONS, LEFT_OUT, SCREEN, WITH_CHARACTER},
     player::{Replaced, Running, original},
@@ -75,7 +76,13 @@ pub const PAUSE: Kind =
     Kind { name: "PauseMenu", constructor: 0x1_40b7_e6d0, table: 0x1_42d2_1298, names: 0x1_40b7_f630, is_main: false };
 pub const MAIN: Kind =
     Kind { name: "MainMenu", constructor: 0x1_4129_ff30, table: 0x1_42d8_ad48, names: 0x1_412a_06c0, is_main: true };
-
+pub const CREDITS: Kind = Kind {
+    name: "CreditsMenu",
+    constructor: 0x1_4126_a1a0,
+    table: 0x1_42d8_6798,
+    names: 0x1_4126_a460,
+    is_main: false,
+};
 thread_local! {
     static QUEUE: RefCell<Vec<Sent>> = const { RefCell::new(Vec::new()) };
     /// The `IMessageBoxCallback` of each question.
@@ -88,6 +95,8 @@ thread_local! {
     static NAMES: RefCell<HashMap<usize, String>> = RefCell::default();
     /// The form that was asked for last.
     static ASKED: Cell<u32> = const { Cell::new(0) };
+    /// How much of the credits is read.
+    static READ: Cell<usize> = const { Cell::new(0) };
     static VIDEO: RefCell<String> = const { RefCell::new(String::new()) };
 }
 
@@ -653,6 +662,22 @@ mod instead {
         set(instance, 0, [0_usize; 2]);
         instance
     }
+    /// `BSResourceNiBinaryStream`, for the file with the credits.
+    pub extern "win64" fn open_credits(stream: Address) -> Address {
+        READ.set(0);
+        let functions = memory(0x40);
+        set(functions, 8, yes as *const c_void);
+        set(functions, 0x28, read_credits as *const c_void);
+        set(stream, 0, functions);
+        stream
+    }
+    pub extern "win64" fn read_credits(_: Address, to: &mut u8, _one: u32) -> u64 {
+        let text = super::super::credits::text();
+        let Some(byte) = text.get(READ.get()) else { return 0 };
+        *to = *byte;
+        READ.set(READ.get() + 1);
+        1
+    }
     pub extern "win64" fn quit() {
         say("quit");
     }
@@ -836,6 +861,8 @@ fn stand_ins(game: &mut Game) -> Replaced {
                 (0x1_41b2_bfd0, nothing),
                 (0x1_4257_6700, nothing),
                 (0x1_4257_6830, nothing),
+                (0x1_41b9_3740, instead::open_credits as *const c_void),
+                (0x1_41b9_3a00, nothing),
                 (0x1_4257_2260, nothing),
                 (0x1_4257_4ff0, nothing),
                 (0x1_4257_6c10, nothing),
@@ -1127,6 +1154,11 @@ impl Theirs {
 
     pub fn with_movie<R>(&self, look: impl FnOnce(&mut Running) -> R) -> R {
         look(&mut Running::of_game(get(self.menu, 0x40)))
+    }
+
+    /// What the menu gives to the renderer.
+    pub fn areas(&self) -> Areas {
+        areas::of_game(self.menu)
     }
 
     /// The depth, and the bits for its features.

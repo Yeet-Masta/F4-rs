@@ -1,6 +1,6 @@
 //! Our menus, which run through the real [`Stack`] with a made-up game behind them.
 
-use std::{cell::RefCell, collections::VecDeque, ffi::c_void, rc::Rc, sync::Arc};
+use std::{cell::RefCell, collections::VecDeque, ffi::c_void, rc::Rc, sync::{Arc, Mutex, MutexGuard}};
 
 use f4_core::{formulas::difficulty::Difficulty, name::Name, random::Random};
 use f4_forms::FormId;
@@ -29,12 +29,13 @@ use f4_ui::{
         Input,
         screen::{Fit, SafeZone, Screen, Stage, View, begin},
     },
-    objects::color::GameColors,
+    objects::color::{Colored, GameColors},
     stack::{Change, Player, Stack, Surroundings},
 };
 use f4_world::{Message, MessageKind, Payload};
 
 use super::{
+    areas::{self, Areas, Shown},
     border::{self, Hand, TOPICS, all_settings, change_world, say, world},
     player::{Running, original},
 };
@@ -218,40 +219,47 @@ pub const WITH_CHARACTER: [&str; 2] = ["GetCurrentCharacter", "SetCurrentCharact
 /// The list of keys has tests of its own, and is empty here.
 pub const LEFT_OUT: &str = "RequestInputMappings";
 
-/// A menu that the game tells where the safe part of the screen is.
-struct Placed<E>(Box<dyn Menu<E>>);
+/// A menu that the game tells where the safe part of the screen is, and that the test can look at.
+struct Placed<M>(Arc<Mutex<M>>);
 
-impl<E> Menu<E> for Placed<E> {
+impl<M> Placed<M> {
+    fn menu(&self) -> MutexGuard<'_, M> {
+        self.0.lock().expect("nobody panicked with it")
+    }
+}
+
+impl<E, M: Menu<E>> Menu<E> for Placed<M> {
     fn call(&mut self, function: &str, arguments: &[Value], reach: &mut Reach<'_, E>) -> Value {
-        self.0.call(function, arguments, reach)
+        self.menu().call(function, arguments, reach)
     }
     fn receive(&mut self, message: &Message, reach: &mut Reach<'_, E>) -> Reaction {
+        let mut menu = self.menu();
         if message.kind == MessageKind::Show
             && let Value::Object(root) = reach.movie.variable(pause::ROOT)
         {
             // What the game does for every menu that it opens.
             let safe = view().safe;
-            reach.invoke(&mut *self.0, &root, "SetSafeRect", &[safe.left.into(), safe.top.into()]);
+            reach.invoke(&mut *menu, &root, "SetSafeRect", &[safe.left.into(), safe.top.into()]);
         }
-        self.0.receive(message, reach)
+        menu.receive(message, reach)
     }
     fn point(&mut self, input: Input, reach: &mut Reach<'_, E>) -> Reaction {
-        self.0.point(input, reach)
+        self.menu().point(input, reach)
     }
     fn wants(&self, action: &Action) -> bool {
-        self.0.wants(action)
+        self.menu().wants(action)
     }
     fn act(&mut self, action: &Action, reach: &mut Reach<'_, E>) -> bool {
-        self.0.act(action, reach)
+        self.menu().act(action, reach)
     }
     fn goes_on(&self, engine: &E) -> bool {
-        self.0.goes_on(engine)
+        self.menu().goes_on(engine)
     }
     fn update(&mut self, seconds: f32, reach: &mut Reach<'_, E>) {
-        self.0.update(seconds, reach);
+        self.menu().update(seconds, reach);
     }
     fn redisplay(&mut self, display: Display, reach: &mut Reach<'_, E>) {
-        self.0.redisplay(display, reach);
+        self.menu().redisplay(display, reach);
     }
 }
 
@@ -645,17 +653,20 @@ pub struct Ours {
     menus: Menus<Engine>,
     stack: Stack<Engine>,
     player: Opened,
+    /// What of the menu is colored now.
+    colored: Box<dyn Fn() -> Vec<Colored>>,
     pub engine: Engine,
 }
 
 impl Ours {
     /// Opens a menu with this message.
-    pub fn open(kind: MenuKind<Engine>, message: Message) -> Self {
+    pub fn open<M: Menu<Engine> + Shown>(kind: MenuKind<Engine>, message: Message) -> Self {
         let name = message.menu;
         let mut menus = Menus::default();
-        let make = kind.open;
-        menus.add(name, MenuKind { open: Box::new(move |engine| Box::new(Placed(make(engine)))), ..kind });
-        let mut ours = Self { name, menus, stack: Stack::default(), player: Opened::default(), engine: Engine::new() };
+        let menu = Arc::new(Mutex::new(M::default()));
+        let shown = Arc::clone(&menu);
+        menus.add(name, MenuKind { open: Box::new(move |_| Box::new(Placed(Arc::clone(&menu)))), ..kind });
+        let mut ours = Self { name, menus, stack: Stack::default(), player: Opened::default(), colored: Box::new(move || shown.lock().expect("nobody panicked with it").colored()), engine: Engine::new() };
         ours.engine.messages.push(message);
         ours.process();
         ours
@@ -711,6 +722,12 @@ impl Ours {
             }
         }
         self.process();
+    }
+
+    /// What the menu gives to the renderer.
+    pub fn areas(&self) -> Areas {
+        let colored = (self.colored)();
+        self.with_movie(|movie| areas::of_ours(&colored, movie, view()))
     }
 
     /// The movie, which is there as long as the menu is.

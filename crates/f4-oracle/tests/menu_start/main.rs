@@ -4,6 +4,7 @@
 //! Both get the same keys, messages and time. After each step the movies have to show the same, and have to have called the
 //! same functions with the same answers. What either does to the rest of the game ends in [`border`], which writes it down.
 
+mod areas;
 mod border;
 mod credits;
 mod main_menu;

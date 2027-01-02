@@ -326,7 +326,7 @@ pub struct Pages {
 impl Pages {
     /// What the game colors, and what it puts behind it, for the renderer.
     pub fn colored(&self) -> impl Iterator<Item = &Colored> {
-        self.parts.iter().chain(self.backgrounds.iter().flatten()).chain(self.bar.colored())
+        self.backgrounds.iter().flatten().chain(&self.parts).chain(self.bar.colored())
     }
 
     /// Adds parts that only one of the menus has.

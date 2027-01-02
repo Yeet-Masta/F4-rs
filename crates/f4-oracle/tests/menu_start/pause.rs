@@ -3,10 +3,11 @@
 use f4_core::{name::Name, random::Random};
 use f4_oracle::{game::game, scaleform::Files};
 use f4_platform::settings::current::Value as Setting;
-use f4_ui::{Movie, Value, menu::MenuKind, menus::{main, pause}, movie::Input};
+use f4_ui::{Movie, Value, Menu, menu::MenuKind, menus::{main, pause::{self, PauseMenu}}, movie::Input};
 use f4_world::{Message, MessageKind, Payload};
 
 use super::{
+    areas::{self, Shown},
     border::{self, Hand, NOW, PREFERENCES, Save, World, change_world, heard, set_setting, world},
     ours::{Engine, Ours},
     theirs::{self, PAUSE, Theirs},
@@ -339,6 +340,8 @@ impl Pair {
         let ours = self.ours.with_movie(view::read_all);
         let differences = view::differences(&ours, &theirs);
         assert!(differences.is_empty(), "{what:?}: {differences:#?} after {:#?}", self.before());
+        let areas = areas::differences(&self.ours.areas(), &self.theirs.areas());
+        assert!(areas.is_empty(), "{what:?}: {areas:#?} after {:#?}", self.before());
         for text in view::texts(&theirs) {
             if !self.texts.contains(&text) {
                 self.texts.push(text);
@@ -464,6 +467,8 @@ impl Pair {
                     |ours| ours.tell(MessageKind::Update, Payload::Text("RefreshMenu".into())),
                 );
             }
+            // Nothing can be loaded from the first picture.
+            Step::NotLoaded(_) if self.is_main && !world(|world| world.has_begun) => {}
             Step::NotLoaded(_) if self.is_main => self.both(
                 step,
                 |theirs| theirs.tell(0, "RefreshMenu", true),
@@ -499,14 +504,14 @@ impl Pair {
 /// Opens both pause menus, and lets them do something.
 fn with_pair(world: World, seed: u32, action: impl FnOnce(&mut Pair)) {
     let show = Message { menu: Name::new("PauseMenu"), kind: MessageKind::Show, payload: Payload::None };
-    with_both(PAUSE, pause::kind(), (show, false), world, seed, |pair| {
+    with_both::<PauseMenu>(PAUSE, pause::kind(), (show, false), world, seed, |pair| {
         assert_eq!(pair.theirs.behavior().0, 11, "the number for the depth of this menu");
         action(pair);
     });
 }
 
 /// Opens a menu of both sides, and lets them do something. `is_first` is for the main menu at the start of the program.
-pub fn with_both(
+pub fn with_both<M: Menu<Engine> + Shown>(
     kind: theirs::Kind,
     ours: MenuKind<Engine>,
     (show, is_first): (Message, bool),
@@ -529,7 +534,7 @@ pub fn with_both(
         let theirs = Theirs::open(&prepared, kind, is_first);
         let (by_game, their_world) = (heard(), border::world(World::clone));
         change_world(|world| *world = before);
-        let ours = Ours::open(ours, show);
+        let ours = Ours::open::<M>(ours, show);
         assert_eq!(in_order(heard()), in_order(by_game), "opening it");
         assert_eq!(border::world(|world| format!("{world:?}")), format!("{their_world:?}"), "opening it");
         let mut pair = Pair { ours, theirs, is_main: kind == theirs::MAIN, is_in_frames: false, late: None, heard: Vec::new(), texts: Vec::new() };
