@@ -521,6 +521,12 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Somebody who uses something looks for a way again | Some switches stay as the last way had them, such as not to slow down at the end | Each way is only as it was asked for | Hardly anybody: a step that is a little faster or slower | `objects_are_used_alike` lets this difference through |
 | Somebody fails to land and has no way of their own, or comes to furniture from the wrong side without one | It crashes | They look for a new way, or go on | Players: no crash | `objects_are_used_alike` leaves this out, as the original has no answer |
 | The first target for a spell of a package is gone | The package fails | They take the next one | Who has a mod with several targets | None |
+| The HUD and menus on glass | Lie on a model that is 0.1 percent smaller than the screen, so each pixel is mixed from its neighbors | Pixel by pixel | Players: letters are a little sharper | `glass_looks_as_with_the_games_shaders` compares the colors |
+| The same on screens that are not 16:9 or 16:10 | The model keeps its shape, and a menu as wide as the screen is squeezed into it. Read from the code, not seen in the game | They fill the screen | Who has a wide screen | `menus_have_the_same_part_of_a_picture` |
+| Backdrops of several colors in one menu | All have the color of the first | Each has its own | Hardly anybody | `backdrops_have_their_own_color_and_gradient` |
+| A backdrop with a gradient beside another one | The gradient also fades the other one at the same height | Only its own | Hardly anybody | `backdrops_have_their_own_color_and_gradient` |
+| A single backdrop | Its edge is cut off at a pixel | As soft as those of several | Nobody | None |
+| A menu that stays the same | Is drawn in each frame | Is drawn once | Nobody, but it costs less | `movies_are_drawn_only_when_they_change` |
 
 ## Found, and not changed yet
 
