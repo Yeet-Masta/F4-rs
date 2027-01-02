@@ -801,9 +801,9 @@ address,status,rust_path,note
 0x1402d3000,dropped,,nothing in the executable refers to it
 0x1402d3050,dropped,,nothing in the executable refers to it
 0x1402d30c0,dropped,,nothing in the executable refers to it
-0x1402d3120,todo,,
+0x1402d3120,ported,f4_forms::naming::NamingRules::name,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x1402d32a0,dropped,,nothing in the executable refers to it
-0x1402d3310,todo,,
+0x1402d3310,ported,f4_forms::naming::NamingRules::merge,crates/f4-oracle/tests/record_values/instances.rs::rules_for_names_merge_the_same
 0x1402d3420,ported,f4_save::form::ChangedForm::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
 0x1402d34a0,ported,f4_save::form::ChangedForm::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x1402d3550,todo,,
@@ -812,9 +812,9 @@ address,status,rust_path,note
 0x1402d3690,dropped,,nothing in the executable refers to it
 0x1402d36c0,todo,,
 0x1402d3730,todo,,
-0x1402d37f0,todo,,
+0x1402d37f0,ported,f4_forms::naming::NamingRule::is_met_by,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x1402d3a70,dropped,,nothing in the executable refers to it
-0x1402d3ad0,todo,,
+0x1402d3ad0,ported,f4_forms::naming::NamingRules::merge,crates/f4-oracle/tests/record_values/instances.rs::rules_for_names_merge_the_same
 0x1402d3bf0,dropped,,nothing in the executable refers to it
 0x1402d3c20,dropped,,only functions and tables that nothing uses refer to it
 0x1402d3d60,dropped,,nothing in the executable refers to it
@@ -836,7 +836,7 @@ address,status,rust_path,note
 0x1402d4c70,dropped,,nothing in the executable refers to it
 0x1402d4ce0,dropped,,nothing in the executable refers to it
 0x1402d4d50,todo,,
-0x1402d4e60,dropped,,only functions and tables that nothing uses refer to it
+0x1402d4e60,ported,f4_forms::naming::NamingRule::is_met_by,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x1402d4f00,todo,,
 0x1402d4ff0,dropped,,nothing in the executable refers to it
 0x1402d5090,dropped,,nothing in the executable refers to it
@@ -890,7 +890,7 @@ address,status,rust_path,note
 0x1402d6990,ported,f4_forms::material::MaterialSwap::read,
 0x1402d6ad0,ported,f4_forms::material::MaterialSwap::color,
 0x1402d6bb0,ported,f4_forms::material::MaterialSwap::read,
-0x1402d6cf0,todo,,
+0x1402d6cf0,ported,f4_forms::instance::change::Change::apply_to_list,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x1402d6f00,ported,f4_forms::material::MaterialSwap::material,
 0x1402d7580,dropped,,nothing in the executable refers to it
 0x1402d7650,dropped,,only functions and tables that nothing uses refer to it
@@ -1724,8 +1724,8 @@ address,status,rust_path,note
 0x1402f1920,dropped,,nothing in the executable refers to it
 0x1402f1a10,todo,,
 0x1402f1af0,ported,f4_forms::part::Part,
-0x1402f1b70,todo,,
-0x1402f1ce0,todo,,
+0x1402f1b70,ported,f4_forms::instance::Assembly::can_have,crates/f4-oracle/tests/record_values/instances.rs::parts_fit_and_change_the_same
+0x1402f1ce0,ported,f4_forms::instance::choice::Collecting::chance,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x1402f1dd0,ported,f4_forms::part::Part,
 0x1402f1e50,ported,f4_forms::part::Part,
 0x1402f1fb0,dropped,,nothing in the executable refers to it
@@ -1737,7 +1737,7 @@ address,status,rust_path,note
 0x1402f2890,todo,,
 0x1402f2980,todo,,
 0x1402f2ac0,dropped,,nothing in the executable refers to it
-0x1402f2b10,todo,,
+0x1402f2b10,ported,f4_forms::instance::choice::Assembler::rank,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x1402f2ca0,todo,,
 0x1402f2cd0,todo,,
 0x1402f2df0,todo,,
@@ -1750,8 +1750,8 @@ address,status,rust_path,note
 0x1402f37b0,todo,,
 0x1402f3990,todo,,
 0x1402f3a10,dropped,,nothing in the executable refers to it
-0x1402f3a90,todo,,
-0x1402f3b30,todo,,
+0x1402f3a90,ported,f4_forms::instance::Assembly::can_have,crates/f4-oracle/tests/record_values/instances.rs::parts_fit_and_change_the_same
+0x1402f3b30,ported,f4_forms::instance::Assembly::can_have,crates/f4-oracle/tests/record_values/instances.rs::parts_fit_and_change_the_same
 0x1402f3bd0,dropped,,nothing in the executable refers to it
 0x1402f3c40,dropped,,nothing in the executable refers to it
 0x1402f3d70,todo,,
@@ -1776,10 +1776,10 @@ address,status,rust_path,note
 0x1402f46d0,todo,,
 0x1402f4820,dropped,,nothing in the executable refers to it
 0x1402f4880,dropped,,only functions and tables that nothing uses refer to it
-0x1402f4910,todo,,
-0x1402f49c0,todo,,
+0x1402f4910,ported,f4_forms::instance::Assembly::can_have,crates/f4-oracle/tests/record_values/instances.rs::parts_fit_and_change_the_same
+0x1402f49c0,ported,f4_forms::instance::choice::Collecting::chance,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x1402f4af0,dropped,,nothing in the executable refers to it
-0x1402f4b10,todo,,
+0x1402f4b10,ported,f4_forms::instance::Assembly::can_have,crates/f4-oracle/tests/record_values/instances.rs::parts_fit_and_change_the_same
 0x1402f4c00,todo,,
 0x1402f4ca0,todo,,
 0x1402f4da0,dropped,,nothing in the executable refers to it
@@ -1834,7 +1834,7 @@ address,status,rust_path,note
 0x1402f6760,merged,,0x1402a2bd0
 0x1402f6770,todo,,
 0x1402f6780,dropped,,nothing in the executable refers to it
-0x1402f6790,todo,,
+0x1402f6790,ported,f4_forms::instance::Assembly::can_have,crates/f4-oracle/tests/record_values/instances.rs::parts_fit_and_change_the_same
 0x1402f6810,todo,,
 0x1402f6890,dropped,,nothing in the executable refers to it
 0x1402f69b0,ported,f4_forms::part::Part,
@@ -2006,15 +2006,15 @@ address,status,rust_path,note
 0x1402fbc20,dropped,,nothing in the executable refers to it
 0x1402fbc30,dropped,,nothing in the executable refers to it
 0x1402fbc40,dropped,,nothing in the executable refers to it
-0x1402fbc50,todo,,
-0x1402fbcc0,todo,,
-0x1402fbdb0,todo,,
+0x1402fbc50,ported,f4_forms::instance::change::Change::apply_to,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1402fbcc0,ported,f4_forms::instance::change::Change::apply_to,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1402fbdb0,ported,f4_forms::instance::change::Change::apply_to_flag,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x1402fbdf0,dropped,,nothing in the executable refers to it
-0x1402fbe50,todo,,
+0x1402fbe50,ported,f4_forms::instance::change::Change::apply_to_amounts,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x1402fbe60,dropped,,nothing in the executable refers to it
 0x1402fbf80,dropped,,nothing in the executable refers to it
 0x1402fc160,ported,f4_forms::template::PropertyChange,
-0x1402fc330,todo,,
+0x1402fc330,ported,f4_forms::instance::change::Change::form,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x1402fc3c0,todo,,
 0x1402fc770,dropped,,nothing in the executable refers to it
 0x1402fc7c0,dropped,,nothing in the executable refers to it
@@ -3267,7 +3267,7 @@ address,status,rust_path,note
 0x140324300,todo,,
 0x140324310,todo,,
 0x140324400,generated,,
-0x140324450,todo,,
+0x140324450,ported,f4_forms::instance::weapon::MadeWeapon::new,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x140324540,todo,,
 0x140324630,todo,,
 0x140324940,ported,f4_forms::inheritance::take_part,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
@@ -3585,26 +3585,26 @@ address,status,rust_path,note
 0x140330c80,dropped,,nothing in the executable refers to it
 0x140330cc0,todo,,
 0x140330d60,dropped,,nothing in the executable refers to it
-0x140330dc0,todo,,
-0x140331110,dropped,,only functions and tables that nothing uses refer to it
+0x140330dc0,generated,f4_forms::instance::change::Additions,
+0x140331110,generated,f4_forms::instance::change::Additions,
 0x140331160,ported,f4_forms::equipment::Armor,
-0x140331230,todo,,
-0x140331240,todo,,
-0x1403312b0,todo,,
-0x1403312e0,todo,,
-0x1403312f0,todo,,
+0x140331230,generated,f4_forms::instance::change::Additions,
+0x140331240,generated,f4_forms::instance::change::Additions,
+0x1403312b0,generated,f4_forms::instance::change::Additions,
+0x1403312e0,generated,f4_forms::instance::change::Additions,
+0x1403312f0,generated,f4_forms::instance::change::Additions,
 0x140331360,todo,,
-0x140331390,todo,,
-0x1403313a0,todo,,
-0x140331430,todo,,
-0x1403314d0,todo,,
-0x1403314e0,todo,,
-0x140331570,todo,,
+0x140331390,generated,f4_forms::instance::change::Additions,
+0x1403313a0,generated,f4_forms::instance::change::Additions,
+0x140331430,generated,f4_forms::instance::change::Additions,
+0x1403314d0,generated,f4_forms::instance::change::Additions,
+0x1403314e0,generated,f4_forms::instance::change::Additions,
+0x140331570,generated,f4_forms::instance::change::Additions,
 0x140331610,todo,,
 0x140331620,todo,,
 0x140331630,todo,,
 0x140331640,todo,,
-0x140331650,todo,,
+0x140331650,ported,f4_forms::instance::armor::MadeArmor::without_parts,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x140331710,todo,,
 0x140331950,todo,,
 0x140331b70,ported,f4_forms::equipment::Armor,
@@ -3622,27 +3622,27 @@ address,status,rust_path,note
 0x140332e80,todo,,
 0x140332ea0,todo,,
 0x140332f70,todo,,
-0x140332fb0,todo,,
-0x140332fc0,todo,,
+0x140332fb0,ported,f4_forms::instance::armor::MadeArmor::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140332fc0,ported,f4_forms::instance::armor::MadeArmor::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x140333020,todo,,
-0x140333040,todo,,
+0x140333040,ported,f4_forms::instance::armor::MadeArmor::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x1403330a0,todo,,
-0x1403330c0,todo,,
-0x1403330d0,todo,,
-0x1403330e0,todo,,
-0x1403330f0,todo,,
-0x140333100,todo,,
-0x140333180,todo,,
-0x1403331a0,todo,,
-0x140333220,todo,,
-0x140333240,todo,,
-0x1403332c0,todo,,
-0x1403332e0,todo,,
-0x140333360,todo,,
-0x140333380,todo,,
-0x140333400,todo,,
-0x140333420,todo,,
-0x1403334a0,todo,,
+0x1403330c0,ported,f4_forms::instance::armor::MadeArmor::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1403330d0,ported,f4_forms::instance::armor::MadeArmor::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1403330e0,ported,f4_forms::instance::armor::MadeArmor::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1403330f0,ported,f4_forms::instance::armor::MadeArmor::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140333100,ported,f4_forms::instance::armor::MadeArmor::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140333180,ported,f4_forms::instance::armor::MadeArmor::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1403331a0,ported,f4_forms::instance::armor::MadeArmor::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140333220,ported,f4_forms::instance::armor::MadeArmor::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140333240,ported,f4_forms::instance::armor::MadeArmor::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1403332c0,ported,f4_forms::instance::armor::MadeArmor::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1403332e0,ported,f4_forms::instance::armor::MadeArmor::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140333360,ported,f4_forms::instance::armor::MadeArmor::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140333380,ported,f4_forms::instance::armor::MadeArmor::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140333400,ported,f4_forms::instance::armor::MadeArmor::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140333420,ported,f4_forms::instance::armor::MadeArmor::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1403334a0,ported,f4_forms::instance::armor::MadeArmor::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x1403334c0,dropped,,nothing in the executable refers to it
 0x1403334d0,dropped,,nothing in the executable refers to it
 0x140333550,dropped,,nothing in the executable refers to it
@@ -3654,10 +3654,10 @@ address,status,rust_path,note
 0x1403337e0,dropped,,only functions and tables that nothing uses refer to it
 0x140333830,dropped,,nothing in the executable refers to it
 0x140333880,dropped,,only functions and tables that nothing uses refer to it
-0x140333910,todo,,
-0x1403339e0,todo,,
+0x140333910,ported,f4_forms::instance::change::Assembly::changes,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1403339e0,ported,f4_forms::instance::change::Assembly::changes,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x140333ab0,dropped,,nothing in the executable refers to it
-0x140333ba0,merged,,0x140317740
+0x140333ba0,ported,f4_forms::instance::change::Assembly::changes,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x140333c40,dropped,,nothing in the executable refers to it
 0x140333cc0,dropped,,nothing in the executable refers to it
 0x140333d90,dropped,,nothing in the executable refers to it
@@ -3669,10 +3669,10 @@ address,status,rust_path,note
 0x1403341a0,dropped,,nothing in the executable refers to it
 0x1403341d0,dropped,,nothing in the executable refers to it
 0x1403341f0,dropped,,nothing in the executable refers to it
-0x140334210,merged,,0x140317c80
-0x1403342e0,merged,,0x1402f4b10
-0x1403343d0,todo,,
-0x140334880,merged,,0x140318200
+0x140334210,ported,f4_forms::instance::change::Assembly::changes,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1403342e0,ported,f4_forms::instance::change::Assembly::changes,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1403343d0,ported,f4_forms::instance::change::Assembly::changes,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140334880,ported,f4_forms::instance::change::Assembly::changes,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x140334970,dropped,,only functions and tables that nothing uses refer to it
 0x140334a00,dropped,,nothing in the executable refers to it
 0x140334a20,dropped,,nothing in the executable refers to it
@@ -3688,7 +3688,7 @@ address,status,rust_path,note
 0x140334cf0,dropped,,nothing in the executable refers to it
 0x140334d20,dropped,,nothing in the executable refers to it
 0x140334dc0,dropped,,nothing in the executable refers to it
-0x140334df0,dropped,,only functions and tables that nothing uses refer to it
+0x140334df0,ported,f4_forms::instance::armor::MadeArmor::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x140334ef0,dropped,,nothing in the executable refers to it
 0x140334f70,dropped,,nothing in the executable refers to it
 0x140334ff0,todo,,
@@ -3699,7 +3699,7 @@ address,status,rust_path,note
 0x140335240,dropped,,nothing in the executable refers to it
 0x1403352a0,dropped,,nothing in the executable refers to it
 0x140335310,dropped,,nothing in the executable refers to it
-0x140335350,merged,,0x1403196c0
+0x140335350,ported,f4_forms::instance::armor::MadeArmor::new,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x1403353b0,todo,,
 0x140335450,dropped,,nothing in the executable refers to it
 0x1403354a0,generated,,
@@ -3720,7 +3720,7 @@ address,status,rust_path,note
 0x1403356d0,merged,,0x140319ce0
 0x1403356f0,todo,,
 0x140335760,merged,,0x140319d70
-0x140335780,merged,,0x140319d90
+0x140335780,ported,f4_forms::instance::armor::MadeArmor::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x1403357b0,merged,,0x140319dc0
 0x1403357e0,dropped,,nothing in the executable refers to it
 0x140335920,dropped,,nothing in the executable refers to it
@@ -4202,22 +4202,22 @@ address,status,rust_path,note
 0x140348370,dropped,,only functions and tables that nothing uses refer to it
 0x1403483f0,ported,f4_forms::equipment::Weapon,
 0x140348520,dropped,,nothing in the executable refers to it
-0x140348550,todo,,
+0x140348550,generated,f4_forms::instance::change::Additions,
 0x140348cd0,dropped,,only functions and tables that nothing uses refer to it
-0x140349070,todo,,
+0x140349070,generated,f4_forms::instance::change::Additions,
 0x140349150,ported,f4_forms::equipment::Shooting,
-0x1403492e0,todo,,
-0x1403492f0,todo,,
-0x140349370,todo,,
-0x1403493b0,todo,,
-0x1403493c0,todo,,
-0x140349430,todo,,
-0x140349460,todo,,
-0x140349470,todo,,
-0x140349500,todo,,
-0x1403495a0,todo,,
-0x1403495b0,todo,,
-0x140349640,todo,,
+0x1403492e0,generated,f4_forms::instance::change::Additions,
+0x1403492f0,generated,f4_forms::instance::change::Additions,
+0x140349370,generated,f4_forms::instance::change::Additions,
+0x1403493b0,generated,f4_forms::instance::change::Additions,
+0x1403493c0,generated,f4_forms::instance::change::Additions,
+0x140349430,generated,f4_forms::instance::change::Additions,
+0x140349460,generated,f4_forms::instance::change::Additions,
+0x140349470,generated,f4_forms::instance::change::Additions,
+0x140349500,generated,f4_forms::instance::change::Additions,
+0x1403495a0,generated,f4_forms::instance::change::Additions,
+0x1403495b0,generated,f4_forms::instance::change::Additions,
+0x140349640,generated,f4_forms::instance::change::Additions,
 0x1403496e0,todo,,
 0x1403496f0,todo,,
 0x140349700,todo,,
@@ -4239,7 +4239,7 @@ address,status,rust_path,note
 0x14034c0b0,todo,,
 0x14034c250,todo,,
 0x14034c3d0,todo,,
-0x14034c570,todo,,
+0x14034c570,ported,f4_forms::instance::weapon::MadeWeapon::without_parts,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x14034c600,todo,,
 0x14034c620,todo,,
 0x14034c6e0,todo,,
@@ -4281,193 +4281,193 @@ address,status,rust_path,note
 0x14034e790,dropped,,nothing in the executable refers to it
 0x14034e7e0,dropped,,nothing in the executable refers to it
 0x14034e810,dropped,,nothing in the executable refers to it
-0x14034e890,todo,,
-0x14034e8a0,todo,,
+0x14034e890,ported,f4_forms::instance::weapon::MadeWeapon::apply_other,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034e8a0,ported,f4_forms::instance::weapon::MadeWeapon::apply_other,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x14034e8d0,todo,,
-0x14034e8f0,todo,,
+0x14034e8f0,ported,f4_forms::instance::weapon::MadeWeapon::apply_other,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x14034e960,todo,,
-0x14034e980,todo,,
-0x14034e990,todo,,
-0x14034e9a0,todo,,
-0x14034ea00,todo,,
+0x14034e980,ported,f4_forms::instance::weapon::MadeWeapon::apply_other,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034e990,ported,f4_forms::instance::weapon::MadeWeapon::apply_other,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034e9a0,ported,f4_forms::instance::weapon::MadeWeapon::apply_other,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034ea00,ported,f4_forms::instance::weapon::MadeWeapon::apply_other,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x14034ea90,dropped,,nothing in the executable refers to it
-0x14034eb20,todo,,
-0x14034ec10,todo,,
-0x14034ecc0,todo,,
-0x14034ed20,todo,,
-0x14034edd0,todo,,
-0x14034ee30,todo,,
-0x14034eee0,todo,,
-0x14034ef40,todo,,
-0x14034ef70,todo,,
-0x14034efd0,todo,,
-0x14034f010,todo,,
-0x14034f050,todo,,
-0x14034f060,todo,,
-0x14034f070,todo,,
-0x14034f160,todo,,
-0x14034f200,todo,,
-0x14034f240,todo,,
-0x14034f2d0,todo,,
-0x14034f2f0,todo,,
-0x14034f380,todo,,
-0x14034f3a0,todo,,
-0x14034f430,todo,,
-0x14034f450,todo,,
-0x14034f4e0,todo,,
-0x14034f500,todo,,
-0x14034f590,todo,,
-0x14034f5b0,todo,,
-0x14034f640,todo,,
+0x14034eb20,ported,f4_forms::instance::change::Tuned::change,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034ec10,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034ecc0,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034ed20,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034edd0,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034ee30,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034eee0,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034ef40,ported,f4_forms::instance::weapon::MadeWeapon::apply_other,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034ef70,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034efd0,ported,f4_forms::instance::weapon::MadeWeapon::apply_other,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034f010,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034f050,ported,f4_forms::instance::weapon::MadeWeapon::apply_other,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034f060,ported,f4_forms::instance::weapon::MadeWeapon::apply_other,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034f070,ported,f4_forms::instance::change::Tuned::change,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034f160,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034f200,ported,f4_forms::instance::weapon::MadeWeapon::apply_other,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034f240,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034f2d0,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034f2f0,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034f380,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034f3a0,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034f430,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034f450,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034f4e0,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034f500,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034f590,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034f5b0,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034f640,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x14034f660,dropped,,nothing in the executable refers to it
-0x14034f710,todo,,
-0x14034f7a0,todo,,
-0x14034f7c0,todo,,
-0x14034f850,todo,,
-0x14034f870,todo,,
-0x14034f900,todo,,
-0x14034f920,todo,,
-0x14034f940,todo,,
-0x14034f960,todo,,
-0x14034f9f0,todo,,
-0x14034fa10,todo,,
-0x14034faa0,todo,,
-0x14034fac0,todo,,
-0x14034fb50,todo,,
-0x14034fb70,todo,,
-0x14034fb90,todo,,
-0x14034fbb0,todo,,
-0x14034fc00,todo,,
-0x14034fc20,todo,,
-0x14034fc70,todo,,
+0x14034f710,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034f7a0,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034f7c0,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034f850,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034f870,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034f900,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034f920,ported,f4_forms::instance::weapon::MadeWeapon::apply_other,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034f940,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034f960,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034f9f0,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034fa10,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034faa0,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034fac0,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034fb50,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034fb70,ported,f4_forms::instance::weapon::MadeWeapon::apply_other,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034fb90,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034fbb0,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034fc00,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034fc20,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034fc70,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x14034fc90,dropped,,nothing in the executable refers to it
-0x14034fd00,todo,,
-0x14034fd50,todo,,
-0x14034fd70,todo,,
-0x14034fdc0,todo,,
-0x14034fde0,todo,,
-0x14034fe30,todo,,
-0x14034fe50,todo,,
-0x14034fea0,todo,,
+0x14034fd00,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034fd50,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034fd70,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034fdc0,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034fde0,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034fe30,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034fe50,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034fea0,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x14034fec0,dropped,,nothing in the executable refers to it
 0x14034ff30,dropped,,only functions and tables that nothing uses refer to it
-0x14034ffa0,todo,,
-0x14034fff0,todo,,
-0x140350010,todo,,
-0x140350060,todo,,
-0x140350080,todo,,
-0x1403500d0,todo,,
-0x1403500f0,todo,,
-0x140350140,todo,,
-0x140350160,todo,,
-0x1403501b0,todo,,
+0x14034ffa0,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x14034fff0,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140350010,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140350060,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140350080,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1403500d0,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1403500f0,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140350140,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140350160,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1403501b0,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x1403501d0,dropped,,nothing in the executable refers to it
-0x140350240,todo,,
-0x140350290,todo,,
-0x1403502b0,todo,,
-0x140350300,todo,,
-0x140350320,todo,,
-0x140350370,todo,,
+0x140350240,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140350290,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1403502b0,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140350300,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140350320,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140350370,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x140350390,dropped,,nothing in the executable refers to it
-0x140350400,todo,,
-0x140350450,todo,,
-0x140350470,todo,,
-0x140350500,todo,,
-0x140350520,todo,,
-0x1403505b0,todo,,
-0x1403505d0,todo,,
-0x140350660,todo,,
-0x140350680,todo,,
-0x1403506b0,todo,,
-0x140350770,todo,,
-0x1403507d0,todo,,
-0x140350890,todo,,
-0x1403508f0,todo,,
-0x1403509b0,todo,,
-0x140350a10,todo,,
-0x140350ad0,todo,,
-0x140350b30,todo,,
-0x140350bf0,todo,,
-0x140350c50,todo,,
-0x140350d10,todo,,
-0x140350d70,todo,,
-0x140350e30,todo,,
-0x140350e90,todo,,
-0x140350f50,todo,,
-0x140350fb0,todo,,
-0x140351070,todo,,
-0x1403510d0,todo,,
-0x140351190,todo,,
-0x1403511f0,todo,,
-0x1403512b0,todo,,
-0x140351310,todo,,
-0x1403513d0,todo,,
-0x140351430,todo,,
-0x1403514f0,todo,,
-0x140351550,todo,,
-0x140351610,todo,,
-0x140351670,todo,,
-0x140351730,todo,,
-0x140351790,todo,,
-0x140351850,todo,,
-0x1403518b0,todo,,
-0x1403518e0,todo,,
-0x140351980,todo,,
-0x1403519e0,todo,,
-0x140351a30,todo,,
-0x140351a50,todo,,
-0x140351b10,todo,,
-0x140351b50,todo,,
-0x140351c10,todo,,
-0x140351c50,todo,,
-0x140351d10,todo,,
-0x140351d40,todo,,
-0x140351d60,todo,,
-0x140351d90,todo,,
-0x140351db0,todo,,
-0x140351de0,todo,,
-0x140351e00,todo,,
-0x140351e30,todo,,
-0x140351e50,todo,,
-0x140351e80,todo,,
-0x140351ea0,todo,,
-0x140351ed0,todo,,
-0x140351ef0,todo,,
-0x140351f20,todo,,
-0x140351f40,todo,,
-0x140351f70,todo,,
-0x140351f90,todo,,
-0x140351fc0,todo,,
-0x140351fe0,todo,,
-0x140352010,todo,,
-0x140352030,todo,,
-0x140352060,todo,,
-0x140352080,todo,,
-0x1403520b0,todo,,
-0x1403520d0,todo,,
-0x140352100,todo,,
-0x140352120,todo,,
-0x140352150,todo,,
-0x140352170,todo,,
-0x140352190,todo,,
-0x140352220,todo,,
-0x140352240,todo,,
-0x1403522d0,todo,,
+0x140350400,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140350450,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140350470,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140350500,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140350520,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1403505b0,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1403505d0,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140350660,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140350680,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1403506b0,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140350770,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1403507d0,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140350890,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1403508f0,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1403509b0,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140350a10,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140350ad0,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140350b30,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140350bf0,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140350c50,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140350d10,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140350d70,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140350e30,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140350e90,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140350f50,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140350fb0,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140351070,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1403510d0,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140351190,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1403511f0,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1403512b0,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140351310,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1403513d0,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140351430,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1403514f0,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140351550,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140351610,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140351670,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140351730,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140351790,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140351850,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1403518b0,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1403518e0,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140351980,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1403519e0,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140351a30,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140351a50,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140351b10,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140351b50,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140351c10,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140351c50,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140351d10,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140351d40,ported,f4_forms::instance::weapon::MadeWeapon::apply_other,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140351d60,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140351d90,ported,f4_forms::instance::weapon::MadeWeapon::apply_other,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140351db0,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140351de0,ported,f4_forms::instance::weapon::MadeWeapon::apply_other,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140351e00,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140351e30,ported,f4_forms::instance::weapon::MadeWeapon::apply_other,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140351e50,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140351e80,ported,f4_forms::instance::weapon::MadeWeapon::apply_other,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140351ea0,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140351ed0,ported,f4_forms::instance::weapon::MadeWeapon::apply_other,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140351ef0,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140351f20,ported,f4_forms::instance::weapon::MadeWeapon::apply_other,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140351f40,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140351f70,ported,f4_forms::instance::weapon::MadeWeapon::apply_other,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140351f90,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140351fc0,ported,f4_forms::instance::weapon::MadeWeapon::apply_other,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140351fe0,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140352010,ported,f4_forms::instance::weapon::MadeWeapon::apply_other,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140352030,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140352060,ported,f4_forms::instance::weapon::MadeWeapon::apply_other,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140352080,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1403520b0,ported,f4_forms::instance::weapon::MadeWeapon::apply_other,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1403520d0,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140352100,ported,f4_forms::instance::weapon::MadeWeapon::apply_other,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140352120,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140352150,ported,f4_forms::instance::weapon::MadeWeapon::apply_other,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140352170,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140352190,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140352220,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140352240,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1403522d0,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x1403522f0,dropped,,nothing in the executable refers to it
-0x1403523a0,todo,,
-0x140352430,todo,,
-0x140352450,todo,,
-0x1403524e0,todo,,
-0x140352500,todo,,
-0x140352590,todo,,
-0x1403525b0,todo,,
-0x140352600,todo,,
-0x140352620,todo,,
-0x140352670,todo,,
-0x140352690,todo,,
-0x1403526b0,todo,,
-0x1403526d0,todo,,
-0x140352760,todo,,
+0x1403523a0,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140352430,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140352450,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1403524e0,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140352500,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140352590,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1403525b0,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140352600,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140352620,ported,f4_forms::instance::weapon::MadeWeapon::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140352670,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140352690,ported,f4_forms::instance::weapon::MadeWeapon::apply_other,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1403526b0,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1403526d0,ported,f4_forms::instance::weapon::MadeWeapon::apply_other,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140352760,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x140352780,todo,,
 0x1403529f0,dropped,,nothing in the executable refers to it
 0x140352a50,dropped,,nothing in the executable refers to it
@@ -4501,11 +4501,11 @@ address,status,rust_path,note
 0x140354180,dropped,,nothing in the executable refers to it
 0x1403541c0,dropped,,nothing in the executable refers to it
 0x140354240,dropped,,nothing in the executable refers to it
-0x140354300,todo,,
-0x1403543d0,todo,,
+0x140354300,ported,f4_forms::instance::change::Assembly::changes,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1403543d0,ported,f4_forms::instance::change::Assembly::changes,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x1403544a0,dropped,,only functions and tables that nothing uses refer to it
 0x140354530,dropped,,nothing in the executable refers to it
-0x140354630,merged,,0x140317740
+0x140354630,ported,f4_forms::instance::change::Assembly::changes,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x1403546d0,dropped,,nothing in the executable refers to it
 0x140354750,dropped,,nothing in the executable refers to it
 0x140354bd0,dropped,,only functions and tables that nothing uses refer to it
@@ -4536,12 +4536,12 @@ address,status,rust_path,note
 0x140355b10,todo,,
 0x140355c40,dropped,,nothing in the executable refers to it
 0x140355c60,dropped,,nothing in the executable refers to it
-0x140355c80,merged,,0x140317c80
-0x140355d50,merged,,0x1402f4b10
+0x140355c80,ported,f4_forms::instance::change::Assembly::changes,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140355d50,ported,f4_forms::instance::change::Assembly::changes,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x140355e40,todo,,
-0x140355ed0,todo,,
+0x140355ed0,ported,f4_forms::instance::change::Assembly::changes,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x140356380,todo,,
-0x140356420,merged,,0x140318200
+0x140356420,ported,f4_forms::instance::change::Assembly::changes,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x1403564d0,todo,,
 0x140356620,merged,,0x14032a270
 0x140356700,dropped,,only functions and tables that nothing uses refer to it
@@ -4617,7 +4617,7 @@ address,status,rust_path,note
 0x1403590c0,dropped,,nothing in the executable refers to it
 0x140359100,generated,,
 0x140359150,dropped,,nothing in the executable refers to it
-0x1403591a0,merged,,0x1403196c0
+0x1403591a0,ported,f4_forms::instance::weapon::MadeWeapon::new,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x140359200,todo,,
 0x1403592b0,dropped,,nothing in the executable refers to it
 0x1403592e0,generated,,
@@ -4659,7 +4659,7 @@ address,status,rust_path,note
 0x140359aa0,merged,,0x140319ce0
 0x140359ac0,todo,,
 0x140359b30,merged,,0x140319d70
-0x140359b50,merged,,0x140319d90
+0x140359b50,ported,f4_forms::instance::weapon::MadeWeapon::property,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x140359b80,dropped,,nothing in the executable refers to it
 0x140359bb0,dropped,,nothing in the executable refers to it
 0x140359bd0,dropped,,nothing in the executable refers to it
@@ -18724,17 +18724,17 @@ address,status,rust_path,note
 0x1405b2380,todo,,
 0x1405b26d0,todo,,
 0x1405b2990,todo,,
-0x1405b2a10,todo,,
-0x1405b2a20,todo,,
+0x1405b2a10,generated,f4_forms::instance::change::Additions,
+0x1405b2a20,generated,f4_forms::instance::change::Additions,
 0x1405b2a90,todo,,
-0x1405b2ac0,todo,,
-0x1405b2ad0,todo,,
-0x1405b2b60,todo,,
-0x1405b2c00,todo,,
-0x1405b2c10,todo,,
-0x1405b2ca0,todo,,
+0x1405b2ac0,generated,f4_forms::instance::change::Additions,
+0x1405b2ad0,generated,f4_forms::instance::change::Additions,
+0x1405b2b60,generated,f4_forms::instance::change::Additions,
+0x1405b2c00,generated,f4_forms::instance::change::Additions,
+0x1405b2c10,generated,f4_forms::instance::change::Additions,
+0x1405b2ca0,generated,f4_forms::instance::change::Additions,
 0x1405b2d40,todo,,
-0x1405b2d50,todo,,
+0x1405b2d50,ported,f4_forms::instance::person::MadePerson::without_parts,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x1405b2e00,todo,,
 0x1405b2e90,todo,,
 0x1405b2ee0,todo,,
@@ -18876,13 +18876,13 @@ address,status,rust_path,note
 0x1405c10e0,dropped,,only functions and tables that nothing uses refer to it
 0x1405c1160,dropped,,nothing in the executable refers to it
 0x1405c1190,dropped,,nothing in the executable refers to it
-0x1405c11b0,todo,,
-0x1405c11c0,todo,,
-0x1405c14b0,todo,,
-0x1405c14c0,todo,,
-0x1405c14d0,todo,,
+0x1405c11b0,ported,f4_forms::instance::person::MadePerson::new,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1405c11c0,ported,f4_forms::instance::person::MadePerson::change_contents,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1405c14b0,ported,f4_forms::instance::person::MadePerson::new,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1405c14c0,ported,f4_forms::instance::person::MadePerson::new,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1405c14d0,ported,f4_forms::instance::person::MadePerson::new,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x1405c1550,todo,,
-0x1405c1570,todo,,
+0x1405c1570,ported,f4_forms::instance::change::Change::apply_to_color,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x1405c15f0,todo,,
 0x1405c1610,todo,,
 0x1405c1690,dropped,,nothing in the executable refers to it
@@ -18946,11 +18946,11 @@ address,status,rust_path,note
 0x1405c3d30,dropped,,nothing in the executable refers to it
 0x1405c3da0,dropped,,nothing in the executable refers to it
 0x1405c3e20,dropped,,nothing in the executable refers to it
-0x1405c3ea0,todo,,
+0x1405c3ea0,ported,f4_forms::instance::change::Assembly::changes,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x1405c3f70,todo,,
 0x1405c4040,dropped,,nothing in the executable refers to it
 0x1405c4110,dropped,,nothing in the executable refers to it
-0x1405c41d0,merged,,0x140317740
+0x1405c41d0,ported,f4_forms::instance::change::Assembly::changes,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x1405c4270,dropped,,nothing in the executable refers to it
 0x1405c42f0,dropped,,nothing in the executable refers to it
 0x1405c4340,dropped,,nothing in the executable refers to it
@@ -19028,10 +19028,10 @@ address,status,rust_path,note
 0x1405c77e0,dropped,,nothing in the executable refers to it
 0x1405c7840,dropped,,nothing in the executable refers to it
 0x1405c7860,dropped,,nothing in the executable refers to it
-0x1405c7880,merged,,0x140317c80
-0x1405c7950,merged,,0x1402f4b10
-0x1405c7a40,todo,,
-0x1405c7f50,merged,,0x140318200
+0x1405c7880,ported,f4_forms::instance::change::Assembly::changes,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1405c7950,ported,f4_forms::instance::change::Assembly::changes,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1405c7a40,ported,f4_forms::instance::change::Assembly::changes,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1405c7f50,ported,f4_forms::instance::change::Assembly::changes,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x1405c80c0,dropped,,nothing in the executable refers to it
 0x1405c8130,dropped,,nothing in the executable refers to it
 0x1405c81a0,dropped,,nothing in the executable refers to it
@@ -19129,7 +19129,7 @@ address,status,rust_path,note
 0x1405cc700,dropped,,nothing in the executable refers to it
 0x1405cc760,todo,,
 0x1405cc8d0,generated,,
-0x1405cc9f0,todo,,
+0x1405cc9f0,generated,f4_forms::instance::change::Additions,
 0x1405ccdc0,dropped,,nothing in the executable refers to it
 0x1405cd0d0,dropped,,nothing in the executable refers to it
 0x1405cd0f0,dropped,,nothing in the executable refers to it
@@ -19188,7 +19188,7 @@ address,status,rust_path,note
 0x1405ce810,dropped,,nothing in the executable refers to it
 0x1405ce860,dropped,,nothing in the executable refers to it
 0x1405ce8b0,ported,f4_forms::person::Person,
-0x1405ce9b0,merged,,0x1403196c0
+0x1405ce9b0,ported,f4_forms::instance::person::MadePerson::new,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x1405cea10,todo,,
 0x1405ceab0,dropped,,nothing in the executable refers to it
 0x1405cebf0,dropped,,nothing in the executable refers to it
