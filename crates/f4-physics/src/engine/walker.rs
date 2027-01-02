@@ -17,6 +17,7 @@
 //! Lengths are in meters here, as in all of the engine.
 
 mod body;
+pub mod course;
 pub mod footing;
 mod shape;
 pub mod steering;
