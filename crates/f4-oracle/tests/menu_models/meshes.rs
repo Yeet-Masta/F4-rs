@@ -111,19 +111,6 @@ fn things_are_as_large() {
             call!(game, 0x1_4128_e9b0, fn(usize, &mut Sphere), scene.address(), &mut theirs);
             let ours = sphere.transformed(&place);
             if !is_same(ours, theirs, &place) && sphere.radius > 0.0 {
-                for (number, block) in mesh.blocks.iter().enumerate().filter(|(_, block)| block.placed().is_some()) {
-                    let children =
-                        block.node().map(|node| node.children.iter().map(|child| child.0).collect::<Vec<_>>());
-                    let bound = block.shape().map(|shape| shape.geometry.bound);
-                    eprintln!(
-                        "{number} {} {} {bound:?} {children:?}",
-                        block.kind(),
-                        &*block.placed().unwrap().object.name
-                    );
-                }
-                for object in scene.all() {
-                    eprintln!("{} {:?}", object.name(), super::read::<[f32; 4]>(object.address(), 0xb0));
-                }
                 wrong.push(format!("{path}: {ours:?} {theirs:?}"));
             }
         }
@@ -131,7 +118,7 @@ fn things_are_as_large() {
         with_glow += u32::from(mesh.blocks.iter().any(|block| block.kind() == "NiBillboardNode"));
     });
     assert!(wrong.is_empty(), "{} of {count}: {:#?}", wrong.len(), &wrong[..wrong.len().min(6)]);
-    eprintln!("{count} meshes, {with_glow} of them with something that turns to the camera");
+    println!("{count} meshes, {with_glow} of them with something that turns to the camera");
 }
 
 #[test]
@@ -165,7 +152,7 @@ fn weapons_are_shown_without_their_sheath() {
         }
     });
     assert!(without > 20, "{without}");
-    eprintln!("{with_own} weapons have a sheath of their own");
+    println!("{with_own} weapons have a sheath of their own");
 }
 
 /// How many things are below one of a mesh, itself included, as far as the game has loaded them.

@@ -1,5 +1,7 @@
 //! The thing that the player turns, moves and brings nearer: after the same steps it is at the same place.
 
+use std::sync::atomic::{AtomicU32, Ordering};
+
 use f4_core::{maths::Transform, random::Random, settings};
 use f4_formats::{nif::Nif, plugin::Tag};
 use f4_forms::{FormId, transform::Transform as Preview};
@@ -24,7 +26,6 @@ use super::{
 
 /// Fields of `Inventory3DManager`.
 const FLAGS: usize = 0x10;
-const SPOT: usize = 0x14;
 const SCALE: usize = 0x20;
 const SHOWN: usize = 0x30;
 const COUNT: usize = 0x40;
@@ -49,6 +50,8 @@ settings! {
 struct Both<'a> {
     game: &'a Game,
     manager: Address,
+    /// Where the game shows things.
+    stage: Address,
     ours: Showcase<usize>,
     /// How many were shown.
     count: usize,
@@ -75,12 +78,15 @@ impl<'a> Both<'a> {
         set_size(game, size);
         // Made-up settings can have edges that no thing reaches, or none at all. Both have to do the same then.
         let settings: ShowcaseSettings = game.settings(if number.is_multiple_of(3) { 0 } else { number });
-        let stage = format!("Showcase {number}");
+        // The game keeps stages by name, also those of other tests.
+        static STAGES: AtomicU32 = AtomicU32::new(0);
+        let stage = format!("Showcase {}", STAGES.fetch_add(1, Ordering::Relaxed));
+        let camera: CameraSettings = game.settings(0);
         stages::create(game, &stage, 7, 0.0);
         let manager = zeros(0x140);
         call!(game, 0x1_4128_9f80, fn(Address) -> Address, manager);
         write(manager, STAGE, stages::name(game, &stage));
-        let mut ours = Showcase::new(settings, View::new(None, false, &game.settings::<CameraSettings>(0)), size);
+        let mut ours = Showcase::new(settings, View::new(None, false, &camera), size);
         ours.settings.is_on = true;
         ours.mouse = game.settings(number);
         // Looking up and down can be turned around, but things in menus stay as they are.
@@ -94,7 +100,8 @@ impl<'a> Both<'a> {
         let at = Vec2::new(part(random), part(random));
         ours.spot = Spot { at, distance: 0.5 + part(random) };
         call!(game, 0x1_4128_b630, fn(Address, &Vec3, bool), manager, &at.extend(ours.spot.distance), true);
-        Self { game, manager, ours, count: 0, spread: 1.0 }
+        let stage = stages::find(game, &stage);
+        Self { game, manager, stage, ours, count: 0, spread: 1.0 }
     }
 
     /// Lets both show something.
@@ -138,17 +145,6 @@ impl<'a> Both<'a> {
         let reach = place.distance(bounds.center) + bounds.radius;
         let turned = 1e-4 * self.spread;
         let tolerance = place.length() * 2e-5 + reach * turned + 1e-3;
-        if !ours.translation.abs_diff_eq(place, tolerance) {
-            let mut theirs = f4_core::maths::Sphere::default();
-            call!(self.game, 0x1_4128_e9b0, fn(usize, &mut f4_core::maths::Sphere), model, &mut theirs);
-            eprintln!(
-                "{} spot {:?} scale {} centered {}\n ours {ours:?} {bounds:?}\n theirs {place} {scale} {theirs:?}",
-                about(),
-                self.ours.spot,
-                self.ours.scale,
-                self.ours.is_centered
-            );
-        }
         assert!(ours.translation.abs_diff_eq(place, tolerance), "{}: {} {place}", about(), ours.translation);
         // The game has a quick and rough function for angles, which it needs to turn a thing as the last one.
         for (ours, theirs) in ours.rotation.to_cols_array_2d().into_iter().zip(axes) {
@@ -379,7 +375,7 @@ fn things_have_the_same_lights() {
             let lights: usual::ItemLights = game.settings(seed);
             let mut both = Both::new(&game, 1000 + seed, &mut random);
             both.show(&thing);
-            let stage = stages::find(&game, &format!("Showcase {}", 1000 + seed));
+            let stage = both.stage;
             stages::compare_lights(stage, field::THING_LIGHTS, &usual::item_lights(&lights));
             assert_eq!(read::<Address>(stage, field::THING), thing.scene.address());
         }
@@ -393,7 +389,7 @@ fn what_somebody_hides_is_hidden() {
     set_size(&game, SIZES[0]);
     let mut random = Random::new(8);
     let mut both = Both::new(&game, 2000, &mut random);
-    let stage = stages::find(&game, "Showcase 2000");
+    let stage = both.stage;
     let names = ["ContainerMenu", "InventoryMenu", "Something"];
     for _ in 0..200 {
         let name = names[random.below(3) as usize];

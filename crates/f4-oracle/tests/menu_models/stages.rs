@@ -43,10 +43,7 @@ pub mod field {
     pub const BACKGROUND: usize = 0x5c;
     pub const EFFECT: usize = 0x60;
     pub const SIZE: usize = 0x68;
-    pub const SCREEN: usize = 0x6c;
     pub const DEPTH: usize = 0x74;
-    pub const IN_WORLD: usize = 0x78;
-    pub const IN_FRONT: usize = 0x80;
     pub const THING: usize = 0x88;
     pub const CAMERAS: usize = 0x1a8;
     pub const FRONT_LIGHTS: usize = 0x1c8;
@@ -498,7 +495,7 @@ fn cones_are_aimed_the_same() {
     const ADD_LIGHT: usize = 0x1_4280_f330;
     static ADDED: Mutex<Vec<[f32; 16]>> = Mutex::new(Vec::new());
     unsafe extern "win64" fn add(_: Address, _: Address, about: *const [f32; 16]) -> Address {
-        // SAFETY: `LIGHT_CREATE_PARAMS`.
+        // SAFETY: the game hands over this many numbers about a light.
         locked(&ADDED).push(unsafe { *about });
         0
     }
@@ -816,7 +813,11 @@ fn stages_are_drawn_in_the_same_order() {
         }
         call!(game, SORT, fn());
         let (list, count) = stages_of_the_game();
-        let theirs: Vec<_> = (0..count).filter_map(|index| named(read(read(list, index * 8), 0x208))).collect();
+        let theirs: Vec<_> = (0..count)
+            .filter_map(|index| named(read(read(list, index * 8), 0x208)))
+            // Other tests have some too.
+            .filter(|name| ours.get(Name::new(name)).is_some())
+            .collect();
         assert_eq!(ours.drawn(false).map(|stage| stage.name.to_string()).collect::<Vec<_>>(), theirs);
         for name in theirs {
             call!(game, 0x1_40ae_5ad0, fn(Address), find(&game, &name));

@@ -13,7 +13,7 @@ use glam::{Mat3, Vec3};
 
 use super::{
     Address, call, read,
-    stages::{self, LOADED, compare, find, name, prepare_nodes, prepared, set_size},
+    stages::{self, LOADED, compare, find, prepare_nodes, prepared, set_size},
     write, zeros,
 };
 
@@ -77,5 +77,4 @@ fn locks_and_picks_are_at_the_same_places() {
         }
         call!(game, 0x1_40ae_5ad0, fn(Address), theirs);
     }
-    let _ = name;
 }

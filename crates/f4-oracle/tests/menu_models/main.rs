@@ -2,7 +2,7 @@
 //! turn, camera and lights.
 //!
 //! The game makes its own `Interface3D::Renderer` and `Inventory3DManager` here, and loads the owner's meshes itself.
-//! Nothing is drawn.
+//! Then the renderer draws some of them.
 
 mod choice;
 mod items;
@@ -11,7 +11,6 @@ mod meshes;
 #[path = "../plugin_scene/original.rs"]
 #[expect(dead_code, reason = "other tests need more of it")]
 mod original;
-#[cfg(any())]
 mod pictures;
 mod showcase;
 mod stages;
