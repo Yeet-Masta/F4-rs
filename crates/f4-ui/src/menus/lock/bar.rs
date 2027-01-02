@@ -93,6 +93,11 @@ impl Bar {
         *bar_of(menu) = this;
     }
 
+    /// The bar itself, for the renderer.
+    pub fn colored(&self) -> Option<&Colored> {
+        self.bar.as_ref().map(|bar| &bar.colored)
+    }
+
     /// Takes over new colors of the game.
     pub fn recolor<E: BarHost>(&mut self, reach: &mut Reach<'_, E>) {
         if let Some(bar) = &mut self.bar {

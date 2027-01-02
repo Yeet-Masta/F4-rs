@@ -71,7 +71,7 @@ fn lines(text: &[u8]) -> impl Iterator<Item = &[u8]> {
 impl CreditsMenu {
     /// What the game colors, and what it puts behind it, for the renderer.
     pub fn colored(&self) -> impl Iterator<Item = &Colored> {
-        self.parts.iter()
+        self.parts.iter().chain(self.bar.colored())
     }
 
     fn open<E: Host>(&mut self, reach: &mut Reach<'_, E>) {

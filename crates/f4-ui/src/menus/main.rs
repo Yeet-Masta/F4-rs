@@ -561,6 +561,7 @@ impl<E: Host> Menu<E> for MainMenu {
     fn receive(&mut self, message: &Message, reach: &mut Reach<'_, E>) -> Reaction {
         match (message.kind, &message.payload) {
             (MessageKind::Show, payload) => self.open(*payload == Payload::Bool(true), reach),
+            (MessageKind::Hide | MessageKind::ForceHide, _) if !self.pages.is_open => {}
             (MessageKind::Hide | MessageKind::ForceHide, _) => self.close(reach),
             (MessageKind::Update, Payload::Bool(true)) => {
                 if std::mem::take(&mut self.shows_credits) {

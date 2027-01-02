@@ -434,6 +434,7 @@ impl<E: Host> Menu<E> for PauseMenu {
     fn receive(&mut self, message: &Message, reach: &mut Reach<'_, E>) -> Reaction {
         match (message.kind, &message.payload) {
             (MessageKind::Show, _) => self.open(reach),
+            (MessageKind::Hide | MessageKind::ForceHide, _) if !self.pages.is_open => {}
             (MessageKind::Hide | MessageKind::ForceHide, _) => {
                 self.close_pages(reach);
                 reach.engine.send(to_hud(false));

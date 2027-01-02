@@ -8,7 +8,12 @@ use f4_core::{
     settings::{Source, settings},
 };
 use f4_platform::{
-    input::{Input, controls::Context, event::Event},
+    input::{
+        Input,
+        controls::Context,
+        event::{Event, Signal},
+        gamepad::Side,
+    },
     settings::current::Value as Setting,
 };
 use f4_world::Message;
@@ -291,6 +296,8 @@ const LOAD_BACKGROUND: &str = "BackgroundAndBrackets_mc.LoadPanelBackground_mc";
 pub struct Pages {
     /// The menu in the movie.
     pub root: Option<Object>,
+    /// Whether the menu is open. One that is told twice to close has nothing left to do the second time.
+    pub is_open: bool,
     /// The bar with buttons.
     pub bar: Bar,
     /// How new the movie is.
@@ -319,7 +326,7 @@ pub struct Pages {
 impl Pages {
     /// What the game colors, and what it puts behind it, for the renderer.
     pub fn colored(&self) -> impl Iterator<Item = &Colored> {
-        self.parts.iter().chain(self.backgrounds.iter().flatten())
+        self.parts.iter().chain(self.backgrounds.iter().flatten()).chain(self.bar.colored())
     }
 
     /// Adds parts that only one of the menus has.
@@ -436,7 +443,7 @@ pub(in crate::menus) trait HasPages<E: Host>: HasSaves<E> {
         reach.engine.set_keys(Context::VirtualController, true);
         let saves = SaveList::new(reach.engine);
         let pages = self.pages();
-        *pages = Pages { saves, ..Pages::default() };
+        *pages = Pages { is_open: true, saves, ..Pages::default() };
         let Value::Object(root) = reach.movie.variable(ROOT) else { return };
         pages.root = Some(root.clone());
         pages.version = reach.movie.member(&root, "dataVersion").unsigned();
@@ -456,6 +463,7 @@ pub(in crate::menus) trait HasPages<E: Host>: HasSaves<E> {
 
     /// Lets go of everything, when the menu closes.
     fn close_pages(&mut self, reach: &mut Reach<'_, E>) {
+        self.pages().is_open = false;
         self.pages().bar.close(reach);
         reach.engine.show_picture(None);
         reach.engine.set_keys(Context::VirtualController, false);
@@ -472,6 +480,12 @@ pub(in crate::menus) trait HasPages<E: Host>: HasSaves<E> {
         let now = pages.now;
         self.go_on(now, reach);
         self.follow_keys(reach);
+        // The right stick moves the text of help.
+        for event in reach.engine.events().iter() {
+            if let Signal::Stick { side: Side::Right, position, .. } = event.signal {
+                self.tell("OnRightStickInput", &position.map(Value::from), reach);
+            }
+        }
         self.pages().recolor(reach);
     }
 
