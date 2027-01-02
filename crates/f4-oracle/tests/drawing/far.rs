@@ -251,8 +251,7 @@ fn real_land_hides_distant_land() {
     pass.set_surroundings(&queue, &Surroundings { loaded: None, camera: view.position, shine });
     let seen = draw((&device, &queue), &pass, &view, &[spotted.unwrap()]);
     let brightest = |pixel: usize| seen[pixel].into_iter().max().unwrap_or(0);
-    let all =
-        (0..SIZE).map(|row| brightest(row * SIZE + SIZE / 4)).chain((0..SIZE / 4).map(|column| brightest(column)));
+    let all = (0..SIZE).map(|row| brightest(row * SIZE + SIZE / 4)).chain((0..SIZE / 4).map(brightest));
     let (least, most) = all.fold((u8::MAX, 0), |(least, most), part| (least.min(part), most.max(part)));
     assert!(most - least > 10, "{least} to {most}");
 }

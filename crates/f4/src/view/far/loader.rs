@@ -6,7 +6,7 @@ use std::{
     ptr,
     sync::{
         Arc, Mutex, OnceLock, PoisonError,
-        mpsc::{self, Receiver, Sender, TryRecvError},
+        mpsc::{self, Receiver, Sender},
     },
     thread::Scope,
 };
@@ -74,7 +74,7 @@ pub enum Part {
     Solid {
         mesh: Mesh,
         place: Transform,
-        dress: Dress,
+        dress: Box<Dress>,
         /// Its triangles, if it has a group of them for each cell.
         groups: Option<Box<SegmentedTriShape>>,
         /// The thing that has to be there, or else this is not there either.
@@ -190,10 +190,7 @@ impl Loader {
 
     /// Something that is done, if there is any.
     pub fn take(&self) -> Option<Done> {
-        match self.done.try_recv() {
-            Ok(done) => Some(done),
-            Err(TryRecvError::Empty | TryRecvError::Disconnected) => None,
-        }
+        self.done.try_recv().ok()
     }
 
     /// Waits until something is done. `None` if nobody works any more.
@@ -237,7 +234,8 @@ impl Workshop<'_> {
                     let look = distant::look(shader, alpha, &self.shine);
                     let (textures, tiling) =
                         (self.block_textures(&file, shader, block.kind), Tiling { u: false, v: false });
-                    let dress = Dress { look, textures, tiling, two_sided: false, has_alpha_test: alpha.is_some() };
+                    let has_alpha_test = alpha.is_some();
+                    let dress = Box::new(Dress { look, textures, tiling, two_sided: false, has_alpha_test });
                     Part::Solid { mesh, place, dress, groups, needs: needed_reference(&file, shape).map(FormId) }
                 }
                 // Only water has none.

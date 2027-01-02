@@ -80,7 +80,7 @@ struct ReadyBlock<'a> {
 struct Solid {
     mesh: Mesh,
     place: Transform,
-    dress: Dress,
+    dress: Box<Dress>,
     /// What is drawn if it does not fade.
     whole: Kept,
 }
@@ -176,7 +176,7 @@ impl<'a> Far<'a> {
     pub fn settle(&mut self, pass: &mut GeometryPass<'a>, library: &mut Library<'_>, view: &View) {
         /// Longer than it takes to fade.
         const SECONDS: f32 = 10.0;
-        /// Each time, larger blocks can make room for smaller ones.
+        /// Each time, one of the largest squares is looked at. The Commonwealth has 64.
         const TIMES: usize = 100;
         for _ in 0..TIMES {
             self.choose(view, SECONDS);
@@ -329,7 +329,7 @@ impl<'a> Far<'a> {
         let end = fade.end;
         let breeze = Breeze { wind, seconds: [before, seconds], fade, walkers: [Walker::NOBODY; 4] };
         for Sort { grass, patches } in self.grass.values() {
-            let Some(object) = grass.object(&*patches, view, end) else { continue };
+            let Some(object) = grass.object(patches, view, end) else { continue };
             grass.set_breeze(&self.queue, &breeze, camera);
             objects.push(object);
             count.sorts += 1;
