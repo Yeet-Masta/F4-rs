@@ -19,6 +19,41 @@ pub fn integer(text: &str) -> i32 {
 
 /// The number at the start of a text, if there is one.
 pub fn float(text: &str) -> Option<f32> {
+    decimal(text)?.parse().ok()
+}
+
+/// The number at the start of a text that the player has typed, or 0. Unlike one in a file, it is rounded twice: first
+/// to 64 bits.
+pub fn typed_float(text: &str) -> f32 {
+    decimal(text).and_then(|number| number.parse::<f64>().ok()).unwrap_or_default() as f32
+}
+
+/// The whole number at the start of a text that the player has typed, or 0. What is too large becomes the largest one.
+pub fn typed_integer(text: &str) -> i32 {
+    let text = text.trim_ascii_start();
+    let (sign, digits) = match text.strip_prefix('-') {
+        Some(digits) => (-1, digits),
+        None => (1, text.strip_prefix('+').unwrap_or(text)),
+    };
+    digits
+        .chars()
+        .map_while(|letter| letter.to_digit(10))
+        .fold(0_i32, |number, digit| number.saturating_mul(10).saturating_add(sign * digit.cast_signed()))
+}
+
+/// The number of base 16 at the start of a text that the player has typed, or 0. What is too large becomes the largest
+/// one.
+pub fn typed_color(text: &str) -> u32 {
+    let text = text.trim_ascii_start();
+    let digits = text.strip_prefix(['+', '-']).unwrap_or(text);
+    let digits = digits.strip_prefix("0x").or_else(|| digits.strip_prefix("0X")).unwrap_or(digits);
+    let digits = digits.chars().map_while(|letter| letter.to_digit(16));
+    let number = digits.fold(0_u32, |number, digit| number.checked_mul(16).map_or(u32::MAX, |number| number | digit));
+    if text.starts_with('-') { number.wrapping_neg() } else { number }
+}
+
+/// The part at the start of a text that is a number, if there is one.
+fn decimal(text: &str) -> Option<&str> {
     let text = text.trim_ascii_start();
     let digits = |from: usize| from + text[from..].bytes().take_while(u8::is_ascii_digit).count();
     let sign = usize::from(text.starts_with(['+', '-']));
@@ -32,7 +67,7 @@ pub fn float(text: &str) -> Option<f32> {
         let digits = digits(text.len() - power.strip_prefix(['+', '-']).unwrap_or(power).len());
         text[..digits].ends_with(|letter: char| letter.is_ascii_digit()).then_some(digits)
     });
-    text[..power.unwrap_or(end)].parse().ok()
+    Some(&text[..power.unwrap_or(end)])
 }
 
 /// What is left of a number when a file does not have it: the game then reads it from a text with 6 decimals.

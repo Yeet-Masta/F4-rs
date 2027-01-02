@@ -72,7 +72,7 @@ impl Trees {
             };
         } else if matches!(state, State::Coming | State::Shown)
             && file == FileState::Ready
-            && !view.loaded.is_some_and(|cells| cells.touch(place))
+            && !view.loaded.is_some_and(|cells| cells.touch(place.first(), place.size.into()))
         {
             *state = State::Empty;
         }

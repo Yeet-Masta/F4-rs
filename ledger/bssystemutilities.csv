@@ -1,19 +1,19 @@
 address,status,rust_path,note
 0x14292b870,generated,,
-0x14292b9c0,todo,,
+0x14292b9c0,ported,f4_platform::files::read_creations,crates/f4-oracle/tests/start/main.rs::the_same_plugins_and_files_are_found
 0x14292b9f0,todo,,
 0x14292ba00,dropped,,nothing in the executable refers to it
 0x14292ba30,dropped,,nothing in the executable refers to it
-0x14292ba90,todo,,
+0x14292ba90,dropped,,the list of creations is a list that its caller has
 0x14292baa0,todo,,
-0x14292bb30,todo,,
+0x14292bb30,dropped,,the list of creations is a list that its caller has
 0x14292bb60,todo,,
 0x14292bbe0,todo,,
-0x14292bc20,ported,f4_platform::files::Files::archives_of_add_on,
+0x14292bc20,ported,f4_platform::files::Files::archives_of_add_on,crates/f4-oracle/tests/start/main.rs::the_same_plugins_and_files_are_found
 0x14292bca0,ported,f4_forms::load_order::ADD_ONS,
 0x14292bcd0,todo,,
 0x14292bd50,todo,,
-0x14292be40,todo,,
+0x14292be40,ported,f4_platform::files::read_creations,crates/f4-oracle/tests/start/main.rs::the_same_plugins_and_files_are_found
 0x14292bfd0,dropped,,nothing in the executable refers to it
 0x14292c030,generated,,
 0x14292c090,todo,,
@@ -92,9 +92,9 @@ address,status,rust_path,note
 0x14292ca30,dropped,,only what is dropped calls it
 0x14292ca40,todo,,
 0x14292caa0,dropped,,nothing in the executable refers to it
-0x14292caf0,todo,,
-0x14292cb10,ported,f4_platform::files::Files::archives_of_add_on,
-0x14292ccc0,ported,f4_platform::files::Files::archives_of_add_on,
+0x14292caf0,ported,f4_platform::files::Files::archives_of_add_on,crates/f4-oracle/tests/start/main.rs::the_same_plugins_and_files_are_found
+0x14292cb10,ported,f4_platform::files::Files::archives_of_add_on,crates/f4-oracle/tests/start/main.rs::the_same_plugins_and_files_are_found
+0x14292ccc0,ported,f4_platform::files::Files::archives_of_add_on,crates/f4-oracle/tests/start/main.rs::the_same_plugins_and_files_are_found
 0x14292ce40,dropped,,nothing in the executable refers to it
 0x14292ceb0,generated,,
 0x14292cf20,todo,,

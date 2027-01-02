@@ -33,11 +33,11 @@ impl CellState {
 
 /// The cells that the game came across, by their numbers. They stay when they are not loaded any more.
 #[derive(Clone, Debug, Default)]
-pub struct Cells {
+pub struct CellStates {
     states: HashMap<FormId, CellState>,
 }
 
-impl Cells {
+impl CellStates {
     /// What is known of a cell, if the game came across it.
     pub fn get(&self, cell: Link<Cell>) -> Option<&CellState> {
         self.states.get(&cell.id)
@@ -53,7 +53,7 @@ impl Cells {
 mod tests {
     use f4_forms::{Form, FormId, Link, cell};
 
-    use super::{Cell, Cells};
+    use super::{Cell, CellStates};
     use crate::ownership::Who;
 
     #[test]
@@ -63,7 +63,7 @@ mod tests {
         record.data.title = Some("Home".to_owned());
         record.data.owner = Some(owner);
         record.data.owner_rank = Some(2);
-        let mut cells = Cells::default();
+        let mut cells = CellStates::default();
         assert_eq!(cells.get(Link::new(FormId(5))), None);
 
         let state = cells.get_or_add(&record);
