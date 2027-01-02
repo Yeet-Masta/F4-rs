@@ -379,3 +379,75 @@ impl SearchSettings {
         points.into_iter().fold(self.most_points, f32::min)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_world::ActorKey;
+    use slotmap::KeyData;
+
+    use super::{Fights, Group, GroupId, Joining};
+
+    /// Members and targets, and nothing else.
+    #[derive(Default)]
+    struct People([Vec<ActorKey>; 2]);
+
+    impl Group for People {
+        fn new(_: GroupId) -> Self {
+            Self::default()
+        }
+        fn members(&self) -> impl Iterator<Item = ActorKey> {
+            self.0[0].iter().copied()
+        }
+        fn targets(&self) -> impl Iterator<Item = ActorKey> {
+            self.0[1].iter().copied()
+        }
+        fn add_member(&mut self, actor: ActorKey) -> bool {
+            self.0[0].push(actor);
+            true
+        }
+        fn remove_member(&mut self, actor: ActorKey) {
+            self.0[0].retain(|&other| other != actor);
+        }
+        fn add_target(&mut self, actor: ActorKey) -> bool {
+            self.0[1].push(actor);
+            true
+        }
+        fn remove_target(&mut self, actor: ActorKey) {
+            self.0[1].retain(|&other| other != actor);
+        }
+    }
+
+    fn actor(number: u64) -> ActorKey {
+        KeyData::from_ffi((1 << 32) | number).into()
+    }
+
+    #[test]
+    fn who_comes_out_of_a_save_finds_their_group() {
+        let mut fights = Fights::<People>::default();
+        let [member, other, target] = [1, 2, 3].map(actor);
+        let id = GroupId(1);
+        assert_eq!(fights.attack(member, None, target, true), Joining::Begins(id));
+        assert_eq!(fights.rejoin(member, id, Some(target)), id);
+        assert_eq!(fights.rejoin(other, id, None), id);
+        assert_eq!(fights.group(id).unwrap().0[0], [member, other]);
+
+        let own = fights.rejoin(other, GroupId(9), Some(target));
+        assert_eq!(own, GroupId(2));
+        assert_eq!(fights.group(own).unwrap().0, [[other], [target]]);
+        assert!(fights.has_target(own, |it| it == target));
+        assert!(!fights.has_target(own, |it| it == member));
+        assert!(!fights.has_target(GroupId(9), |_| true));
+    }
+
+    #[test]
+    fn empty_places_stay_until_all_fights_are_over() {
+        let mut fights = Fights::<People>::default();
+        let [first, second] = [fights.create(), fights.create()];
+        fights.group_mut(second).unwrap().add_member(actor(1));
+        fights.clean_up(|group| group.members().next().is_none());
+        assert!(fights.group(first).is_none());
+        assert_eq!(fights.places.len(), 2);
+        fights.clean_up(|_| true);
+        assert!(fights.places.is_empty());
+    }
+}

@@ -1378,7 +1378,8 @@ fn fight(seed: u32, steps: usize) -> Result<(), TestCaseError> {
     theirs.controller.set(0x88, [now, settings.far.interval]);
 
     for index in 0..steps {
-        let seconds = [0.0, 0.05, 0.3, 2.0][random.below(4) as usize];
+        // After two minutes an attack is forgotten.
+        let seconds = if random.below(24) == 0 { 120.0 } else { [0.0, 0.05, 0.3, 2.0][random.below(4) as usize] };
         let before: f32 = now;
         now += seconds;
         // The game only knows both times, which are rounded.
@@ -1428,7 +1429,10 @@ fn fight(seed: u32, steps: usize) -> Result<(), TestCaseError> {
         prop_assert_eq!(stances, it.get::<[u32; 2]>(0x74), "{}: {:?}", index, step);
         let flags = [fighter.must_stop, fighter.is_paused(), fighter.is_inactive()];
         prop_assert_eq!(flags, [0x189, 0x18b, 0x18c].map(|offset| it.get::<bool>(offset)));
-        prop_assert!((fighter.walk_seconds - it.get::<f32>(0x90)).abs() < 1e-5, "{}: {:?}", index, step);
+        // It is a difference of two times, and the game rounds each.
+        let rounding = 2.0 * now.max(2.0 * settings.far.interval) * f32::EPSILON;
+        let walked = [fighter.walk_seconds, it.get(0x90)];
+        prop_assert!((walked[0] - walked[1]).abs() <= rounding, "{}: {:?}: {:?}", index, step, walked);
         let ours = [
             fighter.aims.best().map(number),
             fighter.current_aim().map(number),

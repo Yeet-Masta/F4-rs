@@ -436,6 +436,29 @@ proptest! {
         };
         prop_assert_eq!(buffer.position as usize, data.len());
         prop_assert_eq!(seen_by_game(&whole.iter().map(|&at| read[at]).collect::<Vec<_>>()), expected);
+
+        // Two fighters only have the same thing if it can be shared.
+        let thing = both.things[0];
+        let (mut saved, mut loaded) = (Saved::default(), Loaded::default());
+        let mut writer = Writer::new(&mut forms);
+        saved.save(Some(thing), &both.ours, clock, &mut writer);
+        saved.next_fighter();
+        saved.save(Some(thing), &both.ours, clock, &mut writer);
+        let data = writer.finish();
+        let mut reader = Reader::new(&data, &forms, NEWEST);
+        let is_shared = kinds[0] == 6;
+        let mut load = || {
+            loaded.next_fighter();
+            if is_shared {
+                loaded.load_shared(&mut arena, clock, &mut reader).unwrap()
+            } else {
+                loaded.load(&mut arena, clock, &mut reader).unwrap()
+            }
+        };
+        let [first, second] = [load(), load()];
+        reader.finish().unwrap();
+        prop_assert!(first.is_some());
+        prop_assert_eq!(first == second, is_shared);
     }
 
     /// A whole fighter, but for what belongs to other parts.

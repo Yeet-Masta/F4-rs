@@ -175,10 +175,12 @@ proptest! {
         let mut ours = fighter(clock);
         prop_assert!(ours.listeners.listens(EventKind::PathChanged, Listener::Fighter));
         script(|script| script.log.clear());
+        ours.stances.wanted = Stance::Crouched;
         let event = Event::PathChanged { actor: actor(0), from: STATES[from as usize], to: STATES[to as usize] };
         ours.tell(&event, &mut Mock, clock);
         ours.tell(&Event::PathStarted(actor(0)), &mut Mock, clock);
-        prop_assert_eq!(script(|script| std::mem::take(&mut script.log)).contains("follow path"), follows);
+        let log = script(|script| std::mem::take(&mut script.log));
+        prop_assert_eq!([log.contains("follow path"), log.contains("crouch")], [follows; 2], "{}", log);
         prop_assert_eq!(ours.state.past.path_started_at, TimeStamp::from_now(state.get(0x68), Clock::default()));
     }
 
