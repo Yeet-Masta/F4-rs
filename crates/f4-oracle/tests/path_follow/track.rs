@@ -67,6 +67,9 @@ proptest! {
                 }
             }
 
+            // Who gets exactly to a point is a case of its own.
+            let to_point = track.length_between(mark, mark.floor() + 1.0);
+            let distance = if choices.one_in(5) { to_point } else { distance };
             let mut found = 0.0;
             call!(
                 game, 0x1_4249_e9d0, (Address, f32, f32, *mut f32, *mut Aligned),

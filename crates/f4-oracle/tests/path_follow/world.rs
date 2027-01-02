@@ -278,6 +278,14 @@ impl World {
             self.target = (!choices.one_in(2)).then(|| any_target(choices, self.body.position));
             self.body.must_face = choices.one_in(3);
         }
+        // What moves can be somewhere else once an animation begins that was chosen for it.
+        if let Some(FaceTarget { at: LookAt::Heading(heading), .. }) = &mut self.target
+            && choices.one_in(30)
+        {
+            // Up to 30 degrees, the animation still fits.
+            let turn = if choices.one_in(2) { choices.between(0.48, 0.56) } else { choices.between(-0.7, 0.7) };
+            *heading = f4_navigation::walk::angles::wrapped(*heading + turn);
+        }
         if choices.one_in(30) {
             self.moves_freely = !choices.one_in(4);
             self.scenery.has_others = choices.one_in(3);

@@ -33,7 +33,7 @@ fn heading_or_north(direction: Vec3) -> f32 {
 
 impl<A: Copy> Follower<A> {
     /// The goal and how close to get to it. Where the path ends before, its last point is the goal.
-    pub(super) fn goal(&self) -> Option<(Vec3, f32)> {
+    pub fn goal(&self) -> Option<(Vec3, f32)> {
         /// How close to get to the last point.
         const CLOSE: f32 = 10.0;
         let (Some(task), Some(course)) = (&self.task, &self.course) else { return None };
@@ -72,7 +72,7 @@ impl<A: Copy> Follower<A> {
     }
 
     /// How far it is along the path to where they stop.
-    pub(super) fn distance_to_stop(&self) -> Option<f32> {
+    pub fn stop_distance(&self) -> Option<f32> {
         self.is_on_path().then(|| gait::length_to(self.track(), self.spot.mark, self.stop_mark()))
     }
 
@@ -85,7 +85,7 @@ impl<A: Copy> Follower<A> {
     }
 
     /// Whether the goal, or the last point, wants them to look somewhere.
-    pub(super) fn has_goal_heading(&self) -> bool {
+    pub fn looks_at_goal(&self) -> bool {
         let at_last = self.course.as_ref().filter(|_| self.is_on_path()).is_some_and(|course| {
             let is_door = course.path.points.last().is_some_and(|last| door_at(last).is_some());
             course.is_incomplete() || !course.is_loaded_to_end() && is_door
@@ -114,7 +114,7 @@ impl<A: Copy> Follower<A> {
 
     /// Whether they stop and then turn to where the goal wants them to look.
     pub(super) fn turns_at_goal(&self, now: &Now<'_>) -> bool {
-        now.body.can_turn && self.has_goal_heading() && self.end_pace() <= 0.0 && now.target.is_none()
+        now.body.can_turn && self.looks_at_goal() && self.end_pace() <= 0.0 && now.target.is_none()
     }
 
     pub(super) fn turn_at_goal<P>(&mut self, surroundings: &Surroundings<'_, P>) {

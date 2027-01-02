@@ -1,6 +1,6 @@
 //! Following a path through the air.
 //!
-//! What flies does not turn at points, but goes along an [`Arc`] through several of them, and then along the next one.
+//! What flies does not turn at points, but goes along an [`FlightArc`] through several of them, and then along the next one.
 
 use std::f32::consts::TAU;
 
@@ -9,16 +9,19 @@ use glam::Vec3;
 
 use super::{
     Course, Event, Going, Look, Now, Task, Warp, Wish,
+    arc::FlightArc,
     facing::{FaceTarget, FacingSettings},
     points,
     track::Track,
 };
-use crate::Facing;
-use crate::walk::{
-    Body, Motion,
-    angles::{direction_from_body, elevation, heading},
-    smoothing::{part_in_frame, part_way},
-    speed::{self, running, walking},
+use crate::{
+    Facing,
+    walk::{
+        Body, Motion,
+        angles::{direction_from_body, elevation, heading},
+        smoothing::{part_in_frame, part_way},
+        speed::{self, running, walking},
+    },
 };
 
 settings! {
@@ -63,7 +66,7 @@ pub struct Flyer {
     pub(super) course: Option<Course>,
     /// What it has to look at.
     pub(super) target: Option<FaceTarget>,
-    pub(super) arc: super::arc::Arc,
+    pub(super) arc: FlightArc,
     /// How far it is on the arc, and how long all arcs before it were.
     pub(super) on_arc: f32,
     pub(super) behind: f32,
@@ -261,7 +264,7 @@ impl Flyer {
         let mut controls = vec![position];
         self.next = self.next.max(1);
         let mut gets_there = false;
-        for point in points.iter().skip(self.next as usize).take(super::arc::Arc::MOST_POINTS - 1) {
+        for point in points.iter().skip(self.next as usize).take(FlightArc::MOST_POINTS - 1) {
             controls.push(point.position);
             self.next += 1;
             if point.position == task.goal.position {
@@ -277,7 +280,7 @@ impl Flyer {
             let control = *last - (next.position - *last);
             *before = control.with_z(if control.z > before.z { control.z } else { before.z });
         }
-        self.arc = super::arc::Arc::new(controls, SAMPLES);
+        self.arc = FlightArc::new(controls, SAMPLES);
         self.behind += self.on_arc;
         if self.arc.ends_at(task.goal.position) {
             self.length = self.behind + self.arc.length();

@@ -103,10 +103,13 @@ fn compare_states(asked: &Asked<'_>) -> Result<(), TestCaseError> {
 /// The goal, where they stop, and how far both are.
 fn compare_goals(asked: &Asked<'_>, choices: &mut Choices) -> Result<(), TestCaseError> {
     let it = asked.follower;
+    let original = asked.original;
+    let mark = call!(original.game, 0x1_4250_5b00, (Address) -> f32, original.part(place::QUERY));
+    assert_same!(it.spot().mark, mark);
     let (mut place, mut number) = (Aligned::default(), 0.0_f32);
     let is_there = answer!(asked, 0x1_4250_5cd0, (*mut Aligned, *mut f32), &mut place, &mut number);
-    same_number!(it.current_goal().map(|(_, radius)| radius), is_there, number);
-    if let Some((goal, _)) = it.current_goal() {
+    same_number!(it.goal().map(|(_, radius)| radius), is_there, number);
+    if let Some((goal, _)) = it.goal() {
         assert_vectors!(goal, place);
     }
     let is_there = answer!(asked, 0x1_4250_6780, (*mut f32), &mut number);

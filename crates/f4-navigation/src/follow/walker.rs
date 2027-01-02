@@ -430,7 +430,7 @@ impl<A: Copy> Follower<A> {
             Medium::Open => Nearness::Straight,
         };
         self.spot = self.track().closest(now.body.position, self.spot.mark, nearness);
-        let until_stop = self.distance_to_stop().unwrap_or(f32::MAX);
+        let until_stop = self.stop_distance().unwrap_or(f32::MAX);
         let frame = Frame { mark: self.spot.mark, until_stop };
         let mut scene = Scene { now, surroundings, frame, wish: &mut steps.wish, events: &mut steps.events };
         self.turn_back(&mut scene);
@@ -525,7 +525,7 @@ impl<A: Copy> Follower<A> {
             return;
         }
         let short = scene.surroundings.settings.follow.short_path * task.radius;
-        if speed::can_strafe(&body.speeds) && self.distance_to_stop().is_some_and(|distance| distance < short) {
+        if speed::can_strafe(&body.speeds) && self.stop_distance().is_some_and(|distance| distance < short) {
             self.walk_to_end(scene);
             return;
         }

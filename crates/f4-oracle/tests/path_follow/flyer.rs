@@ -5,7 +5,7 @@ use f4_navigation::{
     Destination, Facing, Path, Stop,
     follow::{
         Course, Event, Look, Task, Wish,
-        arc::Arc,
+        arc::FlightArc,
         facing::FacingSettings,
         flyer::{FlySettings, FlyStage, Flyer},
     },
@@ -31,6 +31,7 @@ use crate::{
 
 /// The places of a `MovementAgentPathFollowerFlight`.
 mod place {
+    pub const FACING: usize = 0x18;
     pub const PLANNER: usize = 0x28;
     pub const PATH_MANAGER: usize = 0x30;
     pub const HANDLER: usize = 0x38;
@@ -224,15 +225,27 @@ fn fly(seed: u32, settings_seed: u32, real_path: Option<&Path>) -> Result<(), Te
     let (request, solution) = (parts.task(&task), parts.course(&game, &course));
     let manager = original.part(place::PATH_MANAGER);
     call!(game, 0x1_4254_0250, (Address, &Address, &Address), manager, &request, &solution);
+    let stops = course.path.stops.clone();
     ours.set_path(task, course);
 
     for step in 0..250 {
         if choices.one_in(60) {
             target = (!choices.one_in(2)).then(|| any_target(&mut choices, goal));
         }
-        put(original.agent, place::TARGET, target_of_game(target.as_ref()));
+        call!(
+            game,
+            0x1_4254_00d0,
+            (Address, &[u32; 7]),
+            original.part(place::FACING),
+            &target_of_game(target.as_ref())
+        );
         ours.look_at(target);
         if choices.one_in(40) {
+            if choices.one_in(3) {
+                // Who is this close to a stop has hardly a direction to it.
+                let stop = choices.0.below(stops.len() as u32) as usize;
+                world.body.position = stops[stop].position + choices.vector(0.5);
+            }
             jump_ahead(&mut ours, &original, &mut world)?;
         }
         let before = ours.clone();
@@ -284,7 +297,7 @@ proptest! {
         forget_memory();
         let game = game();
         let mut choices = Choices(Random::new(seed));
-        let count = choices.0.below(Arc::MOST_POINTS as u32) as usize + 1;
+        let count = choices.0.below(FlightArc::MOST_POINTS as u32) as usize + 1;
         let points: Vec<Vec3> = (0..count).map(|_| choices.vector(300.0)).collect();
         let samples = [1, 2, 7, 100][choices.0.below(4) as usize];
         // `BSBezierCurve`, and a `BSTArray` with the points.
@@ -298,7 +311,7 @@ proptest! {
         put(source, 0x10, count as u32);
         put(source, 0x18, count as u32);
         call!(game, 0x1_41cf_7ae0, (Address, Address, u32), theirs, source, samples);
-        let ours = Arc::new(points, samples as usize);
+        let ours = FlightArc::new(points, samples as usize);
         assert_same!(ours.length(), call!(game, 0x1_41cf_7ea0, (Address) -> f32, theirs));
         // With one sample, the original looks for the one before it, and crashes.
         for _ in 0..if samples == 1 { 0 } else { 8 } {

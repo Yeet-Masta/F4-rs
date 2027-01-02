@@ -4,13 +4,13 @@ use glam::Vec3;
 
 /// A curve that begins at its first point, ends at the last one, and is drawn toward those between them.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct Arc {
+pub struct FlightArc {
     points: Vec<Vec3>,
     /// Places on it, and how far it is along the curve to each.
     samples: Vec<(Vec3, f32)>,
 }
 
-impl Arc {
+impl FlightArc {
     /// How many points a curve can have.
     pub const MOST_POINTS: usize = 8;
 
@@ -104,7 +104,7 @@ mod tests {
 
     #[test]
     fn arcs_are_round() {
-        let arc = Arc::new(vec![Vec3::ZERO, Vec3::new(50.0, 100.0, 0.0), Vec3::new(100.0, 0.0, 0.0)], 101);
+        let arc = FlightArc::new(vec![Vec3::ZERO, Vec3::new(50.0, 100.0, 0.0), Vec3::new(100.0, 0.0, 0.0)], 101);
         // The middle has a quarter of both ends, and half of the point between them.
         let middle = arc.position(arc.length() / 2.0).unwrap();
         assert!(middle.abs_diff_eq(Vec3::new(50.0, 50.0, 0.0), 0.1), "{middle}");
@@ -112,6 +112,6 @@ mod tests {
         assert!(arc.length() > 141.0 && arc.length() < 200.0, "{}", arc.length());
         let way = arc.way(arc.length() / 2.0).unwrap();
         assert!(way.x > 0.0 && way.y.abs() < 0.1, "{way}");
-        assert_eq!(Arc::default().position(1.0), None);
+        assert_eq!(FlightArc::default().position(1.0), None);
     }
 }

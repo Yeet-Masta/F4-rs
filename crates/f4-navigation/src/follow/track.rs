@@ -6,6 +6,7 @@
 use f4_core::settings::settings;
 use glam::Vec3;
 
+use super::gait::length;
 use crate::{PathPoint, Spline, walk::speed::through_curve};
 
 settings! {
@@ -277,7 +278,7 @@ impl<'a> Track<'a> {
             if mark as usize + 1 == next as usize {
                 // Curves can turn another way behind a point, so that is looked at too.
                 let point = self.points.get(next as usize).map_or(position, |point| point.position);
-                walked += position.distance(point);
+                walked += length(position - point);
                 position = point;
                 mark = next.floor();
                 look(mark);
@@ -286,7 +287,7 @@ impl<'a> Track<'a> {
                 break;
             }
             let Some(there) = self.position(next) else { break };
-            walked += position.distance(there);
+            walked += length(position - there);
             (position, mark) = (there, next);
         }
         (sharpest < f32::MAX).then_some(sharpest)

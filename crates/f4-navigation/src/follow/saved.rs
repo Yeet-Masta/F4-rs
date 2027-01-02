@@ -7,7 +7,7 @@ use glam::Vec3;
 
 use super::{
     Course, PathAnimations, Task,
-    arc::Arc,
+    arc::FlightArc,
     facing::{FaceTarget, LookAt},
     flyer::{FlyStage, Flyer},
     shortcut::Shortcut,
@@ -283,7 +283,7 @@ impl<A: Copy> Follower<A> {
     }
 }
 
-impl Saved for Arc {
+impl Saved for FlightArc {
     fn visit(&mut self, archive: &mut impl Archive) {
         let mut count = self.points().len() as u32;
         archive.whole(&mut count);

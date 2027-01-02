@@ -125,25 +125,10 @@ impl<A: Copy> Follower<A> {
         Some(self.on_path()?.closest(body.position, self.spot.mark, nearness))
     }
 
-    /// The goal of the path and its radius.
-    pub fn current_goal(&self) -> Option<(Vec3, f32)> {
-        self.goal()
-    }
-
-    /// Whether they have to look somewhere at the end.
-    pub fn looks_at_goal(&self) -> bool {
-        self.has_goal_heading()
-    }
-
     /// Where they will stop, and how far it is there.
     pub fn stop_place(&self) -> Option<(Vec3, f32)> {
-        let distance = self.distance_to_stop()?;
+        let distance = self.stop_distance()?;
         Some((self.track().position(self.stop_mark())?, distance))
-    }
-
-    /// How far it is along the path to where they stop.
-    pub fn stop_distance(&self) -> Option<f32> {
-        self.distance_to_stop()
     }
 
     /// How far it is to a place on the path.

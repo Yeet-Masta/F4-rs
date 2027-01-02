@@ -11,11 +11,13 @@ use f4_navigation::{
     Action, Destination, Facing, Outcome, Path, PathPoint, Stop,
     follow::{
         Course, Look, Manner, Settings, Surroundings, Task,
+        facing::FaceTarget,
         track::{Nearness, Track},
         walker::{Follower, Stage, Steps, Stopped},
     },
     walk::{
         Ahead, Medium,
+        angles::{direction, heading},
         steering::Usual,
         transitions::{Purpose, Request},
     },
@@ -47,14 +49,13 @@ pub mod place {
     pub const ANIMATION_RESULT: usize = 0x38;
     pub const HANDLER: usize = 0x40;
     pub const TURN: usize = 0x70;
-    pub const DRIFT: usize = 0x150;
+    pub const NUDGE: usize = 0x48;
     pub const POINT: usize = 0x180;
     pub const MARK: usize = 0x190;
     pub const REGISTRY: usize = 0x198;
     pub const STAGE: usize = 0x1a8;
     pub const TASK: usize = 0x1b0;
     pub const COURSE: usize = 0x1b8;
-    pub const HELD: usize = 0x1f4;
 }
 
 /// The game's follower.
@@ -80,6 +81,27 @@ impl<'a> Original<'a> {
     pub fn part(&self, offset: usize) -> Address {
         // SAFETY: a part of the agent.
         unsafe { self.agent.byte_add(offset) }
+    }
+
+    /// Takes part in moving somebody from now on.
+    fn enter(&self, world: &World, is_held: bool) -> World {
+        let tape = Tape::of_whole(u32::from(is_held));
+        act(world, self.game, || saves::load(self.game, 0x1_4250_4810, self.agent, &tape)).1
+    }
+
+    /// How far it wants somebody to be moved beside their walk.
+    fn drift(&self) -> Vec3 {
+        let mut both = [[0.0; 3]; 2];
+        let unused = std::ptr::null_mut();
+        call!(
+            self.game,
+            0x1_4250_59e0,
+            (Address, Address, &mut [[f32; 3]; 2]),
+            self.part(place::NUDGE),
+            unused,
+            &mut both
+        );
+        both[0].into()
     }
 
     fn set_path(&mut self, task: &Task, course: &Course, world: &World) -> World {
@@ -127,12 +149,16 @@ impl<'a> Original<'a> {
 /// A task for a path, and the path as a search could have made it.
 pub fn any_task(choices: &mut Choices, points: Vec<PathPoint>) -> (Task, Course) {
     let (first, last) = (points[0].position, points[points.len() - 1].position);
+    let last_way = points[points.len() - 1].tangent;
     let space = Place::Cell(Some(Link::new(FormId(1))));
     let far = if choices.one_in(3) { choices.vector(200.0) } else { Vec3::ZERO };
     let goal = Destination {
         radius: [35.0, 5.0, 120.0, 400.0][choices.0.below(4) as usize],
         height_difference: [180.0, 180.0, 30.0][choices.0.below(3) as usize],
         facing: match choices.0.below(3) {
+            // Many nearly look where the path leads, which is as good as doing so up to 15 degrees.
+            0 if choices.one_in(3) => Some(Facing::Heading(heading(last_way) + choices.between(-0.5, 0.5))),
+            0 if choices.one_in(2) => Some(Facing::Heading(heading(last_way) + choices.between(0.23, 0.29))),
             0 => Some(Facing::Heading(choices.angle())),
             1 => Some(Facing::Toward(last + choices.vector(300.0))),
             _ => None,
@@ -342,10 +368,15 @@ fn walk(seed: u32, settings_seed: u32, real_path: Option<&Path>) -> Result<(), T
         course.path.points.clear();
     }
     let mut world = World::new(&mut choices, seed, near);
+    if choices.one_in(5) {
+        // They aim at something all the time.
+        world.target = Some(FaceTarget::heading(choices.angle(), 0.1));
+        world.body.must_face = true;
+    }
     let mut original = Original::new(&game, &parts);
     let mut ours = Ours { follower: Follower::default(), settings };
     let is_held = choices.one_in(6);
-    put(original.agent, place::HELD, u32::from(is_held));
+    original.enter(&world, is_held);
     ours.act(&world, |follower, _, _| follower.enter(is_held, None::<&mut crate::world::Band>));
 
     let after = original.set_path(&task, &course, &world);
@@ -365,7 +396,7 @@ fn walk(seed: u32, settings_seed: u32, real_path: Option<&Path>) -> Result<(), T
         let result = (|| {
             compare(&ours.follower, &original, [&our_after, &after])?;
             assert_same_wish(&steps, theirs)?;
-            prop_assert!(is_close(steps.drift, Vec3::from(get::<[f32; 3]>(original.agent, place::DRIFT)), 0.0));
+            prop_assert!(is_close(steps.drift, original.drift(), 0.0));
             let events = parts.events(&after.sent, &course.path.points, original.nodes);
             prop_assert_eq!(&steps.events, &events);
             Ok(())
@@ -388,7 +419,8 @@ fn walk(seed: u32, settings_seed: u32, real_path: Option<&Path>) -> Result<(), T
         if choices.one_in(40) {
             (ours.follower, original) = reload(&mut choices, &ours, &original, &mut world)?;
         }
-        if choices.one_in(80) {
+        let plays = matches!(ours.follower.stage(), Stage::PlaysStart | Stage::PlaysEnd);
+        if choices.one_in(if plays { 12 } else { 80 }) {
             interrupt(&mut choices, &mut ours, &original, &world)?;
         }
 
@@ -462,7 +494,12 @@ fn interrupt(
     world: &World,
 ) -> Result<(), TestCaseError> {
     let game = original.game;
-    let (our_world, their_world) = match choices.0.below(6) {
+    let (our_world, their_world) = match choices.0.below(7) {
+        6 => {
+            let is_held = choices.one_in(2);
+            let after = original.enter(world, is_held);
+            (ours.act(world, |it, _, around| it.enter(is_held, around.animations.as_deref_mut())).1, after)
+        }
         0 => {
             let ((), after) =
                 act(world, game, || call!(game, 0x1_4250_5860, (Address), original.part(place::PATH_MANAGER)));
@@ -500,7 +537,7 @@ fn go_on(choices: &mut Choices, world: &mut World, steps: &Steps) {
     let (body, seconds) = (&mut world.body, world.seconds);
     if let Some(going) = steps.wish.going {
         let speed = (going.pace * 150.0).min(600.0);
-        let way = f4_navigation::walk::angles::direction(going.direction) * speed * seconds;
+        let way = direction(going.direction) * speed * seconds;
         body.position += way + steps.drift;
         body.motion.speed = if choices.one_in(20) { choices.speed() } else { speed };
         body.motion.direction = Vec3::new(0.0, 0.0, if choices.one_in(20) { choices.angle() } else { 0.0 });

@@ -38,6 +38,11 @@ pub struct Tape {
 }
 
 impl Tape {
+    /// A save with one number.
+    pub fn of_whole(value: u32) -> Self {
+        Self { values: vec![Value::Whole(value)], ..Self::default() }
+    }
+
     /// The same save from its start.
     pub fn rewound(&self) -> Self {
         Self { place: 0, is_read: true, ..self.clone() }
