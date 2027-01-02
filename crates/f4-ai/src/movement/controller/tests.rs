@@ -9,15 +9,18 @@ use f4_navigation::{
     Start, Stop, Surroundings, Walker,
     avoid::{
         Size,
+        choice::Evasion,
         doors::{DoorState, Doors},
         others::{self, Courtesy, Crowd, Neighbor, Standing},
     },
     controller::{
-        planning::Vigor,
+        planning::{Planner, Vigor},
         trip::{Party, TripStage},
     },
     follow::{
-        Around, Course, Event, Hold, Manner, PathAnimations, Sight, Task, facing::Viewer, traveler::Places,
+        Around, Course, Event, Hold, Manner, PathAnimations, Sight, Task,
+        facing::Viewer,
+        traveler::{Places, stops_around},
         walker::Stopped,
     },
     walk::{
@@ -79,9 +82,13 @@ impl Around for Empty {
     }
 }
 
-impl Crowd<FormId> for Empty {
-    fn nearest(&self, _: Vec3, _: f32, _: usize) -> Vec<Neighbor<FormId>> {
-        Vec::new()
+/// Others who make way for nobody.
+#[derive(Default)]
+struct People(Vec<Neighbor<FormId>>);
+
+impl Crowd<FormId> for People {
+    fn nearest(&self, position: Vec3, within: f32, _: usize) -> Vec<Neighbor<FormId>> {
+        self.0.iter().filter(|other| other.position.distance(position) < within).copied().collect()
     }
 
     fn standing(&self, _: f32) -> Standing {
@@ -89,7 +96,7 @@ impl Crowd<FormId> for Empty {
     }
 
     fn has_noticed(&self, _: FormId) -> bool {
-        false
+        true
     }
 }
 
@@ -165,7 +172,8 @@ impl Guides for Searches {
         self.can_begin
     }
 
-    fn renew(&mut self, _: &mut Errand) -> bool {
+    fn renew(&mut self, errand: &mut Errand) -> bool {
+        errand.search.request.start.position += Vec3::Y;
         self.can_begin
     }
 
@@ -226,7 +234,7 @@ impl Player for Empty {
     }
 
     fn manner(&self) -> PlayerManner {
-        PlayerManner::default()
+        PlayerManner { smoothing: Some([300.0, 300.0]), ..PlayerManner::default() }
     }
 
     fn restrict(&mut self, _: &PlayerDrive, _: &mut PlayerDrive, _: f32) {}
@@ -351,6 +359,7 @@ struct Somebody {
     is_on_stairs: bool,
     animation: AnimationNow,
     searches: Searches,
+    people: People,
 }
 
 impl Somebody {
@@ -367,6 +376,7 @@ impl Somebody {
             is_on_stairs: false,
             animation: AnimationNow::default(),
             searches: Searches::default(),
+            people: People::default(),
         }
     }
 
@@ -403,7 +413,7 @@ impl Somebody {
             hands: Some(&mut hands),
             guides: &mut self.searches,
             lifts: &mut lifts,
-            crowd: &Empty,
+            crowd: &self.people,
             doors: &Empty,
             places: &Empty,
             cells: &Empty,
@@ -735,9 +745,9 @@ fn hands_decide_less_while_an_animation_moves_the_player() {
     let mut player = Somebody::new();
     player.come_near();
     player.with(0.0, |controller, person, scene| controller.set_played(true, false, person, scene));
-    // Their fastest turn while they stand is that of walking.
+    // They want to run at 300, but do not begin with that.
     let Step { motion, turn } = player.stay().step;
-    assert!(motion.speed > 0.0 && turn.z > 0.0, "{motion:?} {turn}");
+    assert!(motion.speed > 0.0 && motion.speed < 100.0 && turn.z > 0.0, "{motion:?} {turn}");
     player.drive(Drive::AnimationButTurning);
     let Step { motion, turn } = player.stay().step;
     assert!(motion.speed == 0.0 && turn.z > 0.0, "{motion:?} {turn}");
@@ -814,14 +824,16 @@ fn who_travels_stops_only_if_they_must() {
 fn somebody_jumps_and_goes_through_doors() {
     let mut course = corner().course;
     let door = Link::new(FormId(0x900));
-    let tell = |course: &Course| {
+    let happens = |course: &Course, event: Event| {
         let mut somebody = Somebody::new();
         somebody.controller.parts.follower.course = Some(course.clone());
         somebody.with(0.0, |controller, person, scene| {
-            controller.company(person, scene).1.tell_all(Part::Follower, [Event::Acts(1)]);
+            controller.company(person, scene).1.tell_all(Part::Follower, [event]);
         });
         somebody.controller.mail.messages.pop().flatten()
     };
+    let tell = |course: &Course| happens(course, Event::Acts(1));
+    assert_eq!(happens(&course, Event::Approaches(door)), Some(Message::ApproachesDoor(Some(door))));
     assert_eq!(tell(&course), None);
     course.path.stops[1].door = Some(door);
     // Where points are, they say what there is to do.
@@ -846,4 +858,73 @@ fn the_player_needs_no_correction_after_loading() {
         load(&mut other, &data, 68).unwrap();
         assert_eq!(other.controller.correction.is_none(), is_played);
     }
+}
+
+#[test]
+fn who_is_held_back_still_looks_as_far_as_they_wanted_to_go() {
+    let mut somebody = Somebody::new();
+    somebody.come_near();
+    somebody.follow(straight());
+    (0..60).for_each(|_| _ = somebody.walk());
+    let ahead = somebody.body.position + Vec3::new(40.0, 400.0, 0.0);
+    somebody.people.0 = vec![Neighbor { who: FormId(0x15), position: ahead, radius: 20.0, ..Neighbor::default() }];
+    somebody.speed = 0.0;
+    somebody.stay();
+    assert_eq!(somebody.controller.parts.others.part.watched().len(), 1);
+    // Who has arrived does not care about others any more.
+    somebody.body.position = Vec3::Y * 2999.0;
+    somebody.people.0[0].position = Vec3::new(40.0, 2990.0, 0.0);
+    let mut frames = 0;
+    while somebody.controller.trip().stage() == TripStage::Follows {
+        somebody.walk();
+        frames += 1;
+        assert!(frames < 200);
+    }
+    assert_eq!(somebody.controller.trip().stage(), TripStage::Arrived);
+    assert!(somebody.controller.parts.others.part.watched().is_empty());
+}
+
+#[test]
+fn a_plan_is_kept_in_saves() {
+    let mut somebody = Somebody::new();
+    somebody.come_near();
+    somebody.controller.planner = Planner { evasion: Evasion { blocked: 0.5 }, pauses: true };
+    let data = save(&somebody.controller, false);
+    let mut other = Somebody::new();
+    load(&mut other, &data, 68).unwrap();
+    assert_eq!(other.controller.planner, somebody.controller.planner);
+}
+
+#[test]
+fn who_is_between_two_stops_knows_both() {
+    let OnePath { course, .. } = straight();
+    let around = |position| stops_around(&course.path.stops, position, here(), &Empty);
+    assert_eq!([Vec3::Y * 50.0, Vec3::Y * 2000.0].map(around), [Some([0, 1]); 2]);
+    assert_eq!(stops_around(&[], Vec3::ZERO, here(), &Empty), None);
+}
+
+#[test]
+fn all_parts_know_the_same_errand() {
+    let mut somebody = Somebody::new();
+    somebody.searches.can_begin = true;
+    somebody.come_near();
+    somebody.follow(corner());
+    somebody.with(0.0, |controller, person, scene| controller.ask_again(person, scene));
+    let Controller { trip, parts, .. } = &somebody.controller;
+    assert_eq!(trip.request().unwrap().search.request.start.position, Vec3::Y);
+    assert!(parts.follower.errand.as_ref() == trip.request() && parts.ahead.errand.as_ref() == trip.request());
+}
+
+#[test]
+fn who_was_put_along_their_path_begins_with_a_new_step() {
+    let mut somebody = Somebody::new();
+    somebody.come_near();
+    somebody.follow(straight());
+    (0..30).for_each(|_| _ = somebody.walk());
+    assert!(somebody.controller.last().step.motion.speed > 100.0);
+    // More time goes by at once, as when somebody waits.
+    let deeds = somebody.with(600.0, |controller, person, scene| controller.travel(person, scene));
+    assert_eq!(deeds, []);
+    let last = *somebody.controller.last();
+    assert_eq!((last.step, last.seconds, last.position), (Step::default(), 600.0, somebody.body.position));
 }

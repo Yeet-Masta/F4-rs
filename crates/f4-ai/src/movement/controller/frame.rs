@@ -217,7 +217,7 @@ impl<A: Copy> Controller<A> {
                 }
                 Part::Sprint => {
                     let moves_freely = company.set.is_some_and(|set| !set.lets_animation_move());
-                    let follower = Some(&parts.follower.part).filter(|_| moves_freely && follows);
+                    let follower = (moves_freely && follows).then_some(&parts.follower.part);
                     let ways = follower.map(|follower| {
                         let walked = follower.path(&now, &settings.follow.follow);
                         Ways { follower, walked, now: &now }

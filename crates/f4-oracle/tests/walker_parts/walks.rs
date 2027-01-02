@@ -538,6 +538,10 @@ impl<'g> Both<'g> {
             let (stage, drift) = (self.stage("Tweener Stage"), self.ours.drift());
             put(stage, SPEED, drift.velocity());
             put(stage, TOTAL, drift.total.translation);
+            // The one who follows the path remembers the last part of it, seen from the world.
+            const LAST: usize = 0x150;
+            let level = from_angles(AngleOrder::Zxy, self.town.body.angles);
+            put(self.part("Path Follower"), LAST, level * outcome.push.velocity * seconds);
         }
         self.turned_along = before.set() == Some(Set::AnimatedTurning);
         self.read_mail(when);
@@ -629,6 +633,7 @@ impl<'g> Both<'g> {
             let errand = any_errand(choices, &course);
             self.follow(&errand, &course);
         }
+        self.meet_others(choices);
         self.come_or_go(choices, can_fly);
         if !self.ours.set().is_some_and(Set::is_far) {
             self.let_others_decide(choices);
@@ -890,9 +895,9 @@ fn come_and_go(seeds: Range<u32>) -> Counts {
         let can_fly = !choices.one_in(4);
         let mut both = Both::new(&game, town, settings);
         if choices.one_in(2) {
-            both.come_near(can_fly)
+            both.come_near(can_fly);
         } else {
-            both.go_away(can_fly)
+            both.go_away(can_fly);
         }
         if can_fly {
             both.set_flying(choices.one_in(2));

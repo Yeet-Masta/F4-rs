@@ -66,7 +66,7 @@ pub trait Papers<A> {
     fn find_idle(&self, idle: FormId) -> Option<A>;
 }
 
-/// Who wants to know when an animation is over that leads to a path or away from it: the part that follows the path.
+/// The part that follows a path, as the one who wants to know when an animation is over.
 pub const FOLLOWER: u32 = 1;
 
 /// The kinds of doors and of what says who can open them.

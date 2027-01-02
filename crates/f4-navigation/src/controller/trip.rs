@@ -34,7 +34,7 @@ pub trait Asked: Clone + PartialEq {
     fn takes_advice(&self) -> bool;
 }
 
-/// Those who have to do with a path: who searches for it, who follows it, who looks after it, and who wants to know.
+/// Those who have to do with a path. They search for it, follow it, look after it, or want to know about it.
 pub trait Party<R, P> {
     /// Begins to search. The answer goes to [`Trip::answer`] with this round. Says whether the search could begin.
     fn search(&mut self, request: &R, round: u32) -> bool;

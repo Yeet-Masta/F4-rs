@@ -9,7 +9,6 @@ mod ends;
 mod gazes;
 #[path = "walker_parts/modes.rs"]
 mod modes;
-#[expect(dead_code, reason = "another test needs more of it")]
 #[path = "movement_agents/original.rs"]
 mod original;
 #[expect(dead_code, reason = "another test needs more of it")]

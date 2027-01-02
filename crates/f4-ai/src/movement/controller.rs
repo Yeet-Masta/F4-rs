@@ -141,6 +141,25 @@ impl<A> Parts<A> {
             approach: Approach::default(),
         }
     }
+
+    /// Lets all parts that were told of an errand know what has changed about it since then. There is only one of it, which
+    /// saves also show.
+    fn replace_errand(&mut self, before: &Errand, now: &Errand) {
+        let Self { follower, flyer, traveler, others, bounds, progress, clearance, ahead, .. } = self;
+        let all = [
+            &mut follower.errand,
+            &mut flyer.errand,
+            &mut traveler.errand,
+            &mut others.errand,
+            &mut bounds.errand,
+            &mut progress.errand,
+            &mut clearance.errand,
+            &mut ahead.errand,
+        ];
+        for errand in all.into_iter().flatten().filter(|errand| *errand == before) {
+            errand.clone_from(now);
+        }
+    }
 }
 
 /// Moves somebody. `A` tells one animation from another.

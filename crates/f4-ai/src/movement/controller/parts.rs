@@ -50,8 +50,8 @@ impl Stage {
 /// A part of somebody who moves.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Part {
-    /// Lets others see somebody who follows a path while an animation moves them: at the closest place of the path, and
-    /// without its correction.
+    /// Lets others see somebody at the closest place of their path. That is for who follows it while an animation moves
+    /// them, and leaves out the correction of that.
     SeenOnPath,
     /// Lets others see somebody without the correction of their animation.
     SeenUncorrected,

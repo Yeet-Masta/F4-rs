@@ -414,6 +414,7 @@ impl<M: PathAnimations, H> Party<Errand, Course> for Company<'_, '_, M, H> {
     }
 
     fn complete(&mut self, errand: &mut Errand) {
+        let before = errand.clone();
         for part in self.running(Stage::Paths) {
             match part {
                 Part::Follower => {
@@ -436,10 +437,14 @@ impl<M: PathAnimations, H> Party<Errand, Course> for Company<'_, '_, M, H> {
                 _ => {}
             }
         }
+        self.parts.replace_errand(&before, errand);
     }
 
     fn renew(&mut self, errand: &mut Errand) -> bool {
-        self.scene.guides.renew(errand)
+        let before = errand.clone();
+        let makes_sense = self.scene.guides.renew(errand);
+        self.parts.replace_errand(&before, errand);
+        makes_sense
     }
 
     fn begin(&mut self, errand: &Errand, course: &Course) {
