@@ -216,8 +216,13 @@ fn what_is_not_solid_gets_the_lamps_of_the_game() {
         of(&[6, 5, 4, 3, 2, 1]),
         of(&[6, 5, 4, 3]),
         of(&[0, 1, 2, 3]),
+        // One less than there is room for.
+        of(&[6, 5, 4, 3, 2]),
+        of(&[6, 5, 4]),
     ]);
-    let [none, one, shadowy, all, clear, effect, nearest] = images[..] else { panic!("seven images") };
+    let [none, one, shadowy, all, clear, effect, nearest, less_clear, less_effect] = images[..] else {
+        panic!("nine images")
+    };
     let is_close = |a: Vec3, b: Vec3| (a - b).abs().max_element() < 0.01;
     for side in [0, 1] {
         assert!(one[side].min_element() > none[side].min_element() + 0.01, "{one:?} {none:?}");
@@ -226,6 +231,8 @@ fn what_is_not_solid_gets_the_lamps_of_the_game() {
     // There are seven, and six have room in the shader for clear surfaces and four in that for effects.
     assert!(is_close(all[0], clear[0]), "{all:?} {clear:?}");
     assert!(is_close(all[1], effect[1]), "{all:?} {effect:?}");
+    assert!(!is_close(all[0], less_clear[0]), "{all:?} {less_clear:?}");
+    assert!(!is_close(all[1], less_effect[1]), "{all:?} {less_effect:?}");
     assert!(!is_close(all[1], nearest[1]), "{all:?} {nearest:?}");
     let thing = Sphere { center: PLACES[1], radius: 15.0 };
     assert_eq!([MOST_ON_CLEAR, MOST_ON_EFFECTS].map(|most| lamps_on(&lamps, thing, most).len()), [7, 4]);
