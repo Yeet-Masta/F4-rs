@@ -94,6 +94,7 @@ One blend asks for all bones (the vertibird), and 50 clips ask to go on with the
 ## What was not tested
 
 - No DLC files: the brief does not name them. So `creatures_act_as_in_the_game` in `graph_steps.rs` fails here at the angler. It did before this work too.
+- 7 of 14 tests in `animations.rs` and 4 of 10 in `pose_tools` fail here, and fail with the same numbers in `main` without this work. 9 of them expect more files than `exe base meshes` has, or count what is in them. Why `feet_stand_on_the_ground_in_the_same_way` and `limbs_reach_the_same_places` fail was not looked into.
 - Going on with the last moments of another clip (`find_way`), some ways of adding, and a mask on a child that plays alone have unit tests only. Random events did not show a difference there.
 - The pose that the game draws in the end, with its modifiers. Only what comes out of clips and blends is compared.
 - Speed was not measured.
