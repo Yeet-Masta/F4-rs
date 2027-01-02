@@ -798,7 +798,10 @@ fn people_follow_in_the_same_way() {
         let state = object(0x70);
         // SAFETY: the signature is that of the original.
         unsafe { game.function::<unsafe extern "win64" fn(Address)>(NEW)(state) };
-        let (mut us, mut ours) = (Us::default(), Follow::default());
+        // Some are about to give up.
+        let seconds_unseen = if random.below(3) == 0 { random.between(25.0, 30.0) } else { 0.0 };
+        put(state, 0x58, seconds_unseen);
+        let (mut us, mut ours) = (Us::default(), Follow { seconds_unseen, ..Follow::default() });
         let mut points = any_points(random);
         for frame in 0..30 {
             let context = format!("{kind:?}, seed {seed}, frame {frame}");

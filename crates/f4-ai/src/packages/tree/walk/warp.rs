@@ -292,7 +292,7 @@ impl Patience {
                 Outcome::Moves { to, goes_on_at: None }
             }
             Behind::At(_) | Behind::Nowhere => {
-                self.frames_left += 1;
+                self.frames_left = self.frames_left.wrapping_add(1);
                 Outcome::Stays
             }
         }
@@ -303,7 +303,7 @@ impl Patience {
         if scene.is_forbidden() && !scene.is_in_air() {
             *self = Self::default();
         }
-        self.frames_left += 1;
+        self.frames_left = self.frames_left.wrapping_add(1);
         Outcome::Stays
     }
 }

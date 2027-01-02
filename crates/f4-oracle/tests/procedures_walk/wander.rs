@@ -158,6 +158,14 @@ pub fn read(state: Address, ours: &Wander) -> Wander {
     }
 }
 
+fn any_inputs(random: &mut Random) -> Inputs {
+    Inputs {
+        prefers_roads: random.below(2) == 0,
+        rides: random.below(3) == 0,
+        least_distance: (random.below(2) == 0).then(|| random.between(0.0, 500.0)),
+    }
+}
+
 fn any_person(space: i32, random: &mut Random) -> Person {
     Person {
         position: any_position(random, 600.0),
@@ -187,11 +195,7 @@ fn people_wander_in_the_same_way() {
         let random = &mut random;
         let space = [-3, 5][random.below(2) as usize];
         let mut person = any_person(space, random);
-        let inputs = Inputs {
-            prefers_roads: random.below(2) == 0,
-            rides: random.below(3) == 0,
-            least_distance: (random.below(2) == 0).then(|| random.between(0.0, 500.0)),
-        };
+        let inputs = any_inputs(random);
         let mut now = random.between(0.0, 100.0);
         package::set_clock(&game, now);
         let state = object(0x30);

@@ -50,7 +50,7 @@ impl Patrol {
     /// Goes on with using furniture. Once somebody is on it, they have arrived.
     fn go_on_sitting_down<W: Surroundings, P: Patroller>(&mut self, visit: &mut Visit<'_, W, P>) {
         let sentry = visit.patroller.sentry();
-        if sentry.is_seated && self.is_at_furniture(sentry.furniture, visit) {
+        if sentry.is_seated && self.is_at_furniture(sentry.furniture) {
             self.sits_down = false;
             self.arrive(visit);
         } else {
@@ -60,7 +60,7 @@ impl Patrol {
     }
 
     /// Whether furniture is the current point. Nobody is at none, if the point is gone as well.
-    fn is_at_furniture<W, P: Patroller>(&self, furniture: Option<ReferenceKey>, _: &Visit<'_, W, P>) -> bool {
+    fn is_at_furniture(&self, furniture: Option<ReferenceKey>) -> bool {
         self.route.current() == furniture
     }
 
@@ -77,7 +77,7 @@ impl Patrol {
             }
         }
         let sentry = visit.patroller.sentry();
-        if sentry.is_on_furniture && !self.is_at_furniture(sentry.chosen_furniture, visit) {
+        if sentry.is_on_furniture && !self.is_at_furniture(sentry.chosen_furniture) {
             visit.patroller.get_up();
             return true;
         }
@@ -324,7 +324,7 @@ impl Patrol {
         if sentry.is_flying() {
             return false;
         }
-        if sentry.is_busy_with_furniture && self.is_at_furniture(sentry.furniture, visit) {
+        if sentry.is_busy_with_furniture && self.is_at_furniture(sentry.furniture) {
             return true;
         }
         let distance = self.radius_of_point(visit) + visit.scene.settings.slack;
