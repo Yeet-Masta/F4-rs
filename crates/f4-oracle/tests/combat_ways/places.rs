@@ -15,7 +15,7 @@ use f4_oracle::game::Game;
 use glam::Vec3;
 
 use crate::{
-    fighter::{build, fill, forget_goal},
+    fighter::{build, fill},
     known::{Case, Counts, any_request, on_meshes},
 };
 
@@ -80,7 +80,6 @@ fn game_way(
     words: &[(usize, u32)],
     request: &Request,
     walker: &Walker,
-    has_goal: bool,
 ) -> crate::fighter::GameWay {
     /// Where a request has what it looks for.
     const GOAL: usize = 0x168;
@@ -90,9 +89,6 @@ fn game_way(
     unsafe {
         let place = game.function::<unsafe extern "win64" fn(usize) -> *mut u8>(create)(0);
         fill(game, place, request, walker);
-        if !has_goal {
-            forget_goal(place);
-        }
         for &(offset, word) in words {
             place.add(GOAL + offset).cast::<u32>().write(word);
         }
@@ -110,7 +106,8 @@ fn compare_kind(kind: impl Fn(&Case<'_>, &mut Counts, &Request, &Walker, &mut Ra
     let mut counts = Counts::default();
     on_meshes(400, |case, random| {
         for _ in 0..8 {
-            let (request, walker) = any_request(case.ground, random);
+            let (mut request, walker) = any_request(case.ground, random);
+            request.has_goal = random.below(2) == 0;
             kind(case, &mut counts, &request, &walker, random);
         }
     });
@@ -131,7 +128,7 @@ fn compare_one(
     words: &[(usize, u32)],
 ) {
     let ours = case.finder(walker).look_for(request, purpose, manner);
-    let theirs = game_way(case, create, words, request, walker, purpose.is_goal_of_request());
+    let theirs = game_way(case, create, words, request, walker);
     case.check(counts, request, &ours, &theirs, false);
 }
 

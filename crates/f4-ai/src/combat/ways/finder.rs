@@ -75,6 +75,8 @@ struct Job<'a> {
     goal: Stop,
     /// The goal of the way. Without one, it is wherever the way ends.
     aim: Option<Destination>,
+    /// Whether the goal becomes the place that was found, once there is a way to it.
+    is_looking: bool,
     /// Where the way has to end, as far as that is known, and how close it has to get.
     target: Vec3,
     target_radius: f32,
@@ -114,8 +116,9 @@ impl WayFinder<'_> {
     /// Looks for a place, and the way there.
     pub fn look_for(&self, request: &Request, purpose: &mut dyn Purpose, manner: &dyn Manner) -> Way {
         let mut job = Job::new(*self, request);
+        job.aim = request.has_goal.then_some(request.path.goal);
+        job.is_looking = true;
         if purpose.is_goal_of_request() {
-            job.aim = Some(request.path.goal);
             (job.target_radius, job.target_height) = (request.path.goal.radius, request.target_height);
         }
         let found = job.look(|job| job.search(purpose, manner));
@@ -152,6 +155,7 @@ impl<'a> Job<'a> {
             start: nowhere,
             goal: nowhere,
             aim: None,
+            is_looking: false,
             target: request.path.goal.position,
             target_radius: CLOSE,
             target_height: CLOSE,
@@ -526,6 +530,9 @@ impl<'a> Job<'a> {
             self.path.points.extend(&self.before_meshes);
             let known = self.narrow.len();
             if self.straighten(&found) {
+                if self.is_looking {
+                    self.aim = None;
+                }
                 return Ok(reached);
             }
             if !self.can_try_again(known) {

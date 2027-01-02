@@ -104,9 +104,11 @@ pub enum Digging {
 pub struct Request {
     /// What every path needs: where to start, how close to get to the goal, and what to keep away from.
     ///
-    /// Whoever [looks for a place](WayFinder::look_for) does not know the goal yet. Then only what it says beside the
-    /// position counts.
+    /// Whoever [looks for a place](WayFinder::look_for) does not know the goal yet. The position can still be that of
+    /// somebody whom this is about.
     pub path: f4_navigation::Request,
+    /// Whether the position of the goal says anything. Without it, only the rest of the goal counts.
+    pub has_goal: bool,
     /// How tall whoever is at the goal is. One can be above or below them by that much without having to climb.
     pub target_height: f32,
     /// The way goes only to places that are at most so far from the start.
@@ -131,6 +133,7 @@ impl Request {
     pub fn new(path: f4_navigation::Request) -> Self {
         Self {
             path,
+            has_goal: true,
             target_height: 0.0,
             farthest: f32::MAX,
             longest: f32::MAX,
@@ -148,7 +151,8 @@ impl Request {
 pub struct Way {
     /// The path. Its outcome says whether there is one.
     pub path: Path,
-    /// Where it leads. This is not the goal of the request if that was not known, or the fighter cannot get there.
+    /// The goal. Whoever looks for a place gets there, as far as the fighter fits through on the whole way.
+    /// Otherwise it can still be that of the request, if this [has one](Request::has_goal).
     pub goal: Destination,
     /// Which of the [other starts](f4_navigation::Request::other_starts) it begins at, if it is one of these.
     pub other_start: Option<usize>,

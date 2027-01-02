@@ -255,18 +255,13 @@ fn areas_in_game(game: &Game, areas: &[Area]) -> usize {
     Box::leak(area_list).as_ptr().expose_provenance()
 }
 
-/// Says to a request that is filled that it has no goal of its own.
-pub unsafe fn forget_goal(place: *mut u8) {
-    const IS_NOWHERE: u8 = 2;
-    // SAFETY: the caller has such an object, and this is where its goal has its flags.
-    unsafe { *place.add(0x82) |= IS_NOWHERE };
-}
-
 /// Fills the part of a request that all kinds have. The object is there already, and this is where its functions are.
 pub unsafe fn fill(game: &Game, place: *mut u8, request: &Request, walker: &Walker) {
     /// The place of `FinishedSearch` among the functions of a request, and how many it has.
     const FINISHED_SEARCH: usize = 12;
     const FUNCTIONS: usize = 18;
+    /// The flag of a goal whose position says nothing.
+    const IS_NOWHERE: u8 = 2;
     const FLAGS: [(f4_navigation::Allowance, u16); 1] = [(f4_navigation::Allowance::INCOMPLETE, 1)];
     let path = &request.path;
     let goal = &path.goal;
@@ -276,6 +271,9 @@ pub unsafe fn fill(game: &Game, place: *mut u8, request: &Request, walker: &Walk
         Some(Facing::Heading(heading)) => [heading, 0.0, 0.0],
         Some(Facing::Toward(point)) => point.into(),
     };
+    if !request.has_goal {
+        goal_spot.flags |= IS_NOWHERE;
+    }
     goal_spot.client_flags = match goal.facing {
         None => 0,
         Some(Facing::Heading(_)) => 1 << 2,

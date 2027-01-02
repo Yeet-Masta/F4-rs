@@ -17,7 +17,7 @@ use glam::Vec3;
 use crate::{
     beside::Beside,
     compare::compare,
-    fighter::{GameWay, build, fill, forget_goal, prepare},
+    fighter::{GameWay, build, fill, prepare},
     ground::{Ground, records},
     room,
     world::{GameSpot, Maps, place_at, spot},
@@ -250,7 +250,8 @@ fn ways_to_one_of_several_goals_are_the_same() {
     let mut chosen_others = 0;
     on_meshes(300, |case, random| {
         for _ in 0..8 {
-            let (request, walker) = any_request(case.ground, random);
+            let (mut request, walker) = any_request(case.ground, random);
+            request.has_goal = false;
             let goals: Vec<_> = (0..random.below(5))
                 .map(|_| {
                     let Start { position, place, .. } = any_end(case.ground, random);
@@ -274,7 +275,6 @@ fn ways_to_one_of_several_goals_are_the_same() {
                 let place = memory.as_mut_ptr().cast::<u8>();
                 case.ground.game.function::<unsafe extern "win64" fn(*mut u8)>(CREATE)(place);
                 fill(&case.ground.game, place, &request, &walker);
-                forget_goal(place);
                 let count = in_game.len();
                 place.add(GOALS).cast::<[usize; 3]>().write([
                     in_game.leak().as_ptr().expose_provenance(),
