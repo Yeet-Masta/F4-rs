@@ -36,7 +36,7 @@ impl Circumstances for Actors {
 }
 
 impl Cast for Actors {
-    fn presence(&self, _: Link<Quest>, _: u32) -> Presence {
+    fn presence(&self, _: &Plan, _: u32) -> Presence {
         Presence::Actor { is_unavailable: false, is_elsewhere: false }
     }
 
@@ -46,6 +46,10 @@ impl Cast for Actors {
 
     fn is_out_of_reach(&self, _: Link<Quest>, _: u32) -> bool {
         false
+    }
+
+    fn is_optional(&self, plan: &Plan, actor: u32) -> bool {
+        plan.is_optional(actor)
     }
 
     fn can_begin(&mut self, _: &mut Performance, _: &mut Random) -> bool {
@@ -76,6 +80,10 @@ impl Cast for Actors {
     }
 
     fn leave(&mut self, _: &mut Performance, _: usize) {}
+
+    fn heed_player(&mut self, _: &Performance) {}
+
+    fn lose_player(&mut self, _: &Performance) {}
 
     fn is_disturbed(&self, _: &Plan, _: Disturbance) -> bool {
         false

@@ -4,11 +4,13 @@ use f4_core::random::Random;
 use f4_forms::{
     Link,
     answer::Answer,
-    scene::{Action, ActionKind, Conversation},
+    scene::{Action, ActionKind, Conversation, Line},
 };
 use f4_world::ReferenceKey;
 
-use super::{Choice, Company, Direction, Doing, MenuCue, PLAYER, People, Performance, Person, Speaks, speech::flags};
+use super::{
+    Cast, Choice, Company, Direction, Doing, MenuCue, PLAYER, People, Performance, Person, Speaks, speech::flags,
+};
 use crate::dialogue::Talk;
 
 /// The parts of an action in which the player chooses.
@@ -113,7 +115,7 @@ impl<W: People> Company<'_, W> {
             let talks_elsewhere = speaker_scene.is_some() && self.people.person(player).scene == speaker_scene;
             if speaker == Some(who) || talks_elsewhere {
                 if !scene.plan().holds_player {
-                    self.people.tell_menu(MenuCue::WalkAway);
+                    self.lose_player(scene);
                     scene.player_walks_away();
                 }
             } else {
@@ -146,8 +148,13 @@ impl<W: People> Company<'_, W> {
         if person.has_model && self.people.is_aimed_at(who) {
             self.people.tell_menu(MenuCue::TalkWith(who));
             *self.choice = None;
-            if person.scene.is_some() && player_scene != person.scene {
-                self.people.set_scene(player, person.scene);
+            if let Some(new) = person.scene.filter(|_| player_scene != person.scene) {
+                if new == scene.plan().scene {
+                    self.enter(scene, player);
+                } else if let Some(mut other) = self.scenes.remove(&new) {
+                    self.enter(&mut other, player);
+                    self.scenes.insert(new, other);
+                }
                 if self.people.person(player).scene.is_some() {
                     self.people.tell_menu(MenuCue::ShowChallenges);
                 }
@@ -197,7 +204,9 @@ impl<W: People> Company<'_, W> {
         dice: &mut Random,
     ) -> Option<Link<Answer>> {
         let talk = Talk { speaker: self.people.player(), listener: Some(who) };
-        self.choose(Speaks::player(&scene.plan().actions[place], choice), talk, dice)
+        // Somebody who talks to themselves does not ask, but answers.
+        let speaks = if self.is_player(who) { Speaks::reply } else { Speaks::player };
+        self.choose(speaks(&scene.plan().actions[place], choice), talk, dice)
     }
 
     fn let_player_speak(
@@ -221,7 +230,7 @@ impl<W: People> Company<'_, W> {
             self.persuading.attempt(forms, answer, || people.persuasion(who, answer), self.now, dice);
             scene.deed(place).topic = forms.get(answer).and_then(|answer| answer.data.topic);
         }
-        if !Self::has_flag(scene, place, flags::IS_ASIDE) {
+        if !Self::has_flag(scene, place, flags::LETS_PHASE_END) {
             scene.note_talk(PLAYER, Some(who));
         }
         if person.is_loading || scene.deed_at(place).topic.is_none() {
@@ -267,7 +276,7 @@ impl<W: People> Company<'_, W> {
         let topic = self.forms.get(answer).and_then(|answer| answer.data.topic);
         scene.deed(place).topic = topic;
         let output = parts(&scene.plan().actions[place]).and_then(|(conversation, _)| conversation.output);
-        let is_aside = Self::has_flag(scene, place, flags::IS_ASIDE);
+        let ends_alone = Self::has_flag(scene, place, flags::LETS_PHASE_END);
         let number = scene.plan().actions[place].actor;
         if person.is_actor {
             self.people.stop(who, false);
@@ -280,7 +289,7 @@ impl<W: People> Company<'_, W> {
         } else {
             self.people.speak(who, topic, output);
         }
-        if !is_aside {
+        if !ends_alone {
             scene.note_talk(number, Some(player));
         }
         if person.is_actor {
@@ -357,7 +366,10 @@ impl Performance {
                 continue;
             }
             if self.is_action_active(place) && !self.is_action_complete(place) {
-                let has_chosen = self.deed_at(place).player_has_spoken && self.deed_at(place).topic.is_some();
+                // What is chosen later is for the next action, if the actor answers in this one.
+                let replies =
+                    matches!(&action.kind, ActionKind::PlayerChoice { replies: [Line { topic: Some(_), .. }, ..], .. });
+                let has_chosen = self.deed_at(place).player_has_spoken && replies;
                 if !has_chosen {
                     waiting = Some(place);
                     break;

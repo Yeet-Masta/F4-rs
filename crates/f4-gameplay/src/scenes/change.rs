@@ -92,6 +92,6 @@ impl<W: People> Company<'_, W> {
                 None
             }
         };
-        topic.is_some() && person.topic == topic
+        topic.is_some() && person.topic == topic && (person.is_actor || person.is_given)
     }
 }

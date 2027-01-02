@@ -3,10 +3,13 @@
 //!
 //! What belongs to other parts of the game, such as sounds and bodies, is made up, and the same on both sides.
 
+mod acting;
+mod actors;
 mod backstage;
 mod made_up;
 mod original;
 #[expect(dead_code, reason = "the other tests of dialogue need more of it")]
 #[path = "../talking/stage.rs"]
 mod stage;
+mod troupe;
 mod voices;

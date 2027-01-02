@@ -19,6 +19,8 @@ pub struct Person {
     pub is_dead: bool,
     /// Whether they are not there for now.
     pub is_disabled: bool,
+    /// Whether they are about to be disabled.
+    pub is_being_disabled: bool,
     /// Whether they are gone.
     pub is_deleted: bool,
     /// Whether they are being brought back to life.
@@ -49,6 +51,10 @@ pub struct Person {
     pub is_seen: bool,
     /// The furniture that they use, if any.
     pub seat: Option<Seat>,
+    /// Whether they talk with the player in a scene. See [`Direction::BeWithPlayer`]. It ends with the scene for them.
+    pub is_with_player: bool,
+    /// Whether their package belongs to a scene. See [`Direction::KeepPackage`].
+    pub keeps_package: bool,
     /// Whether they are in a talk with somebody.
     pub is_in_talk: bool,
     /// Whether it was them who began a small talk.
@@ -103,8 +109,8 @@ pub enum Direction {
     Face(Option<ReferenceKey>),
     /// They go to somebody for a small talk.
     GoTalkTo(ReferenceKey),
-    /// They take part in a small talk.
-    Chat,
+    /// They are not in a small talk any more, or need not wait for one.
+    EndSmallTalk,
     /// For so many seconds they go on facing whom they faced.
     KeepFacing(f32),
     /// They turn their body to whom they look at, or not.
@@ -121,12 +127,16 @@ pub enum Direction {
     StandUp,
     /// They stop walking.
     StopWalking,
-    /// They greet the player, and end what they say now.
+    /// They greet the player.
     GreetPlayer,
     /// A talk with the player begins: the camera can turn to them, and the menu opens.
     MeetPlayer,
     /// They know that they are the one with whom the player talks.
     HeedPlayer,
+    /// They take part in a scene with the player from now on, which scripts are told.
+    JoinPlayer,
+    /// They talk with the player now, as their scene is one with the player, or do not while it is paused.
+    BeWithPlayer(bool),
     /// A talk with the player ends, and so does what their package did for it.
     EndTalk,
     /// They show with their body that they listen to what the player has chosen.
@@ -160,7 +170,7 @@ pub enum MenuCue {
     Show,
     /// The player talks with somebody else from now on, without closing it.
     TalkWith(ReferenceKey),
-    /// What one can choose is hidden.
+    /// What one can choose is hidden, and the player cannot choose any more.
     HideChoices,
     /// The player can go on with a button before a line is over, or cannot.
     AllowSkipping(bool),
@@ -184,7 +194,7 @@ pub enum MenuCue {
     WaitForPlayer,
     /// So many seconds of that time are over.
     LosePatience(f32),
-    /// The player has walked away.
+    /// The player has walked away from the one they talk with.
     WalkAway,
 }
 
@@ -232,7 +242,8 @@ pub trait People: Circumstances {
     /// What is known of somebody.
     fn person(&self, who: ReferenceKey) -> Person;
 
-    /// Notes which scene somebody is in. What that means for them, such as another package, is up to them.
+    /// Notes which scene somebody is in. If that is none, their packages and their talk with the player no longer belong
+    /// to one, they look at nobody, and can choose what they do next.
     fn set_scene(&mut self, who: ReferenceKey, scene: Option<Link<Scene>>);
 
     /// Lets somebody do something.
@@ -285,7 +296,7 @@ pub trait People: Circumstances {
     /// Whether somebody can begin with a package now.
     fn can_follow(&mut self, who: ReferenceKey, package: Link<Package>) -> bool;
 
-    /// Lets somebody follow a package of a scene, unless they already do.
+    /// Lets somebody follow a package in the place of what they did before.
     fn follow(&mut self, who: ReferenceKey, package: Link<Package>);
 
     /// What somebody does of a package.

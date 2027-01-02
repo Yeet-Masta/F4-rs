@@ -103,6 +103,11 @@ impl Speaks {
         Self { line: conversation.lines[choice as usize], asks_quests, repeats_rumors }
     }
 
+    /// Whether all quests are asked for something on an occasion.
+    pub(super) fn asks_quests(&self) -> bool {
+        self.asks_quests
+    }
+
     /// The topic, unless the occasion decides over that.
     pub(super) fn topic(&self) -> Option<Link<Topic>> {
         self.line.topic.filter(|_| !self.asks_quests)

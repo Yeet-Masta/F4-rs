@@ -12,8 +12,8 @@ use f4_forms::{
 use f4_world::ReferenceKey;
 
 use super::{
-    Cast, Choice, Direction, Disturbance, Doing, People, Performance, Person, Persuading, Plan, Presence, SmallTalk,
-    on_air::Turn,
+    Cast, Choice, Direction, Disturbance, Doing, MenuCue, People, Performance, Person, Persuading, Plan, Presence,
+    SmallTalk, on_air::Turn,
 };
 use crate::dialogue::{Circumstances, Date, Labels, Memory, Talk, Topics};
 
@@ -108,13 +108,13 @@ impl<W: People> Company<'_, W> {
     }
 
     /// Whether a scene can go on without somebody, by what the scene or its quest says of them.
-    fn is_optional(&self, plan: &Plan, number: u32) -> bool {
+    fn is_optional_in(&self, plan: &Plan, number: u32) -> bool {
         plan.is_optional(number) || plan.quest.is_some_and(|quest| self.people.is_optional(quest, number))
     }
 
     /// Whether a scene can go on without somebody.
     pub(super) fn can_miss(&self, plan: &Plan, who: ReferenceKey) -> bool {
-        self.number_of(plan, who).is_some_and(|number| self.is_optional(plan, number))
+        self.number_of(plan, who).is_some_and(|number| self.is_optional_in(plan, number))
     }
 
     /// Tells a scene that something keeps somebody from it.
@@ -139,19 +139,28 @@ impl<W: People> Company<'_, W> {
     /// Takes somebody into a scene, or asks it to wait because of what they do.
     ///
     /// They are in it also while it waits, but not if that ended it.
-    fn enter(&mut self, scene: &mut Performance, who: ReferenceKey) {
+    pub(super) fn enter(&mut self, scene: &mut Performance, who: ReferenceKey) {
+        let is_actor = self.people.person(who).is_actor;
+        if is_actor {
+            self.people.direct(who, Direction::KeepPackage(false));
+        }
+        if is_actor && scene.plan().is_with_player {
+            self.people.direct(who, Direction::JoinPlayer);
+        }
         let person = self.people.person(who);
         if person.is_actor && !self.can_miss(scene.plan(), who) {
-            let was_with_player = person.scene.is_some_and(|other| self.is_with_player(other));
             if person.is_in_combat && !person.ignores_combat && person.is_near {
                 self.disturb(scene, who, Disturbance::Combat);
-            } else if was_with_player && !scene.plan().is_with_player {
+            } else if person.is_with_player && !scene.plan().is_with_player {
                 self.disturb(scene, who, Disturbance::Dialogue);
             } else if person.watches_combat {
                 self.disturb(scene, who, Disturbance::WatchedCombat);
             }
         }
         if scene.is_active() {
+            if is_actor && !scene.plan().is_interruptible {
+                self.people.direct(who, Direction::EndSmallTalk);
+            }
             self.people.set_scene(who, Some(scene.plan().scene));
         }
     }
@@ -188,11 +197,14 @@ impl<W: People> Company<'_, W> {
             if let Some(link) = other {
                 if person.is_actor {
                     self.people.direct(who, Direction::EndTalk);
+                    self.people.direct(who, Direction::EndSmallTalk);
                 }
                 self.scenes.entry(link).and_modify(Performance::request_end);
                 self.people.set_scene(who, None);
             }
-            return true;
+            // The player can only talk with somebody near.
+            let is_too_far = person.is_actor && is_with_player && !person.is_near;
+            return !is_too_far || self.is_optional_in(scene.plan(), number);
         }
         if self.comes_anyway(scene.plan(), number, who, person, other) {
             if person.is_actor
@@ -210,7 +222,15 @@ impl<W: People> Company<'_, W> {
     fn can_leave(&self, scene: Link<Scene>, who: ReferenceKey) -> bool {
         self.scenes.get(&scene).is_some_and(|scene| {
             let plan = scene.plan();
-            !self.can_miss(plan, who) && !plan.is_with_player && plan.is_interruptible
+            // For a thing, the original asks whether the scene can go on without somebody who is not there.
+            let can_miss = if self.people.person(who).is_actor {
+                self.can_miss(plan, who)
+            } else {
+                let mut numbers = plan.actors.iter().map(|actor| actor.alias);
+                let missing = numbers.find(|&number| self.member(plan, number).is_none());
+                missing.is_some_and(|number| self.is_optional_in(plan, number))
+            };
+            !can_miss && !plan.is_with_player && plan.is_interruptible
         })
     }
 
@@ -226,7 +246,7 @@ impl<W: People> Company<'_, W> {
         let other = other.and_then(|link| self.scenes.get(&link));
         person.is_actor && self.is_player(who)
             || other.is_some_and(|other| other.is_paused() || self.can_miss(other.plan(), who))
-            || self.is_optional(plan, number)
+            || self.is_optional_in(plan, number)
     }
 
     /// Takes the player out of a scene. One that holds the player waits for them, and others end.
@@ -243,16 +263,16 @@ impl<W: People> Company<'_, W> {
 }
 
 impl<W: People> Cast for Company<'_, W> {
-    fn presence(&self, quest: Link<Quest>, actor: u32) -> Presence {
-        let Some(who) = self.people.member(quest, actor) else { return Presence::Nobody };
+    fn presence(&self, plan: &Plan, actor: u32) -> Presence {
+        let Some(who) = self.member(plan, actor) else { return Presence::Nobody };
         let person = self.people.person(who);
-        let is_elsewhere = person.scene.is_some();
+        let is_elsewhere = person.scene.is_some_and(|scene| scene != plan.scene);
         if !person.is_actor {
             Presence::Thing { is_elsewhere }
         } else if self.is_player(who) {
             Presence::Player
         } else {
-            let is_unavailable = person.is_dead || person.is_disabled || person.is_deleted || person.is_reanimated;
+            let is_unavailable = person.is_disabled || person.is_being_disabled;
             Presence::Actor { is_unavailable, is_elsewhere }
         }
     }
@@ -265,8 +285,12 @@ impl<W: People> Cast for Company<'_, W> {
         self.people.member(quest, actor).is_some_and(|who| self.people.is_out_of_reach(who))
     }
 
+    fn is_optional(&self, plan: &Plan, actor: u32) -> bool {
+        self.is_optional_in(plan, actor)
+    }
+
     fn can_begin(&mut self, scene: &mut Performance, dice: &mut Random) -> bool {
-        if scene.is_small_talk() {
+        if scene.plan().is_small_talk {
             self.prepare_small_talk(scene);
         }
         let mut can_begin = true;
@@ -301,13 +325,13 @@ impl<W: People> Cast for Company<'_, W> {
                 continue;
             }
             let is_free = person.scene.is_none_or(|link| {
-                link != scene.plan().scene
-                    && self.scenes.get(&link).is_none_or(|other| {
-                        other.is_paused()
-                            || !other.is_active()
-                            || other.is_ending()
-                            || self.can_miss(other.plan(), who) && !can_miss
-                    })
+                let own = Some(&*scene).filter(|scene| scene.plan().scene == link);
+                own.or_else(|| self.scenes.get(&link)).is_none_or(|other| {
+                    other.is_paused()
+                        || !other.is_active()
+                        || other.is_ending()
+                        || self.can_miss(other.plan(), who) && !can_miss
+                })
             });
             if is_free {
                 self.enter(scene, who);
@@ -349,7 +373,7 @@ impl<W: People> Cast for Company<'_, W> {
         if let Some(player) = self.people.player().filter(|&player| self.people.person(player).scene == own) {
             self.people.set_scene(player, None);
         }
-        if scene.is_small_talk() {
+        if scene.plan().is_small_talk {
             *self.small_talk = SmallTalk::default();
         }
     }
@@ -398,6 +422,21 @@ impl<W: People> Cast for Company<'_, W> {
         self.leave_packages(scene, place);
     }
 
+    fn heed_player(&mut self, scene: &Performance) {
+        for number in self.numbers(scene) {
+            if let Some(who) = self.member(scene.plan(), number).filter(|&who| self.people.person(who).is_actor) {
+                self.people.direct(who, Direction::BeWithPlayer(!scene.is_paused()));
+            }
+        }
+    }
+
+    fn lose_player(&mut self, scene: &Performance) {
+        let speaker = self.people.menu().speaker.map(|speaker| self.people.person(speaker));
+        if speaker.is_some_and(|speaker| speaker.scene == Some(scene.plan().scene)) {
+            self.people.tell_menu(MenuCue::WalkAway);
+        }
+    }
+
     fn is_disturbed(&self, plan: &Plan, by: Disturbance) -> bool {
         let people = plan.actors.iter().filter_map(|actor| self.member(plan, actor.alias));
         let mut people = people.map(|who| self.people.person(who));
@@ -411,7 +450,7 @@ impl<W: People> Cast for Company<'_, W> {
 
     fn player_is_elsewhere(&self, plan: &Plan) -> bool {
         let scene = self.people.player().and_then(|player| self.people.person(player).scene);
-        scene.is_some_and(|scene| scene != plan.scene)
+        scene.is_some_and(|scene| scene != plan.scene) || self.tape == Some(plan.scene)
     }
 
     fn distance(&self, scene: Link<Scene>) -> f32 {
@@ -423,6 +462,7 @@ impl<W: People> Cast for Company<'_, W> {
 
     fn greet(&mut self, quest: Link<Quest>, actor: u32) {
         if let Some(who) = self.people.member(quest, actor) {
+            self.people.stop(who, true);
             self.people.direct(who, Direction::GreetPlayer);
         }
     }

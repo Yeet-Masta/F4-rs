@@ -165,8 +165,6 @@ pub struct Performance {
     player_walked_away: bool,
     /// Whether it goes on as soon as all actors can.
     asks_actors_again: bool,
-    /// Whether it is a talk between two people that began on its own.
-    is_small_talk: bool,
     /// How long it stays at its end before it is over, in seconds.
     lingers: Option<f32>,
     /// What is sent on the radio, by the place of the action.
@@ -199,7 +197,6 @@ impl Performance {
             should_end: false,
             player_walked_away: false,
             asks_actors_again: false,
-            is_small_talk: false,
             lingers: None,
             broadcasts: BTreeMap::new(),
             was_heard: false,
@@ -219,14 +216,9 @@ impl Performance {
         self.is_active
     }
 
-    /// Whether it is a talk between two people that began on its own.
-    pub fn is_small_talk(&self) -> bool {
-        self.is_small_talk
-    }
-
-    /// Makes it a talk between two people that begins on its own, when both have time.
-    pub fn make_small_talk(&mut self) {
-        self.is_small_talk = true;
+    /// Pauses it, or lets it go on. The two people of a small talk let it go on when they have met.
+    pub fn set_paused(&mut self, is_paused: bool) {
+        self.is_paused = is_paused;
     }
 
     /// What an actor has done in the action in this place.
@@ -409,7 +401,7 @@ impl Performance {
             return self.pause(by);
         }
         self.disturbances.retain(|&other| other != by);
-        if self.disturbances.is_empty() && !self.is_small_talk {
+        if self.disturbances.is_empty() && !self.plan.is_small_talk {
             self.is_paused = false;
             self.restart_actions(director);
         }
@@ -446,7 +438,7 @@ impl Performance {
         } else if self.phase.is_none() && !self.is_paused {
             self.begin(director);
         } else if self.scripts_are_over {
-            self.is_paused &= !self.disturbances.is_empty();
+            self.is_paused &= !self.disturbances.is_empty() || self.plan.is_small_talk;
             self.scripts_are_over = false;
         } else if self.is_paused {
             self.try_to_go_on(director);
@@ -458,6 +450,10 @@ impl Performance {
             return;
         }
         director.cast.gather(self);
+        // What the actors do can keep it from that.
+        if self.is_paused || !self.is_active {
+            return;
+        }
         director.events.push(Event::Begins { part: Part::Scene, stage: self.plan.quest_stages[0] });
         self.phase = Some(self.next_phase.take().unwrap_or(0));
         // With the player, nothing waits for the scripts.
@@ -468,7 +464,10 @@ impl Performance {
         let is_over = |by| self.disturbances.contains(&by) && !director.cast.is_disturbed(&self.plan, by);
         let has_others = |by| self.disturbances.iter().any(|&other| other != by);
         if is_over(Disturbance::Dialogue) {
-            if !has_others(Disturbance::Dialogue) && director.cast.can_begin(self, director.dice) {
+            if !has_others(Disturbance::Dialogue)
+                && !self.plan.is_small_talk
+                && director.cast.can_begin(self, director.dice)
+            {
                 self.go_on_after(Disturbance::Dialogue);
                 director.cast.gather(self);
                 self.restart_actions(director);
@@ -528,7 +527,14 @@ impl Performance {
         if !self.is_active || self.is_paused {
             return;
         }
-        let Some(mut phase) = self.phase else { return };
+        let Some(phase) = self.phase else { return };
+        self.play_phase(director, phase, seconds);
+        if self.is_active && self.plan.is_with_player {
+            director.cast.heed_player(self);
+        }
+    }
+
+    fn play_phase<C: Cast>(&mut self, director: &mut Director<'_, C>, mut phase: usize, seconds: f32) {
         if let Some(next) = self.next_phase.take() {
             phase = next;
             self.phase = Some(next);
@@ -646,7 +652,7 @@ impl Performance {
         let waits_for_end = flags & flags::LETS_PHASE_END == 0 && !is_next && !is_looping(action);
         let starts_scene = matches!(action.kind, ActionKind::StartScenes { .. });
         let is_package = matches!(action.kind, ActionKind::Packages(_));
-        let presence = self.plan.quest.map_or(Presence::Nobody, |quest| director.cast.presence(quest, actor));
+        let presence = director.cast.presence(&self.plan, actor);
         let is_unavailable = matches!(presence, Presence::Actor { is_unavailable: true, .. });
         let is_elsewhere =
             matches!(presence, Presence::Actor { is_elsewhere: true, .. } | Presence::Thing { is_elsewhere: true });
@@ -670,6 +676,7 @@ impl Performance {
         if is_unavailable {
             self.end_action(director, place);
         } else if self.loses_player(director.cast, actor, presence) {
+            director.cast.lose_player(self);
             self.player_walks_away();
         } else if !state.is_complete {
             self.actions_are_done &= !waits_for_end;
@@ -688,7 +695,7 @@ impl Performance {
             && !self.plan.holds_player
             && !self.player_walked_away
             && presence != Presence::Nobody
-            && !self.plan.is_optional(actor)
+            && !cast.is_optional(&self.plan, actor)
             && self.plan.quest.is_some_and(|quest| cast.is_out_of_reach(quest, actor))
     }
 
@@ -737,7 +744,7 @@ impl Performance {
         };
         match doing {
             Doing::GoesOn | Doing::BeginsSceneAnew => {}
-            Doing::IsComplete => self.actions[place].is_complete = true,
+            Doing::IsComplete => self.actions[place].is_complete = !self.repeats(place),
             Doing::IsOver | Doing::IsImpossible => self.end_action(director, place),
             Doing::BeginsAgain => {
                 self.actions[place].is_complete = false;
@@ -794,8 +801,9 @@ impl Performance {
         state.is_complete |= !is_looping;
     }
 
-    /// Lets an actor begin again with all that they do now, as somebody else took the part.
-    pub fn restart_actor<C: Cast>(&mut self, director: &mut Director<'_, C>, actor: u32) {
+    /// Lets an actor begin again with all that they do now, as somebody else took the part. `seconds` is for
+    /// pauses between lines that are said again and again, as the original lets these pass here too.
+    pub fn restart_actor<C: Cast>(&mut self, director: &mut Director<'_, C>, actor: u32, seconds: f32) {
         if self.plan.quest.and_then(|quest| director.cast.reference(quest, actor)).is_none() {
             return;
         }
@@ -804,11 +812,11 @@ impl Performance {
             let action = &self.plan.actions[place];
             let is_now = self.phase.is_some_and(|phase| is_in_phase(action, phase));
             if action.actor == actor && (self.actions[place].is_active || is_now) {
-                self.start_action(director, place, 0.0);
+                self.start_action(director, place, seconds);
                 self.actions[place].is_complete = false;
             }
         }
-        self.is_paused = false;
+        self.actions_are_done = false;
     }
 
     /// Lets an actor go from packages. Other actions need nothing of the kind.
@@ -836,7 +844,7 @@ impl Performance {
         if *greets_after {
             self.should_end = true;
             if let Some(quest) = self.plan.quest
-                && matches!(director.cast.presence(quest, action.actor), Presence::Actor { .. } | Presence::Player)
+                && matches!(director.cast.presence(&self.plan, action.actor), Presence::Actor { .. } | Presence::Player)
             {
                 director.cast.greet(quest, action.actor);
             }
@@ -900,6 +908,10 @@ impl Performance {
     fn stop_actions<C: Cast>(&mut self, director: &mut Director<'_, C>) {
         for place in 0..self.actions.len() {
             if self.actions[place].is_active {
+                // This lets things, unlike actors, say their line to its end when they speak on their own.
+                let presence = director.cast.presence(&self.plan, self.plan.actions[place].actor);
+                let is_actor = matches!(presence, Presence::Actor { .. } | Presence::Player);
+                self.actions[place].is_complete |= !is_actor && !self.repeats(place);
                 self.end_action(director, place);
             }
             let state = &mut self.actions[place];
@@ -911,7 +923,10 @@ impl Performance {
 
     fn forget_actions(&mut self) {
         for state in &mut self.actions {
-            *state = ActionState { pause: state.pause, ..ActionState::default() };
+            // Where actors look stays, and nobody takes that back.
+            let Deed { head_target, until_turn, .. } = state.deed;
+            *state =
+                ActionState { deed: Deed { head_target, until_turn, ..Deed::default() }, ..ActionState::default() };
         }
     }
 }

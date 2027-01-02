@@ -139,7 +139,7 @@ impl Circumstances for Actors {
 }
 
 impl Cast for Actors {
-    fn presence(&self, _: Link<Quest>, actor: u32) -> Presence {
+    fn presence(&self, _: &Plan, actor: u32) -> Presence {
         self.script.presence(actor)
     }
 
@@ -149,6 +149,10 @@ impl Cast for Actors {
 
     fn is_out_of_reach(&self, _: Link<Quest>, _: u32) -> bool {
         self.script.is_out_of_reach()
+    }
+
+    fn is_optional(&self, plan: &Plan, actor: u32) -> bool {
+        plan.is_optional(actor)
     }
 
     fn can_begin(&mut self, _: &mut Performance, _: &mut Random) -> bool {
@@ -186,6 +190,10 @@ impl Cast for Actors {
     fn leave(&mut self, _: &mut Performance, place: usize) {
         self.calls.push(Call::Leave(place));
     }
+
+    fn heed_player(&mut self, _: &Performance) {}
+
+    fn lose_player(&mut self, _: &Performance) {}
 
     fn is_disturbed(&self, _: &Plan, by: Disturbance) -> bool {
         self.script.is_disturbed(by)

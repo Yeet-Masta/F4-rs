@@ -61,7 +61,7 @@ pub enum Presence {
     Player,
     /// An actor.
     Actor {
-        /// Whether they are disabled, or cannot act for another reason.
+        /// Whether they are disabled, or about to be.
         is_unavailable: bool,
         /// Whether they take part in another scene.
         is_elsewhere: bool,
@@ -91,7 +91,7 @@ pub enum Doing {
 /// what a [`Performance`] does on its own. The numbers of actors are those of aliases in the quest, or [`PLAYER`].
 pub trait Cast: Circumstances {
     /// Whether somebody is there.
-    fn presence(&self, quest: Link<Quest>, actor: u32) -> Presence;
+    fn presence(&self, plan: &Plan, actor: u32) -> Presence;
 
     /// The reference that somebody is.
     fn reference(&self, quest: Link<Quest>, actor: u32) -> Option<ReferenceKey>;
@@ -99,6 +99,9 @@ pub trait Cast: Circumstances {
     /// Whether somebody is where nothing happens, as their cell is not loaded. In a scene with the player, that counts
     /// as if the player had walked away.
     fn is_out_of_reach(&self, quest: Link<Quest>, actor: u32) -> bool;
+
+    /// Whether a scene can go on without somebody, by what the scene or its quest says.
+    fn is_optional(&self, plan: &Plan, actor: u32) -> bool;
 
     /// Whether all actors can begin with the scene, or go on with it. They leave other scenes for it if they can.
     fn can_begin(&mut self, scene: &mut Performance, dice: &mut Random) -> bool;
@@ -125,10 +128,16 @@ pub trait Cast: Circumstances {
     /// Lets an actor go from the packages of an action, as its phase or the scene is over. It may not have begun.
     fn leave(&mut self, scene: &mut Performance, place: usize);
 
+    /// Tells the actors of a scene with the player whether they talk with the player now. This happens in each frame.
+    fn heed_player(&mut self, scene: &Performance);
+
+    /// Tells the one the player talks with in a scene that the player has walked away.
+    fn lose_player(&mut self, scene: &Performance);
+
     /// Whether a disturbance that paused the scene is still there.
     fn is_disturbed(&self, plan: &Plan, by: Disturbance) -> bool;
 
-    /// Whether the player takes part in another scene.
+    /// Whether the player takes part in another scene, or only hears this one from a holotape.
     fn player_is_elsewhere(&self, plan: &Plan) -> bool;
 
     /// How far the player is from the middle of a scene.

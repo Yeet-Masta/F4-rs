@@ -89,7 +89,7 @@ impl Persuading {
             // The chance is never below zero.
             let has_worked = self.always.unwrap_or_else(|| {
                 let chance = chance() as u32;
-                dice.number() % 100 < chance
+                dice.index_between(0, u32::MAX) % 100 < chance
             });
             self.set_result(forms, answer, has_worked, now);
         }

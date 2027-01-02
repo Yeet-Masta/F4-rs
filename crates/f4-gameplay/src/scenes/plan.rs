@@ -30,6 +30,8 @@ pub struct Plan {
     pub is_with_player: bool,
     /// Whether it goes on if the player walks away.
     pub holds_player: bool,
+    /// Whether it is a talk between two people that begins on its own, when both have time.
+    pub is_small_talk: bool,
     /// Whether its actors can leave it for another scene, and its lines are left out if nobody hears them.
     pub is_interruptible: bool,
     /// Whether the camera can follow those who talk.
@@ -39,6 +41,9 @@ pub struct Plan {
     /// The stages that the quest gets when it begins and when it ends.
     pub quest_stages: [Option<u16>; 2],
 }
+
+/// The event that begins quests with small talks.
+const SMALL_TALK: [u8; 4] = *b"ADIA";
 
 /// Flags of scenes.
 const STOPS_QUEST: u32 = 0x2;
@@ -96,6 +101,8 @@ impl Plan {
     fn own(forms: &Forms, scene: Link<Scene>) -> Option<Self> {
         let Scene { quest, flags, actors, phases, actions, conditions, max_distance, quest_stages, .. } =
             forms.get(scene)?.data.clone();
+        let event = quest.and_then(|quest| forms.get(quest)?.data.event);
+        let is_small_talk = event == Some(SMALL_TALK);
         Some(Self {
             scene,
             quest,
@@ -107,7 +114,8 @@ impl Plan {
             stops_quest: flags & STOPS_QUEST != 0,
             is_with_player: flags & IS_WITH_PLAYER != 0,
             holds_player: flags & HOLDS_PLAYER != 0,
-            is_interruptible: flags & IS_INTERRUPTIBLE != 0,
+            is_small_talk,
+            is_interruptible: is_small_talk || flags & IS_INTERRUPTIBLE != 0,
             has_camera: (flags & IS_WITH_PLAYER != 0) != (flags & SWAPS_CAMERA != 0),
             max_distance,
             quest_stages: quest_stages.map(stage),

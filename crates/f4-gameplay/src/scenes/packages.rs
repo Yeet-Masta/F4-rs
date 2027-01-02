@@ -33,20 +33,35 @@ impl<W: People> Company<'_, W> {
         let found = packages.iter().position(can_follow);
         // Without any, the last one counts as the one that the actor was given.
         scene.deed(place).package = found.unwrap_or(packages.len().saturating_sub(1));
-        if let Some(package) = found.and_then(|found| packages[found]) {
+        let package = found.and_then(|found| packages[found]);
+        let is_new = package.is_some_and(|package| self.people.progress(who, package) == Following::Lost);
+        if let Some(package) = package.filter(|_| is_new) {
+            if !person.is_with_player {
+                self.people.direct(who, Direction::EndInterruption);
+            }
             self.people.follow(who, package);
         }
+        if package.is_some() {
+            self.people.direct(who, Direction::KeepPackage(true));
+        }
+        let is_done = package.is_none_or(|package| self.people.progress(who, package) == Following::IsDone);
         self.people.direct(who, Direction::CanBeInterrupted(!is_firm));
         if !person.has_process {
             return Doing::IsOver;
         }
-        if !self.is_player(who) {
+        if self.is_player(who) {
+            if is_new {
+                self.people.direct(who, Direction::LookAway);
+            }
+        } else {
             if scene.plan().is_with_player {
                 self.people.direct(who, Direction::EndInterruption);
             }
-            self.people.direct(who, Direction::ChoosePackage);
+            if !self.people.person(who).keeps_package {
+                self.people.direct(who, Direction::ChoosePackage);
+            }
         }
-        if found.is_some() { Doing::GoesOn } else { Doing::IsOver }
+        if is_done { Doing::IsOver } else { Doing::GoesOn }
     }
 
     pub(super) fn update_packages(&mut self, scene: &mut Performance, place: usize) -> Doing {
@@ -67,7 +82,7 @@ impl<W: People> Company<'_, W> {
     pub(super) fn leave_packages(&mut self, scene: &mut Performance, place: usize) {
         let Some((who, package)) = self.follower(scene, place) else { return };
         let person = self.people.person(who);
-        let has_it = matches!(self.people.progress(who, package), Following::Follows | Following::Interrupted);
+        let has_it = self.people.progress(who, package) != Following::Lost;
         if !person.is_actor || !person.has_process || !has_it {
             return;
         }

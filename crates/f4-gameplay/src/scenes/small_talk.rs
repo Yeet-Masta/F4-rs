@@ -31,7 +31,7 @@ impl SmallTalk {
 impl<W: People> Company<'_, W> {
     /// Lets a small talk begin if it is its time. Other scenes do not wait.
     pub(super) fn is_time_for(&mut self, scene: &Performance, dice: &mut Random) -> bool {
-        !scene.is_small_talk() || self.small_talk.begin(dice)
+        !scene.plan().is_small_talk || self.small_talk.begin(dice)
     }
 
     /// Lets the two people of a small talk turn to each other, or gives it up if they cannot talk.
@@ -61,7 +61,7 @@ impl<W: People> Company<'_, W> {
         self.people.direct(goes, Direction::GoTalkTo(waits));
         scene.linger(self.settings.walk_away);
         for who in [first, second] {
-            self.people.direct(who, Direction::Chat);
+            self.people.direct(who, Direction::KeepPackage(true));
         }
     }
 

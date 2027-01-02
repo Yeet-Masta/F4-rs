@@ -24,6 +24,8 @@ pub(super) mod flags {
     pub const FORBIDS_FIGHTING: u32 = 0x10_0000;
     /// The menu for talking and its camera do not turn to the actor.
     pub const IS_ASIDE: u32 = 0x20_0000;
+    /// The phase does not wait for the end of the action.
+    pub const LETS_PHASE_END: u32 = 0x8_0000;
     /// The actor has to face whom they look at before they speak.
     pub const TURNS_FIRST: u32 = 0x40_0000;
 }
@@ -66,10 +68,14 @@ impl<W: People> Company<'_, W> {
         self.member(scene.plan(), number)
     }
 
-    /// Whether the actor turns their body to whom they look at. Somebody in furniture does not.
+    /// Whether the actor turns their body to whom they look at. Somebody in furniture does not, except that in a talk
+    /// with the player they do if they have to leave it anyway.
     pub(super) fn turns_body(&self, scene: &Performance, place: usize) -> bool {
         let person = self.actor(scene, place).map(|who| self.people.person(who));
-        let sits = person.is_some_and(|person| person.is_actor && person.has_process && person.seat.is_some());
+        let is_speech = matches!(scene.plan().actions[place].kind, ActionKind::Speech(_));
+        let person = person.filter(|person| person.is_actor && person.has_process);
+        let seat = person.and_then(|person| person.seat);
+        let sits = seat.is_some_and(|seat| is_speech || seat.is_taken && !seat.must_be_left);
         Self::has_flag(scene, place, flags::TURNS) && !sits
     }
 
@@ -148,7 +154,8 @@ impl<W: People> Company<'_, W> {
             None => scene.deed(place).until_turn = 0.0,
         }
         let is_speech = matches!(scene.plan().actions[place].kind, ActionKind::Speech(_));
-        if (is_speech || is_actor) && !Self::has_flag(scene, place, flags::IS_ASIDE) {
+        let keeps_listener = if is_speech { flags::LETS_PHASE_END } else { flags::IS_ASIDE };
+        if (is_speech || is_actor) && !Self::has_flag(scene, place, keeps_listener) {
             scene.note_listener(target);
         }
     }
@@ -289,12 +296,15 @@ impl<W: People> Company<'_, W> {
     fn show_speaker(&mut self, scene: &Performance, place: usize, who: ReferenceKey) {
         let ActionKind::Speech(speech) = &scene.plan().actions[place].kind else { return };
         let is_aside = Self::has_flag(scene, place, flags::IS_ASIDE);
-        if !is_aside {
+        if !is_aside && !self.people.menu().can_choose {
             self.people.tell_menu(MenuCue::AllowSkipping(false));
         }
         self.sound_like(who, speech.output);
         let topic = speech.line.topic.and_then(|topic| self.forms.get(topic));
-        if topic.is_none_or(|topic| topic.data.answers.is_empty()) || !scene.plan().is_with_player {
+        if topic.is_none_or(|topic| topic.data.answers.is_empty())
+            || !scene.plan().is_with_player
+            || scene.has_lost_player()
+        {
             return;
         }
         let player = self.people.player();
@@ -315,10 +325,11 @@ impl<W: People> Company<'_, W> {
         if is_aside {
             return;
         }
-        let menu = self.people.menu();
+        let (menu, person) = (self.people.menu(), self.people.person(who));
         if !menu.is_open {
             self.people.direct(who, Direction::MeetPlayer);
-        } else if self.people.person(who).is_near
+        } else if person.is_near
+            && person.has_model
             && menu.speaker != Some(who)
             && target.is_some()
             && target == player
@@ -393,8 +404,10 @@ impl<W: People> Company<'_, W> {
         if person.is_talking || person.is_loading {
             return Doing::GoesOn;
         }
-        let talk = Talk { speaker: Some(who), listener: target };
-        let answer = self.choose(Speaks::alone(&scene.plan().actions[place]), talk, dice);
+        let speaks = Speaks::alone(&scene.plan().actions[place]);
+        // What is said on an occasion is always meant for the player.
+        let listener = if speaks.is_some_and(|speaks| speaks.asks_quests()) { self.people.player() } else { target };
+        let answer = self.choose(speaks, Talk { speaker: Some(who), listener }, dice);
         if let Some(answer) = answer.filter(|&answer| person.has_process && self.people.say(who, answer)) {
             self.people.direct(who, Direction::TurnBody(false));
             self.people.direct(who, Direction::Broadcast);

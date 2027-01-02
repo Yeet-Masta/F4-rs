@@ -64,11 +64,11 @@ impl<W: People> Company<'_, W> {
         if person.is_commanded || !person.has_process || self.is_player(who) {
             return Doing::IsOver;
         }
-        let is_with_player = scene.plan().is_with_player;
+        let (is_with_player, speaker) = (scene.plan().is_with_player, self.people.menu().speaker);
         if is_with_player && !scene.has_lost_player() && !self.people.menu().is_open {
             self.people.direct(who, Direction::MeetPlayer);
         }
-        if !Self::has_flag(scene, place, flags::IS_ASIDE) && self.people.menu().speaker != Some(who) {
+        if !Self::has_flag(scene, place, flags::IS_ASIDE) && speaker != Some(who) {
             self.people.direct(who, Direction::HeedPlayer);
             self.people.tell_menu(MenuCue::TalkWith(who));
         }
