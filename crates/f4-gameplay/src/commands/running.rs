@@ -27,7 +27,7 @@ use f4_script::console::{self, Answer, Call, Forms, Found};
 use f4_world::{ActorKey, Reference, ReferenceKey, cells::Place};
 use glam::Vec3;
 
-use super::{answers, object_types};
+use super::{answers, object_types, state::Lent};
 use crate::{
     Engine,
     conditions::{
@@ -49,6 +49,8 @@ pub struct Running<'g> {
     pub files: &'g mut dyn Files,
     /// Whether a menu is open that stops the game. The console itself does not count.
     pub is_in_menu: bool,
+    /// Parts of the game that [`Engine`] does not have yet, as far as somebody has them.
+    pub lent: Lent<'g>,
     /// What was printed, line by line.
     pub lines: Vec<String>,
     /// Whether somebody asked for what nobody knows yet.
@@ -71,6 +73,17 @@ pub trait Files {
     fn add_to_file(&mut self, _name: &str, _lines: &str) -> bool {
         false
     }
+
+    /// The command `RefreshINI`: reads the files with settings again. Gives back why that did not work, or nothing at all
+    /// if nobody can do it yet.
+    fn refresh_settings(&mut self) -> Option<Result<(), String>> {
+        None
+    }
+
+    /// The command `SaveIniFiles`: writes the settings into their files. Gives back the same.
+    fn save_settings(&mut self) -> Option<Result<(), String>> {
+        None
+    }
 }
 
 /// Methods for what nobody knows yet, by their name, what they are asked with, and the type of their answer.
@@ -89,7 +102,14 @@ impl<'g> Running<'g> {
 
     /// Lends the game to the console.
     pub fn new(engine: &'g mut Engine, files: &'g mut dyn Files) -> Self {
-        Self { engine, files, is_in_menu: false, lines: Vec::new(), is_unknown: Cell::new(false) }
+        Self {
+            engine,
+            files,
+            is_in_menu: false,
+            lent: Lent::default(),
+            lines: Vec::new(),
+            is_unknown: Cell::new(false),
+        }
     }
 
     /// Says that a command does nothing yet, and fails.

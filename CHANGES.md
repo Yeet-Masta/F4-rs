@@ -423,6 +423,15 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | 69 more of them | Do nothing | Say in a line why they do nothing | The same | The same |
 | The first picture after a jump to another place, with smooth edges over several pictures | Smoothed with what was there before the jump | Not smoothed, and the next ones are | Nobody: one picture | None |
 | Blur of the whole picture that is stronger than 7 | Takes a shader for something else | The same as 7 | Only mods that ask for it | None |
+| `Help`, `FindForm` and other commands that show names | Know the names for the editor only of some types of forms | Know all that plugins have | Whoever searches: more is found | `lines_find_the_same` in `crates/f4-oracle/tests/commands/state_commands.rs`, for the types of which the game keeps them |
+| The order of what `FindForm` and `ShowLinkedLocations` list | That of a table of hashes | By type and name, and by number | Nobody | The same |
+| `Help` with a word | Says that the strings of a viewer are not there | Does not mention them | Nobody | The same |
+| Commands that read their arguments and do nothing, such as `SetDebugQuest` | Say nothing | Say that they do nothing in the released game | Whoever types them | `no_command_says_nothing` in `crates/f4-oracle/tests/commands/running.rs` |
+| The command `UpdateGodraySettings` | Changes settings of NVIDIA's library | Says that there are none | Whoever types it | The same |
+| The command `ShowQuestVars` | Lists the timers of each script | Does not list them yet | Whoever writes scripts | None |
+| `ShowQuestVars` about a quest that was stopped while its references were loaded | `Waiting For Promotion` | `Stopped` | Nobody | None |
+| The command `ShowQuestTargets` | Also names the door on the way | Does not yet | Whoever types it | None |
+| `selected` as an argument of a called function | What was selected in the console | What the line is about, which is the same unless the line names something else | Nobody | None |
 
 ## Found, and not changed yet
 
@@ -543,3 +552,4 @@ Mistakes that mods may rely on:
 - Who wants to play an animation for two can get their own event as the answer for the other one, if the other's graph has no other event for the scene.
 - The clip's own speed does not count for where furniture leads, and people who stand nearly in the same place turn the long way around if their angles are on both sides of half a turn.
 - **Commands about what one sees** (`2-commands-show`): `tll` hides the water far away every second time only. `slod` ignores its third distance. `tws` counts as failed when it has switched the water off. The first two numbers of `RumbleManager` are for the light motor, although the original calls them those of the left one. `tfxc` brings back a camera that flies already, and stops time anyway.
+- **Commands about scripts and quests** (`2-commands-state`): `ShowQuestLog` shows all entries of each quest but the newest one. It looks as if it was meant to show only the newest. If an argument of a called function is wrong, only the last one decides whether the function runs. It then gets nothing in the place of the wrong one, although the console says that it failed.

@@ -14765,7 +14765,7 @@ address,status,rust_path,note
 0x140517bb0,todo,,
 0x140517c70,todo,,
 0x140517cc0,todo,,
-0x140517cd0,todo,,
+0x140517cd0,ported,f4_gameplay::commands::state::carry_out,crates/f4-oracle/tests/commands/state_commands.rs::lines_change_the_same_controls_and_settings
 0x140517d00,todo,,
 0x140517d60,todo,,
 0x140517dc0,todo,,
@@ -14813,18 +14813,18 @@ address,status,rust_path,note
 0x14051b0d0,todo,,
 0x14051b130,ported,f4_gameplay::commands::display::switches::toggle_setting,crates/f4-oracle/tests/commands/display.rs::commands_change_the_same
 0x14051b190,todo,,
-0x14051b230,todo,,
+0x14051b230,ported,f4_gameplay::commands::state::set_reflections,crates/f4-oracle/tests/commands/state_commands.rs::lines_change_the_same_controls_and_settings
 0x14051b2d0,todo,,
 0x14051b370,todo,,
-0x14051b410,todo,,
-0x14051b4b0,todo,,
-0x14051b550,todo,,
+0x14051b410,ported,f4_gameplay::commands::state::set_reflections,crates/f4-oracle/tests/commands/state_commands.rs::lines_change_the_same_controls_and_settings
+0x14051b4b0,ported,f4_gameplay::commands::state::set_reflections,crates/f4-oracle/tests/commands/state_commands.rs::lines_change_the_same_controls_and_settings
+0x14051b550,ported,f4_gameplay::commands::state::set_reflections,crates/f4-oracle/tests/commands/state_commands.rs::lines_change_the_same_controls_and_settings
 0x14051b5f0,todo,,
 0x14051b690,dropped,,"a command about how the original uses the graphics card, which says so now"
 0x14051b6f0,todo,,
 0x14051b7b0,todo,,
 0x14051b9c0,ported,f4_gameplay::commands::display::switches::set_far_distances,crates/f4-oracle/tests/commands/display.rs::commands_change_the_same
-0x14051bb40,todo,,
+0x14051bb40,ported,f4_gameplay::commands::state::search::help,crates/f4-oracle/tests/commands/state_commands.rs::lines_find_the_same
 0x14051c3e0,ported,f4_gameplay::commands::anew::switch_picture,crates/f4-oracle/tests/empty_commands.rs::switches_go_on_and_off
 0x14051c3f0,ported,f4_gameplay::commands::anew::switch_picture,crates/f4-oracle/tests/empty_commands.rs::switches_go_on_and_off
 0x14051c400,todo,,
@@ -14898,8 +14898,8 @@ address,status,rust_path,note
 0x14051fc70,todo,,
 0x14051fca0,todo,,
 0x14051fdb0,todo,,
-0x14051ff60,todo,,
-0x140520060,todo,,
+0x14051ff60,ported,f4_gameplay::commands::state::carry_out,crates/f4-oracle/tests/commands/state_commands.rs::lines_change_the_same_controls_and_settings
+0x140520060,ported,f4_gameplay::commands::state::carry_out,crates/f4-oracle/tests/commands/state_commands.rs::lines_change_the_same_controls_and_settings
 0x1405200b0,todo,,
 0x1405200c0,ported,f4_gameplay::commands::display::fixed::line,crates/f4-oracle/tests/commands/display.rs::sentences_are_the_same
 0x140520150,todo,,
@@ -14922,18 +14922,18 @@ address,status,rust_path,note
 0x140520e20,ported,f4_gameplay::commands::display::switches::Switch::flip,crates/f4-oracle/tests/commands/display.rs::commands_change_the_same
 0x140520e40,todo,,
 0x1405211e0,ported,f4_gameplay::commands::anew::overlays::carry_out,crates/f4-oracle/tests/empty_commands.rs::comments_go_into_files_if_there_is_a_folder
-0x1405211f0,todo,,
+0x1405211f0,ported,f4_gameplay::commands::state::search::find_form,crates/f4-oracle/tests/commands/state_commands.rs::lines_find_the_same
 0x140521410,todo,,
 0x140521830,todo,,
-0x140521ad0,todo,,
-0x140521b50,todo,,
-0x140521dd0,todo,,
+0x140521ad0,ported,f4_gameplay::commands::state::search::show_globals,crates/f4-oracle/tests/commands/state_commands.rs::lines_find_the_same
+0x140521b50,ported,f4_gameplay::commands::state::quests::show_state,crates/f4-oracle/tests/commands/quest_commands.rs::lines_show_the_same_quests
+0x140521dd0,ported,f4_gameplay::commands::state::quests::show_all,crates/f4-oracle/tests/commands/quest_commands.rs::lines_show_the_same_quests
 0x140521e30,ported,f4_script::console::own::Session::carry_out,crates/f4-oracle/tests/console.rs::lines_become_the_same
-0x140521eb0,todo,,
-0x1405220c0,todo,,
-0x1405222e0,todo,,
+0x140521eb0,ported,f4_gameplay::commands::scripts::set_property,crates/f4-oracle/tests/commands/script_commands.rs::lines_change_the_same_properties
+0x1405220c0,ported,f4_gameplay::commands::scripts::set_property,crates/f4-oracle/tests/commands/script_commands.rs::lines_change_the_same_properties
+0x1405222e0,ported,f4_gameplay::commands::state::quests::show_aliases,crates/f4-oracle/tests/commands/quest_commands.rs::lines_show_the_same_quests
 0x140522350,todo,,
-0x140522420,todo,,
+0x140522420,ported,f4_gameplay::commands::state::quests::clear_aliases,crates/f4-oracle/tests/commands/quest_commands.rs::lines_show_the_same_quests
 0x140522490,todo,,
 0x140522600,todo,,
 0x140522610,todo,,
@@ -14967,12 +14967,12 @@ address,status,rust_path,note
 0x140524d40,todo,,
 0x140524d50,ported,f4_gameplay::commands::anew::switch_picture_of_one,crates/f4-oracle/tests/empty_commands.rs::things_are_marked_one_by_one
 0x140524d60,ported,f4_gameplay::commands::anew::switch_picture_of_one,crates/f4-oracle/tests/empty_commands.rs::things_are_marked_one_by_one
-0x140524d70,todo,,
-0x140524f10,todo,,
+0x140524d70,ported,f4_gameplay::commands::state::controls::force,crates/f4-oracle/tests/commands/state_commands.rs::lines_change_the_same_controls_and_settings
+0x140524f10,ported,f4_gameplay::commands::state::controls::end_force,crates/f4-oracle/tests/commands/state_commands.rs::lines_change_the_same_controls_and_settings
 0x140524f30,todo,,
-0x140525010,todo,,
-0x140525180,todo,,
-0x1405252f0,todo,,
+0x140525010,ported,f4_gameplay::commands::state::quests::show_log,crates/f4-oracle/tests/commands/quest_commands.rs::lines_show_the_same_quests
+0x140525180,ported,f4_gameplay::commands::state::quests::show_full_log,crates/f4-oracle/tests/commands/quest_commands.rs::lines_show_the_same_quests
+0x1405252f0,ported,f4_gameplay::commands::state::quests::show_targets,crates/f4-oracle/tests/commands/quest_commands.rs::lines_show_the_same_quests
 0x1405253f0,todo,,
 0x1405255a0,ported,f4_gameplay::commands::display::told::show_special,crates/f4-oracle/tests/commands/display.rs::commands_change_the_same
 0x1405255e0,todo,,
@@ -14999,8 +14999,8 @@ address,status,rust_path,note
 0x140525b80,todo,,
 0x140525ce0,ported,f4_gameplay::commands::display::fixed::line,crates/f4-oracle/tests/commands/display.rs::sentences_are_the_same
 0x140525d70,todo,,
-0x140525e10,todo,,
-0x140525fe0,todo,,
+0x140525e10,ported,f4_gameplay::commands::state::carry_out,crates/f4-oracle/tests/commands/running.rs::no_command_says_nothing
+0x140525fe0,ported,f4_gameplay::commands::state::carry_out,crates/f4-oracle/tests/commands/running.rs::no_command_says_nothing
 0x140526080,todo,,
 0x140526260,ported,f4_gameplay::commands::anew::overlays::carry_out,crates/f4-oracle/tests/empty_commands.rs::doors_and_times_are_noted_while_somebody_wants_it
 0x140526270,todo,,
@@ -15039,7 +15039,7 @@ address,status,rust_path,note
 0x1405275b0,todo,,
 0x140527620,todo,,
 0x140527710,todo,,
-0x1405278d0,todo,,
+0x1405278d0,dropped,,"its whole code says that it failed, and f4_script's Group::Gone does the same"
 0x1405278e0,ported,f4_gameplay::commands::anew::overlays::carry_out,crates/f4-oracle/tests/empty_commands.rs::switches_go_on_and_off
 0x1405278f0,ported,f4_gameplay::commands::anew::overlays::carry_out,crates/f4-oracle/tests/empty_commands.rs::switches_go_on_and_off
 0x140527900,todo,,
@@ -15059,28 +15059,28 @@ address,status,rust_path,note
 0x140527a90,ported,f4_gameplay::commands::anew::overlays::carry_out,crates/f4-oracle/tests/empty_commands.rs::arguments_arrive
 0x140527aa0,ported,f4_gameplay::commands::anew::overlays::carry_out,crates/f4-oracle/tests/empty_commands.rs::arguments_arrive
 0x140527ab0,todo,,
-0x140527ac0,todo,,
+0x140527ac0,ported,f4_gameplay::commands::state::set_scope_quest,crates/f4-oracle/tests/commands/state_commands.rs::lines_show_lists_and_links
 0x140527bb0,todo,,
 0x140527e60,ported,f4_gameplay::commands::anew::tell,crates/f4-oracle/tests/empty_commands.rs::comments_go_into_files_if_there_is_a_folder
 0x140527e70,ported,f4_gameplay::commands::anew::switch_picture,crates/f4-oracle/tests/empty_commands.rs::switches_go_on_and_off
 0x140527e80,ported,f4_gameplay::commands::anew::places::kill_projectiles,crates/f4-oracle/tests/empty_commands.rs::mines_and_projectiles_go_away
 0x140527e90,todo,,
 0x140527fe0,todo,,
-0x140528130,todo,,
-0x1405281a0,todo,,
+0x140528130,ported,f4_gameplay::commands::state::carry_out,crates/f4-oracle/tests/commands/running.rs::no_command_says_nothing
+0x1405281a0,ported,f4_gameplay::commands::state::carry_out,crates/f4-oracle/tests/commands/running.rs::no_command_says_nothing
 0x140528200,ported,f4_gameplay::commands::anew::show_nodes,crates/f4-oracle/tests/empty_commands.rs::arguments_arrive
 0x140528210,ported,f4_gameplay::commands::anew::show_nodes,crates/f4-oracle/tests/empty_commands.rs::arguments_arrive
-0x140528220,todo,,
-0x140528520,todo,,
-0x1405288f0,todo,,
-0x140528cd0,todo,,
-0x140529080,todo,,
+0x140528220,ported,f4_gameplay::commands::scripts::calls::attach,crates/f4-oracle/tests/commands/script_commands.rs::lines_put_the_same_scripts_on_things
+0x140528520,ported,f4_gameplay::commands::scripts::calls::on_reference,crates/f4-oracle/tests/commands/script_commands.rs::lines_call_the_same_functions
+0x1405288f0,ported,f4_gameplay::commands::scripts::calls::on_quest,crates/f4-oracle/tests/commands/script_commands.rs::lines_call_the_same_functions
+0x140528cd0,ported,f4_gameplay::commands::scripts::calls::global,crates/f4-oracle/tests/commands/script_commands.rs::lines_call_the_same_functions
+0x140529080,dropped,,"its whole code says that it failed, and f4_script's Group::Gone does the same"
 0x140529090,todo,,
-0x140529230,todo,,
+0x140529230,dropped,,"its whole code says that it failed, and f4_script's Group::Gone does the same"
 0x140529240,ported,f4_script::console::table::command,crates/f4-oracle/tests/commands/display.rs::gone_commands_fail
 0x140529250,todo,,
 0x140529260,todo,,
-0x140529270,todo,,
+0x140529270,ported,f4_gameplay::commands::scripts::Together::describe_stacks,crates/f4-oracle/tests/commands/script_commands.rs::the_log_says_the_same_about_what_runs
 0x140529290,todo,,
 0x1405292b0,todo,,
 0x1405292d0,todo,,
@@ -15095,7 +15095,7 @@ address,status,rust_path,note
 0x140529700,ported,f4_gameplay::commands::display::fixed::does_nothing,crates/f4-oracle/tests/commands/display.rs::sentences_are_the_same
 0x140529770,ported,f4_gameplay::commands::display::fixed::does_nothing,crates/f4-oracle/tests/commands/display.rs::sentences_are_the_same
 0x1405297d0,todo,,
-0x140529960,todo,,
+0x140529960,ported,f4_gameplay::commands::state::carry_out,crates/f4-oracle/tests/commands/running.rs::no_command_says_nothing
 0x1405299c0,ported,f4_gameplay::commands::anew::tell,crates/f4-oracle/tests/empty_commands.rs::people_can_be_invulnerable
 0x1405299d0,todo,,
 0x1405299e0,todo,,
@@ -15106,21 +15106,21 @@ address,status,rust_path,note
 0x140529e20,todo,,
 0x140529f30,todo,,
 0x14052a020,todo,,
-0x14052a130,todo,,
+0x14052a130,ported,f4_gameplay::commands::state::search::show_form_list,crates/f4-oracle/tests/commands/state_commands.rs::lines_show_lists_and_links
 0x14052a210,todo,,
 0x14052a2a0,ported,f4_gameplay::commands::display::fixed::does_nothing,crates/f4-oracle/tests/commands/display.rs::sentences_are_the_same
 0x14052a300,todo,,
-0x14052a520,todo,,
+0x14052a520,ported,f4_gameplay::commands::state::controls::reset_layer,crates/f4-oracle/tests/commands/state_commands.rs::lines_change_the_same_controls_and_settings
 0x14052a630,todo,,
 0x14052a780,todo,,
 0x14052a960,todo,,
 0x14052a970,todo,,
 0x14052aa80,todo,,
 0x14052ab00,todo,,
-0x14052aba0,todo,,
+0x14052aba0,ported,f4_gameplay::commands::state::show_linked_locations,crates/f4-oracle/tests/commands/state_commands.rs::lines_show_lists_and_links
 0x14052ad70,todo,,
 0x14052adf0,todo,,
-0x14052af90,todo,,
+0x14052af90,ported,f4_gameplay::commands::state::carry_out,crates/f4-oracle/tests/commands/running.rs::no_command_says_nothing
 0x14052aff0,todo,,
 0x14052b140,ported,f4_gameplay::commands::anew::places::test_path,crates/f4-oracle/tests/empty_commands.rs::things_are_marked_one_by_one
 0x14052b150,ported,f4_gameplay::commands::display::fixed::line,crates/f4-oracle/tests/commands/display.rs::sentences_are_the_same
@@ -15167,7 +15167,7 @@ address,status,rust_path,note
 0x14052cac0,ported,f4_gameplay::commands::display::switches::toggle_prepared_sight,crates/f4-oracle/tests/commands/display.rs::commands_change_the_same
 0x14052cb50,todo,,
 0x14052ccb0,dropped,,"a command about how the original uses the graphics card, which says so now"
-0x14052ccf0,todo,,
+0x14052ccf0,ported,f4_gameplay::commands::state::quests::tell_of_dialogue,crates/f4-oracle/tests/commands/quest_commands.rs::lines_tell_the_same_about_talk
 0x14052ce50,todo,,
 0x14052cf10,todo,,
 0x14052cfd0,todo,,
@@ -15183,7 +15183,7 @@ address,status,rust_path,note
 0x14052d3f0,todo,,
 0x14052d590,todo,,
 0x14052d5b0,ported,f4_gameplay::commands::anew::fate::Fate::of,crates/f4-oracle/tests/empty_commands.rs::every_empty_command_has_an_answer
-0x14052d5c0,todo,,
+0x14052d5c0,ported,f4_gameplay::commands::state::say_output_file,crates/f4-oracle/tests/commands/state_commands.rs::lines_change_the_same_controls_and_settings
 0x14052d6a0,ported,f4_gameplay::commands::anew::fate::Fate::of,crates/f4-oracle/tests/empty_commands.rs::every_empty_command_has_an_answer
 0x14052d6b0,ported,f4_gameplay::commands::anew::fate::Fate::of,crates/f4-oracle/tests/empty_commands.rs::every_empty_command_has_an_answer
 0x14052d6c0,ported,f4_gameplay::commands::display::fixed::line,crates/f4-oracle/tests/commands/display.rs::sentences_are_the_same
@@ -15196,13 +15196,13 @@ address,status,rust_path,note
 0x14052e0f0,todo,,
 0x14052e150,todo,,
 0x14052e160,todo,,
-0x14052e170,todo,,
-0x14052e260,todo,,
-0x14052e350,todo,,
-0x14052e460,todo,,
-0x14052e570,todo,,
-0x14052e710,todo,,
-0x14052e8b0,todo,,
+0x14052e170,ported,f4_gameplay::commands::scripts::carry_out,crates/f4-oracle/tests/commands/script_commands.rs::lines_about_measuring_say_the_same
+0x14052e260,ported,f4_gameplay::commands::scripts::carry_out,crates/f4-oracle/tests/commands/script_commands.rs::lines_about_measuring_say_the_same
+0x14052e350,ported,f4_gameplay::commands::scripts::carry_out,crates/f4-oracle/tests/commands/script_commands.rs::lines_about_measuring_say_the_same
+0x14052e460,ported,f4_gameplay::commands::scripts::carry_out,crates/f4-oracle/tests/commands/script_commands.rs::lines_about_measuring_say_the_same
+0x14052e570,ported,f4_gameplay::commands::scripts::carry_out,crates/f4-oracle/tests/commands/script_commands.rs::lines_about_measuring_say_the_same
+0x14052e710,ported,f4_gameplay::commands::scripts::carry_out,crates/f4-oracle/tests/commands/script_commands.rs::lines_about_measuring_say_the_same
+0x14052e8b0,ported,f4_gameplay::commands::scripts::carry_out,crates/f4-oracle/tests/commands/script_commands.rs::lines_about_measuring_say_the_same
 0x14052e990,todo,,
 0x14052eb60,ported,f4_gameplay::commands::anew::overlays::carry_out,crates/f4-oracle/tests/empty_commands.rs::switches_go_on_and_off
 0x14052eb70,ported,f4_gameplay::commands::anew::overlays::carry_out,crates/f4-oracle/tests/empty_commands.rs::switches_go_on_and_off
@@ -15245,10 +15245,10 @@ address,status,rust_path,note
 0x14052fa90,ported,f4_gameplay::commands::anew::fate::Fate::of,crates/f4-oracle/tests/empty_commands.rs::every_empty_command_has_an_answer
 0x14052faa0,ported,f4_gameplay::commands::anew::fate::Fate::of,crates/f4-oracle/tests/empty_commands.rs::every_empty_command_has_an_answer
 0x14052fab0,ported,f4_gameplay::commands::anew::fate::Fate::of,crates/f4-oracle/tests/empty_commands.rs::every_empty_command_has_an_answer
-0x14052fac0,todo,,
+0x14052fac0,dropped,,"its settings are for a library by NVIDIA that draws god rays, which the port runs without; the command says so"
 0x140530b70,todo,,
 0x1405319e0,dropped,,"a command that tunes a library of Nvidia that is left out, which says so now"
-0x140532570,todo,,
+0x140532570,dropped,,"its whole code says that it failed, and f4_script's Group::Gone does the same"
 0x140532580,todo,,
 0x140532660,dropped,,"a command about how the original uses the graphics card, which says so now"
 0x1405326c0,todo,,
@@ -15264,29 +15264,29 @@ address,status,rust_path,note
 0x140532a10,dropped,,nothing in the executable refers to it
 0x140532a60,dropped,,nothing in the executable refers to it
 0x140532b50,dropped,,nothing in the executable refers to it
-0x140532bc0,todo,,
+0x140532bc0,ported,f4_gameplay::commands::scripts::printing::variables_of,crates/f4-oracle/tests/commands/script_commands.rs::scripts_are_shown_in_the_same_way
 0x140532c00,dropped,,nothing in the executable refers to it
-0x140532d60,todo,,
-0x140532e60,todo,,
+0x140532d60,ported,f4_gameplay::commands::scripts::printing::anywhere,crates/f4-oracle/tests/commands/script_commands.rs::scripts_are_shown_in_the_same_way
+0x140532e60,ported,f4_gameplay::commands::scripts::printing::variable_line,crates/f4-oracle/tests/commands/script_commands.rs::scripts_are_shown_in_the_same_way
 0x140532fa0,todo,,
 0x1405330d0,todo,,
 0x1405331a0,dropped,,nothing in the executable refers to it
 0x140533220,todo,,
-0x140533290,todo,,
+0x140533290,ported,f4_gameplay::commands::scripts::calls::method,crates/f4-oracle/tests/commands/script_commands.rs::lines_call_the_same_functions
 0x140533380,dropped,,nothing in the executable refers to it
-0x140533420,todo,,
+0x140533420,ported,f4_gameplay::commands::scripts::words::Scope::form,crates/f4-oracle/tests/commands/script_commands.rs::lines_call_the_same_functions
 0x1405335a0,todo,,
-0x140533770,todo,,
+0x140533770,ported,f4_gameplay::commands::scripts::calls::find_on,crates/f4-oracle/tests/commands/script_commands.rs::lines_call_the_same_functions
 0x140533bb0,todo,,
-0x140533d20,todo,,
+0x140533d20,ported,f4_gameplay::commands::scripts::calls::run,crates/f4-oracle/tests/commands/script_commands.rs::lines_call_the_same_functions
 0x140534180,todo,,
 0x1405341f0,dropped,,only functions and tables that nothing uses refer to it
 0x1405342b0,dropped,,nothing in the executable refers to it
 0x140534330,todo,,
 0x140534550,todo,,
 0x1405345e0,dropped,,nothing in the executable refers to it
-0x140534610,todo,,
-0x1405346c0,todo,,
+0x140534610,ported,f4_gameplay::commands::state::search::show_globals,crates/f4-oracle/tests/commands/state_commands.rs::lines_find_the_same
+0x1405346c0,ported,f4_gameplay::commands::state::quests::show_all,crates/f4-oracle/tests/commands/quest_commands.rs::lines_show_the_same_quests
 0x140534780,dropped,,nothing in the executable refers to it
 0x140534980,todo,,
 0x140534a10,todo,,
@@ -15510,8 +15510,8 @@ address,status,rust_path,note
 0x14053f5d0,todo,,
 0x14053f6a0,todo,,
 0x14053f760,todo,,
-0x14053f800,todo,,
-0x14053f8e0,todo,,
+0x14053f800,ported,f4_gameplay::commands::state::search::help,crates/f4-oracle/tests/commands/state_commands.rs::lines_find_the_same
+0x14053f8e0,ported,f4_gameplay::commands::state::search::show_form_list,crates/f4-oracle/tests/commands/state_commands.rs::lines_show_lists_and_links
 0x14053fa00,todo,,
 0x14053faf0,todo,,
 0x14053fbb0,dropped,,only functions and tables that nothing uses refer to it
@@ -15531,7 +15531,7 @@ address,status,rust_path,note
 0x1405404a0,todo,,
 0x140540610,todo,,
 0x140540840,dropped,,nothing in the executable refers to it
-0x1405408c0,todo,,
+0x1405408c0,ported,f4_gameplay::commands::scripts::printing::variables_of,crates/f4-oracle/tests/commands/script_commands.rs::scripts_are_shown_in_the_same_way
 0x1405409e0,merged,,0x1405408c0
 0x140540b00,merged,,0x1405408c0
 0x140540c20,merged,,0x1405408c0
@@ -15541,25 +15541,25 @@ address,status,rust_path,note
 0x140541080,generated,,
 0x140541140,dropped,,nothing in the executable refers to it
 0x140541170,dropped,,only functions and tables that nothing uses refer to it
-0x1405411a0,todo,,
-0x140541330,todo,,
-0x140541520,todo,,
-0x1405416b0,todo,,
-0x1405419a0,todo,,
-0x140541f20,todo,,
-0x1405426e0,todo,,
-0x140542e80,todo,,
+0x1405411a0,ported,f4_gameplay::commands::scripts::words::thing,crates/f4-oracle/tests/commands/script_commands.rs::lines_call_the_same_functions
+0x140541330,ported,f4_gameplay::commands::scripts::words::thing,crates/f4-oracle/tests/commands/script_commands.rs::lines_call_the_same_functions
+0x140541520,ported,f4_gameplay::commands::scripts::words::thing,crates/f4-oracle/tests/commands/script_commands.rs::lines_call_the_same_functions
+0x1405416b0,ported,f4_gameplay::commands::scripts::words::thing,crates/f4-oracle/tests/commands/script_commands.rs::lines_call_the_same_functions
+0x1405419a0,ported,f4_gameplay::commands::scripts::words::value,crates/f4-oracle/tests/commands/script_commands.rs::lines_call_the_same_functions
+0x140541f20,ported,f4_gameplay::commands::scripts::printing::object_lines,crates/f4-oracle/tests/commands/script_commands.rs::scripts_are_shown_in_the_same_way
+0x1405426e0,ported,f4_gameplay::commands::scripts::printing::object_lines,crates/f4-oracle/tests/commands/script_commands.rs::scripts_are_shown_in_the_same_way
+0x140542e80,ported,f4_gameplay::commands::scripts::printing::object_lines,crates/f4-oracle/tests/commands/script_commands.rs::scripts_are_shown_in_the_same_way
 0x1405435b0,merged,,0x140542e80
 0x140543ce0,merged,,0x1405426e0
-0x140544480,todo,,
+0x140544480,ported,f4_gameplay::commands::scripts::printing::property_lines,crates/f4-oracle/tests/commands/script_commands.rs::scripts_are_shown_in_the_same_way
 0x140544590,merged,,0x140544480
 0x1405446a0,merged,,0x140544480
 0x1405447b0,merged,,0x140544480
 0x1405448c0,merged,,0x140544480
-0x1405449d0,todo,,
-0x140544c40,todo,,
+0x1405449d0,ported,f4_gameplay::commands::scripts::printing::variables_on,crates/f4-oracle/tests/commands/script_commands.rs::scripts_are_shown_in_the_same_way
+0x140544c40,ported,f4_gameplay::commands::scripts::printing::variables_on,crates/f4-oracle/tests/commands/script_commands.rs::scripts_are_shown_in_the_same_way
 0x140544eb0,merged,,0x1405449d0
-0x140545120,todo,,
+0x140545120,ported,f4_gameplay::commands::scripts::printing::variables_on,crates/f4-oracle/tests/commands/script_commands.rs::scripts_are_shown_in_the_same_way
 0x1405453a0,merged,,0x140544c40
 0x140545610,todo,,
 0x140545700,todo,,
@@ -15570,7 +15570,7 @@ address,status,rust_path,note
 0x140545bd0,merged,,0x140e332f0
 0x140545c50,generated,,
 0x140545da0,dropped,,nothing in the executable refers to it
-0x140545e30,todo,,
+0x140545e30,generated,,
 0x140545ee0,merged,,0x140173200
 0x140545fb0,merged,,0x1401732d0
 0x140546080,merged,,0x140173200
@@ -15684,7 +15684,7 @@ address,status,rust_path,note
 0x14054ad80,dropped,,nothing in the executable refers to it
 0x14054ae10,dropped,,nothing in the executable refers to it
 0x14054aeb0,todo,,
-0x14054af30,todo,,
+0x14054af30,generated,,
 0x14054afd0,generated,,
 0x14054b060,dropped,,nothing in the executable refers to it
 0x14054b0e0,dropped,,nothing in the executable refers to it
@@ -15739,11 +15739,11 @@ address,status,rust_path,note
 0x14054ba70,dropped,,nothing in the executable refers to it
 0x14054bad0,dropped,,nothing in the executable refers to it
 0x14054baf0,dropped,,nothing in the executable refers to it
-0x14054bbd0,todo,,
+0x14054bbd0,ported,f4_gameplay::commands::state::search::list_forms,crates/f4-oracle/tests/commands/state_commands.rs::lines_find_the_same
 0x14054bca0,dropped,,nothing in the executable refers to it
-0x14054bd20,todo,,
+0x14054bd20,ported,f4_gameplay::commands::scripts::set_property,crates/f4-oracle/tests/commands/script_commands.rs::lines_change_the_same_properties
 0x14054c120,dropped,,nothing in the executable refers to it
-0x14054c1a0,todo,,
+0x14054c1a0,ported,f4_gameplay::commands::state::quests::show_targets,crates/f4-oracle/tests/commands/quest_commands.rs::lines_show_the_same_quests
 0x14054c2b0,dropped,,nothing in the executable refers to it
 0x14054c2d0,dropped,,nothing in the executable refers to it
 0x14054c2f0,todo,,
@@ -16231,26 +16231,26 @@ address,status,rust_path,note
 0x140554230,todo,,
 0x1405542e0,dropped,,nothing in the executable refers to it
 0x1405543b0,todo,,
-0x1405543c0,todo,,
-0x1405543d0,todo,,
-0x1405543e0,todo,,
-0x1405543f0,todo,,
-0x140554400,todo,,
-0x140554410,todo,,
-0x140554420,todo,,
-0x140554430,todo,,
-0x140554440,todo,,
-0x140554450,todo,,
-0x140554460,todo,,
-0x140554470,todo,,
-0x140554480,todo,,
-0x140554490,todo,,
-0x1405544a0,todo,,
-0x1405544b0,todo,,
-0x1405544c0,todo,,
-0x1405544d0,todo,,
-0x1405544e0,todo,,
-0x1405544f0,todo,,
+0x1405543c0,generated,,
+0x1405543d0,generated,,
+0x1405543e0,generated,,
+0x1405543f0,generated,,
+0x140554400,generated,,
+0x140554410,generated,,
+0x140554420,generated,,
+0x140554430,generated,,
+0x140554440,generated,,
+0x140554450,generated,,
+0x140554460,generated,,
+0x140554470,generated,,
+0x140554480,generated,,
+0x140554490,generated,,
+0x1405544a0,generated,,
+0x1405544b0,generated,,
+0x1405544c0,generated,,
+0x1405544d0,generated,,
+0x1405544e0,generated,,
+0x1405544f0,generated,,
 0x140554500,todo,,
 0x140554510,dropped,,nothing in the executable refers to it
 0x140554540,dropped,,nothing in the executable refers to it
