@@ -36,7 +36,8 @@ pub fn with_scaleform<R>(files: &Arc<Files>, action: impl FnOnce(&mut Scaleform)
     game.with_scaleform(Arc::clone(files), |scaleform| {
         // SAFETY: the place has a function of this signature, which reads the files of tests until this closure ends. It
         // is put back by whoever has put it there. Only one thread at a time has the game.
-        unsafe { THEIRS.set(Some(opener.replace(open_short_path))) };
+        let theirs = unsafe { opener.replace(open_short_path) };
+        THEIRS.set(Some(theirs));
         action(scaleform)
     })
 }

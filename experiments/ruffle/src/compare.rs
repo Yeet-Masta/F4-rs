@@ -51,7 +51,7 @@ pub enum Reason {
 impl Difference {
     /// The reason, if it is one that we know.
     pub fn reason(&self) -> Option<Reason> {
-        /// A few 20ths of a pixel, as sums of widths have them.
+        /// Widths of texts are sums of rounded ones, and bars of buttons are sums of those.
         const LETTERS: f64 = 1.0;
         const TWENTIETH: f64 = 0.0501;
         /// How much a clip fades in so many frames.

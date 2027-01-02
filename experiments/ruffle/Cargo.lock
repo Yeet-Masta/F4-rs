@@ -688,9 +688,11 @@ dependencies = [
 name = "f4-animation"
 version = "0.0.0"
 dependencies = [
+ "bitflags",
  "f4-core",
  "f4-formats",
  "glam",
+ "half",
 ]
 
 [[package]]

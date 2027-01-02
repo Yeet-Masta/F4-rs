@@ -58,8 +58,8 @@ fn collect(both: &mut Both, thing: &Shown, path: &str, outer: [f64; 4], found: &
 fn white_pixels(picture: &[u8], text: &Text) -> usize {
     let [width, height] = SCREEN.map(|size| size as usize);
     let end = |start: f64, size: f64, most: usize| ((start + size).max(0.0) as usize).min(most);
-    let (columns, rows) = (text.left.max(0.0) as usize..end(text.left, text.width, width), text.top.max(0.0) as usize);
-    (rows..end(text.top, text.height, height))
+    let columns = text.left.max(0.0) as usize..end(text.left, text.width, width);
+    (text.top.max(0.0) as usize..end(text.top, text.height, height))
         .flat_map(|row| columns.clone().map(move |column| (row * width + column) * 4))
         .filter(|&start| picture[start..start + 3].iter().all(|&color| color > 240))
         .count()

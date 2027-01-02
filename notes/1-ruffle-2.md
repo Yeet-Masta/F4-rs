@@ -6,7 +6,7 @@ Dependencies: none for the workspace. The experiment in `experiments/ruffle` now
 
 **Ruffle stays the recommendation, and nothing that was open speaks against it any more.** The third session that the brief allows is not needed.
 
-- **FallUI - HUD**, which replaces three menus and has more script than all menus of the game's HUD, does the same in both players: with and without F4SE, in all five layouts, with HUDFramework in it, and while the game fills it. Before this session, not one of its three movies ran in Ruffle.
+- **FallUI - HUD**, which replaces three menus, does the same in both players: with and without F4SE, in all five layouts, with HUDFramework in it, and while the game fills it. Before this session, not one of its three movies ran in Ruffle.
 - **The pictures look right.** HUD, main menu, Pip-Boy, container and loading screen were drawn without a window on software Vulkan.
 - **One `wgpu`:** Ruffle's renderer runs with our 31.0.1, on a device that is set up as ours, after 110 added and 68 removed lines. The pictures are the same as with 30.0.2, byte for byte.
 - **A mistake in a mod no longer ends the game:** functions that call themselves without end get an error.
@@ -23,7 +23,7 @@ It comes with `HUDMenu.swf`, `PromptMenu.swf` and `Workshop.swf`. Each was opene
 |---|---|---|
 | `GetDirectoryListing("Data/Interface/ItemSorter/", "*.xml")` | When the HUD or the workshop opens | Other mods that say how items are sorted |
 | `GetDirectoryListing("Data/Interface/UI-Framework/HUDMenu", "*.swf")` | When the HUD opens | Movies to load into it |
-| `plugins.…` and `CallGlobalFunctionNoWait("FallUI:FallUIHUD", "UpdateExplosiveCount")` | Only with an option that is off | The number of grenades |
+| `CallGlobalFunctionNoWait("FallUI:FallUIHUD", "UpdateExplosiveCount")` | Only with an option that is off | By its name, the number of grenades |
 | `AllowTextInput` | The search in the workshop | So that keys are letters |
 
 **Without F4SE** it asks for the object again and again for a while, and then goes on without what it gives: no sorting by other mods, and no movies from that folder. Nothing else is missing. `PromptMenu` never gets the object, in the game neither: the class of its root takes no new variables.
@@ -34,7 +34,7 @@ It comes with `HUDMenu.swf`, `PromptMenu.swf` and `Workshop.swf`. Each was opene
 - It shows nothing until the game has set the color of the HUD, or for about 50 tries. The game does that on its own.
 - `Date` and timers.
 
-**Layouts.** All five that come with it give the same tree: "Vanilla HUD", the same without the offset for televisions, "Minimalistic", "Extra fancy" and "3D-Demo". **But the last would be drawn flat in Ruffle:** `rotationX`, `rotationY`, `rotationZ` and `z` only keep their numbers there. It is a show of what can be done, and the only thing among all that we have that uses them. See "Still different".
+**Layouts.** All five that come with it give the same tree: "Vanilla HUD", the same without the offset for televisions, "Minimalistic", "Extra fancy" and "3D-Demo". **But the last would be drawn flat in Ruffle:** `rotationX`, `rotationY`, `rotationZ` and `z` only keep their numbers there. No other layout uses them, and none of the 349 movies of the game has one of these names in it. See "Still different".
 
 **HUDFramework within it.** FallUI has code of its own for it, and loads `HUDFramework.swf` by itself. Messages go through to a movie that HUDFramework has loaded, and move a part of the HUD. So a player with FallUI does not need the changed `HUDMenu.swf` of HUDFramework, which we do not have.
 
@@ -78,7 +78,7 @@ This is a good net for the time when Ruffle is updated: the list of the tests th
 
 ### Still different
 
-- **3D** (`rotationX`, `rotationY`, `rotationZ`, `z`, `matrix3D`): only numbers, and nothing is drawn by them. No menu of the game uses them on its own.
+- **3D** (`rotationX`, `rotationY`, `rotationZ`, `z`, `matrix3D`): only numbers, and nothing is drawn by them.
 - A line that is wrapped and begins on the left is up to 5 pixels wider, by the space at its end. This moves nothing that we have seen.
 - Text that shrinks to fit has heights that are rounded in another place, by less than a pixel.
 - The format of a new field has 0 where the game has `null` for margins, indent and letter spacing.
@@ -107,7 +107,7 @@ The pictures are in `f4-private`, on the branch `claude/1-ruffle-2` in `pictures
 
 ### Ruffle's renderer or one of our own
 
-**Move Ruffle's.** It took less than an hour and is mechanical:
+**Move Ruffle's.** The changes are mechanical:
 
 | | Ruffle's renderer on our `wgpu` | A `RenderBackend` of our own |
 |---|---|---|
@@ -128,8 +128,8 @@ The owner has to make that repository. **Until then, nothing of Ruffle can go in
 
 **What CI needs:**
 
-- **Java**, version 8 or later. GitHub's machines have it. The owner's PC and each session need it too.
-- **`deny.toml`:** the addresses at GitHub of our Ruffle, `flash-lso`, `h263-rs` and `regras3` under `allow-git`, and an exception for `simple_asn1` (ISC). @DENY@
+- **Java**, version 8 or later. GitHub's machines for Ubuntu had it so far, which I did not check for 26.04. The owner's PC and each session need it too.
+- **`deny.toml`:** the addresses at GitHub of our Ruffle, `flash-lso`, `h263-rs` and `regras3` under `allow-git`, and an exception for `simple_asn1` (ISC). I ran `cargo deny` over the experiment with our `deny.toml`, and these came up, too: seven crates of Ruffle need `publish = false`, as they name others by path only. And `chrono` counts as unmaintained since RUSTSEC-2026-0543, which has to be allowed with its reason until Ruffle leaves it. With these changes `cargo deny` is content.
 - Time, see below. The cache of CI keeps it for the next run.
 
 **Compiled classes in place of Java.** Ruffle compiles its own ActionScript to three files, which are 0.6 MB together. Our copy of Ruffle could have them in it, and then nobody needs Java. But each update of Ruffle and each patch that changes an `.as` file must make them anew, and nobody sees in a diff whether they fit their source. **I would not do it at first.** If Java is a burden on the owner's PC, CI of that repository could make them and check that they are the same. The same holds for the ActionScript of ours that goes into each movie (`scaleform.gfx`): it is compiled by the same compiler and would be a few kilobytes.
@@ -151,8 +151,8 @@ The owner has to make that repository. **Until then, nothing of Ruffle can go in
 - **Objects** are entries of Ruffle's `dynamic_root`, in a table by number. `Object` of `f4-ui` has such a number and counts who has it. What nobody has any more is taken out at each `advance`.
 - **Functions of the game** (`create_function`) are functions of Ruffle with the name within them. In the experiment, ActionScript does this.
 - **Nothing is asked through ActionScript any more.** `Questions.as` was the quick way for a test. What stays is `scaleform.gfx`.
-- **Threads:** a player stays on its thread. Each menu has one player, and all are on one thread. Ruffle takes the HUD's frame in half a millisecond, without drawing. Drawing needs the device, which threads can share.
-- **Fonts** are read once from the movies in `FontConfig.txt` and given to each player. In the experiment each menu reads them anew, which is most of the 100 milliseconds that it takes to open one.
+- **Threads:** a player stays on its thread. Each menu has one player, and all are on one thread. A frame of the HUD takes Ruffle 0.4 milliseconds without drawing, and 0.6 at most in 99 of 100. The game's player takes 0.14 and 0.2. Drawing needs the device, which threads can share.
+- **Fonts** are read once from the movies in `FontConfig.txt` and given to each player. In the experiment each menu reads them anew, which is a part of the 80 to 110 milliseconds that it takes to open one. The game's player takes 6 to 23.
 
 ## Proof
 
@@ -172,15 +172,27 @@ The owner has to make that repository. **Until then, nothing of Ruffle can go in
 
 **Planted errors, in Ruffle.** Each patch was taken away alone:
 
-@WITHOUT@
+| Without | Tests that fail |
+|---|---|
+| `01-classes` | The four of FallUI and two of `trials.rs` |
+| `02-recursion` | The program ends with a stack that overflows |
+| `03-stack-heights` | The four of FallUI |
+| `04-missing-members` | The four of FallUI, `scripts_can_do_what_flash_does_not_allow`, and the one for 46 menus |
+| `05-colors` | The four of FallUI, and the one for colors |
+| `06-patterns` | The four of FallUI, and `scripts_can_do_what_flash_does_not_allow` |
+| `07-goto` | Two of FallUI |
+| `08-text-fields` | More than 14, among them all conversations |
+| `09-capitals` | `mods_in_the_hud_do_the_same`, and the one for HUDFramework in FallUI |
 
-**Planted errors, in the experiment.** 12 that change what is tested, and all were found: rows of the key Tab, how much has to lie straight ahead, things that are too thin, a focus that finds nothing, a picture of nothing, a layout that is not chosen, no script extender, paths that are wrong, no HUDFramework, settings of text fields that are lost, and a clock that stands. For two of them the tests had to be extended first: no two buttons stood in one row, and nothing looked at `Date`.
+`10-wgpu` has Ruffle's own tests and the pictures before and after.
+
+**Planted errors, in the experiment.** 11, and all were found: rows of the key Tab, how much has to lie straight ahead, things that are too thin, a focus that finds nothing, a picture of nothing, a layout that is not chosen, no script extender, paths that are wrong, no HUDFramework, settings of text fields that are lost, and a clock that stands. For two of them the tests had to be extended first: no two buttons stood in one row, and nothing looked at `Date`.
 
 **The game's player needed two more things**, which `both.rs` puts into its table of imports: the time of day and the time zone, for `Date`. Without them it stops.
 
-**Run:** @RUN@
+**Run:** `cargo fmt --check` and clippy with `-D warnings` for the experiment; the 29 tests and the 11 small ones in debug (33 seconds, eight at once) and release (28 seconds, four at once); `movies_do_the_same` over all 349 movies; Ruffle's own 4,909 tests, without our changes and with them, and with them for both `wgpu`; `cargo deny`; `get-ruffle.sh` into a clean copy, which gives the same source that was tested; `cargo fmt --all --check`, `xtask tidy` and `xtask ledger` for the workspace, of which nothing was changed, so that its own tests were left to CI. Profiles: exe, base, dlc.
 
-**Checked against the skill rust-port:** @REVIEW@
+**Checked against the skill rust-port:** `test-`, `unsafe-`, `num-`, `err-`, `api-`, `name-`, `doc-`, `lint-`, `proj-` and `anti-`. Repaired: an `unsafe` block that held more than it had to, a comment that did not fit its number, a pair of values that hid which is which, and a test whose failure ended the whole program without a word. Left aside, as in session 1: `err-custom-type` and `err-no-unwrap-prod`, as the experiment is only for tests; `api-avoid-statics` for the clock, as the game's functions for it have no arguments; `test-integration-dir`, as tests in `f4-oracle` would bring Ruffle into every build; `unsafe-miri-ci`, as Miri cannot run the game; and the rule that only `f4-oracle` has `unsafe`, as that crate was not mine to change. The patches follow Ruffle's style and not ours.
 
 ## Not tested
 
@@ -192,7 +204,7 @@ The owner has to make that repository. **Until then, nothing of Ruffle can go in
 
 ## Decisions
 
-- **Ruffle's changes follow Scaleform also where it is only more lenient than Flash.** Mods are made with what the game lets through, and FallUI needs six such things.
+- **Ruffle's changes follow Scaleform also where it is only more lenient than Flash.** Mods are made with what the game lets through, and FallUI needs most of the patches above.
 - **The limit for functions within each other is that of Scaleform, 128**, and not that of Flash, which goes by memory. Functions of the player itself do not count, as making an error takes some of them.
 - **Patches by topic and not one patch**, so that each can go when Ruffle does the same.
 - **The view of a movie is around `UpdateContext`**, see above. This should be settled before anybody begins M8.2.
