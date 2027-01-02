@@ -51,7 +51,7 @@ pub mod quality;
 mod reach;
 mod rules;
 mod sleep;
-mod solver;
+pub mod solver;
 mod step;
 pub mod touches;
 pub mod weight;
@@ -70,6 +70,7 @@ use self::{
     grid::{Box16, Grid},
     islands::Islands,
     motion::Motion,
+    solver::Push,
     touches::Touches,
 };
 use crate::{
@@ -114,6 +115,8 @@ pub struct Engine {
     /// Where each body is in the list of what has to be done.
     todo_places: SecondaryMap<BodyKey, usize>,
     new_pairs: Vec<[BodyKey; 2]>,
+    /// What pushed in the last step.
+    pushes: Vec<Push>,
     characters: SlotMap<CharacterKey, (Character, CharacterState)>,
     /// How much faster everything falls after a second, in meters a second.
     gravity: Vec3,
@@ -215,6 +218,7 @@ impl Engine {
             todo: Vec::new(),
             todo_places: SecondaryMap::new(),
             new_pairs: Vec::new(),
+            pushes: Vec::new(),
             characters: SlotMap::with_key(),
             gravity: space.gravity / METER,
             seconds: SECONDS,
@@ -509,7 +513,7 @@ impl Physics for Engine {
     /// Finds out what touches, and tells what came into triggers and went out of them. **Nothing moves yet.**
     fn step(&mut self, seconds: f32, events: &mut Vec<Event>) {
         self.begin_step(seconds, events);
-        self.settle();
+        self.solve(&mut ());
         self.finish();
     }
 }

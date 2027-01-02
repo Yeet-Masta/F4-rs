@@ -563,11 +563,15 @@ impl Engine {
 
     /// Puts a motion into the cell that is nearest to it.
     pub(super) fn update_cell(&mut self, key: MotionKey) {
-        let Some(motion) = self.motions.get(key) else { return };
-        let (cell, is_awake) = (self.cells.nearest(motion.center), motion.place.is_some());
-        if cell == motion.cell {
-            return;
+        if let Some(motion) = self.motions.get(key) {
+            self.move_to_cell(key, self.cells.nearest(motion.center));
         }
+    }
+
+    /// Puts a motion into another cell.
+    pub(super) fn move_to_cell(&mut self, key: MotionKey, cell: u8) {
+        let Some(motion) = self.motions.get(key).filter(|motion| motion.cell != cell) else { return };
+        let is_awake = motion.place.is_some();
         self.still(key);
         let Some(motion) = self.motions.get_mut(key) else { return };
         motion.cell = cell;

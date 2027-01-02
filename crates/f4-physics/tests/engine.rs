@@ -147,6 +147,7 @@ fn something_fixed_wakes_what_it_leaves_and_what_it_comes_to() {
 #[test]
 fn bodies_that_are_put_together_weigh_as_much_as_both() {
     let mut engine = engine();
+    engine.set_gravity(Vec3::ZERO);
     let [one, other] = [0.0, 2.0].map(|meters| add(&mut engine, Motion::Dynamic, meters, Start::Awake));
     engine.attach(one, &[other], Weighing::Anew);
     engine.step(0.1, &mut Vec::new());
@@ -163,6 +164,7 @@ fn bodies_that_are_put_together_weigh_as_much_as_both() {
 #[test]
 fn what_comes_off_meets_the_others() {
     let mut engine = engine();
+    engine.set_gravity(Vec3::ZERO);
     let [one, other] = [0.0, 2.0].map(|meters| add(&mut engine, Motion::Dynamic, meters, Start::Awake));
     engine.attach(one, &[other], Weighing::Anew);
     engine.step(0.1, &mut Vec::new());
