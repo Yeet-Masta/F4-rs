@@ -7,7 +7,8 @@ use crate::{FormId, Forms};
 impl Forms {
     /// The name that players see of any form, if it has one.
     ///
-    /// Water that can be activated and has no name is called like its kind of water, or as the setting `sWaterName` says.
+    /// Water that can be activated and has no name is called like its kind of water, or as the setting `sWaterName`
+    /// says.
     pub fn title(&self, id: FormId) -> Option<&str> {
         let own = self.own_title(id);
         own.or_else(|| {

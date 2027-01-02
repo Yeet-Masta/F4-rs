@@ -5,8 +5,8 @@ use bitflags::bitflags;
 bitflags! {
     /// What is true of a form in the running game.
     ///
-    /// Most of these only mean something for what is in the world. Some bits have several meanings, of which the type of
-    /// the form says which one it is. [`Form::flags`](crate::Form::flags) has the same bits as the record had them.
+    /// Most of these only mean something for what is in the world. Some bits have several meanings, of which the type
+    /// of the form says which one it is. [`Form::flags`](crate::Form::flags) has the same bits as the record had them.
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct FormFlags: u32 {
         /// Its plugin is one that others build on.
@@ -17,7 +17,8 @@ bitflags! {
         const IS_LINKED = 1 << 3;
         /// It was taken out of the game.
         const IS_DELETED = 1 << 5;
-        /// Somebody has said what they say once; an object is in water that was placed; a player knows an effect of magic.
+        /// Somebody has said what they say once; an object is in water that was placed; a player knows an effect of
+        /// magic.
         const HAS_SPOKEN = 1 << 6;
         /// A trap or the like does not go off any more.
         const IS_OFF = 1 << 7;
@@ -47,8 +48,8 @@ bitflags! {
         const IS_OBSTACLE = 1 << 25;
         /// It can be chosen in V.A.T.S. although it usually could not.
         const IS_VATS_TARGET = 1 << 26;
-        /// A weapon or a model of armor has textures in full size when the player looks through their own eyes. The bit is
-        /// that of its record.
+        /// A weapon or a model of armor has textures in full size when the player looks through their own eyes. The bit
+        /// is that of its record.
         const IS_DETAILED_IN_FIRST_PERSON = 1 << 30;
 
         const _ = !0;
@@ -74,8 +75,8 @@ impl FormFlags {
         .union(Self::KEEPS_NUMBER)
         .union(Self::IS_DESTROYED);
 
-    /// Sets or clears flags, and says whether a save has to know of it. `has_model` says whether one sees the form: if so,
-    /// [`KEEPS_NUMBER`](Self::KEEPS_NUMBER) is saved as well.
+    /// Sets or clears flags, and says whether a save has to know of it. `has_model` says whether one sees the form: if
+    /// so, [`KEEPS_NUMBER`](Self::KEEPS_NUMBER) is saved as well.
     pub fn switch(&mut self, flags: Self, is_on: bool, has_model: bool) -> bool {
         let before = *self;
         self.set(flags, is_on);

@@ -1,8 +1,7 @@
 //! What every form has: numbers, flags, names, keywords and the parts that it shares with forms of other types.
 //!
-//! The game makes the forms, and its own `Load` reads the owner's records into them. Then its functions are asked the same
-//! as ours. What belongs to saves
-//! and to the list of plugins is replaced.
+//! The game makes the forms, and its own `Load` reads the owner's records into them. Then its functions are asked the
+//! same as ours. What belongs to saves and to the list of plugins is replaced.
 
 mod flags;
 mod keywords;

@@ -43,8 +43,10 @@ use crate::{
     world_location::WorldLocation,
 };
 
-/// What a form has that forms of other types have too. Types without any of it have no flags here either. What its type cannot have is missing, and so is what its record
-/// does not say, but for `keywords` and `sounds`: these are there and empty.
+/// What a form has that forms of other types have too.
+///
+/// What its type cannot have is missing, and so is what its record does not say, but for `keywords` and `sounds`: these
+/// are there and empty. Types that share nothing with others have no flags here either.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Parts<'a> {
     /// The flags of its record.

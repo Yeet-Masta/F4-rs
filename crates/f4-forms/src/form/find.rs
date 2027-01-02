@@ -42,7 +42,8 @@ impl FormId {
 impl Forms {
     /// Finds a form by its name, or by its number in hexadecimal digits. Spaces around it do not matter.
     ///
-    /// The name of a plugin and `separator` can stand in front, as in `DLCCoast.esm|4F21`. The number is then the one that
+    /// The name of a plugin and `separator` can stand in front, as in `DLCCoast.esm|4F21`. The number is then the one
+    /// that the form has in this plugin. What has a name that is also a number is found by the name.
     pub fn find(&self, text: &str, separator: char, plugins: &[Plugin]) -> Option<FormId> {
         let (plugin, form) = match text.split_once(separator) {
             Some((plugin, form)) => (Some(trim(plugin)), trim(form)),
@@ -65,7 +66,8 @@ fn trim(text: &str) -> &str {
     text.trim_matches([' ', '\t', '\n', '\r'])
 }
 
-/// Reads a number as `strtoul` does: with a sign or `0x` in front if there is one. What is too large becomes the largest.
+/// Reads a number as `strtoul` does: with a sign or `0x` in front if there is one. What is too large becomes the
+/// largest.
 fn hexadecimal(text: &str) -> Option<u32> {
     let text = text.trim_start_matches([' ', '\t', '\n', '\x0B', '\x0C', '\r']);
     let (is_negative, digits) = match text.strip_prefix('-') {

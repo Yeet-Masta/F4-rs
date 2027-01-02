@@ -17,8 +17,8 @@ impl Forms {
         instead.or_else(own).map_or_else(Vec::new, |slot| base_slots(slot, self))
     }
 
-    /// Which of the base slots that something takes is this one. It is the first one as well if the thing takes this very
-    /// slot, whatever that is made of, and if it takes none. It is nothing if the thing takes others.
+    /// Which of the base slots that something takes is this one. It is the first one as well if the thing takes this
+    /// very slot, whatever that is made of, and if it takes none. It is nothing if the thing takes others.
     pub fn place_of_slot(&self, id: FormId, instead: Option<Link<EquipSlot>>, slot: Link<EquipSlot>) -> Option<usize> {
         let own = instead.or_else(|| self.parts(id)?.slot).filter(|&own| self.get(own).is_some());
         match own {
@@ -27,8 +27,8 @@ impl Forms {
         }
     }
 
-    /// The number that scripts and conditions have for how something is used: that of the [kind](super::WeaponKind) of a weapon,
-    /// 24 for a spell, 25 for armor, 26 for a lamp, and 0 for anything else.
+    /// The number that scripts and conditions have for how something is used: that of the [kind](super::WeaponKind) of
+    /// a weapon, 24 for a spell, 25 for armor, 26 for a lamp, and 0 for anything else.
     pub fn use_number(&self, id: FormId) -> u16 {
         match self.type_of(id) {
             Some(Weapon::TAG) => {

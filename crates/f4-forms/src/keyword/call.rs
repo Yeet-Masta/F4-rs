@@ -1,8 +1,8 @@
 //! Keywords that say what to do with a model.
 //!
 //! When a weapon or another object is put together, each of its keywords of the kind
-//! [`FunctionCall`](super::KeywordKind::FunctionCall) is carried out. Its name has the function and what it works on, as
-//! in `remapNode_CMuzzle_P-MuzzleMove`.
+//! [`FunctionCall`](super::KeywordKind::FunctionCall) is carried out. Its name has the function and what it works on,
+//! as in `remapNode_CMuzzle_P-MuzzleMove`.
 
 use f4_core::name::Name;
 
@@ -12,8 +12,8 @@ use crate::Form;
 /// What a keyword does with a model.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ModelCall {
-    /// Hangs a node, with all that hangs on it, where a part of the model has room for it. So a muzzle flash gets to the
-    /// end of a longer barrel.
+    /// Hangs a node, with all that hangs on it, where a part of the model has room for it. So a muzzle flash gets to
+    /// the end of a longer barrel.
     MoveNode {
         /// The node.
         node: Name,

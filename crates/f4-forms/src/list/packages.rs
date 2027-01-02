@@ -22,8 +22,8 @@ impl FormList {
 }
 
 impl SpecialPackages {
-    /// Forgets the lists that a quest cannot use, as happens for an alias of it. What the person does if nothing else fits
-    /// is not looked at.
+    /// Forgets the lists that a quest cannot use, as happens for an alias of it. What the person does if nothing else
+    /// fits is not looked at.
     pub fn keep_for_quest(&mut self, quest: Link<Quest>, forms: &Forms) {
         let Self { default: _, spectator, sees_body, guard_warns, enters_combat, follower_order, elevator } = self;
         for list in [spectator, sees_body, guard_warns, enters_combat, follower_order, elevator] {
