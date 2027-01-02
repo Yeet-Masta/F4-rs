@@ -728,6 +728,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "f4-render"
+version = "0.0.0"
+dependencies = [
+ "bitflags",
+ "f4-core",
+ "f4-formats",
+ "glam",
+ "half",
+ "thiserror",
+ "wgpu",
+]
+
+[[package]]
 name = "fastrand"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2208,6 +2221,7 @@ dependencies = [
  "async-channel",
  "chrono",
  "f4-oracle",
+ "f4-render",
  "png",
  "ruffle_core",
  "ruffle_render_wgpu",

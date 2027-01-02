@@ -19,14 +19,10 @@ use ruffle_core::{
     swf::Color,
     tag_utils::SwfMovieData,
 };
-use ruffle_render_wgpu::{
-    backend::WgpuRenderBackend,
-    target::TextureTarget,
-    wgpu::{Backends, PowerPreference},
-};
 
 use crate::{
     additions::with_questions,
+    canvas::Canvas,
     clock::{self, Clock},
     files::{Archives, address},
     fonts::give_fonts,
@@ -35,19 +31,6 @@ use crate::{
     texts::Texts,
     values::{self, encoded, optional, shown},
 };
-
-/// What a movie can be drawn on without a window.
-pub type Canvas = WgpuRenderBackend<TextureTarget>;
-
-/// Makes a canvas as large as the screen of the tests, with the first graphics device that Vulkan finds.
-///
-/// # Errors
-///
-/// If there is none that can do what Ruffle needs.
-pub fn canvas() -> Result<Canvas, String> {
-    Canvas::for_offscreen((SCREEN[0], SCREEN[1]), Backends::VULKAN, PowerPreference::None)
-        .map_err(|error| error.to_string())
-}
 
 /// A running movie, which is asked the same as `f4_oracle::scaleform::Movie`.
 pub struct Movie {

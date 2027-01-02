@@ -3,11 +3,13 @@
 //! [`Movie`] runs a movie in Ruffle and answers the same questions as `f4_oracle::scaleform::Movie` does for the game's
 //! own player, with the same types, so that [`compare`] can tell where the two differ.
 //!
-//! Ruffle itself is not changed. What Scaleform has beyond Flash, and the part that answers the questions, is
-//! ActionScript of our own (`actionscript`), which is put into each movie before Ruffle gets it.
+//! What Scaleform has beyond Flash, and the part that answers the questions, is ActionScript of our own (`actionscript`),
+//! which is put into each movie before Ruffle gets it. Where Scaleform does something else than Flash, Ruffle is changed:
+//! `ruffle.patch` and `patches`, which `get-ruffle.sh` applies.
 
 mod additions;
 pub mod both;
+mod canvas;
 mod clock;
 pub mod compare;
 mod ear;
@@ -20,4 +22,5 @@ mod movie;
 mod texts;
 mod values;
 
-pub use movie::{Canvas, Movie, canvas};
+pub use canvas::{Canvas, canvas};
+pub use movie::Movie;

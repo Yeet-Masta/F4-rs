@@ -3,7 +3,7 @@
 //! `VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json` chooses the driver that needs no graphics card. Pictures of the
 //! game never go into this repository.
 
-use std::{fs::File, path::Path, time::Instant};
+use std::{fs::File, path::Path, sync::Arc, time::Instant};
 
 use f4_oracle::{
     player::{Controls, Opening, Script, Step},
@@ -23,15 +23,15 @@ const BACKGROUND: Color = Color { r: 40, g: 48, b: 56, a: 255 };
 fn main() {
     let arguments: Vec<_> = std::env::args().skip(1).collect();
     let [folder, chosen @ ..] = &arguments[..] else { return println!("pictures <folder> [<menu>]") };
-    let plain = |menu| Script { menu, opening: Opening::default(), steps: vec![Step::Frames(60), Step::Look] };
+    let loading =
+        Script { menu: "LoadingMenu", opening: Opening::default(), steps: vec![Step::Frames(60), Step::Look] };
     let drawings = [
         ("HUD", scripts::hud(), false),
         ("HUD-FallUI", scripts::hud(), true),
         ("Pip-Boy", scripts::pipboy(Controls::MouseAndKeyboard), false),
         ("Saves", scripts::saves(), false),
         ("Container", scripts::container(), false),
-        ("Main", plain("MainMenu"), false),
-        ("Loading", plain("LoadingMenu"), false),
+        ("Loading", loading, false),
     ];
     for (name, script, is_fallui) in drawings {
         if chosen.is_empty() || chosen.iter().any(|chosen| chosen == name) {
@@ -43,7 +43,7 @@ fn main() {
 }
 
 /// Draws a menu each time that a script looks at it.
-fn draw(folder: &Path, name: &str, script: &Script, files: &std::sync::Arc<Files>) {
+fn draw(folder: &Path, name: &str, script: &Script, files: &Arc<Files>) {
     let menu = MENUS.iter().find(|menu| menu.name == script.menu).expect("the menu is in the list");
     let functions = with_scaleform(files, |scaleform| scaleform.functions(menu).to_vec());
     let canvas = canvas().expect("there is a graphics device");
