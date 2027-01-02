@@ -9,14 +9,14 @@ use f4_core::maths::{
 };
 use glam::{Mat3, Vec3};
 
-use crate::walk::{Body, angles::direction};
+use crate::walk::Body;
 
 /// What a correction does to somebody now.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Correcting {
-    /// How far they have been turned by now, and moved, seen from where they would be.
-    pub rotation: Mat3,
-    /// See `rotation`.
+    /// How far they have been turned by now, as angles about each axis.
+    pub angles: Vec3,
+    /// How far they have been moved, seen from where they would be.
     pub translation: Vec3,
     /// How fast they are moved.
     pub velocity: Vec3,
@@ -24,28 +24,41 @@ pub struct Correcting {
     pub turn: f32,
 }
 
-/// Somebody without a correction.
+impl Correcting {
+    /// How far somebody has been turned to the side.
+    fn level(&self) -> Mat3 {
+        from_angles(AngleOrder::Zxy, Vec3::new(0.0, 0.0, self.angles.z))
+    }
+}
+
+/// Somebody without a correction. That is who chooses an animation.
 pub fn uncorrected(body: &Body, correcting: &Correcting) -> Body {
-    let mut seen = on_path(body, correcting, None);
+    let mut seen = without_turn(body, correcting);
+    seen.position = correcting.level().transpose() * (body.position - correcting.translation);
     let movement = from_angles(AngleOrder::Zxy, body.motion.direction);
-    let heading = from_angles(AngleOrder::Zxy, Vec3::new(0.0, 0.0, body.angles.z));
-    let _ = heading;
-    seen.motion.direction = to_angles(AngleOrder::Zxy, &(correcting.rotation * movement));
-    seen.position = correcting.rotation.transpose() * (body.position - correcting.translation);
-    seen.turn = body.turn;
+    seen.motion.direction = to_angles(AngleOrder::Zxy, &(correcting.level() * movement));
     seen
 }
 
-/// Somebody without a correction, at the closest place of their path.
+/// Somebody without a correction, at the closest place of their path if there is one. That is who follows it.
+///
+/// They seem to move where their body points, and not where they go.
 pub fn on_path(body: &Body, correcting: &Correcting, closest: Option<Vec3>) -> Body {
-    let mut seen = *body;
+    let mut seen = without_turn(body, correcting);
     seen.position = closest.unwrap_or(body.position);
     let rotation = from_angles(AngleOrder::Zxy, body.angles);
-    seen.angles = to_angles(AngleOrder::Zxy, &(correcting.rotation.transpose() * rotation));
-    seen.motion.direction = to_angles(AngleOrder::Zxy, &(correcting.rotation * rotation));
-    let forward = from_angles(AngleOrder::Zxy, body.motion.direction) * Vec3::Y;
-    seen.motion.speed = (forward * body.motion.speed - correcting.velocity).length();
+    seen.motion.direction = to_angles(AngleOrder::Zxy, &(correcting.level() * rotation));
     seen.turn.z -= correcting.turn;
-    let _ = direction;
+    seen
+}
+
+/// Somebody who stands and moves as without a correction.
+fn without_turn(body: &Body, correcting: &Correcting) -> Body {
+    let mut seen = *body;
+    let rotation = from_angles(AngleOrder::Zxy, body.angles);
+    let turned = from_angles(AngleOrder::Zxy, correcting.angles);
+    seen.angles = to_angles(AngleOrder::Zxy, &(turned.transpose() * rotation));
+    let way = from_angles(AngleOrder::Zxy, body.motion.direction) * Vec3::Y;
+    seen.motion.speed = (way * body.motion.speed - correcting.velocity).length();
     seen
 }
