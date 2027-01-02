@@ -2,12 +2,13 @@
 
 use std::cmp::Ordering;
 
+use f4_core::maths::rotation::{self, AngleOrder};
 use f4_forms::{Link, cell::Cell, world::World};
 use f4_world::{
     ActorKey,
     calendar::{Calendar, Date},
 };
-use glam::Vec3;
+use glam::{Mat3, Vec3};
 
 /// Where somebody is, as far as ways to others need it.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -129,4 +130,10 @@ pub fn left_behind(people: &[Near]) -> impl Iterator<Item = ActorKey> {
 /// Everybody who talks to somebody else than the player. They stop if all conversations have to end.
 pub fn in_other_conversations(people: &[Near], player: ActorKey) -> impl Iterator<Item = ActorKey> {
     people.iter().filter(move |near| near.talks_to.is_some_and(|whom| whom != Some(player))).map(|near| near.key)
+}
+
+/// How far up or down somebody looks along their weapon, in radians. `weapon` is how the bone with the weapon is turned in
+/// the world, if they have one for shooting. Otherwise, it is as far as they `want` to look.
+pub fn aim_of_weapon(weapon: Option<&Mat3>, want: f32) -> f32 {
+    weapon.map_or(want, |weapon| rotation::to_angles(AngleOrder::Zxy, weapon).x)
 }

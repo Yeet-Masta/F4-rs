@@ -7,7 +7,7 @@ use std::{
 
 use f4_core::random::Random;
 use f4_forms::{FormId, Forms};
-use f4_gameplay::inventory::{Held, Inventory, Marks, Stack, stack::UniqueNumber, worth::WeightRules};
+use f4_gameplay::inventory::{Held, Inventory, Marks, Particulars, Stack, stack::UniqueNumber, worth::WeightRules};
 use f4_oracle::game::Game;
 
 use super::{
@@ -173,9 +173,23 @@ extern "win64" fn get_ready(magic: Address) {
     locked(&READY).push(read(magic, 0x14));
 }
 
-pub fn replacements() -> [(usize, *const c_void); 2] {
+/// Every other object is a battery here.
+fn is_battery(id: FormId) -> bool {
+    id.0 & 1 == 0
+}
+
+extern "win64" fn is_battery_there(object: Address) -> bool {
+    is_battery(FormId(read(object, 0x14)))
+}
+
+pub fn replacements() -> [(usize, *const c_void); 3] {
     // `MagicTarget::Dispel` for all effects of an object, and `MagicItem::Preload`.
-    [(0x1_40c6_b2c0, dispel as *const c_void), (0x1_4007_8140, get_ready as *const c_void)]
+    // And `PowerArmor::IsPowerArmorBattery`.
+    [
+        (0x1_40c6_b2c0, dispel as *const c_void),
+        (0x1_4007_8140, get_ready as *const c_void),
+        (0x1_409c_b2f0, is_battery_there as *const c_void),
+    ]
 }
 
 #[test]
@@ -356,5 +370,58 @@ fn entries_of_menus_are_dropped_from_the_same_stacks() {
         }
         println!("{several} entries of several stacks");
         assert!(several > 20);
+    });
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn the_same_battery_is_the_best() {
+    /// Where the game has `fNewBatteryCapacity`. Things here have a health of at most 2.
+    const CAPACITY: usize = 0x1_4372_a848;
+    with_references(|loaded, game, _, _| {
+        let random = &mut Random::new(25);
+        // A few, so that some have several stacks.
+        let objects: Vec<_> = loaded.forms.weapons.iter().map(|form| form.id).take(6).collect();
+        let mut counts = [0; 3];
+        for _ in 0..rounds(400) {
+            let capacity = [0.5, 1.5, 5.0][random.below(3) as usize];
+            // SAFETY: the game has a number there.
+            unsafe { *game.global::<f32>(CAPACITY) = capacity };
+            let mut both = Both::new(game);
+            for _ in 0..random.below(7) {
+                let object = objects[random.below(objects.len() as u32) as usize];
+                let mut particulars = Particulars::default();
+                if random.below(6) != 0 {
+                    particulars.item.set_health(random.unit() * 2.0);
+                }
+                let marks = Marks::from_bits_retain(0);
+                both.add(object, Stack { count: 1, marks, particulars }, loaded, game);
+            }
+            // What is best so far: the object, the place of its stack, and then what is looked at now, how much is left
+            // and the place.
+            let best = zeros(0x20);
+            for place in 0..both.ours.held().len() {
+                let item = both.item(place);
+                write(best, 0x10, item);
+                write(best, 0x1c, 0_u32);
+                call!(game, 0x1_40a9_8c50, fn(Address, Address) -> u32, item, best);
+                if read::<f32>(best, 0x18) >= capacity {
+                    break;
+                }
+            }
+            let ours = both.ours.best_battery(is_battery, capacity);
+            let (object, stack, left) =
+                ours.map_or((0, 0, 0.0), |(object, stack, left)| (loaded.address(object), stack as u32, left));
+            assert_eq!((object, stack, left), (read(best, 0), read(best, 8), read(best, 0x18)));
+            counts[if object == 0 {
+                0
+            } else if left < capacity {
+                1
+            } else {
+                2
+            }] += 1;
+        }
+        println!("{counts:?} without a battery, with an old one and a new one");
+        assert!(counts.iter().all(|&count| count > 30));
     });
 }

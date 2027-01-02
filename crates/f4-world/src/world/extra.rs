@@ -4,6 +4,7 @@ use f4_core::maths::rotation;
 use f4_forms::{Form, FormId, Forms, Link, cell::Cell, region::Region, world::World};
 use glam::{Vec2, Vec3};
 
+use super::large::LargeReferences;
 use crate::{
     ReferenceKey, References,
     places::{regions, square_at},
@@ -86,4 +87,23 @@ pub fn water_nearby(
             .filter_map(|(is_near, square)| is_near.then_some(square));
     let found = candidates.find(|&square| has_water(square));
     found.or_else(|| if is_diagonal && radius > FARTHEST { anywhere() } else { None })
+}
+
+/// The squares around one: the three in the north from west to east, those in the west and the east, and then the three
+/// in the south.
+pub fn squares_around([x, y]: [i16; 2]) -> [[i16; 2]; 8] {
+    const OFFSETS: [[i16; 2]; 8] = [[-1, 1], [0, 1], [1, 1], [-1, 0], [1, 0], [-1, -1], [0, -1], [1, -1]];
+    OFFSETS.map(|[east, north]| [x.wrapping_add(east), y.wrapping_add(north)])
+}
+
+/// A thing in a world that may be large: its number, its place, and how far it reaches to each side.
+pub type Extent = (FormId, Vec2, f32);
+
+impl LargeReferences {
+    /// Notes all things of a world that [are large](super::large::Largeness::is_large).
+    pub fn add_all(&mut self, world: Link<World>, things: impl IntoIterator<Item = Extent>, forms: &Forms) {
+        for (reference, place, size) in things {
+            self.add(reference, world, place, size, forms);
+        }
+    }
 }

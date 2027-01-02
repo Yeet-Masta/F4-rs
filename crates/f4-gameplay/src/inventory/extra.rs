@@ -129,4 +129,23 @@ impl Inventory {
         }
         best.map(|(armor, _)| armor)
     }
+
+    /// The battery that has most left, with the place of its stack and how much that is. Of several that have as much, the
+    /// first one counts. A new one has the `capacity`, and nobody looks further than to the first new one.
+    pub fn best_battery(&self, is_battery: impl Fn(FormId) -> bool, capacity: f32) -> Option<(FormId, usize, f32)> {
+        let mut best: Option<(FormId, usize, f32)> = None;
+        let batteries = self.held().iter().filter(|held| is_battery(held.object()));
+        for (object, place, stack) in batteries
+            .flat_map(|held| held.stacks().iter().enumerate().map(|(place, stack)| (held.object(), place, stack)))
+        {
+            let left = stack.particulars.item.health().unwrap_or(capacity);
+            if left > best.map_or(0.0, |(.., left)| left) {
+                best = Some((object, place, left));
+            }
+            if left >= capacity {
+                break;
+            }
+        }
+        best
+    }
 }

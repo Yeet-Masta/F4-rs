@@ -38,6 +38,18 @@ pub fn visit_nodes<'a>(mesh: &'a Nif, root: Link, see: &mut impl FnMut(usize, &'
     }
 }
 
+/// How a bone is turned that is stretched along its second and its third axis, as if it were not stretched before.
+///
+/// The original also takes a stretch along the first axis, but never uses it.
+pub fn stretched(rotation: &Mat3, along: [f32; 2]) -> Mat3 {
+    let Mat3 { x_axis, y_axis, z_axis } = *rotation;
+    Mat3::from_cols(
+        x_axis.normalize_or_zero(),
+        y_axis.normalize_or_zero() * along[0],
+        z_axis.normalize_or_zero() * along[1],
+    )
+}
+
 /// The first node that collides with something, by the number of its block. Shapes do not count.
 pub fn first_with_collision(mesh: &Nif, root: Link) -> Option<usize> {
     let mut found = None;

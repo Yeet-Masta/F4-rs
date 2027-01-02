@@ -46,6 +46,11 @@ extern "win64" fn find_form(id: u32) -> usize {
     lock(&KNOWN).iter().rev().find(|&&(known, _)| known == id).map_or(0, |&(_, form)| form)
 }
 
+/// Lets the game find a form by this number.
+pub fn know(id: u32, form: usize) {
+    lock(&KNOWN).push((id, form));
+}
+
 /// The game, which has no saves and no forms but those of one test.
 pub fn alone() -> MutexGuard<'static, Game> {
     let mut game = game();

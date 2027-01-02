@@ -18,6 +18,7 @@ mod people;
 mod references;
 mod scene;
 mod stage;
+mod things;
 
 use std::{iter, slice};
 
