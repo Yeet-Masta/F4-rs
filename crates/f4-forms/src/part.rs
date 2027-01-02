@@ -114,8 +114,8 @@ impl FormType for Part {
     fn link(&mut self, forms: &Forms) {
         forms.link_label(&mut self.attach_point, KeywordKind::AttachPoint);
         forms.link_labels(&mut self.attach_points, KeywordKind::AttachPoint);
-        forms.link_labels(&mut self.fits, KeywordKind::InstantiationFilter);
-        forms.link_labels(&mut self.associations, KeywordKind::ModAssociation);
+        forms.link_labels(&mut self.labels, KeywordKind::InstantiationFilter);
+        forms.link_labels(&mut self.needed_labels, KeywordKind::ModAssociation);
     }
 }
 
