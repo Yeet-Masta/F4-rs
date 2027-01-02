@@ -54,7 +54,7 @@ Not linked against the game, only compared as records: land, cells, what is plac
 
 On four cores, the whole suite took 3 min 53 s before, and takes 2 min 29 s now with the second part (debug, shared crates optimized). That is still more than the minute that `common.md` wants for eight threads; most of it are cells, land and what is placed, for which the game can only do one thing at a time. Of large types, `compare` now reads and changes a share of the records, and always the first ones with each field; of types with more than 20,000 forms the second part takes every eighth, and all made-up ones; leveled lists are asked in turns. `F4_ALL_RECORDS=1` takes all: 7 min 16 s, all 87 tests pass.
 
-`load_form` in `crates/f4-oracle/src/records.rs` counts its numbers from `0xa00000` now, above those of `Fallout4.esm`. Before, a long run reached numbers of the owner's forms, and the game, which keeps some things by number, mixed them up.
+`Game::number_forms_from` in `crates/f4-oracle/src/records.rs` is new. `record_values` begins the numbers of its forms at `0xa00000` with it, above those of `Fallout4.esm`. Before, a long run reached numbers of the owner's forms, and the game, which keeps some things by number, mixed them up. All other tests keep their numbers: `everything_happens` in `using_things` wants a message that comes up once in 20,000 tries, and fails with others.
 
 ### Planted errors
 

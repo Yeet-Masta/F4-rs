@@ -60,7 +60,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     ffi::c_void,
     fs,
-    sync::LazyLock,
+    sync::{LazyLock, Once},
 };
 
 use f4_core::random::Random;
@@ -272,6 +272,11 @@ fn compare_records<T: FormType>(
     can_be_short: bool,
     mut same: impl FnMut(&Form<T>, &GameForm),
 ) {
+    // So many forms would reach numbers that the owner's plugins have, which other tests load. These are higher, and
+    // still of the first plugin.
+    static NUMBERED: Once = Once::new();
+    NUMBERED.call_once(|| game().number_forms_from(0xa0_0000));
+
     let text: Vec<_> = text.iter().map(|&&tag| Tag(tag)).chain([Tag(*b"EDID")]).collect();
     let load = |version, data: &[u8]| game().load_form(T::TAG, version, data);
     let least = least(T::TAG);
