@@ -1,9 +1,9 @@
 //! What was read from files and put on the graphics card, each once.
 
 use std::{
-    collections::{BTreeMap, HashMap},
+    collections::BTreeMap,
     io::{self, Write},
-    rc::Rc,
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
 };
 
 use anyhow::{Result, anyhow};
@@ -26,20 +26,33 @@ use f4_render::{
 use f4_scene::mesh;
 use wgpu::{Device, Queue, TextureView};
 
-use super::clouds;
+use super::{card::Card, clouds, shelf::Shelf};
 
 /// Files and what became of them.
+///
+/// Clones share all of it, and several threads can use it at once. Each can stand for a visit to a cell, so that what
+/// nobody needs any more can be [forgotten](Self::forget_before).
+#[derive(Clone)]
 pub struct Library<'a> {
     pub files: &'a Files,
     device: Device,
     queue: Queue,
-    models: HashMap<String, Option<Model>>,
-    surfaces: HashMap<String, Option<Rc<Surface>>>,
-    effects: HashMap<String, Option<Rc<Effect>>>,
-    textures: HashMap<(String, bool), Option<TextureView>>,
-    substitutes: HashMap<Substitute, TextureView>,
-    color_tables: HashMap<String, TextureView>,
-    problems: BTreeMap<String, usize>,
+    shelves: Arc<Shelves>,
+    visit: u64,
+}
+
+/// What was made of files.
+#[derive(Default)]
+struct Shelves {
+    /// What could not be made is `None`, and is not tried again. So it is for the next three.
+    models: Shelf<String, Option<Model>>,
+    surfaces: Shelf<String, Option<Arc<Surface>>>,
+    effects: Shelf<String, Option<Arc<Effect>>>,
+    /// Each with whether it has colors.
+    textures: Shelf<(String, bool), Option<TextureView>>,
+    substitutes: Shelf<Substitute, TextureView>,
+    color_tables: Shelf<String, TextureView>,
+    problems: Mutex<BTreeMap<String, usize>>,
 }
 
 /// What a texture that is not there was for, and for effects whether it has a name.
@@ -53,18 +66,18 @@ enum Substitute {
 #[derive(Clone)]
 pub struct Model {
     /// The file itself.
-    pub file: Rc<Nif>,
+    pub file: Arc<Nif>,
     /// What it shows, without its water.
-    pub parts: Rc<[Part]>,
+    pub parts: Arc<[Part]>,
     /// The water in it.
-    pub waters: Rc<[WaterPart]>,
+    pub waters: Arc<[WaterPart]>,
     /// The particle systems in it.
-    pub systems: Rc<[Link]>,
+    pub systems: Arc<[Link]>,
 }
 
 /// Water in a mesh file, which a record says more about.
 pub struct WaterPart {
-    pub mesh: Rc<Mesh>,
+    pub mesh: Arc<Mesh>,
     pub place: mesh::Place,
     pub flags: WaterFlags,
 }
@@ -73,7 +86,7 @@ pub struct WaterPart {
 pub struct Part {
     /// Which block of the file it is.
     pub block: usize,
-    pub mesh: Rc<Mesh>,
+    pub mesh: Arc<Mesh>,
     pub place: mesh::Place,
     pub bones: Vec<Transform>,
     pub look: PartLook,
@@ -93,51 +106,64 @@ pub struct PartLook {
 }
 
 impl<'a> Library<'a> {
-    /// Nothing yet.
-    pub fn new(files: &'a Files, device: Device, queue: Queue) -> Self {
-        Self {
-            files,
-            device,
-            queue,
-            models: HashMap::new(),
-            surfaces: HashMap::new(),
-            effects: HashMap::new(),
-            textures: HashMap::new(),
-            substitutes: HashMap::new(),
-            color_tables: HashMap::new(),
-            problems: BTreeMap::new(),
-        }
+    /// The visit of what is there for as long as the program runs.
+    const FOR_GOOD: u64 = u64::MAX;
+
+    /// Nothing yet. What is asked for stays for good.
+    pub fn new(files: &'a Files, card: &Card) -> Self {
+        let (device, queue) = (card.device.clone(), card.queue.clone());
+        Self { files, device, queue, shelves: Arc::default(), visit: Self::FOR_GOOD }
+    }
+
+    /// The same library for a visit to a cell.
+    pub fn for_visit(&self, visit: u64) -> Self {
+        Self { visit, ..self.clone() }
+    }
+
+    /// Forgets what only earlier visits needed. Whatever is still drawn stays on the graphics card until it is not.
+    pub fn forget_before(&self, visit: u64) {
+        let Shelves { models, surfaces, effects, textures, substitutes: _, color_tables: _, problems: _ } =
+            &*self.shelves;
+        models.forget_before(visit);
+        surfaces.forget_before(visit);
+        effects.forget_before(visit);
+        textures.forget_before(visit);
     }
 
     /// Writes what could not be drawn as it should be, and how often.
     pub fn report(&self, out: &mut impl Write) -> io::Result<()> {
-        self.problems.iter().try_for_each(|(problem, count)| writeln!(out, "  {count} x {problem}"))
+        self.problems().iter().try_for_each(|(problem, count)| writeln!(out, "  {count} x {problem}"))
+    }
+
+    fn problems(&self) -> MutexGuard<'_, BTreeMap<String, usize>> {
+        self.shelves.problems.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub fn device(&self) -> &Device {
+        &self.device
     }
 
     /// Remembers what could not be drawn.
-    pub fn note(&mut self, problem: String) {
-        *self.problems.entry(problem).or_default() += 1;
+    pub fn note(&self, problem: String) {
+        *self.problems().entry(problem).or_default() += 1;
     }
 
     /// Takes what could be made ready and notes what could not.
-    pub fn drawn<T>(&mut self, result: shader::Result<T>) -> Option<T> {
+    pub fn drawn<T>(&self, result: shader::Result<T>) -> Option<T> {
         result.map_err(|error| self.note(error.to_string())).ok()
     }
 
     /// Takes what could be read and notes what could not.
-    pub fn noted<T>(&mut self, path: &str, result: Result<T>) -> Option<T> {
+    pub fn noted<T>(&self, path: &str, result: Result<T>) -> Option<T> {
         result.map_err(|error| self.note(format!("{path}: {error}"))).ok()
     }
 
     /// A mesh file, if it can be read.
-    pub fn model(&mut self, path: &str) -> Option<Model> {
+    pub fn model(&self, path: &str) -> Option<Model> {
         let path = in_folder(path, r"Meshes\").to_ascii_lowercase();
-        if let Some(known) = self.models.get(&path) {
-            return known.clone();
-        }
-        let file = self.files.read(&path).and_then(|data| Nif::read(&data));
-        let file = self.noted(&path, file.map_err(Into::into));
-        let model = file.map(|file| {
+        self.shelves.models.get(path.clone(), self.visit, || {
+            let file = self.files.read(&path).and_then(|data| Nif::read(&data));
+            let file = self.noted(&path, file.map_err(Into::into))?;
             let (mut parts, mut waters) = (Vec::new(), Vec::new());
             for part in mesh::parts(&file) {
                 if let Some(Block::BSWaterShaderProperty(look)) = file.get(part.shape.geometry.shader) {
@@ -148,21 +174,19 @@ impl<'a> Library<'a> {
                 }
             }
             let systems = clouds::systems(&file).into();
-            Model { file: Rc::new(file), parts: parts.into(), waters: waters.into(), systems }
-        });
-        self.models.insert(path, model.clone());
-        model
+            Some(Model { file: Arc::new(file), parts: parts.into(), waters: waters.into(), systems })
+        })
     }
 
-    fn mesh(&self, shape: &TriShape) -> Rc<Mesh> {
-        Rc::new(Mesh::new(&self.device, shape))
+    fn mesh(&self, shape: &TriShape) -> Arc<Mesh> {
+        Arc::new(Mesh::new(&self.device, shape))
     }
 
     /// Makes a part of a mesh file ready, if it has a look that is drawn.
-    pub fn part(&mut self, file: &Nif, mesh::Part { block, shape, place, bones }: mesh::Part<'_>) -> Option<Part> {
+    pub fn part(&self, file: &Nif, mesh::Part { block, shape, place, bones }: mesh::Part<'_>) -> Option<Part> {
         let look = part_look(file, shape).map_err(|error| self.note(error.to_string())).ok()?;
         let mesh = Mesh::new(&self.device, shape);
-        let mesh = Rc::new(match mesh::fitted_bones(file, shape) {
+        let mesh = Arc::new(match mesh::fitted_bones(file, shape) {
             Some(fitted) => mesh.with_bones(fitted),
             None => mesh,
         });
@@ -170,102 +194,88 @@ impl<'a> Library<'a> {
     }
 
     /// How a surface looks, if its file can be read.
-    pub fn surface(&mut self, name: &str) -> Option<Rc<Surface>> {
+    pub fn surface(&self, name: &str) -> Option<Arc<Surface>> {
         let path = in_folder(name, MATERIALS).to_ascii_lowercase();
-        if let Some(known) = self.surfaces.get(&path) {
-            return known.clone();
-        }
-        let surface = self.files.read(&path).and_then(|data| Surface::read(&data));
-        let surface = self.noted(&path, surface.map_err(Into::into)).map(Rc::new);
-        self.surfaces.insert(path, surface.clone());
-        surface
+        self.shelves.surfaces.get(path.clone(), self.visit, || {
+            let surface = self.files.read(&path).and_then(|data| Surface::read(&data));
+            self.noted(&path, surface.map_err(Into::into)).map(Arc::new)
+        })
     }
 
     /// How an effect looks, if its file can be read.
-    pub fn effect(&mut self, name: &str) -> Option<Rc<Effect>> {
+    pub fn effect(&self, name: &str) -> Option<Arc<Effect>> {
         let path = in_folder(name, MATERIALS).to_ascii_lowercase();
-        if let Some(known) = self.effects.get(&path) {
-            return known.clone();
-        }
-        let effect = self.files.read(&path).and_then(|data| Effect::read(&data));
-        let effect = self.noted(&path, effect.map_err(Into::into)).map(Rc::new);
-        self.effects.insert(path, effect.clone());
-        effect
+        self.shelves.effects.get(path.clone(), self.visit, || {
+            let effect = self.files.read(&path).and_then(|data| Effect::read(&data));
+            self.noted(&path, effect.map_err(Into::into)).map(Arc::new)
+        })
     }
 
     /// A texture of a surface.
-    pub fn surface_texture(&mut self, slot: geometry_pass::Slot, name: &str) -> TextureView {
+    pub fn surface_texture(&self, slot: geometry_pass::Slot, name: &str) -> TextureView {
         self.texture(name, slot.has_colors(), Substitute::Surface(slot))
     }
 
     /// A texture of an effect.
-    pub fn effect_texture(&mut self, slot: effect_pass::Slot, name: &str) -> TextureView {
+    pub fn effect_texture(&self, slot: effect_pass::Slot, name: &str) -> TextureView {
         self.texture(name, slot.has_colors(), Substitute::Effect(slot, !name.is_empty()))
     }
 
     /// The picture in front of a lamp, if there is one.
-    pub fn mask(&mut self, name: &str) -> Option<TextureView> {
+    pub fn mask(&self, name: &str) -> Option<TextureView> {
         if name.is_empty() { None } else { self.texture_file(name, false) }
     }
 
     /// What a mesh file for the sky shows: triangles with their places and the files of their textures.
-    pub fn sky(&mut self, path: &str) -> Vec<(Rc<Mesh>, Transform, String)> {
+    pub fn sky(&self, path: &str) -> Vec<(Arc<Mesh>, Transform, String)> {
         let path = in_folder(path, r"Meshes\");
         let file = self.files.read(&path).and_then(|data| Nif::read(&data));
         let Some(file) = self.noted(&path, file.map_err(Into::into)) else { return Vec::new() };
         let parts = mesh::parts(&file).into_iter().filter_map(|mesh::Part { shape, place, .. }| {
             let Some(Block::BSSkyShaderProperty(look)) = file.get(shape.geometry.shader) else { return None };
-            Some((Rc::new(Mesh::new(&self.device, shape)), place.in_mesh(), look.texture.0.to_string()))
+            Some((Arc::new(Mesh::new(&self.device, shape)), place.in_mesh(), look.texture.0.to_string()))
         });
         parts.collect()
     }
 
     /// The texture of something in the sky, if it can be read.
-    pub fn sky_texture(&mut self, name: &str) -> Option<TextureView> {
+    pub fn sky_texture(&self, name: &str) -> Option<TextureView> {
         if name.is_empty() { None } else { self.texture_file(name, true) }
     }
 
     /// A table that has another color for each color, or one that changes nothing.
-    pub fn color_table(&mut self, name: Option<&str>) -> TextureView {
+    pub fn color_table(&self, name: Option<&str>) -> TextureView {
         let name = name.unwrap_or_default();
-        if let Some(known) = self.color_tables.get(name) {
-            return known.clone();
-        }
-        let file = (!name.is_empty()).then(|| in_folder(name, r"Textures\")).and_then(|path| {
-            let texture = self.files.read_texture(&path);
-            self.noted(&path, texture.map_err(Into::into))
-        });
-        let table = color_table(&self.device, &self.queue, file.as_ref());
-        self.color_tables.insert(name.to_owned(), table.clone());
-        table
+        self.shelves.color_tables.get(name.to_owned(), self.visit, || {
+            let file = (!name.is_empty()).then(|| in_folder(name, r"Textures\")).and_then(|path| {
+                let texture = self.files.read_texture(&path);
+                self.noted(&path, texture.map_err(Into::into))
+            });
+            color_table(&self.device, &self.queue, file.as_ref())
+        })
     }
 
-    fn texture(&mut self, name: &str, has_colors: bool, substitute: Substitute) -> TextureView {
+    fn texture(&self, name: &str, has_colors: bool, substitute: Substitute) -> TextureView {
         let found = if name.is_empty() { None } else { self.texture_file(name, has_colors) };
         found.unwrap_or_else(|| {
-            let known = self.substitutes.entry(substitute);
-            let new = || {
+            self.shelves.substitutes.get(substitute, self.visit, || {
                 let texture = match substitute {
                     Substitute::Surface(slot) => slot.substitute(),
                     Substitute::Effect(slot, is_named) => slot.substitute(is_named),
                 };
                 upload(&self.device, &self.queue, &texture, has_colors)
-            };
-            known.or_insert_with(new).clone()
+            })
         })
     }
 
     /// The texture in a file, if it can be read.
-    fn texture_file(&mut self, name: &str, has_colors: bool) -> Option<TextureView> {
+    fn texture_file(&self, name: &str, has_colors: bool) -> Option<TextureView> {
         let key = (in_folder(name, r"Textures\").to_ascii_lowercase(), has_colors);
-        if let Some(known) = self.textures.get(&key) {
-            return known.clone();
-        }
-        let texture = self.files.read_texture(&key.0);
-        let texture = self.noted(&key.0, texture.map_err(Into::into));
-        let texture = texture.map(|texture| upload(&self.device, &self.queue, &texture, has_colors));
-        self.textures.insert(key, texture.clone());
-        texture
+        self.shelves.textures.get(key.clone(), self.visit, || {
+            let texture = self.files.read_texture(&key.0);
+            let texture = self.noted(&key.0, texture.map_err(Into::into))?;
+            Some(upload(&self.device, &self.queue, &texture, has_colors))
+        })
     }
 }
 
