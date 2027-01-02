@@ -14,6 +14,7 @@ pub mod ownership;
 pub mod people;
 pub mod persuasion;
 pub mod reaction;
+pub mod saved;
 
 use f4_forms::{Any, Link, faction::Faction};
 use f4_world::{ActorKey, ReferenceKey, ownership::Who};
