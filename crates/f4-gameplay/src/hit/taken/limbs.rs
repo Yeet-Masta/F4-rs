@@ -106,7 +106,7 @@ impl<'a, W: Involved> Encounter<'a, '_, W> {
         let lay = self.world.lies_crippled();
         let by = self.aggressor.map(|aggressor| aggressor.key);
         self.world.act(Deed::ChangeValue { value: condition, amount: -damage, by });
-        let is_crippled = before > 0.0 && self.world.value(condition) <= 0.0;
+        let is_crippled = before > 0.0 && self.has_nothing_left(condition);
         if !is_crippled || dies || self.world.value(Known::IgnoreCrippledLimbs.link()) != 0.0 {
             return None;
         }
@@ -117,6 +117,13 @@ impl<'a, W: Involved> Encounter<'a, '_, W> {
         } else {
             Setback::Nothing
         })
+    }
+
+    /// Whether a limb with this condition is crippled. An undefined condition counts as none: a part that stands for no
+    /// health at all gets one from an explosion.
+    fn has_nothing_left(&self, condition: Link<ActorValue>) -> bool {
+        let is_some_left = self.world.value(condition) > 0.0;
+        !is_some_left
     }
 
     fn show_crippled(&mut self, part: &BodyPart) {
@@ -160,7 +167,7 @@ impl<'a, W: Involved> Encounter<'a, '_, W> {
                 return;
             }
         }
-        if self.world.value(condition) <= 0.0 && (dies || self.target.can_lose_limbs_alive) {
+        if self.has_nothing_left(condition) && (dies || self.target.can_lose_limbs_alive) {
             self.world.act(Deed::BreakLimbs(cause));
         }
     }

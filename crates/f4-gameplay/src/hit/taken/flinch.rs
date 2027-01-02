@@ -100,8 +100,10 @@ impl<W: Involved> super::Encounter<'_, '_, W> {
         let bends = self.world.skeleton().map(|skeleton| bends(body, self.hit.limb, &self.hit.touch, &skeleton));
         for (variables, angles) in bends.into_iter().flatten() {
             self.world.act(Deed::Flinch);
-            for (axis, angle) in ["XTwist", "YTwist", "ZTwist"].into_iter().zip(angles) {
-                self.world.act(Deed::Bend { variables, axis, angle });
+            if !variables.is_empty() {
+                for (axis, angle) in ["XTwist", "YTwist", "ZTwist"].into_iter().zip(angles) {
+                    self.world.act(Deed::Bend { variables, axis, angle });
+                }
             }
             self.world.act(Deed::HoldFlinches(self.rules.taken.flinch_seconds));
         }
