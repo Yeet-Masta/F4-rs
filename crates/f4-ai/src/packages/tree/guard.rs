@@ -315,7 +315,7 @@ pub enum Arrival {
 /// How far it is from one reference to another, squared.
 ///
 /// There is no distance to what is absent, or somewhere else. Worlds that share their land count as one.
-fn distance_squared(from: &Presence, to: &Presence, world: &impl Surroundings) -> Option<f32> {
+pub(in crate::packages) fn distance_squared(from: &Presence, to: &Presence, world: &impl Surroundings) -> Option<f32> {
     let share_land = || match (from.space, to.space) {
         (Some(Space::World(from)), Some(Space::World(to))) => from == to || world.land(from) == world.land(to),
         (from, to) => from == to,
@@ -330,7 +330,10 @@ fn distance(from: Vec3, to: Vec3) -> f32 {
 }
 
 /// The reference, if it is still there.
-fn there(reference: Option<ReferenceKey>, world: &impl Surroundings) -> Option<(ReferenceKey, Presence)> {
+pub(in crate::packages) fn there(
+    reference: Option<ReferenceKey>,
+    world: &impl Surroundings,
+) -> Option<(ReferenceKey, Presence)> {
     let reference = reference?;
     Some((reference, world.presence(reference)?))
 }
