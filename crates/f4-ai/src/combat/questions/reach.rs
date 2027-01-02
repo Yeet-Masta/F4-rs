@@ -255,8 +255,25 @@ pub struct Hands<'a> {
     pub held: &'a [Held<'a>],
     /// The weapon that they have if they hold none.
     pub bare: Held<'a>,
-    /// Whether they use that now.
+    /// Whether they use that now: nothing else is in the slot for it.
     pub uses_bare: bool,
+}
+
+impl Hands<'_> {
+    /// Whether they strike with a weapon or without one.
+    pub fn strike(&self) -> bool {
+        self.held.iter().any(|held| held.item.is_melee()) || self.uses_bare
+    }
+
+    /// Whether they shoot with something.
+    pub fn shoot(&self) -> bool {
+        self.held.iter().any(|held| held.item.is_ranged())
+    }
+
+    /// Whether they cast hostile magic.
+    pub fn cast(&self) -> bool {
+        self.held.iter().any(|held| held.item.is_hostile_magic())
+    }
 }
 
 impl Ranges<'_> {
@@ -430,6 +447,7 @@ mod tests {
             assert_eq!(farthest(&Hands { held: &[], ..hands }, Counting::Melee), 178.0);
             assert_eq!(farthest(&Hands { held: &[], uses_bare: false, ..hands }, Counting::Melee), 0.0);
             assert_eq!(ranges.wanted(&hands, 50.0), 114.0);
+            assert!(hands.strike() && !hands.shoot() && !hands.cast());
             assert_eq!(ranges.wanted(&Hands { held: &[], ..hands }, 50.0), 114.0);
         });
         assert!(is_in_range(99.0, 5.0, 5.0) && !is_in_range(100.0, 5.0, 5.0));

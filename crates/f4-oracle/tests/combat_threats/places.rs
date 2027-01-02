@@ -158,6 +158,9 @@ unsafe extern "win64" fn highest(object: usize, corner: *mut [f32; 3]) -> *mut [
     corner
 }
 
+/// Where the game keeps how fast things fall in the world.
+pub const WORLD_GRAVITY: usize = 0x1_45ad_87c0;
+
 /// Something with a box.
 fn any_bounds(random: &mut Random, functions: *const *const c_void) -> (Bounds, Object) {
     let (one, other) = (vector(random, 100.0), vector(random, 100.0));

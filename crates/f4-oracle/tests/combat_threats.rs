@@ -2,6 +2,8 @@
 
 mod combat_threats {
     mod dangers;
+    mod flying;
+    mod hands;
     mod motion;
     mod places;
     mod saving;

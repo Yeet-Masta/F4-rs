@@ -6,7 +6,10 @@ use f4_core::{
 };
 use glam::Vec3;
 
-use crate::combat::shapes::{OrientedBox, Shape, Solid};
+use crate::{
+    combat::shapes::{OrientedBox, Shape, Solid},
+    detection::BodyPart,
+};
 
 /// Somebody at a place, or only the place.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -108,6 +111,11 @@ impl Bounds {
         }
     }
 
+    /// The middle of the box. As in the original, this is as if the thing were not turned.
+    pub fn middle(&self) -> Vec3 {
+        (self.max + self.min) * 0.5 + self.place
+    }
+
     /// The square of the distance between two things.
     pub fn distance_squared(&self, other: &Self) -> f32 {
         let distance = Shape::from(Solid::Box(self.solid())).distance(&Solid::Box(other.solid()).into());
@@ -117,6 +125,25 @@ impl Bounds {
     /// The square of the distance to a place, which is 0 inside.
     pub fn distance_squared_to(&self, place: Vec3) -> f32 {
         self.solid().distance_squared_to(place)
+    }
+}
+
+/// Something that one can aim at.
+#[derive(Clone, Copy, Debug)]
+pub enum Goal<F> {
+    /// Somebody, with where each part of their body is.
+    Person(F),
+    /// Anything else.
+    Thing(Bounds),
+}
+
+impl<F: Fn(BodyPart) -> Vec3> Goal<F> {
+    /// Where to hit it: the torso of a person if no other part is named, and the middle of a thing.
+    pub fn spot(&self, part: Option<BodyPart>) -> Vec3 {
+        match self {
+            Self::Person(place) => place(part.unwrap_or(BodyPart::Torso)),
+            Self::Thing(bounds) => bounds.middle(),
+        }
     }
 }
 
