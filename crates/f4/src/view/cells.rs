@@ -22,7 +22,7 @@ use f4_render::{
     light::{Ambient, Lamp, Lights, Sun},
     shadow_pass::Caster,
 };
-use f4_scene::{light, mesh, model::Appearance, water};
+use f4_scene::{combined::shapes::SharedFiles, light, mesh, model::Appearance, water};
 use f4_world::{
     ReferenceKey,
     cells::{Change, Place, PlacedThing},
@@ -35,6 +35,7 @@ use super::{
     canvas::{Preparer, Solid},
     clouds::Clouds,
     draw::{Painter, Things},
+    joined,
     lamps::PlacedLamp,
     library::Library,
     load::Game,
@@ -70,12 +71,12 @@ impl Scenery<'_> {
 }
 
 /// Something in a cell as it is now.
-struct Placed {
-    thing: Arc<PlacedThing>,
-    place: Transform,
-    flags: u32,
+pub struct Placed {
+    pub thing: Arc<PlacedThing>,
+    pub place: Transform,
+    pub flags: u32,
     /// Whether it is open, such as a door.
-    is_open: bool,
+    pub is_open: bool,
 }
 
 /// A cell that somebody makes ready.
@@ -159,7 +160,9 @@ impl<'a> Around<'a> {
         let workers = thread::available_parallelism().map_or(1, usize::from).div_ceil(4).min(MOST);
         let (tasks, to_do) = mpsc::channel();
         let (results, done) = mpsc::channel();
-        let workshop = Arc::new(Workshop { game, people, library: library.clone(), preparer: Mutex::new(preparer) });
+        let shared = library.noted("joined meshes", SharedFiles::open(game.installed.data()).map_err(Into::into));
+        let (shared, preparer) = (shared.unwrap_or_default(), Mutex::new(preparer));
+        let workshop = Arc::new(Workshop { game, people, library: library.clone(), shared, preparer });
         let to_do = Arc::new(Mutex::new(to_do));
         for _ in 0..workers {
             let (to_do, results, workshop) = (Arc::clone(&to_do), results.clone(), Arc::clone(&workshop));
@@ -321,6 +324,7 @@ struct Workshop<'a> {
     game: &'a Game,
     people: &'a People<'a>,
     library: Library<'a>,
+    shared: SharedFiles,
     /// One for all, as it keeps what the graphics card needs a long time for.
     preparer: Mutex<Preparer<'a>>,
 }
@@ -356,7 +360,9 @@ impl<'a> Workshop<'a> {
             painter: Painter::new(self.library.for_visit(visit)),
             lamps: Vec::new(),
             masks: Vec::new(),
+            joined: HashSet::new(),
         };
+        builder.joined = joined::add(&mut builder.painter, (self.game, &self.shared), place, &things);
         let boxes = boxes.iter().filter_map(|thing| match &**thing {
             PlacedThing::Object(form) => Some((form.id, &**form)),
             _ => None,
@@ -406,6 +412,8 @@ struct Builder<'a> {
     painter: Painter<'a>,
     lamps: Vec<PlacedLamp<'a>>,
     masks: Vec<TextureView>,
+    /// What is in joined meshes, which are drawn already.
+    joined: HashSet<FormId>,
 }
 
 impl Builder<'_> {
@@ -419,14 +427,20 @@ impl Builder<'_> {
     ) -> bool {
         let (forms, thing) = (&self.game.forms, &form.data);
         let look = Appearance::of(thing, forms);
-        let model = look.as_ref().and_then(|look| self.painter.library.standing(look.path, is_open));
+        let water = thing.base.and_then(|base| forms.activators.get(base.id)?.data.water);
+        let lamp = thing.base.and_then(|base| forms.lights.get(base.id));
+        // Nobody needs the model of something in a joined mesh, but for what is not in there.
+        let is_joined = self.joined.contains(&form.id);
+        let look_alone = look.as_ref().filter(|_| !is_joined || water.is_some() || lamp.is_some());
+        let model = look_alone.and_then(|look| self.painter.library.standing(look.path, is_open));
         if let Some((look, model)) = look.as_ref().zip(model.as_ref()) {
-            self.painter.add(look, model, &place);
-            let water = thing.base.and_then(|base| forms.activators.get(base.id)?.data.water);
+            if !is_joined {
+                self.painter.add(look, model, &place);
+            }
             let water = water.and_then(|water| forms.get(water)).map(|water| &water.data);
             self.painter.add_water(model, &place, water);
         }
-        if let Some(lamp) = thing.base.and_then(|base| forms.lights.get(base.id)) {
+        if let Some(lamp) = lamp {
             let source = model.map_or(place, |model| mesh::lamp_place(&model.file).in_world(&place, view));
             let area = light::lamp_box(thing, forms, boxes);
             if let Some(found) = light::lamp(&lamp.data, thing, flags, &source, area) {

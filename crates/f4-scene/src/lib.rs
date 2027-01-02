@@ -7,6 +7,7 @@ pub mod actor;
 pub mod cell;
 pub mod cloth;
 pub mod collision;
+pub mod combined;
 pub mod decals;
 pub mod distant;
 pub mod facing;

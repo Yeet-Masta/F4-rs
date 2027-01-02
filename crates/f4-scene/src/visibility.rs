@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 use f4_core::maths::{Sphere, Transform};
 use f4_formats::{
     Result,
-    nif::shape::{TriShape, VertexPart},
+    nif::shape::{TriShape, VertexLayout, VertexPart},
     plugin::{self, GroupKind, Item, Items, Record},
     visibility::{Bounds, VisibilityMap},
 };
@@ -150,7 +150,11 @@ impl RoomMap {
 
 /// The box around the corners of triangles, or nothing if there are none.
 pub fn bounds(shape: &TriShape) -> Option<Bounds> {
-    let layout = shape.geometry.layout;
+    bounds_of(shape.geometry.layout, &shape.vertices)
+}
+
+/// The box around corners that consist of this, or nothing if there are none.
+pub fn bounds_of(layout: VertexLayout, corners: &[u8]) -> Option<Bounds> {
     let start = layout.offset(VertexPart::Position)?;
     let place = |corner: &[u8]| -> Option<Vec3> {
         let bytes = corner.get(start..)?;
@@ -163,7 +167,7 @@ pub fn bounds(shape: &TriShape) -> Option<Bounds> {
         };
         Some(Vec3::new(number(0)?, number(1)?, number(2)?))
     };
-    let corners = shape.vertices.chunks_exact(layout.size().max(1)).filter_map(place);
+    let corners = corners.chunks_exact(layout.size().max(1)).filter_map(place);
     corners.map(|corner| Bounds { low: corner, high: corner }).reduce(around)
 }
 

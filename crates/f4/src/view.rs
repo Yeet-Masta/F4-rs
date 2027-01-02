@@ -11,6 +11,7 @@ mod far;
 mod figure;
 mod hands;
 mod hidden;
+mod joined;
 mod lamps;
 mod library;
 mod limbs;
