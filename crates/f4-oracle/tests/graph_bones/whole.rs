@@ -11,7 +11,7 @@ use f4_oracle::{
     havok::{Bone, Character},
 };
 
-use super::{Input, Inputs, Nudge, Ours, Tolerance, around, distance, ground, nudges, read, runs};
+use super::{Input, Inputs, Ours, Tolerance, around, distance, ground, read, runs};
 
 const PROJECT: &str = r"Actors\Character\RaiderProject.hkx";
 const ADDED: [(&str, &[&str]); 2] = [
@@ -123,36 +123,15 @@ fn first_off(played: &Played, theirs: &[Bone]) -> Option<(String, f32)> {
     off.find(|(_, off)| *off > 1.0).map(|(name, off)| (name.clone(), off))
 }
 
-/// A step of ours with what comes before it, to be done again.
-struct Before {
-    ours: Ours,
-    given: Vec<Input>,
-    around: Around,
-    seconds: f32,
-}
-
-impl Before {
-    fn step(&self, nudge: Nudge) -> (Ours, Played) {
-        let mut ours = self.ours.clone();
-        self.given.iter().for_each(|input| _ = input.apply(&mut ours.graph));
-        ours.graph.set_around(nudge.apply(self.around));
-        let played = ours.graph.play(self.seconds);
-        (ours, played)
-    }
-}
-
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn people_look_aim_stand_and_hold_at_once_as_in_the_game() {
     const STEPS: usize = 500;
-    const STILL: Nudge = Nudge(0.0, 0.0);
-    /// Steps in which an error of rounding may decide something in the original, out of all.
-    const MOST_NUDGED: usize = 10;
     let game = &mut *game();
     game.behaviors();
     game.leave_bones_alone();
     around::stand_in(game);
-    let (mut stood, mut held, mut nudged, mut all) = (0, 0, 0, 0);
+    let (mut stood, mut held, mut all) = (0, 0, 0);
     let mut classes = BTreeSet::new();
     for seed in 1..=runs() {
         let dice = game.random(77).number();
@@ -163,36 +142,21 @@ fn people_look_aim_stand_and_hold_at_once_as_in_the_game() {
         let mut ours = load(&mut Graph::new(&project, dice), &project, &mut theirs, &files);
         let mut random = Inputs { random: Random::new(seed), events: Vec::new(), variables: Vec::new() };
         let mut around = Around::default();
-        let mut last: Option<Before> = None;
         for step in 0..STEPS {
-            let given = inputs(&mut random.random, step);
-            given.iter().for_each(|input| _ = apply(input, &mut theirs));
+            for input in inputs(&mut random.random, step) {
+                apply(&input, &mut theirs);
+                input.apply(&mut ours.graph);
+            }
             if step % 25 == 0 {
                 random.look_around(&mut around, 500.0);
             }
             around::show(around);
+            ours.graph.set_around(around);
             let seconds = if random.random.below(8) == 0 { random.seconds() } else { 1.0 / 30.0 };
-            let before = Before { ours: ours.clone(), given, around, seconds };
             theirs.play(seconds);
-            let pose = theirs.pose();
-            let (now, played) = before.step(STILL);
-            let (now, mut played) = if let Some((bone, off)) = first_off(&played, &pose) {
-                // The same a little elsewhere, in this step or in the last one.
-                nudged += 1;
-                let this = nudges().map(|nudge| before.step(nudge));
-                let earlier = last.iter().flat_map(|last| {
-                    nudges().map(|nudge| {
-                        let (ours, _) = last.step(nudge);
-                        Before { ours, given: before.given.clone(), ..before }.step(STILL)
-                    })
-                });
-                let right = this.chain(earlier).find(|(_, played)| first_off(played, &pose).is_none());
-                right.unwrap_or_else(|| panic!("seed {seed}, step {step}: {bone} is off by {off}"))
-            } else {
-                (now, played)
-            };
-            last = Some(before);
-            ours = now;
+            let mut played = ours.graph.play(seconds);
+            let off = first_off(&played, &theirs.pose());
+            assert!(off.is_none(), "seed {seed}, step {step}: {off:?}");
             classes.extend(theirs.nodes().iter().map(|node| node.class));
 
             let place = ground::somewhere(around.place);
@@ -211,9 +175,9 @@ fn people_look_aim_stand_and_hold_at_once_as_in_the_game() {
             all += 1;
         }
     }
-    println!("{all} steps, {nudged} nudged, feet stood in {stood}, hands held in {held}, {classes:?}");
+    println!("{all} steps, feet stood in {stood}, hands held in {held}, {classes:?}");
     for class in ["BSLookAtModifier", "BSDirectAtModifier", "BSOffsetAnimationGenerator", "hkbHandIkControlsModifier"] {
         assert!(classes.contains(class), "no {class} ran");
     }
-    assert!(stood > all / 4 && held > all / 10 && nudged * MOST_NUDGED < all);
+    assert!(stood > all / 4 && held > all / 10);
 }
