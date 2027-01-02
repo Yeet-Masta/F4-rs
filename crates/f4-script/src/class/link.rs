@@ -271,12 +271,10 @@ impl Linker<'_> {
     ) -> Result<(), Broken> {
         let mut result = Ok(());
         for property in &object.properties {
-            match self.convert_property(id, script, object, property, members) {
-                Ok(converted) => {
-                    self.classes.classes[id.0].properties.insert(property.name, converted);
-                }
-                Err(Broken) => result = Err(Broken),
-            }
+            let (converted, is_usable) = self.convert_property(id, script, object, property, members);
+            result = result.and(is_usable);
+            // It is there even if it is broken, as the class is then, and groups can name it.
+            self.classes.classes[id.0].properties.insert(property.name, converted);
         }
         result
     }
@@ -288,46 +286,50 @@ impl Linker<'_> {
         object: &Object,
         source: &script::Property,
         members: &Members,
-    ) -> Result<Property, Broken> {
+    ) -> (Property, Result<(), Broken>) {
         let (property, class) = (source.name, object.name);
-        let kind = self.find_type(source.kind);
-        let found = kind.map_err(|Broken| self.problem(LinkProblem::PropertyType { property, class }));
+        let mut result = Ok(());
         // The rest is looked at all the same.
-        let kind = *found.as_ref().unwrap_or(&Type::None);
+        let kind = self.find_type(source.kind).unwrap_or_else(|Broken| {
+            result = Err(self.problem(LinkProblem::PropertyType { property, class }));
+            Type::None
+        });
         let function = |parameters, returns, body| {
             let state = Name::new("");
             let flags = Flags::default();
             Arc::new(Function { name: property, class: id, state, returns, is_global: false, parameters, flags, body })
         };
         let flags = Flags::of(source.user_flags, script);
-        match &source.access {
+        let converted = match &source.access {
             &Access::Variable { name: variable, read: can_read, write: can_write } => {
-                let own = &self.classes.class(id).variables;
-                let Some(own) = own.iter().find(|own| own.name == variable) else {
-                    return Err(self.problem(LinkProblem::NoPropertyVariable { property, class, variable }));
-                };
-                if own.kind != kind {
-                    return Err(self.problem(LinkProblem::PropertyVariableType { property, class, variable }));
+                let own = self.classes.class(id).variables.iter().find(|own| own.name == variable);
+                match own.map(|own| own.kind == kind) {
+                    Some(true) => {}
+                    Some(false) => {
+                        result = Err(self.problem(LinkProblem::PropertyVariableType { property, class, variable }));
+                    }
+                    None => result = Err(self.problem(LinkProblem::NoPropertyVariable { property, class, variable })),
                 }
                 let place = members.0.get(&variable).copied();
                 // Scripts get both, as only the compiler looks at whether they may.
                 let get = place.map(|place| function(Vec::new(), kind, Body::Get(place)));
                 let value = (Name::new("value"), kind);
                 let set = place.map(|place| function(vec![value], Type::None, Body::Set(place)));
-                found.map(|kind| Property { kind, variable: place, can_read, can_write, get, set, flags })
+                Property { kind, variable: place, can_read, can_write, get, set, flags }
             }
             Access::Functions { get, set } => {
                 let mut convert = |function: &Option<Box<script::Function>>, kind| {
                     let function = function.as_ref()?;
-                    Some(self.convert_function(id, script, object, Name::new(""), property, function, kind, members))
+                    let state = Name::new("");
+                    let converted = self.convert_function(id, script, object, state, property, function, kind, members);
+                    converted.map_err(|Broken| result = Err(Broken)).ok()
                 };
-                // Both are looked at, also if the first is broken.
-                let (get, set) = (convert(get, FunctionKind::Getter), convert(set, FunctionKind::Setter));
-                let (get, set) = (get.transpose()?, set.transpose()?);
                 let (can_read, can_write) = (get.is_some(), set.is_some());
-                found.map(|kind| Property { kind, variable: None, can_read, can_write, get, set, flags })
+                let (get, set) = (convert(get, FunctionKind::Getter), convert(set, FunctionKind::Setter));
+                Property { kind, variable: None, can_read, can_write, get, set, flags }
             }
-        }
+        };
+        (converted, result)
     }
 
     fn convert_functions(
@@ -562,9 +564,10 @@ fn check_functions(object: &Object, problems: &mut Vec<LinkProblem>) {
         problems.push(LinkProblem::NoEmptyState(class));
     }
 
+    // Whether the game does it does not matter.
     let signature = |function: &script::Function| {
         let kinds: Vec<_> = function.parameters.iter().map(|parameter| parameter.kind).collect();
-        (function.returns, function.is_native, kinds)
+        (function.returns, kinds)
     };
     let quoted = |state: Name| if state.is_empty() { "<empty state>".to_owned() } else { format!("state \"{state}\"") };
     // The functions without a state come first.

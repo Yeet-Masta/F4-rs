@@ -17,7 +17,7 @@ const MOST_VALUES: i32 = 0x1ff;
 /// Why a file cannot be used, as the original says it.
 #[derive(Debug, thiserror::Error)]
 pub enum FileProblem {
-    /// The file ends here, or has the number of a name that is not there.
+    /// The file ends here.
     #[error("Error reading {0} from store.")]
     Broken(&'static str),
     /// The file is something else.
@@ -32,6 +32,9 @@ pub enum FileProblem {
     /// The script is for another game.
     #[error("Game ID number doesn't match. Expected 0x2h found 0x{0:X}h")]
     OtherGame(u16),
+    /// The file ends in what it says about the source of another class.
+    #[error("Error skipping debug information.")]
+    BrokenNotes,
     /// The names in the file do not end.
     #[error("Failed to read string table")]
     Names,
@@ -64,7 +67,8 @@ pub enum FileProblem {
     /// A function gets too many values.
     #[error("Function call has {0} parameters, and we only support up to {MOST_VALUES}")]
     TooManyValues(i32),
-    /// Something that the original does not mind.
+    /// The original does not mind this: a version from 3.0 to 3.8, the number of a name that is not there, a wrong size, or
+    /// bytes behind the end. No compiler for the game writes any of these.
     #[error(transparent)]
     Other(#[from] f4_formats::Error),
 }
@@ -93,10 +97,13 @@ impl<'a> Inspection<'a> {
     }
 
     fn run(mut self, class: Name) -> Result<(), FileProblem> {
-        self.header()?;
+        if self.header()? != VERSION {
+            // Older files have less in them.
+            return Ok(());
+        }
         self.read_names()?;
         if self.flag("debugging info flag")? {
-            self.debug()?;
+            self.debug(class)?;
         }
         for _ in 0..self.count("user flag info count")? {
             self.name("user flag name")?;
@@ -129,7 +136,8 @@ impl<'a> Inspection<'a> {
 
     fn name(&mut self, what: &'static str) -> Result<Name, FileProblem> {
         let number = self.count(what)?;
-        self.names.get(usize::from(number)).copied().ok_or(FileProblem::Broken(what))
+        // What is not there has no name.
+        Ok(self.names.get(usize::from(number)).copied().unwrap_or_else(|| Name::new("")))
     }
 
     /// A text with its length in front.
@@ -138,7 +146,8 @@ impl<'a> Inspection<'a> {
         Some(Name::new(&text(self.reader.bytes(length.into()).ok()?)))
     }
 
-    fn header(&mut self) -> Result<(), FileProblem> {
+    /// Returns the version.
+    fn header(&mut self) -> Result<[u8; 2], FileProblem> {
         const MAGIC: u32 = 0xFA57_C0DE;
         const FALLOUT_4: u16 = 2;
         const HEADER: &str = "script header";
@@ -162,20 +171,26 @@ impl<'a> Inspection<'a> {
         for _ in 0..3 {
             self.text().ok_or(FileProblem::Broken(HEADER))?;
         }
-        Ok(())
+        Ok(version)
     }
 
     fn read_names(&mut self) -> Result<(), FileProblem> {
         let count: u16 = self.reader.read().map_err(|_| FileProblem::Names)?;
         for _ in 0..count {
+            // The original does not mind if the file ends between two names, and goes on with what comes next.
+            if self.reader.left() < size_of::<u16>() {
+                break;
+            }
             let name = self.text().ok_or(FileProblem::Names)?;
             self.names.push(name);
         }
         Ok(())
     }
 
-    fn debug(&mut self) -> Result<(), FileProblem> {
+    fn debug(&mut self, class: Name) -> Result<(), FileProblem> {
         const KINDS_OF_FUNCTIONS: u8 = 3;
+        // What belongs to other classes is not looked at, and the original says something else about it.
+        let for_owner = |owner: Name, problem| if owner == class { problem } else { FileProblem::BrokenNotes };
 
         self.number::<i64>("debug source modification time")?;
         for _ in 0..self.count("debug function count")? {
@@ -191,19 +206,19 @@ impl<'a> Inspection<'a> {
             }
         }
         for _ in 0..self.count("property group count")? {
-            self.name("property group object name")?;
+            let owner = self.name("property group object name")?;
             self.name("property group name")?;
             self.name("property group doc string")?;
             self.number::<u32>("property group user-flags")?;
             for _ in 0..self.count("property group property count")? {
-                self.name("property group property name")?;
+                self.name("property group property name").map_err(|problem| for_owner(owner, problem))?;
             }
         }
         for _ in 0..self.count("struct order count")? {
-            self.name("struct order object name")?;
+            let owner = self.name("struct order object name")?;
             self.name("struct order struct name")?;
             for _ in 0..self.count("struct order var count")? {
-                self.name("struct order var name")?;
+                self.name("struct order var name").map_err(|problem| for_owner(owner, problem))?;
             }
         }
         Ok(())

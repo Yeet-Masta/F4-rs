@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet, hash_map::Entry};
 use f4_core::name::Name;
 use f4_formats::script::{PropertyGroup, Script};
 
-use super::{About, Flags, LinkProblem, LinkWarning, Property};
+use super::{About, Flags, LinkProblem, LinkWarning, Progress, Property};
 
 /// Properties that the editor and the console show together.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -138,24 +138,26 @@ impl About<'_> {
             Parents::Last => {}
         }
 
-        let mut merged = Vec::new();
+        let (mut merged, everything_else) = (Vec::new(), Name::new(""));
         for class in family {
-            let own = if class.groups.is_empty() && !class.properties.is_empty() {
-                &[Group { properties: in_order(class.properties.keys().copied()), ..Group::new(Name::new("")) }]
-            } else {
-                class.groups.as_slice()
-            };
-            for group in own {
+            if class.groups.is_empty() && !class.properties.is_empty() {
+                let found = add(&mut merged, everything_else);
+                // What is in a broken parent shows only if its script has groups.
+                if class.progress == Progress::Linked {
+                    found.properties.extend(class.properties.keys());
+                }
+            }
+            for group in &class.groups {
                 let found = add(&mut merged, group.name);
                 found.properties.extend(&group.properties);
-                if group.name.is_empty() {
-                    found.properties = in_order(found.properties.drain(..));
-                }
                 // The original keeps no flags in the other cases.
                 if parents == Parents::First {
                     found.flags = group.flags.clone();
                 }
             }
+        }
+        for group in merged.iter_mut().filter(|group| group.name == everything_else) {
+            group.properties = in_order(group.properties.drain(..));
         }
         merged
     }
