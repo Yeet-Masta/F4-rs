@@ -15,7 +15,9 @@ pub mod character;
 mod distance;
 pub mod event;
 mod form;
+mod hull;
 mod layers;
+mod mass;
 pub mod query;
 mod question;
 pub mod shape;
@@ -29,6 +31,7 @@ pub use self::{
     body::{Body, BodyState, Change, Filter, Joint, Motion, Pose, System, Velocity},
     character::{Character, CharacterState, Stance, Steering},
     event::Event,
+    hull::Polyhedron,
     layers::Layers,
     query::{Hit, Near, Ray, Sought, Sweep},
     shape::{Bounds, Material, Shape},
