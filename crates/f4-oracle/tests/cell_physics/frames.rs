@@ -14,7 +14,7 @@ use f4_world::{
 };
 use glam::{Vec2, Vec3, Vec4};
 
-use crate::stage::Stage;
+use crate::stage::{Stage, prepare};
 
 /// What somebody heard: who it was, what it was, and the numbers of the moment.
 type Heard = (usize, &'static str, [u32; 2]);
@@ -135,7 +135,8 @@ fn steps_of(game: &Game) -> (u32, [u32; 3]) {
 #[ignore = "needs the game's executable"]
 fn frames_have_the_same_steps_and_the_same_hear_of_them() {
     let (mut game, mut random) = (game(), Random::new(1));
-    let stage = Stage::new(&mut game, false, Vec3::ZERO);
+    prepare(&mut game);
+    let stage = Stage::new(&game, false, Vec3::ZERO);
     stage.forget_time();
     let ears = [Ear::new(0), Ear::new(1)];
     let (mut ours, mut pace) = (CellPhysics::outside(layers(), Vec3::ZERO), Pace::default());
@@ -191,7 +192,8 @@ fn wind(action: *const Memory) -> (Wind, bool) {
 #[ignore = "needs the game's executable"]
 fn cloth_has_the_same_steps_and_winds() {
     let (mut game, mut random) = (game(), Random::new(2));
-    let stage = Stage::new(&mut game, false, Vec3::ZERO);
+    prepare(&mut game);
+    let stage = Stage::new(&game, false, Vec3::ZERO);
     stage.forget_time();
     let settings = PhysicsWindSettings::default();
     let (mut pace, mut winds) = (Pace::default(), Winds::new(&settings));

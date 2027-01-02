@@ -18,7 +18,7 @@ use f4_oracle::{
 use f4_world::weather::Gusts;
 use glam::{Vec2, Vec3};
 
-use crate::original::World;
+use crate::original::{Columns, World};
 
 type Job = unsafe extern "win64" fn(*mut c_void);
 
@@ -63,11 +63,9 @@ impl<'a> Stage<'a> {
     const PHYSICS: usize = 0x60;
 
     /// The world of a room, or the one outside, around a point.
-    pub fn new(game: &'a mut Game, is_room: bool, center: Vec3) -> Self {
-        static PREPARED: Once = Once::new();
-        PREPARED.call_once(|| prepare(game));
-        let game = &*game;
-
+    ///
+    /// The game has to be [prepared](prepare) for it.
+    pub fn new(game: &'a Game, is_room: bool, center: Vec3) -> Self {
         const FLAGS: usize = 0x40;
         const IS_ROOM: u32 = 1;
         // Somebody may look at the cell as long as the world is there.
@@ -83,6 +81,12 @@ impl<'a> Stage<'a> {
             let physics = ManuallyDrop::new(World { game, memory: Box::from_raw(physics) });
             Self { game, address, physics }
         }
+    }
+
+    /// The middle of the world, in meters.
+    pub fn middle(&self) -> Vec3 {
+        // SAFETY: a `hkVector4f` of the world.
+        unsafe { self.field::<Columns<1>>(0x50).read().vector() }
     }
 
     /// `bhkWorld::SetDeltaTime`, with how much faster than usual time passes.
@@ -166,8 +170,13 @@ impl<'a> Stage<'a> {
 }
 
 /// Lets the game make worlds.
-fn prepare(game: &mut Game) {
-    const JOBS_OF_HAVOK: [(usize, *const c_void); 7] = [
+pub fn prepare(game: &mut Game) {
+    static PREPARED: Once = Once::new();
+    PREPARED.call_once(|| replace_threads(game));
+}
+
+fn replace_threads(game: &mut Game) {
+    const REPLACED: [(usize, *const c_void); 8] = [
         (0x1_41b5_03d0, add_job as *const c_void),
         (0x1_41b5_0500, submit as *const c_void),
         (0x1_41b5_0520, nothing as *const c_void),
@@ -175,10 +184,15 @@ fn prepare(game: &mut Game) {
         // `bhkMultithreadedSystem::AcquireMTResources` and `QMaxNumHavokJobThreads`.
         (0x1_41db_9050, nothing as *const c_void),
         (0x1_41db_90a0, one as *const c_void),
+        // `FOCollisionListener::OnContactImpulseEvent`, which makes sounds.
+        (0x1_4063_0c70, nothing as *const c_void),
         // `NavMeshObstacleManager::SubscribeToBodyRemoval`.
         (0x1_4075_8c40, nothing as *const c_void),
     ];
     const WAIT: usize = 0x1_42c1_72a8;
+    /// The `bhkCollisionFilter`, and where it has what each layer collides with. The game has not read its plugins here.
+    const FILTER: usize = 0x1_458e_0ad8;
+    const LAYERS: usize = 0x1a0;
     const FURNITURE_RULE: (usize, usize) = (0x1_459d_6df8, 0x1_42cb_ea28);
 
     let _ = game.havok();
@@ -188,10 +202,11 @@ fn prepare(game: &mut Game) {
     // the address of a function with the signature of `wait`. A `RagdollFurnitureModifier` has nothing but its virtual
     // functions.
     unsafe {
-        for (address, function) in JOBS_OF_HAVOK {
+        for (address, function) in REPLACED {
             game.replace(address, function);
         }
         game.global::<*const c_void>(WAIT).write(wait as *const c_void);
+        (*game.global::<*mut u8>(FILTER)).add(LAYERS).cast::<[u64; 64]>().write([u64::MAX; 64]);
         game.global::<*const Memory>(FURNITURE_RULE.0).write(rule);
     }
 }

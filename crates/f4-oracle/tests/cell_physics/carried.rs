@@ -18,7 +18,7 @@ use crate::{
     both::{Kind, Sample, any_turn, any_vector, number, samples},
     frames::layers,
     original::{Columns, NONE, Number, World, vector},
-    stage::Stage,
+    stage::{Stage, prepare},
     worlds,
 };
 
@@ -199,12 +199,12 @@ fn springs_pull_as_in_the_game() {
 fn carried_things_end_where_they_do_in_the_game() {
     const FRAMES: usize = 400;
     let (mut game, mut random) = (game(), Random::new(7));
-    game.havok();
+    prepare(&mut game);
     let samples = samples(&game, 61, Kind::Solid);
     let (mut apart, mut farthest, mut without_step) = (Vec::new(), 0.0_f32, 0);
     for round in 0..40 {
         let (sample, start) = (&samples[random.below(samples.len() as u32) as usize], any_vector(&mut random) * 10_000.0);
-        let mut stage = Stage::new(&mut game, round % 2 == 0, start);
+        let mut stage = Stage::new(&game, round % 2 == 0, start);
         stage.forget_time();
         let mut pace = Pace::default();
         let mut ours = if round % 2 == 0 {
