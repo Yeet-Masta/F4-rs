@@ -14,6 +14,7 @@ use f4_world::{Message, MessageKind, Payload};
 
 use super::{
     lock::Bar,
+    mods::{HasMods, ModPage},
     pause::{FUNCTIONS, HasPages, MOD_FUNCTIONS, MOVIE, Pages, PagesHost, Question, ROOT, play, text_setting},
     saves::{HasSaves, SaveList},
 };
@@ -492,6 +493,24 @@ impl<E: Host> HasSaves<E> for MainMenu {
     }
 }
 
+impl<E: Host> HasMods<E> for MainMenu {
+    fn mods(&mut self) -> &mut ModPage {
+        &mut self.pages.mods
+    }
+
+    fn menu_object(&self) -> Option<Object> {
+        self.pages.root.clone()
+    }
+
+    fn changes_mods(&self) -> bool {
+        true
+    }
+
+    fn start_with_other_mods(&mut self, reach: &mut Reach<'_, E>) {
+        reach.engine.start_again();
+    }
+}
+
 impl<E: Host> HasPages<E> for MainMenu {
     fn pages(&mut self) -> &mut Pages {
         &mut self.pages
@@ -550,6 +569,7 @@ impl<E: Host> Menu<E> for MainMenu {
             ("onFinishInit", _) => {
                 let music = reach.engine.random().below(MOD_MUSIC.len() as u32);
                 self.change_music(Some(MOD_MUSIC[music as usize]), reach);
+                return self.answer(function, arguments, reach);
             }
             ("endModMusic", _) => self.change_music(None, reach),
             ("InitLoginObject", [_, Value::Object(login)]) => {
@@ -579,6 +599,9 @@ impl<E: Host> Menu<E> for MainMenu {
                 Bar::click(*button, self, |menu: &mut Self| &mut menu.pages.bar, reach);
             }
             (MessageKind::Custom, payload) => {
+                if self.take_mod_answer(payload, reach) {
+                    return Reaction::Handled;
+                }
                 if let Some((question @ Question::AddOnsChanged, button)) = Question::answer(payload)
                     && question.is_agreed(button)
                 {

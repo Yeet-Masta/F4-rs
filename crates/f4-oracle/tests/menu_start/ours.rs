@@ -12,6 +12,7 @@ use f4_core::{formulas::difficulty::Difficulty, name::Name, random::Random};
 use f4_forms::FormId;
 use f4_platform::{
     input::{self, Input as Devices, controls::Context, event::Event, tables::Tables},
+    mods::ModFolder,
     settings::{
         SettingsFiles,
         current::{CurrentSettings, Value as Setting},
@@ -26,6 +27,7 @@ use f4_ui::{
         credits,
         lock::BarHost,
         main::{self, AddOn, Video},
+        mods,
         pause::{self, PagesHost, Question, Request, Text, Topic},
         saves::{self, Character, CharacterKey, Contents, Kind, Pace, Problem, Save},
         settings::{self, Volume},
@@ -276,6 +278,9 @@ pub struct Engine {
     devices: Devices,
     events: Arc<[Event]>,
     pub questions: VecDeque<Question>,
+    mods: ModFolder,
+    /// What the page with mods asked last.
+    pub about_mods: Option<mods::Question>,
     random: Random,
 }
 
@@ -292,7 +297,15 @@ impl Engine {
             settings.set(name, value).expect("it was declared");
         }
         let random = Random::new(1);
-        Self { messages: Vec::new(), settings, devices, events: [].into(), questions: VecDeque::new(), random }
+        let folder = world(|world| world.mods.clone());
+        let mods = ModFolder {
+            game: folder.join("game"),
+            chosen: folder.join("player"),
+            manifests: "Mods".into(),
+            language: "en".into(),
+        };
+        let questions = VecDeque::new();
+        Self { messages: Vec::new(), settings, devices, events: [].into(), questions, mods, about_mods: None, random }
     }
 }
 
@@ -363,9 +376,20 @@ impl PagesHost for Engine {
     fn manages_mods(&self) -> bool {
         world(|world| world.shows_mods)
     }
-    fn manage_mods(&mut self, _: &str, _: &[Value], _: &Object) -> Value {
-        Value::Undefined
+}
+
+impl mods::Host for Engine {
+    fn mod_folder(&self) -> &ModFolder {
+        &self.mods
     }
+    fn ask_about_mods(&mut self, question: mods::Question) {
+        // Ours adds names to the texts of the game.
+        let text = question.text.lines().next().unwrap_or_default();
+        let text = if text.starts_with("$$") { &text[1..] } else { text };
+        say(format!("ask {text} {:?}", question.about.buttons()));
+        self.about_mods = Some(question);
+    }
+    fn release_plugin(&mut self, _: &str) {}
 }
 
 impl BarHost for Engine {
@@ -735,7 +759,9 @@ impl Ours {
 
     /// The player answers the question that came last, if there is one.
     pub fn answer(&mut self, button: u32) {
-        if let Some(question) = self.engine.questions.pop_back() {
+        if let Some(question) = self.engine.about_mods.take() {
+            self.engine.messages.push(question.about.answered(button));
+        } else if let Some(question) = self.engine.questions.pop_back() {
             let message = question.answered(button);
             if message.menu == self.name {
                 self.engine.messages.push(message);
