@@ -1,6 +1,6 @@
 //! What the files say about each part of a graph, which never changes while it runs.
 
-use std::sync::Arc;
+use std::{num::NonZeroU32, sync::Arc};
 
 use super::{
     curve::Curve,
@@ -557,9 +557,11 @@ pub(super) enum Modifier {
     EveryNth {
         wanted: Option<LocalEvent>,
         sent: Signal,
+        /// The most and the fewest events that dice ask for.
         count: i8,
         least: i8,
-        is_random: bool,
+        /// How many events it always takes, unless dice say so. Variables do not change it.
+        period: Option<NonZeroU32>,
     },
     AtEnd {
         sent: Signal,
@@ -585,6 +587,8 @@ pub(super) enum Modifier {
         after: f32,
         sent: Signal,
         repeats: bool,
+        /// Whether it begins anew whenever it was off. Others go on, unless an event came while they were off.
+        ends_when_off: bool,
     },
     RandomAlarm {
         least: f32,

@@ -284,6 +284,13 @@ impl<'a> Behaviors<'a> {
         files::read(path)
     }
 
+    /// Lets the game and [`file`](Self::file) find a made-up file, for the rest of the process. Its path starts with
+    /// `Meshes`, and the owner must have no such file. As the game keeps what it has loaded, each needs a path of its own.
+    pub fn add_file(self, path: &str, contents: Vec<u8>) {
+        // SAFETY: this exists only when the game has started what graphs need.
+        unsafe { files::add(self.game, path, contents) };
+    }
+
     /// The paths of all files for graphs, in lower case and in order.
     pub fn files(self) -> Vec<&'static str> {
         files::paths()
