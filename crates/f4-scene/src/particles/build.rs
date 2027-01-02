@@ -15,9 +15,9 @@ use half::f16;
 use super::{
     Cloud, Controller, Effect, Origin, Step, System,
     change::{Axis, Change, Decay, Symmetry},
-    clock::{Clock, Schedule},
+    clock::{Clock, Schedule, with_directions},
     collide::{Collider, Shape},
-    emit::{Choice, Counter, Share, Source, Surface, Triangle},
+    emit::{Choice, Counter, Source, Surface, Triangle},
 };
 use crate::mesh::places;
 
@@ -68,7 +68,7 @@ impl Builder<'_> {
             (find(&origin_names), find(&step_names))
         };
         let mut controllers = Vec::new();
-        for (clock, block) in self.controllers(block.geometry.placed.object.controller) {
+        for (clock, block) in controllers_of(self.mesh, block.geometry.placed.object.controller) {
             if let (Some(clock), Some(effect)) = (Clock::new(clock), self.effect(block, named)) {
                 controllers.push(Controller { clock, effect });
             }
@@ -87,20 +87,10 @@ impl Builder<'_> {
             origins,
             steps,
             last: None,
-            share: Share { now: 1.0, before: 1.0 },
+            share: 1.0,
             size: 1.0,
         };
         Some(System { controllers, longest_gap, cloud })
-    }
-
-    /// The controllers of an object, and what all of them have.
-    fn controllers(&self, first: Link) -> impl Iterator<Item = (&ControllerBlock, &Block)> {
-        let get = |link: Link| {
-            let block = self.mesh.get(link)?;
-            Some((block.controller()?, block))
-        };
-        // A file with a circle of controllers must not stop the program.
-        successors(get(first), move |(controller, _)| get(controller.next)).take(self.mesh.blocks.len())
     }
 
     /// What a controller does. Those that change something else are not ported.
@@ -112,7 +102,7 @@ impl Builder<'_> {
         Some(match block {
             Block::NiPSysUpdateCtlr(_) => Effect::Particles,
             Block::NiPSysEmitterCtlr(emitter) => {
-                let rate = self.numbers(emitter.controller.controller.interpolator)?;
+                let rate = numbers(self.mesh, emitter.controller.controller.interpolator)?;
                 let shown = self.switch(emitter.visibility)?.keys;
                 let (origin, _) = named(&emitter.controller);
                 let schedule = Schedule { shown, rate, last: None };
@@ -124,24 +114,15 @@ impl Builder<'_> {
             }
             Block::NiPSysEmitterSpeedCtlr(controller) => {
                 let (origin, _) = named(controller);
-                Effect::Speed { origin: origin?, values: self.numbers(controller.controller.interpolator)? }
+                Effect::Speed { origin: origin?, values: numbers(self.mesh, controller.controller.interpolator)? }
             }
             Block::NiPSysGravityStrengthCtlr(controller) => {
                 let (_, step) = named(controller);
-                Effect::Strength { step: step?, values: self.numbers(controller.controller.interpolator)? }
+                Effect::Strength { step: step?, values: numbers(self.mesh, controller.controller.interpolator)? }
             }
             Block::NiVisController(controller) => Effect::Shown(self.switch(controller.interpolator)?),
             _ => return None,
         })
-    }
-
-    fn numbers(&self, interpolator: Link) -> Option<Keys<f32>> {
-        let Some(Block::NiFloatInterpolator(interpolator)) = self.mesh.get(interpolator) else { return None };
-        let &ValueInterpolator { value, keys } = &**interpolator;
-        match self.mesh.get(keys) {
-            Some(Block::NiFloatData(keys)) if !keys.keys.is_empty() => Some((**keys).clone()),
-            _ => (value != f32::MIN).then(|| constant(value)),
-        }
     }
 
     fn switch(&self, interpolator: Link) -> Option<Keys<u8>> {
@@ -302,6 +283,36 @@ impl Builder<'_> {
             normal: normal.normalize_or_zero(),
             sides: [side(plane.x_axis, plane.width), side(plane.y_axis, plane.height)],
         }
+    }
+}
+
+/// The controllers of an object, and what all of them have.
+pub fn controllers_of(mesh: &Nif, first: Link) -> impl Iterator<Item = (&ControllerBlock, &Block)> {
+    let get = |link: Link| {
+        let block = mesh.get(link)?;
+        Some((block.controller()?, block))
+    };
+    // A file with a circle of controllers must not stop the program.
+    successors(get(first), move |(controller, _)| get(controller.next)).take(mesh.blocks.len())
+}
+
+/// How an interpolator changes a number, if it does without a sequence.
+pub fn numbers(mesh: &Nif, interpolator: Link) -> Option<Keys<f32>> {
+    let Some(Block::NiFloatInterpolator(interpolator)) = mesh.get(interpolator) else { return None };
+    let &ValueInterpolator { value, keys } = &**interpolator;
+    match mesh.get(keys) {
+        Some(Block::NiFloatData(keys)) if !keys.keys.is_empty() => Some(with_directions(keys)),
+        _ => (value != f32::MIN).then(|| constant(value)),
+    }
+}
+
+/// How an interpolator changes a color, if it does without a sequence.
+pub fn colors(mesh: &Nif, interpolator: Link) -> Option<Keys<Vec3>> {
+    let Some(Block::NiPoint3Interpolator(interpolator)) = mesh.get(interpolator) else { return None };
+    let &ValueInterpolator { value, keys } = &**interpolator;
+    match mesh.get(keys) {
+        Some(Block::NiPosData(keys)) if !keys.keys.is_empty() => Some(with_directions(keys)),
+        _ => (value != Vec3::MIN).then(|| constant(value)),
     }
 }
 

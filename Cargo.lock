@@ -534,6 +534,14 @@ dependencies = [
 [[package]]
 name = "f4-ai"
 version = "0.0.0"
+dependencies = [
+ "f4-core",
+ "f4-formats",
+ "f4-forms",
+ "f4-save",
+ "f4-world",
+ "glam",
+]
 
 [[package]]
 name = "f4-animation"
@@ -626,6 +634,7 @@ dependencies = [
  "anyhow",
  "ba2",
  "encoding_rs",
+ "f4-ai",
  "f4-animation",
  "f4-audio",
  "f4-core",
