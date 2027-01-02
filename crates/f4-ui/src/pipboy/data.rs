@@ -17,7 +17,7 @@
 //! assert!(tree.take_changes().eq([Group::Quests]));
 //! ```
 
-use std::{collections::HashMap, mem, sync::Arc};
+use std::{cmp::Ordering, collections::HashMap, mem, sync::Arc};
 
 use f4_core::name::Name;
 
@@ -63,7 +63,7 @@ impl Value {
     /// What is no number (NaN) differs from nothing, as in the original.
     fn differs_from(&self, old: &Self) -> bool {
         match (self, old) {
-            (Self::Number(new), Self::Number(old)) => new < old || new > old,
+            (Self::Number(new), Self::Number(old)) => new.partial_cmp(old).is_some_and(Ordering::is_ne),
             _ => self != old,
         }
     }
@@ -342,6 +342,13 @@ impl Tree {
         let changed = Group::ALL.map(|group| self.is_changed(self.group(group)));
         self.unmark(self.root);
         Group::ALL.into_iter().zip(changed).filter(|(_, is_changed)| *is_changed).map(|(group, _)| group)
+    }
+
+    /// Whether the values mean something now. They do not while a game is loaded.
+    pub fn is_available(&self) -> bool {
+        let status = self.group(Group::Status);
+        let flag = self.member(status, Name::new("IsDataUnavailable"));
+        flag.and_then(|flag| self.value(flag)) != Some(&Value::Bool(true))
     }
 
     fn content(&mut self, entry: Entry) -> Option<&mut Content> {

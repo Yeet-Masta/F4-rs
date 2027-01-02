@@ -2,9 +2,31 @@
 //!
 //! - [`data`]: what it shows, as a tree of named values.
 //! - [`arm`]: the arm that carries it, which opens and closes it.
+//! - [`menu`]: its menu, and what the movie of the menu can call.
+//! - [`pages`]: which page is shown.
+//! - [`screen`]: how the picture flickers.
+//!
+//! In a frame, [`Arm::update`](arm::Arm::update) and [`Arm::move_on`](arm::Arm::move_on) let the arm move, each
+//! [`Source`](data::Source) takes over what changed in the game, and the menu hands that to its movie.
 
 pub mod arm;
 pub mod data;
+pub mod menu;
+pub mod pages;
+pub mod screen;
+
+/// What the game keeps of the Pip-Boy, whether it is open or not.
+#[derive(Debug, Default)]
+pub struct Pipboy {
+    /// What it shows.
+    pub tree: data::Tree,
+    /// The arm with it.
+    pub arm: arm::Arm,
+    /// Which page is shown, and which tab of each page.
+    pub pages: pages::Pages,
+    /// How its picture is disturbed.
+    pub screen: screen::Settings,
+}
 
 /// What the original and movies call things. All of them have to stay as they are.
 mod names {
@@ -26,6 +48,7 @@ mod names {
         /// No menu, but what is opened for a holotape on which somebody speaks.
         VOICE = "VoiceHolotape";
         BOOK = "BookMenu";
+        PERKS = "LevelUpMenu";
         /// Says how to stand up while one sits, and hides while the Pip-Boy is in use.
         WAITING = "SitWaitMenu";
 
@@ -40,4 +63,9 @@ mod names {
 
     /// What `PipboyMenu` is told when the arm is up.
     pub const OPENING: &str = "OnPipboyOpening";
+    /// What `PipboyMenu` is told when a terminal begins or ends to draw on the screen.
+    pub const TERMINAL_DRAWS: &str = "TerminalRenderOverride";
+    /// Menus that take all keys while they are in front of `PipboyMenu`.
+    pub const IN_FRONT: [&str; 6] =
+        ["BookMenu", "Console", "ExamineMenu", "LevelUpMenu", "PipboyHolotapeMenu", "TerminalMenu"];
 }

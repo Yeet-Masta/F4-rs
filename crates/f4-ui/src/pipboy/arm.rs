@@ -634,3 +634,129 @@ impl Arm {
 fn send(wearer: &mut impl Wearer, menu: Name, kind: MessageKind, payload: Payload) {
     wearer.messages().push(Message { menu, kind, payload });
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_core::name::Name;
+    use f4_platform::input::controls::Context;
+    use f4_world::{Message, MessageKind, Payload};
+
+    use super::{Arm, Effect, Gesture, Reason, Wearer, names};
+    use crate::stack::{Change, Surroundings};
+
+    /// A player who can always move.
+    #[derive(Default)]
+    struct Player {
+        messages: Vec<Message>,
+        gestures: Vec<Gesture>,
+        effects: Vec<Effect>,
+        may_use: bool,
+    }
+
+    impl Surroundings for Player {
+        fn messages(&mut self) -> &mut Vec<Message> {
+            &mut self.messages
+        }
+        fn add_keys(&mut self, _: Context) {}
+        fn remove_keys(&mut self, _: Context) -> bool {
+            false
+        }
+        fn has_button_for(&self, _: Name) -> bool {
+            false
+        }
+        fn uses_gamepad(&self) -> bool {
+            false
+        }
+        fn tell(&mut self, _: Change) {}
+    }
+
+    impl Wearer for Player {
+        fn play(&mut self, gesture: Gesture) -> bool {
+            self.gestures.push(gesture);
+            true
+        }
+        fn apply(&mut self, effect: Effect) {
+            self.effects.push(effect);
+        }
+        fn may_use_pipboy(&self) -> bool {
+            self.may_use
+        }
+        fn is_in_power_armor(&self) -> bool {
+            false
+        }
+        fn is_light_on(&self) -> bool {
+            false
+        }
+        fn has_gamepad(&self) -> bool {
+            false
+        }
+        fn is_open(&self, _: Name) -> bool {
+            true
+        }
+        fn may_save(&self) -> bool {
+            false
+        }
+        fn is_camera_near(&self) -> bool {
+            true
+        }
+        fn now(&self) -> u64 {
+            0
+        }
+    }
+
+    fn opened() -> (Arm, Player) {
+        let (mut arm, mut player) = (Arm::default(), Player { may_use: true, ..Player::default() });
+        arm.open(*names::PIPBOY, &mut player);
+        arm.move_on(&mut player);
+        arm.hear(*names::UP, &mut player);
+        (arm, player)
+    }
+
+    #[test]
+    fn the_menu_opens_when_the_arm_moves_and_is_told_when_it_is_up() {
+        let (arm, player) = opened();
+        let sent: Vec<_> = player.messages.iter().map(|message| (message.kind, message.payload.clone())).collect();
+        let is_up = Payload::Text("OnPipboyOpening".into());
+        assert_eq!(sent, [(MessageKind::Show, Payload::None), (MessageKind::Update, is_up)]);
+        assert_eq!(player.gestures, [Gesture::Raise]);
+        assert!(arm.is_active() && !arm.is_busy());
+    }
+
+    #[test]
+    fn a_quest_can_forbid_it() {
+        let (mut arm, mut player) = (Arm::default(), Player::default());
+        arm.open(*names::PIPBOY, &mut player);
+        assert!(arm.is_busy());
+        arm.move_on(&mut player);
+        assert!(!arm.is_busy() && !arm.is_active());
+        assert_eq!(player.effects, [Effect::Camera(true), Effect::Camera(false)]);
+        assert!(player.messages.is_empty() && player.gestures.is_empty());
+    }
+
+    #[test]
+    fn it_is_in_use_until_the_arm_is_down() {
+        let (mut arm, mut player) = opened();
+        arm.close(false, &mut player);
+        arm.move_on(&mut player);
+        player.messages.clear();
+        arm.update(0.1, false, &mut player);
+        assert_eq!(player.messages[0].payload, Payload::Bool(true), "the menu may close now");
+        assert!(arm.is_active() && arm.is_busy());
+        arm.hear(*names::DOWN, &mut player);
+        assert!(!arm.is_active() && !arm.is_busy());
+    }
+
+    #[test]
+    fn it_makes_room_for_a_book_and_comes_back() {
+        let (mut arm, mut player) = opened();
+        player.messages.clear();
+        arm.lower(Reason::Book, &mut player);
+        assert!(player.messages.is_empty(), "the arm is still in the way");
+        arm.hear(*names::LOWERED, &mut player);
+        assert_eq!(player.messages[0].menu, *names::BOOK);
+        arm.raise(&mut player);
+        assert_eq!(arm.lowered(), Some(Reason::Book));
+        arm.hear(*names::BACK, &mut player);
+        assert_eq!(arm.lowered(), None);
+    }
+}

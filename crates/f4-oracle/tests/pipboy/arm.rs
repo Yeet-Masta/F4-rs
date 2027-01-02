@@ -5,6 +5,7 @@ use std::{
     ffi::c_void,
     mem,
     ops::{Deref, DerefMut},
+    rc::Rc,
 };
 
 use f4_core::{name::Name, random::Random};
@@ -12,7 +13,10 @@ use f4_forms::FormId;
 use f4_oracle::game::Game;
 use f4_platform::input::controls::Context;
 use f4_ui::{
-    pipboy::arm::{Arm, Effect, Gesture, Holotape, Item, Reason, Wearer, turn::Variables},
+    pipboy::{
+        Pipboy,
+        arm::{Arm, Effect, Gesture, Holotape, Item, Reason, Wearer, turn::Variables},
+    },
     stack::{Change, Surroundings},
 };
 use f4_world::{Message, MessageKind, Payload};
@@ -21,25 +25,26 @@ use super::original::{Address, call, field, fixed, name_at, nothing, set_field, 
 
 /// How the game is at the moment, and what was done to it. The game and we have one each.
 #[derive(Clone, Debug, Default)]
-struct World {
-    may_use: bool,
-    in_power_armor: bool,
-    light: bool,
-    uses_gamepad: bool,
-    has_gamepad: bool,
-    pipboy_menu: bool,
-    fights: bool,
-    survival: bool,
-    camera_is_near: bool,
-    now: u64,
+pub struct World {
+    pub may_use: bool,
+    pub in_power_armor: bool,
+    pub light: bool,
+    pub uses_gamepad: bool,
+    pub has_gamepad: bool,
+    pub pipboy_menu: bool,
+    pub fights: bool,
+    pub survival: bool,
+    pub camera_is_near: bool,
+    pub now: u64,
     /// The numbers of actions that are impossible.
-    impossible: Vec<u32>,
-    log: Vec<String>,
+    pub impossible: Vec<u32>,
+    /// Movies and parts of a menu write into it as well.
+    pub log: Rc<RefCell<Vec<String>>>,
 }
 
 impl World {
-    fn note(&mut self, what: impl Into<String>) {
-        self.log.push(what.into());
+    pub fn note(&mut self, what: impl Into<String>) {
+        self.log.borrow_mut().push(what.into());
     }
 
     fn play(&mut self, action: u32) -> bool {
@@ -82,10 +87,18 @@ fn number_of(reason: Reason) -> u32 {
     }
 }
 
-#[derive(Default)]
-struct Ours {
-    world: World,
-    messages: Vec<Message>,
+pub struct Ours {
+    pub world: World,
+    pub messages: Vec<Message>,
+    pub pipboy: Pipboy,
+    pub random: Random,
+}
+
+impl Default for Ours {
+    fn default() -> Self {
+        let (world, messages) = (World::default(), Vec::new());
+        Self { world, messages, pipboy: Pipboy::default(), random: Random::new(1) }
+    }
 }
 
 impl Deref for Ours {
@@ -102,7 +115,7 @@ impl DerefMut for Ours {
 
 impl Ours {
     /// Puts messages into the log, behind what came before them.
-    fn flush(&mut self) {
+    pub fn flush(&mut self) {
         for message in mem::take(&mut self.messages) {
             let kind = match message.kind {
                 MessageKind::Update => 0,
@@ -110,6 +123,9 @@ impl Ours {
                 MessageKind::Hide => 3,
                 other => panic!("not sent by the game: {other:?}"),
             };
+            if &*message.menu == "CursorMenu" {
+                continue;
+            }
             let payload = match message.payload {
                 Payload::None => String::new(),
                 Payload::Bool(truth) => truth.to_string(),
@@ -125,8 +141,11 @@ impl Surroundings for Ours {
     fn messages(&mut self) -> &mut Vec<Message> {
         &mut self.messages
     }
-    fn add_keys(&mut self, _: Context) {}
-    fn remove_keys(&mut self, _: Context) -> bool {
+    fn add_keys(&mut self, context: Context) {
+        self.world.note(format!("keys {}", context as u32));
+    }
+    fn remove_keys(&mut self, context: Context) -> bool {
+        self.world.note(format!("no keys {}", context as u32));
         false
     }
     fn has_button_for(&self, _: Name) -> bool {
@@ -211,25 +230,27 @@ impl Wearer for Ours {
 
 /// Everything that the game's code finds here while it runs.
 #[derive(Default)]
-struct Outside {
-    world: World,
+pub struct Outside {
+    pub world: World,
     /// Actions that the game has to try later, or `None` for closing.
     tasks: Vec<Option<u32>>,
     gamepad: usize,
     /// What `BGSNote::GetNoteProgram` answers, and whether the note has a terminal.
     program: usize,
     has_terminal: bool,
+    /// What the menu needs.
+    pub menu: super::menu::Outside,
 }
 
 thread_local! {
     static OUTSIDE: RefCell<Outside> = RefCell::default();
 }
 
-fn outside<R>(action: impl FnOnce(&mut Outside) -> R) -> R {
+pub fn outside<R>(action: impl FnOnce(&mut Outside) -> R) -> R {
     OUTSIDE.with_borrow_mut(action)
 }
 
-fn note(what: impl Into<String>) {
+pub fn note(what: impl Into<String>) {
     outside(|outside| outside.world.note(what));
 }
 
@@ -396,7 +417,7 @@ mod instead {
     }
 }
 
-fn replacements() -> Vec<(usize, *const c_void)> {
+pub fn replacements() -> Vec<(usize, *const c_void)> {
     let nothing = nothing as *const c_void;
     let mut all = vec![
         (0x1_4124_a8a0, instead::start_camera as *const c_void),
@@ -466,22 +487,22 @@ const TO_USE: usize = 0x1b0;
 const NO_HANDLE: usize = 0x1_438c_ce04;
 
 /// Memory that stands for an object of the game, and is never freed.
-fn block() -> usize {
+pub fn block() -> usize {
     Box::leak(Box::new([0_u64; 0x200])).as_mut_ptr() as usize
 }
 
-struct Theirs<'a> {
-    game: &'a Game,
-    manager: usize,
+pub struct Theirs<'a> {
+    pub game: &'a Game,
+    pub manager: usize,
     camera_state: usize,
-    interface: usize,
+    pub interface: usize,
 }
 
 impl<'a> Theirs<'a> {
     const NOW: usize = 0x1_45b5_b6d8;
     const SECONDS: usize = 0x1_45b5_b6d4;
 
-    fn new(game: &'a Game) -> Self {
+    pub fn new(game: &'a Game) -> Self {
         let functions = Box::leak(vec![nothing as *const () as usize; 0x200].into_boxed_slice());
         let plain = functions.as_ptr() as usize;
         let [player, holder, camera, camera_state, interface, effects] = [(); 6].map(|()| block());
@@ -493,6 +514,7 @@ impl<'a> Theirs<'a> {
         of_holder[1] = instead::animate as *const () as usize;
         let mut of_gamepad = functions.to_vec();
         of_gamepad[0x58 / 8] = instead::one as *const () as usize;
+        of_gamepad[0x18 / 8] = instead::one as *const () as usize;
         let leak = |functions: Vec<usize>| functions.leak().as_ptr() as usize;
 
         // SAFETY: made-up objects with the fields that these functions use, and global variables of the game that point
@@ -531,9 +553,9 @@ impl<'a> Theirs<'a> {
         Self { game, manager, camera_state, interface }
     }
 
-    fn set_world(&self, world: &World, seconds: f32) {
+    pub fn set_world(&self, world: &World, seconds: f32) {
         outside(|outside| {
-            let log = mem::take(&mut outside.world.log);
+            let log = Rc::clone(&outside.world.log);
             outside.world = World { log, ..world.clone() };
         });
         // SAFETY: global variables of the game, and the state of a made-up camera.
@@ -583,7 +605,7 @@ const EVENTS: [&str; 6] =
     ["pipboyOpened", "pipboyClosed", "pipboyLowered", "pipboyExamineStop", "holotapeLoaded", "FootLeft"];
 
 /// Does one thing with both arms, and says what it was.
-fn step(random: &mut Random, arm: &mut Arm, ours: &mut Ours, theirs: &Theirs<'_>, seconds: f32) -> String {
+pub fn step(random: &mut Random, arm: &mut Arm, ours: &mut Ours, theirs: &Theirs<'_>, seconds: f32) -> String {
     let (game, manager) = (theirs.game, theirs.manager);
     let flag = random.below(2) == 1;
     let form = random.below(5) + 1;
@@ -697,6 +719,25 @@ fn step(random: &mut Random, arm: &mut Arm, ours: &mut Ours, theirs: &Theirs<'_>
     }
 }
 
+/// Lets something else in the game become different.
+pub fn change_world(world: &mut World, random: &mut Random) {
+    for flag in [
+        &mut world.pipboy_menu,
+        &mut world.light,
+        &mut world.uses_gamepad,
+        &mut world.has_gamepad,
+        &mut world.fights,
+        &mut world.survival,
+        &mut world.camera_is_near,
+    ] {
+        *flag ^= random.below(8) == 0;
+    }
+    world.in_power_armor ^= random.below(15) == 0;
+    world.may_use = random.below(10) != 0;
+    world.impossible = (0x7b..0x89).filter(|_| random.below(10) == 0).collect();
+    world.now += u64::from(random.below(300_000));
+}
+
 #[test]
 #[ignore = "needs the game"]
 fn the_arm_does_the_same() {
@@ -737,31 +778,16 @@ fn the_arm_does_the_same() {
             arm.area = game.settings(0);
             arm.turn.speeds = game.settings(0);
             for count in 0..60 {
-                let world = &mut ours.world;
-                for flag in [
-                    &mut world.pipboy_menu,
-                    &mut world.light,
-                    &mut world.uses_gamepad,
-                    &mut world.has_gamepad,
-                    &mut world.fights,
-                    &mut world.survival,
-                    &mut world.camera_is_near,
-                ] {
-                    *flag ^= random.below(8) == 0;
-                }
-                world.in_power_armor ^= random.below(15) == 0;
-                world.may_use = random.below(10) != 0;
-                world.impossible = (0x7b..0x89).filter(|_| random.below(10) == 0).collect();
-                world.now += u64::from(random.below(300_000));
+                change_world(&mut ours.world, random);
                 let seconds = if random.below(20) == 0 { 0.0 } else { random.between(0.001, 0.1) };
                 theirs.set_world(&ours.world, seconds);
 
                 let what = step(random, &mut arm, &mut ours, &theirs, seconds);
                 ours.flush();
-                let (ours, theirs_log) = (&mut ours, outside(|outside| mem::take(&mut outside.world.log)));
+                let (ours, theirs_log) = (&mut ours, outside(|outside| outside.world.log.take()));
                 let what = format!("{what}, series {seed}, step {count}");
                 missing.retain(|event| !theirs_log.iter().any(|line| line.starts_with(event)));
-                assert_eq!(mem::take(&mut ours.log), theirs_log, "{what}");
+                assert_eq!(ours.log.take(), theirs_log, "{what}");
                 theirs.compare(&arm, &what);
             }
         }
@@ -787,8 +813,8 @@ fn other_settings_mean_the_same() {
                 let mut event = [0_i32; 0x20];
                 (event[0x38 / 4], event[0x3c / 4]) = (movement[0], movement[1]);
                 call!(game, 0x1_40c2_0210, (usize, *mut i32), theirs.manager + 8, event.as_mut_ptr());
-                let log = outside(|outside| mem::take(&mut outside.world.log));
-                assert_eq!(mem::take(&mut ours.log), log, "series {seed}, {movement:?}");
+                let log = outside(|outside| outside.world.log.take());
+                assert_eq!(ours.log.take(), log, "series {seed}, {movement:?}");
             }
         }
         // Other tests in this process need the values of the game.
