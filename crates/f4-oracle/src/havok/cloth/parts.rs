@@ -6,7 +6,7 @@ use f4_core::maths::Transform;
 use glam::Vec3;
 
 use super::{Cloth, call, field, list, put};
-use crate::havok::{Place, Vector};
+use crate::havok::{Array, Place, Vector};
 
 impl Cloth<'_> {
     /// Where the data of the simulated part has its rules.
@@ -23,6 +23,28 @@ impl Cloth<'_> {
     pub fn set_rest(&mut self, rule: usize, has_rest: bool) {
         // SAFETY: the data of the simulated part has a list of rules, and those of this kind have a flag here.
         unsafe { put(list::<usize>(field(self.simulated(), 0x10), Self::RULES)[rule], 0x30, has_rest) };
+    }
+
+    /// Says which of its triangles face the other way.
+    ///
+    /// # Panics
+    ///
+    /// If there are not as many.
+    pub fn set_flips(&mut self, flips: &[bool]) {
+        const CORNERS: usize = 0x58;
+        const FLIPS: usize = 0x68;
+        // SAFETY: the data of the simulated part has a list with three corners for each triangle, and one with a byte for
+        // each eight of them, of which the highest bit stands for the first.
+        unsafe {
+            let data: usize = field(self.simulated(), 0x10);
+            assert_eq!(list::<u16>(data, CORNERS).len(), flips.len() * 3, "as many triangles as before");
+            let bytes = field::<Array<u8>>(data, FLIPS);
+            assert!(usize::try_from(bytes.count).is_ok_and(|count| count * 8 >= flips.len()), "a bit for each");
+            for (number, flips) in flips.chunks(8).enumerate() {
+                let byte = flips.iter().zip(0..).fold(0, |byte, (flip, place)| byte | u8::from(*flip) << (7 - place));
+                bytes.items.cast_mut().add(number).write(byte);
+            }
+        }
     }
 
     /// Applies a rule once, with the function `apply` of its `hclConstraintSet`.

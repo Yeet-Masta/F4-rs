@@ -229,6 +229,21 @@ fn particles_stick_to_moving_colliders() {
 }
 
 #[test]
+fn many_colliders_share_the_last_bit() {
+    // Each is a ball at a place of its own, and each particle is in one of them.
+    let middle = |number: usize| Vec3::Y * (number as f32 * 10.0);
+    let ball = |number| ColliderShape::Capsule { ends: [middle(number); 2], radius: 1.0 };
+    let colliders = (0..33).map(|number| Collider { shape: ball(number), rest: Affine3A::IDENTITY, bone: None });
+    let fabric = Fabric { colliders: colliders.collect(), ..Fabric::default() };
+    let only = |bit: u32, number| (Particle { stopped_by: 1 << bit, ..FREE }, middle(number) + Vec3::X);
+    let particles = [only(5, 5), only(4, 5), only(30, 30), only(30, 32), only(31, 32)];
+    let mut cloth = cloth(&particles, Vec::new(), fabric);
+    cloth.collide(1.0);
+    let moved = cloth.particles.positions.iter().map(|position| position.x > 1.0);
+    assert!(moved.eq([true, false, true, true, false]));
+}
+
+#[test]
 fn colliders_get_to_their_bones_in_a_step() {
     let collider = Collider {
         shape: ColliderShape::Capsule { ends: [Vec3::ZERO; 2], radius: 1.0 },

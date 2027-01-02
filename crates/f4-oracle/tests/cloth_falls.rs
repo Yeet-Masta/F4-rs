@@ -308,6 +308,10 @@ fn matrix(place: &Transform) -> Affine3A {
     Affine3A::from_mat3_translation(place.rotation, place.translation)
 }
 
+fn transform(place: &Affine3A) -> Transform {
+    Transform { rotation: place.matrix3.into(), translation: place.translation.into(), scale: 1.0 }
+}
+
 /// The place of a bone in the space of what it hangs on.
 fn local(bone: SceneObject) -> Transform {
     // SAFETY: everything in a scene has its place here: three axes, then where it is and its size.
@@ -492,14 +496,6 @@ fn colliders_alone_do_the_same() {
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn falling_wind_and_normals_alone_are_the_same() {
-    /// Our reader has the flips of their triangles in the wrong order, see `notes/2-cloth-solver.md`.
-    const WRONG_FLIPS: [&str; 5] = [
-        r"DCGuard\FOutfit.nif",
-        r"DCGuard\MOutfit.nif",
-        r"Lorenzo\FOutfit.nif",
-        r"Residents\6SuitF.nif",
-        r"Residents\6SuitM.nif",
-    ];
     let game = game();
     let mut random = Random::new(3);
     let [mut still, mut windy, mut normals] = [(); 3].map(|()| Found::default());
@@ -507,6 +503,12 @@ fn falling_wind_and_normals_alone_are_the_same() {
     for clothing in &*CLOTHING {
         for mut pair in Body::new(&game, clothing, &mut random).cloths {
             let start = pair.fall_once();
+            // Our reader has some flips in a wrong order, see `notes/2-cloth-solver.md`. And only few cloths have
+            // triangles of both kinds.
+            let mut fabric = Fabric::clone(pair.fabric());
+            fabric.triangles.iter_mut().for_each(|triangle| triangle.is_flipped = random.unit() < 0.3);
+            pair.theirs.set_flips(&fabric.triangles.iter().map(|triangle| triangle.is_flipped).collect::<Vec<_>>());
+            pair.ours = Cloth::new(Arc::new(fabric), &Pose::default());
             let Operator::Simulate { parts, .. } = pair.fabric().operators[pair.operator] else { unreachable!() };
             let part = STEP / parts as f32;
             for round in 0..6 {
@@ -520,9 +522,6 @@ fn falling_wind_and_normals_alone_are_the_same() {
                 let found = if wind.is_some() { &mut windy } else { &mut still };
                 found.add(way, pair.particles_apart());
 
-                if WRONG_FLIPS.iter().any(|name| pair.name.ends_with(name)) {
-                    continue;
-                }
                 pair.theirs.face_triangles(pair.operator);
                 pair.take_state();
                 pair.ours.particles.normals.fill(Vec3::ZERO);
@@ -574,6 +573,33 @@ fn a_bone_takes_cloth_along_as_in_the_game() {
     println!("{found:?}");
     // The game gets small angles from their cosine, which has few digits for that.
     assert!(found.way > 50.0 && found.apart < 0.05);
+}
+
+/// Colliders do not follow a bone that turns by less than a certain angle.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn colliders_leave_small_turns_out() {
+    let game = game();
+    let mut random = Random::new(6);
+    let clothing = &CLOTHING[0];
+    for mut pair in Body::new(&game, clothing, &mut random).cloths {
+        let (bone, offset) = pair.fabric().colliders[0].bone.expect("a collider on a bone");
+        for (angle, turns) in [(0.0006, false), (0.0008, true)] {
+            pair.begin(STEP);
+            pair.take_skin();
+            let place = any_place_near(Vec3::ZERO, 10.0, &mut random);
+            let mut colliders = pair.theirs.colliders();
+            colliders[0].place = transform(&(matrix(&place) * offset));
+            pair.theirs.set_colliders(&colliders);
+            pair.take_state();
+            let turned = Affine3A::from_axis_angle(any_vector(&mut random).normalize(), angle) * matrix(&place);
+            pair.theirs.set_matrix(bone, turned.into());
+            pair.fall(STEP, &[]);
+            let spins = [pair.theirs.colliders()[0].spin, pair.ours.colliders[0].velocity.angular];
+            assert_eq!(spins.map(|spin| spin != Vec3::ZERO), [turns; 2], "{angle}: {spins:?}");
+            pair.end(STEP);
+        }
+    }
 }
 
 /// Every step begins with the same state, also in slow motion and in wind.
