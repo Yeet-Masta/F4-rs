@@ -185,6 +185,7 @@ extern "win64" fn removed(target: usize, _: usize) {
     notice(target, "removed");
 }
 
+/// This is told to whom the effect works on, and not to those who have it in their list.
 extern "win64" fn turned(target: usize, _: usize) {
     notice(target, "turned");
 }
@@ -801,6 +802,7 @@ pub fn actor(game: &Game, id: FormId) -> usize {
 
 /// Begins with new people, who all have no effects.
 pub fn begin(game: &Game, stage: &Stage, people: &[usize], bases: &[usize]) {
+    pause(game, false);
     const IN_WATER: u32 = 1 << 18;
     with(|it| {
         let lists = people.iter().map(|_| zeros(0x40)).collect();

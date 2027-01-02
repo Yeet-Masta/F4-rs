@@ -434,7 +434,7 @@ impl World for Stage {
 
     fn notice(&mut self, whose: ReferenceKey, (_, active): (EffectKey, &ActiveEffect), notice: Notice) {
         // Some effects are seen on their caster, although they are in the list of somebody else.
-        let who = if matches!(notice, Notice::Sounds | Notice::Shows) { active.target } else { whose };
+        let who = if matches!(notice, Notice::Sounds | Notice::Shows | Notice::Turned) { active.target } else { whose };
         if let Some(what) = name(notice) {
             self.did.push(Did::Noticed { who: self.index(who), what });
         }

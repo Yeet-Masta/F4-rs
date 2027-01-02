@@ -287,7 +287,8 @@ impl<'a, W: World> Affected<'a, W> {
                 -amount
             };
             let mut healed = taken + amount;
-            if value == health && self.health(who) + healed <= amount + 1.0 {
+            let survives = self.health(who) + healed > amount + 1.0;
+            if value == health && !survives {
                 healed += 1.0;
             }
             if healed != 0.0 {
@@ -352,7 +353,8 @@ impl<'a, W: World> Affected<'a, W> {
         let by = step.caster.filter(|_| hostile);
         if step.recovers() && self.is_for_good(step, who, value) {
             let after = before + amount;
-            if takes_health && after <= 0.0 {
+            let survives = after > 0.0;
+            if takes_health && !survives {
                 // It leaves the last bit of life.
                 self.world.restore_value(who, health, 1.0 - after);
             }

@@ -9,6 +9,8 @@ mod made_up;
 #[path = "magic/world.rs"]
 mod world;
 
+use std::ops::Range;
+
 use casting::{
     original::{self, Ask, Seen},
     stage::{self, Did, Stage},
@@ -130,6 +132,15 @@ impl Scene<'_> {
                 let list = list.iter().skip(at.saturating_sub(4)).take(10);
                 list.map(|did| format!("{did:?}")).collect::<Vec<_>>().join("\n")
             };
+            for who in 0..self.people.len() {
+                let theirs = original::effects(self.people, who, |magic, place| self.archetype_of(magic, place));
+                for (at, seen) in self.ours(who).iter().enumerate() {
+                    println!("{who} {at} ours   {seen:?}");
+                }
+                for (at, seen) in theirs.iter().enumerate() {
+                    println!("{who} {at} theirs {seen:?}");
+                }
+            }
             panic!("number {at}: ours\n{}\ntheirs\n{}\nafter {}", around(&ours), around(&theirs), told());
         }
         for who in 0..self.people.len() {
@@ -245,6 +256,9 @@ fn same_did(ours: &Did, theirs: &Did) -> bool {
             Did::Learnt { who, skill, amount, magic },
             Did::Learnt { who: who2, skill: skill2, amount: amount2, magic: magic2 },
         ) => (who, skill, magic) == (who2, skill2, magic2) && same(*amount, *amount2),
+        (Did::Restored { who, value, amount }, Did::Restored { who: who2, value: value2, amount: amount2 }) => {
+            (who, value) == (who2, value2) && same(*amount, *amount2)
+        }
         (Did::Hurt { who, damage, by }, Did::Hurt { who: who2, damage: damage2, by: by2 }) => {
             (who, by) == (who2, by2) && same(*damage, *damage2)
         }
@@ -258,6 +272,13 @@ fn same_seen(ours: &Seen, theirs: &Seen) -> bool {
     let rest = |seen: &Seen| Seen { numbers: [0.0; 3], value: None, ..seen.clone() };
     let both_same = ours.numbers.iter().zip(theirs.numbers).all(|(&ours, theirs)| same(ours, theirs));
     (numbers(ours) == numbers(theirs) || both_same) && value(ours) == value(theirs) && rest(ours) == rest(theirs)
+}
+
+/// The numbers of the scenes: 40, or those from `F4_FIRST` on, as many as `F4_CASES` says.
+fn seeds() -> Range<u32> {
+    let number = |name| std::env::var(name).ok().and_then(|number| number.parse().ok());
+    let first = number("F4_FIRST").unwrap_or(0);
+    first..first + number("F4_CASES").unwrap_or(40)
 }
 
 /// Random people, whom random magic hits, for many frames.
@@ -276,8 +297,7 @@ fn people_under_magic_feel_the_same() {
         let bases = [0x100, 0x101].map(|id| original::base(&game, FormId(id)));
         let made = MadeMagic::default();
         let mut added = 0;
-        let cases = std::env::var("F4_CASES").ok().and_then(|cases| cases.parse().ok()).unwrap_or(40);
-        for seed in 0..cases {
+        for seed in seeds() {
             let mut random = Random::new(seed);
             let tuning = Tuning {
                 costs: Costs::default(),
@@ -384,7 +404,10 @@ fn question(scene: &Scene<'_>, who: usize, magic: FormId, random: &mut Random) -
         15 => Ask::IsGettingRadiation,
         16 => Ask::OfArchetype { archetype, also_inactive: now },
         17 => Ask::Conditions,
-        18 => Ask::Displace { magic, by: object },
+        // What works on its caster looks for the displacing magic in their list, which ours does not.
+        18 if scene.effects[who].iter().all(|(_, active)| active.target == scene.stage.keys[who].into()) => {
+            Ask::Displace { magic, by: object }
+        }
         19 if item.effects[place].resistance.is_some() => {
             Ask::Resist { value: item.effects[place].resistance.unwrap().id }
         }

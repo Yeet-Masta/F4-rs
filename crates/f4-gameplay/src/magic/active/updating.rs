@@ -262,15 +262,16 @@ impl<'a, W: World> Affected<'a, W> {
     }
 
     /// Whether the magic that displaces an effect works on them as well. For an addiction, this is any drug that one
-    /// gets the same addiction from.
+    /// gets the same addiction from. An effect in this list that works on its caster instead is never displaced.
     fn is_displaced(&self, active: &ActiveEffect) -> bool {
-        self.effects.iter().filter(|(_, other)| other.is_active()).any(|(_, other)| {
-            Some(other.magic) == active.displaced_by
-                || self.rules.item(other.magic).is_some_and(|item| {
-                    item.kind() == Some(SpellKind::Potion)
-                        && item.addiction().is_some_and(|addiction| addiction.id == active.magic)
-                })
-        })
+        active.target == self.whose
+            && self.effects.iter().filter(|(_, other)| other.is_active()).any(|(_, other)| {
+                Some(other.magic) == active.displaced_by
+                    || self.rules.item(other.magic).is_some_and(|item| {
+                        item.kind() == Some(SpellKind::Potion)
+                            && item.addiction().is_some_and(|addiction| addiction.id == active.magic)
+                    })
+            })
     }
 
     /// Turns an effect on or off, after its conditions were asked.
