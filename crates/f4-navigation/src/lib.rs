@@ -12,7 +12,7 @@
 #![forbid(unsafe_code)]
 
 mod angle;
-mod avoid;
+pub mod avoid;
 mod border;
 mod circle;
 mod curves;
