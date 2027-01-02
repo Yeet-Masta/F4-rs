@@ -507,3 +507,80 @@ impl Exchange<'_> {
         Carried::find(self.forms, object).map_or(0, |carried| carried.flags())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::Link;
+    use f4_world::ownership::{Owner, Who};
+
+    use super::{CAPS, Delivery, Event, Exchange, Holder, HolderKind, PERSON_OF_PLAYER, PLAYER, Reason, Removal};
+    use crate::inventory::{
+        Inventory, Particulars, Stack,
+        made_up::{Always, CHEST, FACTION, JUNK, LIST, forms},
+    };
+
+    const SOMEBODY: Holder =
+        Holder { id: PLAYER, base: PERSON_OF_PLAYER, kind: HolderKind::Living, owner: None, level: 1 };
+
+    fn owner_of(inventory: &Inventory) -> Option<Who> {
+        inventory.get(JUNK)?.stacks()[0].particulars.ownership.owner.map(|owner| owner.who)
+    }
+
+    /// One thing from a leveled list moves for a reason. Gives the owner that it has then.
+    fn owner_after(from: Holder, to: Holder, reason: Reason, before: Option<Who>) -> Option<Who> {
+        let forms = forms();
+        let mut events = Vec::new();
+        let exchange = &mut Exchange { forms: &forms, supply: &mut Always { drawn: Vec::new() }, events: &mut events };
+        let (mut here, mut there) = (Inventory::default(), Inventory::default());
+        let mut particulars = Particulars::default();
+        particulars.item.leveled_list = Some(LIST);
+        particulars.ownership.owner = before.map(|who| Owner { who, is_no_crime: false });
+        here.add(JUNK, Stack::new(1, particulars), &forms);
+        let removal = Removal { object: JUNK, count: 1, stacks: &[] };
+        here.hand_over(&from, removal, reason, (&to, &mut there), exchange);
+        assert!(here.is_empty());
+        let is_from_list = there.get(JUNK).unwrap().stacks()[0].particulars.item.leveled_list.is_some();
+        assert_eq!(is_from_list, to.id != PLAYER);
+        owner_of(&there)
+    }
+
+    #[test]
+    fn stolen_things_belong_to_whom_they_were_taken_from() {
+        let faction = Who::Base(Link::new(FACTION));
+        let chest = Holder { owner: Some(faction), ..CHEST };
+        assert_eq!(owner_after(chest, SOMEBODY, Reason::Stealing, None), Some(faction));
+        let somebody = Holder { id: f4_forms::FormId(0x950), base: f4_forms::FormId(0x951), ..SOMEBODY };
+        let person = Who::Base(Link::new(somebody.base));
+        assert_eq!(owner_after(somebody, SOMEBODY, Reason::Stealing, None), Some(person));
+        // Back in the chest, nobody has to note it.
+        assert_eq!(owner_after(SOMEBODY, chest, Reason::Ordinary, Some(faction)), None);
+        assert_eq!(owner_after(SOMEBODY, CHEST, Reason::Selling, Some(faction)), None);
+    }
+
+    #[test]
+    fn the_player_still_owns_what_companions_carry() {
+        let companion = Holder { id: f4_forms::FormId(0x950), base: f4_forms::FormId(0x951), ..SOMEBODY };
+        let player = Who::Base(Link::new(PERSON_OF_PLAYER));
+        assert_eq!(owner_after(SOMEBODY, companion, Reason::Lending, None), Some(player));
+        assert_eq!(owner_after(companion, SOMEBODY, Reason::Ordinary, Some(player)), None);
+    }
+
+    #[test]
+    fn one_cannot_pay_more_than_one_has() {
+        let forms = forms();
+        let mut events = Vec::new();
+        let exchange = &mut Exchange { forms: &forms, supply: &mut Always { drawn: Vec::new() }, events: &mut events };
+        let (mut here, mut there) = (Inventory::default(), Inventory::default());
+        here.receive(&SOMEBODY, Delivery::new(CAPS, 30), exchange);
+        here.pay(&SOMEBODY, 50, (&CHEST, &mut there), exchange);
+        assert_eq!((here.count(CAPS), there.count(CAPS)), (0, 30));
+        let counts: Vec<_> = events
+            .iter()
+            .map(|event| match event {
+                Event::Moved(moved) => moved.count,
+                other => panic!("{other:?}"),
+            })
+            .collect();
+        assert_eq!(counts, [30, 30]);
+    }
+}

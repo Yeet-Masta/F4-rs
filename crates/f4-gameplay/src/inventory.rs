@@ -12,6 +12,8 @@
 //! Wearing something is only a mark here. Whoever puts clothes on people sets it.
 
 pub mod filling;
+#[cfg(test)]
+mod made_up;
 pub mod moving;
 pub mod stack;
 pub mod trade;
@@ -85,7 +87,7 @@ impl Held {
     /// Changes one thing, which gets a stack of its own. Gives nothing if there is no such stack.
     fn change_one<R>(&mut self, place: usize, forms: &Forms, change: impl FnOnce(&mut Stack) -> R) -> Option<R> {
         self.stacks.get(place)?;
-        let place = stack::split_one(&mut self.stacks, place, false);
+        let place = stack::split_one(&mut self.stacks, place);
         let result = change(self.stacks.get_mut(place)?);
         stack::join(&mut self.stacks, forms);
         Some(result)
@@ -353,5 +355,57 @@ impl Held {
         let is_meant = |stack: &&mut Stack| wearing.like.is_none_or(|like| like.can_join(&stack.particulars, forms));
         let stack = self.stacks.iter_mut().find(is_meant)?;
         (wearing.is_forced || !stack.marks.contains(Marks::IS_FIXED)).then_some(stack)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::{Forms, Link};
+
+    use super::{
+        Inventory, Marks, Particulars, Stack, Then, Wearing,
+        made_up::{JUNK, POTION},
+    };
+
+    fn counts(inventory: &Inventory) -> Vec<u32> {
+        inventory.held().iter().flat_map(|held| held.stacks().iter().map(|stack| stack.count)).collect()
+    }
+
+    #[test]
+    fn only_one_is_poisoned() {
+        let forms = Forms::default();
+        let mut inventory = Inventory::default();
+        inventory.add(JUNK, Stack::new(3, Particulars::default()), &forms);
+        inventory.poison(JUNK, Link::new(POTION), 0, &forms);
+        assert_eq!(counts(&inventory), [2, 1]);
+        let single = &inventory.get(JUNK).unwrap().stacks()[1];
+        assert_eq!(single.particulars.item.poison, Some((Link::new(POTION), 1)));
+    }
+
+    #[test]
+    fn the_last_kind_takes_the_place_of_one_that_is_used_up() {
+        let forms = Forms::default();
+        let mut inventory = Inventory::default();
+        let kinds = [1, 2, 3].map(f4_forms::FormId);
+        for kind in kinds {
+            inventory.add(kind, Stack::new(2, Particulars::default()), &forms);
+        }
+        assert_eq!(inventory.remove(kinds[0], 0, 5, Then::Join, &forms), 2);
+        let left: Vec<_> = inventory.held().iter().map(super::Held::object).collect();
+        assert_eq!(left, [kinds[2], kinds[1]]);
+    }
+
+    /// In the original, both halves of a stack share their particulars then. A test against the game shows that.
+    #[test]
+    fn halves_of_a_stack_are_changed_apart() {
+        let forms = Forms::default();
+        let mut inventory = Inventory::default();
+        inventory.add(JUNK, Stack::new(3, Particulars::default()), &forms);
+        let wearing = Wearing { like: None, slot: Marks::FIRST_SLOT, is_fixed: true, is_forced: false };
+        inventory.put_on(JUNK, 1, wearing, &forms);
+        inventory.set_favorite(JUNK, Some(0), Some(4), &forms);
+        let keys = inventory.get(JUNK).unwrap().stacks().iter().map(|stack| stack.particulars.item.favorite_key);
+        assert_eq!(keys.collect::<Vec<_>>(), [Some(4), None]);
+        assert_eq!(counts(&inventory), [1, 2]);
     }
 }

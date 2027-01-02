@@ -339,3 +339,75 @@ impl Refilling {
         last.is_none_or(|last| today.wrapping_sub(last) >= self.days_for_merchants.cast_unsigned())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::{
+        Link,
+        item::{ContainedItem, Contents, Ownership},
+    };
+
+    use super::{HourFactors, Refilling, Source};
+    use crate::inventory::{
+        Inventory, Particulars, Stack,
+        made_up::{ARMOR, Always, CHEST, JUNK, LIST, LOOT, alias, forms},
+        moving::Exchange,
+    };
+
+    fn contents(entries: &[(f4_forms::FormId, i32, Option<f32>)]) -> Contents {
+        let mut contents = Contents::default();
+        contents.items.extend(entries.iter().map(|&(item, count, health)| ContainedItem {
+            item: Some(Link::new(item)),
+            count,
+            ownership: health.map(|health| Ownership { owner: None, condition: 0, health }),
+        }));
+        contents
+    }
+
+    /// The original gives the health only to the one thing that has the same place among those from the list as the list
+    /// has in the container, and writes behind the end of them if there is none.
+    #[test]
+    fn all_from_a_list_are_as_whole_as_the_container_says() {
+        let forms = forms();
+        let contents = contents(&[(LIST, 1, Some(0.5))]);
+        let source = Source { contents: &contents, person: None, lists_of_parts: &[] };
+        let supply = &mut Always { drawn: vec![(ARMOR, 1, 1.0), (ARMOR, 2, 1.0), (JUNK, 1, 1.0)] };
+        let inventory =
+            Inventory::first_look(&CHEST, source, &mut Exchange { forms: &forms, supply, events: &mut Vec::new() });
+        let armor = inventory.get(ARMOR).unwrap().stacks();
+        assert_eq!(armor.len(), 1);
+        assert_eq!((armor[0].count, armor[0].particulars.item.health()), (3, Some(0.5)));
+        // Junk has no health.
+        assert_eq!(inventory.get(JUNK).unwrap().stacks()[0].particulars.item.health(), None);
+    }
+
+    #[test]
+    fn what_a_quest_needs_keeps_all_but_leveled_things() {
+        let forms = forms();
+        let contents = contents(&[(JUNK, 4, None), (LIST, 1, None)]);
+        let source = Source { contents: &contents, person: None, lists_of_parts: &[] };
+        let supply = &mut Always { drawn: vec![(ARMOR, 1, 1.0)] };
+        let exchange = &mut Exchange { forms: &forms, supply, events: &mut Vec::new() };
+        for (number, left) in [(1, 9), (2, 4)] {
+            let mut inventory = Inventory::first_look(&CHEST, source, exchange);
+            inventory.add(JUNK, Stack::new(5, Particulars::default()), &forms);
+            let needed = Particulars { aliases: vec![alias(number)], ..Particulars::default() };
+            inventory.add(LOOT, Stack::new(1, needed), &forms);
+            inventory.refill(&CHEST, source, false, 7, exchange);
+            assert_eq!(inventory.count(JUNK), left);
+            assert_eq!(inventory.count(ARMOR), 1);
+            assert_eq!(inventory.count(super::CAPS), 7);
+        }
+    }
+
+    #[test]
+    fn places_and_merchants_wait_for_days() {
+        let refilling = Refilling::default();
+        let is_due =
+            |away: u32, is_cleared| refilling.is_due(1000, Some(1000 - away), is_cleared, HourFactors::default());
+        assert_eq!([72, 73].map(|away| is_due(away, false)), [false, true]);
+        assert_eq!([144, 145].map(|away| is_due(away, true)), [false, true]);
+        assert!(refilling.is_due(0, None, false, HourFactors::default()));
+        assert_eq!([Some(3), Some(2), None].map(|last| refilling.is_merchant_due(3, last)), [false, true, true]);
+    }
+}

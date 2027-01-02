@@ -139,8 +139,12 @@ fn load(records: &[(Tag, FormId, u32, u16, Vec<u8>)]) -> Forms {
         plugin.extend(header(&tag.0, size, [*flags, id.0, 0, (*version).into()]));
         plugin.extend(data);
     }
-    let made_up =
-        Plugin { name: "made up.esm".to_owned(), header: Header::default(), slot: Slot::Normal(0), masters: Vec::new() };
+    let made_up = Plugin {
+        name: "made up.esm".to_owned(),
+        header: Header::default(),
+        slot: Slot::Normal(0),
+        masters: Vec::new(),
+    };
     let mut forms = Forms::default();
     forms.load(&made_up, &plugin, None).unwrap();
     assert!(records.iter().all(|(tag, id, ..)| forms.type_of(*id) == Some(*tag)));
@@ -380,8 +384,8 @@ fn any_particulars(random: &mut Random) -> Particulars {
     particulars.scale = seldom(random).then(|| f4_world::Scale::from_factor(1.5));
     particulars.unique = seldom(random).then(|| UniqueNumber { number: 1 + random.below(2) as u16, container: PERSON });
     particulars.is_known = seldom(random);
-    particulars.given_for =
-        seldom(random).then(|| QuestAlias { quest: Link::new(QUESTS[random.below(2) as usize]), alias: random.below(2) });
+    particulars.given_for = seldom(random)
+        .then(|| QuestAlias { quest: Link::new(QUESTS[random.below(2) as usize]), alias: random.below(2) });
     particulars
 }
 
@@ -529,9 +533,13 @@ proptest! {
                     let (is_on, is_fixed, is_forced) = (random.below(3) > 0, random.below(3) == 0, random.below(2) == 0);
                     let slot = random.below(5);
                     *SLOT.lock().unwrap_or_else(PoisonError::into_inner) = slot.into();
-                    // The game reads what is not there if it splits a stack that it was not told to look for. So all
-                    // are put on.
-                    let count = u32::MAX;
+                    // The game reads what is not there if it splits a stack that it was not told to look for. And the
+                    // others get what it was told, which differs if one is a favorite and the other is not.
+                    let meant = ours.get(kind).into_iter().flat_map(|held| held.stacks());
+                    let meant = like.as_ref().and_then(|like| {
+                        meant.map(|stack| &stack.particulars).find(|particulars| like.can_join(particulars, forms))
+                    });
+                    let count = if meant.is_some() && meant == like.as_ref() { 1 + random.below(4) } else { u32::MAX };
                     call!(game, 0x1_401a_6fd0, fn(Object, bool, Object, Object, u32, bool, bool),
                         item, is_on, list, 0, count, is_fixed, is_forced);
                     let slot = Marks::of_slot(slot as usize);
@@ -600,3 +608,56 @@ proptest! {
     }
 }
 
+/// `BSScrapArray`.
+#[repr(C)]
+struct ScrapArray {
+    heap: usize,
+    items: usize,
+    capacity: u64,
+    size: u32,
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn the_same_things_are_put_on_again() {
+    let (game, forms) = (alone(), forms());
+    let random = &mut Random::new(1);
+    let mut count = 0;
+    for _ in 0..200 {
+        let theirs = make_list(&game);
+        let mut ours = Inventory::default();
+        for _ in 0..random.below(10) {
+            let kind = KINDS[random.below(4) as usize];
+            let (marks, particulars) = (random.below(32) as u16, any_particulars(random));
+            let list = make_particulars(&game, &particulars);
+            call!(game, 0x1_401a_b460, fn(Object, Object, u32, Object, u16), theirs, find_form(kind.0), 1, list, marks);
+            ours.add(kind, Stack { count: 1, marks: Marks::from_bits_retain(marks), particulars }, forms);
+        }
+        let mut places = ScrapArray { heap: 0, items: 0, capacity: 0, size: 0 };
+        call!(game, 0x1_401a_be70, fn(Object, &mut ScrapArray), theirs, &mut places);
+        let places: Vec<_> = (0..places.size as usize).map(|place| read::<[u32; 2]>(places.items, place * 8)).collect();
+        let again = ours.take_to_wear_again().into_iter().map(|(kind, stack)| [kind as u32, stack as u32]);
+        assert_eq!(again.collect::<Vec<_>>(), places);
+        assert_eq!(list_here(&ours), list_there(theirs));
+        count += places.len();
+    }
+    assert!(count > 0);
+}
+
+/// Somebody puts one of three on that cannot be taken off. In the game, both halves of the stack have the same extra
+/// data then, so that what happens to one happens to the other. Ours are apart, as `halves_of_a_stack_are_changed_apart`
+/// says beside the code.
+#[test]
+#[ignore = "needs the game's executable"]
+fn the_game_confuses_halves_of_a_stack() {
+    let game = alone();
+    let (theirs, own) = (make_list(&game), make_particulars(&game, &Particulars::default()));
+    call!(game, 0x1_401a_b460, fn(Object, Object, u32, Object, u16), theirs, find_form(KINDS[0].0), 3, own, 0);
+    *SLOT.lock().unwrap_or_else(PoisonError::into_inner) = 0;
+    let item = item_there(theirs, KINDS[0]).unwrap();
+    call!(game, 0x1_401a_6fd0, fn(Object, bool, Object, Object, u32, bool, bool), item, true, own, 0, 1, true, false);
+    call!(game, 0x1_401a_7210, fn(Object, u32, i8), item, 0, 4);
+    let stacks = &list_there(theirs)[0].1;
+    let keys: Vec<_> = stacks.iter().map(|(count, _, extras)| (*count, extras[&0x49].clone())).collect();
+    assert_eq!(keys, [(1, vec![4]), (2, vec![4])]);
+}

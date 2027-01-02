@@ -1,6 +1,7 @@
 //! What things of the owner's plugins weigh and cost, how many have a label, and what merchants trade.
 
 use std::{
+    collections::{BTreeMap, HashMap},
     ffi::c_void,
     fs,
     sync::{
@@ -17,18 +18,22 @@ use f4_formats::plugin::{self, GroupKind, Item, Items, Tag};
 use f4_forms::{
     FormId, FormType, Forms, Link,
     component::Component,
+    draw::{Draw, DrawSettings, Levels},
     equipment::{Ammo, Armor, Weapon},
     faction::{Faction, Vendor},
     furnishing::Container,
+    instance::{Assembler, PartSettings},
     item::{Book, Holotape, Key, MiscItem},
     keyword::Keyword,
     light::Light,
     list::FormList,
+    load_order::{Found, LoadOrder},
     magic::{Enchantment, Ingestible, Ingredient},
 };
 use f4_gameplay::inventory::{
     Inventory, Particulars, Stack,
-    filling::{HourFactors, Refilling},
+    filling::{HourFactors, Refilling, Source},
+    moving::{Dice, Exchange, Holder, HolderKind},
     trade::{self, Wish},
     worth::{self, Carried, Perceived, PriceRules, WeightRules},
 };
@@ -105,7 +110,11 @@ fn records() -> &'static [(Tag, FormId, u32, u16, Vec<u8>)] {
             (Enchantment::TAG, MAGIC[0], magic(0)),
             (Enchantment::TAG, MAGIC[1], magic(1)),
             (Weapon::TAG, ENCHANTED[0], by_form.clone()),
-            (Armor::TAG, ENCHANTED[1], [by_form, field(b"DATA", &[90_u32, 0, 0].map(u32::to_le_bytes).concat())].concat()),
+            (
+                Armor::TAG,
+                ENCHANTED[1],
+                [by_form, field(b"DATA", &[90_u32, 0, 0].map(u32::to_le_bytes).concat())].concat(),
+            ),
             (Container::TAG, CHEST, Vec::new()),
         ];
         let mut all: Vec<_> = Vec::new();
@@ -215,7 +224,7 @@ fn any_particulars(random: &mut Random) -> Particulars {
 fn things_weigh_and_cost_the_same() {
     with_forms(|game| {
         let random = &mut Random::new(1);
-        let mut kinds = std::collections::BTreeMap::new();
+        let mut kinds = BTreeMap::new();
         for (place, (tag, id, ..)) in records().iter().enumerate() {
             let Some(object) = Carried::find(forms(), *id) else { continue };
             let theirs = find_form(id.0);
@@ -232,7 +241,12 @@ fn things_weigh_and_cost_the_same() {
             assert_eq!(object.price(None, magic_cost, forms()), price, "{object:?}");
             let health = call!(game, 0x1_4015_acb0, fn(Object, Object) -> u32, theirs, 0);
             assert_eq!(object.full_health(), health, "{object:?}");
-            let rules = PriceRules { condition: &condition, enchanted: &enchanted, magic_cost: &magic_cost, deal: &|price| price };
+            let rules = PriceRules {
+                condition: &condition,
+                enchanted: &enchanted,
+                magic_cost: &magic_cost,
+                deal: &|price| price,
+            };
             for _ in 0..4 {
                 let particulars = any_particulars(random);
                 let list = make_particulars(game, &particulars);
@@ -368,9 +382,8 @@ fn merchants_trade_the_same() {
         write(form, 0x14, id.0);
         known().insert(id.0, form);
     }
-    for (_, id, ..) in &goods {
-        // `InitItem` turns numbers into links.
-        link_numbers(find_form(id.0));
+    for (tag, id, ..) in &goods {
+        link_numbers(*tag, find_form(id.0));
     }
     let faction = find_form(MERCHANTS.0);
     let actor = Box::leak(vec![0_u64; 0x1000 / 8].into_boxed_slice()).as_mut_ptr().expose_provenance();
@@ -380,7 +393,8 @@ fn merchants_trade_the_same() {
         let id = list.map(|list| FormId(LISTS + list));
         for bits in 0..8_u8 {
             let [buys_stolen, list_is_exceptions, buys_owned] = [0, 1, 2].map(|bit| bits >> bit & 1 != 0);
-            let vendor = Vendor { buys_stolen, list_is_exceptions, buys_owned, list: id.map(Link::new), ..Vendor::default() };
+            let vendor =
+                Vendor { buys_stolen, list_is_exceptions, buys_owned, list: id.map(Link::new), ..Vendor::default() };
             write(faction, BUYS_STOLEN, [buys_stolen, list_is_exceptions, buys_owned]);
             write(faction, 0xc8, id.map_or(0, |id| find_form(id.0)));
             for object in (0..32 * 4).map(|place| FormId(GOODS + place)) {
@@ -389,8 +403,17 @@ fn merchants_trade_the_same() {
                         Wish::Buy => (false, false),
                         Wish::Sell { is_stolen } => (true, is_stolen),
                     };
-                    let theirs = call!(game, 0x1_40d7_ee00, fn(Object, Object, bool, bool, bool, bool) -> bool,
-                        actor, find_form(object.0), is_buying, is_stolen, false, false);
+                    let theirs = call!(
+                        game,
+                        0x1_40d7_ee00,
+                        fn(Object, Object, bool, bool, bool, bool) -> bool,
+                        actor,
+                        find_form(object.0),
+                        is_buying,
+                        is_stolen,
+                        false,
+                        false
+                    );
                     let ours = trade::will_trade(&vendor, object, wish, &forms);
                     assert_eq!(ours, theirs, "{vendor:?} {object} {wish:?} {:?}", Carried::find(&forms, object));
                     traded += u32::from(ours);
@@ -401,27 +424,23 @@ fn merchants_trade_the_same() {
     assert!(traded > 0);
 }
 
-/// Turns the numbers of labels and components into links, in a form of the game and in the lists that it has.
-fn link_numbers(form: Object) {
-    const FORM_WORDS: usize = 0x200 / 8;
-    /// Enough for a list of five with a number each.
-    const LIST_WORDS: usize = 10;
-    /// A form can have a list, or the address of what has the list.
-    const DEPTH: usize = 2;
+/// Turns the numbers in the lists and the junk of these tests into links, as the game does when it has read all plugins.
+fn link_numbers(tag: Tag, form: Object) {
+    /// Where a list has its forms, and where junk has the address of its components. Both are a `BSTArray`.
+    const LIST: usize = 0x20;
+    const COMPONENTS_OF_JUNK: usize = 0x158;
 
-    fn link(place: Object, words: usize, depth: usize) {
-        for word in (0..words).map(|word| word * 8) {
-            let value: Object = read(place, word);
-            let is_ours = |id: &FormId| id.0 as usize == value;
-            if depth < DEPTH && LABELS.iter().chain(&COMPONENTS).any(is_ours) {
-                write(place, word, find_form(value as u32));
-            } else if depth > 0 && value % 8 == 0 && value >> 32 == place >> 32 {
-                // Something else that the game has allocated.
-                link(value, LIST_WORDS, depth - 1);
-            }
+    let (array, size): (Object, usize) = match tag {
+        FormList::TAG => (form + LIST, 8),
+        MiscItem::TAG => (read(form, COMPONENTS_OF_JUNK), 0x10),
+        _ => return,
+    };
+    if array != 0 {
+        let items: Object = read(array, 0);
+        for item in (0..read::<u32>(array, 0x10) as usize).map(|place| items + place * size) {
+            write(item, 0, find_form(read(item, 0)));
         }
     }
-    link(form, FORM_WORDS, DEPTH);
 }
 
 proptest! {
@@ -463,4 +482,63 @@ proptest! {
         let [usual, if_cleared] = [0, 1].map(|place| factors.map(|factors| factors[place]));
         assert_eq!(refilling.is_due(now, seen, is_cleared, HourFactors { usual, if_cleared }), theirs);
     }
+}
+
+/// Every container and everybody of the owner's plugins, filled by the dice of the port. What the record names itself is
+/// there, and the rest says from which list it is.
+#[test]
+#[ignore = "needs the game's files"]
+fn all_containers_of_the_owner_are_filled() {
+    let paths = data::files("esm");
+    let contents: HashMap<_, _> = paths
+        .iter()
+        .map(|path| (path.file_name().unwrap().to_string_lossy().into_owned(), fs::read(path).unwrap()))
+        .collect();
+    let found = paths.iter().map(|path| {
+        let name = path.file_name().unwrap().to_string_lossy().into_owned();
+        let header = plugin::read(&contents[&name]).unwrap().0;
+        Found { name, written: path.metadata().unwrap().modified().unwrap(), header }
+    });
+    let order = LoadOrder::new(found.collect(), &[], "").unwrap();
+    let mut forms = Forms::default();
+    for plugin in order.plugins() {
+        forms.load(plugin, &contents[&plugin.name], None).unwrap();
+    }
+    let draw = Draw {
+        forms: &forms,
+        globals: &|global| forms.get(global).map(|global| global.data.value),
+        settings: DrawSettings::default(),
+        special_keyword: None,
+        player_level: 20,
+        is_limited_to_player: true,
+        levels: Levels::default(),
+    };
+    let random = &mut Random::new(1);
+    let assembler = Assembler { draw: &draw, settings: PartSettings::default() };
+    let supply = &mut Dice { assembler, random };
+    let sources = (forms.containers.iter().map(|chest| (chest.id, &chest.data.contents, None)))
+        .chain(forms.people.iter().map(|person| (person.id, &person.data.contents, Some(&person.data))));
+    let (mut count, mut from_lists, mut with_parts) = (0, 0, 0);
+    for (id, contents, person) in sources {
+        let kind = if person.is_some() { HolderKind::Living } else { HolderKind::Container };
+        let holder = Holder { id: FormId(0xff00_0000 | count), base: id, kind, owner: None, level: 20 };
+        let source = Source { contents, person, lists_of_parts: &[] };
+        let exchange = &mut Exchange { forms: &forms, supply, events: &mut Vec::new() };
+        let inventory = Inventory::first_look(&holder, source, exchange);
+        for entry in &contents.items {
+            let Some(object) = entry.item.filter(|item| forms.type_of(item.id).is_some()) else { continue };
+            if forms.leveled_items.get(object.id).is_none() {
+                let all = inventory.held().iter().filter(|held| held.object() == object.id);
+                let there: u32 = all.map(|held| held.count()).sum();
+                assert!(there >= entry.count.unsigned_abs(), "{id}: {there} of {object:?}, not {}", entry.count);
+            }
+        }
+        for stack in inventory.held().iter().flat_map(|held| held.stacks()) {
+            from_lists += u32::from(stack.particulars.item.leveled_list.is_some());
+            with_parts += u32::from(stack.particulars.assembly.is_some());
+        }
+        count += 1;
+    }
+    println!("{count} filled, {from_lists} stacks from lists, {with_parts} stacks with parts");
+    assert!(from_lists > 0 && with_parts > 0);
 }

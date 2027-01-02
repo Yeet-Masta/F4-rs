@@ -359,3 +359,39 @@ impl Inventory {
         fitting.fold(0, |count, (_, _, stack)| count.saturating_add(stack.count))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Perceived, WeightRules, to_caps, to_whole};
+    use crate::inventory::{
+        Inventory, Particulars, Stack,
+        made_up::{ARMOR, JUNK, LOOT, alias, forms},
+    };
+
+    #[test]
+    fn half_a_cap_counts_as_one() {
+        assert_eq!([1.49, 1.5, 0.0, -1.5].map(to_caps), [1, 2, 0, -1]);
+        // What does not fit is the lowest number, as on x86.
+        assert_eq!([3e9, f32::NAN].map(to_whole), [i32::MIN; 2]);
+    }
+
+    #[test]
+    fn what_a_quest_needs_weighs_nothing() {
+        let forms = forms();
+        let mut inventory = Inventory::default();
+        let needed = Particulars { aliases: vec![alias(1)], ..Particulars::default() };
+        inventory.add(LOOT, Stack::new(3, needed), &forms);
+        inventory.add(JUNK, Stack::new(4, Particulars::default()), &forms);
+        inventory.add(ARMOR, Stack::new(2, Particulars::default()), &forms);
+        let rules = WeightRules::default();
+        // 4 of 1.5 and 2 of 2.
+        assert_eq!(inventory.weight(&rules, |_, _, weight| Perceived::Each(weight), &forms), 10.0);
+        // Armor that is worn can weigh nothing with a perk.
+        let perceived = |held: &super::Held, _: &_, weight| {
+            if held.object() == ARMOR { Perceived::One(0.0) } else { Perceived::Each(weight) }
+        };
+        assert_eq!(inventory.weight(&rules, perceived, &forms), 8.0);
+        assert!(inventory.has_needed_by_quests(&forms));
+        assert_eq!(inventory.count_needed_by_quests(LOOT, &forms), 3);
+    }
+}

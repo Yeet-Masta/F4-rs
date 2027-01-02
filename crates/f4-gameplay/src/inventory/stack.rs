@@ -283,15 +283,10 @@ pub(super) fn join(stacks: &mut Vec<Stack>, forms: &Forms) {
 }
 
 /// Takes one thing off a stack of several, and puts it behind as a stack of its own. Gives its place.
-///
-/// If `keeps_marks`, only it is worn from now on, if they were. Otherwise all stay as they are.
-pub(super) fn split_one(stacks: &mut Vec<Stack>, place: usize, keeps_marks: bool) -> usize {
+pub(super) fn split_one(stacks: &mut Vec<Stack>, place: usize) -> usize {
     let Some(stack) = stacks.get_mut(place).filter(|stack| stack.count > 1) else { return place };
     stack.count -= 1;
     let single = Stack { count: 1, ..stack.clone() };
-    if keeps_marks {
-        stack.marks.remove(Marks::JOINING);
-    }
     stacks.insert(place + 1, single);
     place + 1
 }
@@ -308,4 +303,48 @@ pub(super) fn remove_where(stacks: &mut Vec<Stack>, is_unwanted: impl Fn(&Stack)
         take_out(stacks, place - gone, forms);
     }
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::{Forms, Link};
+
+    use super::{Marks, Particulars, Stack, join};
+    use crate::inventory::made_up::POTION;
+
+    /// So many things that are poisoned for so many hits.
+    fn poisoned(count: u32, hits: u32) -> Stack {
+        let mut particulars = Particulars::default();
+        particulars.item.poison = (hits > 0).then(|| (Link::new(POTION), hits));
+        Stack::new(count, particulars)
+    }
+
+    #[test]
+    fn stacks_that_are_alike_join_and_the_worn_one_comes_first() {
+        let worn = Stack { marks: Marks::FIRST_SLOT, ..poisoned(1, 2) };
+        let mut stacks = vec![poisoned(3, 0), worn, poisoned(4, 0), poisoned(5, 2)];
+        join(&mut stacks, &Forms::default());
+        let worn = Stack { marks: Marks::FIRST_SLOT, ..poisoned(6, 2) };
+        assert_eq!(stacks, [worn, poisoned(7, 0)]);
+    }
+
+    #[test]
+    fn what_cannot_be_taken_off_stays_apart() {
+        let fixed = Stack { marks: Marks::FIRST_SLOT | Marks::IS_FIXED, ..poisoned(1, 0) };
+        let mut stacks = vec![fixed.clone(), poisoned(3, 0)];
+        join(&mut stacks, &Forms::default());
+        assert_eq!(stacks, [fixed, poisoned(3, 0)]);
+    }
+
+    #[test]
+    fn a_favorite_that_is_used_up_leaves_its_key_to_the_same_look() {
+        let mut gone = poisoned(0, 0);
+        gone.particulars.item.favorite_key = Some(3);
+        let mut owned = poisoned(2, 0);
+        owned.particulars.item.time_left = Some(5.0);
+        let mut stacks = vec![gone, owned.clone(), poisoned(1, 1)];
+        join(&mut stacks, &Forms::default());
+        owned.particulars.item.favorite_key = Some(3);
+        assert_eq!(stacks, [owned, poisoned(1, 1)]);
+    }
 }

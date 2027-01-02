@@ -35,8 +35,8 @@ use f4_world::ownership::{Owner, Who};
 use proptest::prelude::*;
 
 use super::{
-    Extras, FORMS, Object, SLOT, any_part, any_particulars, extras_here, extras_there, few_cases, field, find_form, known, list_here,
-    list_there, load, make_particulars, nothing, read, write,
+    Extras, FORMS, Object, SLOT, any_part, any_particulars, extras_here, extras_there, few_cases, field, find_form,
+    known, list_here, list_there, load, make_particulars, nothing, read, write,
 };
 
 const WHOLE: FormId = FormId(0x910);
@@ -270,11 +270,7 @@ extern "win64" fn sold(_player: Object, container: u32, number: u16) {
 /// Stands in for `ActorEquipManager::UnequipObject`: takes the stack off and joins it with others.
 extern "win64" fn take_off(_: Object, actor: Object, object: &Object, count: u32, _slot: Object, stack: u32) -> bool {
     const WORN_AND_FIXED: u16 = 0xf;
-    lock(&TOLD).push(Event::TakenOff {
-        holder: FormId(read(actor, 0x14)),
-        object: FormId(read(*object, 0x14)),
-        count,
-    });
+    lock(&TOLD).push(Event::TakenOff { holder: FormId(read(actor, 0x14)), object: FormId(read(*object, 0x14)), count });
     let item = super::item_there(read(actor, INVENTORY), FormId(read(*object, 0x14))).unwrap();
     let mut place: Object = read(item, 8);
     for _ in 0..stack {
@@ -419,8 +415,15 @@ fn set_contents(game: &Game, form: Object, contents: &[ContainedItem]) -> Conten
             place
         });
         let object = find_form(entry.item.unwrap().id.0);
-        call!(game, 0x1_4014_e9d0, fn(Object, Object, i32, Object) -> Object,
-            container, object, entry.count, owned.unwrap_or(0));
+        call!(
+            game,
+            0x1_4014_e9d0,
+            fn(Object, Object, i32, Object) -> Object,
+            container,
+            object,
+            entry.count,
+            owned.unwrap_or(0)
+        );
     }
     let entries: Object = read(container, 8);
     let entry = |place: usize| {
@@ -562,8 +565,18 @@ fn add_there(game: &Game, holder: Object, delivery: &Delivery, from: Object, pic
     // Whom it is given to holds on to it, and lets go of it.
     write(list, 0, 1_u32);
     let Delivery { object, count, .. } = delivery;
-    call!(game, 0x1_403f_bb00, fn(Object, Object, &Object, u32, Object, Object, Object),
-        holder, find_form(object.0), &list, *count, from, 0, picked_up);
+    call!(
+        game,
+        0x1_403f_bb00,
+        fn(Object, Object, &Object, u32, Object, Object, Object),
+        holder,
+        find_form(object.0),
+        &list,
+        *count,
+        from,
+        0,
+        picked_up
+    );
 }
 
 proptest! {
@@ -585,7 +598,7 @@ proptest! {
             let (somebody, other) = if from == 0 { (&mut left[0], &mut right[0]) } else { (&mut right[0], &mut left[0]) };
             let object = THINGS[random.below(7) as usize];
             let stacks = somebody.ours.get(object).map_or(0, |held| held.stacks().len() as u32);
-            let action = random.below(9);
+            let action = random.below(10);
             let mut count = 1 + random.below(6);
             match action {
                 0..=3 => {
@@ -627,6 +640,10 @@ proptest! {
                         is_forced: false,
                     };
                     somebody.ours.put_on(object, u32::MAX, wearing, forms);
+                }
+                9 => {
+                    call!(game, 0x1_403f_e600, fn(Object), somebody.theirs);
+                    somebody.ours.take_all_off(forms);
                 }
                 _ => {
                     // All different, as menus give them.
@@ -762,3 +779,37 @@ fn any_thing(random: &mut Random) -> Particulars {
     particulars
 }
 
+/// Somebody takes something from a chest that looks like a favorite of theirs. In the game, what is still in the chest
+/// becomes a favorite too, as it shares its extra data while it moves. Nobody sees that, and ours does not do it.
+#[test]
+#[ignore = "needs the game's executable"]
+fn the_game_makes_favorites_of_others() {
+    let (game, forms) = (alone(), forms());
+    let random = &mut Random::new(1);
+    let chance = &mut prepare(&game, random);
+    let mut chest = Both::new(&game, 0, false, None);
+    let mut somebody = Both::new(&game, 1, true, None);
+    let exchange = &mut Exchange { forms, supply: chance, events: &mut Vec::new() };
+    let thing = |key: Option<i8>, time_left: Option<f32>| {
+        let mut delivery = Delivery::new(WHOLE, 1);
+        (delivery.particulars.item.favorite_key, delivery.particulars.item.time_left) = (key, time_left);
+        delivery
+    };
+    // Different, but not in menus.
+    let mut give = |both: &mut Both, delivery: Delivery| {
+        add_there(&game, both.theirs, &delivery, 0, 0);
+        both.ours.receive(&both.holder, delivery, exchange);
+    };
+    give(&mut chest, thing(None, None));
+    give(&mut chest, thing(None, Some(1.0)));
+    give(&mut somebody, thing(Some(3), Some(2.0)));
+    let removal = Removal { object: WHOLE, count: 1, stacks: &[0] };
+    remove_there(&game, chest.theirs, &removal, 4, somebody.theirs);
+    let to = (&somebody.holder, &mut somebody.ours);
+    chest.ours.hand_over(&chest.holder, removal, Reason::Ordinary, to, exchange);
+    somebody.same("what somebody has");
+    const FAVORITE: u8 = 0x49;
+    let is_favorite = |list: &[(FormId, Vec<(u32, u16, Extras)>)]| list[0].1[0].2.contains_key(&FAVORITE);
+    assert!(is_favorite(&list_there(read(chest.theirs, INVENTORY))));
+    assert!(!is_favorite(&list_here(&chest.ours)));
+}

@@ -111,3 +111,37 @@ impl Offer {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::{Forms, faction::Vendor};
+
+    use super::{Offer, is_open};
+    use crate::inventory::{
+        Inventory, Marks, Particulars, Stack,
+        made_up::{CHEST, JUNK, LOOT},
+    };
+
+    #[test]
+    fn a_merchant_works_between_their_hours() {
+        let vendor = Vendor { hours: [8, 20], ..Vendor::default() };
+        assert_eq!([8.0, 8.1, 19.9, 20.0].map(|hour| is_open(&vendor, hour)), [false, true, true, false]);
+    }
+
+    #[test]
+    fn an_offer_says_where_things_are() {
+        let forms = Forms::default();
+        let merchant = f4_forms::FormId(0x950);
+        let (mut own, mut chest) = (Inventory::default(), Inventory::default());
+        own.add(JUNK, Stack::new(2, Particulars::default()), &forms);
+        own.add(LOOT, Stack { marks: Marks::FIRST_SLOT, ..Stack::new(1, Particulars::default()) }, &forms);
+        chest.add(JUNK, Stack::new(3, Particulars::default()), &forms);
+        let mut offer = Offer::default();
+        offer.add_own(merchant, &own, &forms);
+        offer.add_container(CHEST.id, &chest, &forms);
+        let junk = offer.inventory().get(JUNK).unwrap().stacks().iter();
+        let junk: Vec<_> = junk.map(|stack| (stack.count, stack.particulars.lent_by)).collect();
+        assert_eq!(junk, [(2, Some(merchant)), (3, Some(CHEST.id))]);
+        assert_eq!(offer.inventory().count(LOOT), 0);
+    }
+}
