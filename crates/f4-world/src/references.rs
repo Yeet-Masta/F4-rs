@@ -172,6 +172,11 @@ impl References {
         self.references.get_mut(key)
     }
 
+    /// All of them, in no order that means something.
+    pub fn iter(&self) -> impl Iterator<Item = (ReferenceKey, &Reference)> {
+        self.references.iter()
+    }
+
     /// The reference with a number, if it is in the world now.
     pub fn key(&self, id: FormId) -> Option<ReferenceKey> {
         self.keys.get(&id).copied()

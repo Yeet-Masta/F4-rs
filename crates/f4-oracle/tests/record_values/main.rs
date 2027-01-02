@@ -16,6 +16,7 @@ mod equipment;
 mod factions;
 mod furnishings;
 mod head_parts;
+mod instances;
 mod items;
 mod labels;
 mod land;

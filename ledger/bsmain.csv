@@ -342,11 +342,11 @@ address,status,rust_path,note
 0x141c91980,todo,,
 0x141c91a40,merged,,0x140677610
 0x141c91bc0,merged,,0x140677e70
-0x141c91bd0,todo,,
-0x141c91d60,todo,,
-0x141c91e10,todo,,
+0x141c91bd0,ported,f4_platform::settings::current::CurrentSettings::watch,crates/f4-platform/src/settings/current.rs::whoever_watches_hears_of_changes
+0x141c91d60,dropped,,who no longer watches settings drops its group
+0x141c91e10,ported,f4_platform::settings::current::CurrentSettings::update,crates/f4-platform/src/settings/current.rs::whoever_watches_hears_of_changes
 0x141c91ef0,generated,,
-0x141c91f50,todo,,
+0x141c91f50,ported,f4_platform::settings::current::CurrentSettings::change,crates/f4-oracle/tests/start/console.rs::the_console_and_scripts_do_the_same
 0x141c920e0,todo,,
 0x141c92180,ported,f4_core::settings::Value,
 0x141c92250,dropped,,"groups of settings hold their values; there is no collection to open, search or write"
@@ -388,7 +388,7 @@ address,status,rust_path,note
 0x141c93980,todo,,
 0x141c93ad0,todo,,
 0x141c93b60,todo,,
-0x141c93da0,todo,,
+0x141c93da0,ported,f4_scene::decals::facing,crates/f4-oracle/tests/impacts/choice.rs::effects_of_all_impacts_match
 0x141c93fd0,dropped,,nothing in the executable refers to it
 0x141c94030,dropped,,nothing in the executable refers to it
 0x141c94100,dropped,,nothing in the executable refers to it
@@ -1943,7 +1943,7 @@ address,status,rust_path,note
 0x141cd5670,dropped,,nothing in the executable refers to it
 0x141cd56b0,generated,,
 0x141cd5730,todo,,
-0x141cd57e0,todo,,
+0x141cd57e0,ported,f4_scene::limbs::segments::ShownSegments::new,crates/f4-oracle/tests/limbs/drawn.rs::the_same_triangles_are_drawn
 0x141cd5860,todo,,
 0x141cd5870,generated,,
 0x141cd5880,generated,,
