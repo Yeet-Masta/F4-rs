@@ -270,6 +270,22 @@ impl Actor {
         &mut self.course
     }
 
+    /// What moves them, if they are a shape. Tests put it where the game has it.
+    pub fn walker_mut(&mut self) -> Option<&mut ShapeWalker> {
+        match &mut self.mover {
+            Mover::Shape { walker, .. } => Some(walker),
+            Mover::Body { .. } => None,
+        }
+    }
+
+    /// What their shape touches, or is about to. A real body has [contacts](Engine::contacts) instead.
+    pub fn touches(&self) -> &[Touch] {
+        match &self.mover {
+            Mover::Shape { walker, .. } => walker.touches(),
+            Mover::Body { .. } => &[],
+        }
+    }
+
     /// How they treat others.
     pub(super) fn temper(&self) -> Temper {
         self.character.temper
@@ -560,7 +576,11 @@ impl Actor {
         (footing.climbs_slopes, footing.drags_on_steps, footing.slips) = (climbs, drags, slips);
         (footing.sees_steps, footing.leg, footing.found.touches_leg) = (*sees_steps, leg, *touches_leg);
         let ground = walker.ground(engine, Vec3::NEG_Z, &mut footing);
-        let found = footing.found;
+        let mut found = footing.found;
+        if walker.touches().is_empty() {
+            // Nobody asked what it is like then, so it is as it was.
+            found.normal = self.course.normal;
+        }
         let surface = found.ground.map_or(0, |touch| touch.surface);
         self.support = found.support.map(|touch| Support { body: touch.body, normal: found.normal, surface });
         self.course.footing.can_jump = found.is_firm && self.course.stance == Stance::Ground;
@@ -579,6 +599,7 @@ impl Actor {
         walker.go(engine, seconds, &mut footing, &mut report.notices);
         (*sees_steps, *touches_leg) = (footing.sees_steps, footing.found.touches_leg);
         self.course.footing.can_jump |= footing.found.is_firm && self.course.stance == Stance::Ground;
+        self.course.normal = footing.found.normal;
         report.encounters.append(&mut footing.encounters);
     }
 
@@ -632,6 +653,9 @@ impl Actor {
         bumps.drain(..).for_each(|bump| steps.bumped(bump));
         walker.look(engine, extra, |engine, footfall| steps.keep(engine, footfall));
         let ground = walker.ground(engine, seconds);
+        if std::env::var_os("F4_DEBUG").is_some() {
+            println!("{ground:?} {:?}", walker.footfalls);
+        }
         let is_resting = engine.details(walker.body).is_some_and(super::super::body::Body::is_resting);
         // What they go up is ground for them, but does not count as holding them yet.
         let real = walker.footfalls.len();
@@ -642,7 +666,9 @@ impl Actor {
         report.encounters.append(&mut steps.encounters);
 
         self.support = support;
-        self.stand(ground, normal.unwrap_or(ground.normal), false, false);
+        // In the air, what would carry them is level.
+        let level = if ground.hold == Hold::None { Vec3::Z } else { ground.normal };
+        self.stand(ground, normal.unwrap_or(level), false, false);
         self.course.footing.can_jump = is_firm && self.course.stance == Stance::Ground || is_resting;
         report.changes.extend(self.decide(engine, seconds).changes);
         let velocity = Velocity { linear: self.course.velocity * METER, angular: spin };

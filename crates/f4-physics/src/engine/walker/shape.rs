@@ -539,6 +539,9 @@ impl ShapeWalker {
         }
         for touch in around {
             match self.find(engine, &touch, &self.touches, likeness::SAME) {
+                // Of two floors that are close together, the upper one carries them. In the original, it depends on the order
+                // in which its trees find them.
+                Some(known) if self.touches[known].distance <= touch.distance => {}
                 Some(known) => self.replace(known, touch, notices),
                 None => self.add(touch, notices),
             }

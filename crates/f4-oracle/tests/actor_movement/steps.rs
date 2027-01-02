@@ -15,7 +15,8 @@ use f4_oracle::{
 };
 use f4_physics::{
     Filter, Layers, METER, Pose, Shape, Stance,
-    engine::walker::{Gait, ShapeWalker, Touch, course::Skills, stairs::Stride},
+    character::Temper,
+    engine::walker::{Gait, ShapeWalker, Touch, stairs::Stride},
 };
 use glam::{Quat, Vec3};
 
@@ -124,7 +125,7 @@ fn steps_are_found_in_the_same_way() {
                 radius: 0.25 + random.unit() * 0.2,
                 height,
                 bonus: if random.below(4) == 0 { 0.5 } else { 0.0 },
-                depth: Stride::depth_for(height, Skills::default().steepest),
+                depth: Stride::depth_for(height, Temper::default().steepest),
                 ends: is_animal.then(|| [Vec3::Y, Vec3::NEG_Y].map(|end| feet + facing * end * 0.7)),
             };
             for touch in walker.touches() {

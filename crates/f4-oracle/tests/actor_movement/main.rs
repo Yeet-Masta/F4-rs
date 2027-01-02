@@ -8,8 +8,12 @@ mod course;
 #[path = "../contacts/files.rs"]
 mod files;
 #[expect(dead_code, reason = "it can do more than these tests need")]
+#[path = "../walkers/measure.rs"]
+mod measure;
+#[expect(dead_code, reason = "it can do more than these tests need")]
 #[path = "../bodies/original.rs"]
 mod original;
+mod original_actor;
 mod original_controller;
 #[expect(dead_code, reason = "it can do more than these tests need")]
 #[path = "../walkers/original_walker.rs"]
@@ -22,6 +26,7 @@ mod steps;
 mod theirs;
 #[path = "../contacts/triangles.rs"]
 mod triangles;
+mod walks;
 #[expect(dead_code, reason = "it can do more than these tests need")]
 #[path = "../solver/worlds.rs"]
 mod worlds;

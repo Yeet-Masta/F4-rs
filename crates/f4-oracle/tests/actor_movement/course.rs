@@ -9,9 +9,10 @@ use f4_oracle::{
 };
 use f4_physics::{
     Filter, METER, Physics, Pose, Ray, Sought, Stance,
+    character::{Following, Skills, Temper},
     engine::walker::{
         Ground, Hold,
-        course::{Below, Contact, Course, Fall, Following, Push, Scene, Skills, Water},
+        course::{Below, Contact, Course, Fall, Push, Scene, Water},
     },
 };
 use glam::{Quat, Vec3, Vec4};
@@ -35,7 +36,6 @@ fn any_course(near: Vec3, random: &mut Random) -> Course {
     let follows =
         [Following::Nothing, Following::Bones, Following::Ragdoll][if is(4) { 1 } else { usize::from(is(6)) * 2 }];
     let skills = Skills {
-        follows,
         ignores_gravity_on_ground: is(5),
         lands: is(2),
         swims_at_surface: is(2),
@@ -84,6 +84,8 @@ fn any_course(near: Vec3, random: &mut Random) -> Course {
             covers_shoulders,
         },
         skills,
+        follows,
+        steepest: Temper::default().steepest,
     }
 }
 
@@ -96,8 +98,8 @@ fn flags_of(course: &Course) -> u32 {
         | set(footing.is_supported, flag::SUPPORTED)
         | set(footing.touches_ground, flag::TOUCHES_GROUND)
         | set(footing.can_jump, flag::CAN_JUMP)
-        | set(skills.follows == Following::Bones, flag::FOLLOWS_BONES)
-        | set(skills.follows == Following::Ragdoll, flag::FOLLOWS_RAGDOLL)
+        | set(course.follows == Following::Bones, flag::FOLLOWS_BONES)
+        | set(course.follows == Following::Ragdoll, flag::FOLLOWS_RAGDOLL)
         | set(course.is_rising, flag::RISES)
         | set(skills.lands, flag::LANDS)
         | set(water.covers_shoulders, flag::SHOULDERS)
@@ -134,7 +136,7 @@ fn write(course: &Course, states: *const c_void, to: &mut MadeUp) {
     memory.set(at::FALL_START, course.fall.start * METER);
     memory.set(at::FALL_SECONDS, course.fall.seconds);
     memory.set(at::GRAVITY, course.skills.gravity);
-    memory.set(at::STEEPEST, course.skills.steepest);
+    memory.set(at::STEEPEST, course.steepest);
     memory.set(at::HIGHER_STEPS, 0.0_f32);
 }
 
