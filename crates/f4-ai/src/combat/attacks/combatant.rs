@@ -3,6 +3,7 @@
 use f4_core::{name::Name, random::Random};
 use f4_forms::{
     Any, Forms, Link,
+    actor_value::ActorValue,
     combat::{CombatStyle, EquipSlot},
     equipment::{Ammo, WeaponStats},
     person::Attack,
@@ -380,8 +381,10 @@ pub trait Combatant {
     fn can_strafe(&self) -> bool;
     /// Whether their legs are hurt.
     fn is_lame(&self) -> bool;
-    /// Whether what is in a slot needs a limb that is hurt. Some races do not mind.
-    fn is_crippled(&self, slot: Link<EquipSlot>) -> bool;
+    /// Whether their race cannot strike with limbs that are hurt.
+    fn minds_hurt_limbs(&self) -> bool;
+    /// Whether a limb is hurt. `limb` is the value for its state.
+    fn is_hurt(&self, limb: Link<ActorValue>) -> bool;
     /// How fast the fighter moves.
     fn speed(&self) -> f32;
     /// How fast somebody moves.

@@ -20,7 +20,7 @@ use glam::{Mat3, Vec3};
 
 use crate::{
     original::{MadeAim, Shared, aim, get, keep, memory, object_at, put, read_text, shared, vector},
-    scene::{FIGHTER, FIRST_SLOT, Scene},
+    scene::{FIGHTER, FIRST_LIMB, FIRST_SLOT, Scene},
     stage::Actor,
 };
 
@@ -471,7 +471,7 @@ stand_ins! {
     0x1_40df_7870 is_crippled(_actor: usize, limb: usize) -> bool {
         shared(|shared| {
             let slot = shared.limbs.iter().position(|other| *other == limb).expect("the limb of a slot");
-            shared.scene.yes(50, "is crippled", &[u64::from(FIRST_SLOT) + slot as u64])
+            shared.scene.yes(50, "is hurt", &[u64::from(FIRST_LIMB) + slot as u64])
         })
     }
     0x1_40df_de80 spends(_actor: usize, weapon: usize) -> bool {

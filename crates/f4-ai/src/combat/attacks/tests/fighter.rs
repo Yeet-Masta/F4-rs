@@ -3,6 +3,7 @@
 use f4_core::{name::Name, random::Random};
 use f4_forms::{
     Any, FormId, Forms, Link,
+    actor_value::ActorValue,
     combat::{CombatStyle, EquipSlot},
     equipment::{Ammo, WeaponKind, WeaponStats},
     person::Attack,
@@ -492,7 +493,10 @@ impl Combatant for Fighter {
     fn is_lame(&self) -> bool {
         false
     }
-    fn is_crippled(&self, _: Link<EquipSlot>) -> bool {
+    fn minds_hurt_limbs(&self) -> bool {
+        false
+    }
+    fn is_hurt(&self, _: Link<ActorValue>) -> bool {
         false
     }
     fn speed(&self) -> f32 {

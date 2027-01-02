@@ -16,7 +16,7 @@ use glam::Vec3;
 use crate::{
     buffers::{self, Loading, Saving},
     ours::TREES,
-    scene::{CoverEvent, FIGHTER, FIRST_SLOT, MadeItem, OTHERS, PLAYER, Scene, slot},
+    scene::{CoverEvent, FIGHTER, FIRST_SLOT, MadeItem, OTHERS, PLAYER, SLOTS, Scene, slot},
     stage::{self, Actor},
     stand_ins,
 };
@@ -273,8 +273,11 @@ impl Original {
         dangers.iter().for_each(|danger| put(*danger, HOLDERS, MANY));
         put(state, 0x80, Vec::leak(dangers.clone()).as_ptr());
 
-        let limbs: Vec<_> = (0..3).map(|_| memory(0x10)).collect();
+        let limbs: Vec<_> = (0..SLOTS).map(|_| memory(0x10)).collect();
         let slots: Vec<_> = limbs.iter().enumerate().map(|(place, limb)| make_slot(place, *limb)).collect();
+        put(slots[2], 0x20, keep([slots[3], slots[4]]));
+        put(slots[2], 0x30, 2_u32);
+        put(slots[2], 0x38, u32::from(scene.needs_both));
         let projectiles: Vec<_> = scene.items.iter().map(make_projectile).collect();
         let forms: Vec<_> = scene.items.iter().map(make_form).collect();
         let items = scene.items.iter().zip(&forms).map(|(made, form)| make_item(made, *form, &slots)).collect();
@@ -331,6 +334,7 @@ impl Original {
     pub fn set_time(&self, change: impl FnOnce(&mut Scene)) {
         let seconds = shared(|shared| {
             change(&mut shared.scene);
+            shared.set_target(shared.scene.target);
             shared.scene.seconds
         });
         // SAFETY: a number of the game.

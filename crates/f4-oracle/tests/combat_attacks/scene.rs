@@ -82,6 +82,8 @@ pub struct Scene {
     pub items: Vec<MadeItem>,
     pub attacks: Vec<(Name, Attack)>,
     pub temper: Temper,
+    /// Whether something in the third slot needs both of those that it is made of.
+    pub needs_both: bool,
     pub style: CombatStyle,
     /// Whom the fighter fights now, and whom in the last frame.
     pub target: usize,
@@ -239,6 +241,11 @@ impl MadeItem {
     }
 }
 
+/// How many slots there are. The third one is made of the two that follow.
+pub const SLOTS: usize = 5;
+/// The number of the value for the limb that the first slot needs.
+pub const FIRST_LIMB: u32 = 0x710;
+
 pub fn slot(place: usize) -> Link<EquipSlot> {
     Link::new(FormId(FIRST_SLOT + place as u32))
 }
@@ -255,7 +262,7 @@ fn attacks(fight: Fight, random: &mut Random) -> Vec<(Name, Attack)> {
                 strike_angle: pick(random, &[0.0, 35.0]),
                 recovery_seconds: random.between(0.0, 1.5),
                 weapon_slot: (random.below(4) == 0).then(|| slot(random.below(3) as usize)),
-                required_slot: (random.below(4) == 0).then(|| slot(2)),
+                required_slot: (random.below(3) == 0).then(|| slot(2 + random.below(3) as usize)),
                 ..Attack::default()
             };
             (Name::new(&format!("meleeStart{number}")), attack)
@@ -271,7 +278,7 @@ impl Scene {
         let items = (0..PLACES as u32 * 3)
             .map(|number| MadeItem::new(pick(random, fight.sorts()), number, number as usize % PLACES, random))
             .collect();
-        let target = pick(random, &OTHERS);
+        let (target, needs_both) = (pick(random, &OTHERS), random.below(2) == 0);
         let mut part = || random.between(0.0, 1.0);
         let temper = Temper { offensive: part(), defensive: part(), restraint: part() };
         let mut style = CombatStyle::default();
@@ -286,6 +293,7 @@ impl Scene {
             rules,
             items,
             temper,
+            needs_both,
             style,
             target,
             last_target: target,

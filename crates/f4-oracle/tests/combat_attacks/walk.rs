@@ -13,7 +13,7 @@ use f4_oracle::game::game;
 use crate::{
     original::{self, Original, shared},
     ours::{self, Ours},
-    scene::{Fight, Scene},
+    scene::{Fight, OTHERS, Scene},
     stage::Shared,
 };
 
@@ -39,10 +39,13 @@ fn walk(seed: u32) -> Vec<String> {
     let mut all = compare(&original, &mut ours, &name(0, "the start"));
     for frame in 1..FRAMES {
         let seconds = [0.0, 0.01, 0.1, 0.3, 1.0][outside.below(5) as usize];
+        // Somebody else says now and then whom they fight.
+        let new_target = (outside.below(6) == 0).then(|| OTHERS[outside.below(OTHERS.len() as u32) as usize]);
         let pass = |scene: &mut Scene| {
             scene.frame += 1;
             scene.seconds += seconds;
             scene.last_target = scene.target;
+            scene.target = new_target.unwrap_or(scene.target);
         };
         original.set_time(pass);
         pass(&mut ours.mind.person.scene);

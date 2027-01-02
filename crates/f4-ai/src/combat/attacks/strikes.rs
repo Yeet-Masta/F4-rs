@@ -1,7 +1,7 @@
 //! Blows with what somebody has in their hands, or with the hands.
 
 use f4_core::{name::Name, settings::settings};
-use f4_forms::{equipment::WeaponKind, person::Attack};
+use f4_forms::{Link, combat::EquipSlot, equipment::WeaponKind, person::Attack};
 use f4_world::{
     ActorKey,
     time::{TimeStamp, Timer},
@@ -344,7 +344,8 @@ impl StrikeContext {
     fn try_strike(&mut self, place: usize, target: ActorKey, turn: &mut Turn<'_, impl Combatant>) -> bool {
         let Some(strike) = self.strikes.get(place) else { return false };
         let attack = &strike.attack;
-        let is_crippled = attack.required_slot.is_some_and(|slot| turn.who.is_crippled(slot));
+        let is_crippled = turn.who.minds_hurt_limbs()
+            && attack.required_slot.is_some_and(|slot| needs_hurt_limb(slot, turn.who, DEEPEST));
         let is_to_side = attack.attack_angle != 0.0;
         let can_strike = !is_crippled
             && (is_to_side || turn.who.strikes_toward(target, Some(attack), turn.rules.strikes.angle_part))
@@ -453,6 +454,21 @@ impl StrikeContext {
             turn.who.board_mut().set(keys::ANIMATED_ATTACK, TimeStamp::now(turn.clock));
         }
     }
+}
+
+/// How deep slots are looked at that are made of others. A mod could have some that are made of themselves.
+const DEEPEST: u32 = 16;
+
+/// Whether something in a slot needs a limb that is hurt. If the slot is made of others of which it takes one, all of
+/// them have to be hurt.
+fn needs_hurt_limb(slot: Link<EquipSlot>, who: &impl Combatant, depth: u32) -> bool {
+    let Some(form) = who.forms().get(slot).filter(|_| depth > 0) else { return false };
+    let slot = &form.data;
+    if slot.parents.is_empty() {
+        return slot.condition.is_some_and(|limb| who.is_hurt(limb));
+    }
+    let mut parents = slot.parents.iter().flatten().map(|parent| needs_hurt_limb(*parent, who, depth - 1));
+    if slot.uses_all_parents { parents.any(|is_hurt| is_hurt) } else { parents.all(|is_hurt| is_hurt) }
 }
 
 /// How far somebody reaches with an item.

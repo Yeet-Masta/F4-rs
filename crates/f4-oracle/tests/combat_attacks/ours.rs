@@ -24,11 +24,13 @@ use f4_ai::combat::{
     weapons::{Item, Object, Ranges},
 };
 use f4_core::{name::Name, random::Random};
-use f4_formats::Result;
+use f4_formats::{Result, plugin::Header};
 use f4_forms::{
     Any, FormId, Forms, Link,
+    actor_value::ActorValue,
     combat::{CombatStyle, EquipSlot},
     equipment::{Ammo, WeaponStats},
+    load_order::{Plugin, Slot},
     person::Attack,
 };
 use f4_save::{Reader, Writer};
@@ -41,7 +43,7 @@ use slotmap::{Key, KeyData};
 
 use crate::{
     buffers::{our_load, our_save},
-    scene::{CoverEvent, FIGHTER, FIRST_SLOT, FISTS, OTHERS, PLAYER, Scene, slot},
+    scene::{CoverEvent, FIGHTER, FIRST_LIMB, FIRST_SLOT, FISTS, OTHERS, PLAYER, SLOTS, Scene, slot},
 };
 
 /// The trees that this is about. The others are only waiting.
@@ -457,8 +459,11 @@ impl Combatant for Person {
     fn is_lame(&self) -> bool {
         self.scene.yes(8, "is lame", &[])
     }
-    fn is_crippled(&self, slot: Link<EquipSlot>) -> bool {
-        self.scene.yes(60, "race minds", &[]) && self.scene.yes(50, "is crippled", &[slot.id.0.into()])
+    fn minds_hurt_limbs(&self) -> bool {
+        self.scene.yes(60, "race minds", &[])
+    }
+    fn is_hurt(&self, limb: Link<ActorValue>) -> bool {
+        self.scene.yes(50, "is hurt", &[limb.id.0.into()])
     }
     fn speed(&self) -> f32 {
         self.speed_of(key(FIGHTER))
@@ -817,6 +822,30 @@ fn waiting(name: &str) -> outline::Outline {
     node(format!("Root - {name}"), Kind::Root, vec![node("Wait".to_owned(), Kind::Pause, Vec::new())])
 }
 
+/// The forms of a made-up plugin: all slots.
+fn slots(needs_both: bool) -> Forms {
+    let bytes = |numbers: &[u32]| numbers.iter().flat_map(|number| number.to_le_bytes()).collect::<Vec<_>>();
+    let field = |tag: &[u8; 4], numbers: &[u32]| {
+        [&tag[..], &(numbers.len() as u16 * 4).to_le_bytes(), &bytes(numbers)].concat()
+    };
+    let record =
+        |tag: &[u8; 4], id, data: &[u8]| [&tag[..], &bytes(&[data.len() as u32, 0, id, 0, 131]), data].concat();
+    let mut records = record(b"TES4", 0, &[]);
+    for place in 0..SLOTS {
+        let data = if place == 2 {
+            let parents = [3, 4].map(|parent| slot(parent).id.0);
+            [field(b"PNAM", &parents), field(b"DATA", &[needs_both.into()])].concat()
+        } else {
+            field(b"ANAM", &[FIRST_LIMB + place as u32])
+        };
+        records.extend(record(b"EQUP", slot(place).id.0, &data));
+    }
+    let plugin = Plugin { name: String::new(), header: Header::default(), slot: Slot::Normal(0), masters: Vec::new() };
+    let mut forms = Forms::default();
+    forms.load(&plugin, &records, None).unwrap();
+    forms
+}
+
 /// Everything of a case.
 pub struct Ours {
     machine: Machine<Fighting>,
@@ -827,7 +856,7 @@ pub struct Ours {
 impl Ours {
     pub fn new(scene: Scene) -> Self {
         let state = State::new(&CourageSettings::default(), &mut Random::new(1), Clock::default());
-        let (rules, ranges) = (scene.rules, scene.ranges());
+        let (rules, ranges, forms) = (scene.rules, scene.ranges(), slots(scene.needs_both));
         let person = Person {
             scene,
             state,
@@ -836,7 +865,7 @@ impl Ours {
             ranges,
             aims: Vec::new(),
             paths: 0,
-            forms: Forms::default(),
+            forms,
         };
         Self { machine: Machine::default(), forest: forest(), mind: Fighting { person, rules } }
     }
