@@ -10,3 +10,4 @@ pub mod group;
 pub mod shapes;
 pub mod state;
 pub mod tree;
+pub mod weapons;
