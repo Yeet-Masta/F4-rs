@@ -29,7 +29,7 @@ mod listeners;
 use std::{collections::VecDeque, ops::ControlFlow};
 
 pub use self::{
-    event::{Boundary, Contact, Event, EventKind, ItemNumber, Journey, PackageChange, QuestChange},
+    event::{Boundary, CombatState, Contact, Event, EventKind, ItemNumber, Journey, PackageChange, QuestChange},
     follow_up::{BadFollowUp, FollowUp},
     hit::{Hit, Strike, StrikeFlags},
     listeners::Listeners,
