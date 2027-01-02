@@ -1,5 +1,7 @@
 //! Ragdolls: the game's own driver beside ours, with the same bodies, poses and orders.
 
+#[path = "../graph_bones/around.rs"]
+mod around;
 #[expect(dead_code, reason = "it can do more than these tests need")]
 #[path = "../bodies/original.rs"]
 mod original;
@@ -13,4 +15,5 @@ mod twins;
 mod drive;
 mod falls;
 mod files;
+mod graphs;
 mod people;

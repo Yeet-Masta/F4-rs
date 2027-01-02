@@ -100,11 +100,22 @@ extern "win64" fn number_of_bone(_: usize, _: usize, bone: i16) -> i16 {
 }
 
 impl Game {
-    /// Lets [`Character::renumber_ragdoll`] say which bone of a ragdoll is which, for the rest of the process.
-    pub fn number_bones_of_ragdolls(&mut self) {
+    /// Lets [`Character::renumber_ragdoll`] say which bone of a ragdoll is which, and keeps graphs with a ragdoll from
+    /// looking for a whole world around them, for the rest of the process.
+    pub fn stand_in_for_ragdolls(&mut self) {
         const GET_NUMBER: usize = 0x1_40f9_8ef0;
-        // SAFETY: the signature of the function, whose first two arguments are an interface and a context.
-        unsafe { self.replace(GET_NUMBER, number_of_bone as *const c_void) };
+        /// `GraphPhysicsStepListener::AddGraphToUpdate`, `bhkWorld::AddPhysicsStepListener`, and
+        /// `BShkbAnimationGraph::InterpPose`, which takes the pose of the ragdoll over. Tests say themselves when a ragdoll
+        /// is driven and when its pose is taken over.
+        const MOVE: [usize; 3] = [0x1_4163_c4f0, 0x1_41d7_2090, 0x1_4161_d9a0];
+
+        extern "win64" fn nothing(_: usize, _: usize, _: usize) {}
+        // SAFETY: the signatures of the functions. The first two arguments of the first one are an interface and a context,
+        // and the others give nothing back.
+        unsafe {
+            self.replace(GET_NUMBER, number_of_bone as *const c_void);
+            MOVE.into_iter().for_each(|function| self.replace(function, nothing as *const c_void));
+        }
     }
 }
 
@@ -123,6 +134,9 @@ impl Character<'_> {
     /// For a `hknpWorld` and a `hknpRagdollData` of the same game, which live as long as the character.
     pub unsafe fn give_ragdoll(&mut self, world: *mut c_void, data: *const c_void) -> Ragdoll {
         const RAGDOLLS: i32 = 0x20;
+        /// Where a `bhkWorld` has its `hkbnpPhysicsInterface`.
+        const INTERFACE_OF_WORLD: usize = 0x30;
+
         let physics = Memory::new();
         let interface = Box::leak(Memory::new());
         // SAFETY: the signatures of the constructors of `hkbnpPhysicsInterface`, with nothing for threads, and of
@@ -138,6 +152,9 @@ impl Character<'_> {
             }
             call(0x1_4187_efe0, [character, interface.address(), 0, 0]);
         }
+        let mut stand_in = Memory::new();
+        stand_in.set(INTERFACE_OF_WORLD, physics.address());
+        self.world = Some(stand_in);
         Ragdoll { physics, interface: (&raw mut *interface).cast() }
     }
 
@@ -240,6 +257,11 @@ impl Character<'_> {
             let weights = data.cast::<Place>().add(pose.len()).cast::<f32>();
             (0..=pose.len()).for_each(|index| weights.add(index).write(1.0));
         }
+    }
+
+    /// What the graph played, before the ragdoll has a say in it. [`pose`](Self::pose) is what becomes of it in a scene.
+    pub fn played_pose(&self) -> Vec<Bone> {
+        self.pose_of(place::OUTPUT)
     }
 
     /// Whether the files gave the character a ragdoll of its own, which only knows its skeleton.

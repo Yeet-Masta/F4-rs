@@ -427,7 +427,7 @@ impl Graph {
             if events.play == Some(event) {
                 finder.is_looking = false;
             } else if events.find == Some(event) {
-                finder.is_looking = true;
+                finder.look_again();
             }
         }
     }
@@ -485,11 +485,30 @@ impl Graph {
         }
     }
 
+    /// Lets all children stand still while a blend looks for one of them.
+    fn wait_in_blend(&mut self, node: NodeId, blend: &Blend, home: Home) {
+        self.keep_no_step(node);
+        let Some(state) = self.blend_mut(node) else { return };
+        let active: Vec<_> = state.children.iter().map(|child| child.is_active).collect();
+        let is_active = |index: usize| active.get(index).is_some_and(|active| *active);
+        let beginning = state.finder.as_mut().and_then(|finder| finder.take_beginning(is_active));
+        for (index, child) in blend.children.iter().enumerate().filter(|(index, _)| is_active(*index)) {
+            let Some(child) = child.generator.map(|child| home.node(child)) else { continue };
+            if let Some(running) = self.nodes.get_mut(child) {
+                running.sync.give_up();
+                running.sync.speed = 0.0;
+            }
+            if beginning == Some(index) {
+                self.set_time_of(child, 0.0);
+            }
+        }
+    }
+
     pub(super) fn sync_blend(&mut self, node: NodeId, blend: &Blend) {
         let Some(home) = self.home(node) else { return };
         let Some(state) = self.blend_mut(node) else { return };
         if state.finder.as_ref().is_some_and(|finder| finder.is_looking) {
-            self.keep_no_step(node);
+            self.wait_in_blend(node, blend, home);
             return;
         }
         let mut children = Vec::new();

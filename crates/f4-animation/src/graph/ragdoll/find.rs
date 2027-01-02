@@ -33,8 +33,10 @@ pub struct Finder {
     /// The bones that say how a pose is turned.
     pub marks: [i16; 3],
     pub hips: i16,
-    /// Whether it still looks.
+    /// Whether it still looks. What is found stands still meanwhile.
     pub is_looking: bool,
+    /// Whether what is found has to begin again, as it was told to look again.
+    begins_again: bool,
     /// How the children begin.
     candidates: Option<Candidates>,
     found: Option<usize>,
@@ -66,6 +68,7 @@ impl Finder {
             marks: finding.marks,
             hips: finding.hips,
             is_looking: false,
+            begins_again: false,
             candidates: None,
             found: None,
             best: None,
@@ -91,6 +94,18 @@ impl Finder {
             let poses: Vec<_> = poses().iter().map(|pose| ragdoll.model_from_actor(pose)).collect();
             Some(Candidates::new(marks, ragdoll.up(), poses.iter()))
         });
+    }
+
+    /// Hears that it has to look again, after something that was found has played.
+    pub fn look_again(&mut self) {
+        (self.is_looking, self.begins_again) = (true, true);
+    }
+
+    /// The child that has to begin again, if any does. `is_active` says which ones play.
+    pub fn take_beginning(&mut self, is_active: impl FnOnce(usize) -> bool) -> Option<usize> {
+        let found = self.found.filter(|found| self.begins_again && is_active(*found))?;
+        self.begins_again = false;
+        Some(found)
     }
 
     pub fn end(&mut self) {

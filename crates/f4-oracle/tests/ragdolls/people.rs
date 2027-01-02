@@ -104,7 +104,7 @@ impl<'a> Person<'a> {
     /// Loads somebody into both worlds. `game` is used for nothing else meanwhile.
     pub fn load(game: &'a mut Game, found: &'static Found) -> Option<Self> {
         let path = project_of(game, found)?;
-        game.number_bones_of_ragdolls();
+        game.stand_in_for_ragdolls();
         let behaviors = game.behaviors();
         let mut read = |path: &str| Ok(behaviors.file(&format!(r"Meshes\{path}")));
         let project = Project::load(&path, &mut read).unwrap();
