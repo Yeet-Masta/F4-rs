@@ -93,6 +93,21 @@ fn lower(names: impl IntoIterator<Item = String>) -> BTreeSet<String> {
     names.into_iter().map(|name| name.to_ascii_lowercase()).collect()
 }
 
+/// Changes how a name ends, or what stands in it, as most names of the game have the same.
+fn with_other_end(mut name: String, pick: &mut impl FnMut(usize) -> usize) -> String {
+    const OTHERS: [&str; 3] = [r"$(Subgraph)\$(Archetype)\$(Flavor)\*.hkx", r"A\$(Flavor).hkx", r"Plain\Idle.hkx"];
+    match pick(8) {
+        0 => name.truncate(name.rfind('\\').unwrap() + pick(2)),
+        1 => name = format!(r"{}\*.hkx", name.rsplit_once('\\').unwrap().0),
+        2 => name = name.replace(r"\", "/"),
+        3 => name = format!(r"$(Subgraph)\Idle\..\{}", name.rsplit_once('\\').unwrap().1),
+        4 => name = name.replace("$(Subgraph)", r"$(Subgraph)\$(Archetype)"),
+        5 => OTHERS[pick(OTHERS.len())].clone_into(&mut name),
+        _ => {}
+    }
+    name
+}
+
 #[test]
 #[ignore = "needs the game and its files"]
 fn idles_can_be_the_same_files() {
@@ -136,20 +151,7 @@ fn idles_can_be_the_same_files() {
     let (mut several, mut replaced, mut fallbacks) = (0, 0, 0);
     for round in 0..6000 {
         let mut pick = |count: usize| random.below(count as u32) as usize;
-        let mut name = names[pick(names.len())].clone();
-        // Other ends, as most names have the same.
-        match pick(8) {
-            0 => name.truncate(name.rfind('\\').unwrap() + pick(2)),
-            1 => name = format!(r"{}\*.hkx", name.rsplit_once('\\').unwrap().0),
-            2 => name = name.replace(r"\", "/"),
-            3 => name = format!(r"$(Subgraph)\Idle\..\{}", name.rsplit_once('\\').unwrap().1),
-            4 => name = name.replace("$(Subgraph)", r"$(Subgraph)\$(Archetype)"),
-            5 => {
-                name = [r"$(Subgraph)\$(Archetype)\$(Flavor)\*.hkx", r"A\$(Flavor).hkx", r"Plain\Idle.hkx"][pick(3)]
-                    .to_owned()
-            }
-            _ => {}
-        }
+        let name = with_other_end(names[pick(names.len())].clone(), &mut pick);
         let mut own: Vec<String> = Vec::new();
         for _ in 0..pick(4) {
             own.push(folders[pick(folders.len())].to_owned());

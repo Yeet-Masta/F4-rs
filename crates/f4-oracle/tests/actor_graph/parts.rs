@@ -366,6 +366,97 @@ fn sets_come_from_the_records_of_races() {
     assert!(count > 3000, "{count}");
 }
 
+/// Lets one thing happen to somebody, here and in the game.
+fn do_something(
+    what: usize,
+    step: u32,
+    person: &Person,
+    (ours, bodies): (&mut Parts, &mut Bodies<'_>),
+    theirs: &Original<'_>,
+    about: &str,
+) {
+    let look = person.look();
+    // SAFETY: the signatures of these functions of `AIProcess`.
+    unsafe {
+        match what {
+            0 => {
+                theirs.ask(0x1_40e3_8100, 0, false);
+                theirs.ask(0x1_40e3_84c0, scene(|scene| scene.manager), false);
+                let sits = (!person.furniture.is_empty()).then_some(&*person.furniture);
+                ours.begin(&look, sits, bodies);
+            }
+            1 | 2 | 11..=20 => {
+                let (kind, function) =
+                    if what % 2 == 1 { (Kind::Movement, 0x1_40e3_8ba0) } else { (Kind::Weapon, 0x1_40e3_8dc0) };
+                assert_eq!(ours.change(kind, &look, bodies), theirs.ask(function, 0, false), "{about}");
+            }
+            3 | 4 | 21..=26 => {
+                let (kind, function) =
+                    if what % 2 == 1 { (Kind::Movement, 0x1_40e3_8ca0) } else { (Kind::Weapon, 0x1_40e3_8ec0) };
+                ours.exchange(kind, &look, bodies);
+                theirs.ask(function, 0, false);
+            }
+            5 if !person.furniture.is_empty() => {
+                ours.go_to_furniture(&look, &person.furniture, bodies);
+                theirs.ask(0x1_40e3_9170, scene(|scene| scene.furniture), false);
+            }
+            6 if !person.furniture.is_empty() => {
+                type Release = unsafe extern "win64" fn(Address, Address, bool, bool);
+                let release: Release = theirs.game.function(0x1_40e3_9280);
+                release(theirs.process.address(), theirs.actor.address(), true, true);
+                // What loads the graph then also changes how the actor stands if there is none, so only the first
+                // half is compared, and the second by what begins an interaction.
+                ours.leave_furniture(bodies);
+            }
+            7 | 30 => {
+                type Release = unsafe extern "win64" fn(Address, Address, bool, bool);
+                theirs.ask(0x1_40e3_9250, 0, false);
+                let release: Release = theirs.game.function(0x1_40e3_9280);
+                release(theirs.process.address(), theirs.actor.address(), true, false);
+                ours.use_furniture(bodies);
+            }
+            8 if step % 5 == 0 => {
+                theirs.ask(0x1_40e3_8100, 0, false);
+                ours.clear(bodies);
+            }
+            _ => {}
+        }
+    }
+}
+
+/// Everything that one can ask about the graphs of somebody has the same answer as in the game.
+fn assert_same(ours: &Parts, theirs: &Original<'_>, about: &str) {
+    let our_roots: Vec<_> = ours
+        .roots()
+        .iter()
+        .map(|root| (root.set.id().0, root.view == View::Own, root.wanted as u8, root.is_playing))
+        .collect();
+    assert_eq!(our_roots, theirs.roots(), "{about}");
+    for (role, list) in [(Role::Movement, 0), (Role::Weapon, 2), (Role::Furniture, 4)] {
+        let ours: Vec<_> = ours.of(role).map(|(_, id)| id.0).collect();
+        assert_eq!(ours, theirs.held(list), "{about}, {role:?}");
+    }
+    if let Some(stance) = ours.roots().stance() {
+        assert_eq!(stance.0, scene(|scene| scene.stance), "{about}");
+    }
+    for (view, with_ending) in [(View::Outside, false), (View::Outside, true), (View::Own, false), (View::Own, true)] {
+        let ours = ours.roots().playing(view, with_ending).map(|set| set.id().0);
+        assert_eq!(ours, theirs.playing(view == View::Own, with_ending), "{about}");
+    }
+    // SAFETY: as above.
+    unsafe {
+        for (kind, list, function) in [(Kind::Movement, 1, 0x1_40e3_8b20), (Kind::Weapon, 3, 0x1_40e3_8d40)] {
+            assert_eq!(ours.is_ready(kind), theirs.ask(function, 0, false), "{about}, {kind:?}");
+            assert_eq!(ours.is_changing(kind), !theirs.held(list).is_empty(), "{about}, {kind:?}");
+        }
+        assert_eq!(ours.can_use_furniture(), theirs.ask(0x1_40e3_8aa0, 0, false), "{about}");
+        assert_eq!(ours.is_complete(), theirs.ask(0x1_40e3_86a0, 0, false), "{about}");
+    }
+    let names = ours.roots().for_idles(View::Outside, &Events::default());
+    let expected = our_roots.iter().rev().filter(|root| !root.1 && root.2 > 0).count();
+    assert_eq!(names.len(), expected);
+}
+
 #[test]
 #[ignore = "needs the game and its files"]
 fn graphs_come_and_go_with_what_somebody_does() {
@@ -425,55 +516,9 @@ fn graphs_come_and_go_with_what_somebody_does() {
                 }
                 scene.person.clone()
             });
-            let look = person.look();
             let about = format!("{count} graphs, step {step}, {what}");
             let bodies = &mut Bodies { graphs: &mut graphs, races: &races, library: &mut shelf };
-            // SAFETY: the signatures of these functions of `AIProcess`.
-            unsafe {
-                match what {
-                    0 => {
-                        theirs.ask(0x1_40e3_8100, 0, false);
-                        theirs.ask(0x1_40e3_84c0, scene(|scene| scene.manager), false);
-                        let sits = (!person.furniture.is_empty()).then_some(&*person.furniture);
-                        ours.begin(&look, sits, bodies);
-                    }
-                    1 | 2 | 11..=20 => {
-                        let (kind, function) =
-                            if what % 2 == 1 { (Kind::Movement, 0x1_40e3_8ba0) } else { (Kind::Weapon, 0x1_40e3_8dc0) };
-                        assert_eq!(ours.change(kind, &look, bodies), theirs.ask(function, 0, false), "{about}");
-                    }
-                    3 | 4 | 21..=26 => {
-                        let (kind, function) =
-                            if what % 2 == 1 { (Kind::Movement, 0x1_40e3_8ca0) } else { (Kind::Weapon, 0x1_40e3_8ec0) };
-                        ours.exchange(kind, &look, bodies);
-                        theirs.ask(function, 0, false);
-                    }
-                    5 if !person.furniture.is_empty() => {
-                        ours.go_to_furniture(&look, &person.furniture, bodies);
-                        theirs.ask(0x1_40e3_9170, scene(|scene| scene.furniture), false);
-                    }
-                    6 if !person.furniture.is_empty() => {
-                        type Release = unsafe extern "win64" fn(Address, Address, bool, bool);
-                        let release: Release = theirs.game.function(0x1_40e3_9280);
-                        release(theirs.process.address(), theirs.actor.address(), true, true);
-                        // What loads the graph then also changes how the actor stands if there is none, so only the first
-                        // half is compared, and the second by what begins an interaction.
-                        ours.leave_furniture(bodies);
-                    }
-                    7 | 30 => {
-                        type Release = unsafe extern "win64" fn(Address, Address, bool, bool);
-                        theirs.ask(0x1_40e3_9250, 0, false);
-                        let release: Release = theirs.game.function(0x1_40e3_9280);
-                        release(theirs.process.address(), theirs.actor.address(), true, false);
-                        ours.use_furniture(bodies);
-                    }
-                    8 if step % 5 == 0 => {
-                        theirs.ask(0x1_40e3_8100, 0, false);
-                        ours.clear(bodies);
-                    }
-                    _ => {}
-                }
-            }
+            do_something(what, step, &person, (&mut ours, bodies), &theirs, &about);
             did[what.min(9)] += 1;
             if random.below(3) == 0 {
                 // Something that somebody wants has been read.
@@ -508,39 +553,12 @@ fn graphs_come_and_go_with_what_somebody_does() {
             }
             was_playing = playing;
 
-            let our_roots: Vec<_> = ours
-                .roots()
-                .iter()
-                .map(|root| (root.set.id().0, root.view == View::Own, root.wanted as u8, root.is_playing))
-                .collect();
-            assert_eq!(our_roots, theirs.roots(), "{about}");
-            ended_late += our_roots.iter().filter(|root| root.2 == 0).count();
-            for (role, list) in [(Role::Movement, 0), (Role::Weapon, 2), (Role::Furniture, 4)] {
-                let ours: Vec<_> = ours.of(role).map(|(_, id)| id.0).collect();
-                assert_eq!(ours, theirs.held(list), "{about}, {role:?}");
-            }
-            if let Some(stance) = ours.roots().stance() {
-                assert_eq!(stance.0, scene(|scene| scene.stance), "{about}");
-            }
-            for (view, with_ending) in
-                [(View::Outside, false), (View::Outside, true), (View::Own, false), (View::Own, true)]
-            {
-                let ours = ours.roots().playing(view, with_ending).map(|set| set.id().0);
-                assert_eq!(ours, theirs.playing(view == View::Own, with_ending), "{about}");
-            }
-            // SAFETY: as above.
-            unsafe {
-                for (kind, list, function) in [(Kind::Movement, 1, 0x1_40e3_8b20), (Kind::Weapon, 3, 0x1_40e3_8d40)] {
-                    assert_eq!(ours.is_ready(kind), theirs.ask(function, 0, false), "{about}, {kind:?}");
-                    assert_eq!(ours.is_changing(kind), !theirs.held(list).is_empty(), "{about}, {kind:?}");
-                    waited += usize::from(ours.is_changing(kind) && !ours.is_ready(kind));
-                }
-                assert_eq!(ours.can_use_furniture(), theirs.ask(0x1_40e3_8aa0, 0, false), "{about}");
-                assert_eq!(ours.is_complete(), theirs.ask(0x1_40e3_86a0, 0, false), "{about}");
-            }
-            let names = ours.roots().for_idles(View::Outside, &Events::default());
-            let expected = our_roots.iter().rev().filter(|root| !root.1 && root.2 > 0).count();
-            assert_eq!(names.len(), expected);
+            assert_same(&ours, &theirs, &about);
+            ended_late += ours.roots().iter().filter(|root| root.wanted == 0).count();
+            waited += [Kind::Movement, Kind::Weapon]
+                .into_iter()
+                .filter(|&kind| ours.is_changing(kind) && !ours.is_ready(kind))
+                .count();
         }
         let held = scene(|scene| scene.held.clone());
         assert!(held.keys().all(|(graph, _)| theirs.graphs.iter().any(|other| other.address() == *graph)));

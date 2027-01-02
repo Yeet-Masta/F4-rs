@@ -210,7 +210,8 @@ mod tests {
         assert!((aside - 0.59).abs() < 1e-6, "{aside}");
         assert_eq!(sum.next(Axis::Aside, looking, true, &settings, 9.0), 1.0, "it has a limit");
         assert_eq!(sum.next(Axis::Aside, looking, false, &settings, 0.1), 0.5);
-        let up = Sum::NEW.next(Axis::Up, looking, true, &settings, 0.1);
+        let mut sum = Sum::NEW;
+        let up = sum.next(Axis::Up, looking, true, &settings, 0.1);
         assert!((up - 0.443_75).abs() < 1e-6, "looking up moves it the other way: {up}");
     }
 }

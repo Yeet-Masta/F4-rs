@@ -9,7 +9,7 @@ use std::{
 
 use f4_animation::{
     graph::{Behavior, Project},
-    library::{AnimationSet, GraphId, Role},
+    library::{AnimationSet, GraphId, Races, Role},
     speeds::SpeedLimits,
 };
 use f4_core::random::Random;
@@ -102,13 +102,9 @@ impl Library for Shelf<'_> {
 /// Who is the same for their graph: race, sex and labels.
 type Same = (FormId, bool, Vec<FormId>);
 
-#[test]
-#[ignore = "needs the game and its files"]
-fn everybody_has_a_graph_that_runs() {
-    const SECONDS: f32 = 1.0 / 30.0;
-    let forms = forms();
-    let races = sets_of_races(&forms);
-    let people = People::new(&forms, 1, VitalSettings::default());
+/// The people who are the same for their graph, together.
+fn kinds_of_people(forms: &Forms, races: &Races<FormId, FormId>) -> BTreeMap<Same, Vec<FormId>> {
+    let people = People::new(forms, 1, VitalSettings::default());
     let mut kinds: BTreeMap<Same, Vec<FormId>> = BTreeMap::new();
     let mut without_race = 0;
     for person in &forms.people {
@@ -127,6 +123,16 @@ fn everybody_has_a_graph_that_runs() {
     }
     let all: usize = kinds.values().map(Vec::len).sum();
     println!("{all} people of {} kinds, {without_race} without a race", kinds.len());
+    kinds
+}
+
+#[test]
+#[ignore = "needs the game and its files"]
+fn everybody_has_a_graph_that_runs() {
+    const SECONDS: f32 = 1.0 / 30.0;
+    let forms = forms();
+    let races = sets_of_races(&forms);
+    let kinds = kinds_of_people(&forms, &races);
 
     let mut game = game();
     let settings = ChannelSettings::default();

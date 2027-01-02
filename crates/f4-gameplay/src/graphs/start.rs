@@ -116,7 +116,9 @@ mod tests {
 
     #[test]
     fn angles_come_back_within_half_a_turn() {
-        for (angle, expected) in [(4.0, 4.0 - 6.283_185), (-4.0, 6.283_185 - 4.0), (1.0, 1.0)] {
+        use std::f32::consts::TAU;
+
+        for (angle, expected) in [(4.0, 4.0 - TAU), (-4.0, TAU - 4.0), (1.0, 1.0)] {
             assert!((within_half_turn(angle) - expected).abs() < 1e-5, "{angle}");
         }
     }
