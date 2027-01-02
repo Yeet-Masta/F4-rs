@@ -1,6 +1,6 @@
 //! Reads graphs out of Havok's files.
 
-use std::{collections::HashMap, sync::Arc};
+use std::{collections::HashMap, num::NonZeroU32, sync::Arc};
 
 use f4_formats::{
     Result,
@@ -735,13 +735,7 @@ impl Reader<'_> {
                 });
             }
             "BSAssignVariablesModifier" => assign(members)?,
-            "BSEventEveryNEventsModifier" => Modifier::EveryNth {
-                wanted: self.signal(members, "eventToCheckFor")?.event,
-                sent: self.signal(members, "eventToSend")?,
-                count: narrow(members, "numberOfEventsBeforeSend")?,
-                least: narrow(members, "minimumNumberOfEventsBeforeSend")?,
-                is_random: members.flag("randomizeNumberOfEvents")?,
-            },
+            "BSEventEveryNEventsModifier" => self.every_nth(members)?,
             "BSEventOnDeactivateModifier" => Modifier::AtEnd { sent: self.signal(members, "event")? },
             "BSEventOnFalseToTrueModifier" => {
                 let mut on_true = |number| -> Result<OnTrue> {
@@ -773,11 +767,13 @@ impl Reader<'_> {
                 after: members.real("alarmTimeSeconds")?,
                 sent: self.signal(members, "alarmEvent")?,
                 repeats: members.flag("resetAlarm")?,
+                ends_when_off: false,
             },
             "hkbTimerModifier" => Modifier::Alarm {
                 after: members.real("alarmTimeSeconds")?,
                 sent: self.signal(members, "alarmEvent")?,
                 repeats: false,
+                ends_when_off: true,
             },
             "BSRandomAlarmModifier" => Modifier::RandomAlarm {
                 least: members.real("alarmTimeSecondsMin")?,
@@ -806,6 +802,19 @@ impl Reader<'_> {
             _ => self.moves_bones(members)?,
         };
         Ok(Kind::Modifier { is_enabled, modifier })
+    }
+
+    fn every_nth(&mut self, members: Members) -> Result<Modifier> {
+        let count: i8 = narrow(members, "numberOfEventsBeforeSend")?;
+        let period = u32::try_from(count).ok().and_then(NonZeroU32::new).unwrap_or(NonZeroU32::MIN);
+        let has_dice = members.flag("randomizeNumberOfEvents")?;
+        Ok(Modifier::EveryNth {
+            wanted: self.signal(members, "eventToCheckFor")?.event,
+            sent: self.signal(members, "eventToSend")?,
+            count,
+            least: narrow(members, "minimumNumberOfEventsBeforeSend")?,
+            period: (!has_dice).then_some(period),
+        })
     }
 
     fn moves_bones(&mut self, members: Members) -> Result<Modifier> {
