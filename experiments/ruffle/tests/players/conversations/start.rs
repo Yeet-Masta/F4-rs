@@ -1,7 +1,7 @@
 //! The main menu and the one of a game that is stopped: saves, settings, keys, help and add-ons.
 
 use f4_oracle::{
-    player::{Action, Answer, Answers, Data, Opening, Picture, Step, Target},
+    player::{Action, Answer, Answers, Data, Input, Opening, Picture, Step, Target},
     scaleform::scripts,
 };
 
@@ -101,6 +101,44 @@ fn entries(dice: &mut Dice) -> Vec<Data> {
     (0..7).map(|_| Data::Bool(dice.below(3) > 0)).collect()
 }
 
+const ENTER: u32 = 13;
+/// The pages need about as many frames to come.
+const SOME_TIME: u32 = 25;
+
+/// Somebody goes to any entry of the menu and takes it.
+fn choose(dice: &mut Dice) -> Vec<Move> {
+    vec![set("MainPanel_mc.List_mc.selectedIndex", whole(dice.below(8))), Move::Key(ENTER, 1), Move::Wait(SOME_TIME)]
+}
+
+/// The same with a page of settings: how the game plays, keys, what is shown, and sounds.
+fn choose_page(dice: &mut Dice) -> Vec<Move> {
+    let page = set("SettingsPanel_mc.SettingsList_mc.selectedIndex", whole(dice.below(4)));
+    vec![page, Move::Key(ENTER, 1), Move::Wait(SOME_TIME)]
+}
+
+/// The menu at its settings, where it begins with none of the others.
+fn settings_of(menu: &'static str) -> Conversation {
+    const ENTRY: u32 = 4;
+    let mut conversation = start(menu);
+    conversation.begin.extend([
+        first(MENU, "SetAudioAvailable", vec![]),
+        Step::Game(Action::set(Target::movie(MENU).at("MainPanel_mc.List_mc"), [("selectedIndex", whole(ENTRY))])),
+        Step::Input(Input::KeyDown(ENTER)),
+        Step::Frames(1),
+        Step::Input(Input::KeyUp(ENTER)),
+        Step::Frames(SOME_TIME),
+    ]);
+    conversation.game = vec![
+        choose_page,
+        choose_page,
+        choose_page,
+        |dice| vec![call("onFinishRemapMode", [dice.is_lucky().into()])],
+        |_| vec![call("onSettingsSaved", [])],
+        |dice| vec![set("isSurvivalAvailable", dice.is_lucky())],
+    ];
+    conversation
+}
+
 fn start(menu: &'static str) -> Conversation {
     let is_paused = menu == "PauseMenu";
     let mut begin = vec![];
@@ -125,7 +163,14 @@ fn start(menu: &'static str) -> Conversation {
         object: MENU,
         opening: opening(),
         begin,
+        // Most of the menu is some steps away from its beginning.
         game: vec![
+            choose,
+            choose,
+            choose,
+            choose,
+            choose,
+            choose,
             |dice| vec![Move::Call("InitList".to_owned(), entries(dice))],
             |_| vec![call("SetAudioAvailable", [])],
             |dice| vec![call("onFinishRemapMode", [dice.is_lucky().into()])],
@@ -148,11 +193,12 @@ fn start(menu: &'static str) -> Conversation {
 #[ignore = "needs the game's executable and files"]
 fn games_begin_in_the_same_way() {
     hold_all(
-        &[start("MainMenu")],
+        &[start("MainMenu"), settings_of("MainMenu")],
         &[
             "AcceptLegalDoc",
             "CClubBlockedByBnet",
             "CClubBlockedByPermissions",
+            "ContinueGame",
             "DeleteAllMods",
             "DeleteDLC",
             "DeleteMod",
@@ -171,20 +217,20 @@ fn games_begin_in_the_same_way() {
             "InstallMod_NonBnet",
             "LoadThumbnail",
             "ModsBlockedByBnet",
-            "PopulateCharacterList",
             "PopulateEULA",
-            "PopulateLoadList",
             "PopulateSaveList",
             "PurchaseDLC",
             "RateMod",
             "ReportMod",
             "RequestAudioOptions",
             "RequestDisplayOptions",
+            "RequestInputMappings",
             "ResetControlsToDefaults",
             "SaveSettings",
             "SetCurrentCharacter",
             "SetToMenu",
             "ShowChangeUser",
+            "ShowCreditMenu",
             "ShowPlatformHelp",
             "StartCategoryRefresh",
             "StartRemapMode",
@@ -211,11 +257,9 @@ fn games_begin_in_the_same_way() {
             "onLibraryReorderComplete",
             "onLoginScreenClose",
             "onLoginScreenOpen",
-            "onNewPress",
             "onPipboyColorUpdate",
             "onQuitPress",
             "populateDetails",
-            "requestLoadGame",
             "searchForMods",
             "startEditText",
         ],
@@ -226,9 +270,10 @@ fn games_begin_in_the_same_way() {
 #[ignore = "needs the game's executable and files"]
 fn stopped_games_go_on_in_the_same_way() {
     hold_all(
-        &[start("PauseMenu")],
+        &[start("PauseMenu"), settings_of("PauseMenu")],
         &[
             "AcceptLegalDoc",
+            "ContinueGame",
             "DeleteAllMods",
             "DeleteMod",
             "DeleteModFromLibrary",
@@ -247,14 +292,10 @@ fn stopped_games_go_on_in_the_same_way() {
             "LoadThumbnail",
             "PopulateCharacterList",
             "PopulateEULA",
-            "PopulateHelpTopics",
+            "PopulateLoadList",
             "RateMod",
             "ReportMod",
-            "RequestAudioOptions",
             "RequestDisplayOptions",
-            "RequestGameplayOptions",
-            "RequestHelpText",
-            "RequestHelpTitle",
             "RequestInputMappings",
             "ResetControlsToDefaults",
             "SaveSettings",
@@ -287,9 +328,7 @@ fn stopped_games_go_on_in_the_same_way() {
             "onLoginScreenOpen",
             "onNewPress",
             "onPipboyColorUpdate",
-            "onQuitPress",
             "onQuitToDesktopPress",
-            "onSettingsValueChange",
             "populateDetails",
             "searchForMods",
             "startEditText",

@@ -1,4 +1,5 @@
 package {
+    import flash.display.DisplayObject;
     import flash.display.InteractiveObject;
     import flash.display.Loader;
     import flash.display.MovieClip;
@@ -740,6 +741,33 @@ package {
             loader.load(new URLRequest("img://Trial"));
         }
 
+        private var content:MovieClip;
+        private var contentHolder:Sprite = new Sprite();
+
+        /** Loads the box for questions of the Pip-Boy, and puts what is in it elsewhere. */
+        public function loadElsewhere():void {
+            var loader:Loader = new Loader();
+            loader.contentLoaderInfo.addEventListener("complete", function(event:Event):void {
+                content = MovieClip(loader.content);
+                contentHolder.addChild(content);
+            });
+            loader.load(new URLRequest("PipboyMessageBox.swf"));
+            addChild(contentHolder);
+        }
+
+        /** Unloads the box. Tells what is where before and after that. */
+        public function unloadElsewhere():Array {
+            var inner:DisplayObject = content.getChildAt(0);
+            stage.focus = InteractiveObject(inner);
+            var tell:Function = function():Array {
+                return [contentHolder.numChildren, content.numChildren, content.parent == contentHolder, inner.parent == content,
+                    stage.focus == inner];
+            };
+            var before:Array = tell();
+            content.loaderInfo.loader.unload();
+            return [before, tell()];
+        }
+
         private var failed:int = 0;
 
         /** Asks for a movie that is not there, and then closes the loader or asks for another one that is not there. */
@@ -759,6 +787,75 @@ package {
         /** How many movies were not there, as scripts have heard. */
         public function countFailed():int {
             return failed;
+        }
+
+        /** Which of the changes of a long text, and of how far it is scrolled, tell a script that it was scrolled. */
+        public function scrolled():Array {
+            var results:Array = [];
+            var field:TextField = new TextField();
+            field.defaultTextFormat = new TextFormat("$MAIN_Font", 20);
+            field.embedFonts = true;
+            field.multiline = field.wordWrap = true;
+            field.width = field.height = 100;
+            addChild(field);
+            var heard:int = 0;
+            field.addEventListener("scroll", function(event:Event):void {
+                heard++;
+            });
+            var tell:Function = function(what:String):void {
+                results.push([what, heard, field.scrollV, field.maxScrollV, field.bottomScrollV]);
+                heard = 0;
+            };
+            var long:String = "a\nb\nc\nd\ne\nf\ng\nh";
+            field.text = long;
+            tell("text");
+            field.scrollV = 3;
+            tell("down");
+            field.scrollV = 3;
+            tell("again");
+            field.text = long + "\ni";
+            tell("longer");
+            field.htmlText = long;
+            tell("html");
+            field.scrollV = 1;
+            tell("up");
+            field.scrollV = 100;
+            tell("far");
+            field.text = "a\nb\nc\nd";
+            tell("shorter");
+            field.text = "a";
+            tell("short");
+            field.text = long;
+            field.scrollV = 2;
+            heard = 0;
+            field.appendText("\nj");
+            tell("appended");
+            field.height = 50;
+            tell("lower");
+            field.scrollV = 0;
+            tell("zero");
+            field.scrollV = -5;
+            tell("below");
+            removeChild(field);
+            return results;
+        }
+
+        private var page:TextField;
+
+        /** Shows eight lines at the upper left, of which the fourth is cut. */
+        public function showPage():void {
+            page = new TextField();
+            page.defaultTextFormat = new TextFormat("$MAIN_Font", 20);
+            page.embedFonts = true;
+            page.multiline = true;
+            page.width = page.height = 100;
+            page.text = "a\nb\nc\nd\ne\nf\ng\nh";
+            addChild(page);
+        }
+
+        /** The first of its lines that can be seen. */
+        public function firstLine():int {
+            return page.scrollV;
         }
 
         private var ticks:int = 0;

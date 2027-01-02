@@ -249,3 +249,21 @@ fn objects_of_a_class_list_their_variables() {
         assert_eq!(ruffle, ["fixed", "onlyRead", "plain", "readAnything", "readFirst", "setAnything", "setFirst"]);
     });
 }
+
+/// The Pip-Boy puts a box for questions elsewhere than in its loader, and unloads that when the question is answered. The
+/// list in the box must not keep the keys.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn unloaded_movies_are_empty() {
+    with_trials(|both| {
+        call(both, "loadElsewhere");
+        both.run(5);
+        let told = both_give(both, "unloadElsewhere");
+        // How many things are in the new place and in the movie, whether the movie is there and its child in it, and whether
+        // the child has the focus
+        let state = |[there, inside]: [f64; 2], is_full: bool| {
+            Data::List(vec![there.into(), inside.into(), true.into(), is_full.into(), is_full.into()])
+        };
+        assert_eq!(items(&told), [state([1.0, 1.0], true), state([1.0, 0.0], false)]);
+    });
+}

@@ -195,3 +195,20 @@ fn hidden_things_keep_the_focus() {
         assert_eq!(both_give(both, "focusAfter"), Data::List(vec![true.into(); 2 * 4]));
     });
 }
+
+/// Somebody who clicks on a line that is cut off at the lower edge gets to see all of it.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn a_click_shows_the_whole_line() {
+    with_trials(|both| {
+        ask(both, "showPage", &[]);
+        both.run(1);
+        // Lines are 28 pixels high, and the field is 100.
+        for (y, first) in [(10.0, 1.0), (80.0, 1.0), (95.0, 2.0), (95.0, 3.0), (10.0, 3.0), (30.0, 3.0)] {
+            send(both, Input::MouseMove { x: 5.0, y });
+            send(both, Input::MouseDown { x: 5.0, y });
+            send(both, Input::MouseUp { x: 5.0, y });
+            assert_eq!(both_give(both, "firstLine"), first.into(), "after a click at {y}");
+        }
+    });
+}

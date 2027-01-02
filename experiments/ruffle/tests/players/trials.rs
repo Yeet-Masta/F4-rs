@@ -286,3 +286,27 @@ fn the_same_letters_are_under_a_point() {
         }
     });
 }
+
+/// Flash goes back to the first line with each new text. The help of the main menu would begin anew, and a movie that goes
+/// to the first line itself would hear nothing of it and keep its arrows.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn texts_stay_scrolled() {
+    with_trials(|both| {
+        let rows = both_give(both, "scrolled");
+        // What was done, how often a script heard of it, and the line that is the first one then
+        let expected = [
+            ("text", 0.0, 1.0),
+            ("down", 1.0, 3.0),
+            ("again", 0.0, 3.0),
+            ("longer", 0.0, 3.0),
+            ("html", 0.0, 3.0),
+            ("up", 1.0, 1.0),
+            ("far", 1.0, 6.0),
+            ("shorter", 0.0, 2.0),
+        ];
+        for (row, (what, heard, first)) in items(&rows).iter().zip(expected) {
+            assert_eq!(items(row)[..3], [what.into(), heard.into(), first.into()]);
+        }
+    });
+}
