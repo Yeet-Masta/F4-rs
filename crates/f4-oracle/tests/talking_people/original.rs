@@ -67,6 +67,12 @@ const DEFAULT_OBJECTS: usize = 0x620;
 const NO_SOUND: usize = 0x1_4384_1aa8;
 const LIPS_KIND: usize = 0x1_458d_bba4;
 
+/// Where the menu for talking has the mark that it stays open.
+const LEAVES_MENU_OPEN: usize = 0x52;
+
+/// The mark of a player who already got something for what they have persuaded somebody of.
+const HAS_REWARD: u8 = 1 << 4;
+
 /// What the stand-ins know.
 #[derive(Default)]
 struct Known {
@@ -506,6 +512,19 @@ mod stand_ins {
         out
     }
 
+    /// The line with which the player tried to persuade somebody. Any will do, as `has_worked` is made up, too.
+    pub extern "win64" fn tried(_: usize) -> usize {
+        known(|known| known.for_occasion)
+    }
+
+    pub extern "win64" fn has_worked(_: usize) -> u32 {
+        1
+    }
+
+    pub extern "win64" fn reward(_: usize, _: f32, _: bool, _: usize, _: usize) {
+        cue(Cue::Persuaded);
+    }
+
     /// `TESTopic::GetMatchingInfo`.
     pub extern "win64" fn answer_to(topic: usize) -> usize {
         if id_of(topic) == Some(FormId(made_up::EMPTY_TOPIC)) { 0 } else { known(|known| known.for_occasion) }
@@ -723,6 +742,7 @@ impl Person {
         write(self.base.address, 0x70, if body.is_simple { SIMPLE } else { 0 });
         write(self.near.address, near::TALK_IDLE, if body.has_recorded_gestures { self.talk_idle } else { 0 });
         write(self.form.address, actor::POSITION, if in_earshot { [0.0_f32; 3] } else { [f32::INFINITY; 3] });
+        write(self.form.address, 0xe01, if body.has_persuaded { 0 } else { HAS_REWARD });
         write(self.form.address, 0xb1c, u32::from(body.gives_command));
         write(self.menu.address, 0x4c, around.is_menu_open);
         write(self.save.address, SAVE_FLAGS, if around.is_loading { LOADS } else { 0 });
@@ -732,6 +752,39 @@ impl Person {
         }
         // SAFETY: a number of the game.
         unsafe { *game.global::<f32>(SECONDS) = around.seconds };
+    }
+
+    /// Whether the player can interrupt what is said now. That is what `Actor::UpdateInDialogue` begins with.
+    ///
+    /// The rest of it is for the menu, and is kept from doing anything here.
+    pub fn is_interruptible(&self, game: &Game) -> bool {
+        /// Where a line has the mark that it can be skipped.
+        const CAN_BE_SKIPPED: usize = 0x3d;
+        const IS_FADING: u32 = 1 << 7;
+
+        let line: usize = read(self.near.address, near::LINE);
+        if line == 0 {
+            return false;
+        }
+        let before: bool = read(line, CAN_BE_SKIPPED);
+        let flags: u32 = self.get(actor::MORE_FLAGS);
+        self.set(actor::MORE_FLAGS, flags | IS_FADING);
+        write(self.menu.address, LEAVES_MENU_OPEN, true);
+        let scene = known(|known| known.body.as_mut().and_then(|body| body.scene.take()));
+        // SAFETY: the place has the player, whom it asks for a scene. The signature is that of the original.
+        unsafe {
+            *game.global::<usize>(PLAYERS[0]) = self.form.address;
+            game.function::<unsafe extern "win64" fn(usize, usize, bool) -> bool>(0x1_40d9_1410)(
+                self.form.address,
+                0,
+                false,
+            );
+        }
+        known(|known| known.body.as_mut().unwrap().scene = scene);
+        self.set(actor::MORE_FLAGS, flags);
+        let is_interruptible = read(line, CAN_BE_SKIPPED);
+        write(line, CAN_BE_SKIPPED, before);
+        is_interruptible
     }
 
     /// Begins with another life.
@@ -871,6 +924,16 @@ pub fn with_stand_ins(stage: &mut Stage, action: impl FnOnce(&mut Stage)) {
         (0x1_40cd_cee0, s::nothing as *const c_void),
         (0x1_4000_a8a0, s::handle as *const c_void),
         (0x1_4002_29c0, s::handle as *const c_void),
+        (0x1_40da_dfb0, s::nothing as *const c_void),
+        (0x1_40f2_0d70, s::nothing as *const c_void),
+        (0x1_40d9_3bf0, s::nothing as *const c_void),
+        (0x1_40eb_8c00, s::tried as *const c_void),
+        (0x1_4062_1cb0, s::has_worked as *const c_void),
+        (0x1_4062_1a60, s::has_worked as *const c_void),
+        (0x1_4065_cd20, s::nothing as *const c_void),
+        (0x1_40db_90f0, s::reward as *const c_void),
+        (0x1_412b_a310, s::nothing as *const c_void),
+        (0x1_40e9_6c70, s::nothing as *const c_void),
         (0x1_4061_a820, s::answer_to as *const c_void),
         (0x1_407f_a8e0, s::answer_for_occasion as *const c_void),
     ];

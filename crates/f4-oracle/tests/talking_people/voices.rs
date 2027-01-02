@@ -17,6 +17,9 @@ use crate::{
     stage::{Stage, with_stage},
 };
 
+/// The mark of an actor who has said as much as counts.
+const COUNTS_AS_SAID: u32 = 1 << 1;
+
 /// How many frames each life has.
 const FRAMES: u32 = 150;
 
@@ -32,6 +35,7 @@ enum Deed {
     TalkWithPlayer(bool),
     MakeSmallTalk,
     SkipRest,
+    Settle,
     MoveAway,
     ComeBack,
 }
@@ -57,6 +61,7 @@ fn deed(dice: &mut Random, forms: &Forms, answers: &[Link<Answer>], is_near: boo
         18 => Deed::TalkWithPlayer(dice.below(2) == 0),
         19 => Deed::MakeSmallTalk,
         23 => Deed::SkipRest,
+        24 => Deed::Settle,
         20 if is_near && dice.below(3) == 0 => Deed::MoveAway,
         21 | 22 if !is_near => Deed::ComeBack,
         _ => Deed::Nothing,
@@ -129,6 +134,13 @@ fn do_theirs(stage: &Stage, person: &Person, deed: Deed) -> bool {
             Deed::TalkWithPlayer(is_with_player) => more(WITH_PLAYER, is_with_player),
             Deed::MakeSmallTalk => more(SMALL_TALK, true),
             Deed::SkipRest => game.function::<unsafe extern "win64" fn(usize)>(0x1_40e3_ab70)(process),
+            Deed::Settle => {
+                // As `BGSSceneActionDialogue::StartAction` does in between.
+                const IS_OVER: u32 = 3 << 7;
+                if person.get::<u32>(actor::FLAGS) & IS_OVER == IS_OVER && person.get::<f32>(actor::LEFT) > 0.0 {
+                    person.set(actor::LEFT, -1.0_f32);
+                }
+            }
             Deed::MoveAway => {
                 // As `Actor::MovetoMiddleHigh`, which then gives up what only those have who are near.
                 game.function::<OfActor>(0x1_40da_8ed0)(this, false);
@@ -178,7 +190,7 @@ fn lines_last_as_long() {
                 live(stage, &forms, &answers, &settings, life, &mut memory, &mut seen);
             }
             println!("{seen:?}");
-            assert!(seen.len() == 31 && seen.values().all(|&times| times > 20), "{seen:?}");
+            assert!(seen.len() == 34 && seen.values().all(|&times| times > 20), "{seen:?}");
         });
     });
 }
@@ -204,6 +216,7 @@ fn live(
     for frame in 1..FRAMES {
         let seconds = pick(&mut dice, &[0.016, 0.1, 0.4, 1.0]);
         change(&mut dice, &mut body);
+        body.has_persuaded = body.is_player && dice.below(6) == 0;
         let deed = deed(&mut dice, forms, answers, body.is_near);
         body.is_near |= matches!(deed, Deed::ComeBack);
         let around = Around {
@@ -256,6 +269,10 @@ fn live(
                 ours.skip_rest();
                 true
             }
+            Deed::Settle => {
+                ours.settle();
+                true
+            }
             Deed::MoveAway => {
                 ours.move_away(&mut on);
                 true
@@ -290,6 +307,12 @@ fn live(
         // SAFETY: the signature is that of `Actor::UpdateAnimation`.
         unsafe { stage.game.function::<unsafe extern "win64" fn(usize, f32)>(0x1_40d7_dba0)(person.form.address, 0.0) };
         log.push(format!("{frame}: body {:?}", on.performer.done));
+        // Who still waits to say something would begin with it here.
+        if body.is_near && ours.waiting().len() == 0 {
+            let can = ours.is_interruptible(&on);
+            assert_eq!(can, person.is_interruptible(&stage.game), "life {life}, frame {frame}");
+            *seen.entry(format!("is interruptible {can}")).or_default() += 1;
+        }
         compare(&stage.game, &ours, &person, &mut backstage, true, life, &log, seen);
     }
 }
@@ -326,6 +349,7 @@ fn compare(
     let percent =
         unsafe { game.function::<unsafe extern "win64" fn(usize) -> f32>(0x1_40d7_a4e0)(person.form.address) };
     assert_eq!(ours.percent_done(), percent);
+    assert_eq!(ours.counts_as_said(), person.get::<u32>(actor::MORE_FLAGS) & COUNTS_AS_SAID != 0, "life {life}");
     if !person.is_near() {
         assert!(!ours.is_given());
         return;

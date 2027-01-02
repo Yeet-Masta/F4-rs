@@ -65,6 +65,7 @@ const SOMEBODY: Body = Body {
     is_simple: true,
     is_eating: false,
     is_in_power_armor: false,
+    has_persuaded: false,
     is_busy: true,
     has_recorded_gestures: false,
     is_in_flavor: false,

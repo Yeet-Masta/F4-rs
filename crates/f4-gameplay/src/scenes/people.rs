@@ -61,9 +61,10 @@ pub struct Person {
     pub began_talk: bool,
     /// Whether they are talking.
     pub is_talking: bool,
-    /// Whether their voice has a response that is not over. See [`Speaker::is_given`](crate::talking::Speaker).
+    /// Whether their voice has a response that is not over. See [`Speaker::is_given`](crate::talking::Speaker::is_given).
     pub is_given: bool,
-    /// Whether so much of their response is said that it counts as said.
+    /// Whether so much of their response is said that it counts as said. See
+    /// [`Speaker::counts_as_said`](crate::talking::Speaker::counts_as_said).
     pub counts_as_said: bool,
     /// Whether the rest of their line is left out.
     pub is_cut_short: bool,

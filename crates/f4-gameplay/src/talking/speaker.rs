@@ -213,6 +213,18 @@ impl Speaker {
         self.is_given
     }
 
+    /// Whether so much of the current response is said that the whole line counts as said.
+    pub fn counts_as_said(&self) -> bool {
+        self.told_end
+    }
+
+    /// Ends what has no sound any more but still has time left, as somebody has to begin to speak in a scene.
+    pub fn settle(&mut self) {
+        if self.is_line_over && self.is_sound_over && self.left > 0.0 {
+            self.left = -1.0;
+        }
+    }
+
     /// Whether the speaker says something by order of a package or a script.
     pub fn follows_order(&self) -> bool {
         self.ordered != Ordered::Nothing
@@ -366,7 +378,7 @@ impl Speaker {
 
     /// Lets a frame go by.
     pub fn update<P: Performer>(&mut self, stage: &mut Stage<'_, P>) {
-        self.let_time_pass(stage, false);
+        self.let_time_pass(stage);
         self.take_step(stage);
         if self.is_given {
             self.go_on(stage);
@@ -629,7 +641,7 @@ impl Speaker {
     }
 
     /// Lets the time of a response go by, and does what has to happen before it is over.
-    fn let_time_pass<P: Performer>(&mut self, stage: &mut Stage<'_, P>, is_forced: bool) {
+    fn let_time_pass<P: Performer>(&mut self, stage: &mut Stage<'_, P>) {
         let seconds = stage.around.seconds;
         if !self.is_line_over && self.left == -1.0 && self.step != Step::Begin {
             self.is_line_over = true;
@@ -637,15 +649,14 @@ impl Speaker {
         }
         let sound = stage.sound();
         let is_heard = sound.is_none_or(|sound| !sound.is_there || sound.is_playing);
-        let goes_on = !self.is_sound_over && stage.performer.chooses_idle()
-            || self.left != -1.0 && self.left != 0.0 && is_heard
-            || is_forced;
+        let goes_on =
+            !self.is_sound_over && stage.performer.chooses_idle() || self.left != -1.0 && self.left != 0.0 && is_heard;
         if goes_on {
             self.left -= seconds;
             self.show_late_subtitle(stage);
             self.try_to_move(stage);
             self.tell_before_end(stage);
-            if self.left <= 0.0 || is_forced {
+            if self.left <= 0.0 {
                 self.end_response(stage);
             }
         }
@@ -719,6 +730,11 @@ impl Speaker {
     fn end_response<P: Performer>(&mut self, stage: &mut Stage<'_, P>) {
         stage.performer.cue(Cue::HideSubtitle);
         self.is_fading = false;
+        if stage.body.has_persuaded {
+            stage.performer.cue(Cue::Persuaded);
+            self.left = stage.settings.success_pause;
+            return;
+        }
         if let Some(line) = &mut self.line
             && line.response(stage.forms).is_some_and(|response| response.percentage != 0)
         {

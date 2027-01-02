@@ -154,6 +154,7 @@ impl Performer for Backstage {
 pub fn ordinary_body() -> Body {
     Body {
         is_player: false,
+        has_persuaded: false,
         gives_command: false,
         is_near: true,
         has_model: true,

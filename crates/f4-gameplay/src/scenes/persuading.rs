@@ -73,9 +73,14 @@ impl Persuading {
         self.tried.and_then(|answer| self.result(answer)) == Some(false)
     }
 
+    /// Whether there is a reward for what has just worked.
+    pub fn has_reward(&self) -> bool {
+        !self.is_rewarded && self.tried.and_then(|answer| self.result(answer)) == Some(true)
+    }
+
     /// Takes the reward for what has just worked, if there is one. It is the line that the experience depends on.
     pub fn take_reward(&mut self) -> Option<Link<Answer>> {
-        let answer = self.tried.filter(|&answer| !self.is_rewarded && self.result(answer) == Some(true))?;
+        let answer = self.tried.filter(|_| self.has_reward())?;
         self.is_rewarded = true;
         Some(answer)
     }

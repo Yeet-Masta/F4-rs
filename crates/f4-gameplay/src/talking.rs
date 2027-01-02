@@ -114,7 +114,7 @@ pub enum Cue {
     /// The scene that the speaker is in ends, as the line belongs to it or wants that.
     EndScene,
     /// What the speaker says in their scene is over. See
-    /// [`Performance::finish_speech`](crate::scenes::Performance::finish_speech).
+    /// [`Company::finish_speech`](crate::scenes::Company::finish_speech).
     FinishInScene,
     /// What the player says from a holotape is over, if they play one.
     FinishTape,
@@ -183,7 +183,8 @@ pub enum Cue {
     PlayerHasSpoken,
     /// The menu for trading opens.
     OpenBarter,
-    /// The player has persuaded somebody, gets experience for it, and is told so.
+    /// The player has persuaded somebody, gets experience for it, and is told so. See
+    /// [`Persuading::take_reward`](crate::scenes::Persuading::take_reward).
     Persuaded,
 }
 
@@ -216,6 +217,9 @@ pub trait Performer {
 pub struct Body {
     /// Whether it is the player.
     pub is_player: bool,
+    /// Whether it is the player, who has persuaded somebody and got nothing for it yet. See
+    /// [`Persuading::has_reward`](crate::scenes::Persuading::has_reward).
+    pub has_persuaded: bool,
     /// Whether it is the player who gives a command to a companion.
     pub gives_command: bool,
     /// Whether the speaker is among those who are near, and do everything as one sees it. Others say nothing, but what
