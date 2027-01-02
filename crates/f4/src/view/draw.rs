@@ -1,6 +1,6 @@
 //! Collects the meshes of a cell, with what they look like.
 
-use std::{array, rc::Rc};
+use std::{array, sync::Arc};
 
 use f4_core::maths::Transform;
 use f4_formats::{
@@ -16,7 +16,7 @@ use f4_forms::{
     material::{TextureSet, Textures},
     water::Water,
 };
-use f4_platform::files::{Files, in_folder};
+use f4_platform::files::in_folder;
 use f4_render::{
     Features, View,
     effect_pass::{self, Sprites},
@@ -29,16 +29,13 @@ use f4_scene::{
     mesh,
     model::Appearance,
     particles::{LookChanges, System},
-    sky::Sky,
 };
 use glam::{Vec3, Vec4};
-use wgpu::{Device, TextureView};
+use wgpu::TextureView;
 
 use super::{
-    card::Card,
     clouds::{self, Cloud, Clouds},
     library::{Library, MATERIALS, Model, Part},
-    sky::SkyParts,
     waters::WaterThing,
 };
 
@@ -55,7 +52,6 @@ const BENDS_BACKGROUND: &str = "effect that bends what is behind it, which is no
 /// Collects what there is to draw.
 pub struct Painter<'a> {
     pub library: Library<'a>,
-    device: Device,
     things: Things<'a>,
     clouds: Clouds,
 }
@@ -67,7 +63,6 @@ pub struct Things<'a> {
     pub clear: Vec<Thing<Surface, ClearLook>>,
     pub effects: Vec<Thing<Effect, EffectLook>>,
     pub lands: Vec<Land>,
-    pub sky: Option<SkyParts>,
     pub waters: Vec<WaterThing<'a>>,
 }
 
@@ -82,10 +77,10 @@ pub struct Land {
 
 /// Triangles with their place and look.
 pub struct Thing<M, L> {
-    pub mesh: Rc<Mesh>,
+    pub mesh: Arc<Mesh>,
     pub place: Placed,
     pub bones: Vec<Transform>,
-    pub material: Rc<M>,
+    pub material: Arc<M>,
     pub look: L,
 }
 
@@ -179,7 +174,7 @@ impl<'a> EffectSource<'a> {
     }
 
     /// The effect with its textures. Most name no material file, and their mesh says it all.
-    fn painted(self, library: &mut Library<'_>, appearance: Option<&Appearance<'_>>) -> PaintedEffect {
+    fn painted(self, library: &Library<'_>, appearance: Option<&Appearance<'_>>) -> PaintedEffect {
         let Self { file, shader, alpha } = self;
         let name = in_folder(&shader.shader.object.name, MATERIALS)[MATERIALS.len()..].to_owned();
         let swapped = appearance.and_then(|look| look.material(&name)).and_then(|new| library.effect(&new));
@@ -237,7 +232,7 @@ pub struct Changes<'a> {
 }
 
 impl<M, L> Thing<M, L> {
-    fn new(part: &Part, place: &Transform, material: Rc<M>, look: L) -> Self {
+    fn new(part: &Part, place: &Transform, material: Arc<M>, look: L) -> Self {
         Self {
             mesh: part.mesh.clone(),
             place: Placed { mesh: *place, part: part.place.clone() },
@@ -255,24 +250,13 @@ impl<M, L> Thing<M, L> {
 
 impl<'a> Painter<'a> {
     /// Nothing yet.
-    pub fn new(files: &'a Files, card: &Card) -> Self {
-        let library = Library::new(files, card.device.clone(), card.queue.clone());
-        Self { library, device: card.device.clone(), things: Things::default(), clouds: Clouds::new() }
+    pub fn new(library: Library<'a>) -> Self {
+        Self { library, things: Things::default(), clouds: Clouds::new() }
     }
 
     /// What was collected.
-    pub fn finish(self) -> (Library<'a>, Things<'a>, Clouds) {
-        (self.library, self.things, self.clouds)
-    }
-
-    /// A mesh file, if it can be read.
-    pub fn mesh(&mut self, path: &str) -> Option<Rc<Nif>> {
-        self.library.model(path).map(|model| model.file)
-    }
-
-    /// The picture in front of a lamp.
-    pub fn mask(&mut self, name: &str) -> Option<TextureView> {
-        self.library.mask(name)
+    pub fn finish(self) -> (Things<'a>, Clouds) {
+        (self.things, self.clouds)
     }
 
     /// Adds what a thing looks like.
@@ -301,7 +285,7 @@ impl<'a> Painter<'a> {
 
     /// Adds the particles of a system in a mesh, if it runs by itself.
     fn add_particles(&mut self, file: &Nif, link: Link, look: &Appearance<'_>, place: &Transform) {
-        let (library, Some(system)) = (&mut self.library, System::new(file, link, place)) else { return };
+        let (library, Some(system)) = (&self.library, System::new(file, link, place)) else { return };
         let Some(Block::NiParticleSystem(block)) = file.get(link) else { return };
         let (Some(Block::NiPSysData(data)), Some(source)) =
             (file.get(block.data), EffectSource::new(file, &block.geometry))
@@ -322,9 +306,9 @@ impl<'a> Painter<'a> {
     }
 
     /// Adds a part with the look of a material file, but for what `changes` says.
-    pub fn add_surface(&mut self, part: &Part, surface: Rc<Surface>, changes: &Changes<'_>, place: &Transform) {
+    pub fn add_surface(&mut self, part: &Part, surface: Arc<Surface>, changes: &Changes<'_>, place: &Transform) {
         use geometry_pass::Slot;
-        let (library, layout) = (&mut self.library, part.look.layout);
+        let (library, layout) = (&self.library, part.look.layout);
         let parts = &surface.parts;
         let mut look = Look::new(part.look.features, &surface);
         look.palette_scale = changes.palette_line.unwrap_or(look.palette_scale);
@@ -372,7 +356,7 @@ impl<'a> Painter<'a> {
         look: Option<&Appearance<'_>>,
         place: &Transform,
     ) {
-        let library = &mut self.library;
+        let library = &self.library;
         let PaintedEffect { look, changes, textures, tiling } = source.painted(library, look);
         if look.features.intersects(BENDS) {
             return library.note(BENDS_BACKGROUND.to_owned());
@@ -389,7 +373,12 @@ impl<'a> Painter<'a> {
             };
             material.common =
                 Common { tiling, two_sided: look.features.contains(Features::TWO_SIDED), ..material.common };
-            return self.things.effects.push(Thing::new(part, place, Rc::new(material), EffectLook { look, textures }));
+            return self.things.effects.push(Thing::new(
+                part,
+                place,
+                Arc::new(material),
+                EffectLook { look, textures },
+            ));
         }
         let place = Placed { mesh: *place, part: part.place.clone() };
         let shape = clouds::Shape::Triangles { mesh: part.mesh.clone(), place };
@@ -412,19 +401,14 @@ impl<'a> Painter<'a> {
         });
         let textures = textures.map(|(slot, name)| (slot, self.library.surface_texture(slot, name))).collect();
         let triangles = Ground::triangles();
-        let mesh = Mesh::from_corners(&self.device, &ground.corners, &triangles, Ground::LAYOUT, ground.bound);
+        let mesh = Mesh::from_corners(self.library.device(), &ground.corners, &triangles, Ground::LAYOUT, ground.bound);
         let technique = Technique::new(look.features, &Shape::default());
         self.things.lands.push(Land { mesh, place: *place, look, technique, textures });
     }
 
     /// Adds the water of a mesh file, if it has any.
     pub fn add_water(&mut self, path: &str, place: &Transform, water: Option<&'a Water>) {
-        self.things.waters.extend(WaterThing::all(&mut self.library, path, place, water));
-    }
-
-    /// Adds the sky.
-    pub fn add_sky(&mut self, sky: &Sky<'_>) {
-        self.things.sky = Some(SkyParts::new(&mut self.library, &self.device, sky));
+        self.things.waters.extend(WaterThing::all(&self.library, path, place, water));
     }
 
     /// How a sort of ground looks. A material file replaces the textures of the record.

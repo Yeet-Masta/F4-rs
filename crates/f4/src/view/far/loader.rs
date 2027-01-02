@@ -1,11 +1,9 @@
 //! Reads what is far away, and lets grass grow, while the picture goes on.
 
 use std::{
-    collections::HashMap,
-    hash::Hash,
     ptr,
     sync::{
-        Arc, Mutex, OnceLock, PoisonError,
+        Arc, Mutex, PoisonError,
         mpsc::{self, Receiver, Sender},
     },
     thread::Scope,
@@ -42,7 +40,7 @@ use f4_scene::{
 use glam::Vec2;
 use wgpu::{Device, Queue, TextureView};
 
-use super::super::{card::Card, library::MATERIALS, load::Game, scene};
+use super::super::{card::Card, library::MATERIALS, load::Game, scene, shelf::Shelf};
 
 /// What someone else does in the meantime.
 enum Job {
@@ -55,8 +53,8 @@ enum Job {
 pub enum Done {
     /// A block and what it shows, or why it cannot be shown.
     Block(Block, Result<Vec<Part>>),
-    /// The grass of a cell.
-    Grass(Result<Vec<Grown>>),
+    /// The grass of the cell at a place.
+    Grass([i16; 2], Result<Vec<Grown>>),
 }
 
 /// How something looks, with its textures.
@@ -104,23 +102,6 @@ pub struct GrassModel {
     pub technique: Technique,
 }
 
-/// A value that the first one who needs it makes, while others wait.
-type Shared<T> = Arc<OnceLock<Option<T>>>;
-
-/// What is known about things that several jobs need.
-struct Cache<K, T>(Mutex<HashMap<K, Shared<T>>>);
-
-impl<K: Eq + Hash, T: Clone> Cache<K, T> {
-    fn new() -> Self {
-        Self(Mutex::new(HashMap::new()))
-    }
-
-    fn get(&self, key: K, make: impl FnOnce() -> Option<T>) -> Option<T> {
-        let place = self.0.lock().unwrap_or_else(PoisonError::into_inner).entry(key).or_default().clone();
-        place.get_or_init(make).clone()
-    }
-}
-
 /// Everything that a job needs.
 struct Workshop<'a> {
     game: &'a Game,
@@ -132,8 +113,8 @@ struct Workshop<'a> {
     planting: Planting,
     shine: Shine,
     /// Textures that many things have, with whether they have colors.
-    textures: Cache<(String, bool), TextureView>,
-    models: Cache<FormId, KnownModel>,
+    textures: Shelf<(String, bool), TextureView>,
+    models: Shelf<FormId, KnownModel>,
 }
 
 /// Others who read files while the picture goes on.
@@ -163,8 +144,8 @@ impl Loader {
             queue: card.queue.clone(),
             planting: Planting::default(),
             shine: Shine::default(),
-            textures: Cache::new(),
-            models: Cache::new(),
+            textures: Shelf::default(),
+            models: Shelf::default(),
         });
         for _ in 0..WORKERS {
             let (to_do, results, workshop) = (to_do.clone(), results.clone(), workshop.clone());
@@ -204,10 +185,13 @@ impl Loader {
 }
 
 impl Workshop<'_> {
+    /// Everything stays for as long as one is in this world, so there are no visits to tell apart.
+    const ONLY_VISIT: u64 = 0;
+
     fn work(&self, job: Job) -> Done {
         match job {
             Job::Block(block) => Done::Block(block, self.block(block)),
-            Job::Grass(cell) => Done::Grass(self.grass(cell)),
+            Job::Grass(cell) => Done::Grass(cell, self.grass(cell)),
         }
     }
 
@@ -272,10 +256,10 @@ impl Workshop<'_> {
     /// A texture that others need too.
     fn texture(&self, slot: Slot, name: &str) -> TextureView {
         let name = in_folder(name, TEXTURES).to_ascii_lowercase();
-        let make = || Some(self.read_texture(slot, &name));
+        let make = || self.read_texture(slot, &name);
         // Without a file, each slot has another substitute.
         let key = if self.game.installed.files.exists(&name) { name.clone() } else { format!("{slot:?}") };
-        self.textures.get((key, slot.has_colors()), make).unwrap_or_else(|| self.read_texture(slot, ""))
+        self.textures.get((key, slot.has_colors()), Self::ONLY_VISIT, make)
     }
 
     fn read_texture(&self, slot: Slot, name: &str) -> TextureView {
@@ -301,15 +285,16 @@ impl Workshop<'_> {
         let [x, y] = [x, y].map(|place| u32::from(place.cast_unsigned()));
         let growths = grass::grow(&site, &self.planting, sorts, &mut Random::new(x << 16 | y));
         let origin = grass::origin(site.cell);
-        let grown = growths.into_iter().filter_map(|growth| {
+        let grown = growths.into_iter().map(|growth| {
             let sort = growth.grass;
-            let model = self.models.get(sort.id, || Some(self.grass_model(sort).map(Arc::new).map_err(Arc::new)))?;
+            let make = || self.grass_model(sort).map(Arc::new).map_err(Arc::new);
+            let model = self.models.get(sort.id, Self::ONLY_VISIT, make);
             let patches = growth.patches.iter().map(|patch| {
                 let plants: Vec<_> = patch.plants.iter().map(Plant::numbers).collect();
                 Patch::new(&self.device, &plants, patch.middle, patch.half_size)
             });
             let patches = patches.collect();
-            Some(Grown { id: sort.id, origin, wave_period: sort.data.wave_period, model, patches })
+            Grown { id: sort.id, origin, wave_period: sort.data.wave_period, model, patches }
         });
         Ok(grown.collect())
     }

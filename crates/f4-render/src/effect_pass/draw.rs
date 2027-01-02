@@ -19,7 +19,7 @@ use crate::{
     geometry_pass::{DECAL_BIAS, DEPTH_FORMAT, Object, Stage, TARGET_FORMATS, depth_view},
     layer::{Layer, bound, distance, near_lamps, seen_bound},
     light::{LIGHT_FORMAT, Lights},
-    mesh::{Drawing, Mesh, Pipeline, PipelineState, Pose, sampler},
+    mesh::{Drawing, Mesh, Pipeline, PipelineState, Pipelines, Pose, sampler},
     resources::{Resources, group},
     shader::{BONES, Error, Program, Result, translate},
     surface::bone_matrices,
@@ -103,11 +103,14 @@ struct Mode {
 }
 
 /// Prepares effects.
+///
+/// A clone is for another thread. Shaders that one of them has made ready, both have.
+#[derive(Clone)]
 pub struct EffectPass<'a> {
     device: Device,
     /// The game's shaders, by their numbers.
     shaders: [HashMap<u32, &'a Shader<'a>>; 2],
-    pipelines: HashMap<(Technique, u64, Mode), Pipeline>,
+    pipelines: Pipelines<(Technique, u64, Mode)>,
     frame: FrameBuffer,
     /// How to read all textures but the first.
     clamped: Sampler,
@@ -137,7 +140,7 @@ impl<'a> EffectPass<'a> {
         Ok(Self {
             device: device.clone(),
             shaders: [numbered(&group.vertex), numbered(&group.pixel)],
-            pipelines: HashMap::new(),
+            pipelines: Pipelines::default(),
             frame: frame.clone(),
             clamped: sampler(AddressMode::ClampToEdge),
             repeated: sampler(AddressMode::Repeat),
@@ -236,7 +239,7 @@ impl<'a> EffectPass<'a> {
     fn pipeline(&mut self, layout: VertexLayout, technique: Technique, mode: Mode) -> Result<Pipeline> {
         let key = (technique, layout.bits, mode);
         if let Some(pipeline) = self.pipelines.get(&key) {
-            return Ok(pipeline.clone());
+            return Ok(pipeline);
         }
         let [vertex, pixel] = self.shaders(technique)?;
         let [vertex, pixel] = [Program::read(vertex.code)?, Program::read(pixel.code)?];
