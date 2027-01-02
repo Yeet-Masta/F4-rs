@@ -325,10 +325,12 @@ impl<'a, W: World> Affected<'a, W> {
         }
         let is_players = self.world.actor(self.whose).is_some_and(|actor| self.world.player() == Some(actor));
         if is_players && self.world.is_paused() {
-            for key in self.effects.keys() {
-                if self.has(key, Marks::DISPELLED) {
-                    self.remove(key);
-                }
+            // All of them leave before the first gives anything back.
+            let mut gone = self.effects.keys();
+            gone.retain(|&key| self.has(key, Marks::DISPELLED));
+            let gives_back: Vec<_> = gone.iter().map(|&key| self.take_out(key)).collect();
+            for (key, gives_back) in gone.into_iter().zip(gives_back) {
+                self.forget(key, gives_back);
             }
         }
     }
@@ -377,7 +379,13 @@ impl<'a, W: World> Affected<'a, W> {
     /// If it never ended, one of which only the strongest counts gives back now what it did to its value. In the
     /// original, no other does.
     pub(super) fn remove(&mut self, key: EffectKey) {
-        let Some(active) = self.effects.get(key) else { return };
+        let gives_back = self.take_out(key);
+        self.forget(key, gives_back);
+    }
+
+    /// Takes an effect out of the list, but keeps what is known of it. Says whether it has to give something back.
+    fn take_out(&mut self, key: EffectKey) -> bool {
+        let Some(active) = self.effects.get(key) else { return false };
         let is_done = active.marks.contains(Marks::FINISHED) || !active.marks.contains(Marks::STARTED);
         let is_in_row = matches!(&active.work, Work::Values(work) if work.is_in_row());
         let recovers =
@@ -388,6 +396,11 @@ impl<'a, W: World> Affected<'a, W> {
             self.leave_row(key);
         }
         self.effects.order.retain(|&other| other != key);
+        gives_back
+    }
+
+    /// Forgets an effect that left the list, after it gave back what it has to.
+    fn forget(&mut self, key: EffectKey, gives_back: bool) {
         if gives_back {
             self.finish_work(key);
         }
