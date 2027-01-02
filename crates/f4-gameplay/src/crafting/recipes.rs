@@ -82,9 +82,11 @@ impl<'a> Menu<'a> {
         let forms = catalog.forms;
         let is_in = |recipe: &&&Form<Recipe>| categories_of(&recipe.data, forms).any(|other| other.id == category.id);
         let offers = self.recipes.iter().filter(is_in).filter_map(|recipe| {
+            // Lists are for settlements, where one chooses what of it to build.
+            let product = recipe.data.product.filter(|product| forms.lists.get(product.id).is_none())?;
             Some(Offer {
                 recipe,
-                product: recipe.data.product?.id,
+                product: product.id,
                 ingredients: ingredients(&recipe.data, RANK, chance, catalog),
                 perks: needed_perks(&recipe.data.conditions, forms),
             })

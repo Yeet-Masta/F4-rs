@@ -13,13 +13,13 @@ use f4_core::{formulas::items::Scrapping, random::Random};
 use f4_formats::plugin::{self, Fields, Header, Item, Items, Tag};
 use f4_forms::{
     Any, FormId, FormType, Forms, Link,
+    camera::Zoom,
     component::Component,
     condition::Condition,
-    draw::Conditions,
-    draw::Taken,
-    equipment::{Ammo, Armor, Weapon},
+    draw::{Conditions, Taken},
+    equipment::{AimModel, Ammo, Armor, Weapon},
     global::Global,
-    instance::{Assembly, Attached},
+    instance::{Assembly, Attached, Buildable},
     item::MiscItem,
     keyword::{Keyword, KeywordKind},
     list::{DefaultObject, DefaultObjects, FormList},
@@ -34,22 +34,24 @@ use f4_gameplay::{
         BenchForms, Catalog, Needs,
         bench::{Bench, left_over, take_from},
         parts::{PlayerParts, Subject},
-        recipes::{Menu, needed_perks},
+        recipes::{Menu, NeededPerk},
         scrap::scrap,
-        stock::{Order, Stock, Supply},
+        stock::{Order, Stock},
         tags::Tags,
         worth,
     },
     inventory::{
         Inventory, Particulars, Stack,
-        moving::{Exchange, Holder, HolderKind, Supply as Chance},
+        moving::{Event, Exchange, Holder, HolderKind, Supply as Chance},
         stack::QuestAlias,
+        worth::Carried,
     },
 };
 use f4_oracle::{
     data,
     game::{Game, game},
     records::GameForm,
+    stand_ins::Perk as Perks,
 };
 
 /// An object of the game.
@@ -65,7 +67,7 @@ macro_rules! call {
 }
 
 /// The types of records that the game reads for these tests.
-const READ: [Tag; 12] = [
+const READ: [Tag; 14] = [
     Keyword::TAG,
     Global::TAG,
     Component::TAG,
@@ -78,6 +80,8 @@ const READ: [Tag; 12] = [
     Weapon::TAG,
     Armor::TAG,
     Recipe::TAG,
+    AimModel::TAG,
+    Zoom::TAG,
 ];
 
 /// Something that a quest needs, as the made-up quest here says.
@@ -94,8 +98,6 @@ struct Loaded {
     addresses: HashMap<u32, Object>,
     /// The numbers of the forms at these addresses.
     ids: HashMap<Object, FormId>,
-    /// The keywords of each kind, whose places the game keeps instead of pointers.
-    labels: BTreeMap<u32, Vec<Object>>,
     /// The game's object with all forms, of which it has the recipes and parts.
     all: Object,
 }
@@ -114,11 +116,15 @@ static LOADED: OnceLock<Loaded> = OnceLock::new();
 static KNOWN: Mutex<Known> =
     Mutex::new(Known { addresses: BTreeMap::new(), forms: BTreeSet::new(), labels: BTreeMap::new(), plugin: None });
 
+/// See [`KNOWN`].
 struct Known {
+    /// The forms by number.
     addresses: BTreeMap<u32, Object>,
     /// The addresses alone.
     forms: BTreeSet<Object>,
+    /// The keywords of each kind, whose places the game keeps instead of pointers.
     labels: BTreeMap<u32, Vec<Object>>,
+    /// The plugin of the record that the game reads or links.
     plugin: Option<&'static Plugin>,
 }
 
@@ -264,7 +270,7 @@ fn magic_cost(id: FormId) -> f32 {
 }
 
 /// The game with all forms, and without what does not matter for workbenches.
-fn with_forms(action: impl FnOnce(&Loaded, &Game)) {
+fn with_forms(action: impl FnOnce(&Loaded, &mut Game)) {
     let functions: [(usize, *const c_void); 15] = [
         // `TESForm::GetFormByNumericID` and `AddCompileIndex`.
         (0x1_4015_2c90, stand_ins::form_of_number as *const c_void),
@@ -297,20 +303,27 @@ fn with_forms(action: impl FnOnce(&Loaded, &Game)) {
         // SAFETY: the signatures are those of the originals, or nothing is read of them. All tests here want the same.
         unsafe { game.replace(address, function) };
     }
+    let loaded = LOADED.get_or_init(|| Loaded::new(&game));
     // New forms have no number. The game would look for a free one in a list that is not there.
     const HAS_NO_NUMBER: usize = 0x6fa;
     let has_no_number = game.thread_local::<bool>(HAS_NO_NUMBER);
     // SAFETY: a byte that is the thread's own.
     unsafe { *has_no_number = true };
-    let loaded = LOADED.get_or_init(|| Loaded::new(&game));
     /// Where the game has the object with all forms.
     const ALL_FORMS: usize = 0x1_458c_f080;
-    // SAFETY: the game has a pointer there, and the object has what the functions here read of it.
-    unsafe { *game.global::<Object>(ALL_FORMS) = loaded.all };
-    action(loaded, &game);
+    /// Where it has the player, of whom only the flags matter, and its size.
+    const PLAYER: usize = 0x1_45aa_4388;
+    const PLAYER_SIZE: usize = 0x1000;
+    // SAFETY: the game has pointers there, and the objects have what the functions here read of them.
+    unsafe {
+        *game.global::<Object>(ALL_FORMS) = loaded.all;
+        *game.global::<Object>(PLAYER) = zeros(PLAYER_SIZE);
+    }
+    action(loaded, &mut game);
     // SAFETY: as above. Nobody else has such an object.
     unsafe {
         *game.global::<Object>(ALL_FORMS) = 0;
+        *game.global::<Object>(PLAYER) = 0;
         *has_no_number = false;
     }
 }
@@ -323,6 +336,8 @@ impl Loaded {
         const PARTS: usize = 0xde8;
         const ALL_FORMS_SIZE: usize = 0x1020;
 
+        // The list of default objects is made when it is first asked for, which does not work later.
+        call!(game, 0x1_4006_b2a0, fn() -> Object);
         let (plugins, records) = records();
         let plugins: &'static [Plugin] = Vec::leak(plugins);
         let mut forms = Forms::default();
@@ -382,7 +397,7 @@ impl Loaded {
             write_array(all + place, forms);
         }
         let addresses = known.addresses.iter().map(|(&id, &form)| (id, form)).collect();
-        Self { forms, addresses, ids, labels: known.labels.clone(), all }
+        Self { forms, addresses, ids, all }
     }
 
     #[track_caller]
@@ -488,18 +503,38 @@ fn records() -> (Vec<Plugin>, Vec<Vec<Raw>>) {
         records
     });
     let mut records: Vec<_> = records.collect();
-    /// The flag of a name in a quest for something that the quest needs.
-    const IS_NEEDED: u32 = 1 << 2;
-    let name = [(b"ALST", &ALIAS.to_le_bytes()[..]), (b"FNAM", &IS_NEEDED.to_le_bytes()), (b"ALED", &[])];
-    let data = name.iter().flat_map(|(tag, data)| field(Tag(**tag), data)).collect();
+    let count = plugins.iter().filter(|plugin| matches!(plugin.slot, Slot::Normal(_))).count() as u8;
+    assert_eq!(usize::from(count), plugins.len());
+    // The made-up plugin knows all others by the numbers that they have in the game.
     plugins.push(Plugin {
         name: "Made up".to_owned(),
         header: Header::default(),
         slot: Slot::Normal((QUEST.0 >> 24) as u8),
-        masters: Vec::new(),
+        masters: (0..count).map(Slot::Normal).collect(),
     });
-    records.push(vec![Raw { tag: Quest::TAG, id: QUEST.0 & 0xff_ffff, flags: 0, version: 131, data }]);
+    records.push(made_up(&plugins, &records, u32::from(count) << 24));
     (plugins, records)
+}
+
+/// A quest, and recipes for parts that stand for none, as the owner has no such recipe. `own` is the plugin's number.
+fn made_up(plugins: &[Plugin], records: &[Vec<Raw>], own: u32) -> Vec<Raw> {
+    /// The flag of a name in a quest for something that the quest needs.
+    const IS_NEEDED: u32 = 1 << 2;
+    let name = [(b"ALST", &ALIAS.to_le_bytes()[..]), (b"FNAM", &IS_NEEDED.to_le_bytes()), (b"ALED", &[])];
+    let data = name.iter().flat_map(|(tag, data)| field(Tag(**tag), data)).collect();
+    let quest = Raw { tag: Quest::TAG, id: own | QUEST.0 & 0xff_ffff, flags: 0, version: 131, data };
+
+    let mut forms = Forms::default();
+    for (plugin, records) in plugins.iter().zip(records) {
+        forms.load(plugin, &contents(records), None).unwrap();
+    }
+    let none = BenchForms::find(&forms).no_part;
+    let parts = forms.parts.iter().filter(|part| part.data.fits.contains(&none));
+    let recipes = (0x900..).zip(parts).map(|(id, part)| {
+        let data = field(Tag(*b"CNAM"), &part.id.0.to_le_bytes());
+        Raw { tag: Recipe::TAG, id: own | id, flags: 0, version: 131, data }
+    });
+    [quest].into_iter().chain(recipes).collect()
 }
 
 /// An empty list of things of the game.
@@ -756,3 +791,490 @@ fn left_over_there(game: &Game, ingredients: Object, used: &ScrapArray, is_repai
     left
 }
 
+/// The forms and numbers in an array of the game that is at this place of an object.
+fn pairs_at(array: Object, loaded: &Loaded) -> Vec<(FormId, u32)> {
+    if array == 0 { Vec::new() } else { loaded.pairs(read(array, 0), read(array, 0x10)) }
+}
+
+fn plain<T>(pairs: &[(Link<T>, u32)]) -> Vec<(FormId, u32)> {
+    pairs.iter().map(|(form, count)| (form.id, *count)).collect()
+}
+
+/// A row in a menu of the game, which is a `ModChoiceData`.
+#[derive(Debug, PartialEq)]
+struct Row {
+    makes: FormId,
+    recipe: Option<FormId>,
+    ingredients: Vec<(FormId, u32)>,
+    perks: Vec<(FormId, u32)>,
+    rank: u8,
+}
+
+/// The size of a `ModChoiceData`.
+const ROW_SIZE: usize = 0x38;
+
+fn rows_there(array: Object, loaded: &Loaded) -> Vec<Row> {
+    let (rows, count): (Object, u32) = (read(array, 0), read(array, 0x10));
+    let row = |row: Object| {
+        let recipe = read(row, 8);
+        Row {
+            makes: id_of(read(row, 0)),
+            recipe: (recipe != 0).then(|| id_of(recipe)),
+            ingredients: pairs_at(read(row, 0x10), loaded),
+            perks: loaded.pairs(read(row, 0x18), read(row, 0x28)),
+            rank: read(row, 0x30),
+        }
+    };
+    (0..count as usize).map(|place| row(rows + place * ROW_SIZE)).collect()
+}
+
+fn plain_perks(perks: &[NeededPerk]) -> Vec<(FormId, u32)> {
+    perks.iter().map(|perk| (perk.lowest.id, perk.rank)).collect()
+}
+
+/// No recipe of the owner takes anything from a leveled list.
+struct NoChance;
+
+impl Chance for NoChance {
+    fn assemble(&mut self, _: FormId, _: Option<&Conditions>) -> Option<Assembly> {
+        None
+    }
+
+    fn draw(&mut self, list: FormId, _: u16, _: u16) -> Vec<Taken<'_>> {
+        panic!("a recipe takes something from {list}")
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn the_same_can_be_cooked() {
+    /// Where the menu has the workbench, its categories and its recipes.
+    const WORKBENCH: usize = 0x2f8;
+    const CATEGORIES: usize = 0x440;
+    const RECIPES: usize = 0x810;
+
+    static LABELS: [extern "win64" fn(Object, Object, Object) -> bool; 2] = [stand_ins::has_label; 2];
+
+    with_forms(|loaded, game| {
+        let forms = &loaded.forms;
+        let catalog = loaded.catalog();
+        let workbenches: BTreeSet<_> =
+            forms.recipes.iter().filter_map(|recipe| Some(recipe.data.workbench?.id)).collect();
+        let workbenches: Vec<_> =
+            workbenches.into_iter().filter(|label| forms.keywords.get(*label).is_some()).collect();
+        let mut offered = 0;
+        for seed in 0..20 {
+            *locked(&SEED) = seed;
+            for (place, label) in workbenches.iter().enumerate() {
+                // Some workbenches have two labels.
+                let labels = [*label, workbenches[(place + seed as usize) % workbenches.len()]];
+                let menu = zeros(0x900);
+                let workbench = zeros(0x100);
+                write(workbench, 0x28, 1_u32);
+                write(workbench, 0x50, LABELS.as_ptr().expose_provenance());
+                write(workbench, 0x58, labels.len());
+                write(workbench, 0x60, labels.map(|label| loaded.address(label)));
+                write(menu, WORKBENCH, workbench);
+                call!(game, 0x1_40b1_1a30, fn(Object), menu);
+
+                let ours = Menu::of(&labels.map(Link::new), &judge, forms);
+                let (recipes, count): (Object, u32) = (read(menu, RECIPES), read(menu, RECIPES + 0x10));
+                let theirs: Vec<_> = (0..count as usize).map(|place| id_of(read(recipes, place * 8))).collect();
+                assert_eq!(ours.recipes.iter().map(|recipe| recipe.id).collect::<Vec<_>>(), theirs);
+                let (categories, count): (Object, u32) = (read(menu, CATEGORIES), read(menu, CATEGORIES + 0x10));
+                let theirs: Vec<_> = (0..count as usize).map(|place| id_of(read(categories, place * 16 + 8))).collect();
+                assert_eq!(ours.categories.iter().map(|category| category.id).collect::<Vec<_>>(), theirs);
+
+                for category in &ours.categories {
+                    let category = Link::new(category.id);
+                    let offers = ours.offers(category, &mut NoChance, &catalog);
+                    offered += offers.len();
+                    let is_in = |recipe: &&&f4_forms::Form<Recipe>| {
+                        let product = recipe.data.product.and_then(|product| forms.type_of(product.id));
+                        recipe.data.categories.contains(&Some(category)) && product != Some(FormList::TAG)
+                    };
+                    let theirs: Vec<_> = ours.recipes.iter().filter(is_in).collect();
+                    let rows = zeros(theirs.len() * ROW_SIZE);
+                    for (place, recipe) in theirs.iter().enumerate() {
+                        let product = loaded.address(recipe.data.product.unwrap().id);
+                        call!(
+                            game,
+                            0x1_40be_ba10,
+                            fn(Object, Object, Object, u8) -> Object,
+                            rows + place * ROW_SIZE,
+                            loaded.address(recipe.id),
+                            product,
+                            0
+                        );
+                    }
+                    let array = zeros(0x18);
+                    write(array, 0, rows);
+                    write(array, 8, theirs.len() as u32);
+                    write(array, 0x10, theirs.len() as u32);
+                    call!(game, 0x1_40b1_3a00, fn(Object, &u8), array, &0);
+                    let ours = offers.iter().map(|offer| Row {
+                        makes: offer.product,
+                        recipe: Some(offer.recipe.id),
+                        ingredients: plain(&offer.ingredients),
+                        perks: plain_perks(&offer.perks),
+                        rank: 0,
+                    });
+                    assert_eq!(ours.collect::<Vec<_>>(), rows_there(array, loaded));
+                }
+            }
+        }
+        println!("{} workbenches, {offered} offers", workbenches.len());
+        assert!(workbenches.len() > 3 && offered > 3000);
+    });
+}
+
+/// A weapon or armor with some parts, as both have it.
+struct Thing {
+    object: FormId,
+    particulars: Particulars,
+    extra: Object,
+}
+
+/// Something with places for parts, and with some parts that fit.
+fn some_thing(random: &mut Random, loaded: &Loaded, game: &Game) -> Thing {
+    let forms = &loaded.forms;
+    let armor = forms.armor.iter().map(|form| (form.id, &form.data.equipment));
+    let weapons = forms.weapons.iter().map(|form| (form.id, &form.data.equipment));
+    let things: Vec<_> = armor.chain(weapons).filter(|(_, equipment)| !equipment.attach_points.is_empty()).collect();
+    let (object, _) = things[random.below(things.len() as u32) as usize];
+    let buildable = Buildable::find(forms, object).unwrap();
+    let mut assembly = Assembly::default();
+    for _ in 0..random.below(6) {
+        let carried = Carried::find(forms, object).unwrap();
+        let labels = carried.labels(Some(&assembly), forms).into_owned();
+        let fitting: Vec<_> =
+            forms.parts.iter().filter(|part| assembly.can_have(&part.data, buildable, &labels, forms)).collect();
+        if fitting.is_empty() {
+            break;
+        }
+        let part = Link::new(fitting[random.below(fitting.len() as u32) as usize].id);
+        let new = Attached { part, index: 0, rank: 1 + random.below(3) as u8, is_disabled: false };
+        assembly.attach(new, buildable, forms);
+    }
+    Thing::new(object, assembly, loaded, game)
+}
+
+impl Thing {
+    fn new(object: FormId, assembly: Assembly, loaded: &Loaded, game: &Game) -> Self {
+        let particulars = Particulars { assembly: Some(assembly), ..Particulars::default() };
+        let extra = make_particulars(game, &particulars);
+        call!(game, 0x1_4008_a260, fn(Object, Object, bool) -> Object, extra, loaded.address(object), false);
+        Self { object, particulars, extra }
+    }
+}
+
+/// Lets the game have a default object.
+fn set_default_object(game: &Game, place: usize, form: Option<FormId>, loaded: &Loaded) {
+    // SAFETY: the game has a pointer to a form there.
+    unsafe { *game.global::<Object>(place) = form.map_or(0, |form| loaded.address(form)) };
+}
+
+/// Lets the game have the forms that the rules are about.
+fn set_bench_forms(game: &Game, loaded: &Loaded) {
+    let forms = BenchForms::find(&loaded.forms);
+    set_default_object(game, 0x1_458e_3018, forms.skill_labels.map(|list| list.id), loaded);
+    set_default_object(game, 0x1_458e_3050, forms.skill_ranks.map(|list| list.id), loaded);
+    let objects = call!(game, 0x1_4006_b2a0, fn() -> Object);
+    /// Where the list has the label of parts that stand for none.
+    const NO_PART: usize = 0xb18;
+    write(objects, NO_PART, loaded.address(forms.no_part.expect("the label for no part").id));
+}
+
+/// A menu of the game for weapons and armor, with something chosen.
+fn make_menu(game: &Game, thing: &Thing, loaded: &Loaded) -> Object {
+    const ENTRIES: usize = 0x3d0;
+    /// The flag of a list of places that is not elsewhere.
+    const IS_INSIDE: u32 = 1 << 31;
+
+    let list = make_list(game);
+    let form = loaded.address(thing.object);
+    call!(game, 0x1_401a_b460, fn(Object, Object, u32, Object, u16), list, form, 1, thing.extra, 0);
+    *locked(&stand_ins::ITEM) = [read(list, 0x58), stack_extra(read(list, 0x58), 0x35)];
+    let menu = zeros(0x810);
+    let entry = zeros(0x20);
+    write(entry, 8, IS_INSIDE);
+    write(menu, ENTRIES, entry);
+    write(menu, ENTRIES + 0x10, 1_u32);
+    menu
+}
+
+/// The extra data of this kind of the first stack of an item, or 0.
+fn stack_extra(item: Object, kind: u8) -> Object {
+    let stack: Object = read(item, 8);
+    let mut next: Object = read(read(stack, 0x18), 8);
+    while next != 0 && read::<u8>(next, 0x12) != kind {
+        next = read(next, 8);
+    }
+    next
+}
+
+/// The parts that extra data of the game has, with their places and ranks.
+fn parts_there(extra: Object) -> Vec<(FormId, u8, u8)> {
+    let values: Object = if extra == 0 { 0 } else { read(extra, 0x18) };
+    let count = if values == 0 { 0 } else { read::<u32>(read(values, 0), read::<u32>(values, 8) as usize) };
+    let part = |place| {
+        let part: Object = read(values, 0);
+        (FormId(read(part, place * 8)), read(part, place * 8 + 4), read(part, place * 8 + 5))
+    };
+    (0..(count & 0xff_ffff) as usize / 8).map(part).collect()
+}
+
+fn parts_here(particulars: &Particulars) -> Vec<(FormId, u8, u8)> {
+    let parts = particulars.assembly.iter().flat_map(|assembly| &assembly.parts);
+    parts.map(|attached| (attached.part.id, attached.index, attached.rank)).collect()
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn the_same_parts_can_be_put_on() {
+    /// Where the menu has all things, the places, and what it offers.
+    const SHARED: usize = 0xe0;
+    const PLACES: usize = 0x440;
+    const ROWS: usize = 0x2d0;
+    const NO_PART: usize = 0x598;
+
+    with_forms(|loaded, game| {
+        set_bench_forms(game, loaded);
+        let forms = &loaded.forms;
+        let catalog = loaded.catalog();
+        let random = &mut Random::new(2);
+        let places: Vec<_> =
+            forms.keywords.iter().filter(|label| label.data.kind == KeywordKind::AttachPoint).collect();
+        let (mut offered, mut loose, mut came_off, mut without) = (0, 0, 0, 0);
+        for round in 0..600 {
+            *locked(&SEED) = round;
+            let rules: PlayerParts = game.settings(round);
+            let thing = some_thing(random, loaded, game);
+            let subject = Subject::new(thing.object, &thing.particulars, &catalog).unwrap();
+            let fitting = Buildable::find(forms, thing.object).unwrap().attach_points;
+            let place = if random.below(5) == 0 {
+                Link::new(places[random.below(places.len() as u32) as usize].id)
+            } else {
+                let Some(place) = fitting[random.below(fitting.len() as u32) as usize] else { continue };
+                place
+            };
+            let mut things = Both::new(game);
+            for part in forms.parts.iter().filter(|part| part.data.attach_point == Some(place)) {
+                let item = part.data.loose_item.filter(|item| forms.misc_items.get(item.id).is_some());
+                if let Some(item) = item.filter(|_| random.below(6) == 0) {
+                    let part_rank = (random.below(2) == 0).then(|| random.below(4));
+                    things.add(item.id, 1, Particulars { part_rank, ..Particulars::default() }, loaded, game);
+                }
+            }
+            call!(game, 0x1_40be_d7a0, fn(Object, &u8), things.theirs + 0x58, &0);
+            let stock = Stock::of([&things.ours], &catalog);
+
+            let menu = make_menu(game, &thing, loaded);
+            write(menu, SHARED, things.reference(1));
+            write_array(menu + PLACES, vec![[0, loaded.address(place.id)]]);
+            call!(game, 0x1_40b1_b950, fn(Object, Object), menu, loaded.address(thing.object));
+
+            let offers = subject.offers(place, &stock, &rules, &judge, &mut NoChance, &catalog);
+            let theirs = rows_there(menu + ROWS, loaded);
+            let ours = offers.parts.iter().map(|offer| Row {
+                makes: offer.part.id,
+                recipe: offer.recipe.map(|recipe| recipe.id),
+                ingredients: plain(&offer.ingredients),
+                perks: plain_perks(&offer.perks),
+                rank: offer.rank,
+            });
+            assert_eq!(ours.take(theirs.len()).collect::<Vec<_>>(), theirs, "round {round}");
+            // The original adds the others while it makes the texts of the menu.
+            assert!(offers.parts[theirs.len()..].iter().all(|offer| offer.recipe.is_none() && offer.loose.is_some()));
+            assert_eq!(offers.none.map_or(FormId(0), |part| part.id), id_of(read(menu, NO_PART)));
+            offered += theirs.len();
+            loose += offers.parts.iter().filter(|offer| offer.loose.is_some()).count();
+            without += usize::from(offers.none.is_some());
+
+            let Some(offer) = offers.parts.get(random.below(offers.parts.len().max(1) as u32) as usize) else {
+                continue;
+            };
+            let item = locked(&stand_ins::ITEM)[0];
+            let before = make_parts(game, thing.particulars.assembly.as_ref().unwrap());
+            let after = make_parts(game, thing.particulars.assembly.as_ref().unwrap());
+            // `ApplyChangesFunctor`, with the part, its rank, and no change of the favorite.
+            let change = zeros(0x30);
+            write(change, 0x10, after);
+            write(change, 0x18, loaded.address(thing.object));
+            write(change, 0x20, loaded.address(offer.part.id));
+            write(change, 0x28, [offer.rank, 0, 0, 0xfe]);
+            call!(game, 0x1_40b3_2230, fn(Object, Object, Object), change, loaded.address(thing.object), read(item, 8));
+            locked(&DEEDS).clear();
+            // What the original goes through the old parts with.
+            let (is_without_collections, pointer) = (false, std::ptr::from_ref(&after).expose_provenance());
+            let inner = [
+                std::ptr::from_ref(&is_without_collections).expose_provenance(),
+                std::ptr::from_ref(&pointer).expose_provenance(),
+            ];
+            let outer = std::ptr::from_ref(&inner).expose_provenance();
+            call!(game, 0x1_40b2_d350, fn(Object, &Object), before, &outer);
+
+            let mut particulars = thing.particulars.clone();
+            let off = subject.attach(offer, &mut particulars, &rules, &catalog);
+            assert_eq!(parts_here(&particulars), parts_there(stack_extra(item, 0x35)), "round {round}");
+            let off: Vec<_> = off.into_iter().map(|(item, _)| (item, 1)).collect();
+            assert_eq!(off, *locked(&DEEDS), "round {round}");
+            came_off += off.len();
+        }
+        println!("{offered} offers, {loose} loose, {without} times none, {came_off} came off");
+        assert!(offered > 1000 && loose > 100 && without > 20 && came_off > 50);
+    });
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn scrap_is_the_same() {
+    /// Where the menu has the recipes for taking apart, and what one gets.
+    const SCRAP_RECIPES: usize = 0x3f8;
+    const GAINS: usize = 0x428;
+
+    static MENU: [extern "win64" fn() -> Object; 0x50] = [stand_ins::parts; 0x50];
+
+    with_forms(|loaded, game| {
+        set_bench_forms(game, loaded);
+        let forms = &loaded.forms;
+        let catalog = loaded.catalog();
+        let random = &mut Random::new(3);
+        let recipes = zeros(0x810);
+        // An empty `BSTHashMap` only has the address that stands for the end of its chains.
+        write(recipes, SCRAP_RECIPES + 0x18, 0x1_436c_dad4_usize);
+        let label = loaded.address(catalog.bench_forms.scrap_recipe.unwrap().id);
+        let closure = [std::ptr::from_ref(&label).expose_provenance(), recipes];
+        call!(game, 0x1_40b2_bd60, fn(Object, u32, &[usize; 2]), loaded.all, 143, &closure);
+        let equipment = forms.armor.iter().map(|form| form.id).chain(forms.weapons.iter().map(|form| form.id));
+        let with_recipe: Vec<_> = equipment.filter(|id| catalog.scrap_recipe_for(*id).is_some()).collect();
+        let (mut gained, mut from_parts) = (0, 0);
+        for round in 0..with_recipe.len() + 600 {
+            let scrapping: Scrapping = game.settings(0);
+            let factor = [1.0, 1.25, 1.5, 2.0][random.below(4) as usize];
+            let perk = Perks { entry_point: 49, before_value: 0, factor, bonus: 0.0 };
+            game.set_perk(perk);
+            // First all things that have a recipe for it, and then any with parts.
+            let thing = match with_recipe.get(round) {
+                Some(&object) => Thing::new(object, Assembly::default(), loaded, game),
+                None => some_thing(random, loaded, game),
+            };
+            let menu = make_menu(game, &thing, loaded);
+            write(menu, 0, MENU.as_ptr().expose_provenance());
+            write(menu, SCRAP_RECIPES, read::<[u64; 6]>(recipes, SCRAP_RECIPES));
+            call!(game, 0x1_40b2_0c30, fn(Object), menu);
+            let assembly = thing.particulars.assembly.as_ref();
+            let ours = scrap(thing.object, assembly, &scrapping, &|part| perk.change(part), &catalog);
+            let theirs = loaded.pairs(read(menu, GAINS), read(menu, GAINS + 0x10));
+            assert_eq!(ours, theirs, "{} with {assembly:?}", thing.object);
+            gained += usize::from(!ours.is_empty());
+            from_parts += usize::from(round >= with_recipe.len() && !ours.is_empty());
+        }
+        println!("{gained} things gave something, {from_parts} of them with parts");
+        assert!(gained > 400 && from_parts > 100);
+    });
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn things_are_marked_the_same() {
+    with_forms(|loaded, game| {
+        let catalog = loaded.catalog();
+        let random = &mut Random::new(4);
+        // Of `FavoritesManager`, only the map with the tagged components is asked. Empty, it only has the address that
+        // stands for the end of its chains.
+        let theirs = zeros(0x2d0);
+        write(theirs, 0x198, 0x1_4380_6394_usize);
+        let mut ours = Tags::default();
+        let components: Vec<_> = loaded.forms.components.iter().map(|component| component.id).collect();
+        let mut marked = 0;
+        for _ in 0..60 {
+            let component = components[random.below(components.len() as u32) as usize];
+            call!(game, 0x1_4127_04b0, fn(Object, Object), theirs, loaded.address(component));
+            let is_tagged = call!(game, 0x1_4127_0710, fn(Object, Object) -> bool, theirs, loaded.address(component));
+            assert_eq!(ours.toggle(component), is_tagged);
+            for item in loaded.forms.misc_items.iter().step_by(7) {
+                let is_marked = call!(game, 0x1_4127_07b0, fn(Object, Object) -> bool, theirs, loaded.address(item.id));
+                assert_eq!(ours.marks(item.id, &catalog), is_marked);
+                marked += usize::from(is_marked);
+            }
+        }
+        assert!(marked > 100);
+    });
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn recipes_are_worth_the_same() {
+    with_forms(|loaded, game| {
+        let catalog = loaded.catalog();
+        for recipe in &loaded.forms.recipes {
+            let theirs = call!(game, 0x1_4016_9b10, fn(Object, Object) -> i32, loaded.address(recipe.id), 0);
+            assert_eq!(worth(recipe, &magic_cost, &loaded.forms), theirs, "{}", recipe.id);
+            let product = recipe.data.product.filter(|product| loaded.addresses.contains_key(&product.id.0));
+            if let Some(product) = product {
+                let theirs = call!(game, 0x1_402e_8480, fn(Object) -> Object, loaded.address(product.id));
+                assert_eq!(catalog.recipe_for(product.id).unwrap().id, id_of(theirs));
+            }
+        }
+    });
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn the_same_containers_are_emptied_first() {
+    /// Where the menu has the containers, and how many functions references have here.
+    const CONTAINERS: usize = 0xf0;
+    const FUNCTIONS: usize = 0x100;
+    static REFERENCE: [extern "win64" fn(Object, &mut u32, Object) -> Object; FUNCTIONS] =
+        [stand_ins::remove; FUNCTIONS];
+
+    with_forms(|loaded, game| {
+        let random = &mut Random::new(5);
+        let objects: Vec<_> = loaded.forms.misc_items.iter().take(3).map(|item| item.id).collect();
+        for round in 0..1000 {
+            let mut containers: Vec<_> = (0..1 + random.below(4)).map(|_| Both::new(game)).collect();
+            for container in &mut containers {
+                for _ in 0..random.below(5) {
+                    let object = objects[random.below(3) as usize];
+                    let part_rank = Some(random.below(3));
+                    let particulars = Particulars { part_rank, ..Particulars::default() };
+                    container.add(object, 1 + random.below(5), particulars, loaded, game);
+                }
+            }
+            let references = containers.iter().zip(1..).map(|(container, number)| {
+                let reference = container.reference(number);
+                write(reference, 0, REFERENCE.as_ptr().expose_provenance());
+                reference
+            });
+            let menu = zeros(0x340);
+            write_array(menu + CONTAINERS, references.collect());
+            let (object, count) = (objects[random.below(3) as usize], random.below(25));
+            locked(&DEEDS).clear();
+            call!(game, 0x1_40be_c360, fn(Object, Object, u32), menu, loaded.address(object), count);
+            let mut theirs = locked(&DEEDS).clone();
+            theirs.retain(|(_, count)| *count != 0);
+
+            let holders: Vec<_> = (1..).zip(&containers).map(|(number, _)| holder(FormId(number))).collect();
+            let mut events = Vec::new();
+            let mut exchange = Exchange { forms: &loaded.forms, supply: &mut NoChance, events: &mut events };
+            let inventories = holders.iter().zip(containers.iter_mut().map(|container| &mut container.ours));
+            take_from(inventories, object, count, &mut exchange);
+            // Each stack is told apart here, and each container in the game.
+            let mut ours: Vec<(FormId, u32)> = Vec::new();
+            for event in &events {
+                let Event::Moved(moved) = event else { panic!("{event:?}") };
+                let from = moved.from.unwrap();
+                match ours.last_mut().filter(|(last, _)| *last == from) {
+                    Some((_, sum)) => *sum += moved.count,
+                    None => ours.push((from, moved.count)),
+                }
+            }
+            assert_eq!(ours, theirs, "round {round}");
+        }
+    });
+}
+
+fn holder(id: FormId) -> Holder {
+    Holder { id, base: id, kind: HolderKind::Container, owner: None, level: 1 }
+}

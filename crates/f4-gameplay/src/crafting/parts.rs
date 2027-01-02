@@ -25,7 +25,7 @@ settings! {
     /// How good parts are that players make.
     pub struct PlayerParts {
         /// The highest rank.
-        highest_rank: u32 = Game("iLootJoyMaxRankDefault", 4),
+        highest_rank: i32 = Game("iLootJoyMaxRankDefault", 4),
     }
 }
 
@@ -162,12 +162,21 @@ impl<'a> Subject<'a> {
             (self.object.labels(None, catalog.forms).contains(&label) || has_label(part, label)).then_some(rank)
         });
         let rank = ranks.fold(0, i32::wrapping_add).cast_unsigned();
-        rank.min(rules.highest_rank).max(1) as u8
+        rank.min(rules.highest_rank.cast_unsigned()).max(1) as u8
     }
 
     /// Puts a part on, and gives the loose parts that come off: what they are and how good.
-    pub fn attach(&self, offer: &Offer<'_>, particulars: &mut Particulars, catalog: &Catalog<'_>) -> Vec<(FormId, u8)> {
-        let new = Attached { part: Link::new(offer.part.id), index: 0, rank: offer.rank, is_disabled: false };
+    ///
+    /// A loose part that says nothing about its rank gets the best one that the player can make.
+    pub fn attach(
+        &self,
+        offer: &Offer<'_>,
+        particulars: &mut Particulars,
+        rules: &PlayerParts,
+        catalog: &Catalog<'_>,
+    ) -> Vec<(FormId, u8)> {
+        let rank = if offer.rank == 0 { self.player_rank(&offer.part.data, rules, catalog) } else { offer.rank };
+        let new = Attached { part: Link::new(offer.part.id), index: 0, rank, is_disabled: false };
         let mut assembly = self.assembly.clone();
         assembly.attach(new, self.buildable, catalog.forms);
         let came_off = came_off(&self.assembly, &assembly, catalog);
@@ -212,11 +221,11 @@ fn came_off(before: &Assembly, after: &Assembly, catalog: &Catalog<'_>) -> Vec<(
     let item = |old: &Attached| {
         let part = &catalog.forms.get(old.part)?.data;
         let item = catalog.forms.misc_items.get(part.loose_item?.id)?.id;
-        let is_kept = after.parts.iter().any(|new| new.part == old.part && new.rank == old.rank);
+        let is_kept = after.parts.iter().any(|new| !new.is_disabled && new.part == old.part && new.rank == old.rank);
         let is_gone = catalog.bench_forms.no_part.is_some_and(|label| has_label(part, label));
         (!is_kept && !is_gone).then_some((item, old.rank))
     };
-    before.parts.iter().filter_map(item).collect()
+    before.parts.iter().filter(|old| !old.is_disabled).filter_map(item).collect()
 }
 
 /// Whether a part has a label.

@@ -119,7 +119,8 @@ impl<'a> Catalog<'a> {
             Some((item.id, Link::new(part.id)))
         });
         let mut recipes = HashMap::new();
-        let mut scrap_recipes = HashMap::new();
+        // The lists of things that are taken apart in the same way, each with its last recipe.
+        let mut scrap_lists: Vec<(&FormList, Link<Recipe>)> = Vec::new();
         for recipe in &forms.recipes {
             let Some(product) = recipe.data.product else { continue };
             let link = Link::new(recipe.id);
@@ -129,9 +130,20 @@ impl<'a> Catalog<'a> {
                 && bench_forms.scrap_recipe.is_some_and(|label| recipe.data.categories.contains(&Some(label)));
             for item in list.data.forms.iter().flatten() {
                 recipes.entry(item.id).or_insert(link);
-                if is_scrap {
-                    scrap_recipes.insert(item.id, link);
+            }
+            if is_scrap {
+                match scrap_lists.iter_mut().find(|(other, _)| std::ptr::eq(*other, &raw const list.data)) {
+                    Some((_, recipe)) => *recipe = link,
+                    None => scrap_lists.push((&list.data, link)),
                 }
+            }
+        }
+        // Some things are in several lists. In the original, the place of the lists in a table decides, which mods change by
+        // chance. For all that come with the game, it is the first one.
+        let mut scrap_recipes = HashMap::new();
+        for (list, recipe) in scrap_lists {
+            for item in list.forms.iter().flatten() {
+                scrap_recipes.entry(item.id).or_insert(recipe);
             }
         }
         // Of several parts with the same loose item, the last one counts.
@@ -178,7 +190,7 @@ impl<'a> Catalog<'a> {
     }
 }
 
-/// The name that players see of something that is made or that it is made of. It is empty if it has none.
+/// The name that players see of something that can be carried, of a component or of a list. It is empty if it has none.
 pub fn title_of(id: FormId, forms: &Forms) -> &str {
     let title = match Carried::find(forms, id) {
         Some(Carried::Ammo(form)) => &form.data.item.title,
@@ -191,9 +203,10 @@ pub fn title_of(id: FormId, forms: &Forms) -> &str {
         Some(Carried::Light(form)) => &form.data.title,
         Some(Carried::Misc(form)) => &form.data.item.title,
         Some(Carried::Weapon(form)) => &form.data.equipment.title,
-        None => match forms.components.get(id) {
-            Some(component) => &component.data.title,
-            None => return "",
+        None => match (forms.components.get(id), forms.lists.get(id)) {
+            (Some(component), _) => &component.data.title,
+            (_, Some(list)) => &list.data.title,
+            (None, None) => return "",
         },
     };
     title.as_deref().unwrap_or_default()
