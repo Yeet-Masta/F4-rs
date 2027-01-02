@@ -172,6 +172,48 @@ fn moving_ground_takes_them_along() {
 }
 
 #[test]
+fn what_is_known_is_told_once() {
+    let mut engine = world();
+    floor(&mut engine);
+    let told = walk(&mut engine, &mut walker(), Vec3::new(1.0, 0.0, -1.0), 30, &mut ());
+    assert!(matches!(told[..], [Notice::Touched(_)]), "{told:?}");
+}
+
+#[test]
+fn ground_that_rises_has_moved_on_after_a_part_of_a_step() {
+    let mut engine = world();
+    let platform = add(&mut engine, Vec3::new(3.0, 3.0, 0.5), at(Vec3::Z * -0.5), 1, Mover::Keyframed);
+    let platform = engine.bodies(platform)[0];
+    engine.change(platform, Change::Velocity(Velocity { linear: Vec3::Z * 3.0 * METER, angular: Vec3::ZERO }));
+    // The wall stops them after 4 of the 5 centimeters that they want to go, and then they look again.
+    add(&mut engine, Vec3::new(0.5, 20.0, 5.0), at(Vec3::X * 1.09), 1, Mover::Fixed);
+    let mut walker = walker();
+    walk(&mut engine, &mut walker, Vec3::new(3.0, 0.0, -1.0), 1, &mut ());
+    // The ground rises by 5 centimeters, and so do they.
+    assert!(is_close(walker.position, Vec3::new(0.04, 0.0, 0.6)), "{}", walker.position);
+}
+
+#[test]
+fn the_gap_is_kept_before_a_slanted_wall() {
+    let mut engine = world();
+    let platform = add(&mut engine, Vec3::new(3.0, 3.0, 0.5), at(Vec3::Z * -0.5), 1, Mover::Keyframed);
+    let platform = engine.bodies(platform)[0];
+    engine.change(platform, Change::Velocity(Velocity { linear: Vec3::X * 6.0 * METER, angular: Vec3::ZERO }));
+    let rotation = Mat3::from_rotation_z(45.0_f32.to_radians());
+    let to_wall = rotation * Vec3::X;
+    let mut walker = walker();
+    walker.position.z = 0.549;
+    // It is a centimeter farther away than the gap, and nobody sees it before the platform takes them there.
+    let wall = Transform { rotation, ..at(walker.position + to_wall * (0.5 + 0.06 + 0.5)) };
+    add(&mut engine, Vec3::new(0.5, 5.0, 5.0), wall, 1, Mover::Fixed);
+    (walker.gait.reach, walker.gait.looks, walker.gait.friction.sticking) = (0.0, 1, 1.0);
+    // They are pressed down so hard that they stick to it.
+    walk(&mut engine, &mut walker, Vec3::NEG_Z * 10.0, 1, &mut ());
+    let way = walker.position.dot(to_wall);
+    assert!((way - 0.01).abs() < 1e-3, "{way}");
+}
+
+#[test]
 fn what_is_in_the_way_is_pushed() {
     // A block of 10 kg whose middle is as high as that of the walker, so it does not turn.
     let push = |strength: f32, origin: f32| {
@@ -370,6 +412,28 @@ fn a_body_stands_and_stops_at_a_wall() {
 }
 
 #[test]
+fn a_body_knows_how_far_the_ground_is() {
+    for (mover, gap) in [(Mover::Fixed, 0.02 - 0.005), (Mover::Dynamic, 0.01)] {
+        for is_first in [false, true] {
+            let mut engine = world();
+            let size = Vec3::new(2.0, 2.0, 1.0);
+            let mut walker = None;
+            if is_first {
+                walker = Some(body_walker(&mut engine, Vec3::Z * 0.52));
+            }
+            add(&mut engine, size, at(Vec3::NEG_Z), 1, mover);
+            let mut walker = walker.unwrap_or_else(|| body_walker(&mut engine, Vec3::Z * 0.52));
+            walker.gap = 0.005;
+            let ground = step(&mut engine, &mut walker, Vec3::ZERO, None);
+            assert!((ground.gap - gap).abs() < 1e-4, "{ground:?}");
+            assert_eq!((ground.hold, ground.is_loose), (Hold::Stands, mover == Mover::Dynamic));
+            // Where they touch is on the ground and not on them, whoever of both came first.
+            assert!(walker.footfalls[0].point.abs_diff_eq(Vec3::ZERO, 1e-4), "{}", walker.footfalls[0].point);
+        }
+    }
+}
+
+#[test]
 fn a_wall_is_made_up_before_a_steep_slope() {
     let mut engine = world();
     let rotation = Mat3::from_rotation_y(-70.0_f32.to_radians());
@@ -412,6 +476,20 @@ fn bodies_do_not_kick_what_they_walk_into() {
 }
 
 #[test]
+fn made_up_contacts_leave_the_room_that_there_is() {
+    let mut engine = world();
+    add(&mut engine, Vec3::splat(0.5), at(Vec3::new(1.02, 0.0, 0.5)), 4, Mover::Dynamic);
+    let mut walker = body_walker(&mut engine, Vec3::Z * 0.5);
+    let mut others = NOBODY;
+    let mut steps = Steps::new(Temper { heaviest: 5.0, ..Temper::default() }, &mut others);
+    for _ in 0..20 {
+        step(&mut engine, &mut walker, Vec3::X, Some(&mut steps));
+    }
+    let way = place_of(&engine, walker.body).x;
+    assert!((way - 0.02).abs() < 3e-3, "{way}");
+}
+
+#[test]
 fn bodies_go_up_steps() {
     let mut others = Known { has_steps: true, ..NOBODY };
     let mut engine = world();
@@ -421,6 +499,8 @@ fn bodies_go_up_steps() {
     let mut steps = Steps::new(Temper::default(), &mut others);
     for _ in 0..60 {
         step(&mut engine, &mut walker, Vec3::new(2.0, 0.0, -0.1), Some(&mut steps));
+        let steepest = steps.temper.steepest;
+        assert!(walker.footfalls.iter().all(|footfall| footfall.normal.z >= steepest), "a step counts as ground");
     }
     let place = place_of(&engine, walker.body);
     assert!(steps.is_on_step && place.x > 1.0 && (place.z - 0.8).abs() < 0.03, "{place}");
