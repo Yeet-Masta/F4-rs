@@ -21,6 +21,7 @@ mod clip;
 mod curve;
 mod expression;
 mod family;
+mod feet;
 mod look;
 mod machine;
 mod machines;
@@ -59,6 +60,7 @@ pub use self::{
     aim::{Around, Passing},
     blend::Played,
     family::Files,
+    feet::{Feet, Hands, Stand},
     look::{PlayedClip, PlayedSequence, SequencePlace, State},
     project::{Behavior, Project},
     rule::{Tween, Tweening},
@@ -146,7 +148,7 @@ impl Graph {
             root: NodeId::Fixed(family.root.0),
             events: family.events.clone(),
             variables: family.variables.clone(),
-            values: Values::new(family.starts.iter().map(|(_, value)| *value), &family.vectors),
+            values: Values::new(family.starts.iter().map(|(_, value)| *value), &family.vectors, family.grips),
             properties: Arc::clone(&project.properties),
             mirrored: Arc::clone(&project.mirrored),
             body: Arc::clone(&project.body),

@@ -13,6 +13,7 @@ mod around;
 #[path = "../graph_rules/edited.rs"]
 #[expect(dead_code, reason = "graph_rules uses more of it")]
 mod edited;
+mod ground;
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -21,7 +22,7 @@ use std::{
 
 use f4_animation::{
     Placement,
-    graph::{Around, Graph, Passing, Played, Project},
+    graph::{Around, Feet, Graph, Hands, Passing, Played, Project},
 };
 use f4_core::random::Random;
 use f4_formats::hkx::{Object, Packfile, Value};
@@ -58,6 +59,11 @@ const SPINE: Tolerance = Tolerance { turn: 5e-3, place: 0.07, angle: 0.0 };
 
 /// For bones on springs, whose places add up from step to step.
 const SWINGING: Tolerance = Tolerance { turn: 1e-2, place: 1e-2, angle: 0.0 };
+
+/// For legs and arms that bend, by an angle that comes from its cosine.
+const HOLDING: Tolerance = Tolerance { turn: 1e-2, place: 1e-2, angle: 0.0 };
+/// An ankle turns smoothly only if it turns by 0.01 or more, so that near this it is one way or the other.
+const STANDING: Tolerance = Tolerance { turn: 2.5e-2, place: 1e-2, angle: 0.0 };
 
 fn read(behaviors: Behaviors, path: &str) -> Option<Vec<u8>> {
     behaviors.file(&format!(r"Meshes\{path}"))
@@ -163,18 +169,29 @@ fn add_project(behaviors: Behaviors, project: &str, name: &str, graph: Vec<u8>) 
 }
 
 /// Loads a changed graph in both.
-fn load<'a>(game: &'a mut Game, project: &str, name: &str, graph: Vec<u8>) -> Option<(Graph, Character<'a>)> {
+fn load<'a>(game: &'a mut Game, project: &str, name: &str, graph: Vec<u8>) -> Option<(Ours, Character<'a>)> {
     const SEED: u32 = 77;
     let path = add_project(game.behaviors(), project, name, graph);
     let dice = game.random(SEED).number();
     let behaviors = game.behaviors();
     let theirs = behaviors.character(&path)?;
-    Some((load_ours(behaviors, &path, dice), theirs))
+    Some((Ours::load(behaviors, &path, dice), theirs))
 }
 
-fn load_ours(behaviors: Behaviors, path: &str, dice: u32) -> Graph {
-    let ours = Project::load(path, &mut |path: &str| Ok(read(behaviors, path)));
-    Graph::new(&ours.unwrap_or_else(|error| panic!("{path}: {error}")), dice)
+/// A character of ours, with what works on a pose after the graph.
+#[derive(Clone, Debug)]
+struct Ours {
+    graph: Graph,
+    feet: Option<Feet>,
+    hands: Option<Hands>,
+}
+
+impl Ours {
+    fn load(behaviors: Behaviors, path: &str, dice: u32) -> Self {
+        let project = Project::load(path, &mut |path: &str| Ok(read(behaviors, path)));
+        let project = project.unwrap_or_else(|error| panic!("{path}: {error}"));
+        Self { graph: Graph::new(&project, dice), feet: Feet::new(&project), hands: Hands::new(&project) }
+    }
 }
 
 /// What is sent and set during a run.
@@ -186,9 +203,10 @@ struct Inputs {
     variables: Vec<(String, String)>,
 }
 
-/// Whether a member is not changed in a run: places that a camera would give, and vectors, which a number cannot hold.
+/// Whether a member is not changed in a run: places that a camera would give, and vectors
+/// and objects, which a number cannot hold.
 fn is_left_alone(path: &str) -> bool {
-    ["Camera", "AxisLS", "Translate", "Rotate"].iter().any(|part| path.contains(part))
+    ["Camera", "AxisLS", "Translat", "Rotat", "Handle"].iter().any(|part| path.contains(part))
 }
 
 impl Inputs {
@@ -240,6 +258,40 @@ impl Inputs {
             _ => [0.0, 100.0],
         };
         self.random.between(low, high)
+    }
+
+    /// Sends the same random event to both now and then, and sets the same variable. What ours got is in `given`.
+    fn tell(
+        &mut self,
+        ours: &mut Graph,
+        theirs: &mut Character,
+        step: usize,
+        log: &mut Vec<String>,
+        given: &mut Vec<Input>,
+    ) -> Result<(), String> {
+        if self.random.below(8) == 0
+            && let Some(event) = Inputs::take(&mut self.random, &self.events).cloned()
+        {
+            log.push(format!("{step}: send {event}"));
+            given.push(Input::Event(event.clone()));
+            let used = [ours.send(&event), theirs.send(&event)];
+            if used[0] != used[1] {
+                return Err(format!("used by us and by the game: {used:?}\n{}", log.join("\n")));
+            }
+        }
+        if self.random.below(6) == 0
+            && let Some((name, path)) = Inputs::take(&mut self.random, &self.variables).cloned()
+        {
+            let is_real = ours.variables().any(|(known, is_real)| is_real && known.eq_ignore_ascii_case(&name));
+            let bits = if is_real { self.number(&path).to_bits() as i32 } else { i32::from(self.random.below(4) > 0) };
+            let value = f32::from_bits(bits as u32);
+            log.push(format!("{step}: set {name} for {path} to {value:?} or {bits}"));
+            let is_set = if is_real { theirs.set_real(&name, value) } else { theirs.set_integer(&name, bits) };
+            let input = if is_real { Input::Real(name, value) } else { Input::Integer(name, bits) };
+            assert!(input.apply(ours) && is_set, "{input:?}");
+            given.push(input);
+        }
+        Ok(())
     }
 
     fn point(&mut self, size: f32) -> Vec3 {
@@ -384,6 +436,11 @@ impl Step {
     }
 }
 
+/// The variables of a graph, with whether each has a fraction.
+fn reals(graph: &Graph) -> BTreeMap<String, bool> {
+    graph.variables().map(|(name, is_real)| (name.to_owned(), is_real)).collect()
+}
+
 /// What a graph gets before a step.
 #[derive(Clone, Debug)]
 enum Input {
@@ -428,36 +485,14 @@ fn compare(
     happened: &mut Happened,
 ) -> Result<(), String> {
     const SHOWN: usize = 14;
-    let reals: BTreeMap<_, _> = ours.variables().map(|(name, is_real)| (name.to_owned(), is_real)).collect();
+    let reals = reals(ours);
     let mut around = Around::default();
     let mut log = Vec::new();
     let mut last: Option<Before> = None;
     happened.modifiers += 1;
     for step in 0..plan.steps {
         let mut given = Vec::new();
-        if inputs.random.below(8) == 0
-            && let Some(event) = Inputs::take(&mut inputs.random, &inputs.events).cloned()
-        {
-            log.push(format!("{step}: send {event}"));
-            given.push(Input::Event(event.clone()));
-            let used = [ours.send(&event), theirs.send(&event)];
-            if used[0] != used[1] {
-                return Err(format!("used by us and by the game: {used:?}\n{}", log.join("\n")));
-            }
-        }
-        if inputs.random.below(6) == 0
-            && let Some((name, path)) = Inputs::take(&mut inputs.random, &inputs.variables).cloned()
-        {
-            let is_real = reals.iter().any(|(known, is_real)| *is_real && known.eq_ignore_ascii_case(&name));
-            let bits =
-                if is_real { inputs.number(&path).to_bits() as i32 } else { i32::from(inputs.random.below(4) > 0) };
-            let value = f32::from_bits(bits as u32);
-            log.push(format!("{step}: set {name} for {path} to {value:?} or {bits}"));
-            let is_set = if is_real { theirs.set_real(&name, value) } else { theirs.set_integer(&name, bits) };
-            let input = if is_real { Input::Real(name, value) } else { Input::Integer(name, bits) };
-            assert!(input.apply(ours) && is_set, "{input:?}");
-            given.push(input);
-        }
+        inputs.tell(ours, theirs, step, &mut log, &mut given)?;
         if step == 0 || inputs.random.below(12) == 0 {
             // What is active from the start takes the middle of the world for where the character is.
             let far = match (plan.is_in_world, step) {
@@ -543,12 +578,24 @@ struct Plan<'a> {
     /// Whether the game has the character where it is in the world, for what depends on that. Otherwise it is in the
     /// middle, and only what is around it is told from there.
     is_in_world: bool,
+    /// What works on the pose after the graph, if that is what is compared.
+    limbs: Option<ground::Limbs>,
 }
 
 impl Default for Plan<'_> {
     fn default() -> Self {
         let (most_in_a_file, rounds, steps) = (3, 1, 100);
-        Self { name: "", class: "", before: None, most_in_a_file, rounds, steps, tolerance: NEAR, is_in_world: false }
+        Self {
+            name: "",
+            class: "",
+            before: None,
+            most_in_a_file,
+            rounds,
+            steps,
+            tolerance: NEAR,
+            is_in_world: false,
+            limbs: None,
+        }
     }
 }
 
@@ -586,10 +633,10 @@ fn compare_modifiers(plan: &Plan, mut change: impl FnMut(&mut Edited, &Packfile,
         }
         let Some(project) = project_of(game.behaviors(), path) else { continue };
         for (number, modifier) in of_class(plan.class).into_iter().take(plan.most_in_a_file).enumerate() {
-            for _ in 0..runs() * plan.rounds {
+            for round in 0..runs() * plan.rounds {
                 seed += 1;
                 let mut random = Random::new(seed);
-                let before = before.as_ref().map(|all| all[number % all.len()]);
+                let before = before.as_ref().map(|all| all[(number + round as usize) % all.len()]);
                 let scene = Scene { modifier, before, clip: clips[random.below(clips.len() as u32) as usize] };
                 let Some(mut edited) = only(&data, &file, scene) else { continue };
                 change(&mut edited, &file, modifier, &mut random);
@@ -597,11 +644,14 @@ fn compare_modifiers(plan: &Plan, mut change: impl FnMut(&mut Edited, &Packfile,
                 let changed = edited.finish();
                 let plain = only_clip(&data, &file, scene.clip).unwrap();
                 let plain = add_project(game.behaviors(), &project, &format!("{name}p"), plain);
-                let mut plain = load_ours(game.behaviors(), &plain, 0);
+                let mut plain = Ours::load(game.behaviors(), &plain, 0).graph;
                 let Some((mut ours, mut theirs)) = load(game, &project, &name, changed) else { continue };
-                let mut inputs = Inputs::new(&file, scene, &ours, seed);
-                let graphs = [&mut ours, &mut plain];
-                if let Err(problem) = compare(graphs, &mut theirs, &mut inputs, plan, &mut happened) {
+                let mut inputs = Inputs::new(&file, scene, &ours.graph, seed);
+                let result = match plan.limbs {
+                    Some(limbs) => ground::compare(&mut ours, limbs, &mut theirs, &mut inputs, plan, &mut happened),
+                    None => compare([&mut ours.graph, &mut plain], &mut theirs, &mut inputs, plan, &mut happened),
+                };
+                if let Err(problem) = result {
                     let (name, clip) = (text(modifier, "name"), text(scene.clip, "animationName"));
                     problems.push(format!("{path}, {name} over {clip}, seed {seed}: {problem}"));
                 }
@@ -789,4 +839,39 @@ fn bodies_are_shifted_as_in_the_game() {
     let plan = Plan { name: "zf", class: "BSOffsetAnimationGenerator", rounds: 3, ..Plan::default() };
     let happened = compare_modifiers(&plan, leave);
     assert!(happened.modifiers > 3 && happened.bent > 1000, "{happened:?}");
+}
+
+/// The modifiers only say how feet stand. That happens after the graph, on ground that is made up.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn feet_stand_on_the_ground_as_in_the_game() {
+    let plan = Plan {
+        name: "zg",
+        class: "hkbFootIkControlsModifier",
+        rounds: 4,
+        steps: 150,
+        tolerance: STANDING,
+        limbs: Some(ground::Limbs::Feet),
+        ..Plan::default()
+    };
+    let happened = compare_modifiers(&plan, leave);
+    assert!(happened.modifiers > 20 && happened.bent > 5000, "{happened:?}");
+}
+
+/// The modifier before the one for hands says which bone they can hold.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn hands_hold_on_as_in_the_game() {
+    let plan = Plan {
+        name: "zh",
+        class: "hkbHandIkControlsModifier",
+        before: Some("hkbGetHandleOnBoneModifier"),
+        rounds: 8,
+        steps: 150,
+        tolerance: HOLDING,
+        limbs: Some(ground::Limbs::Hands),
+        ..Plan::default()
+    };
+    let happened = compare_modifiers(&plan, leave);
+    assert!(happened.modifiers > 8 && happened.bent > 1000, "{happened:?}");
 }

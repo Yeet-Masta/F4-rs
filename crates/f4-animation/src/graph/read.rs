@@ -72,14 +72,6 @@ fn narrow<T: TryFrom<i64>>(members: Members, name: &str) -> Result<T> {
     members.integer(name)?.try_into().map_err(|_| members.invalid(format!("{name} is out of range")))
 }
 
-/// A part of an object, with members of its own.
-fn part<'a>(members: Members<'a>, name: &str) -> Result<Members<'a>> {
-    match members.0.get(name) {
-        Some(Value::Struct(part)) => Ok(Members(part)),
-        _ => Err(members.invalid(format!("no usable {name}"))),
-    }
-}
-
 fn optional_index(number: i64) -> Option<usize> {
     usize::try_from(number).ok()
 }
@@ -160,12 +152,18 @@ fn variables(data: Members, strings: Members, family: &mut Family) -> Result<Vec
         let value: i32 = values.next().map(|value| narrow(Members(value), "value")).transpose()?.unwrap_or_default();
         let number = family.variables.add(&name);
         if number as usize == family.starts.len() {
-            let value = if kind == variables::Kind::Vector {
-                let vector = optional_index(value.into()).and_then(|index| vectors.get(index));
-                family.vectors.push(vector.copied().unwrap_or_default());
-                family.vectors.len() as i32 - 1 // a file cannot have that many
-            } else {
-                value
+            let value = match kind {
+                variables::Kind::Vector => {
+                    let vector = optional_index(value.into()).and_then(|index| vectors.get(index));
+                    family.vectors.push(vector.copied().unwrap_or_default());
+                    family.vectors.len() as i32 - 1 // a file cannot have that many
+                }
+                // No file has an object there.
+                variables::Kind::Other => {
+                    family.grips += 1;
+                    family.grips as i32 - 1 // as above
+                }
+                _ => value,
             };
             family.starts.push((kind, value));
         }
@@ -314,7 +312,7 @@ impl Reader<'_> {
 
     /// An event with what comes with it, which is a part of an object.
     fn signal(&mut self, members: Members, name: &str) -> Result<Signal> {
-        self.signal_of(part(members, name)?)
+        self.signal_of(members.part(name)?)
     }
 
     fn signal_of(&mut self, members: Members) -> Result<Signal> {
@@ -559,8 +557,8 @@ impl Reader<'_> {
                 to_nested: narrow(way, "toNestedStateId")?,
                 priority: narrow(way, "priority")?,
                 flags: WayFlags::from_bits_truncate(narrow::<i16>(way, "flags")?.cast_unsigned()),
-                trigger: self.window(part(way, "triggerInterval")?)?,
-                begin: self.window(part(way, "initiateInterval")?)?,
+                trigger: self.window(way.part("triggerInterval")?)?,
+                begin: self.window(way.part("initiateInterval")?)?,
             });
         }
         Ok(ways.into())

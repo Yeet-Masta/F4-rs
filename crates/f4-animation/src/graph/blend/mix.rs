@@ -6,6 +6,7 @@ use glam::{Quat, Vec3, Vec4};
 
 use crate::{
     animation::Layer,
+    graph::feet::{self, Controls},
     pose::{Placement, Pose},
     reach::MovingPose,
     skeleton::Skeleton,
@@ -18,6 +19,8 @@ pub(in super::super) struct Output {
     pub motion: Placement,
     pub pose: PartialPose,
     pub captured: Captured,
+    /// What feet and hands do after everything has played.
+    pub controls: Controls,
 }
 
 /// Poses that modifiers kept for others that come later in the same step.
@@ -109,7 +112,7 @@ const LEAST_WEIGHT: f32 = f32::EPSILON;
 impl Output {
     /// A pose that the character stands still in.
     pub fn still(pose: PartialPose) -> Self {
-        Self { motion: Placement::IDENTITY, pose, captured: Captured::default() }
+        Self { motion: Placement::IDENTITY, pose, captured: Captured::default(), controls: Controls::default() }
     }
 
     /// The pose, ready for single bones to be moved. Bones that are missing are at rest.
@@ -142,7 +145,9 @@ impl Output {
         motion.add(&self.motion, 1.0 - motion_part);
         motion.add(&other.motion, motion_part);
         let captured = Captured::of([&self.captured, &other.captured].into_iter());
-        Self { motion: motion.motion(), pose: PartialPose::mean_of(&sums, layer), captured }
+        let controls = [feet::Part(&self.controls, 1.0 - part), feet::Part(&other.controls, part)];
+        let controls = Controls::mix(controls.into_iter(), false);
+        Self { motion: motion.motion(), pose: PartialPose::mean_of(&sums, layer), captured, controls }
     }
 
     /// The mean of several, by their weights. What is to be added to others goes over the result.
@@ -160,6 +165,7 @@ impl Output {
             parts.into_iter().filter(|part| part.weight > LEAST_WEIGHT).partition(is_added);
 
         let captured = Captured::of(replacing.iter().chain(&added).map(|part| &part.output.captured));
+        let controls = Controls::of(replacing.iter().chain(&added), false);
 
         let mut motion = Sum::NOTHING;
         let mut pose = if are_all_added {
@@ -182,7 +188,7 @@ impl Output {
             let weights: Vec<_> = over.masked(mask).map(|there_is| weight * there_is).collect();
             pose.put(over, over.layer, &weights);
         }
-        Self { motion: motion.motion(), pose: PartialPose { layer, ..pose }, captured }
+        Self { motion: motion.motion(), pose: PartialPose { layer, ..pose }, captured, controls }
     }
 
     /// Puts several over each other, the last one on top. Each bone is filled up from the top until there is all of it.
@@ -193,7 +199,8 @@ impl Output {
         };
         let motion = motion_of_layers(&parts);
         let active = parts.iter().rev().filter(|part| part.weight > 0.0);
-        let captured = Captured::of(active.map(|part| &part.output.captured));
+        let captured = Captured::of(active.clone().map(|part| &part.output.captured));
+        let controls = Controls::of(active, true);
         let mut sums = vec![Sum::NOTHING; count];
         let mut added = PartialPose::unmoved(count);
         // How much room there still is in each bone, for what replaces others and for what is added to them.
@@ -226,13 +233,13 @@ impl Output {
             }
         }
         if !replaces && added.layer != Layer::Replaces {
-            return Self { motion, pose: added, captured };
+            return Self { motion, pose: added, captured, controls };
         }
         let mut pose = PartialPose::mean_of(&sums, Layer::Replaces);
         if added.layer != Layer::Replaces {
             pose.put(&added, added.layer, &added.weights);
         }
-        Self { motion, pose, captured }
+        Self { motion, pose, captured, controls }
     }
 
     /// Takes the bones of a mask from another one. Their sizes stay.
@@ -244,6 +251,15 @@ impl Output {
                 (bone.translation, bone.rotation, *weight) = (other.translation, other.rotation, 1.0);
             }
         }
+    }
+}
+
+impl Controls {
+    /// What comes from several things that play, by their weights.
+    fn of<'a, 'b: 'a>(parts: impl Iterator<Item = &'a Part<'b>> + Clone, fills_up: bool) -> Self {
+        let total: f32 = parts.clone().map(|part| part.weight).sum();
+        let parts = parts.map(|part| feet::Part(&part.output.controls, part.weight));
+        Self::mix(parts, fills_up).scaled(if total == 0.0 { 1.0 } else { total.recip() })
     }
 }
 

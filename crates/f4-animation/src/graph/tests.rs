@@ -33,6 +33,7 @@ fn project(add: impl FnOnce(&mut Family) -> LocalNode) -> Project {
         variables: Names::default(),
         starts: vec![(variables::Kind::Real, 0), (variables::Kind::Integer, 0)],
         vectors: Vec::new(),
+        grips: 0,
         properties: Names::default(),
         clips: HashMap::new(),
         machines: Machines::default(),
@@ -51,7 +52,7 @@ fn project(add: impl FnOnce(&mut Family) -> LocalNode) -> Project {
         listens: Listens::Both,
         properties: Arc::new(Properties::default()),
         mirrored: Arc::default(),
-        body: Arc::new(Body { skeleton: Skeleton::of(Vec::new()), mirror: None }),
+        body: Arc::new(Body { skeleton: Skeleton::of(Vec::new()), mirror: None, feet: None, hands: None }),
     }
 }
 
@@ -477,7 +478,8 @@ fn a_pose_changes_nothing_else() {
         rest: Placement { translation: glam::Vec3::splat(x), ..Placement::IDENTITY },
         is_position_locked: false,
     };
-    project.body = Arc::new(Body { skeleton: Skeleton::of(vec![bone(1.0), bone(2.0)]), mirror: None });
+    project.body =
+        Arc::new(Body { skeleton: Skeleton::of(vec![bone(1.0), bone(2.0)]), mirror: None, feet: None, hands: None });
     let (mut seen, mut unseen) = (Graph::new(&project, 1), Graph::new(&project, 1));
     for _ in 0..4 {
         let played = seen.play(0.25);

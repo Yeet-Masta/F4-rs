@@ -6,6 +6,7 @@ use f4_formats::{Result, hkx::Packfile};
 
 use super::{
     family::{Family, Files, Folders, Listed, file_name, join, required, split},
+    feet::{FeetInfo, HandsInfo},
     names::{EventId, Names},
     node::Listens,
     read,
@@ -28,6 +29,9 @@ pub(super) struct Body {
     pub skeleton: Skeleton,
     /// What swaps left and right for some clips.
     pub mirror: Option<Mirror>,
+    /// What the feet need to stand on the ground, and the hands to hold something.
+    pub feet: Option<FeetInfo>,
+    pub hands: Option<HandsInfo>,
 }
 
 /// A graph that can be [added](super::Graph::add) to others, such as the one for walking or for a weapon.
@@ -138,7 +142,11 @@ impl Project {
         let skeleton = skeleton(&join(folder, &strings.text("rigName")?), files)?;
         let swap = character.object("mirroredSkeletonInfo")?;
         let swap = swap.map(|swap| Mirror::read(swap, &skeleton)).transpose()?;
-        let body = Arc::new(Body { skeleton, mirror: swap });
+        let feet = character.object("footIkDriverInfo")?.map(Members);
+        let feet = feet.map(|feet| FeetInfo::read(feet, character, &skeleton)).transpose()?;
+        let hands = character.object("handIkDriverInfo")?.map(Members);
+        let hands = hands.map(|hands| HandsInfo::read(hands, &skeleton)).transpose()?;
+        let body = Arc::new(Body { skeleton, mirror: swap, feet, hands });
         let sides = ["mirroredSyncPointSubstringsA", "mirroredSyncPointSubstringsB"].map(|name| strings.texts(name));
         let [one, two] = sides;
         let pairs: Vec<_> = one?.into_iter().zip(two?).collect();

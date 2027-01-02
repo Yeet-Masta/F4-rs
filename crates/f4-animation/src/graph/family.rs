@@ -36,6 +36,8 @@ pub(super) struct Family {
     pub starts: Vec<(variables::Kind, i32)>,
     /// What those that stand for vectors begin with.
     pub vectors: Vec<Vec4>,
+    /// How many stand for what hands hold.
+    pub grips: usize,
     pub properties: Names,
     /// What each clip plays, by its node.
     pub clips: HashMap<LocalNode, Arc<Source>>,
@@ -131,6 +133,7 @@ impl Family {
             variables: Names::default(),
             starts: Vec::new(),
             vectors: Vec::new(),
+            grips: 0,
             properties: Names::default(),
             clips: HashMap::new(),
             machines: Machines::default(),

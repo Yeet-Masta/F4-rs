@@ -10,6 +10,7 @@ use crate::{
     animation::Layer,
     graph::{
         Event, Graph,
+        feet::Controls,
         node::{Blend, BlendFlags, Kind, Layers, Mask},
         project::Body,
         running::{Home, NodeId, Running, State},
@@ -27,6 +28,8 @@ pub struct Played {
     pub motion: Placement,
     /// Where the bones of the project's [skeleton](super::super::Project::skeleton) are, each in the space of its parent.
     pub pose: Pose,
+    /// What [`Feet`](super::super::Feet) and [`Hands`](super::super::Hands) do with the pose.
+    pub(in super::super) controls: Controls,
 }
 
 /// What the nodes play that others still need.
@@ -63,14 +66,14 @@ impl Graph {
         let mut outputs = Outputs::default();
         let events = self.step_with(seconds, Some(&mut outputs));
         let rest = self.body.skeleton.rest_pose();
-        let Some(Output { motion, mut pose, .. }) = outputs.take(self.root) else {
-            return Played { events, motion: Placement::IDENTITY, pose: rest };
+        let Some(Output { motion, mut pose, controls, .. }) = outputs.take(self.root) else {
+            return Played { events, motion: Placement::IDENTITY, pose: rest, controls: Controls::default() };
         };
         pose.fill(&rest);
         for bone in &mut pose.bones {
             bone.rotation = bone.rotation.normalize();
         }
-        Played { events, motion, pose: Pose { bones: pose.bones } }
+        Played { events, motion, pose: Pose { bones: pose.bones }, controls }
     }
 
     /// Works out what a node plays after its children.

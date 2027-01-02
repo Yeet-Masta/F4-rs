@@ -9,10 +9,8 @@ use crate::game::Game;
 
 /// The functions `modify` of the modifiers that change bones or the place of the character, of those classes that files
 /// have.
-const MODIFY_BONES: [usize; 6] = [
-    0x1_41ed_7b60, // hkbFootIkControlsModifier
+const MODIFY_BONES: [usize; 4] = [
     0x1_41ed_e530, // hkbGetUpModifier
-    0x1_41ed_fa90, // hkbHandIkControlsModifier
     0x1_41ee_93f0, // hkbKeyframeBonesModifier
     0x1_41ef_1fe0, // hkbPoweredRagdollControlsModifier
     0x1_41ef_24c0, // hkbRigidBodyRagdollControlsModifier
@@ -35,7 +33,7 @@ impl Game {
 
 impl Character<'_> {
     /// Where the track of a `hkbGeneratorOutput` for the place of the character is.
-    fn place_of_character(&self, output: usize) -> *mut Place {
+    pub(super) fn place_of_character(&self, output: usize) -> *mut Place {
         const FIRST_OFFSET: usize = 0x10 + 4;
         // SAFETY: a character that was loaded has both outputs, whose first track has one place.
         unsafe {

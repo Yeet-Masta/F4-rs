@@ -122,6 +122,19 @@ impl Graph {
                 value.into_iter().for_each(|value| *vector = value);
                 continue;
             }
+            if let Slot::Grip(grip) = slot {
+                let place =
+                    if let Source::Variable(variable) = binding.source { part.variable(variable) } else { None };
+                match direction {
+                    Direction::ToNode => {
+                        place.and_then(|place| self.values.grip(place)).into_iter().for_each(|held| *grip = held);
+                    }
+                    Direction::FromNode => {
+                        place.and_then(|place| self.values.grip_mut(place)).into_iter().for_each(|held| *held = *grip);
+                    }
+                }
+                continue;
+            }
             if let Slot::Bones(bones) = slot {
                 if let Source::Property(property) = binding.source
                     && let Some(found) = part.property(property).and_then(|value| self.properties.bones(value))

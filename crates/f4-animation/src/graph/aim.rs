@@ -22,7 +22,14 @@ use self::{
     twist::{RootTwist, SpineTwist, Twist},
 };
 use super::{
-    blend::Output, expression::angle, modifier::gain_in, names::LocalEvent, node::Signal, project::Body, read,
+    blend::Output,
+    expression::angle,
+    feet::{FootControls, Gain, Grip, HandControls, HandSetting},
+    modifier::gain_in,
+    names::LocalEvent,
+    node::Signal,
+    project::Body,
+    read,
     variables::Slot,
 };
 use crate::{
@@ -83,6 +90,15 @@ pub(super) enum BoneModifier {
     LimbCycle(LimbCycle),
     Carry(Box<Carry>),
     Pass(Pass),
+    /// Says how the feet stand on the ground, which happens after everything has played.
+    Feet(Box<FootControls>),
+    /// Says what the hands hold, in the same way.
+    Hands(Box<[HandControls]>),
+    /// Tells a variable which bone a hand can hold.
+    Grip {
+        bone: i16,
+        grip: Grip,
+    },
 }
 
 /// See [`BoneModifier::Capture`].
@@ -110,6 +126,11 @@ pub(super) enum Setting {
     /// The bones of a group that jiggles, by its number.
     Jiggled(usize),
     Limbs,
+    Feet(Gain),
+    /// Something about one of the hands.
+    Hand(usize, HandSetting),
+    GripBone,
+    Grip,
 }
 
 /// How far something is turned to the left and upward, in radians.
@@ -167,6 +188,13 @@ impl Setting {
             "hkbTwistModifier" | "BSRootTwistModifier" | "BSReverseSpineTwistModifier" => {
                 twist::Setting::find(path).map(Self::Twist)
             }
+            "hkbFootIkControlsModifier" => Gain::find(path).map(Self::Feet),
+            "hkbHandIkControlsModifier" => HandSetting::find(path).map(|(hand, setting)| Self::Hand(hand, setting)),
+            "hkbGetHandleOnBoneModifier" => match path {
+                "animationBoneIndex" => Some(Self::GripBone),
+                "handleOut" => Some(Self::Grip),
+                _ => None,
+            },
             "BSTweenerModifier" => travel::Setting::find(path).map(Self::Carry),
             "BSLimbCycleModifier" => (path == "limbBoneIndexA").then_some(Self::Limbs),
             _ => None,
@@ -178,7 +206,14 @@ impl Setting {
         match self {
             Self::Look(setting) => setting == look::Setting::IsOutside,
             Self::Direct(setting) => setting.is_output(),
-            Self::Twist(_) | Self::Carry(_) | Self::Jiggled(_) | Self::Limbs => false,
+            Self::Grip => true,
+            Self::Twist(_)
+            | Self::Carry(_)
+            | Self::Jiggled(_)
+            | Self::Limbs
+            | Self::Feet(_)
+            | Self::Hand(..)
+            | Self::GripBone => false,
         }
     }
 }
@@ -204,6 +239,13 @@ impl BoneModifier {
             "BSLimbCycleModifier" => Self::LimbCycle(LimbCycle::read(members, event)?),
             "BSTweenerModifier" => Self::Carry(Box::new(Carry::read(members.0)?)),
             "BSPassByTargetTriggerModifier" => Self::Pass(Pass::read(members, sent)?),
+            "hkbFootIkControlsModifier" => Self::Feet(Box::new(FootControls::read(members)?)),
+            "hkbHandIkControlsModifier" => Self::Hands(HandControls::read_all(members)?),
+            "hkbGetHandleOnBoneModifier" => {
+                let number = members.integer("animationBoneIndex")?;
+                let bone = number.try_into().map_err(|_| members.invalid(format!("no bone {number}")))?;
+                Self::Grip { bone, grip: Grip::default() }
+            }
             _ => return Ok(None),
         }))
     }
@@ -218,6 +260,10 @@ impl BoneModifier {
             (Self::SpineTwist(twist), Setting::Twist(setting)) => twist.slot(setting),
             (Self::Carry(carry), Setting::Carry(setting)) => Some(carry.slot(setting)),
             (Self::Jiggle(jiggle), Setting::Jiggled(group)) => jiggle.bones_mut(group).map(Slot::Bones),
+            (Self::Feet(feet), Setting::Feet(gain)) => Some(feet.slot(gain)),
+            (Self::Hands(hands), Setting::Hand(hand, setting)) => hands.get_mut(hand).map(|hand| hand.slot(setting)),
+            (Self::Grip { bone, .. }, Setting::GripBone) => Some(Slot::Short(bone)),
+            (Self::Grip { grip, .. }, Setting::Grip) => Some(Slot::Grip(grip)),
             (Self::LimbCycle(cycle), Setting::Limbs) => Some(Slot::Bones(&mut cycle.limbs)),
             _ => None,
         }
@@ -232,7 +278,13 @@ impl BoneModifier {
             Self::Jiggle(jiggle) => jiggle.activate(),
             Self::LimbCycle(cycle) => cycle.activate(surroundings.skeleton),
             Self::Carry(carry) => carry.activate(),
-            Self::RootTwist(_) | Self::SpineTwist(_) | Self::Swap(_) | Self::Pass(_) => {}
+            Self::Grip { bone, grip } => *grip = Grip::on(*bone),
+            Self::RootTwist(_)
+            | Self::SpineTwist(_)
+            | Self::Swap(_)
+            | Self::Pass(_)
+            | Self::Feet(_)
+            | Self::Hands(_) => {}
         }
     }
 
@@ -248,7 +300,10 @@ impl BoneModifier {
             | Self::Swap(_)
             | Self::LimbCycle(_)
             | Self::Carry(_)
-            | Self::Pass(_) => {}
+            | Self::Pass(_)
+            | Self::Feet(_)
+            | Self::Hands(_)
+            | Self::Grip { .. } => {}
         }
     }
 
@@ -269,7 +324,10 @@ impl BoneModifier {
             | Self::Jiggle(_)
             | Self::Swap(_)
             | Self::Carry(_)
-            | Self::Pass(_) => false,
+            | Self::Pass(_)
+            | Self::Feet(_)
+            | Self::Hands(_)
+            | Self::Grip { .. } => false,
         }
     }
 
@@ -285,7 +343,10 @@ impl BoneModifier {
             | Self::RootTwist(_)
             | Self::Swap(_)
             | Self::LimbCycle(_)
-            | Self::Pass(_) => {}
+            | Self::Pass(_)
+            | Self::Feet(_)
+            | Self::Hands(_)
+            | Self::Grip { .. } => {}
         }
     }
 
@@ -307,7 +368,9 @@ impl BoneModifier {
             Self::Swap(swap) => swap.modify(output, surroundings),
             Self::LimbCycle(cycle) => cycle.modify(output),
             Self::Carry(carry) => carry.modify(output, surroundings),
-            Self::Pass(_) => {}
+            Self::Feet(feet) => output.controls.take_feet(**feet),
+            Self::Hands(hands) => output.controls.take_hands(hands),
+            Self::Pass(_) | Self::Grip { .. } => {}
         }
         None
     }
