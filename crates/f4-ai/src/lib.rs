@@ -11,6 +11,7 @@
 pub mod combat;
 pub mod conditions;
 pub mod detection;
+pub mod extra;
 pub mod faces;
 pub mod life;
 pub mod looking;

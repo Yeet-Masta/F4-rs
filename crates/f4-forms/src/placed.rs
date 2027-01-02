@@ -1,5 +1,7 @@
 //! What is in cells: things, people, projectiles and hazards.
 
+pub mod extra;
+
 use std::mem;
 
 use f4_formats::plugin::Tag;

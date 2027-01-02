@@ -4981,7 +4981,7 @@ address,status,rust_path,note
 0x140a98890,todo,,
 0x140a98af0,todo,,
 0x140a98ba0,merged,,0x140a98af0
-0x140a98c50,todo,,
+0x140a98c50,ported,f4_gameplay::inventory::extra::Inventory::best_battery,crates/f4-oracle/tests/item_cards/held.rs::the_same_battery_is_the_best
 0x140a98cf0,dropped,,nothing in the executable refers to it
 0x140a98d20,dropped,,nothing in the executable refers to it
 0x140a98d50,dropped,,nothing in the executable refers to it
@@ -7106,7 +7106,7 @@ address,status,rust_path,note
 0x140aecaf0,ported,f4_ui::items::shown::Pages::of,crates/f4-oracle/tests/item_cards/lists.rs::lines_show_the_same
 0x140aecb60,ported,f4_ui::items::Thing::is_favorite,crates/f4-oracle/tests/item_cards/lists.rs::lines_show_the_same
 0x140aecbb0,ported,f4_ui::menus::container::transfer::Transfer::move_things,crates/f4-oracle/tests/item_cards/moves.rs::things_move_with_the_same_deeds
-0x140aecc40,todo,,
+0x140aecc40,ported,f4_ui::items::list::Entry,crates/f4-oracle/tests/item_cards/held.rs::entries_of_menus_are_dropped_from_the_same_stacks
 0x140aecd80,todo,,
 0x140aece00,generated,f4_ui::items::shown::Shown,
 0x140aece30,generated,f4_ui::items::shown::Shown,
@@ -7126,10 +7126,10 @@ address,status,rust_path,note
 0x140aed740,ported,f4_ui::items::card::Writer::card,crates/f4-oracle/tests/item_cards/cards.rs::cards_say_the_same
 0x140aed830,ported,f4_ui::items::card::Writer::card,crates/f4-oracle/tests/item_cards/cards.rs::cards_say_the_same
 0x140aef450,ported,f4_ui::items::shown::Viewer::is_better,crates/f4-oracle/tests/item_cards/lists.rs::lines_show_the_same
-0x140aef920,todo,,
-0x140aefb70,todo,,
+0x140aef920,ported,f4_ui::items::extra_worn::damage_of_worn,crates/f4-oracle/tests/item_cards/worn.rs::all_that_is_worn_does_the_same
+0x140aefb70,ported,f4_ui::items::extra_worn::Protection::of_worn,crates/f4-oracle/tests/item_cards/worn.rs::all_that_is_worn_does_the_same
 0x140af0000,todo,,
-0x140af00d0,todo,,
+0x140af00d0,ported,f4_ui::items::extra_worn::BodyPlace::of,crates/f4-oracle/tests/item_cards/worn.rs::the_same_things_are_the_best
 0x140af01b0,ported,f4_ui::items::list::List::update,crates/f4-oracle/tests/item_cards/lists.rs::lists_have_the_same_entries
 0x140af0250,todo,,
 0x140af0350,todo,,
@@ -7141,9 +7141,9 @@ address,status,rust_path,note
 0x140af0a60,todo,,
 0x140af0b00,todo,,
 0x140af1120,dropped,,nothing in the executable refers to it
-0x140af1170,todo,,
-0x140af12c0,todo,,
-0x140af1350,todo,,
+0x140af1170,ported,f4_ui::items::extra_worn::best_of_each,crates/f4-oracle/tests/item_cards/worn.rs::the_same_things_are_the_best
+0x140af12c0,ported,f4_ui::items::extra_worn::show_best,crates/f4-oracle/tests/item_cards/worn.rs::the_same_things_are_the_best
+0x140af1350,ported,f4_ui::items::extra_worn::best_of_each,crates/f4-oracle/tests/item_cards/worn.rs::the_same_things_are_the_best
 0x140af15e0,ported,f4_ui::items::figures::Kind::of_resistance,crates/f4-oracle/tests/item_cards/cards.rs::cards_say_the_same
 0x140af1610,ported,f4_ui::items::figures::Kind::of_damage,crates/f4-oracle/tests/item_cards/cards.rs::cards_say_the_same
 0x140af1660,dropped,,the kinds of damage and resistance are the enum Kind

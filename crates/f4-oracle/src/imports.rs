@@ -45,6 +45,7 @@ fn find_for_text(name: &str) -> Option<*const c_void> {
         "atof" => atof as *const c_void,
         "div" => div as *const c_void,
         "strtod" => strtod as *const c_void,
+        "sscanf" => sscanf as *const c_void,
         "_itoa_s" => itoa_s as *const c_void,
         "isalpha" => isalpha as *const c_void,
         "isdigit" => isdigit as *const c_void,
@@ -131,6 +132,10 @@ fn find_for_system(name: &str) -> Option<*const c_void> {
         "free" => free as *const c_void,
         // The constructor of `std::locale::id`: gives the object, which is zero already.
         "DecodePointer" | "EncodePointer" | "??0id@locale@std@@QEAA@_K@Z" => same_pointer as *const c_void,
+        // What containers of the C++ library note about iterators. Zeros say that there are none.
+        "?_Orphan_all@_Container_base12@std@@QEAAXXZ" | "??1_Container_base12@std@@QEAA@XZ" => {
+            nothing as *const c_void
+        }
         "ResetEvent"
         | "SetEvent"
         | "ReleaseSemaphore"
@@ -601,6 +606,25 @@ unsafe extern "win64" fn sprintf() {
 unsafe extern "win64" fn strtoul(text: *const c_char, end: *mut *mut c_char, base: c_int) -> u32 {
     // SAFETY: the game vouches for its arguments.
     unsafe { libc::strtoul(text, end, base) }.try_into().unwrap_or(u32::MAX)
+}
+
+/// Only for a single number, as the game's reader of JSON wants it.
+///
+/// # Safety
+///
+/// The two texts must have an end, and `number` must be a place for a number.
+unsafe extern "win64" fn sscanf(text: *const c_char, format: *const c_char, number: *mut f64) -> c_int {
+    // SAFETY: as the caller promises.
+    unsafe {
+        assert_eq!(CStr::from_ptr(format), c"%lf", "`sscanf` is only here for this format");
+        let mut end = ptr::null_mut();
+        let value = libc::strtod(text, &raw mut end);
+        if ptr::eq(end, text) {
+            return 0;
+        }
+        number.write(value);
+    }
+    1
 }
 
 unsafe extern "win64" fn strtol(text: *const c_char, end: *mut *mut c_char, base: c_int) -> i32 {

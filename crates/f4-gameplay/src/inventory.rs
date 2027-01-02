@@ -11,6 +11,7 @@
 //!
 //! Wearing something is only a mark here. Whoever puts clothes on people sets it.
 
+pub mod extra;
 pub mod filling;
 #[cfg(test)]
 mod made_up;

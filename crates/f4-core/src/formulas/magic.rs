@@ -1,5 +1,7 @@
 //! Effects and spells, which the game uses for chems, food, radiation and the like.
 
+pub mod extra;
+
 use super::not_negative;
 use crate::settings::settings;
 

@@ -3,6 +3,7 @@
 //! [`Forms`](crate::store::Forms) does not have it, because all of it together would need much memory. The original also
 //! only loads what is near.
 
+mod extra;
 mod groups;
 
 use f4_formats::plugin::Tag;

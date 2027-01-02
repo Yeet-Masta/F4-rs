@@ -77,6 +77,11 @@ impl Memory {
         self.heard.remove(&answer);
     }
 
+    /// Lets an answer be said again at once that had to wait.
+    pub fn stop_resting(&mut self, answer: Link<Answer>) {
+        self.resting.remove(&answer);
+    }
+
     /// Remembers that an answer was said to its end.
     pub fn finish(&mut self, forms: &Forms, answer: Link<Answer>, now: Date) {
         self.heard.insert(answer);

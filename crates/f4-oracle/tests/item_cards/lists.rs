@@ -189,7 +189,7 @@ pub fn replacements() -> [(usize, *const c_void); 4] {
 }
 
 /// An `InventoryUserUIInterface` for the things of somebody.
-fn make_interface(number: u32) -> Address {
+pub fn make_interface(number: u32) -> Address {
     let interface = zeros(0x80);
     write(interface, 0x58, number);
     interface
