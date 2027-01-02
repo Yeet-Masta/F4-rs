@@ -916,3 +916,31 @@ proptest! {
         prop_assert_eq!((ours.count as u32, numbers), (theirs, places));
     }
 }
+
+/// The game has three pairs also with its search, although it knows formulas for them. The search gives up after some steps
+/// and then says that they do not overlap, which happens now and then when they do.
+#[test]
+#[ignore = "needs the game's executable"]
+fn pairs_that_the_game_searches_as_well() {
+    const SEARCHES: [(usize, usize, usize); 3] = [(0x1_4097_0da0, 2, 2), (0x1_4097_48a0, 2, 1), (0x1_4097_8260, 3, 1)];
+    const SCENES: u32 = 20_000;
+
+    let game = game();
+    for (address, one, other) in SEARCHES {
+        let (mut overlaps, mut given_up, mut touching) = (0, 0, 0);
+        for seed in 0..SCENES {
+            let mut scene = Scene::new(seed);
+            let (one, other) = (Shape::from(scene.solid(one)), Shape::from(scene.solid(other)));
+            let (original, other_original) = (Memory::new(&game, &one), Memory::new(&game, &other));
+            // SAFETY: the signature of `CheckIntersection` for two solids.
+            let theirs = unsafe { game.function::<Question<bool>>(address)(&original, &other_original) };
+            let ours = one.overlaps(&other);
+            touching += u32::from(theirs && !ours && one.distance(&other) >= 0.1);
+            overlaps += u32::from(ours);
+            given_up += u32::from(ours && !theirs);
+        }
+        assert!(overlaps > SCENES / 50 && given_up * 25 <= overlaps, "{address:#x}: {given_up} of {overlaps}");
+        // A ball at the edge of the end of a cone belongs to it only by the formula or only by the search.
+        assert!(touching * 200 <= overlaps, "{address:#x}: {touching} of {overlaps}");
+    }
+}

@@ -26,11 +26,12 @@ use std::{
 #[derive(Clone, Copy)]
 pub struct Name(&'static str);
 
+/// All names that there are.
+static NAMES: LazyLock<RwLock<HashMap<AnyCase<'static>, Name>>> = LazyLock::new(RwLock::default);
+
 impl Name {
     /// The name that is spelled like `text`, in any case.
     pub fn new(text: &str) -> Self {
-        static NAMES: LazyLock<RwLock<HashMap<AnyCase<'static>, Name>>> = LazyLock::new(RwLock::default);
-
         // A panic cannot leave the set half changed, so a poisoned lock is still good.
         if let Some(name) = NAMES.read().unwrap_or_else(PoisonError::into_inner).get(&AnyCase(text)) {
             return *name;
@@ -43,6 +44,14 @@ impl Name {
         let text = Box::leak(Box::from(text));
         names.insert(AnyCase(text), Self(text));
         Self(text)
+    }
+
+    /// All names that were made until now, by the alphabet. This is for finding out what fills the memory, and takes a
+    /// while.
+    pub fn all() -> Vec<Self> {
+        let mut names: Vec<_> = NAMES.read().unwrap_or_else(PoisonError::into_inner).values().copied().collect();
+        names.sort_unstable_by_key(|name| name.0);
+        names
     }
 }
 
@@ -112,6 +121,13 @@ mod tests {
             threads.into_iter().map(|thread| thread.join().unwrap()).collect()
         });
         assert!(names.iter().all(|&name| name == Name::new("MADE by eight threads")));
+    }
+
+    #[test]
+    fn all_names_are_known_once() {
+        let made = ["ListedB", "listedA", "LISTEDB"].map(Name::new);
+        let listed: Vec<_> = Name::all().into_iter().filter(|name| made.contains(name)).collect();
+        assert_eq!(listed, [made[0], made[1]]);
     }
 
     #[test]
