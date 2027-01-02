@@ -33,12 +33,10 @@ pub struct Haste {
 /// What an animal leans with.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Stand {
-    /// Where its shape is, in meters.
-    pub place: Transform,
-    /// Its front, its back, its left and its right, seen from there.
-    pub ends: [Vec3; 4],
-    /// The highest step that it goes up.
-    pub step_height: f32,
+    /// The direction up, as it stands.
+    pub up: Vec3,
+    /// Its front, its back, its left and its right.
+    pub feelers: [Feeler; 4],
     /// How much room it leaves below its feet.
     pub gap: f32,
     /// Whether it swims.
@@ -47,6 +45,24 @@ pub struct Stand {
     pub filter: Filter,
     /// What is lighter moves away under its feet, in kilograms.
     pub heaviest: f32,
+}
+
+/// Where an animal looks for ground under one of its ends, in meters.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Feeler {
+    /// Seen from the origin of its shape.
+    pub end: Vec3,
+    /// Where it was in the world when the step began, and so much higher that steps are below it.
+    pub start: Vec3,
+}
+
+impl Feeler {
+    /// One for each end of an animal at a place, which goes up steps of some height.
+    pub fn of(place: &Transform, ends: [Vec3; 4], step_height: f32) -> [Self; 4] {
+        let up = Vec3::Z * step_height;
+        // The original adds the height of a step twice.
+        ends.map(|end| Self { end, start: place.point(end + up) + up })
+    }
 }
 
 impl Lean {
@@ -68,8 +84,8 @@ impl Lean {
         const MOST_ROLL: f32 = 12.0;
         const STANDING: f32 = 0.25;
 
-        let [front, back, left, right] = stand.ends;
-        let angle = |[low, high]: [Vec3; 2], most: f32| stand.slope(engine, [low, high]).clamp(-most, most);
+        let [front, back, left, right] = stand.feelers;
+        let angle = |[low, high]: [Feeler; 2], most: f32| stand.slope(engine, [low, high]).clamp(-most, most);
         let pitch = leaning.pitches.then(|| angle([front, back], MOST_PITCH.to_radians()));
         let roll = leaning.rolls.then(|| angle([left, right], MOST_ROLL.to_radians()));
         self.approach(pitch, roll, haste, haste.part * if is_moving { 1.0 } else { STANDING });
@@ -89,27 +105,26 @@ impl Lean {
 
 impl Stand {
     /// The angle of the ground between two ends. It is level if nothing is under one of them.
-    fn slope(&self, engine: &Engine, ends: [Vec3; 2]) -> f32 {
-        let [Some(first), Some(second)] = ends.map(|end| self.height_under(engine, end)) else { return 0.0 };
-        let (rise, distance) = (second - first, ends[0].xy().distance(ends[1].xy()));
+    fn slope(&self, engine: &Engine, feelers: [Feeler; 2]) -> f32 {
+        let [Some(first), Some(second)] = feelers.map(|feeler| self.height_under(engine, feeler.start)) else {
+            return 0.0;
+        };
+        let (rise, distance) = (second - first, feelers[0].end.xy().distance(feelers[1].end.xy()));
         if rise == 0.0 || distance == 0.0 { 0.0 } else { (rise / distance).atan() }
     }
 
-    /// How high the ground under an end is.
-    fn height_under(&self, engine: &Engine, end: Vec3) -> Option<f32> {
+    /// How high the ground under a place is.
+    fn height_under(&self, engine: &Engine, start: Vec3) -> Option<f32> {
         /// How far down it looks.
         const DEPTH: f32 = 2.5;
         const DEPTH_IN_WATER: f32 = 0.3;
 
-        // The original adds the height of a step twice.
-        let start = self.place.point(end + Vec3::Z * self.step_height) + Vec3::Z * self.step_height;
-        let up = self.place.rotation * Vec3::Z;
-        let to = start - up * if self.swims { DEPTH_IN_WATER } else { DEPTH };
+        let to = start - self.up * if self.swims { DEPTH_IN_WATER } else { DEPTH };
         let sought = Sought { filter: self.filter, layers: None };
         let mut hits = Vec::new();
         engine.world.ray_all(&Ray { from: start * METER, to: to * METER, sought }, &mut hits);
         let hit = hits.iter().find(|hit| self.can_stand_on(engine, hit))?;
-        Some(hit.point.z / METER + up.z * self.gap)
+        Some(hit.point.z / METER + self.up.z * self.gap)
     }
 
     fn can_stand_on(&self, engine: &Engine, hit: &Hit) -> bool {

@@ -16,7 +16,7 @@ use super::{
     BodyWalker, Extra, Firmness, Footfall, Gait, Ground, Hold, Met, Notice, ShapeWalker, Shove, Touch,
     course::{self, Below, Course, Progress, Scene},
     footing::{Encounter, Footing, Others, Steps},
-    lean::{Haste, Lean, Stand},
+    lean::{Feeler, Haste, Lean, Stand},
     stairs::Stride,
 };
 use crate::{
@@ -42,6 +42,8 @@ pub struct Actor {
     lean: Lean,
     /// How long they go on leaning after they stood still, in seconds.
     lean_seconds: f32,
+    /// Where an animal looks for ground in this step.
+    feelers: [Feeler; 4],
     /// What turns them on top of their own wish.
     turn: Option<Turn>,
     /// How long they get over higher steps, in seconds.
@@ -239,6 +241,7 @@ impl Actor {
             heading,
             lean: Lean::default(),
             lean_seconds: 0.0,
+            feelers: Default::default(),
             turn: None,
             higher_steps: 0.0,
             last_velocity: Vec3::ZERO,
@@ -487,6 +490,16 @@ impl Actor {
         }
     }
 
+    /// Lets an animal remember where it stands while the step begins.
+    fn feel(&mut self, engine: &Engine) {
+        let figure = &self.character.figure;
+        if let Legs::Four { ends } = figure.legs {
+            let (translation, rotation) = self.place(engine);
+            let place = Transform { rotation: Mat3::from_quat(rotation), translation, scale: 1.0 };
+            self.feelers = Feeler::of(&place, ends.map(|end| end / METER), figure.step_height / METER);
+        }
+    }
+
     /// Lets them see, and lends them their hands.
     fn surroundings<'a>(
         stride: Stride,
@@ -565,6 +578,7 @@ impl Actor {
         if self.steering.is_free {
             return;
         }
+        self.feel(engine);
         let stride = self.stride(engine);
         let temper = self.character.temper;
         let Mover::Shape { walker, sees_steps, touches_leg } = &mut self.mover else { return };
@@ -649,6 +663,7 @@ impl Actor {
         if self.steering.is_free {
             return;
         }
+        self.feel(engine);
         let stride = self.stride(engine);
         let temper = self.character.temper;
         let Mover::Body { walker, bumps } = &mut self.mover else { return };
@@ -701,15 +716,13 @@ impl Actor {
             return;
         }
         let haste = Haste { part: self.steering.lean.min(1.0), is_held: false };
-        let (position, rotation) = self.place(engine);
+        let (_, rotation) = self.place(engine);
         match self.character.figure.legs {
             Legs::Two => self.lean.with_ground(leaning, self.course.normal, Mat3::from_quat(rotation), haste),
-            Legs::Four { ends } => {
-                let place = Transform { rotation: Mat3::from_quat(rotation), translation: position, scale: 1.0 };
+            Legs::Four { .. } => {
                 let stand = Stand {
-                    place,
-                    ends: ends.map(|end| end / METER),
-                    step_height: self.character.figure.step_height / METER,
+                    up: rotation * Vec3::Z,
+                    feelers: self.feelers,
                     gap: self.course.gap,
                     swims: self.course.stance == Stance::Swim,
                     filter: self.filter,
