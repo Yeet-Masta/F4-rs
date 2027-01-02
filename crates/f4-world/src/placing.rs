@@ -110,7 +110,7 @@ impl Extra {
 }
 
 /// Whether doors of this kind keep the locks that records give them.
-fn can_be_locked(door: &Form<furnishing::Door>) -> bool {
+pub(crate) fn can_be_locked(door: &Form<furnishing::Door>) -> bool {
     const OPENS_BY_ITSELF: u8 = 1 << 1;
     door.data.flags & OPENS_BY_ITSELF == 0
 }

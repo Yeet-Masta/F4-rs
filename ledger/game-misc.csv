@@ -1477,15 +1477,15 @@ address,status,rust_path,note
 0x140d18e60,todo,,
 0x140d19080,dropped,,nothing in the executable refers to it
 0x140d190d0,dropped,,nothing in the executable refers to it
-0x140d19120,todo,,
-0x140d19260,todo,,
-0x140d193e0,todo,,
-0x140d19770,todo,,
-0x140d19e10,todo,,
+0x140d19120,ported,f4_gameplay::impact::collision::SoundSlots::take,crates/f4-oracle/tests/impacts/sounds.rs::slots_for_sounds_match
+0x140d19260,ported,f4_gameplay::impact::collision::SoundSlots::take,crates/f4-oracle/tests/impacts/sounds.rs::slots_for_sounds_match
+0x140d193e0,ported,f4_gameplay::impact::step::impacts,crates/f4-oracle/tests/impacts/steps.rs::steps_match
+0x140d19770,ported,f4_gameplay::impact::blow::Blow::impact,crates/f4-oracle/tests/impacts/blows.rs::blows_match
+0x140d19e10,ported,f4_gameplay::impact::collision::RecentCollisions::is_due,crates/f4-oracle/tests/impacts/sounds.rs::collisions_match
 0x140d19f20,todo,,
-0x140d1a050,todo,,
+0x140d1a050,ported,f4_gameplay::impact::collision::RecentCollisions::forget,crates/f4-oracle/tests/impacts/sounds.rs::collisions_match
 0x140d1a130,todo,,
-0x140d1a280,todo,,
+0x140d1a280,ported,f4_gameplay::impact::ray,crates/f4-oracle/tests/impacts/choice.rs::effects_of_all_impacts_match
 0x140d1ae30,todo,,
 0x140d1af70,dropped,,nothing in the executable refers to it
 0x140d1b020,dropped,,nothing in the executable refers to it
@@ -1497,10 +1497,10 @@ address,status,rust_path,note
 0x140d1b490,todo,,
 0x140d1b560,todo,,
 0x140d1b9b0,dropped,,nothing in the executable refers to it
-0x140d1ba00,todo,,
+0x140d1ba00,ported,f4_gameplay::impact::step::Motion::gait,crates/f4-oracle/tests/impacts/steps.rs::steps_match
 0x140d1bae0,todo,,
-0x140d1bc80,todo,,
-0x140d1bd20,todo,,
+0x140d1bc80,ported,f4_gameplay::impact::collision::CollisionSounds::sound,crates/f4-oracle/tests/impacts/sounds.rs::collisions_match
+0x140d1bd20,ported,f4_gameplay::impact::collision::is_audible,crates/f4-oracle/tests/impacts/sounds.rs::slots_for_sounds_match
 0x140d1bdc0,dropped,,nothing in the executable refers to it
 0x140d1be10,dropped,,nothing in the executable refers to it
 0x140d1be60,dropped,,nothing in the executable refers to it
@@ -1513,7 +1513,7 @@ address,status,rust_path,note
 0x140d1c1b0,dropped,,nothing in the executable refers to it
 0x140d1c200,dropped,,nothing in the executable refers to it
 0x140d1c360,dropped,,nothing in the executable refers to it
-0x140d1c3d0,todo,,
+0x140d1c3d0,ported,f4_gameplay::impact::step::impacts,crates/f4-oracle/tests/impacts/steps.rs::steps_match
 0x140d1c4c0,dropped,,nothing in the executable refers to it
 0x140d1c570,dropped,,nothing in the executable refers to it
 0x140d1c5a0,dropped,,nothing in the executable refers to it
@@ -1526,7 +1526,7 @@ address,status,rust_path,note
 0x140d1c9e0,dropped,,nothing in the executable refers to it
 0x140d1ca50,dropped,,nothing in the executable refers to it
 0x140d1cab0,dropped,,nothing in the executable refers to it
-0x140d1cb50,todo,,
+0x140d1cb50,generated,,
 0x140d1cc40,dropped,,nothing in the executable refers to it
 0x140d1cc80,dropped,,nothing in the executable refers to it
 0x140d1ccc0,dropped,,nothing in the executable refers to it
@@ -2292,9 +2292,9 @@ address,status,rust_path,note
 0x140d3ee60,dropped,,nothing in the executable refers to it
 0x140d3eeb0,dropped,,nothing in the executable refers to it
 0x140d3eee0,dropped,,nothing in the executable refers to it
-0x140d3ef60,todo,,
+0x140d3ef60,ported,f4_platform::files::Files::add_all,crates/f4-oracle/tests/start/main.rs::the_same_plugins_and_files_are_found
 0x140d3eff0,todo,,
-0x140d3f290,ported,f4_platform::files::Files::add_all,
+0x140d3f290,ported,f4_platform::files::Files::add_all,crates/f4-oracle/tests/start/main.rs::the_same_plugins_and_files_are_found
 0x140d3f5c0,todo,,
 0x140d3f900,todo,,
 0x140d3faf0,dropped,,nothing in the executable refers to it
@@ -2329,7 +2329,7 @@ address,status,rust_path,note
 0x140d41c00,dropped,,nothing that the game calls leads to it
 0x140d41cb0,ported,f4_platform::settings::SettingsFiles::add_plugins,crates/f4-oracle/tests/settings_files.rs::the_game_reads_and_writes_the_same
 0x140d41dc0,ported,f4_platform::settings::SettingsFiles::add_plugins,crates/f4-oracle/tests/settings_files.rs::the_game_reads_and_writes_the_same
-0x140d41f30,ported,f4_platform::files::Files::add_all,
+0x140d41f30,ported,f4_platform::files::Files::add_all,crates/f4-oracle/tests/start/main.rs::the_same_plugins_and_files_are_found
 0x140d42030,dropped,,nothing in the executable refers to it
 0x140d42060,dropped,,nothing in the executable refers to it
 0x140d420a0,dropped,,nothing in the executable refers to it
@@ -3780,12 +3780,12 @@ address,status,rust_path,note
 0x142a9e4e0,dropped,,nothing in the executable refers to it
 0x142a9e4f0,dropped,,nothing in the executable refers to it
 0x142a9e500,generated,,
-0x142a9e510,todo,,
+0x142a9e510,generated,,
 0x142a9e540,generated,,
 0x142a9e560,generated,,
 0x142a9e580,generated,,
 0x142a9e5b0,generated,,
-0x142a9e5c0,todo,,
+0x142a9e5c0,generated,,
 0x142a9e5f0,generated,f4_core::settings::Settings,
 0x142a9e650,generated,,
 0x142a9e670,generated,f4_core::settings::Settings,
