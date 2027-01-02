@@ -75,8 +75,8 @@ pub struct Hands {
     pub movement: Vec2,
     /// How they want to turn, to the right and up, as part of the fastest.
     pub look: Vec2,
-    /// Whether they use a gamepad, or walk on without a key. Keys alone never make somebody run by the curves.
-    pub is_smooth: bool,
+    /// Whether they use a gamepad, on which the way of the stick says how fast to go, or run with keys.
+    pub runs: bool,
     /// Whether the key for the view is held.
     pub is_toggling_view: bool,
 }
@@ -109,7 +109,7 @@ impl Walker {
     /// Where the player's hands lead them.
     pub fn course(&self, hands: &Hands, curves: &Curves, which: &CurveSettings, settings: &CourseSettings) -> Course {
         let way = |length: f32| {
-            let factor = if hands.is_smooth { 2.0 } else { 1.0 };
+            let factor = if hands.runs { 2.0 } else { 1.0 };
             factor * curves.of(!self.is_seen, which).at(length)
         };
         let mut course =
@@ -150,8 +150,8 @@ impl Walker {
     fn by_screen(&self, movement: Vec2, settings: &CourseSettings, way: impl Fn(f32) -> f32) -> Course {
         /// Who moves the stick less goes on looking to where they look.
         const LEAST: f32 = 0.01;
-        /// Who has to turn less goes straight on, in radians.
-        const STRAIGHT: f32 = 0.05;
+        /// Who has to turn less goes straight on, in degrees.
+        const STRAIGHT: f32 = 1.0;
 
         let length = length(movement);
         let mut target = self.facing;
@@ -162,8 +162,15 @@ impl Walker {
         let length = pushed(movement);
         let missing = Vec3::from((target - self.facing).to_array().map(wrap));
         let full = settings.full_turn.to_radians();
-        let aside = if missing.z.abs() < STRAIGHT { 0.0 } else { missing.z };
-        let part = aside.min(full).max(-full) / full;
+        let aside = if missing.z.abs() < STRAIGHT.to_radians() { 0.0 } else { missing.z };
+        // Not `clamp`, as the setting can be negative.
+        let part = if aside > full {
+            1.0
+        } else if aside < -full {
+            -1.0
+        } else {
+            aside / full
+        };
         Course {
             direction: Vec3::ZERO,
             turn: Vec3::new(missing.x * length, missing.y, part.abs() * part * settings.turn_by_screen),

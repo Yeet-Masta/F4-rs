@@ -77,11 +77,10 @@ impl Sprinting {
         movement: Vec2,
         sprinter: &Sprinter,
     ) -> Option<Play> {
-        let goes_forward =
-            sprinter.moves_by_screen || wrap(movement.x.atan2(movement.y)).abs() < settings.aside.to_radians();
+        let direction = if sprinter.moves_by_screen { 0.0 } else { wrap(movement.x.atan2(movement.y)) };
         self.is_wanted &= sprinter.can_run
             && length(movement) > controls.sprint_push
-            && goes_forward
+            && direction.abs() < settings.aside.to_radians()
             && sprinter.has_points
             && !sprinter.is_overloaded
             && !sprinter.is_sneaking

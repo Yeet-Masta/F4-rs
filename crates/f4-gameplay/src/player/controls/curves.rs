@@ -40,13 +40,14 @@ impl Curve {
     /// Reads the curve for `what` from settings such as `iNumLookGraphSettings:Controls`, `fLookGraphX1:Controls` and
     /// `fLookGraphY1:Controls`.
     ///
-    /// The game has none of these settings, so there only are some if a file adds them. A point of which one is missing
-    /// is too far away to count.
+    /// The game itself has none of these settings, so its curves are straight. A point of which one is missing
+    /// is too far away to count, except the first one, which then is at the end.
     pub fn read(what: &str, number: impl Fn(&str) -> Option<i32>, part: impl Fn(&str) -> Option<f32>) -> Self {
         let mut curve = Self::default();
         let count = number(&format!("iNum{what}GraphSettings:Controls")).unwrap_or(0);
         for index in 1..=count {
-            let part = |axis| part(&format!("f{what}Graph{axis}{index}:Controls")).unwrap_or(f32::MAX);
+            let missing = if index == 1 { 1.0 } else { f32::MAX };
+            let part = |axis| part(&format!("f{what}Graph{axis}{index}:Controls")).unwrap_or(missing);
             if !curve.push([part('X'), part('Y')]) {
                 break;
             }
