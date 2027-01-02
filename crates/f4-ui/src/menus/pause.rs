@@ -14,7 +14,7 @@ use f4_world::{Message, MessageKind, Payload};
 
 pub(super) use self::pages::{FUNCTIONS, HasPages, MOVIE, play, text_setting};
 pub use self::{
-    pages::{Host as PagesHost, MOD_FUNCTIONS, Pages, ROOT},
+    pages::{Hidden, Host as PagesHost, MOD_FUNCTIONS, Pages, ROOT},
     question::{Question, Text},
 };
 use super::{

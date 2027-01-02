@@ -7,6 +7,7 @@
 mod areas;
 mod border;
 mod credits;
+mod kinds;
 mod main_menu;
 mod ours;
 mod pause;

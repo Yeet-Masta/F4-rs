@@ -891,6 +891,11 @@ fn stand_ins(game: &mut Game) -> Replaced {
     }
 }
 
+/// The names of the functions of the menu that is prepared.
+pub fn function_names() -> Vec<String> {
+    NAMES.with_borrow(|names| names.values().cloned().collect())
+}
+
 /// The names of the functions of a menu, by their numbers. This comes before Scaleform is started.
 fn read_names(game: &mut Game, kind: Kind) {
     NAMES.take();

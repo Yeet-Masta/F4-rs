@@ -26,7 +26,7 @@ use crate::{
 
 settings! {
     /// How the main menu begins.
-    struct Beginning {
+    pub struct Beginning {
         /// For how many thousandths of a second the first picture stays at least.
         picture_time: u32 = Ini("uMainMenuDelayBeforeAllowSkip:General", 5000),
         /// Whether a video runs behind the menu.

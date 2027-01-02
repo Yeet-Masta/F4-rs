@@ -181,7 +181,7 @@ pub trait Host: BarHost + settings::Host + saves::Host {
 
 settings! {
     /// The settings of both menus that the player does not see.
-    struct Hidden {
+    pub struct Hidden {
         /// How much quieter sounds of these menus are than their files, in hundredths of a decibel.
         quieter: u32 = Ini("uMenuPreESMAttenmB:General", 1000),
         /// Whether there is an entry for mods.
