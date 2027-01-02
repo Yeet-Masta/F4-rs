@@ -12,7 +12,7 @@ use f4_forms::{
 };
 use f4_world::{ActorKey, ReferenceKey};
 
-use super::{Function, Player, form, number, one, subject};
+use super::{Function, Player, form, one, subject};
 
 /// What these questions have to know.
 pub trait Equipment: Player {
@@ -38,8 +38,8 @@ pub trait Equipment: Player {
     /// Whether a list of forms has something in it.
     fn is_in_list(&self, form: Link<Any>, list: Link<Any>) -> bool;
 
-    /// What somebody has equipped where a spell of this source would be.
-    fn item_at(&self, actor: ActorKey, source: u32) -> Option<Link<Any>>;
+    /// What somebody has equipped in the main place, where a spell would be too.
+    fn main_item(&self, actor: ActorKey) -> Option<Link<Any>>;
 
     /// What kind of equipment something is: the number of the [`WeaponKind`] for weapons, 24 for spells, 25 for armor,
     /// 26 for lights, and 0 for anything else.
@@ -137,10 +137,12 @@ pub(super) fn function<W: Equipment>(id: u16) -> Option<Function<W>> {
         }
         182 => Function::<W>::whether_asked("GetEquipped", has_equipped).with(one(Form)),
         263 => Function::<W>::how_much("IsWeaponOut", what_is_out),
+        // The original has no answer but this one. See `IsTorchOut`.
+        306 => Function::<W>::whether("IsActorUsingATorch", |_, _| false),
         398 => Function::<W>::whether_asked("IsWeaponInList", has_weapon_of_list).with(one(Form)),
         479 => Function::<W>::whether_asked("GetIsUsedItemEquipType", fits_slot).with(one(Form)),
         597 => Function::<W>::asked("GetEquippedItemType", |world, question| {
-            item_at(world, question).map_or(0.0, |item| world.equipment_kind(item).into())
+            main_item(world, question).map_or(0.0, |item| world.equipment_kind(item).into())
         })
         .with(one(Number)),
         636 => Function::<W>::whether("HasTwoHandedWeaponEquipped", has_two_handed_weapon),
@@ -148,7 +150,7 @@ pub(super) fn function<W: Equipment>(id: u16) -> Option<Function<W>> {
             has_main_weapon_with(world, actor, Weapon::HAS_SCOPE)
         }),
         706 => Function::<W>::whether_asked("HasBoundWeaponEquipped", |world, question| {
-            item_at(world, question).is_some_and(|item| world.is_bound_weapon(item))
+            main_item(world, question).is_some_and(|item| world.is_bound_weapon(item))
         })
         .with(one(Number)),
         723 => Function::<W>::asked("GetItemHealthPercent", |world, question| {
@@ -226,9 +228,9 @@ fn has_main_weapon_with(world: &impl Equipment, actor: ActorKey, flag: u32) -> b
     world.main_weapon(actor).is_some_and(|weapon| weapon.flags & flag != 0)
 }
 
-/// What is equipped where the spell of the source in the first parameter would be.
-fn item_at(world: &impl Equipment, question: &Question<'_>) -> Option<Link<Any>> {
-    world.item_at(subject(world, question)?, number(question, 0))
+/// What is equipped. The parameter says for which hand one wants to know it, but as in the original, it is ignored.
+fn main_item(world: &impl Equipment, question: &Question<'_>) -> Option<Link<Any>> {
+    world.main_item(subject(world, question)?)
 }
 
 /// Also true if something can be worn nowhere, and the condition names no place.

@@ -56,8 +56,8 @@ pub trait Movement: Player {
     /// How far somebody is with getting onto a mount or into furniture.
     fn interaction(&self, actor: ActorKey) -> InteractionState;
 
-    /// Who rides on somebody, or on whom they ride.
-    fn mount_or_rider(&self, actor: ActorKey) -> Option<ActorKey>;
+    /// Whether somebody rides on somebody, or is ridden.
+    fn has_mount_or_rider(&self, actor: ActorKey) -> bool;
 
     /// On whom somebody rides.
     fn mount(&self, actor: ActorKey) -> Option<ActorKey>;
@@ -141,6 +141,8 @@ pub(super) fn function<W: Movement>(id: u16) -> Option<Function<W>> {
     Some(match id {
         26 => Function::<W>::how_much("IsTurning", turning),
         185 => Function::<W>::whether("IsSwimming", W::is_swimming),
+        // The original has no answer but this one.
+        282 => Function::<W>::whether("IsHorseStolen", |_, _| false),
         286 => Function::<W>::whether("IsSneaking", is_sneaking),
         287 => Function::<W>::whether("IsRunning", W::is_running),
         327 => Function::<W>::whether("IsRidingMount", is_riding),
@@ -153,15 +155,15 @@ pub(super) fn function<W: Movement>(id: u16) -> Option<Function<W>> {
         589 => Function::<W>::how_much("GetMovementDirection", quarter),
         594 => Function::<W>::whether("GetIsFlying", is_flying),
         619 => Function::<W>::asked("GetPathingTargetOffset", |world, question| {
-            on_axis(question, path(world, question).offset)
+            on_axis(question, path(world, question).map_or(Vec3::ZERO, |path| path.offset))
         })
         .with(one(Number)),
         620 => Function::<W>::asked("GetPathingTargetAngleOffset", |world, question| {
-            whole_turn(on_axis(question, path(world, question).turn).to_degrees())
+            in_degrees(on_axis(question, path(world, question).map_or(Vec3::ZERO, |path| path.turn)))
         })
         .with(one(Number)),
         621 => Function::<W>::asked("GetPathingTargetSpeed", |world, question| {
-            path(world, question).wanted_velocity.length()
+            path(world, question).map_or(0.0, |path| path.wanted_velocity.length())
         }),
         622 => Function::<W>::asked("GetPathingTargetSpeedAngle", angle_of_speed).with(one(Number)),
         623 => Function::<W>::how_much("GetMovementSpeed", W::speed),
@@ -191,17 +193,17 @@ fn is_sneaking(world: &impl Movement, actor: ActorKey) -> bool {
 
 /// Whether somebody is on a mount, or about to get on or off.
 fn is_on_mount(world: &impl Movement, actor: ActorKey) -> bool {
-    !world.is_mount(actor) && world.mount_or_rider(actor).is_some()
+    !world.is_mount(actor) && world.has_mount_or_rider(actor)
 }
 
 /// Whether somebody sits on a mount.
 fn is_riding(world: &impl Movement, actor: ActorKey) -> bool {
-    world.interaction(actor) == InteractionState::Using && world.mount_or_rider(actor).is_some()
+    world.interaction(actor) == InteractionState::Using && world.has_mount_or_rider(actor)
 }
 
 /// Whether somebody rides on somebody.
 fn is_ridden(world: &impl Movement, actor: ActorKey) -> bool {
-    world.is_mount(actor) && world.mount_or_rider(actor).is_some()
+    world.is_mount(actor) && world.has_mount_or_rider(actor)
 }
 
 /// Whether somebody is in the air. Who perches is not.
@@ -229,9 +231,9 @@ fn quarter(world: &impl Movement, actor: ActorKey) -> f32 {
     (quarters % 4.0).floor() + 1.0
 }
 
-/// Where somebody goes. All of it is 0 for who goes nowhere.
-fn path(world: &impl Movement, question: &Question<'_>) -> Path {
-    subject(world, question).and_then(|actor| world.path(actor)).unwrap_or_default()
+/// Where somebody goes, if the question is about somebody near.
+fn path(world: &impl Movement, question: &Question<'_>) -> Option<Path> {
+    world.path(subject(world, question)?)
 }
 
 /// The axis in the first parameter, as a letter.
@@ -260,14 +262,17 @@ fn within(angle: f32, turn: f32) -> f32 {
     }
 }
 
-/// The same for an angle in degrees.
-fn whole_turn(degrees: f32) -> f32 {
-    within(degrees, 360.0)
+/// An angle in degrees, between 0 and a whole turn.
+fn in_degrees(radians: f32) -> f32 {
+    /// As the game has it, which is a little less than it should be.
+    const DEGREES_IN_RADIAN: f32 = 57.295_776;
+
+    within(DEGREES_IN_RADIAN * radians, 360.0)
 }
 
 /// For X, how far somebody wants to go up or down; for Z, in which direction they move now. In degrees.
 fn angle_of_speed(world: &impl Movement, question: &Question<'_>) -> f32 {
-    let path = path(world, question);
+    let Some(path) = path(world, question) else { return 0.0 };
     let angle = match axis(question) {
         Some('X') => {
             let wanted = path.wanted_velocity;
@@ -277,7 +282,7 @@ fn angle_of_speed(world: &impl Movement, question: &Question<'_>) -> f32 {
         Some('Z') => maths::heading(path.velocity).unwrap_or(0.0),
         _ => 0.0,
     };
-    whole_turn(angle.to_degrees())
+    in_degrees(angle)
 }
 
 /// The angle between a vector and the ground, in radians. For no vector at all it is half a turn, as in the original.
@@ -299,6 +304,8 @@ fn matches_change(world: &impl Movement, question: &Question<'_>) -> bool {
         let [speed, direction] = [number >> 16, number & 0xffff];
         (speed < SPEEDS && direction < DIRECTIONS[place]).then_some([speed, direction])
     };
-    let path = subject(world, question).and_then(|actor| world.path(actor));
-    change(0).zip(change(1)).zip(path).is_some_and(|((from, to), path)| path.change == MovementChange { from, to })
+    change(0)
+        .zip(change(1))
+        .zip(path(world, question))
+        .is_some_and(|((from, to), path)| path.change == MovementChange { from, to })
 }

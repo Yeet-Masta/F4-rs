@@ -11,7 +11,7 @@ use super::{Function, Player, form, number, one, reference};
 
 /// What these questions have to know. What is no person has no race, sex or class.
 pub trait Identity: Player {
-    /// The race of somebody.
+    /// The race of somebody. Every person has one.
     fn race(&self, whose: ReferenceKey) -> Option<Link<Race>>;
 
     /// The sex of somebody.

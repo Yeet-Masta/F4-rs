@@ -7,15 +7,12 @@ use f4_ai::conditions::{
 use f4_forms::{Any, Link, faction::Faction};
 use f4_world::{ActorKey, ReferenceKey};
 
-use super::{Function, Player, actor, form, number, one, subject, two};
+use super::{Function, actor, factions::Factions, form, number, one, subject, two};
 
 /// What these questions have to know.
-pub trait Crime: Player {
+pub trait Crime: Factions {
     /// Whether somebody knows of a crime of this kind that somebody else did to them. Without a kind, any counts.
     fn suffered_crime(&self, victim: ActorKey, criminal: ActorKey, kind: Option<CrimeKind>) -> bool;
-
-    /// The faction that hears of crimes against somebody.
-    fn crime_faction(&self, actor: ActorKey) -> Option<Link<Faction>>;
 
     /// Whether somebody is in a faction that cares about crimes against another one.
     fn cares_about_crimes(&self, actor: ActorKey, against: Link<Faction>) -> bool;

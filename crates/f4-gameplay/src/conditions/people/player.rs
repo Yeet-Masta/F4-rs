@@ -42,7 +42,7 @@ pub trait PlayerState: Player {
     fn regions(&self) -> Vec<Link<Region>>;
 
     /// How many companions the player has.
-    fn companions(&self) -> i32;
+    fn companions(&self) -> u32;
 
     /// Whether one sees the player from behind.
     fn is_seen_from_behind(&self) -> bool;
@@ -84,9 +84,9 @@ pub(super) fn function<W: PlayerState>(id: u16) -> Option<Function<W>> {
         98 => alone::<W>("GetPlayerControlsDisabled", are_controls_enabled).with(two(Number, Number)),
         117 => alone::<W>("IsPlayerInRegion", is_in_region).with(one(Form)),
         175 => alone::<W>("IsPCSleeping", |world, _| world.is_asleep()),
-        226 => alone::<W>("GetVampireFeed", |world, question| {
-            question.subject == Some(world.player().into()) && world.feeds_as_vampire()
-        }),
+        226 => {
+            Function::<W>::whether("GetVampireFeed", |world, actor| actor == world.player() && world.feeds_as_vampire())
+        }
         312 => Function::<W>::asked("GetPCMiscStat", |world, question| {
             world.statistic(number(question, 0)).map_or(0.0, |count| count as f32)
         })

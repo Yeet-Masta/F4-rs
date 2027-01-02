@@ -9,12 +9,20 @@ use f4_world::ActorKey;
 
 use super::{Function, Player, actor, both, form, one, subject, two};
 
+/// The rank of somebody who left a faction.
+const LEFT: i8 = -1;
+/// The rank that conditions have for somebody who never was in a faction.
+const NEVER_IN: i8 = -2;
+
 /// What these questions have to know.
 ///
-/// A rank is nothing for who never was in a faction, and -1 for who left it. Conditions do not tell these apart.
+/// A rank is nothing for who never was in a faction, and -1 for who left it.
 pub trait Factions: Player {
     /// Whether somebody is in a faction now.
     fn is_in(&self, actor: ActorKey, faction: Link<Faction>) -> bool;
+
+    /// The faction that hears of crimes against somebody.
+    fn crime_faction(&self, actor: ActorKey) -> Option<Link<Faction>>;
 
     /// The rank of somebody in a faction now.
     fn rank(&self, actor: ActorKey, faction: Link<Faction>) -> Option<i8>;
@@ -81,35 +89,43 @@ fn held(world: &impl Factions, question: &Question<'_>) -> Grudges {
     form(question, 0).map_or_else(Grudges::default, |faction| world.grudges(faction))
 }
 
-/// The rank of somebody who is in a faction, as far as their base knows.
-fn membership(world: &impl Factions, actor: ActorKey, faction: Link<Faction>) -> Option<i8> {
-    world.rank_of_base(actor, faction).filter(|&rank| rank != -1)
+/// The rank of somebody in a faction, as far as their base knows, if they did not leave it.
+///
+/// As in the original, this does not leave out who never was in it.
+fn rank_if_not_left(world: &impl Factions, actor: ActorKey, faction: Link<Faction>) -> Option<i8> {
+    Some(world.rank_of_base(actor, faction).unwrap_or(NEVER_IN)).filter(|&rank| rank != LEFT)
 }
 
 /// Whether two people have a faction in common, as far as their bases know.
 ///
-/// As in the original, it is enough if the first one was in the faction once.
+/// This is how the original asks it. So it is also true if the other one never was in any faction of the first, and only
+/// wrong if they left all of them, or if the first one has none.
 fn share_faction(world: &impl Factions, actor: ActorKey, other: ActorKey) -> bool {
-    world.factions_of_base(actor).into_iter().any(|faction| membership(world, other, faction).is_some())
+    world.factions_of_base(actor).into_iter().any(|faction| rank_if_not_left(world, other, faction).is_some())
 }
 
+/// As in the original, a condition that names no faction is true for who has none that hears of crimes against them.
 fn is_in_faction(world: &impl Factions, question: &Question<'_>) -> bool {
-    subject(world, question).zip(form(question, 0)).is_some_and(|(actor, faction)| world.is_in(actor, faction))
+    subject(world, question).is_some_and(|actor| match form(question, 0) {
+        Some(faction) => world.is_in(actor, faction),
+        None => world.crime_faction(actor).is_none(),
+    })
 }
 
 fn rank(world: &impl Factions, question: &Question<'_>) -> f32 {
     subject(world, question)
         .zip(form(question, 0))
-        .and_then(|(actor, faction)| world.rank(actor, faction))
-        .map_or(-1.0, f32::from)
+        .map_or(LEFT, |(actor, faction)| world.rank(actor, faction).unwrap_or(NEVER_IN))
+        .into()
 }
 
-/// How much higher the rank of somebody is than that of somebody else. It is 0 if one of them is not in the faction.
+/// How much higher the rank of somebody is than that of somebody else. It is 0 if one of them left the
+/// faction. Who never was in it has the rank -2.
 fn ranks_above(world: &impl Factions, question: &Question<'_>) -> f32 {
     let ranks = || {
         let faction = form(question, 0)?;
-        let rank = membership(world, subject(world, question)?, faction)?;
-        let other_rank = membership(world, actor(world, question, 1)?, faction)?;
+        let rank = rank_if_not_left(world, subject(world, question)?, faction)?;
+        let other_rank = rank_if_not_left(world, actor(world, question, 1)?, faction)?;
         Some(f32::from(rank) - f32::from(other_rank))
     };
     ranks().unwrap_or(0.0)
