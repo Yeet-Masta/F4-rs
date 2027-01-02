@@ -11,7 +11,7 @@ use std::{
     thread::Scope,
 };
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Error, Result, bail};
 use f4_core::{maths::Transform, random::Random};
 use f4_formats::{
     material::{Surface, Tiling},
@@ -89,9 +89,13 @@ pub struct Grown {
     pub id: FormId,
     pub origin: Vec2,
     pub wave_period: f32,
-    pub model: Arc<GrassModel>,
+    /// What it looks like, or why it cannot be shown.
+    pub model: KnownModel,
     pub patches: Vec<Patch>,
 }
+
+/// What a sort of grass looks like, or why nobody knows. All cells share it.
+pub type KnownModel = Result<Arc<GrassModel>, Arc<Error>>;
 
 /// What a sort of grass looks like.
 pub struct GrassModel {
@@ -129,7 +133,7 @@ struct Workshop<'a> {
     shine: Shine,
     /// Textures that many things have, with whether they have colors.
     textures: Cache<(String, bool), TextureView>,
-    models: Cache<FormId, Arc<GrassModel>>,
+    models: Cache<FormId, KnownModel>,
 }
 
 /// Others who read files while the picture goes on.
@@ -299,7 +303,7 @@ impl Workshop<'_> {
         let origin = grass::origin(site.cell);
         let grown = growths.into_iter().filter_map(|growth| {
             let sort = growth.grass;
-            let model = self.models.get(sort.id, || self.grass_model(sort).ok().map(Arc::new))?;
+            let model = self.models.get(sort.id, || Some(self.grass_model(sort).map(Arc::new).map_err(Arc::new)))?;
             let patches = growth.patches.iter().map(|patch| {
                 let plants: Vec<_> = patch.plants.iter().map(Plant::numbers).collect();
                 Patch::new(&self.device, &plants, patch.middle, patch.half_size)

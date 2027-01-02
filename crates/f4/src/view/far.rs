@@ -240,6 +240,10 @@ impl<'a> Far<'a> {
 
     fn keep_grass(&mut self, pass: &mut GeometryPass<'a>, library: &mut Library<'_>, grown: Grown) {
         let Grown { id, origin, wave_period, model, patches } = grown;
+        let model = match model {
+            Ok(model) => model,
+            Err(error) => return library.note(format!("grass {id:?}: {error}")),
+        };
         match self.grass.entry((id, origin.to_array().map(|place| place as i32))) {
             Entry::Occupied(mut sort) => sort.get_mut().patches.extend(patches),
             Entry::Vacant(place) => {
