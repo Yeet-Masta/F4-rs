@@ -175,7 +175,7 @@ struct Storage {
 }
 
 unsafe extern "win64" fn size(storage: *const Storage) -> usize {
-    // SAFETY, here and in the next two: the game passes the storage that it was given.
+    // SAFETY: here and in the next two, the game passes the storage that it was given.
     unsafe { (*storage).data.len() }
 }
 
@@ -410,7 +410,7 @@ fn given(scripts: &HashMap<FormId, Vec<Script>>, handle: Handle) -> Given<'_> {
 
 /// The script that all others extend, from the game's archives.
 fn base_script() -> Vec<u8> {
-    let archive = Archive::open(&data::folder().join("Fallout4 - Misc.ba2")).unwrap();
+    let archive = Archive::open(data::folder().join("Fallout4 - Misc.ba2")).unwrap();
     let entry = archive
         .entries()
         .iter()

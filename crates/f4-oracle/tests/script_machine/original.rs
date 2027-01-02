@@ -569,7 +569,7 @@ impl<'a> Original<'a> {
         let mut table: Vec<usize> = (0..COUNT).map(|place| get(theirs, place * size_of::<usize>())).collect();
         table[ADD] = add_if_listening as *const c_void as usize;
         table[ALLOW_ANYTIME] = allow_if_listening as *const c_void as usize;
-        // SAFETY, for both: the first field of the machine, which gets its own table back.
+        // SAFETY: for both, the first field of the machine, which gets its own table back.
         unsafe { *(self.machine as *mut usize) = table.as_ptr().expose_provenance() };
         call!(ADD_ALL, &raw const self.machine => usize);
         // SAFETY: as above.

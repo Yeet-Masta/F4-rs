@@ -180,7 +180,7 @@ fn run(part: usize, parts: usize) {
         for (index, script) in (0x1000_u32..).zip(scripts) {
             let family = library.family(script.name);
             let Some(bits) = bits_for(&family) else { continue };
-            let form: FormId = forms::form(index * 0x100 | bits);
+            let form: FormId = forms::form((index * 0x100) | bits);
             world.load(form, vec![Script { change: Change::New, ..script.clone() }]);
             world.attach(form);
             let class = script.name.to_string();

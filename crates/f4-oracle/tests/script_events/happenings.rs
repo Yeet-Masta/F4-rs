@@ -152,24 +152,25 @@ use Word::{Form, Pair};
 
 const NOTHING: Word = Pair(0, 0);
 
-/// The functions of the original, what they get, and what that means.
-fn cases() -> Vec<(usize, Vec<Word>, Happening)> {
+/// A function of the original, what it gets, and what that means.
+type Case = (usize, Vec<Word>, Happening);
+
+/// The cases that do not say what would have to be tried in several ways.
+fn simple_cases() -> Vec<Case> {
     let plain = |thing, what| Happening::Plain { thing, what };
     let with = |what| Happening::With { thing: A, other: Some(B), what };
     let (a, b, c) = (Form(A), Form(B), Form(C));
     let item = Handle::Item { owner: FormId(0x800), item: 3 };
-    let effect = Handle::Effect { target: FormId(0x101), effect: 5 };
     let flag = |yes: bool| Pair(yes.into(), 0);
-    let number = |number: f32| number.to_bits();
     let workshop = |what| Workshop { workshop: A, object: B, what };
 
-    let mut cases = vec![
+    vec![
         (0x1_4145_8a60, vec![a], plain(A, Plain::LocationLoaded)),
         (0x1_4145_8b90, vec![a], plain(A, Plain::CompanionDismissed)),
         (0x1_4145_8cc0, vec![a], Player(Player::BuiltRobot(Some(A)))),
         (0x1_4145_8cc0, vec![NOTHING], Player(Player::BuiltRobot(None))),
         (0x1_4145_8e40, vec![a], Player(Player::EnteredVertibird(Some(A)))),
-        (0x1_4145_8fb0, vec![Pair(number(42.5), 0)], Player(Player::Fell(42.5))),
+        (0x1_4145_8fb0, vec![Pair(42.5_f32.to_bits(), 0)], Player(Player::Fell(42.5))),
         (0x1_4145_9130, vec![a], Player(Player::Fired(Some(A)))),
         (0x1_4145_92b0, vec![a], Player(Player::HealedFollower(Some(A)))),
         (0x1_4145_9420, vec![a, b], Player(Player::ChangedItem(Some(A), Some(B)))),
@@ -229,7 +230,17 @@ fn cases() -> Vec<(usize, Vec<Word>, Happening)> {
         (0x1_4145_e470, vec![a], plain(A, Plain::PowerLost)),
         (0x1_4145_e5b0, vec![a, b], with(With::Powered)),
         (0x1_4145_e720, vec![a, b, c], SettlerSent { settler: A, to: Some(B), reason: Some(C) }),
-    ];
+    ]
+}
+
+/// All cases.
+fn cases() -> Vec<Case> {
+    let (a, b) = (Form(A), Form(B));
+    let effect = Handle::Effect { target: FormId(0x101), effect: 5 };
+    let flag = |yes: bool| Pair(yes.into(), 0);
+    let number = |number: f32| number.to_bits();
+
+    let mut cases = simple_cases();
     for yes in [true, false] {
         cases.extend([
             (0x1_4145_9cc0, vec![a, flag(yes)], RadioDetected { transmitter: A, is_detected: yes }),
