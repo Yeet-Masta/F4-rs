@@ -1,6 +1,6 @@
 //! A crowd walks through cells for thousands of frames, here and in the game.
 
-use f4_ai::levels::{FrameTimes, Levels, Mind, Now, Parts, Resting, Turn};
+use f4_ai::levels::{Levels, Now, Parts, Resting, Turn};
 use f4_core::random::Random;
 use f4_oracle::game::{Game, game};
 use f4_save::actor::Attention;
@@ -61,7 +61,7 @@ impl Both<'_> {
         }
         for note in self.ours.notes.drain(..) {
             let name = match note {
-                Note::Did(_, deed) => format!("{deed:?}"),
+                Note::Did(_, deed) => format!("{deed:?}").split(['(', ' ']).next().unwrap_or_default().to_owned(),
                 Note::Thought(_, seconds) => format!("Thought, {}", if seconds == 0.0 { "as usual" } else { "long" }),
             };
             *self.seen.entry(name).or_default() += 1;
@@ -191,13 +191,89 @@ fn start<'a>(game: &'a mut Game, random: &mut Random) -> Both<'a> {
     Both { game, original, levels: Levels::default(), ours: stage, now, seen: Default::default() }
 }
 
-/// What must have happened, and how often it did.
-fn check_seen(seen: &std::collections::BTreeMap<String, usize>, least: usize, names: &[&str]) {
-    for name in names {
-        let count: usize = seen.iter().filter(|(key, _)| key.starts_with(name)).map(|(_, count)| count).sum();
-        assert!(count >= least, "{name} happened {count} times only: {seen:?}");
-    }
-}
+/// Everything that people have to do, but for what the original only notes without a call.
+const DEEDS: [&str; 80] = [
+    "FindTargetAnew",
+    "CheckPackage",
+    "Live",
+    "LiveWithoutAi",
+    "Recover",
+    "Resurrect",
+    "DeleteDroppedItems",
+    "StopThinking",
+    "Delete",
+    "WantDelete",
+    "MarkDeleted",
+    "Disable",
+    "RemoveModel",
+    "Unload",
+    "DispelAll",
+    "DispelPermanent",
+    "UnloadPermanentMagic",
+    "ReleaseFetched",
+    "EndCommand",
+    "Halt",
+    "ShowUsualFace",
+    "NoteSeenInLocation",
+    "LeaveFurniture",
+    "CountAsStanding",
+    "FinishGettingUp",
+    "ChoosePackage",
+    "JoinLiving",
+    "LeaveLiving",
+    "LeaveChatter",
+    "ForgetBadPlace",
+    "MoveToSafePlace",
+    "NotePackageStart",
+    "HideInElevator",
+    "ForgetFace",
+    "DrawWeapon",
+    "NoteTargetPlace",
+    "FinishDoors",
+    "TellFighter",
+    "PlaceInPhysics",
+    "RepairRagdoll",
+    "UpdateTransparency",
+    "RestartPackage",
+    "UpdateKnown",
+    "BeginMoving",
+    "EndMoving",
+    "FindPathAnew",
+    "SaveAnimations",
+    "ForgetTemporaryValues",
+    "HoldDeath",
+    "WorkOutValues",
+    "CheckDamagedValues",
+    "CloseEyes",
+    "Appear",
+    "StopTalking",
+    "EndInterruption",
+    "RemoveFarModel",
+    "StopAlarm",
+    "ForgetWhatToSay",
+    "SimplifyPowerArmor",
+    "EndVoiceTimer",
+    "StopSneaking",
+    "ForgetAnger",
+    "ForgetSuspicion",
+    "UseDoor",
+    "GetUpHealthy",
+    "GetUp",
+    "StopCasting",
+    "FinishDying",
+    "NoteBodyMoved",
+    "WakeReanimated",
+    "ForgetKnock",
+    "ForgetAwaitedAnimations",
+    "ForgetMounting",
+    "LeaveSharedAnimation",
+    "RevertEffects",
+    "WearQueued",
+    "LockDoors",
+    "ForgetMoves",
+    "ForgetCasters",
+    "ForgetBoneSizes",
+];
 
 #[test]
 #[ignore = "needs the game's executable"]
@@ -206,7 +282,9 @@ fn the_same_crowd_walks_through_cells() {
     let mut random = Random::new(13);
     let mut seen = std::collections::BTreeMap::new();
     let mut frames = 0;
-    for case in 0..60 {
+    // So many crowds, or more if somebody asks for it.
+    let crowds = if std::env::var_os("F4_ALL_CROWDS").is_some() { 3_000 } else { 60 };
+    for _ in 0..crowds {
         let mut both = start(&mut game, &mut random);
         for who in 0..CROWD {
             if !chance(&mut random, 8) {
@@ -256,7 +334,15 @@ fn the_same_crowd_walks_through_cells() {
             let looks = if chance(&mut random, 2) { 1_000 } else { i64::from(random.below(20)) };
             both.take_turns(looks);
             let seconds = if chance(&mut random, 5) { 0.0 } else { 0.03 };
+            let is_resting = chance(&mut random, 10);
+            both.change(|stage| stage.world.is_resting = is_resting);
+            // While the player rests, nobody's attention changes.
+            if is_resting {
+                call!(both, 0x1_40f0_3c70());
+                both.compare("those who wait for the player to wake up");
+            }
             both.take_close_turns(seconds, chance(&mut random, 4));
+            both.change(|stage| stage.world.is_resting = false);
             match random.below(40) {
                 0 => both.set_attention(frame % CROWD, None),
                 1 if both.ours.crowd[frame % CROWD].exists => {
@@ -282,16 +368,10 @@ fn the_same_crowd_walks_through_cells() {
         for (name, count) in both.seen {
             *seen.entry(name).or_insert(0) += count;
         }
-        assert!(case < 60);
     }
-    assert_eq!(frames, 12_000);
-    println!("{seen:#?}");
-    check_seen(&seen, 10, &["Thought, as usual", "Thought, long", "Resurrect", "Delete", "StopThinking"]);
-}
-
-/// How long a frame may take follows from how long the last one took.
-#[test]
-#[ignore = "needs the game's executable"]
-fn there_is_as_much_time() {
-    let _ = (Mind::NEVER, FrameTimes::default());
+    assert_eq!(frames, crowds * 200);
+    for name in DEEDS.iter().chain(&["Thought, as usual", "Thought, long"]) {
+        let count = seen.get(*name).copied().unwrap_or(0);
+        assert!(count >= 10, "{name} happened {count} times only");
+    }
 }

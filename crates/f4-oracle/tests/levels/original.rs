@@ -577,14 +577,30 @@ mod table {
 /// How many bytes at the start of a function a stand-in writes over.
 const START: usize = 12;
 
-/// The crowd in the game. The game is as before once this is gone.
-pub struct Original {
-    lists: usize,
+/// Functions of the game that stand-ins replace, and pointers that are others. The game is as before once this is gone.
+pub struct Replaced {
     starts: Vec<(usize, [u8; START])>,
     globals: Vec<(usize, usize)>,
 }
 
-impl Drop for Original {
+impl Replaced {
+    pub fn new(game: &mut Game, functions: &[(usize, Function)], globals: &[(usize, usize)]) -> Self {
+        let before = Self {
+            starts: functions.iter().map(|(address, _)| (*address, read(*address))).collect(),
+            globals: globals.iter().map(|(address, _)| (*address, read(*address))).collect(),
+        };
+        for (address, function) in functions {
+            // SAFETY: the stand-ins take the arguments of the originals that they look at.
+            unsafe { game.replace(*address, *function) };
+        }
+        for (address, value) in globals {
+            write(*address, *value);
+        }
+        before
+    }
+}
+
+impl Drop for Replaced {
     fn drop(&mut self) {
         for (address, start) in &self.starts {
             write(*address, *start);
@@ -592,9 +608,26 @@ impl Drop for Original {
         for (address, value) in &self.globals {
             write(*address, *value);
         }
-        for number in (1..=CROWD as u32).chain([PLAYER_NUMBER]).chain(FIRST_OTHER..FIRST_OTHER + CROWD as u32) {
-            write(HANDLES + 0x10 * number as usize, [0u64; 2]);
-        }
+    }
+}
+
+/// The crowd in the game.
+pub struct Original {
+    lists: usize,
+    _replaced: Replaced,
+}
+
+impl Drop for Original {
+    fn drop(&mut self) {
+        let crowd = CROWD as u32;
+        forget_handles((1..=crowd).chain([PLAYER_NUMBER]).chain(FIRST_OTHER..FIRST_OTHER + crowd));
+    }
+}
+
+/// Lets nobody have these handles any more.
+pub fn forget_handles(numbers: impl IntoIterator<Item = u32>) {
+    for number in numbers {
+        write(HANDLES + 0x10 * number as usize, [0u64; 2]);
     }
 }
 
@@ -605,12 +638,6 @@ impl Original {
         table::fill(tables);
         let replaced: Functions =
             functions().into_iter().chain(IGNORED.iter().map(|address| (*address, nothing as Function))).collect();
-        let starts = replaced.iter().map(|(address, _)| (*address, read(*address))).collect();
-        for (address, function) in replaced {
-            // SAFETY: the stand-ins take the arguments of the originals that they look at.
-            unsafe { game.replace(address, function) };
-        }
-
         let player = zeros(0x1000);
         let lists = zeros(0x400);
         let [saves, forms, cells] = [zeros(0x400), zeros(0x1100), zeros(0x200)];
@@ -624,10 +651,7 @@ impl Original {
             (SCENE, 0),
             (PLAYER_HANDLE, PLAYER_NUMBER as usize),
         ];
-        let globals = singletons.iter().map(|(address, _)| (*address, read(*address))).collect();
-        for (address, value) in singletons {
-            write(address, value);
-        }
+        let replaced = Replaced::new(game, &replaced, &singletons);
         write(NO_HANDLE, 0u32);
         // Who of the low ones is next: the first one.
         write(0x1_45ac_930c, 0u32);
@@ -646,7 +670,7 @@ impl Original {
 
         BODIES.set((0..CROWD).map(|who| make_body(who, tables)).collect());
         STAGE.set(Some(crowd));
-        let original = Self { lists, starts, globals };
+        let original = Self { lists, _replaced: replaced };
         original.sync(game);
         original
     }
@@ -657,6 +681,7 @@ impl Original {
         write(read::<usize>(SAVES) + 0x360, u32::from(world.is_loading_save) << 1);
         write(read::<usize>(FORMS) + 0x100d, world.is_ending);
         write(PLAYER_CELL.with(|cell| *cell) + 0x40, u16::from(world.is_player_inside));
+        write(read::<usize>(PLAYER[1]) + 0xb6c, u32::from(world.is_resting));
         // SAFETY: a number of the game.
         unsafe { *game.thread_local::<u32>(THREAD_LOADS) = u32::from(world.wakes_placed_dead) << 3 };
         for who in 0..CROWD {
@@ -766,7 +791,8 @@ pub fn members_of(levels: &Levels, attention: Option<Attention>, stage: &Stage) 
     members.iter().map(|key| Some(stage.place_of(*key)).filter(|who| stage.crowd[*who].exists)).collect()
 }
 
-fn add_handle(number: u32, address: usize) {
+/// Gives somebody a handle.
+pub fn add_handle(number: u32, address: usize) {
     // To look somebody up, the game also compares the upper bits of their count with the handle.
     write(address + place::COUNT, number << 11 | 100);
     write(HANDLES + 0x10 * number as usize, number | IS_USED);
