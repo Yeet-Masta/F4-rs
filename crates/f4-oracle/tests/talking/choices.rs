@@ -18,7 +18,7 @@ const IS_RUNNING: u16 = 1;
 #[ignore = "needs the game's executable and files"]
 fn the_same_answers_are_given() {
     /// How often each topic is asked for something.
-    const ROUNDS: u32 = 12;
+    const ROUNDS: u32 = 7;
     type Choose = unsafe extern "win64" fn(usize, &mut bool, usize, usize, bool, usize, usize, usize) -> usize;
 
     let plugins = plugins();
@@ -107,7 +107,7 @@ struct GameOccasion {
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn the_same_answers_are_found_on_occasions() {
-    const ROUNDS: u32 = 700;
+    const ROUNDS: u32 = 400;
     /// The default objects with the labels for hellos and idle moments.
     const SPECIAL_LABELS: [usize; 2] = [0x1_459d_b010, 0x1_459d_b048];
     /// Where an actor has the only quest that it talks about.

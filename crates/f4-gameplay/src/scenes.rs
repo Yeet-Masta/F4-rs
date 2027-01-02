@@ -25,6 +25,9 @@ pub use self::{
     speaks::{Choice, Speaks},
 };
 
+/// The number of an actor that stands for the player in every quest.
+pub const PLAYER: u32 = u32::MAX - 1;
+
 /// Somebody who should do something in a scene.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Presence {
@@ -60,7 +63,7 @@ pub enum Doing {
 /// Those who take part in a scene.
 ///
 /// Actions for actors are talking, following packages and being on the radio. Time, and which scene comes next, are
-/// what a [`Performance`] does on its own. The numbers of actors are those of aliases in the quest.
+/// what a [`Performance`] does on its own. The numbers of actors are those of aliases in the quest, or [`PLAYER`].
 pub trait Cast: Circumstances {
     /// Whether somebody is there.
     fn presence(&self, quest: Link<Quest>, actor: u32) -> Presence;

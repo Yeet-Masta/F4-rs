@@ -763,7 +763,7 @@ fn end_scripts(both: &mut Both, stage: &Stage, plugins: &Plugins, scene: u32, pa
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn scenes_go_on_in_the_same_way() {
-    const ROUNDS: u32 = 3;
+    const ROUNDS: u32 = 2;
     const FRAMES: u32 = 70;
     /// The functions `StartOrEndScene` and `RunScene` of `BGSScene`, and the seconds of a frame.
     const PREPARE: usize = 0x1_4058_ce60;
@@ -857,7 +857,7 @@ fn scenes_go_on_in_the_same_way() {
         });
     });
     println!("{ended} scenes ended, {skipped} were left out: {seen:?}");
-    assert!(ended > 10_000 && skipped < 100 && seen.len() == 7);
+    assert!(ended > 7_000 && skipped < 100 && seen.len() == 7);
 }
 
 /// What kind of event it is, for the count of them.

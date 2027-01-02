@@ -12,7 +12,7 @@ use super::{
 /// Which quests are asked for something to say.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Quests<'a> {
-    /// All that run and do not wait for an end, the one with the greatest priority first.
+    /// All that run, the one with the greatest priority first. Those that are about to sleep do not belong here.
     Running(&'a [Link<Quest>]),
     /// This one, as the speaker talks about nothing else.
     Only(Link<Quest>),
