@@ -1,6 +1,6 @@
 //! The table of all commands, which the original has inside of its program.
 
-use std::collections::HashMap;
+use std::{collections::HashMap, ops::RangeInclusive};
 
 use f4_formats::{Error, Result};
 
@@ -64,8 +64,8 @@ pub(super) enum Grammar {
     Warning,
 }
 
-const SCRIPT: std::ops::RangeInclusive<CommandId> = CommandId(0x1000)..=CommandId(0x1331);
-const CONSOLE: std::ops::RangeInclusive<CommandId> = CommandId(0x100)..=CommandId(0x308);
+const SCRIPT: RangeInclusive<CommandId> = CommandId(0x1000)..=CommandId(0x1331);
+const CONSOLE: RangeInclusive<CommandId> = CommandId(0x100)..=CommandId(0x308);
 
 /// Whether a command can have this number.
 pub(super) fn is_command(id: u16) -> bool {
@@ -109,27 +109,22 @@ impl Commands {
     ///
     /// If it is another program, or another version that has them elsewhere.
     pub fn find(program: &[u8]) -> Result<Self> {
-        const BLOCKS: usize = 36;
+        const BLOCKS: RangeInclusive<CommandId> = CommandId(0)..=CommandId(35);
 
         let program = Program::new(program)?;
-        let table = |first_name: &str, first: u16, count: usize| {
-            let start = program
-                .pointers_to(first_name)
-                .find(|place| program.bytes(place + entry::ID) == Some(u32::from(first).to_le_bytes()))?;
-            (0..count)
-                .map(|index| command(&program, start + index as u64 * entry::SIZE, first + index as u16))
-                .collect::<Option<Vec<_>>>()
+        let table = |first_name: &str, range: RangeInclusive<CommandId>| {
+            let (first, last) = (range.start().0, range.end().0);
+            let mut places = program.pointers_to(first_name);
+            let start = places.find(|place| has_id(&program, *place, first));
+            let read = |id: u16| command(&program, start? + u64::from(id - first) * entry::SIZE, id);
+            let commands: Option<Vec<_>> = (first..=last).map(read).collect();
+            let problem = || format!("the program has no table of commands that begins with {first_name}");
+            commands.ok_or_else(|| Error::Invalid { position: 0, problem: problem() })
         };
-        let count = |range: &std::ops::RangeInclusive<CommandId>| usize::from(range.end().0 - range.start().0) + 1;
-        let missing = || Error::Invalid { position: 0, problem: "the program has no table of commands".to_owned() };
-        Ok(Self::new(
-            table("GetWantBlocking", SCRIPT.start().0, count(&SCRIPT)).ok_or_else(missing)?,
-            table("Show", CONSOLE.start().0, count(&CONSOLE)).ok_or_else(missing)?,
-            table("GameMode", 0, BLOCKS).ok_or_else(missing)?,
-        ))
+        Ok(Self::new(table("GetWantBlocking", SCRIPT)?, table("Show", CONSOLE)?, table("GameMode", BLOCKS)?))
     }
 
-    fn new(script: Vec<Command>, console: Vec<Command>, blocks: Vec<Command>) -> Self {
+    pub(super) fn new(script: Vec<Command>, console: Vec<Command>, blocks: Vec<Command>) -> Self {
         let mut by_name = HashMap::new();
         for command in script.iter().chain(&console) {
             for name in [&command.name, &command.short_name] {
@@ -141,8 +136,8 @@ impl Commands {
 
     /// The command with this number.
     pub fn get(&self, id: CommandId) -> Option<&Command> {
-        let (list, first) = if id >= *SCRIPT.start() { (&self.script, SCRIPT) } else { (&self.console, CONSOLE) };
-        list.get(usize::from(id.0.checked_sub(first.start().0)?))
+        let (list, range) = if id >= *SCRIPT.start() { (&self.script, SCRIPT) } else { (&self.console, CONSOLE) };
+        list.get(usize::from(id.0.checked_sub(range.start().0)?))
     }
 
     /// The command with this name or short name, in any case.
@@ -156,6 +151,11 @@ impl Commands {
     }
 }
 
+/// Whether an entry of a table has this number.
+fn has_id(program: &Program<'_>, place: u64, id: u16) -> bool {
+    program.bytes(place + entry::ID) == Some(u32::from(id).to_le_bytes())
+}
+
 /// Reads an entry of a table, which has to have this number.
 fn command(program: &Program<'_>, place: u64, id: u16) -> Option<Command> {
     /// What the code of a command begins with that only says that it is done.
@@ -165,7 +165,7 @@ fn command(program: &Program<'_>, place: u64, id: u16) -> Option<Command> {
 
     let pointer = |at| program.bytes(place + at).map(u64::from_le_bytes);
     let text = |at| program.text(pointer(at)?);
-    if program.bytes(place + entry::ID)? != u32::from(id).to_le_bytes() {
+    if !has_id(program, place, id) {
         return None;
     }
     let name = text(0)?;

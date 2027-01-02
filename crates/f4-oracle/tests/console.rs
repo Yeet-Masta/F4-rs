@@ -10,7 +10,9 @@ mod world;
 
 use std::{fs, path::Path, sync::LazyLock};
 
+use f4_formats::plugin::{self, Fields, Item, Items, Tag};
 use f4_forms::FormId;
+use f4_oracle::data;
 use f4_script::console::{self, Command, Commands, Console, Group, Memory, Origin, Session};
 
 use self::{
@@ -105,9 +107,17 @@ fn is_dangerous(text: &str) -> bool {
     /// It has room for messages with this many letters, of which most are not the word itself.
     const MOST_IN_WORD: usize = 100;
 
+    let lower = text.to_ascii_lowercase();
     text.split([' ', '\n']).any(|word| word.len() > MOST_IN_WORD)
+        // One message forgets to take away the signs that are places for numbers.
+        || text.contains('%') && lower.contains("furniture")
+        // `Show` has no value, and gives an expression whatever that was working on.
+        || lower.lines().any(|line| {
+            let before = line.find("show").map(|place| &line[..place]);
+            before.is_some_and(|before| before.contains("set") || before.contains("if"))
+        })
+        // A letter right behind a quote ends up between the bytes that stand for names.
         || text.lines().any(|line| {
-            // A letter right behind a quote ends up between the bytes that stand for names.
             line.split('"').skip(2).step_by(2).any(|part| part.starts_with(|next: char| next.is_ascii_alphanumeric()))
         })
 }
@@ -275,4 +285,32 @@ fn macros_and_loops_do_the_same() {
         }
         assert_eq!(ours, theirs, "{lines:#?}");
     }
+}
+
+#[test]
+#[ignore = "needs the game's files"]
+fn no_plugin_has_scripts_of_the_old_kind() {
+    /// The code of a script, its text, and what is at its start.
+    const FIELDS: [&[u8; 4]; 3] = [b"SCDA", b"SCTX", b"SCHR"];
+
+    fn check(items: Items<'_>) -> Result<(), String> {
+        for item in items {
+            match item.map_err(|error| error.to_string())? {
+                Item::Group(group) => check(group.items)?,
+                Item::Record(record) => {
+                    let data = record.data().map_err(|error| error.to_string())?;
+                    let is_old = Fields::new(&data).flatten().any(|field| FIELDS.contains(&&field.tag.0));
+                    if is_old || record.tag == Tag(*b"SCPT") {
+                        return Err(format!("{} {:08X}", record.tag, record.id));
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    data::each(&data::files("esm"), |path| {
+        let data = fs::read(path).map_err(|error| error.to_string())?;
+        check(plugin::read(&data).map_err(|error| error.to_string())?.1)
+    });
 }

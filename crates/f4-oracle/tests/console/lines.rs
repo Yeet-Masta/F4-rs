@@ -80,7 +80,7 @@ const REFERENCES: &[&str] = &[
     "player.player",
 ];
 /// What a line is made of if it is not to make sense.
-const LETTERS: &[u8] = b" \t,.\"()%;#_-09azAZ&|=<>!~+*/[]{}\\'\r\n";
+const LETTERS: &str = "\u{e9}\u{20ac} \t,.\"()%;#_-09azAZ&|=<>!~+*/[]{}\\'\r\n";
 
 impl<'a> Lines<'a> {
     pub fn new(commands: &'a Commands, seed: u64) -> Self {
@@ -364,18 +364,19 @@ impl<'a> Lines<'a> {
     }
 
     fn break_something(&mut self, text: &mut String) {
-        let mut bytes = std::mem::take(text).into_bytes();
-        let place = self.below(bytes.len() + 1);
-        let letter = LETTERS[self.below(LETTERS.len())];
+        let mut letters: Vec<_> = text.chars().collect();
+        let place = self.below(letters.len() + 1);
+        let other: Vec<_> = LETTERS.chars().collect();
+        let letter = other[self.below(other.len())];
         match self.below(3) {
-            0 => bytes.insert(place, letter),
-            1 if place < bytes.len() => {
-                bytes.remove(place);
+            0 => letters.insert(place, letter),
+            1 if place < letters.len() => {
+                letters.remove(place);
             }
-            _ if place < bytes.len() => bytes[place] = letter,
+            _ if place < letters.len() => letters[place] = letter,
             _ => {}
         }
-        *text = String::from_utf8(bytes).unwrap();
+        *text = letters.into_iter().collect();
     }
 }
 

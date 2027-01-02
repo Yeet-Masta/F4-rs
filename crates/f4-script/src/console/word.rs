@@ -6,8 +6,9 @@ use super::{
     compile::Compiler,
     forms::{Forms, Found},
     kind::is_reference,
+    macros::starts_with,
     number,
-    script::{Reference, instruction},
+    script::{Reference, Variable, instruction},
 };
 
 /// A word of a line, and what it names.
@@ -155,34 +156,35 @@ impl<F: Forms + ?Sized> Compiler<'_, F> {
         };
         word.meaning = command;
         let form = self.reference(word.reference).and_then(|reference| reference.form);
-        let is_quest = form.is_some_and(|form| form.kind == Tag(*b"QUST"));
-        if !is_quest && place != Place::Statement && !form.is_some_and(|form| is_reference(form.kind)) {
-            if let Some(form) = form {
+        match form {
+            Some(form) if is_reference(form.kind) => return true,
+            Some(form) if form.kind == Tag(*b"QUST") => {
+                self.complain("Syntax error.  Functions may not be called on quests.");
+            }
+            // A statement finds out later whether its command needs a reference.
+            _ if place == Place::Statement => return true,
+            Some(form) => {
                 let name = self.forms.name_of(form.id);
                 self.complain(format!(
                     "Syntax error.  Invalid reference '{name}' (only quests and object references are allowed in this \
                      context)."
                 ));
             }
-            return false;
+            None => {}
         }
-        if is_quest {
-            self.complain("Syntax error.  Functions may not be called on quests.");
-            return false;
-        }
-        true
+        false
     }
 
     /// Whether a word is a variable or a global. Variables come first.
     fn find_value(&mut self, word: &mut Word) -> bool {
-        let wanted = word.text.as_bytes();
         // With quotes, the name of a variable can have more than one word. Then its first word is enough.
-        let is_it = |name: &str| {
-            let (start, rest) = name.as_bytes().split_at_checked(wanted.len())?;
+        let wanted = &word.text;
+        let is_it = |variable: &Variable| {
+            let rest = variable.name.as_bytes().get(wanted.len()..).unwrap_or_default();
             let goes_on = rest.first().is_some_and(|next| next.is_ascii_alphanumeric() || matches!(next, b'-' | b'_'));
-            (start.eq_ignore_ascii_case(wanted) && !goes_on).then_some(())
+            starts_with(&variable.name, wanted) && !goes_on
         };
-        if let Some(index) = self.script.variables.iter().position(|variable| is_it(&variable.name).is_some()) {
+        if let Some(index) = self.script.variables.iter().position(is_it) {
             word.variable = index as u32 + 1;
             word.meaning = Meaning::Variable { is_whole: self.script.variables[index].is_whole };
             return true;

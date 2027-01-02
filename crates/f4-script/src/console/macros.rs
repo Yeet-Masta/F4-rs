@@ -100,27 +100,23 @@ impl Macros {
             .collect()
     }
 
-    /// Puts the texts in the place of their macros, also of those within texts.
-    pub(super) fn expand(&self, line: &str) -> String {
+    /// Puts the texts in the place of the macros in a line, also of those within texts. Nothing means that it has none.
+    pub(super) fn expand(&self, line: &str) -> Option<String> {
         /// A macro can have itself in its text.
-        const MOST_ROUNDS: usize = 10;
+        const MOST_ROUNDS: usize = 11;
 
-        let mut line = line.to_owned();
-        for _ in 0..=MOST_ROUNDS {
-            let (expanded, count) = self.expand_once(&line);
-            line = expanded;
+        let mut expanded = None;
+        for _ in 0..MOST_ROUNDS {
+            let (next, count) = self.expand_once(expanded.as_deref().unwrap_or(line));
             if count == 0 {
                 break;
             }
+            expanded = Some(next);
         }
-        line
+        expanded
     }
 
-    /// Whether there is a macro in a line.
-    pub(super) fn has_any(&self, line: &str) -> bool {
-        self.expand_once(line).1 > 0
-    }
-
+    /// Does that once, and says how many macros there were.
     fn expand_once(&self, line: &str) -> (String, usize) {
         let mut expanded = String::new();
         let mut count = 0;

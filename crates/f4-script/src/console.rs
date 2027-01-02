@@ -24,6 +24,8 @@ mod program;
 mod run;
 mod script;
 mod table;
+#[cfg(test)]
+mod tests;
 mod word;
 mod world;
 
@@ -40,6 +42,8 @@ pub use self::{
     table::{Command, CommandId, Commands, Parameter},
     world::{Argument, Call, World},
 };
+
+use self::macros::{FOR_EACH, split_loops, starts_with};
 
 /// What the console wants from whoever has files and the movie, after a line.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -63,12 +67,6 @@ pub struct Console {
     pub session: Session,
 }
 
-/// What happens for each reference around the player.
-struct ForEach<'a> {
-    condition: &'a str,
-    command: &'a str,
-}
-
 impl Console {
     /// A console with these commands, no macros, and nothing selected.
     pub fn new(commands: Commands) -> Self {
@@ -81,36 +79,42 @@ impl Console {
     pub fn enter(&mut self, line: &str, world: &mut (impl World + ?Sized)) -> Option<Wish> {
         /// How lines begin in which nothing is a macro.
         const AS_TYPED: [&str; 3] = [" ", "help ", "find "];
+        const READ_MACROS: &str = "reload console";
+        const CHANGE_MACROS: &str = "macro";
 
         if line.is_empty() {
             return None;
         }
         world.print(line);
-        let is_as_typed = AS_TYPED.iter().any(|start| macros::starts_with(line, start));
-        if !is_as_typed && macros::starts_with(line, "reload console") {
-            return Some(Wish::ReadMacros);
+        let mut expanded = None;
+        if !AS_TYPED.iter().any(|start| starts_with(line, start)) {
+            if starts_with(line, READ_MACROS) {
+                return Some(Wish::ReadMacros);
+            }
+            if starts_with(line, CHANGE_MACROS) {
+                let before = self.macros.clone();
+                self.macros.change(&line[CHANGE_MACROS.len()..]).iter().for_each(|answer| world.print(answer));
+                return (self.macros != before).then_some(Wish::WriteMacros);
+            }
+            expanded = self.macros.expand(line);
         }
-        if !is_as_typed && macros::starts_with(line, "macro") {
-            let before = self.macros.clone();
-            self.macros.change(&line["macro".len()..]).iter().for_each(|line| world.print(line));
-            return (self.macros != before).then_some(Wish::WriteMacros);
-        }
-        let expanded = if is_as_typed { line.to_owned() } else { self.macros.expand(line) };
-        if self.macros.has_any(line) && !is_as_typed {
+        if let Some(expanded) = &expanded {
             world.print(&format!("Command: {expanded}"));
         }
-        let text = expanded.replace(';', "\n").replace('#', " ");
-        let starts_with_loop = macros::starts_with(&text, macros::FOR_EACH);
-        for (index, part) in macros::split_loops(&text).into_iter().enumerate() {
+        self.carry_out(&expanded.as_deref().unwrap_or(line).replace(';', "\n").replace('#', " "), world);
+        std::mem::take(&mut self.session.is_cleared).then_some(Wish::Clear)
+    }
+
+    /// Runs lines and the loops in them, and then the batch files that they have asked for.
+    fn carry_out(&mut self, text: &str, world: &mut (impl World + ?Sized)) {
+        let is_loop = starts_with(text, FOR_EACH);
+        for (index, part) in split_loops(text).into_iter().enumerate() {
             match part.split_once(']') {
-                Some((condition, command)) if index > 0 || starts_with_loop => {
-                    self.for_each(&ForEach { condition, command }, world);
-                }
+                Some((condition, command)) if index > 0 || is_loop => self.for_each(condition, command, world),
                 _ => self.run(part, world),
             }
         }
         self.run_batches(world);
-        std::mem::take(&mut self.session.is_cleared).then_some(Wish::Clear)
     }
 
     /// Compiles and runs some lines, and prints what is wrong with them.
@@ -123,33 +127,30 @@ impl Console {
         }
     }
 
-    /// Runs a command for each reference for which a condition is more than zero.
-    fn for_each(&mut self, what: &ForEach<'_>, world: &mut (impl World + ?Sized)) {
-        // The reference has a name for the condition.
-        let lines = format!("float fresult\nref refr\nset refr to GetSelectedRef\nset fresult to {}", what.condition);
-        let condition = if what.condition.is_empty() {
-            None
-        } else {
+    /// Runs a command for each reference for which a condition is more than zero, or for all if there is none.
+    fn for_each(&mut self, condition: &str, command: &str, world: &mut (impl World + ?Sized)) {
+        let mut question = None;
+        if !condition.is_empty() {
+            // The condition can use `refr` for the reference.
+            let lines = format!("float fresult\nref refr\nset refr to GetSelectedRef\nset fresult to {condition}");
             let Some(script) = compile(&self.commands, world, &lines, Origin::Script).script else {
                 world.print("Invalid ForEach command");
                 return;
             };
-            Some((Memory::new(&script), script))
-        };
-        let mut condition = condition;
-        let shown = what.command.replace('\n', ";");
+            question = Some((Memory::new(&script), script));
+        }
         let selected = self.session.selected;
         for reference in world.references_around() {
             self.session.selected = Some(reference);
-            if let Some((memory, script)) = &mut condition {
+            if let Some((memory, script)) = &mut question {
                 run(&self.commands, script, memory, Origin::Script, &mut self.session, world);
                 if memory.variables.first().is_none_or(|result| *result <= 0.0) {
                     continue;
                 }
             }
             let name = world.name_of(reference);
-            world.print(&format!("{name} ({reference}): {shown}"));
-            self.run(what.command, world);
+            world.print(&format!("{name} ({reference}): {}", command.replace('\n', ";")));
+            self.run(command, world);
         }
         self.session.selected = selected;
     }
@@ -162,11 +163,8 @@ impl Console {
         const MOST_FILES: usize = 1000;
 
         for _ in 0..MOST_FILES {
-            if self.session.batches.is_empty() {
-                return;
-            }
-            let file = self.session.batches.remove(0).replace('\r', "");
-            for mut line in file.split('\n') {
+            let Some(file) = self.session.batches.pop_front() else { return };
+            for mut line in file.replace('\r', "").split('\n') {
                 while !line.is_empty() {
                     let (part, rest) = line.split_at(line.floor_char_boundary(MOST_BYTES));
                     line = rest;

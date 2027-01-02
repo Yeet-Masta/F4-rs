@@ -1,5 +1,7 @@
 //! Commands that are about the console itself.
 
+use std::collections::VecDeque;
+
 use f4_forms::FormId;
 
 use super::{
@@ -13,7 +15,7 @@ pub struct Session {
     /// The reference that commands are about if they do not name one. A click or `prid` selects it.
     pub selected: Option<FormId>,
     /// Batch files that are still to run.
-    pub(super) batches: Vec<String>,
+    pub(super) batches: VecDeque<String>,
     /// Whether what the console shows has to go.
     pub(super) is_cleared: bool,
 }
@@ -45,7 +47,7 @@ impl Session {
             ("RunConsoleBatch", arguments) => match arguments {
                 [Argument::Text(name), ..] if !name.is_empty() && !name.starts_with('*') => {
                     match batch_files(name).iter().find_map(|file| world.batch_file(file)) {
-                        Some(text) => self.batches.push(text),
+                        Some(text) => self.batches.push_back(text),
                         None => world.print("Batch file could not be found/opened."),
                     }
                 }
