@@ -310,7 +310,7 @@ impl<W: World> Affected<'_, W> {
             && let Some(lesson) = item.skill_use(&self.rules.tuning.costs, Some(effect))
             && !lesson.in_its_own_way
         {
-            self.world.learn(caster, lesson.skill, lesson.amount, hit.magic);
+            self.world.learn(caster, lesson.skill, lesson.amount, Some(hit.magic));
         }
         attempt
     }

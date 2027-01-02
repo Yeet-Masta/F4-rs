@@ -65,7 +65,7 @@ pub trait Scene: World {
     /// Begins an animation. Gives whether there is one.
     fn act(&mut self, who: ActorKey, hand: Hand, action: Action) -> bool;
 
-    /// Somebody wants to cast, or does not any more. Gives whether they can.
+    /// Somebody wants to cast, or does not any more, and then uses both hands for it no longer. Gives whether they can.
     fn want_to_cast(&mut self, who: ActorKey, hand: Hand, wants: bool) -> bool;
 
     /// Whether a power was [used](super::Powers) and has to rest.
@@ -111,6 +111,8 @@ pub struct Shot {
     pub target: Option<ReferenceKey>,
     /// Where it begins. Otherwise it comes from the caster.
     pub from: Option<Vec3>,
+    /// How far it reaches around where it lands, in the unit of effects.
+    pub area: i32,
     /// Whether it is cast with both hands.
     pub with_both_hands: bool,
 }
@@ -141,10 +143,8 @@ pub enum Action {
     BeReady,
     /// It is released.
     Release,
-    /// It is broken off.
+    /// It is broken off, or does not work.
     BreakOff,
-    /// It does not work.
-    Fail,
 }
 
 /// What one sees, hears or reads of casting.
@@ -158,10 +158,10 @@ pub enum Sign {
     IsReleased,
     /// It is over, and is not heard any more.
     IsOver,
-    /// Somebody begins to cast something outside of combat, which can start stories.
+    /// Somebody begins to cast. Outside of combat, this can start stories.
     Begins,
-    /// It did not work. The player reads why.
-    Fails(Obstacle),
+    /// It did not work. The player reads why, as far as that is known.
+    Fails(Option<Obstacle>),
     /// The target is immune to all of it, which the player reads.
     DoesNothing,
 }

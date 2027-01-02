@@ -450,7 +450,7 @@ impl<'a, W: World> Affected<'a, W> {
             (work.last_change / wanted).abs().clamp(0.0, 1.0)
         };
         let magic = active.magic;
-        self.world.learn(caster, lesson.skill, lesson.amount * time * part_done, magic);
+        self.world.learn(caster, lesson.skill, lesson.amount * time * part_done, Some(magic));
         self.mark(key, Marks::TAUGHT);
     }
 

@@ -169,8 +169,8 @@ pub trait World {
     /// Somebody casts a spell at once, as hits with some kinds of damage do.
     fn cast(&mut self, caster: ActorKey, spell: Link<Any>, target: ReferenceKey);
 
-    /// Somebody learns from magic.
-    fn learn(&mut self, who: ActorKey, skill: Link<ActorValue>, amount: f32, magic: FormId);
+    /// Somebody learns from magic. The game does not say from which for what is held.
+    fn learn(&mut self, who: ActorKey, skill: Link<ActorValue>, amount: f32, magic: Option<FormId>);
 
     /// Somebody was attacked with an effect, and may fight back.
     fn attacked(&mut self, who: ActorKey, by: ActorKey, hit: &Hit);

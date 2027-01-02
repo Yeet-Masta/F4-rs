@@ -5,7 +5,6 @@ use std::{
     collections::HashMap,
     ffi::{CString, c_char, c_void},
     mem, ptr,
-    sync::{Mutex, PoisonError},
 };
 
 use f4_formats::plugin::Tag;
@@ -13,7 +12,6 @@ use f4_forms::{
     Form, FormId, Forms, Link,
     magic::{Archetype, Archetype as A, MagicEffect, SpellKind},
 };
-use f4_gameplay::conditions::people::magic::Hand;
 use f4_gameplay::magic::{
     Caster,
     active::{Cast, Chosen, Hit},
@@ -24,15 +22,16 @@ use f4_save::{FormNumbers, Reader, Writer};
 use crate::{
     LATEST,
     buffer::{self, Loading, Saving},
+    casters,
     stage::{Did, Stage},
     world::World as Plugins,
 };
 
 /// What the stand-ins answer from. `people` has the address of each.
 #[derive(Default)]
-struct Theirs {
-    stage: Stage,
-    people: Vec<usize>,
+pub struct Theirs {
+    pub stage: Stage,
+    pub people: Vec<usize>,
     lists: Vec<usize>,
     /// The names of effects by their numbers, as the game does not find translated ones here.
     names: HashMap<FormId, CString>,
@@ -40,6 +39,8 @@ struct Theirs {
     removed: Option<Vec<(u32, usize)>>,
     /// The numbers that a save names.
     numbers: FormNumbers,
+    /// What a caster said when it had cast something quickly.
+    pub begun: u32,
     /// Where magic is.
     magic: HashMap<FormId, usize>,
 }
@@ -48,13 +49,13 @@ struct Theirs {
 thread_local!(static THEIRS: RefCell<Theirs> = RefCell::default());
 
 /// Lets a stand-in work with the stage.
-fn with<R>(action: impl FnOnce(&mut Theirs) -> R) -> R {
+pub fn with<R>(action: impl FnOnce(&mut Theirs) -> R) -> R {
     THEIRS.with_borrow_mut(action)
 }
 
 impl Theirs {
     /// Which of the people an address is.
-    fn find(&self, actor: usize) -> Option<usize> {
+    pub fn find(&self, actor: usize) -> Option<usize> {
         self.people.iter().position(|&person| person == actor)
     }
 
@@ -69,13 +70,13 @@ impl Theirs {
         }
     }
 
-    fn index(&self, actor: usize) -> usize {
+    pub fn index(&self, actor: usize) -> usize {
         self.find(actor).unwrap_or_else(|| panic!("{actor:#x} is nobody"))
     }
 }
 
 /// Places in the game's objects.
-mod place {
+pub mod place {
     pub const FLAGS: usize = 0x10;
     pub const ID: usize = 0x14;
     /// What counts the references to an actor.
@@ -128,19 +129,29 @@ pub unsafe fn read<T: Copy>(address: usize) -> T {
 /// # Safety
 ///
 /// As for [`read`].
-unsafe fn write<T>(address: usize, value: T) {
+pub unsafe fn write<T>(address: usize, value: T) {
     // SAFETY: the caller vouches for it.
     unsafe { (address as *mut T).write_unaligned(value) };
 }
 
+/// Where the game has the effects of some magic.
+///
+/// # Safety
+///
+/// There must be a `MagicItem`.
+pub unsafe fn effects_of(magic: usize) -> Vec<usize> {
+    // SAFETY: all magic has a list of pointers to effects there.
+    unsafe { GameForm { address: magic }.array(place::EFFECTS_OF_MAGIC) }
+}
+
 /// The number of a form, or 0 for none.
-fn id_of(form: usize) -> FormId {
+pub fn id_of(form: usize) -> FormId {
     // SAFETY: the game gives forms.
     if form == 0 { FormId(0) } else { FormId(unsafe { read(form + place::ID) }) }
 }
 
 /// Memory with zeros that is never freed.
-fn zeros(size: usize) -> usize {
+pub fn zeros(size: usize) -> usize {
     vec![0u128; size.div_ceil(16)].leak().as_mut_ptr().expose_provenance()
 }
 
@@ -361,7 +372,12 @@ extern "win64" fn attacked(_: usize, target: usize, by: usize) {
 }
 
 extern "win64" fn learn(actor: usize, skill: usize, amount: f32, magic: usize) {
-    send(|it| Did::Learnt { who: it.index(actor), skill: id_of(skill), amount, magic: id_of(magic) });
+    send(|it| Did::Learnt {
+        who: it.index(actor),
+        skill: id_of(skill),
+        amount,
+        magic: (magic != 0).then(|| id_of(magic)),
+    });
 }
 
 // Values.
@@ -506,7 +522,7 @@ unsafe fn make(maker: usize, caster: usize, magic: usize, effect: usize) -> usiz
 /// # Safety
 ///
 /// The object must have a table of at least this length, and the functions the right signatures.
-unsafe fn change_table<const N: usize>(object: usize, functions: &[(usize, *const c_void)]) {
+pub unsafe fn change_table<const N: usize>(object: usize, functions: &[(usize, *const c_void)]) {
     // SAFETY: the caller vouches for it.
     unsafe {
         let mut table: [*const c_void; N] = read(read::<usize>(object) - 8);
@@ -542,21 +558,14 @@ extern "win64" fn accept(_: usize) -> bool {
     true
 }
 
-/// A caster who casts at once what the game tells them to.
-extern "win64" fn caster_of(actor: usize, _: u32) -> usize {
-    static CASTERS: Mutex<Option<HashMap<usize, usize>>> = Mutex::new(None);
-    extern "win64" fn cast(caster: usize, magic: usize, _: bool, target: usize) {
-        send(|it| {
-            // SAFETY: the object that is made below, which has the actor behind its table.
-            let caster = it.index(unsafe { read(caster + 8) });
-            Did::Cast { caster, spell: id_of(magic), target: it.index(target) }
-        });
-    }
-    let mut casters = CASTERS.lock().unwrap_or_else(PoisonError::into_inner);
-    *casters.get_or_insert_default().entry(actor).or_insert_with(|| {
-        let table = vec![cast as *const c_void; 16].leak();
-        vec![table.as_ptr().expose_provenance(), actor].leak().as_ptr().expose_provenance()
-    })
+/// Stands in for `CastSpellImmediate` of the casters, which the game calls to cast something else beside an effect.
+pub extern "win64" fn cast(caster: usize, magic: usize, _: bool, target: usize) {
+    const ACTOR: usize = 0xb8;
+    send(|it| {
+        // SAFETY: a caster, which has its actor there.
+        let caster = it.index(unsafe { read(caster + ACTOR) });
+        Did::Cast { caster, spell: id_of(magic), target: it.index(target) }
+    });
 }
 
 /// Effects whose work is done by the game. All others only write down what they are told.
@@ -585,7 +594,7 @@ pub fn needs_value(archetype: Archetype) -> bool {
 
 /// Cuts effects off from everything around them.
 pub fn prepare(game: &mut Game) {
-    const FUNCTIONS: [(usize, *const c_void); 47] = [
+    const FUNCTIONS: [(usize, *const c_void); 46] = [
         (0x1_401b_2e10, name as *const c_void),
         (0x1_4002_3740, find_by_handle as *const c_void),
         (0x1_4002_3870, find_by_handle as *const c_void),
@@ -605,7 +614,6 @@ pub fn prepare(game: &mut Game) {
         (0x1_40d0_9aa0, save_form as *const c_void),
         (0x1_40d0_6bc0, load_number as *const c_void),
         (0x1_4015_2c90, form_by_number as *const c_void),
-        (0x1_40c6_32f0, cast_addiction as *const c_void),
         (0x1_40d5_c370, displace_at_once as *const c_void),
         // Whether the cell of somebody is there.
         (0x1_403b_30f0, yes as *const c_void),
@@ -664,6 +672,7 @@ pub fn prepare(game: &mut Game) {
     ];
     const ARCHETYPES: usize = A::Chameleon as usize + 1;
 
+    casters::prepare(game);
     for (address, function) in FUNCTIONS {
         // SAFETY: the stand-ins take the arguments of the originals that they look at. Tests of this program do not
         // need the originals.
@@ -779,11 +788,12 @@ pub fn actor(game: &Game, id: FormId) -> usize {
             &[
                 (0x600, is_dead as *const c_void),
                 (0x7a0, can_attack as *const c_void),
-                (0x3e0, caster_of as *const c_void),
                 (0x7f0, is_fighting as *const c_void),
                 (0x840, learn as *const c_void),
             ],
         );
+        change_table::<0x151>(actor, &casters::OF_ACTOR);
+        casters::make(game, actor);
         change_table::<14>(
             actor + place::TARGET,
             &[
@@ -891,23 +901,7 @@ struct Callback {
     cast: Cast,
 }
 
-// SAFETY: the functions never change.
-unsafe impl Sync for Callback {}
-
 const FUNCTIONS_OF_CALLBACK: [*const c_void; 2] = [nothing as *const c_void, take_cast as *const c_void];
-
-/// For somebody who casts something as it is.
-static CALLBACK_OF_NOTHING: Callback = Callback {
-    functions: &FUNCTIONS_OF_CALLBACK,
-    cast: Cast {
-        strength: 1.0,
-        only_hostile: false,
-        magnitude: None,
-        with_both_hands: false,
-        both_hands_strength: None,
-        is_loaded: false,
-    },
-};
 
 /// Does what the callback of a caster does, which the tests of casters compare.
 unsafe extern "win64" fn take_cast(callback: &Callback, effect: usize) {
@@ -1220,37 +1214,6 @@ extern "win64" fn form_by_number(id: u32) -> usize {
         let person = it.stage.people.iter().position(|person| person.id.0 == id);
         person.map_or_else(|| it.magic.get(&FormId(id)).copied().unwrap_or(0), |who| it.people[who])
     })
-}
-
-/// Stands in for the caster that gives somebody an addiction: it hits them with each effect, unless they have it.
-extern "win64" fn cast_addiction(caster: usize, magic: usize, _: bool) {
-    const HAS_MAGIC: usize = 0x1_40c6_b9b0;
-    // SAFETY: the object that `caster_of` made, which has the actor behind its table, and the game's own functions.
-    unsafe {
-        let target = read::<usize>(caster + 8) + place::TARGET;
-        let has = mem::transmute::<usize, unsafe extern "win64" fn(usize, usize) -> bool>(HAS_MAGIC);
-        if !has(target, magic) {
-            for effect in (GameForm { address: magic }).array::<usize>(place::EFFECTS_OF_MAGIC) {
-                let strength = magnitude_of(effect);
-                add_target(
-                    target,
-                    AddTarget {
-                        caster: target - place::TARGET,
-                        magic,
-                        effect,
-                        object: 0,
-                        callback: &CALLBACK_OF_NOTHING,
-                        collector: &mut Collector::default(),
-                        position: [0.0; 3],
-                        magnitude: strength,
-                        hand: Hand::Instant as u32,
-                        is_from_afar: false,
-                        with_both_hands: false,
-                    },
-                );
-            }
-        }
-    }
 }
 
 /// Stands in for the queue of what the main thread does later.

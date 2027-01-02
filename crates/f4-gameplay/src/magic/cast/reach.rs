@@ -116,7 +116,8 @@ impl<'a, S: Scene> AtWork<'a, S> {
         let with_both_hands = self.channel.with_both_hands;
         let (who, target) = (self.channel.who, self.channel.target);
         let all_placed = choice.placed.iter().all(|&place| {
-            self.scene.launch(&Shot { who, magic, place, target, from: Some(goal.place), with_both_hands })
+            let area = item.effects[place].area();
+            self.scene.launch(&Shot { who, magic, place, target, from: Some(goal.place), area, with_both_hands })
         });
         if !is_held {
             self.finish();
@@ -132,10 +133,11 @@ impl<'a, S: Scene> AtWork<'a, S> {
         let rules = self.rules;
         let Some(magic) = self.channel.magic else { return IF_NOTHING_FLIES };
         let costs = &rules.tuning.costs;
-        let has_aimed = item.costliest(costs, Some(Delivery::Aimed), false).is_some();
         let main =
             item.main_effect(costs).and_then(|main| item.effects.iter().position(|effect| ptr::eq(effect, main)));
-        let Some(place) = main.filter(|_| has_aimed) else { return IF_NOTHING_FLIES };
+        let (Some(aimed), Some(place)) = (item.costliest(costs, Some(Delivery::Aimed), false), main) else {
+            return IF_NOTHING_FLIES;
+        };
         let projectile = item.effects[place].base.data.projectile.and_then(|projectile| rules.forms.get(projectile));
         let Some(projectile) = projectile else { return IF_NOTHING_FLIES };
         let shot = Shot {
@@ -144,6 +146,7 @@ impl<'a, S: Scene> AtWork<'a, S> {
             place,
             target: self.channel.target,
             from: None,
+            area: aimed.area(),
             with_both_hands: self.channel.with_both_hands,
         };
         if self.scene.launch(&shot) { projectile.data.relaunch_time } else { IF_NOTHING_FLIES }
@@ -409,6 +412,6 @@ impl<'a, S: Scene> AtWork<'a, S> {
             (Some(Casting::WhileHeld), Some(projectile)) => projectile.data.relaunch_time,
             _ => 1.0,
         };
-        self.scene.learn(caster, lesson.skill, lesson.amount * share, magic);
+        self.scene.learn(caster, lesson.skill, lesson.amount * share, Some(magic));
     }
 }

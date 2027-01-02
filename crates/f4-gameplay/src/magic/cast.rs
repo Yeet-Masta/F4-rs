@@ -27,7 +27,7 @@ pub use powers::Powers;
 pub use reach::{Landing, Release};
 pub use resource::{Obstacle, Payment};
 pub use scene::{Action, Aim, Blast, Scene, Shot, Sign};
-pub use steps::QuickRelease;
+pub use steps::{QuickRelease, Start};
 
 use f4_forms::FormId;
 use f4_save::extra::Magic as SavedMagic;

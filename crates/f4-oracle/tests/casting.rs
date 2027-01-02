@@ -1,6 +1,7 @@
 //! Casting magic, and what it then does to people, against the game.
 
 mod casting {
+    pub mod casters;
     pub mod original;
     pub mod stage;
 }
@@ -14,6 +15,7 @@ mod world;
 use std::ops::Range;
 
 use casting::{
+    casters,
     original::{self, Ask, Seen},
     stage::{self, Did, Stage},
 };
@@ -337,6 +339,7 @@ fn people_under_magic_feel_the_same() {
                 difficulty_factors: game.settings(seed),
                 difficulty: Difficulty::Normal,
                 dual_casting: game.settings(seed),
+                ingredients: game.settings(seed),
                 limits: game.settings(0),
             };
             let rules = Rules::new(&world.forms, &made, tuning);

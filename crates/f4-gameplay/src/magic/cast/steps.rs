@@ -20,42 +20,46 @@ pub struct QuickRelease {
     pub is_loaded: bool,
 }
 
+/// What became of the wish to cast something.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Start {
+    /// Nothing. The [`Progress`] says why.
+    Refused,
+    /// The hand gets ready.
+    Begun,
+    /// No hand is needed, as it is something that is always with somebody. Their channel for [`Hand::Instant`] has to
+    /// [release it](AtWork::quick_release) now.
+    AtOnce,
+}
+
 impl<S: Scene> AtWork<'_, S> {
-    /// Somebody wants to cast some magic. Gives whether they began, or whether it works already.
-    ///
-    /// What is always with somebody works at once. For the rest, the hand gets ready.
-    pub fn cast(&mut self, magic: FormId, target: Option<ReferenceKey>, is_loaded: bool) -> bool {
+    /// Somebody wants to cast some magic, so that the hand gets ready.
+    pub fn cast(&mut self, magic: FormId, target: Option<ReferenceKey>) -> Start {
         let rules = self.rules;
-        let Some(item) = rules.item(magic) else { return false };
+        let Some(item) = rules.item(magic) else { return Start::Refused };
         let person = self.channel.who.person();
         self.channel.with_both_hands = person.is_some_and(|person| self.scene.casts_with_both_hands(person));
         self.channel.cost = self.cost_of(item, person, self.channel.with_both_hands);
         if item.is_disabled() {
             self.channel.progress = Progress::Disabled;
-            return false;
+            return Start::Refused;
         }
         if item.is_permanent() {
-            let who = match self.channel.who {
-                Who::Person(person, _) => Who::Person(person, Hand::Instant),
-                object @ Who::Object { .. } => object,
-            };
-            let quick = QuickRelease { target, object: None, is_loaded };
-            Channel::new(who).on(rules, self.scene).quick_release(magic, &quick);
-            return true;
+            return Start::AtOnce;
         }
         if self.channel.magic.is_some() {
             self.channel.progress = Progress::Busy;
-            return false;
+            return Start::Refused;
         }
         self.choose(Some(magic));
         self.channel.target = target;
         self.channel.progress = Progress::Requested;
         self.request();
         if self.channel.magic.is_none() {
-            return false;
+            return Start::Refused;
         }
         self.sign(Sign::Begins);
-        true
+        Start::Begun
     }
 
     /// Casts some magic without any hand and animation, and without a check. Gives how many effects did something.
@@ -203,7 +207,7 @@ impl<S: Scene> AtWork<'_, S> {
                 self.interrupt(true);
             }
         } else {
-            self.act(Action::Fail);
+            self.act(Action::BreakOff);
             self.choose(None);
             self.clear_flags();
         }
@@ -226,9 +230,7 @@ impl<S: Scene> AtWork<'_, S> {
             Err(_) => None,
         };
         let Some(hits) = hits else {
-            if let Some(obstacle) = checked.err().flatten() {
-                self.sign_of(magic, Sign::Fails(obstacle));
-            }
+            self.sign_of(magic, Sign::Fails(checked.err().flatten()));
             self.interrupt(true);
             return false;
         };
@@ -261,9 +263,9 @@ impl<S: Scene> AtWork<'_, S> {
     pub fn update(&mut self, seconds: f32) {
         let rules = self.rules;
         if let Who::Person(person, hand) = self.channel.who
-            && let Some((magic, item)) = self.channel.magic.and_then(|magic| Some((magic, rules.item(magic)?)))
+            && let Some(item) = self.channel.magic.and_then(|magic| rules.item(magic))
         {
-            self.learn_while_held(item, (person, magic), seconds);
+            self.learn_while_held(item, person, seconds);
             self.pay_over_time(item, (person, hand), seconds);
         }
         match self.channel.progress {
@@ -279,14 +281,14 @@ impl<S: Scene> AtWork<'_, S> {
         }
     }
 
-    fn learn_while_held(&mut self, item: &MagicItem<'_>, (person, magic): (ActorKey, FormId), seconds: f32) {
+    fn learn_while_held(&mut self, item: &MagicItem<'_>, person: ActorKey, seconds: f32) {
         let is_held = item.casting() == Some(Casting::WhileHeld) && self.channel.progress == Progress::Hitting;
         if is_held
             && item.delivery() != Some(Delivery::Aimed)
             && let Some(lesson) = item.skill_use(&self.rules.tuning.costs, None)
             && !lesson.in_its_own_way
         {
-            self.scene.learn(person, lesson.skill, lesson.amount * seconds, magic);
+            self.scene.learn(person, lesson.skill, lesson.amount * seconds, None);
         }
     }
 
