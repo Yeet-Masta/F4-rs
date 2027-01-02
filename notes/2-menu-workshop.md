@@ -73,6 +73,10 @@ What is made up: points are called as those for wires are, who has power, which 
 - `Hands` with everything that touches a thing (`is_group`), beyond what `settlement_placing` and `settlement_placing_steps` compare of it.
 - The table above: no `Host` in the game uses it yet.
 
+## Seen elsewhere
+
+`tests/settlement_placing_steps` fails on some machines, here each time, also without this branch: nothing that it uses is changed. Its stand-in `obstacle` gives the address of a room for "yes", and the game only looks at the lowest byte of the answer, which is 0 if the room lies at a multiple of 256. With `Object::from(of(thing).is_obstacle)` in its place both tests pass. The file belongs to another task, so it is not changed here.
+
 ## Decisions
 
 - **`Hands` gives requests and changes nothing else**, as `steps` and `session` do.
