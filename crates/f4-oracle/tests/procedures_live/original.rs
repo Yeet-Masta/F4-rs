@@ -576,7 +576,7 @@ extern "win64" fn usual_speed(_: Object, _: bool, _: bool) -> f32 {
 /// Stands for `Actor::QMovementControllerNPC`, whose interface takes a way.
 extern "win64" fn mover(_: Object) -> *const Object {
     extern "win64" fn interface(this: Object, _: Object) -> Object {
-        this
+        get(this, 8)
     }
     extern "win64" fn take(_: Object, solution: &Object, request: &Object) {
         assert_ne!(*solution, 0);
@@ -585,22 +585,12 @@ extern "win64" fn mover(_: Object) -> *const Object {
             stage.act(Deed::TakePath(path));
         });
     }
-    extern "win64" fn either(this: Object, what: Object, request: Object) -> Object {
-        if request_is(request) {
-            // SAFETY: the game passes two pointers here.
-            take(this, unsafe { &*(what as *const Object) }, unsafe { &*(request as *const Object) });
-            0
-        } else {
-            interface(this, what)
-        }
-    }
-    fn request_is(address: Object) -> bool {
-        address != 0 && address > 0x7f00_0000_0000 && with(|stage| stage.paths.contains(&get(address, 0)))
-    }
     thread_local! {
         static MOVER: Object = {
-            let (mover, holder) = (room(8), room(8));
-            put(mover, 0, table(&[(0x18, either as _)]));
+            let (mover, taker, holder) = (room(16), room(8), room(8));
+            put(mover, 0, table(&[(0x18, interface as _)]));
+            put(mover, 8, taker);
+            put(taker, 0, table(&[(0x18, take as _)]));
             put(holder, 0, mover);
             holder
         };

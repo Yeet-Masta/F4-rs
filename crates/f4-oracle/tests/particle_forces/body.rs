@@ -4,15 +4,18 @@ use std::{
     ffi::c_void,
     ptr,
     sync::{
-        Arc, Mutex,
+        Arc,
         atomic::{AtomicUsize, Ordering},
     },
 };
 
 use f4_core::{maths::Transform, random::Random};
-use f4_formats::nif::{Block, Nif, shape::TriShape};
+use f4_formats::{
+    archive::{Archive, Entry},
+    nif::{Block, Nif, shape::TriShape},
+};
 use f4_oracle::{
-    data::check_archived,
+    data::{archives, path_of},
     game::{Game, game},
     scenes::SceneObject,
     shading::{Memory, nothing},
@@ -150,15 +153,14 @@ impl Effect {
 fn particles_come_from_skins_as_in_the_game() {
     const STEPS: u16 = 160;
     const LAST: u16 = 110;
-    let bodies: Mutex<Vec<Vec<u8>>> = Mutex::default();
-    for body in BODIES {
-        check_archived(body, |_, contents| {
-            bodies.lock().unwrap().push(contents);
-            Ok(())
-        });
-    }
-    let bodies = bodies.into_inner().unwrap();
-    assert_eq!(bodies.len(), BODIES.len());
+    // Some are in the archives of add-ons again.
+    let archives = archives();
+    let bodies = BODIES.map(|body| {
+        let is_body = |entry: &&Entry| path_of(entry).to_ascii_lowercase().ends_with(body);
+        let find =
+            |(_, archive): &(_, Archive)| archive.entries().iter().find(is_body).map(|it| archive.read(it).unwrap());
+        archives.iter().find_map(find).unwrap_or_else(|| panic!("no {body}"))
+    });
     let [systems, particles, strays] = [(); 3].map(|()| AtomicUsize::new(0));
     let sample = Sample { within: r"effects\", one_of: 4, always: &["windswirl"] };
     sample.check("NiPSysMeshEmitter", |mesh, contents| {
