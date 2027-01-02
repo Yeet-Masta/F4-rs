@@ -145,7 +145,7 @@ impl Layer {
         if squares.is_smallest(number) {
             return false;
         }
-        if view.loaded.is_some_and(|cells| cells.touch(square)) {
+        if view.loaded.is_some_and(|cells| cells.touch(square.first(), square.size.into())) {
             return true;
         }
         let most = match self.kind {

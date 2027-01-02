@@ -5,6 +5,7 @@
 
 pub mod actor;
 pub mod cell;
+pub mod cells;
 pub mod door;
 pub mod enabling;
 pub mod extra;
@@ -17,8 +18,10 @@ pub mod placing;
 pub mod references;
 pub mod scale;
 pub mod tags;
+pub mod time;
 
 pub use extra::Extra;
 pub use message::{Message, MessageKind, Payload};
 pub use references::{ActorKey, Reference, ReferenceKey, References};
 pub use scale::Scale;
+pub use time::{Clock, TimeStamp, Timer};
