@@ -315,7 +315,7 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Using things** (`2-ref-actions`): doors, containers, locks, terminals, furniture, levers, and what things say when one looks at them.
 - **Saves into the world and back** (`2-save-load`): references, people, cells, the player's place and inventories of the four saves.
 - **The rest of races, and what perks do** (`2-races`).
-- **The running game** (`2-wire`): `f4 walk` runs `f4_game::Game::frame`, cells come and go with the player, and E goes through doors. `notes/2-wire.md` lists what has a caller and what has none yet.
+- **The running game** (`2-wire`): `f4 walk` runs `f4_game::Game::frame`, and cells come and go with the player. They stand on the ground, stop at walls and climb stairs (G flies), walls of rooms hide what is behind them, the weather is the game's own, and what is hit gets a mark. `f4 walk --save <file>` goes on from a save. `notes/2-wire.md` lists what has a caller and what has none yet.
 - **Meshes that move by themselves** (`2-node-animations`): doors, machines, lamps and signs. `f4 view` shows them as they are before anybody used them.
 - **Cloth** (`2-cloth`): what belongs to hair and clothes is read and hangs on the bones. The solver and the skin are the next slices.
 - **Whole paths** (`2-path-builder`): through doors, over several cells, around hazards, and as curves.
@@ -348,6 +348,11 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Helpers of movement** (`2-ai-agents`): walking around others, sprinting, stairs, bumping into somebody, and getting away from where one is stuck. The controller that runs them is next.
 - **What people do now** (`2-ai-choose`): which package somebody has at an hour, what interrupts it, orders to companions, and what they did while nobody looked.
 - **Clouds near the ground**: the first thing that the owner saw when they walked through the game. They are models of the sky that one only sees from afar, and are left out near the player now.
+- **The console** (`2-commands`): all 470 commands that answer ask the running game, and say so if nobody knows the answer yet. Of the others, those for settings, time and global variables work. The rest comes group by group.
+- **Dark corners, flares and screens** (`2-dark-corners`): shadows where surfaces meet, flares of a lens, looks of places that turn into others, and how the Pip-Boy, V.A.T.S. and menus on glass are laid over the picture. Nothing calls them yet: `notes/2-dark-corners.md` says in which order to connect them.
+- **Small questions about forms** (`2-form-basics`): keywords, names, sizes, parts, slots, needed objects and numbers for what is made while playing.
+- **Scripts in saves** (`2-script-saves`): the machine of the scripts is read from the four saves and written back, with all that waits and runs.
+- **Limbs that come off** (`2-cut-limbs`): with `--lost` in `f4 view`. Nobody loses one by themselves yet.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting

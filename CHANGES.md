@@ -247,7 +247,7 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | `SetLinkedRef` on something that an alias links to something else for the same keyword | What its own link led to goes on counting it as linked. What the alias links it to may forget it | The own link is forgotten, and no other | `GetLinkedRefChildren` and its relatives, for things in such aliases | `the_game_forgets_the_wrong_link` and `the_own_link_is_forgotten_although_an_alias_has_one` in `crates/f4-oracle/tests/script_things/main.rs` |
 | The Pip-Boy on a phone (`bPipboyCompanionEnabled`) | A phone in the same network shows the Pip-Boy, if the setting is on | Is not there | Who uses the app | None |
 | `GetConcussed`, `IsInScene`, `IsCloserToAThanB`, `GetMovementSpeed`, `GetPathingTargetSpeed`, `GetPathingCurrentSpeed`, `GetStolenItemValue` and `GetStolenItemValueNoCrime` in the console | Always fail, as they ask only if their arguments are wrong, or want arguments that they do not have | Answer | Whoever types them. Conditions always worked | `questions_reach_the_function_for_conditions` in `crates/f4-oracle/tests/console.rs`, which names them |
-| `IsWeaponSkillType`, `IsCurrentSpell`, `IsWarningAbout`, `HasValidRumorTopic`, `IsSeatOccupied` and `GetWithinDistance` in the console | Lose what was typed: half of the place of the form, all of it, or what is behind the point | Ask with it | Whoever types them | `questions_reach_the_function_for_conditions`, as above |
+| `IsWeaponSkillType`, `IsCurrentSpell`, `IsWarningAbout`, `HasValidRumorTopic` and `IsSeatOccupied` in the console | Lose what was typed: half of the place of the form, or all of it | Ask with it | Whoever types them | `questions_reach_the_function_for_conditions`, as above |
 | What the console says about an answer | Has its own format for each command, such as `>> 1` or `>> 1.00` | Always two decimals | Whoever reads it | None |
 | Words with `%` in messages, and lines with `%` that were typed | Are taken for formats, so that something else is printed, or the game crashes | Are printed. In a few messages, `%` still is `0` | Whoever types macros | None, as the original prints what is left in memory |
 | Words of more than about 200 letters, if there is a message about them | Writes behind the end of its memory | Prints them | Nobody | None |
@@ -297,6 +297,37 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | A place in a save whose world is gone with its plugin | Takes the square of the world for the number of a cell inside, which may be a real one | The place is nowhere | Who takes a mod with a world out of a save | `places_are_saved_in_the_same_way` in `crates/f4-oracle/tests/movement_agents/saves.rs` |
 | A kind of path or request in a save that nobody knows | Crashes | Is an error | Broken saves | None: the game would end |
 | Saving somebody who has the steps of a newer package together with one of an older kind | Crashes | Leaves these steps out | Nobody, as far as known | None: the game would end |
+| `GetVATSValue` in the console, for what wants a form | Takes the number for a place in memory, and crashes | Takes it for the number of the form | Nobody | None, as the original crashes |
+| `GetObjectiveCompleted`, `GetObjectiveFailed` and `GetObjectiveDisplayed` with `0` for the quest | Read what is left in memory | Are 0 | Nobody | None, for the same reason |
+| `GetIsFormType` and `GetSelf` about something without a base | Crash | Are 0, and the thing itself | Nobody | None, for the same reason |
+| A question to which nobody knows the answer yet | Has the answer | Says that it is not there yet, and fails | Whoever types it | `lines_change_the_time_and_globals` in `crates/f4-oracle/tests/commands/running.rs` |
+| More than 15 flares in one picture | The others show as much as one sees of another light | They are not drawn | Hardly anybody: it needs 16 lamps with flares in view | None |
+| A wait that ends while the game is being saved | If the game is loaded before the next update, the result is lost: the script gets nothing. A flag that can only be cleared begins cleared | The script gets its result | A script that waits while an autosave is made | `a_wait_can_end_while_everything_stands_still` in `crates/f4-script/src/machine/saved/tests.rs` |
+| Stopped stacks, if the first of them cannot be loaded | All others behind it never go on, and stay in the save for ever | They go on | Who loads a save without one of its mods | `others_go_on_if_the_first_stack_is_lost` in `crates/f4-script/src/machine/saved/tests.rs` |
+| The same, if it was the only one | The count of stopped stacks stays wrong, and the next save without any reads through a null pointer | Nothing | The same | `others_go_on_if_the_first_stack_is_lost` in `crates/f4-script/src/machine/saved/tests.rs` |
+| A stopped stack whose object another one is in | Never goes on | Waits for the object | Nobody with an undamaged save | `a_stopped_stack_waits_for_its_object` in `crates/f4-script/src/machine/saved/tests.rs` |
+| A stack in a function of a class that the object's class does not extend any more, or whose own class is gone | It goes on, but the game cannot be saved any more until it ends, as the names of its variables are looked for in the wrong class | It goes on, and can be saved | Who changes or removes a mod | `changed_scripts_keep_the_same` in `crates/f4-oracle/tests/script_saves.rs` leaves these cases out |
+| An array that has an object that is on nothing, which has the array | It is freed, and the object's variable is empty, although something else still has the object. The count of references only looks at the circle | It stays. This is so since S1b, which frees what nothing leads to | A script that keeps itself in an array of its own, after its thing is gone | `what_cannot_be_reached_goes_away` in `crates/f4-script/src/heap.rs` (S1b) |
+| Rays beside steep ground | Hit up to half a meter beyond a triangle | Hit up to 0.2 mm beyond it | Nobody, or who shoots past a cliff | `rays_meet_the_same_ground` in `crates/f4-oracle/tests/havok/ground.rs` |
+| Heights of the ground that carries | Rounded to a 65,535th of the quarter's height | As in the plugin | Nobody | `rays_meet_the_same_ground` in `crates/f4-oracle/tests/havok/ground.rs` |
+| A plugin changes something that the map of a room is about | Uses the map anyway: things vanish where a wall was taken away | Does not use the map, and draws all | Who has such a mod: nothing vanishes, and pictures take longer | `maps_do_not_fit_rooms_that_were_changed_later` in `crates/f4-scene/src/visibility.rs` |
+| Cameras in corners and close to walls | The map can hide what one should see, as its walls are thicker than the real ones | Looks with a leeway of 128 units | Nobody: more is drawn | `walls_hide_only_what_nobody_sees` in `crates/f4/src/view/hidden/tests.rs` |
+| An hour that is not a number below infinity | Takes away days for ever | Midnight | Nobody | `an_endless_time_ends` in `crates/f4-world/src/calendar.rs` |
+| Thunder of a weather whose record has no number for how often | Divides by 0 and crashes | It never thunders | Mods with such a weather | None: the owner's weathers all have one |
+| A time that stands still (`TimeScale` 0) while somebody sleeps | Divides by 0, and the hour is not a number any more | Sleeping ends, and no time has gone by | Who sets it with the console | `nobody_rests_for_no_time` in `crates/f4-world/src/calendar/rest.rs` |
+| Clouds while the weather changes | One layer with both textures mixed | Two layers over each other | Hardly visible | None |
+| Marks that darken what they are on | Multiplies also where the surface faces, its gloss and its reflections, so that light on them is wrong | Only the color is multiplied | One kind of blood on walls | `marks_fall_on_what_is_in_their_box` in `crates/f4-oracle/tests/drawing/marks.rs` |
+| Marks on something that is larger or smaller than its mesh | Forgets the size when it moves them back, so that they are beside their place | Are where the hit was | Hits on things that were placed with another scale | `marks_stay_on_what_moves` in `crates/f4-oracle/tests/drawing/marks.rs` |
+| Which of two marks is on top | The one whose textures have the lower address | The newer one | Places with many hits | `later_marks_are_over_earlier_ones` in `crates/f4-oracle/tests/drawing/marks.rs` |
+| Marks of walls on what stands before them | On everything that has no marks of its own and no bones | On the wall only | Things that were thrown in front of a wall | `marks_stay_on_what_moves` in `crates/f4-oracle/tests/drawing/marks.rs` |
+| Dark edges of glows (`DARK_EDGE`) | The power of a negative number, which is none | The color keeps its sign | No record of the game has them. Mods can | `dark_edges_stay_dark` in `crates/f4-render/src/mark_pass/glow.rs` |
+| Gloves, shoes and other pieces that a cut does not divide | Vanish: no limb is made of a shape without a divided triangle (read in the machine code, not seen running) | Go with the limb | Whoever shoots off a gloved arm | None: seen in `f4 view` |
+| Limbs of shapes with more than 21,845 triangles before them | The first triangle is cut to 16 bits, and the wrong ones are cut | Right | Mods with fine bodies | `each_triangle_is_in_one_piece_or_divided` in `crates/f4-oracle/tests/drawing/limbs/divided.rs` |
+| The ring of the cut on the limb | Corners in the plane can count as on the other side by rounding, and move to the middle | Stay where they are | Nobody, or a thin gap | `only_what_reaches_the_middle_is_divided` in `crates/f4-render/src/limb_cut/ends.rs` |
+| Light on flesh | Directions are turned with perspective too | Only with the camera | Flesh at the edge of the picture is lit a little differently | None |
+| The picture of the flesh at its edge | Starts again at one corner of the picture | Goes on | The edge has the right color | None |
+| Reflections on torn skin | Its directions are written over the constants for reflections | Both are there | Torn skin of shiny clothes | None |
+| Flesh far away | Has fewer triangles, in fractions | Always as many | Nobody | None |
 
 ## Found, and not changed yet
 
@@ -351,6 +382,8 @@ What these are meant to do is not certain, and no file of the owner has them, so
 | People who look for a way out after failing three times are put there in plain sight, if the place is in the lower half of the screen: the height is compared where the depth is meant. Who carries too much to run can still begin to sprint, for one frame | It decides how people look when they are stuck |
 | What somebody did today: minutes are taken for hours, so a package with a length is forgotten at once and can be done again the same day. A package that ends at midnight is over at one. The weekday of the last day counts for all missed days | It decides what people do all day |
 | A text exactly at the end of an animation of a mesh is never passed on, and while an animation comes in little by little, all its texts are passed on at once | A sound or a script there comes never, or too early |
+| With random numbers from `BSRandom::UnsignedInt`, only each fourth of 100 parts can come up when a weather is chosen, and it thunders twice as often as an even number for how often asks for | It decides how often it rains and thunders |
+| `Weather.FindWeather` gives the weather of a kind with the smallest chance, and not the likeliest | Scripts of mods may count on it |
 
 ## Kept for good
 
@@ -389,3 +422,8 @@ Mistakes that mods may rely on:
 - An entry of a leveled list is missing one percent more often than it says. The chance of the whole list is exact. So are other odds of loot and of templates, which `notes/1-templates.md` lists.
 - In expressions of behavior graphs, `ceil(2)` is 3, what is no number equals everything, and `1 + (rand01() * 2)` has no value, as parentheses after `rand01()` are miscounted.
 - A fight ends what interrupts somebody twice, and the second time can end what was found the first time.
+- More than one day in a single step counts as one day passed and one midnight, and at most one month goes by. "Any day" ends with the afternoon at 16 o'clock, and the evening is "any night".
+- In texts, the day after 31 December is 31 December again, and 1 January never comes.
+- When a save is loaded, two scripts of the same class whose things are both gone become one object, a saved function with a type that does not exist loses its stack, and if one stack is lost, those go too that are only in functions of the game.
+- The name of the material for a size of a rock, such as `rock.nif.1.00Dm`, has no second point in front of the letters, and the size of a box larger than 32,767 is wrong.
+- `GetWithinDistance` in the console leaves out what is behind the point.
