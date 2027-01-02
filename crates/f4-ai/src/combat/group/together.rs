@@ -2,7 +2,7 @@
 
 use f4_world::{ActorKey, time::Clock};
 
-use super::{ClueState, Hunt, Moment, Scene, Squad, SquadTimes, Target, age, hunt::NewClue};
+use super::{ClueState, Hunt, Member, Moment, Scene, Squad, SquadTimes, Target, age, hunt::NewClue};
 use crate::combat::{
     controller::{Battle, Duel, Fights, Group, GroupId, Joining},
     events::Event,
@@ -203,7 +203,7 @@ impl Fights<Squad> {
     }
 
     /// Takes somebody over from another group.
-    fn copy_member(&mut self, id: GroupId, member: &super::Member, scene: &mut impl Scene) {
+    fn copy_member(&mut self, id: GroupId, member: &Member, scene: &mut impl Scene) {
         if !scene.is_there(member.actor) || !self.enlist(id, member.actor, scene) {
             return;
         }

@@ -22,6 +22,7 @@ use f4_world::{
     ActorKey,
     time::{Clock, TimeStamp, Timer},
 };
+use glam::Vec3;
 
 pub use self::{
     cluster::{Cluster, ClusterSettings, Clusters},
@@ -37,9 +38,10 @@ pub use self::{
 use super::{
     board::Board,
     controller::{ClusterKey, Group, GroupId, Line, LineSettings},
+    events::Event,
     state::Place,
 };
-use crate::detection::{Awareness, Levels, Pair};
+use crate::detection::{Awareness, BodyPart, Levels, Pair};
 
 settings! {
     /// What a group does from time to time.
@@ -314,7 +316,7 @@ impl Squad {
     }
 
     /// Tells all members who fight for themselves what happened, apart from one. The player is not told.
-    pub fn tell(&self, event: &super::events::Event, except: Option<ActorKey>, scene: &mut impl Scene) {
+    pub fn tell(&self, event: &Event, except: Option<ActorKey>, scene: &mut impl Scene) {
         for member in self.members().filter(|&member| Some(member) != except) {
             if scene.is_there(member) && scene.condition(member).is_some() {
                 scene.tell(member, event);
@@ -482,7 +484,7 @@ impl Squad {
                         levels: OBVIOUS,
                         in_sight: true,
                         unobstructed: true,
-                        visible_part: Some(crate::detection::BodyPart::Head),
+                        visible_part: Some(BodyPart::Head),
                         unobstructed_place: place,
                         visible_place: place,
                         noticed_place: place,
@@ -579,7 +581,7 @@ impl Squad {
     }
 
     /// Whether a member aims at a position, within an angle in radians.
-    pub fn is_aimed_at(&self, position: glam::Vec3, angle: f32, scene: &impl Scene) -> bool {
+    pub fn is_aimed_at(&self, position: Vec3, angle: f32, scene: &impl Scene) -> bool {
         self.living_members(None, scene).any(|member| scene.is_aiming_at(member, position, angle))
     }
 
@@ -594,7 +596,7 @@ impl Squad {
     }
 
     /// Where the group saw its targets last, if that was less than so many seconds ago, apart from one.
-    pub fn seen_places(&self, seconds: f32, except: Option<ActorKey>, clock: Clock) -> Vec<glam::Vec3> {
+    pub fn seen_places(&self, seconds: f32, except: Option<ActorKey>, clock: Clock) -> Vec<Vec3> {
         let targets = self.targets.iter().filter(|target| Some(target.actor) != except);
         targets.filter_map(|target| target.seen.place_within(seconds, clock)).map(|place| place.position).collect()
     }

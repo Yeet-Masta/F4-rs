@@ -40,7 +40,7 @@ impl ClusterSettings {
             [None, None] => self.alone,
             [Some(one), Some(other)] if one == other => self.together,
             [Some(_), Some(_)] => self.apart,
-            _ => self.joining,
+            [Some(_), None] | [None, Some(_)] => self.joining,
         }
     }
 }
