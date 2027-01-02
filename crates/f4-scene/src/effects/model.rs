@@ -117,7 +117,7 @@ impl<K: Copy> Model<K> {
         if !self.flags.is_empty() && !target.can_hold() {
             return false;
         }
-        if !self.begin(stage) {
+        if !self.begin(target, stage) {
             return true;
         }
         self.clock.go_on(seconds);
@@ -135,11 +135,11 @@ impl<K: Copy> Model<K> {
     }
 
     /// Whether it has begun, or can begin now.
-    fn begin(&mut self, stage: &mut impl Stage) -> bool {
+    fn begin(&mut self, target: Target, stage: &mut impl Stage) -> bool {
         if self.flags.contains(Flags::READY) {
             return true;
         }
-        if !stage.is_loaded() {
+        if !target.can_hold() || !stage.is_loaded() {
             return false;
         }
         stage.start(self.lead.as_ref().map_or(1.0, |lead| lead.scale.abs()), self.clock.age);
@@ -256,7 +256,7 @@ pub enum Aimed {
     Alive(f32),
     /// Somebody dead.
     Dead,
-    /// A thing, with the place of its model if it is loaded.
+    /// A thing, with the middle of its model if that is loaded.
     Thing(Option<Vec3>),
 }
 
@@ -265,6 +265,6 @@ pub fn aim_point(place: Vec3, aimed: Aimed) -> Vec3 {
     match aimed {
         Aimed::Alive(height) => place + Vec3::Z * (height * 0.5),
         Aimed::Dead => place,
-        Aimed::Thing(model) => model.unwrap_or(place),
+        Aimed::Thing(middle) => middle.unwrap_or(place),
     }
 }
