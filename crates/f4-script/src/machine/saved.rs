@@ -20,22 +20,19 @@ use f4_save::scripts::{Callback, Freezing, Thing};
 
 pub use self::{problem::LoadProblem, read::Loaded};
 use super::{
-    Machine,
+    Given, Machine,
     stack::{Execution, State},
 };
 use crate::{
     Handle, Natives, StackId, Surroundings, Ticket,
-    heap::{ObjectId, Variable},
+    heap::Variable,
     time::{Span, Time},
 };
 
 /// What the machine does not know itself, but a save has to say.
 ///
-/// Whoever puts scripts on things and asks for results has to implement this.
+/// Whoever knows what forms say about scripts and asks for results has to implement this.
 pub trait Keeper {
-    /// Whether a script is on its thing because a plugin says so, and not because of what happened in the game.
-    fn is_from_plugin(&self, object: ObjectId) -> bool;
-
     /// Who wants the result with this number. If this gives nothing, nobody gets it after loading.
     fn callback(&self, ticket: Ticket) -> Option<Callback>;
 
@@ -46,6 +43,10 @@ pub trait Keeper {
     fn handle(&self, thing: Thing) -> Option<Handle> {
         Handle::from_bits(thing.0)
     }
+
+    /// What its forms say about the scripts of a thing. Those that still have to begin anew when the game is loaded begin
+    /// with that.
+    fn given(&self, handle: Handle) -> Given<'_>;
 
     /// Where the scripts of a thing were before, if the game has moved them to it since the save.
     fn moved_from(&self, _handle: Handle) -> Option<Handle> {

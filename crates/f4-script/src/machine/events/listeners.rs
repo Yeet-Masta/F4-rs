@@ -10,14 +10,14 @@ use crate::{Handle, heap::ObjectId};
 #[derive(Debug, Default)]
 pub(in crate::machine) struct Listeners {
     /// To what happens to things.
-    events: Sources<Handle>,
+    pub events: Sources<Handle>,
     /// To what scripts make up.
-    custom: Sources<ObjectId>,
+    pub custom: Sources<ObjectId>,
 }
 
 /// For each source and the name of each event, those who listen in the order in which they began.
 #[derive(Debug)]
-struct Sources<K>(HashMap<K, HashMap<Name, Vec<ObjectId>>>);
+pub(in crate::machine) struct Sources<K>(HashMap<K, HashMap<Name, Vec<ObjectId>>>);
 
 // A derived one would need `K` to have the same trait.
 impl<K> Default for Sources<K> {
@@ -57,6 +57,25 @@ impl<K: Hash + Eq + Copy> Sources<K> {
             });
             !events.is_empty()
         });
+    }
+
+    /// Everybody, in the order of numbers that sources have, and then of the names of events.
+    pub fn in_order(&self, number: impl Fn(K) -> u64) -> Vec<(K, Vec<(Name, &[ObjectId])>)> {
+        let all = self.0.iter().map(|(&source, events)| {
+            let mut events: Vec<_> = events.iter().map(|(&event, listeners)| (event, listeners.as_slice())).collect();
+            events.sort_unstable_by_key(|(event, _)| event.to_lowercase());
+            (source, events)
+        });
+        let mut all: Vec<_> = all.collect();
+        all.sort_unstable_by_key(|&(source, _)| number(source));
+        all
+    }
+
+    /// Forgets those who listened to something, if others take their place.
+    pub fn replace(&mut self, source: K, events: HashMap<Name, Vec<ObjectId>>) {
+        if !events.is_empty() {
+            self.0.insert(source, events);
+        }
     }
 
     fn listeners(&self) -> impl Iterator<Item = ObjectId> {

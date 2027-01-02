@@ -1,17 +1,35 @@
 //! What saves say about scripts, against real saves and the game's own machine.
 
+#[macro_use]
+#[expect(dead_code, reason = "this program asks the machine less than `script_machine`, to which it belongs")]
+#[path = "script_machine/original.rs"]
+mod original;
+
+#[expect(dead_code, reason = "the tests of the machine itself use more of it")]
+#[path = "script_machine/both.rs"]
+mod both;
 #[expect(dead_code, reason = "this program writes other scripts than `script_machine`, to which it belongs")]
 #[path = "script_machine/compiled.rs"]
 mod compiled;
 #[path = "script_machine/deeds.rs"]
 mod deeds;
-#[expect(dead_code, reason = "this program asks the machine less than `script_machine`, to which it belongs")]
-#[path = "script_machine/original.rs"]
-mod original;
+#[path = "script_events/forms.rs"]
+mod forms;
+#[path = "script_events/lamps.rs"]
+mod lamps;
+#[path = "script_saves/lives.rs"]
+mod lives;
 #[path = "script_saves/pair.rs"]
 mod pair;
 #[path = "script_saves/plain.rs"]
 mod plain;
+#[path = "script_events/play.rs"]
+mod play;
+#[path = "script_saves/saver.rs"]
+mod saver;
+#[expect(dead_code, reason = "the tests of events use more of it")]
+#[path = "script_events/world.rs"]
+mod world;
 
 use std::{
     collections::HashMap,
@@ -28,15 +46,16 @@ use f4_oracle::{
 };
 use f4_save::{
     FormNumbers, Part, Reader, Writer,
-    scripts::{self, ArrayNumber, ObjectFlags, ObjectNumber, Scripts, Value},
+    scripts::{self, ArrayNumber, ObjectFlags, ObjectNumber, Scripts, Value, Waiting},
 };
-use f4_script::{Handle, StackId};
+use f4_script::{Handle, Machine, StackId};
 
 use self::{
     compiled::{Access, Class, Function, Property},
     deeds::{OURS, THEIRS},
     original::Files,
-    pair::{MOVED, Pair, Twin, files_by_name, read_machine},
+    pair::{Pair, Twin, files_by_name},
+    saver::{MOVED, read_scripts, write_scripts},
 };
 
 /// The saves in `private/saves`, or in the folder that `F4_SAVES` names. Tests only read them.
@@ -391,10 +410,10 @@ fn machines_are_saved_as_by_the_game() {
             events += any_frame(&mut pair, &workers, &mut random, &mut next, &what);
             // Also twice, so that the second save has the waits that ended after the first.
             for _ in 0..random.below(4).saturating_sub(1) {
-                let [theirs, ours] = pair.save().map(|data| read_machine(&data));
+                let [theirs, ours] = pair.save().map(|data| read_scripts(&data));
                 plain::compare(&plain::describe(&ours), &plain::describe(&theirs), &format!("the save after {what}"));
-                stacks += theirs.stacks.len();
-                returns += theirs.returns.0.len();
+                stacks += theirs.machine.stacks.len();
+                returns += theirs.machine.returns.0.len();
                 // Now nothing is updated, so that these have to wait for that.
                 end_waits(&mut pair, &mut random);
             }
@@ -430,7 +449,7 @@ fn machines_go_on_after_loading() {
             }
             let [theirs, ours] = pair.save();
             let bytes = if seed % 2 == 0 { theirs } else { ours };
-            stacks += read_machine(&bytes).stacks.len();
+            stacks += read_scripts(&bytes).machine.stacks.len();
 
             let waiting = OURS.with_borrow(|diary| diary.waiting.clone());
             drop(pair);
@@ -450,10 +469,10 @@ fn machines_go_on_after_loading() {
             let things = (0..count).map(|number| Handle::Form(FormId(form(number))));
             twins = things.map(|thing| pair.find("Worker", thing).unwrap()).collect();
             twins.iter().for_each(|&worker| pair.compare_object(worker, &what));
-            let [theirs, ours] = pair.save().map(|data| plain::describe(&read_machine(&data)));
+            let [theirs, ours] = pair.save().map(|data| plain::describe(&read_scripts(&data)));
             plain::compare(&ours, &theirs, &format!("the save after {what}"));
             // Nothing got lost on the way either.
-            plain::compare(&ours, &plain::describe(&read_machine(&bytes)), &format!("before and after {what}"));
+            plain::compare(&ours, &plain::describe(&read_scripts(&bytes)), &format!("before and after {what}"));
             end_waits(&mut pair, &mut random);
         }
     }
@@ -543,8 +562,8 @@ const CHANGES: [Change; 20] = [
 ];
 
 /// Whether the stopped stack is lost that is to go on first. Then the original forgets all others, and the port does not.
-fn has_lost_first(pair: &Pair<'_>, saved: &scripts::Machine) -> bool {
-    saved.frozen.is_some_and(|(_, first)| !pair.machine.is_running(StackId(first)))
+fn has_lost_first(machine: &Machine, saved: &scripts::Machine) -> bool {
+    saved.frozen.is_some_and(|(_, first)| !machine.is_running(StackId(first)))
 }
 
 /// The form that knows a worker. It is of the same kind.
@@ -578,7 +597,7 @@ fn changed_scripts_keep_the_same() {
             // still makes objects, which then have no variables. The port writes parents first.
             let [theirs, ours] = pair.save();
             let bytes = if change == "no parent" || seed % 2 == 1 { ours } else { theirs };
-            stacks += read_machine(&bytes).stacks.len();
+            stacks += read_scripts(&bytes).machine.stacks.len();
             let waiting = OURS.with_borrow(|diary| diary.waiting.clone());
             drop(pair);
 
@@ -586,7 +605,7 @@ fn changed_scripts_keep_the_same() {
             keep_waiting(&waiting);
             let what = format!("{change}, game {seed}");
             problems += pair.load_with_log(&bytes, &what);
-            if has_lost_first(&pair, &read_machine(&bytes)) {
+            if has_lost_first(&pair.machine, &read_scripts(&bytes).machine) {
                 continue;
             }
             let Some(saved) = pair.try_save() else {
@@ -595,7 +614,7 @@ fn changed_scripts_keep_the_same() {
                 assert!(["no class", "another parent"].contains(&change), "{what}");
                 continue;
             };
-            let [theirs, ours] = saved.map(|data| plain::describe(&read_machine(&data)));
+            let [theirs, ours] = saved.map(|data| plain::describe(&read_scripts(&data)));
             plain::compare(&ours, &theirs, &format!("the save after {what}"));
 
             let things = (0..count).map(|number| Handle::Form(FormId(form(number))));
@@ -738,13 +757,13 @@ fn damaged_saves_do_the_same() {
             }
             pair.save();
             end_waits(&mut pair, &mut random);
-            let mut saved = read_machine(&pair.save()[0]);
+            let mut saved = read_scripts(&pair.save()[0]);
             if !damage.starts_with("results") {
                 // The original forgets what comes out of them.
-                saved.returns.0.clear();
+                saved.machine.returns.0.clear();
             }
-            apply(&mut saved);
-            let bytes = pair::write_machine(&saved);
+            apply(&mut saved.machine);
+            let bytes = write_scripts(&saved);
             let waiting = OURS.with_borrow(|diary| diary.waiting.clone());
             drop(pair);
 
@@ -759,10 +778,10 @@ fn damaged_saves_do_the_same() {
             }
             let logs = pair.load_with_log(&bytes, &what);
             problems += logs;
-            if has_lost_first(&pair, &saved) {
+            if has_lost_first(&pair.machine, &saved.machine) {
                 continue;
             }
-            let [theirs, ours] = pair.save().map(|data| plain::describe(&read_machine(&data)));
+            let [theirs, ours] = pair.save().map(|data| plain::describe(&read_scripts(&data)));
             plain::compare(&ours, &theirs, &format!("the save after {what}"));
             if damage == "a broken object" {
                 // In a game, none breaks while a stack waits for it. The machines do not do the same then.
@@ -808,25 +827,23 @@ fn real_saves_are_loaded_as_by_the_game() {
         if contents.len() > LARGE && !is_everything {
             continue;
         }
-        let mut machine = Scripts::read(Reader::new(contents, &numbers, save.layout)).unwrap().machine;
-        // The port gives these to whoever deals with events.
-        machine.resets.0.clear();
-        machine.unbindings.0.clear();
-        machine.relays.0.clear();
-        pair::set_forms(numbers);
-        let bytes = pair::write_machine(&machine);
-        let mut pair = Pair::new(&mut game, &files, &[]);
+        let Scripts { machine, waiting } = Scripts::read(Reader::new(contents, &numbers, save.layout)).unwrap();
+        // The port gives all others to whoever deals with them.
+        let waiting = Waiting { custom_events: waiting.custom_events, ..Waiting::default() };
+        saver::set_forms(numbers);
+        let bytes = write_scripts(&Scripts { machine: machine.clone(), waiting });
+        let mut pair = Pair::listening(&mut game, &files);
         let problems = pair.load_with_log(&bytes, "a real save");
-        let [theirs, ours] = pair.save().map(|data| read_machine(&data));
+        let [theirs, ours] = pair.save().map(|data| read_scripts(&data));
         println!(
             "{problems} problems; {} of {} objects, {} of {} structs, {} of {} arrays, {} of {} stacks",
-            ours.objects.len(),
+            ours.machine.objects.len(),
             machine.objects.len(),
-            ours.structs.len(),
+            ours.machine.structs.len(),
             machine.structs.len(),
-            ours.arrays.len(),
+            ours.machine.arrays.len(),
             machine.arrays.len(),
-            ours.stacks.len(),
+            ours.machine.stacks.len(),
             machine.stacks.len(),
         );
         plain::compare(&plain::describe(&ours), &plain::describe(&theirs), "a real save");

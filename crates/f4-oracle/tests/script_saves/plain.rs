@@ -7,8 +7,11 @@ use std::{
 };
 
 use f4_save::scripts::{
-    Argument, ArrayNumber, Call, ElementType, Function, Machine, ObjectNumber, StructNumber, TextId, Value,
+    Argument, ArrayNumber, Call, CustomEvents, ElementType, EventTargets, Function, Machine, ObjectNumber, Scripts,
+    StructNumber, TextId, Unbinding, Value,
 };
+
+use f4_script::Handle;
 
 /// Everything that a machine has, by what it is.
 pub type Plain = BTreeMap<String, String>;
@@ -35,8 +38,8 @@ struct Describer<'a> {
     plain: Plain,
 }
 
-/// Describes a machine.
-pub fn describe(machine: &Machine) -> Plain {
+/// Describes a machine, with the events that scripts make up.
+pub fn describe(Scripts { machine, waiting }: &Scripts) -> Plain {
     let mut describer = Describer {
         machine,
         objects: machine.objects.iter().enumerate().map(|(index, object)| (object.number, index)).collect(),
@@ -47,7 +50,7 @@ pub fn describe(machine: &Machine) -> Plain {
         members: HashMap::new(),
         plain: Plain::new(),
     };
-    describer.describe();
+    describer.describe(&waiting.custom_events.0);
     describer.plain
 }
 
@@ -61,7 +64,7 @@ impl Describer<'_> {
         assert!(old.is_none(), "{key} is there twice");
     }
 
-    fn describe(&mut self) {
+    fn describe(&mut self, custom_events: &[CustomEvents]) {
         let machine = self.machine;
         self.describe_types();
 
@@ -79,6 +82,7 @@ impl Describer<'_> {
         self.open.extend(attached.into_iter().map(|(_, shared)| shared));
         self.describe_open();
         self.describe_stacks();
+        self.describe_wishes(custom_events);
         self.describe_open();
 
         let described = self.names.len();
@@ -236,15 +240,15 @@ impl Describer<'_> {
         let mut stacks: Vec<_> = machine.stacks.iter().collect();
         stacks.sort_by_key(|stack| stack.id);
         for stack in stacks {
+            let unbinds = self.object(stack.unbinds);
             let mut text = format!(
-                "{:?}, waits for game {}, {:?}, returned {}, {:?}, {:?}, unbinds {:?}, {:?}",
+                "{:?}, waits for game {}, {:?}, returned {}, {:?}, {:?}, unbinds {unbinds:?}, {:?}",
                 stack.state,
                 stack.waits_for_game,
                 stack.freezing,
                 self.value(&stack.returned),
                 stack.kind,
                 stack.callback,
-                stack.unbinds,
                 stack.resumption,
             );
             for frame in &stack.frames.0 {
@@ -289,8 +293,41 @@ impl Describer<'_> {
         let returns = machine.returns.0.iter();
         let returns: Vec<_> = returns.map(|one| (one.stack, self.value(&one.value))).collect();
         self.add("returns".into(), format!("{returns:?}"));
-        let rest = (&machine.resets, &machine.unbindings, &machine.relays);
-        self.add("the rest".into(), format!("{rest:?}"));
+    }
+
+    fn object(&mut self, number: ObjectNumber) -> Option<String> {
+        self.objects.get(&number).copied().map(|index| self.name(Shared::Object(index)))
+    }
+
+    /// What is to happen to objects, and who listens to what.
+    fn describe_wishes(&mut self, custom_events: &[CustomEvents]) {
+        let machine = self.machine;
+        let resets: Vec<_> = machine.resets.0.iter().map(|&number| self.object(number)).collect();
+        self.add("those that begin anew".into(), format!("{resets:?}"));
+        for &Unbinding { object, stacks } in &machine.unbindings.0 {
+            let object = self.object(object);
+            self.add(format!("who takes {object:?} off"), format!("{stacks} stacks"));
+        }
+        // The original keeps those who listen to no thing, which nobody ever tells anything.
+        let relays = machine.relays.0.iter().filter(|relay| relay.thing.0 != Handle::NONE);
+        let mut relays: Vec<_> = relays.collect();
+        relays.sort_by_key(|relay| relay.thing.0);
+        for relay in relays {
+            self.describe_listeners(&format!("{:x}", relay.thing.0), &relay.events.0);
+        }
+        // Whoever makes events up is on a thing in these tests, and so has a name.
+        for CustomEvents { sender, events } in custom_events {
+            let sender = self.object(*sender);
+            self.describe_listeners(&format!("{sender:?}"), &events.0);
+        }
+    }
+
+    fn describe_listeners(&mut self, source: &str, events: &[EventTargets]) {
+        for EventTargets { event, objects } in events {
+            let mut listeners: Vec<_> = objects.0.iter().map(|&number| self.object(number)).collect();
+            listeners.sort();
+            self.add(format!("who listens to {} of {source}", self.text(*event)), format!("{listeners:?}"));
+        }
     }
 }
 

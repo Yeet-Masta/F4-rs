@@ -295,6 +295,9 @@ impl<E: Surroundings> Execution<'_, E> {
             Some(Asker::Caller) => self.machine.result = Some(value),
             None => {}
         }
+        if let Some(object) = self.stack.unbinds.take() {
+            self.machine.end_loan(object);
+        }
     }
 
     /// Lets the script go on that waits for a function of the game, with what the function gives.

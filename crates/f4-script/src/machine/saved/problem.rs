@@ -241,4 +241,13 @@ pub enum LoadProblem {
     /// The result that a stack waits for cannot be used. It gets nothing.
     #[error("error: Failed to load return value for pending latent return to stack {0}, replacing with None")]
     Return(StackId),
+    /// A script that wants to know about events of a thing is not there.
+    #[error("error: Object save handle 0x{:016X} doesn't exist, event relay target will be dropped", .0.0)]
+    NoListener(ObjectNumber),
+    /// The same for events that another script makes up.
+    #[error("error: Object save handle 0x{:016X} doesn't exist, custom event relay target will be dropped", .0.0)]
+    NoCustomListener(ObjectNumber),
+    /// A script whose events others want to know about is not there. They forget it.
+    #[error("error: Object with save ID 0x{:016X} is missing, discarding custom event relay", .0.0)]
+    NoSender(ObjectNumber),
 }

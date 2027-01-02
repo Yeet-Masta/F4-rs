@@ -40,6 +40,8 @@ pub(super) struct Stack {
     /// Whether it was told to stop, so that the game could be saved.
     pub freezing: Freezing,
     pub purpose: Purpose,
+    /// What is taken off its thing once the stack has ended.
+    pub unbinds: Option<ObjectId>,
 }
 
 /// A function that the game called.
@@ -135,6 +137,7 @@ impl Stack {
             asker,
             freezing: Freezing::No,
             purpose: Purpose::default(),
+            unbinds: None,
         }
     }
 

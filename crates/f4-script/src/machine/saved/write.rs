@@ -6,8 +6,9 @@ use f4_core::name::Name;
 use f4_save::{
     LongList,
     scripts::{
-        self, ArrayNumber, Attached, Call, CallKind, ElementType, ErrandKind, ObjectFlags, ObjectNumber, Resumption,
-        StackKind, StackState, StructFlags, StructNumber, TextId, Texts, Thing, Value,
+        self, ArrayNumber, Attached, Call, CallKind, CustomEvents, ElementType, ErrandKind, EventTargets, ObjectFlags,
+        ObjectNumber, Relay, Resumption, Scripts, StackKind, StackState, StructFlags, StructNumber, TextId, Texts,
+        Thing, Unbinding, Value, Waiting,
     },
 };
 use slotmap::{Key, SecondaryMap};
@@ -43,15 +44,10 @@ impl Machine {
     /// Stacks that run are stopped for that, as in the original. They go on with the next [`update`](Self::update), in the
     /// reverse order. What nobody needs any more is freed before.
     ///
-    /// Three lists stay empty, as the machine does not have them: [`resets`](scripts::Machine::resets),
-    /// [`unbindings`](scripts::Machine::unbindings) and [`relays`](scripts::Machine::relays). Whoever has them adds them,
-    /// with the [number of each object](Self::number_of) and with [texts](scripts::Machine::texts) that are added.
-    pub fn save<E: Surroundings>(
-        &mut self,
-        natives: &Natives<E>,
-        engine: &mut E,
-        keeper: &impl Keeper,
-    ) -> scripts::Machine {
+    /// Of all that [waits](Scripts::waiting), only [`custom_events`](scripts::Waiting::custom_events) is there. Whoever
+    /// has the rest adds it, with the [number of each object](Self::number_of) and with [texts](scripts::Machine::texts)
+    /// that are added.
+    pub fn save<E: Surroundings>(&mut self, natives: &Natives<E>, engine: &mut E, keeper: &impl Keeper) -> Scripts {
         self.freeze(natives, engine);
         self.settle_arguments(natives, engine);
         let lines =
@@ -142,7 +138,9 @@ impl Machine {
 
 impl Machine {
     /// The objects on things, by the numbers of these and then in the order in which they came there. Behind them are
-    /// those that are on nothing.
+    /// those that were taken off their things.
+    ///
+    /// Those whose things are gone are in no save, also if a function of them still runs. Loading then loses its stack.
     fn objects_in_order(&self) -> Vec<(ObjectId, &Object)> {
         let mut things: Vec<_> = self.attached.iter().map(|(handle, objects)| (handle.bits(), objects)).collect();
         things.sort_unstable_by_key(|&(number, _)| number);
@@ -163,7 +161,7 @@ struct Writer<'a, K> {
 }
 
 impl<K: Keeper> Writer<'_, K> {
-    fn write(mut self, errands: &Line, waiting: &Line, left_over: &Line) -> scripts::Machine {
+    fn write(mut self, errands: &Line, waiting: &Line, left_over: &Line) -> Scripts {
         let machine = self.machine;
         let given = [errands, waiting, left_over].into_iter().flatten();
         let given = given.filter_map(|(_, _, wanted)| wanted.as_ref()).flat_map(|wanted| &wanted.arguments);
@@ -199,7 +197,19 @@ impl<K: Keeper> Writer<'_, K> {
         let returns = returns.map(|(stack, result)| scripts::Return { stack: stack.0, value: self.value(result) });
         let returns = LongList(returns.collect());
 
-        scripts::Machine {
+        let resets = LongList(machine.nursery.resets().map(|id| machine.number_of(id)).collect());
+        let unbindings = machine.loans.iter();
+        let unbindings =
+            unbindings.map(|loan| Unbinding { object: machine.number_of(loan.object), stacks: loan.stacks }).collect();
+        let relays = machine.listeners.events.in_order(Handle::bits).into_iter();
+        let relays = relays.map(|(thing, events)| Relay { thing: Thing(thing.bits()), events: self.targets(events) });
+        let relays = LongList(relays.collect());
+        let custom_events = machine.listeners.custom.in_order(|sender| machine.number_of(sender).0).into_iter();
+        let custom_events = custom_events
+            .map(|(sender, events)| CustomEvents { sender: machine.number_of(sender), events: self.targets(events) });
+        let waiting_for_events = Waiting { custom_events: LongList(custom_events.collect()), ..Waiting::default() };
+
+        let machine = scripts::Machine {
             classes: self.classes(),
             struct_types,
             objects,
@@ -212,11 +222,20 @@ impl<K: Keeper> Writer<'_, K> {
             left_over: self.suspended(left_over),
             frozen: machine.frozen.stacks.first().map(|first| (machine.frozen.stacks.len() as u32, first.0)),
             returns,
-            resets: LongList::default(),
-            unbindings: LongList::default(),
-            relays: LongList::default(),
+            resets,
+            unbindings: LongList(unbindings),
+            relays,
             texts: self.texts,
-        }
+        };
+        Scripts { machine, waiting: waiting_for_events }
+    }
+
+    fn targets(&mut self, events: Vec<(Name, &[ObjectId])>) -> LongList<EventTargets> {
+        let targets = events.into_iter().map(|(event, listeners)| EventTargets {
+            event: self.name(event),
+            objects: LongList(listeners.iter().map(|&listener| self.machine.number_of(listener)).collect()),
+        });
+        LongList(targets.collect())
     }
 
     fn name(&mut self, name: Name) -> TextId {
@@ -253,7 +272,7 @@ impl<K: Keeper> Writer<'_, K> {
         // One whose thing was already gone in a save stays, and is on the number that stands for no thing.
         let attached = (!object.is_dropped).then(|| Attached {
             thing: Thing(object.handle.map_or(Handle::NONE, Handle::bits)),
-            is_from_plugin: self.keeper.is_from_plugin(id),
+            is_from_plugin: object.is_from_plugin,
         });
         let mut flags = ObjectFlags::CONSTRUCTED;
         flags.set(ObjectFlags::VALID, object.is_valid);
@@ -274,7 +293,8 @@ impl<K: Keeper> Writer<'_, K> {
     /// The classes of all objects, and those that they extend.
     fn classes(&mut self) -> Vec<scripts::Class> {
         let classes = &self.machine.classes;
-        let used = self.machine.heap.objects.values().flat_map(|object| classes.family(object.class));
+        let objects = self.machine.objects_in_order();
+        let used = objects.into_iter().flat_map(|(_, object)| classes.family(object.class));
         let used: BTreeSet<_> = used.map(|(id, _)| id).collect();
         let used = used.into_iter().map(|id| {
             let parent = classes.class(id).parent;
@@ -372,7 +392,7 @@ impl<K: Keeper> Writer<'_, K> {
             },
             next_frozen: place.and_then(|place| frozen.get(place + 1)).map(|next| next.0),
             callback,
-            unbinds: ObjectNumber::default(),
+            unbinds: stack.unbinds.map(|object| self.machine.number_of(object)).unwrap_or_default(),
             frames: LongList(
                 frames.map(|(frame, end)| self.frame(frame, stack.variables.get(frame.first..end))).collect(),
             ),

@@ -5,7 +5,7 @@ use std::time::Duration;
 use f4_formats::script::Operation;
 use f4_save::{
     FormNumbers, Reader, Writer,
-    scripts::{self, Callback, GameCallback, LatentCallback, ObjectNumber, StackState, Thing},
+    scripts::{self, Callback, GameCallback, LatentCallback, ObjectNumber, Scripts, StackState, Thing},
 };
 
 use super::{
@@ -15,14 +15,14 @@ use super::{
     },
     Keeper,
 };
-use crate::{Finished, Handle, LoadProblem, Loaded, ObjectId, StackId, Ticket, Time, Value};
+use crate::{Finished, Given, Handle, LoadProblem, Loaded, StackId, Ticket, Time, Value};
 
 /// Results go to a stack of the game with the number of the ticket.
 struct Tickets;
 
 impl Keeper for Tickets {
-    fn is_from_plugin(&self, _: ObjectId) -> bool {
-        true
+    fn given(&self, _: Handle) -> Given<'_> {
+        Given::default()
     }
 
     fn callback(&self, ticket: Ticket) -> Option<Callback> {
@@ -48,19 +48,19 @@ fn frame(machine: &mut Machine, kitchen: &mut Kitchen) {
 }
 
 /// Saves a machine. What it says also has to be the same after it was written and read.
-fn save(machine: &mut Machine, kitchen: &mut Kitchen) -> scripts::Machine {
+fn save(machine: &mut Machine, kitchen: &mut Kitchen) -> Scripts {
     let saved = machine.save(&natives(), kitchen, &Tickets);
     let mut numbers = FormNumbers::default();
     let mut writer = Writer::new(&mut numbers);
     saved.write(&mut writer);
     let bytes = writer.finish();
-    let read = scripts::Machine::read(Reader::new(&bytes, &numbers, 68)).unwrap();
+    let read = Scripts::read(Reader::new(&bytes, &numbers, 68)).unwrap();
     assert!(read == saved, "{read:#?}\n{saved:#?}");
     saved
 }
 
 /// A new machine with what the save says.
-fn load(saved: &scripts::Machine, kitchen: &mut Kitchen) -> (Machine, Loaded) {
+fn load(saved: &Scripts, kitchen: &mut Kitchen) -> (Machine, Loaded) {
     let mut machine = Machine::default();
     let loaded = machine.load(&natives(), kitchen, &mut Tickets, saved);
     (machine, loaded)
@@ -92,8 +92,8 @@ fn saving_turns_the_order_of_stacks_round() {
     let mut machine = counting(&mut kitchen);
     let saved = save(&mut machine, &mut kitchen);
     // The one that had its last turn goes on first.
-    assert_eq!(saved.frozen, Some((3, 2)));
-    let next: Vec<_> = saved.stacks.iter().map(|stack| (stack.id, stack.next_frozen)).collect();
+    assert_eq!(saved.machine.frozen, Some((3, 2)));
+    let next: Vec<_> = saved.machine.stacks.iter().map(|stack| (stack.id, stack.next_frozen)).collect();
     assert_eq!(next, [(0, None), (1, Some(0)), (2, Some(1))]);
 
     // Nothing runs before the update. With that it is the same here and after loading.
@@ -112,7 +112,7 @@ fn saving_turns_the_order_of_stacks_round() {
 fn others_go_on_if_the_first_stack_is_lost() {
     let mut kitchen = kitchen();
     let mut saved = save(&mut counting(&mut kitchen), &mut kitchen);
-    let first = saved.stacks.iter_mut().find(|stack| stack.id == 2).unwrap();
+    let first = saved.machine.stacks.iter_mut().find(|stack| stack.id == 2).unwrap();
     // It had two variables of its own and a parameter.
     first.frames.0[0].variables.pop();
     let (mut machine, loaded) = load(&saved, &mut kitchen);
@@ -139,7 +139,7 @@ fn a_wait_can_end_while_everything_stands_still() {
     machine.resume(&natives(), &mut kitchen, stack, Value::Integer(100));
     assert!(machine.is_running(stack));
     let saved = save(&mut machine, &mut kitchen);
-    assert_eq!(saved.returns.0, [scripts::Return { stack: stack.0, value: scripts::Value::Integer(100) }]);
+    assert_eq!(saved.machine.returns.0, [scripts::Return { stack: stack.0, value: scripts::Value::Integer(100) }]);
 
     let (loaded, _) = load(&saved, &mut kitchen);
     for mut machine in [machine, loaded] {
@@ -173,15 +173,14 @@ fn calls_wait_in_the_save() {
     let mut machine = machine(&mut kitchen);
     assert!(machine.run(&mut kitchen, run(Some(COOK), "Wait", vec![], 7)));
     let saved = save(&mut machine, &mut kitchen);
-    let [errand] = &saved.errands.0[..] else { panic!("{:?}", saved.errands) };
+    let [errand] = &saved.machine.errands.0[..] else { panic!("{:?}", saved.machine.errands) };
     let call = errand.call.as_ref().unwrap();
-    assert_eq!([call.class, call.name].map(|id| saved.texts.get(id).into_owned()), ["Cook", "Wait"]);
-    assert_eq!(saved.stacks[0].state, StackState::Running);
+    assert_eq!([call.class, call.name].map(|id| saved.machine.texts.get(id).into_owned()), ["Cook", "Wait"]);
+    assert_eq!(saved.machine.stacks[0].state, StackState::Running);
 
     let (mut machine, loaded) = load(&saved, &mut kitchen);
     assert_eq!(loaded.problems, []);
-    assert_eq!(loaded.created, machine.objects_on(COOK));
-    assert_eq!(loaded.from_plugins, loaded.created);
+    assert_eq!(loaded.objects.len(), 1);
     (0..4).for_each(|_| frame(&mut machine, &mut kitchen));
     assert_eq!(speakers(&mut kitchen), [0]);
 }
@@ -194,7 +193,7 @@ fn a_script_that_is_gone_loses_its_stacks() {
     let (mut machine, loaded) = load(&saved, &mut kitchen);
     assert!(loaded.objects.is_empty() && machine.objects_on(COOK).is_empty());
     let class = LoadProblem::Type { what: "Objects", name: name("Cook") };
-    let number = saved.objects[0].number;
+    let number = saved.machine.objects[0].number;
     let object = LoadProblem::Object { number, class: name("Cook"), thing: "ffff00000800".into() };
     for problem in [class, object, LoadProblem::Stack(StackId(0)), LoadProblem::Stack(StackId(2))] {
         assert!(loaded.problems.contains(&problem), "{problem} is not in {:#?}", loaded.problems);
@@ -229,12 +228,12 @@ fn a_function_goes_on_as_it_was() {
 fn objects_on_nothing_stay() {
     let mut kitchen = kitchen();
     let mut saved = save(&mut machine(&mut kitchen), &mut kitchen);
-    saved.objects[0].attached.as_mut().unwrap().thing = Thing(Handle::NONE);
+    saved.machine.objects[0].attached.as_mut().unwrap().thing = Thing(Handle::NONE);
     let (mut machine, loaded) = load(&saved, &mut kitchen);
-    let object = loaded.objects[&saved.objects[0].number];
+    let object = loaded.objects[&saved.machine.objects[0].number];
     assert_eq!((machine.handle(object), machine.class_of(object)), (None, Some(name("Cook"))));
     let again = save(&mut machine, &mut kitchen);
-    assert_eq!(again.objects[0].attached, saved.objects[0].attached);
-    assert_eq!(machine.number_of(object), again.objects[0].number);
+    assert_eq!(again.machine.objects[0].attached, saved.machine.objects[0].attached);
+    assert_eq!(machine.number_of(object), again.machine.objects[0].number);
     assert_ne!(machine.number_of(object), ObjectNumber(0));
 }

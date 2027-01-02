@@ -70,14 +70,15 @@ waiting! {
     game_timers: LongList<Timer>,
     /// The names of logs that scripts write.
     logs: LongList<LongText>,
-    /// What the game does between two frames, before anything else can look at it.
-    deeds: LongList<DelayedDeed>,
-    /// The same, for the frame after the next one.
-    later_deeds: LongList<DelayedDeed>,
-    /// What the game does between two frames after everything is drawn.
-    deeds_after_drawing: LongList<DelayedDeed>,
-    /// The same, for the frame after the next one.
-    later_deeds_after_drawing: LongList<DelayedDeed>,
+    /// What scripts asked for and the last frame had no time for, of what the game does before all else. It comes in the
+    /// frame after the next one.
+    left_over_deeds: LongList<DelayedDeed>,
+    /// The same for what was asked for since then. It comes in the next frame.
+    new_deeds: LongList<DelayedDeed>,
+    /// As `left_over_deeds`, of what the game does after everything is drawn.
+    left_over_deeds_after_drawing: LongList<DelayedDeed>,
+    /// As `new_deeds`, of what the game does after everything is drawn.
+    new_deeds_after_drawing: LongList<DelayedDeed>,
     /// Who wants to know whether somebody sees something.
     sights: LongList<Sight>,
     /// Who wants to know when the player sleeps.

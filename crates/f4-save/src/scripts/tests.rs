@@ -130,7 +130,7 @@ fn broken_bytes_are_no_panic() {
         for change in [1, 0x10, 0x80, 0xff] {
             let mut bytes = bytes.clone();
             bytes[place] ^= change;
-            if let Ok(machine) = Machine::read(Reader::new(&bytes, &numbers, LAYOUT)) {
+            if let Ok(machine) = Machine::read(&mut Reader::new(&bytes, &numbers, LAYOUT)) {
                 machine.write(&mut Writer::new(&mut FormNumbers::default()));
             }
         }

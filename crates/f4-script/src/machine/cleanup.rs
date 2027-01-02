@@ -10,8 +10,9 @@ impl Machine {
         let stacks = || self.stacks.values().chain(running);
         let returns = self.frozen.returns.iter().map(|(_, result)| result);
         let variables = stacks().flat_map(Stack::in_use).chain(returns);
-        let objects =
-            stacks().filter_map(Stack::requested).chain(self.nursery.objects()).chain(self.listeners.objects());
+        let loans = self.loans.iter().map(|loan| loan.object);
+        let objects = stacks().flat_map(|stack| [stack.requested(), stack.unbinds]).flatten();
+        let objects = objects.chain(self.nursery.objects()).chain(self.listeners.objects()).chain(loans);
         self.heap.sweep(variables, objects)
     }
 

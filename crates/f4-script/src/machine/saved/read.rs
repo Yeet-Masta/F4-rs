@@ -2,18 +2,22 @@
 
 use std::{
     collections::{HashMap, HashSet, hash_map::Entry},
+    mem,
     sync::Arc,
 };
 
 use f4_core::name::Name;
-use f4_save::scripts::{
-    self, ArrayNumber, Call, CallKind, ElementType, ErrandKind, ObjectFlags, ObjectNumber, Stack, StackKind,
-    StackState, Struct, StructNumber, TextId, Value,
+use f4_save::{
+    LongList,
+    scripts::{
+        self, ArrayNumber, Call, CallKind, CustomEvents, ElementType, ErrandKind, EventTargets, ObjectFlags,
+        ObjectNumber, Relay, Scripts, Stack, StackKind, StackState, Struct, StructNumber, TextId, Unbinding, Value,
+    },
 };
 
 use super::{
     super::{
-        Machine,
+        Loan, Machine,
         calls::{Arguments, Called},
         queue::Queue,
         stack::{self, Asker, Errand, Frame, Purpose, State},
@@ -34,10 +38,6 @@ pub struct Loaded {
     /// The objects by their numbers in the save, which other parts of it use too. Those of classes that do not exist any
     /// more are missing.
     pub objects: HashMap<ObjectNumber, ObjectId>,
-    /// Those whose script comes from a plugin. [`Keeper::is_from_plugin`] has to know it for the next save.
-    pub from_plugins: Vec<ObjectId>,
-    /// Those that are new on their things, so that the plugins have to fill what the save does not say.
-    pub created: Vec<ObjectId>,
     /// What does not fit the scripts of today, in order.
     pub problems: Vec<LoadProblem>,
 }
@@ -50,22 +50,22 @@ impl Machine {
     /// a class that does not exist, and a stack in a function of such a class. A function that only has changed goes on as
     /// it was when the game was saved.
     ///
-    /// Stacks go on with the next [`update`](Self::update). Whatever the machine does not have itself is left to the caller:
-    /// [`resets`](scripts::Machine::resets), [`unbindings`](scripts::Machine::unbindings) and
-    /// [`relays`](scripts::Machine::relays), with the objects from [`Loaded::objects`].
+    /// Stacks go on with the next [`update`](Self::update). Of all that [waits](Scripts::waiting), the machine only takes
+    /// [`custom_events`](scripts::Waiting::custom_events). The rest is left to the caller, with the objects from
+    /// [`Loaded::objects`].
     pub fn load<E: Surroundings>(
         &mut self,
         natives: &Natives<E>,
         engine: &mut E,
         keeper: &mut impl Keeper,
-        saved: &scripts::Machine,
+        saved: &Scripts,
     ) -> Loaded {
         self.freeze(natives, engine);
         let mut loader = Loader {
             machine: self,
             engine,
             keeper,
-            saved,
+            saved: &saved.machine,
             names: HashMap::new(),
             classes: HashMap::new(),
             struct_types: HashMap::new(),
@@ -73,6 +73,8 @@ impl Machine {
             gone: HashMap::new(),
             structs: HashMap::new(),
             arrays: HashMap::new(),
+            fresh: Vec::new(),
+            hasty: HashSet::new(),
             loaded: Loaded::default(),
         };
         loader.find_places();
@@ -86,8 +88,13 @@ impl Machine {
         loader.fill_structs();
         loader.fill_arrays();
         loader.fill_stacks();
+        loader.refresh();
         loader.fill_queues();
         loader.fill_frozen();
+        loader.fill_resets();
+        loader.fill_loans();
+        loader.fill_listeners(&saved.waiting.custom_events.0);
+        loader.hurry();
         let loaded = loader.loaded;
         self.free_everything_unneeded(engine);
         loaded
@@ -160,6 +167,10 @@ struct Loader<'a, E, K> {
     gone: HashMap<ObjectNumber, Handle>,
     structs: HashMap<StructNumber, (StructId, RecordId)>,
     arrays: HashMap<ArrayNumber, ArrayId>,
+    /// Things with objects that were not there before.
+    fresh: Vec<Handle>,
+    /// Stacks in objects that are to begin anew. Nobody else gets in before these have left.
+    hasty: HashSet<StackId>,
     loaded: Loaded,
 }
 
@@ -313,7 +324,7 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
                 taken_over.insert(id);
                 id
             } else if let Some(id) = self.machine.create(self.engine, class) {
-                self.loaded.created.push(id);
+                self.fresh.extend(now);
                 if before.is_none() {
                     on_nothing.insert(class, id);
                 }
@@ -323,12 +334,13 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
                 continue;
             };
             // One that is there already stays where it is among the others, unless it moves to another thing.
-            match now {
-                Some(handle) if self.machine.handle(id) != now => self.machine.bind(id, handle),
-                _ => {}
-            }
-            if attached.is_from_plugin {
-                self.loaded.from_plugins.push(id);
+            if now != self.machine.handle(id) || existing.is_none() {
+                if let Some(object) = self.machine.heap.objects.get_mut(id) {
+                    object.is_from_plugin = attached.is_from_plugin;
+                }
+                if let Some(handle) = now {
+                    self.machine.bind(id, handle);
+                }
             }
             match self.loaded.objects.entry(object.number) {
                 Entry::Vacant(entry) => _ = entry.insert(id),
@@ -366,8 +378,6 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
         let is_attached = self.machine.handle(id).is_some();
         if is_attached {
             self.machine.unbind(id);
-            self.loaded.created.retain(|&other| other != id);
-            self.loaded.from_plugins.retain(|&other| other != id);
         }
         is_attached
     }
@@ -586,6 +596,10 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
                     *own = variable;
                 }
             }
+            let is_hasty = is_whole && found.awaits_reset && found.inside.is_some();
+            if is_hasty {
+                self.hasty.insert(StackId(object.inside.unwrap_or_default()));
+            }
             if !is_whole {
                 self.problem(LoadProblem::Contents { what: "object", number: object.number.0 });
             }
@@ -638,7 +652,7 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
     fn fill_stacks(&mut self) {
         let saved = self.saved;
         // There was room for all of them when the game was saved.
-        let was_unlimited = std::mem::replace(&mut self.machine.memory.is_unlimited, true);
+        let was_unlimited = mem::replace(&mut self.machine.memory.is_unlimited, true);
         let mut lost = Vec::new();
         for stack in &saved.stacks {
             let id = StackId(stack.id);
@@ -687,7 +701,9 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
                 StackKind::Property => Purpose::Property,
                 StackKind::Init => Purpose::Init,
             },
+            unbinds: self.loaded.objects.get(&saved.unbinds).copied(),
         };
+        is_whole &= stack.unbinds.is_some() || saved.unbinds == ObjectNumber::default();
         for (index, frame) in saved.frames.0.iter().enumerate() {
             if !self.frame(id, index, frame, &mut stack) {
                 self.problem(LoadProblem::Frame { frame: index, stack: id });
@@ -795,6 +811,17 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
         lost
     }
 
+    /// Gives new objects what never changes in them, as a save does not count for that. If forms say that there are more
+    /// scripts on the same things, these come there too.
+    fn refresh(&mut self) {
+        let mut met = HashSet::new();
+        for handle in mem::take(&mut self.fresh) {
+            if met.insert(handle) {
+                self.machine.attach(self.engine, handle, self.keeper.given(handle));
+            }
+        }
+    }
+
     fn fill_queues(&mut self) {
         let saved = self.saved;
         for errand in &saved.errands.0 {
@@ -887,6 +914,87 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
                 self.problem(LoadProblem::Return(id));
             }
             self.machine.frozen.returns.push((id, value));
+        }
+    }
+
+    /// Lets objects begin anew that were to do so. Those that are not there any more are left out.
+    fn fill_resets(&mut self) {
+        for number in &self.saved.resets.0 {
+            let Some(&id) = self.loaded.objects.get(number) else { continue };
+            let given = self.machine.handle(id).map(|handle| self.keeper.given(handle));
+            self.machine.add_reset(id, given.unwrap_or_default());
+        }
+    }
+
+    fn fill_loans(&mut self) {
+        let loans = self.saved.unbindings.0.iter();
+        let loans = loans.filter_map(|&Unbinding { object, stacks }| {
+            self.loaded.objects.get(&object).map(|&object| Loan { object, stacks })
+        });
+        self.machine.loans.extend(loans);
+    }
+
+    /// Who listens to what. If somebody listened to the same things before, the save counts.
+    fn fill_listeners(&mut self, custom_events: &[CustomEvents]) {
+        for Relay { thing, events } in &self.saved.relays.0 {
+            let events = self.listeners(events, LoadProblem::NoListener);
+            if let Some(handle) = self.keeper.handle(*thing) {
+                self.machine.listeners.events.replace(handle, events);
+            }
+        }
+        for CustomEvents { sender, events } in custom_events {
+            let events = self.listeners(events, LoadProblem::NoCustomListener);
+            match self.loaded.objects.get(sender) {
+                Some(&sender) => self.machine.listeners.custom.replace(sender, events),
+                None => self.problem(LoadProblem::NoSender(*sender)),
+            }
+        }
+    }
+
+    /// Those who listen to events of one source, without those that are not there any more.
+    fn listeners(
+        &mut self,
+        events: &LongList<EventTargets>,
+        missing: fn(ObjectNumber) -> LoadProblem,
+    ) -> HashMap<Name, Vec<ObjectId>> {
+        let mut listeners = HashMap::new();
+        for EventTargets { event, objects } in &events.0 {
+            let mut found = Vec::new();
+            for &number in &objects.0 {
+                match self.loaded.objects.get(&number) {
+                    Some(id) if found.contains(id) => {}
+                    Some(&id) => found.push(id),
+                    None => self.problem(missing(number)),
+                }
+            }
+            if !found.is_empty() {
+                listeners.insert(self.name(*event), found);
+            }
+        }
+        listeners
+    }
+
+    /// Lets stacks come sooner that came when the queues were full, if they are in objects that are to begin anew. To
+    /// make room for them, others that were in time have to come later.
+    fn hurry(&mut self) {
+        if self.hasty.is_empty() {
+            return;
+        }
+        let Self { machine, hasty, .. } = self;
+        let Machine { waiting, left_over, stacks, .. } = &mut **machine;
+        let is_hasty = |&(id, _): &(StackId, Errand)| {
+            hasty.contains(&id) && stacks.get(&id).is_some_and(|stack| stack.state != State::Running)
+        };
+        let mut hasty = waiting.take_late(is_hasty);
+        hasty.extend(left_over.take_late(is_hasty));
+        for _ in 0..=hasty.len() / 2 {
+            left_over.send_to_end();
+            waiting.send_to_end();
+        }
+        for one in hasty {
+            waiting.push(one);
+            // So they get turns in both. If their number is odd, the queues stay the other way round.
+            mem::swap(waiting, left_over);
         }
     }
 }

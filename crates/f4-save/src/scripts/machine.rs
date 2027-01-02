@@ -82,8 +82,8 @@ fields! {
     pub struct Unbinding {
         /// The object.
         pub object: ObjectNumber,
-        /// How many others may have it in the end.
-        pub holders: u32,
+        /// How many stacks have to end before that.
+        pub stacks: u32,
     }
 
     /// Who wants to know about events of a thing.
@@ -182,22 +182,6 @@ bitflags! {
 
 impl Machine {
     const VERSION: u16 = 3;
-
-    /// Reads only the machine, without what [waits](super::Waiting) behind it in a save.
-    ///
-    /// # Errors
-    ///
-    /// If the data is broken, has another layout, or has something behind the machine.
-    pub fn read(mut reader: Reader<'_>) -> f4_formats::Result<Self> {
-        let machine = Field::read(&mut reader)?;
-        reader.finish()?;
-        Ok(machine)
-    }
-
-    /// Writes only the machine.
-    pub fn write(&self, writer: &mut Writer<'_>) {
-        Field::write(self, writer);
-    }
 }
 
 /// The length of a list. No save has room for one that does not fit.

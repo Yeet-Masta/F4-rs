@@ -88,6 +88,16 @@ pub struct Machine {
     crowd: Crowd,
     nursery: Nursery,
     listeners: Listeners,
+    loans: Vec<Loan>,
+}
+
+/// An object that is only on its thing while some stacks run. Only saves have them so far: the original does this for
+/// fragments, such as those of quests.
+#[derive(Debug)]
+struct Loan {
+    object: ObjectId,
+    /// How many stacks have to end before it is taken off.
+    stacks: u32,
 }
 
 impl Default for Machine {
@@ -167,6 +177,7 @@ impl Machine {
             crowd: Crowd::default(),
             nursery: Nursery::default(),
             listeners: Listeners::default(),
+            loans: Vec::new(),
         }
     }
 
@@ -231,6 +242,19 @@ impl Machine {
             found.is_dropped = true;
             self.detach(object, handle);
         }
+    }
+
+    /// Takes an object off its thing, as a stack has ended that it was there for. If it is there for others too, it stays.
+    fn end_loan(&mut self, object: ObjectId) {
+        if let Some(place) = self.loans.iter().position(|loan| loan.object == object) {
+            let loan = &mut self.loans[place];
+            loan.stacks = loan.stacks.wrapping_sub(1);
+            if loan.stacks != 0 {
+                return;
+            }
+            self.loans.remove(place);
+        }
+        self.unbind(object);
     }
 
     /// Takes all objects off a thing that is gone. They forget all other objects, arrays and structs. What still runs in
