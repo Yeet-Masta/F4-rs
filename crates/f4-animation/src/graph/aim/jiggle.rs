@@ -7,7 +7,7 @@ use glam::{Quat, Vec3};
 
 use super::{Surroundings, bone, bone_list, from_around};
 use crate::{
-    graph::blend::Output,
+    graph::{blend::Output, variables::Slot},
     members::Members,
     pose::{Placement, turned},
     reach::{Children, MovingPose, turn::shortest},
@@ -45,6 +45,37 @@ struct Group {
     moves_siblings: bool,
     /// Whether the parent turns toward a bone, so that the skin between them fits.
     turns_parent: bool,
+}
+
+/// What a variable can be bound to in a [`Group`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in super::super) enum Setting {
+    Bones,
+    Mass,
+    Stiffness,
+    Damping,
+    MostLonger,
+    MostShorter,
+    MovesChildren,
+    MovesSiblings,
+    TurnsParent,
+}
+
+impl Setting {
+    pub(super) fn find(path: &str) -> Option<Self> {
+        match path {
+            "boneIndices" => Some(Self::Bones),
+            "mass" => Some(Self::Mass),
+            "stiffness" => Some(Self::Stiffness),
+            "damping" => Some(Self::Damping),
+            "maxElongation" => Some(Self::MostLonger),
+            "maxCompression" => Some(Self::MostShorter),
+            "propagateToChildren" => Some(Self::MovesChildren),
+            "affectSiblings" => Some(Self::MovesSiblings),
+            "rotateBonesForSkinning" => Some(Self::TurnsParent),
+            _ => None,
+        }
+    }
 }
 
 /// Where a bone is that swings, and how fast it moves.
@@ -153,9 +184,20 @@ impl Jiggle {
         })
     }
 
-    /// The bones of a group.
-    pub(super) fn bones_mut(&mut self, group: usize) -> Option<&mut Arc<[i16]>> {
-        self.groups.get_mut(group).map(|group| &mut group.bones)
+    /// A setting of a group that a variable is bound to.
+    pub(super) fn slot(&mut self, group: usize, setting: Setting) -> Option<Slot<'_>> {
+        let group = self.groups.get_mut(group)?;
+        Some(match setting {
+            Setting::Bones => Slot::Bones(&mut group.bones),
+            Setting::Mass => Slot::Real(&mut group.mass),
+            Setting::Stiffness => Slot::Real(&mut group.stiffness),
+            Setting::Damping => Slot::Real(&mut group.damping),
+            Setting::MostLonger => Slot::Real(&mut group.most_longer),
+            Setting::MostShorter => Slot::Real(&mut group.most_shorter),
+            Setting::MovesChildren => Slot::Bool(&mut group.moves_children),
+            Setting::MovesSiblings => Slot::Bool(&mut group.moves_siblings),
+            Setting::TurnsParent => Slot::Bool(&mut group.turns_parent),
+        })
     }
 
     pub(super) fn activate(&mut self) {
