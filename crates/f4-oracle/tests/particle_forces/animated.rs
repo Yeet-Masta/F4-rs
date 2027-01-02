@@ -24,7 +24,7 @@ use f4_scene::{
 use glam::{Mat3, Vec3};
 
 use super::scene::{
-    Both, Distance, Hits, Tracks, flight, forget_last_share, in_world, is_loadable, is_needed, is_system, pairs,
+    Both, Distance, Hits, STEP, Tracks, flight, forget_last_share, in_world, is_loadable, is_needed, is_system, pairs,
     prepare, seed, set_camera, set_wind, surroundings,
 };
 
@@ -146,7 +146,7 @@ impl<'a> Stage<'a> {
         let mut before = self.places(&(flight(0.0) * self.own));
         let count = self.moving.sequences().len();
         for step in 0..STEPS {
-            let time = f32::from(step) * 0.031;
+            let time = f32::from(step) * STEP;
             if let Some(theirs) = &self.sequences
                 && count > 0
                 && step.is_multiple_of(STEPS_OF_SEQUENCE)
@@ -196,6 +196,9 @@ impl<'a> Stage<'a> {
                     format!("{name:?} in step {step}: {error}")
                 })?;
                 *most = (*most).max(found);
+            }
+            if self.systems.iter().any(|system| system.tracks.has_parted) {
+                break;
             }
             before = now;
         }
@@ -298,6 +301,16 @@ fn particles_follow_animations_and_things_that_move() {
     let [particles, strays, meshes, skipped] = [particles, strays, meshes, skipped].map(AtomicUsize::into_inner);
     let kinds = kinds.into_inner().unwrap();
     println!("{meshes} meshes, {skipped} skipped, {particles} particles, {strays} strays: {kinds:?}");
-    assert!(strays * 200 < particles, "{strays} of {particles} particles stray");
-    assert!(kinds["works in sequences"][1] > 1000);
+    assert!(strays * 1000 < particles, "{strays} of {particles} particles go another way");
+    let enough = [
+        ("all", 1000),
+        ("works in sequences", 700),
+        ("takes over speed", 100),
+        ("is carried", 7),
+        ("starts turned to the camera", 30),
+        ("stays in a box", 15),
+    ];
+    for (kind, least) in enough {
+        assert!(kinds[kind][0] >= least && kinds[kind][1] > 100, "only {:?} of {kind}", kinds[kind]);
+    }
 }

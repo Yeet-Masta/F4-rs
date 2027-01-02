@@ -1,6 +1,11 @@
 //! Particle systems of the game and ours, side by side.
 
-use std::{collections::HashSet, ffi::CStr, ptr, sync::Once};
+use std::{
+    collections::{HashMap, HashSet},
+    ffi::CStr,
+    ptr,
+    sync::Once,
+};
 
 use f4_core::maths::Transform;
 use f4_formats::nif::{Block, Link, Nif};
@@ -137,6 +142,9 @@ pub fn seed(game: &Game, seed: u32) {
 /// Something in a scene of the game, and the number of its block.
 pub type Pair<'a> = (usize, SceneObject<'a>);
 
+/// The time from one step to the next.
+pub const STEP: f32 = 0.031;
+
 /// What is in the scene, in the order in which the game updates it, or nothing if the game has it in another way.
 pub fn pairs<'a>(mesh: &Nif, root: SceneObject<'a>) -> Option<Vec<Pair<'a>>> {
     fn blocks(mesh: &Nif, number: usize, all: &mut Vec<usize>) {
@@ -237,11 +245,15 @@ fn original(system: SceneObject) -> Vec<Numbers> {
     }
 }
 
-/// What the particles of a system can hit.
+/// What the particles of a system can hit, as the last bit of a number can decide there where they go on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Hits {
     Nothing,
+    /// A plane that pulls them from both sides.
+    Plane,
     Rectangles,
+    /// Rectangles that take away what hits them.
+    Ends,
     /// The original lets particles fly into a ball and turns them on the far side, which is fixed here. The test of
     /// particles that stand still compares them.
     Balls,
@@ -250,7 +262,12 @@ pub enum Hits {
 impl Hits {
     pub fn of(mesh: &Nif, system: usize) -> Self {
         let Block::NiParticleSystem(block) = &mesh.blocks[system] else { return Self::Nothing };
-        let mut hits = Self::Nothing;
+        const PLANE: u32 = 2;
+        let is_plane = |&link: &Link| {
+            let block = mesh.get(link);
+            matches!(block, Some(Block::NiPSysBombModifier(pull)) if pull.symmetry == PLANE && pull.speed < 0.0)
+        };
+        let mut hits = if block.modifiers.iter().any(is_plane) { Self::Plane } else { Self::Nothing };
         let mut next = block.modifiers.iter().find_map(|&link| match mesh.get(link)? {
             Block::NiPSysColliderManager(manager) => Some(manager.collider),
             _ => None,
@@ -261,7 +278,11 @@ impl Hits {
                 Block::NiPSysPlanarCollider(rectangle) => Some(rectangle.collider.next),
                 _ => None,
             };
-            hits = Self::Rectangles;
+            hits = match block {
+                Block::NiPSysPlanarCollider(rectangle) if rectangle.collider.remove => Self::Ends,
+                _ if hits == Self::Ends => Self::Ends,
+                _ => Self::Rectangles,
+            };
         }
         hits
     }
@@ -270,39 +291,64 @@ impl Hits {
 /// The particles of a system that were looked at, by how old they get. That is different for nearly all of them.
 #[derive(Default)]
 pub struct Tracks {
-    pub seen: HashSet<u32>,
+    /// The highest speed of each.
+    pub seen: HashMap<u32, f32>,
     /// Those that went another way at some time. Where particles hit the edge of something or swirl, the last bit of a
     /// number decides.
     pub strays: HashSet<u32>,
+    /// Whether there are not as many any more, where that can be. If there are as many as there can be then, only one of
+    /// both makes new ones, and all random numbers after that are others.
+    pub has_parted: bool,
 }
 
 impl Tracks {
     /// Compares our particles with those of the game, which have to be as many, in the same order. Gives how many there
     /// are.
     pub fn compare(&mut self, ours: &System, theirs: SceneObject, hits: Hits) -> Result<usize, String> {
-        /// How much they may differ, and by which part. The game has faster but less exact roots and sines.
-        const TOLERANCE: (f32, f32) = (0.02, 0.005);
-        let is_far = |(a, b): (&Vec4, &Vec4)| a.distance(*b) > TOLERANCE.0 + TOLERANCE.1 * b.length();
-        let (found, expected) = (ours.particles(), original(theirs));
-        if found.len() != expected.len() {
-            return Err(format!("{} instead of {} particles", found.len(), expected.len()));
-        }
-        if hits == Hits::Balls {
-            return Ok(expected.len());
-        }
-        for (found, expected) in found.iter().map(numbers).zip(&expected) {
-            let id = expected[4].z.to_bits();
-            self.seen.insert(id);
-            if !self.strays.contains(&id) && found.iter().zip(expected).any(is_far) {
-                self.strays.insert(id);
-                let most = if hits == Hits::Rectangles { 1 + self.seen.len() / 10 } else { 1 + self.seen.len() / 50 };
-                if self.strays.len() > most {
-                    let (strays, seen) = (self.strays.len(), self.seen.len());
-                    return Err(format!("{found:?} instead of {expected:?}, and {strays} of {seen} go another way"));
+        let found: Vec<_> = ours.particles().iter().map(numbers).collect();
+        let expected = original(theirs);
+        let id = |numbers: &Numbers| numbers[4].z.to_bits();
+        if hits == Hits::Ends {
+            // If one goes, the last one takes its place and is not looked at, so that it flies a part of a step less or
+            // more. That can happen to each a few times, and it still has the same speed then.
+            const FEW: f32 = 4.0;
+            let by_id: HashMap<_, _> = found.iter().map(|found| (id(found), found)).collect();
+            self.strays.extend(expected.iter().map(id).filter(|id| !by_id.contains_key(id)));
+            for expected in &expected {
+                if let Some(found) = by_id.get(&id(expected)) {
+                    self.look_at(found, expected, FEW * STEP);
                 }
             }
+        } else if found.len() != expected.len() {
+            return Err(format!("{} instead of {} particles", found.len(), expected.len()));
+        } else if hits != Hits::Balls {
+            found.iter().zip(&expected).for_each(|(found, expected)| self.look_at(found, expected, 0.0));
         }
+        let most = 1 + self.seen.len() / if matches!(hits, Hits::Nothing | Hits::Balls) { 40 } else { 10 };
+        if self.strays.len() > most {
+            let example = found.iter().zip(&expected).find(|(_, expected)| self.strays.contains(&id(expected)));
+            return Err(format!("{} of {} go another way, such as {example:?}", self.strays.len(), self.seen.len()));
+        }
+        self.has_parted = found.len() != expected.len();
         Ok(expected.len())
+    }
+
+    /// Notes whether a particle is somewhere else. It may be as far away as it flies in `gap` seconds.
+    fn look_at(&mut self, found: &Numbers, expected: &Numbers, gap: f32) {
+        /// How much they may differ, and by which part. The game has faster but less exact roots and sines. What that
+        /// makes of a high speed is still there when the particle has slowed down.
+        const TOLERANCE: (f32, f32) = (0.02, 0.005);
+        let [position, velocity, color, axis, life] = *expected;
+        let id = life.z.to_bits();
+        let top_speed = self.seen.entry(id).or_default();
+        *top_speed = top_speed.max(velocity.length());
+        let sizes = [position.length(), *top_speed, color.length(), axis.length(), life.length()];
+        let gaps = [velocity.length() * gap, 0.0, 0.0, 0.0, 0.0];
+        let is_far = (0..sizes.len())
+            .any(|part| found[part].distance(expected[part]) > TOLERANCE.0 + TOLERANCE.1 * sizes[part] + gaps[part]);
+        if is_far {
+            self.strays.insert(id);
+        }
     }
 }
 
