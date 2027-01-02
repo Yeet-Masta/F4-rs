@@ -174,10 +174,16 @@ fn make_leaving(game: &Game, workbench: Option<Object>, random: &mut Random) -> 
     let has_power = rarely(random, 3);
     let (has_link, has_role) = (random.below(3) != 0, random.below(2) == 0);
     let has_contents = random.below(2) == 0;
-    if has_link && let Some(workbench) = workbench {
+    if has_link {
+        // Without a workbench where the player builds, it belongs to another one.
+        let workbench = workbench.unwrap_or_else(|| {
+            let other = make_thing(game, WORKSHOP, 0);
+            add_settlement(game, other);
+            other
+        });
         link(game, thing, workbench, known_form(known::ITEM));
     }
-    let is_in_settlement = has_link && workbench.is_some() && !is_dead;
+    let is_in_settlement = has_link && !is_dead;
     let leaving = Leaving { holder, has_contents, can_be_carried, is_wire, has_power, is_in_settlement, has_role };
 
     *answers() = Answers {

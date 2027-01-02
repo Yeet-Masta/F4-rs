@@ -14,7 +14,7 @@ use f4_gameplay::{
 
 use crate::{
     loaded::{nothing, with_forms},
-    original::{Object, call, make_thing, room, write},
+    original::{Object, call, make_thing, read, room, write},
     stage::{THING, WORKSHOP, build_at, note, pick, take_deeds, with_all, write_handle},
 };
 
@@ -32,9 +32,15 @@ extern "win64" fn choose(_: Object, _: Object, list: Object, is_repair: bool) ->
     assert!(is_repair);
     // SAFETY: the test that runs holds the game, which called this. The signature is that of the original.
     let add: unsafe extern "win64" fn(Object, Object, u32) = unsafe { std::mem::transmute(ADD) };
-    for &(object, count) in chosen().iter() {
+    /// Where the list has its items, how large each is, and where it has its count.
+    const ITEMS: usize = 8;
+    const SIZE: usize = 0x10;
+    const COUNT: usize = 8;
+    for (place, &(object, count)) in chosen().iter().enumerate() {
         // SAFETY: the list is the one that the game wants to have filled.
-        unsafe { add(list, object, count) };
+        unsafe { add(list, object, 1) };
+        // The game can choose none of something, which this function does not add.
+        write(read::<Object>(list, ITEMS) + place * SIZE, COUNT, count);
     }
     true
 }

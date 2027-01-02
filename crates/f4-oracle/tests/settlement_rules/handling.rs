@@ -6,6 +6,7 @@ use std::{
 };
 
 use f4_core::{formulas::items::Scrapping, random::Random};
+use f4_formats::plugin::Tag;
 use f4_forms::{
     FormId, FormType, Link,
     effect::Spline,
@@ -15,17 +16,20 @@ use f4_forms::{
 };
 use f4_gameplay::settlement::{
     handling::{Item, Life, has_scrap_components},
+    questions::{Clearing, clearing},
     scrapping::scrap_of,
 };
 use f4_oracle::game::Game;
 
 use crate::{
-    loaded::{Loaded, judge, set_seed, with_forms},
+    loaded::{Loaded, judge, nothing, set_seed, with_forms},
     original::{
         Object, Value, actor_value, call, change_functions, extra, known, known_form, make_thing, read, room, world,
         write,
     },
-    stage::{ACTOR, IS_DESTROYED, THING, TYPE, WORKSHOP, add_settlement, build_at, link, pick, rarely, set_flag},
+    stage::{
+        ACTOR, IS_DESTROYED, THING, TYPE, WORKSHOP, add_settlement, build_at, link, pick, rarely, set_flag, with_all,
+    },
 };
 
 /// What the stand-ins for functions of one reference answer.
@@ -72,6 +76,14 @@ pub fn open_workbench(game: &Game, labels: &[Link<Keyword>], stored: &[(FormId, 
     }
     build_at(game, workbench);
     workbench
+}
+
+fn some_life(random: &mut Random) -> Life {
+    match random.below(5) {
+        0 | 1 => Life::Alive,
+        2 => Life::Dead,
+        _ => Life::Turret { has_health: random.below(2) == 0, is_dead: random.below(2) == 0 },
+    }
 }
 
 /// A weapon or armor with some parts that recipes make, and with one that is turned off.
@@ -166,11 +178,15 @@ fn the_same_may_be_done_with_things() {
             game.replace(0x1_4021_3240, is_about_to_explode as *const c_void);
             game.replace(0x1_4056_0d00, change_scrap as *const c_void);
         }
-        let game = &*game;
         let (recipes, catalog, bases) = (loaded.recipes(), loaded.catalog(), loaded.bases());
         let equipment: Vec<_> = (bases.iter().copied())
             .filter(|base| [Weapon::TAG, Armor::TAG].contains(&loaded.forms.type_of(*base).unwrap()))
             .collect();
+        let of_type =
+            |tag: Tag| bases.iter().copied().filter(|base| loaded.forms.type_of(*base) == Some(tag)).collect();
+        let wires: Vec<_> = of_type(Spline::TAG);
+        let has_both = |base: &FormId| recipes.building(*base).is_some() && recipes.scrapping(*base).is_some();
+        let both: Vec<_> = bases.iter().copied().filter(has_both).collect();
         let benches: Vec<_> = loaded.forms.recipes.iter().filter_map(|recipe| recipe.data.workbench).collect();
         let scrapping: Scrapping = game.settings(0);
         let (mut counts, mut scrapped) = ([0; 6], 0);
@@ -178,7 +194,12 @@ fn the_same_may_be_done_with_things() {
             set_seed(seed);
             let mut random = Random::new(seed);
             world().keywords.clear();
-            let kind = if rarely(&mut random, 4) { &equipment } else { &bases };
+            let kind = match random.below(20) {
+                0..5 => &equipment,
+                5 => &wires,
+                6 => &both,
+                _ => &bases,
+            };
             let base = pick(&mut random, kind);
             let labels: Vec<_> = (0..3).map(|_| pick(&mut random, &benches)).collect();
             let stored = [(base, random.below(3)), (pick(&mut random, &bases), 1)];
@@ -186,12 +207,6 @@ fn the_same_may_be_done_with_things() {
             let workbench = open_workbench(game, &labels, &stored, loaded);
 
             let is_actor = rarely(&mut random, 4);
-            let life = match random.below(5) {
-                _ if !is_actor => Life::Thing,
-                0 | 1 => Life::Alive,
-                2 => Life::Dead,
-                _ => Life::Turret { has_health: random.below(2) == 0, is_dead: random.below(2) == 0 },
-            };
             let item = Item {
                 base,
                 is_projectile: rarely(&mut random, 6),
@@ -199,7 +214,7 @@ fn the_same_may_be_done_with_things() {
                 is_kept: rarely(&mut random, 6),
                 is_in_settlement: random.below(2) == 0,
                 is_wire: loaded.forms.type_of(base) == Some(Spline::TAG),
-                life,
+                life: if is_actor { some_life(&mut random) } else { Life::Thing },
                 is_destroyed: rarely(&mut random, 4),
                 is_about_to_explode: rarely(&mut random, 6),
             };
@@ -245,12 +260,15 @@ fn the_same_may_be_done_with_things() {
             }
             assert_eq!(item.can_be_carried(forms), is(0x1_401f_2e80), "{seed}: whether one can carry {item:?}");
             assert_eq!(has_scrap_components(base, forms), is(0x1_4020_e260), "{seed}: whether {base} has components");
-            let is_in_settlement = item.is_in_settlement && !item.life.is_dead();
-            assert_eq!(is_in_settlement, is(0x1_401f_2e00), "{seed}: whether {item:?} is in the settlement");
+            let belongs = item.belongs_to_settlement();
+            assert_eq!(belongs, is(0x1_401f_2e00), "{seed}: whether {item:?} belongs to the settlement");
             let perks = |part| part * perk;
             let ours = scrap_of(&item, assembly.as_ref(), count, &scrapping, perks, &recipes, &catalog);
             let ours: Vec<_> = ours.into_iter().map(|(item, count)| (loaded.address(item), count)).collect();
             assert_eq!(ours, scrap_in_game(game, thing), "{seed}: what {count} of {item:?} with {assembly:?} give");
+            let is_in_area = random.below(4) != 0;
+            let way = clearing(&item, is_in_area, judge, &recipes, forms);
+            assert_eq!(way, clearing_in_game(game, thing, is_in_area), "{seed}: how {item:?} is cleared away");
             scrapped += usize::from(ours.len() > 1);
         }
         assert!(scrapped > 500, "only {scrapped} things gave more than one kind of scrap");
@@ -273,6 +291,35 @@ fn scrap_in_game(game: &Game, thing: Object) -> Vec<(Object, u32)> {
         .map(|place| items + place * 16)
         .map(|item| (read(item, 0), read(item, 8)))
         .collect()
+}
+
+/// What the game does with a thing when it clears a settlement.
+fn clearing_in_game(game: &mut Game, thing: Object, is_in_area: bool) -> Option<Clearing> {
+    extern "win64" fn is_within(_: Object, _: Object) -> bool {
+        true
+    }
+    let functions: [(usize, *const c_void); 3] = [
+        // `Workshop::IsReferenceWithinBuildableArea`, `ScrapReference` and `DestroyItem`.
+        (0x1_401f_4960, if is_in_area { is_within as _ } else { nothing as _ }),
+        (0x1_4020_84c0, nothing as _),
+        (0x1_4020_7b10, nothing as _),
+    ];
+    let (owner, [mut scrapped, mut stored]) = (thing, [0_u32; 2]);
+    let search: [Object; 4] = [
+        (&raw const owner).expose_provenance(),
+        0,
+        (&raw mut scrapped).expose_provenance(),
+        (&raw mut stored).expose_provenance(),
+    ];
+    with_all(game, &functions, |game| {
+        call!(game, 0x1_4021_b2a0, fn(&[Object; 4], Object) -> u32, &search, thing);
+    });
+    match [scrapped, stored] {
+        [0, 0] => None,
+        [1, 0] => Some(Clearing::Scrap),
+        [0, 1] => Some(Clearing::Store),
+        counts => panic!("one thing counts as {counts:?}"),
+    }
 }
 
 /// How many things are looked at.

@@ -16,6 +16,8 @@ mod menu;
 #[path = "settlements/original.rs"]
 #[expect(dead_code, reason = "the tests of power and resources need more of it")]
 mod original;
+#[path = "settlement_rules/questions.rs"]
+mod questions;
 #[path = "settlement_rules/removal.rs"]
 mod removal;
 #[path = "settlement_rules/repairs.rs"]

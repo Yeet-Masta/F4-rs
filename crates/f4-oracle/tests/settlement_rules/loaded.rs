@@ -14,6 +14,7 @@ use f4_forms::{
     FormId, FormType, Forms, Link,
     component::Component,
     condition::Condition,
+    effect::Spline,
     global::Global,
     item::MiscItem,
     keyword::Keyword,
@@ -36,6 +37,9 @@ use crate::{
 /// The types of records that the game reads for these tests, in this order.
 const READ: [Tag; 8] =
     [Keyword::TAG, Global::TAG, Component::TAG, MiscItem::TAG, Light::TAG, FormList::TAG, Part::TAG, Recipe::TAG];
+
+/// The types of records that are there without what is in them.
+const KEPT: [Tag; 2] = [DefaultObject::TAG, Spline::TAG];
 
 /// Where the game has the forms that it knows by these names.
 const NAMED: [(&str, usize); 5] = [
@@ -367,7 +371,46 @@ fn records() -> (Vec<Plugin>, Vec<Raw>) {
             wanted.extend(ids.map(|id| plugins[record.plugin].form_id(id)));
         }
     }
-    records
-        .retain(|record| READ.contains(&record.tag) || record.tag == DefaultObject::TAG || wanted.contains(&record.id));
+    records.retain(|record| KEPT.contains(&record.tag) || READ.contains(&record.tag) || wanted.contains(&record.id));
+    add_rare_recipes(&mut records);
     (plugins, records)
+}
+
+/// Adds what the official plugins do not have: deleted recipes, and things with a recipe that builds them and another one
+/// that says what they give.
+fn add_rare_recipes(records: &mut Vec<Raw>) {
+    const IS_DELETED: u32 = 0x20;
+    /// How many of the recipes between two such ones are left as they are.
+    const DISTANCE: usize = 40;
+    /// The numbers of the new recipes in the main plugin.
+    const NEW: u32 = 0x00f0_0000;
+    /// The fields with the name, the form, the product and the categories.
+    const NAME: Tag = Tag(*b"EDID");
+    const FORM: Tag = Tag(*b"DATA");
+    const PRODUCT: Tag = Tag(*b"CNAM");
+    const CATEGORIES: Tag = Tag(*b"FNAM");
+    let fields = |record: &Raw| -> Vec<(Tag, Vec<u8>)> {
+        Fields::new(&record.data).map(Result::unwrap).map(|field| (field.tag, field.data.to_vec())).collect()
+    };
+    let value = |record: &Raw, tag: Tag| fields(record).into_iter().find(|field| field.0 == tag).map(|field| field.1);
+    let scrap = records
+        .iter()
+        .filter(|record| record.tag == DefaultObject::TAG)
+        .find(|record| value(record, NAME).is_some_and(|name| name == b"WorkshopScrappableKeyword\0"))
+        .and_then(|record| value(record, FORM))
+        .expect("the label of recipes for scrapping");
+
+    let recipes: Vec<_> = records.iter().filter(|record| record.tag == Recipe::TAG && record.plugin == 0).collect();
+    let mut added = Vec::new();
+    for (number, pair) in (NEW..).zip(recipes.windows(2).step_by(DISTANCE)) {
+        let Some(product) = value(pair[0], PRODUCT) else { continue };
+        let data = fields(pair[1]).into_iter().filter(|(tag, _)| *tag != CATEGORIES);
+        let data = data.map(|(tag, data)| if tag == PRODUCT { (tag, product.clone()) } else { (tag, data) });
+        let data = data.chain([(CATEGORIES, scrap.clone())]).flat_map(|(tag, data)| field(tag, &data)).collect();
+        let Raw { tag, flags, version, .. } = *pair[1];
+        added.push(Raw { tag, id: FormId(number), local: number, flags, version, data, plugin: 0 });
+    }
+    let recipes = records.iter_mut().filter(|record| record.tag == Recipe::TAG);
+    recipes.skip(DISTANCE / 2).step_by(DISTANCE).for_each(|record| record.flags |= IS_DELETED);
+    records.extend(added);
 }

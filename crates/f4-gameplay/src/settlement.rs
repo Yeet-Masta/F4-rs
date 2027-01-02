@@ -7,6 +7,7 @@ pub mod handling;
 pub mod menu;
 pub mod placement;
 pub mod power;
+pub mod questions;
 pub mod recipes;
 pub mod removal;
 pub mod resources;

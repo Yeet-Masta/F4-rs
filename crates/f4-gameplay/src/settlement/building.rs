@@ -100,7 +100,8 @@ impl RepairCosts {
     /// recipe by which the thing was built. Nothing if there is not enough.
     ///
     /// As in the original, the part is taken of a part: what was chosen for the repair is enough for it already, and of
-    /// that only a part goes again. The junk that is left over is given back in full.
+    /// that only a part goes again, but one at least. So one goes of junk that is in the choice without any, too. The junk
+    /// that is left over is given back in full.
     pub fn bill(&self, ingredients: &[(Link<Any>, u32)], bench: &mut Bench, catalog: &Catalog<'_>) -> Option<Bill> {
         let needs = Needs { ingredients, repair_factor: Some(self.factor) };
         let mut bill = bench.bill(&needs, catalog)?;

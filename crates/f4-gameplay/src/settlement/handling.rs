@@ -66,6 +66,11 @@ impl Item {
         !self.is_projectile && forms.can_be_carried(self.base)
     }
 
+    /// Whether it belongs to a settlement and is not dead.
+    pub fn belongs_to_settlement(&self) -> bool {
+        self.is_in_settlement && !self.life.is_dead()
+    }
+
     /// Whether the player can choose it, to move it or to have it built again. What can only be scrapped cannot be.
     pub fn can_be_selected(&self, recipes: &Recipes<'_>) -> bool {
         recipes.scrapping(self.base).is_none()
@@ -106,7 +111,7 @@ impl Item {
         let is_whole = !self.is_destroyed && !self.life.is_dead() && !self.is_about_to_explode;
         is_whole
             && recipe.is_none_or(|recipe| recipes.allows_storing(&recipe.data, judge))
-            && (self.can_be_carried(forms) || recipe.is_some() || self.is_wire && self.is_in_settlement)
+            && (self.can_be_carried(forms) || recipe.is_some() || self.is_wire && self.belongs_to_settlement())
     }
 
     /// Whether the player can move it.
