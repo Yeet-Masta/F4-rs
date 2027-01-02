@@ -11,7 +11,7 @@ use glam::Vec3;
 
 use super::{Aim, Moment, Surroundings};
 use crate::{
-    combat::state::{Trace, Traces},
+    combat::state::{TargetSight, Trace, Traces},
     detection::Awareness,
 };
 
@@ -148,7 +148,7 @@ impl Aim {
     fn place_in_sight(
         &self,
         moment: &mut Moment<'_, impl Surroundings>,
-        of_target: impl FnOnce(&crate::combat::state::TargetSight) -> Vec3,
+        of_target: impl FnOnce(&TargetSight) -> Vec3,
         of_other: impl FnOnce(&Awareness) -> Vec3,
     ) -> Option<Vec3> {
         let (limit, clock) = (moment.settings.seen, moment.clock);

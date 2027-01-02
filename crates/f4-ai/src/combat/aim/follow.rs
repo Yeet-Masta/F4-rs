@@ -3,7 +3,7 @@
 use f4_world::time::Timer;
 use glam::Vec3;
 
-use super::{Aim, AimFlags, Following, Moment, Rank, Surroundings, angles};
+use super::{Aim, AimFlags, Following, Manner, Moment, Rank, Surroundings, angles};
 use crate::detection::BodyPart;
 
 impl Aim {
@@ -114,7 +114,7 @@ impl Aim {
     /// The flags are those that only count here.
     pub fn disable(flags: AimFlags, rank: Rank, world: &mut impl Surroundings) -> Self {
         let flags = flags | AimFlags::ACTIVE | AimFlags::NO_AIMING;
-        let aim = Self { flags, ..Self::new(super::Manner::Disable, rank) };
+        let aim = Self { flags, ..Self::new(Manner::Disable, rank) };
         if flags.contains(AimFlags::NO_ATTACKS) {
             world.allow_attacks(false);
         }
@@ -132,7 +132,7 @@ impl Aim {
 
     /// Lets go of what it kept the fighter from. Call it when the aim is taken away from them.
     pub fn end(&mut self, world: &mut impl Surroundings) {
-        if matches!(self.manner, super::Manner::Disable) && self.flags.contains(AimFlags::NO_ATTACKS) {
+        if matches!(self.manner, Manner::Disable) && self.flags.contains(AimFlags::NO_ATTACKS) {
             self.flags.remove(AimFlags::NO_ATTACKS);
             world.allow_attacks(true);
         }

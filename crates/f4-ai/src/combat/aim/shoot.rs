@@ -1,12 +1,14 @@
 //! Aims for weapons and spells that shoot: they lead the target, and miss it a little.
 
-use f4_core::name::Name;
+use std::f32::consts::TAU;
+
+use f4_core::{maths, name::Name};
 use f4_forms::{Link, projectile::Projectile};
 use f4_world::{
     ActorKey, ReferenceKey,
     time::{TimeStamp, Timer},
 };
-use glam::Vec3;
+use glam::{Vec2, Vec3};
 
 use super::{
     Aim, AimFlags, AimSettings, Manner, Moment, Rank, Stand, Surroundings, angles,
@@ -244,7 +246,7 @@ impl Shooting {
 
 /// Where shots come from while the body is not turned, as the animations of the weapon say. What reaches beyond the body
 /// is drawn back along the line of the shot, as it could be behind a wall.
-pub(super) fn muzzle_offset<W: Surroundings>(world: &W, stance: W::Stance, slot: u8, aim: glam::Vec2) -> Vec3 {
+pub(super) fn muzzle_offset<W: Surroundings>(world: &W, stance: W::Stance, slot: u8, aim: Vec2) -> Vec3 {
     let Some(offset) = world.muzzle_in(stance, slot, aim) else { return Vec3::ZERO };
     let excess = offset.y - world.depth();
     if excess <= 0.0 {
@@ -299,7 +301,7 @@ impl Aim {
     fn note_blocked(&mut self, moment: &mut Moment<'_, impl Surroundings>) {
         /// The original means a full turn here, and has it in radians where degrees belong. So whoever aims elsewhere is
         /// blocked too.
-        const ARC: f32 = std::f32::consts::TAU;
+        const ARC: f32 = TAU;
 
         let Manner::Shoot(shooting) = &self.manner else { return };
         if !self.flags.intersects(AimFlags::BLOCKED | AimFlags::ONLY_COVERING_FIRE)
@@ -374,9 +376,8 @@ impl Aim {
             }
         };
         // A little before the place, as seen from where the target went, so that it does not come back unharmed.
-        let pullback = goes_on.map_or(Vec3::ZERO, |known| {
-            f4_core::maths::direction((known - place).with_z(0.0)) * settings.covering_pullback
-        });
+        let pullback = goes_on
+            .map_or(Vec3::ZERO, |known| maths::direction((known - place).with_z(0.0)) * settings.covering_pullback);
         let (slot, is_firing) = (self.purpose.slot(), self.flags.contains(AimFlags::FIRING));
         let wait = self.frame_to_wait(moment.seconds);
         let Manner::Shoot(shooting) = &mut self.manner else { return };

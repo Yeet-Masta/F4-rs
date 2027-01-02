@@ -1,6 +1,7 @@
 //! How shots spread and weapons kick: the same weapon in the same hands, through many steps.
 
 use std::{
+    f32::consts::TAU,
     ffi::c_void,
     sync::{Mutex, PoisonError},
 };
@@ -219,6 +220,16 @@ struct Directions {
     count: u32,
 }
 
+/// Whether two directions are nearly the same. Matrices are multiplied in another order here. A heading can also jump by
+/// a full turn, and for who aims straight up or down it says nothing.
+fn are_close(ours: Vec2, theirs: [f32; 2]) -> bool {
+    const TOLERANCE: f32 = 2e-5;
+
+    let turn = (ours.x - theirs[0]).rem_euclid(TAU);
+    let turn = turn.min(TAU - turn) * ours.y.cos();
+    turn < TOLERANCE && (ours.y.sin() - theirs[1].sin()).abs() < TOLERANCE
+}
+
 fn run(seed: u32, is_player: bool) -> Result<(), TestCaseError> {
     let mut game = game();
     let settings: Handling = game.settings(if seed % 4 == 0 { 0 } else { seed });
@@ -280,10 +291,7 @@ fn run(seed: u32, is_player: bool) -> Result<(), TestCaseError> {
                         game.function::<Calculate>(0x1_4084_24e0)(address, aim.x, aim.y, factor, &mut list);
                         prop_assert_eq!(ours.len(), room.len());
                         for (ours, theirs) in ours.iter().zip(&room) {
-                            // Matrices are multiplied in another order here, and a heading can jump by a full turn.
-                            let turn = (ours.x - theirs[0]).rem_euclid(std::f32::consts::TAU);
-                            let turn = turn.min(std::f32::consts::TAU - turn);
-                            prop_assert!(turn < 2e-5 && (ours.y - theirs[1]).abs() < 2e-5, "{ours} {theirs:?}");
+                            prop_assert!(are_close(*ours, *theirs), "{ours} {theirs:?}");
                         }
                     }
                 }

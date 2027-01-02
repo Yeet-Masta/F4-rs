@@ -665,13 +665,13 @@ fn saves_of_new(
     // The area belongs to a spell, or to the one that a weapon is enchanted with.
     let functions = Box::new([is_spell as *const c_void; 0x100]);
     let [mut spell, mut item] = [(); 2].map(|()| Object::new(0x100));
-    let feet = area_in_feet.unwrap_or(0);
-    for (object, kind) in [(&mut spell, SPELL), (&mut item, if is_direct && feet > 0 { SPELL } else { WEAPON })] {
+    let (has_spell, feet) = (area_in_feet.is_some(), area_in_feet.unwrap_or(0));
+    for (object, kind) in [(&mut spell, SPELL), (&mut item, if is_direct && has_spell { SPELL } else { WEAPON })] {
         object.set(0, functions.as_ptr());
         object.set(0x1a, kind);
         object.set(AREA, feet);
     }
-    item.set(0xd0, if feet > 0 { spell.address() } else { 0 });
+    item.set(0xd0, if has_spell { spell.address() } else { 0 });
     let pointer = ptr::from_ref(&*game);
     let mut functions = stand_ins();
     functions.push((0x1_410a_f8c0, speed as *const c_void));
