@@ -5,7 +5,7 @@ use f4_ui::menus::main::{self, MainMenu};
 
 use super::{
     border::World,
-    pause::{Pair, Step, any_world, games, with_both},
+    pause::{Pair, Step, any_world, entries, entry, games, with_both},
     theirs::MAIN,
 };
 
@@ -38,6 +38,28 @@ fn players_do_the_same_in_the_main_menu() {
                 pair.frames(10);
             }
             pair.play(&mut random);
+        });
+    }
+}
+
+/// `Accept` also reaches the list, where it would choose the first entry.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn any_key_ends_the_first_picture() {
+    let mut random = Random::new(3);
+    for (key, is_first) in [("Accept", true), ("Accept", false), ("Cancel", true), ("Jump", false)] {
+        let world = World { has_begun: false, ..any_world(&mut random) };
+        with_pair(is_first, world, 0, |pair| {
+            // The video with which the program begins has to end first.
+            for _ in 0..2 {
+                pair.frames(160);
+                pair.step(&Step::Act(key));
+            }
+            pair.frames(2);
+            for _ in 0..2 {
+                entry(entries::CONTINUE).iter().for_each(|step| pair.step(step));
+                pair.step(&Step::ToMainPage);
+            }
         });
     }
 }

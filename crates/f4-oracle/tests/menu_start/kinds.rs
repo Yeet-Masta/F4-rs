@@ -85,6 +85,7 @@ fn the_settings_begin_the_same() {
     assert_same_settings::<settings::WorkbenchColors>();
     assert_same_settings::<settings::Limits>();
     assert_same_settings::<pause::Hidden>();
+    assert_same_settings::<pause::Leaving>();
     assert_same_settings::<main::Beginning>();
     assert_same_settings::<saves::Pace>();
     assert_same_settings::<credits::Pace>();

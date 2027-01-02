@@ -44,6 +44,8 @@ pub struct World {
     pub shows_mods: bool,
     pub difficulty: u32,
     pub has_left_survival: bool,
+    /// Whether the game has the survival that came later, if that is not up to its setting.
+    pub has_true_survival: Option<bool>,
     pub uses_gamepad: bool,
     pub volume: f32,
     /// Number, name, how loud and how loud usually.
@@ -66,6 +68,7 @@ impl Default for World {
             shows_mods: false,
             difficulty: 2,
             has_left_survival: false,
+            has_true_survival: None,
             uses_gamepad: false,
             volume: 0.5,
             volumes: vec![(0x1000, "Effects", 0.25, 65535), (0x1001, "Music", 1.0, 30000)],

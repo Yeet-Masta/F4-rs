@@ -42,7 +42,7 @@ mod told {
 
 settings! {
     /// How the player leaves the game.
-    struct Leaving {
+    pub struct Leaving {
         /// Whether the game is saved then.
         saves: bool = Ini("bSaveGameOnQuitToMainMenu:General", true),
         /// How long the picture takes to come back after a game was not loaded after all, in seconds.

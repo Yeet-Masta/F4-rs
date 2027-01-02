@@ -138,7 +138,7 @@ pub mod list {
 }
 
 /// The numbers of the entries in the main list.
-mod entries {
+pub mod entries {
     pub const CONTINUE: u32 = 0;
     pub const NEW: u32 = 1;
     pub const QUICK_SAVE: u32 = 2;
@@ -165,7 +165,11 @@ pub fn entry(index: u32) -> [Step; 3] {
 /// Changes of settings, as the lines of the lists send them.
 pub fn any_changes(random: &mut Random) -> Vec<Step> {
     let change = |_| {
-        let number = if random.below(8) == 0 { 0x1000 + random.below(2) } else { random.below(28) };
+        let number = match random.below(8) {
+            0 => 0x1000 + random.below(2),
+            1 => 0,
+            _ => random.below(28),
+        };
         // The lists always send numbers of this kind, and the game takes no others.
         const VOLUME: u32 = 27;
         let value = match random.below(3) {
@@ -502,7 +506,7 @@ impl Pair {
             // Nothing can be loaded from the first picture.
             Step::NotLoaded(_) if self.is_main && !world(|world| world.has_begun) => {}
             Step::NotLoaded(_) if self.is_main => {
-                self.both(step, |theirs| theirs.tell(0, "RefreshMenu", true), |ours| ours.send(main::not_loaded()))
+                self.both(step, |theirs| theirs.tell(0, "RefreshMenu", true), |ours| ours.send(main::not_loaded()));
             }
             Step::CreditsOver => self.both(
                 step,
@@ -558,6 +562,9 @@ pub fn with_both<M: Menu<Engine> + Shown>(
     if seed != 0 {
         vary_settings(&mut Random::new(seed));
     }
+    if let Some(has_true_survival) = world.has_true_survival {
+        set_setting("bStroud:Gameplay", &Setting::Bool(has_true_survival));
+    }
     prepared.refresh();
     game.with_scaleform(Files::open(&[INTERFACE]), |_| {
         let before = border::world(World::clone);
@@ -597,6 +604,33 @@ fn the_menu_opens_the_same() {
             pair.step(&Step::Toggle);
             pair.frames(20);
             assert!(!pair.ours.is_open());
+        });
+    }
+}
+
+/// Each difficulty after each other one, with both answers to the question that may come.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn every_difficulty_follows_every_other() {
+    const DIFFICULTIES: u32 = 7;
+    for has_true_survival in [false, true] {
+        let world = World { has_true_survival: Some(has_true_survival), ..World::default() };
+        with_pair(world, 0, |pair| {
+            pair.frames(2);
+            for (now, chosen) in (0..DIFFICULTIES).flat_map(|now| (0..DIFFICULTIES).map(move |chosen| (now, chosen))) {
+                for answer in [0, 1] {
+                    change_world(|world| world.difficulty = now);
+                    let change = Hand::Call("onSettingsValueChange", vec![0_u32.into(), Value::Number(chosen.into())]);
+                    for hand in [change, Hand::Call("SaveSettings", Vec::new())] {
+                        pair.step(&Step::Hand(hand));
+                    }
+                    pair.step(&Step::Answer(answer));
+                    pair.frames(1);
+                }
+            }
+            for (question, comes) in [("ask $SetToSurvival", has_true_survival), ("ask $ExitSurvival", true)] {
+                assert_eq!(pair.heard.iter().any(|line| line.starts_with(question)), comes, "{question}");
+            }
         });
     }
 }

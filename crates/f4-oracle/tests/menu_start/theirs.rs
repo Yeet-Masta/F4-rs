@@ -241,9 +241,12 @@ fn describe(value: Address) -> String {
         5 => f64::from_bits(bits).to_string(),
         6 => {
             const IS_OWNED: u32 = 0x40;
-            // SAFETY: the text, or the address of its address if Scaleform has it.
-            let text =
-                if kind & IS_OWNED != 0 { unsafe { *(bits as *const *const c_char) } } else { bits as *const c_char };
+            let text = if kind & IS_OWNED != 0 {
+                // SAFETY: Scaleform has the text, and this is the address of its address.
+                unsafe { *(bits as *const *const c_char) }
+            } else {
+                bits as *const c_char
+            };
             format!("{:?}", text_at(text))
         }
         _ => "object".into(),
@@ -500,7 +503,6 @@ mod instead {
         0
     }
     /// `MessageMenuManager::Create`, with the texts of four buttons.
-    #[expect(clippy::too_many_arguments, reason = "the game has so many")]
     pub extern "win64" fn ask(
         _: Address,
         _: *const c_char,
@@ -745,6 +747,7 @@ fn say_what_is_left() {
     }
 }
 
+#[expect(clippy::too_many_lines, reason = "it is a list of functions")]
 fn stand_ins(game: &mut Game) -> Replaced {
     let nothing = instead::nothing as *const c_void;
     let yes = instead::yes as *const c_void;
