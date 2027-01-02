@@ -258,7 +258,7 @@ fn attacks(fight: Fight, random: &mut Random) -> Vec<(Name, Attack)> {
                 chance: pick(random, &[0.0, 0.3, 1.0, 1.0, 2.0]),
                 // What the bits mean is in `strikes`.
                 flags: (0..6).filter(|_| random.below(4) == 0).fold(bashes << 1, |flags, bit| flags | 1 << bit),
-                attack_angle: pick(random, &[0.0, 0.0, 90.0]),
+                attack_angle: pick(random, &[0.0, 0.0, 90.0, -90.0]),
                 strike_angle: pick(random, &[0.0, 35.0]),
                 recovery_seconds: random.between(0.0, 1.5),
                 weapon_slot: (random.below(4) == 0).then(|| slot(random.below(3) as usize)),
