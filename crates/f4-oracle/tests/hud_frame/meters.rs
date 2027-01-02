@@ -663,6 +663,8 @@ pub fn chosen_steps() -> Vec<Vec<super::movie::Step>> {
             meters(Step::Crosshair(Some(CrosshairMode::Command))),
             Any::Wait(3, 33),
         ],
+        // One reads for a second that the player is tired.
+        vec![meters(Step::Tire), Any::Wait(9, 100), Any::Wait(1, 120), Any::Wait(1, 120), Any::Wait(3, 33)],
         // Experience for a quest goes slowly.
         vec![
             meters(Step::Experience(Some(experience(true)))),

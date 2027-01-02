@@ -154,11 +154,24 @@ impl Chooser {
         let person = person.filter(|person| self.is_shown(person, looks_at_somebody, situation, choosing));
         self.set_timer(person.is_some(), is_found, aim_news.as_ref(), people, situation.now, choosing);
 
-        let Some(person) = person else {
+        if let Some(person) = person {
+            let enemy = self.describe(person, is_found, people.fact().get(), situation.player_level, choosing);
+            self.shown.update(enemy);
+        } else {
             self.forget();
             self.shown.forget();
-            return;
-        };
+        }
+    }
+
+    /// What the meter shows of somebody.
+    fn describe(
+        &self,
+        person: Person,
+        is_found: bool,
+        planned: Option<&PlannedHealth>,
+        player_level: u16,
+        choosing: &Choosing,
+    ) -> EnemyHealth {
         let warns = match self.shown.get() {
             // Who is dead keeps the color.
             Some(before) if person.is_dead && !is_found => before.warns,
@@ -166,20 +179,19 @@ impl Chooser {
             _ => person.fights_player,
         };
         let health = if person.is_dead { 0.0 } else { percent(person.health) };
-        let planned: Option<&PlannedHealth> = people.fact().get();
         let (percent, percent_behind) = match planned {
             Some(PlannedHealth(planned)) if self.reason == Reason::Vats => (*planned, health),
             _ => (health, 0.0),
         };
-        let levels_above = i32::from(person.level) - i32::from(situation.player_level);
-        self.shown.update(EnemyHealth {
+        let levels_above = i32::from(person.level) - i32::from(player_level);
+        EnemyHealth {
             name: person.name,
             percent,
             percent_behind,
             warns,
             is_legendary: person.is_legendary,
             is_strong: levels_above >= choosing.levels_of_strong,
-        });
+        }
     }
 
     fn forget(&mut self) {
