@@ -39,6 +39,11 @@ const CELL: u32 = 0x920;
 const QUEST: u32 = 0x930;
 const OF_EVENT: u32 = 0x931;
 const VARIABLE: u32 = 0x940;
+/// A spell, a perk, a class, and a leveled list with nothing in it.
+const SPELL: u32 = 0x960;
+const PERK: u32 = 0x961;
+const CLASS: u32 = 0x962;
+const LOOT: u32 = 0x963;
 /// A value that nobody may change, and one that can only be a whole number.
 const LOCKED: u32 = 0x950;
 const CHOICE: u32 = 0x951;
@@ -62,7 +67,8 @@ fn forms() -> Forms {
     const TRACKS_CRIME: u32 = 1 << 6;
     let number = |number: u32| number.to_le_bytes().to_vec();
     let person = |id, name, flags: u32| {
-        let stats = [&number(flags)[..], &[0; 16]].concat();
+        // All of them have level 1.
+        let stats = [&number(flags)[..], &[0, 0, 1, 0], &[0; 12]].concat();
         record(b"NPC_", id, name, &[(b"ACBS", stats), (b"SNAM", [&number(GANG)[..], &[2, 0, 0, 0]].concat())])
     };
     let stage = |stage: u16| [(b"INDX", [&stage.to_le_bytes()[..], &[0, 0]].concat()), (b"QSDT", vec![0])];
@@ -88,6 +94,10 @@ fn forms() -> Forms {
         record(b"QUST", OF_EVENT, "Surprise", &[(b"DNAM", vec![0; 12]), (b"ENAM", b"CHRR".to_vec())]),
         record(b"MISC", CAPS, "Caps", &[]),
         record(b"GLOB", VARIABLE, "Count", &[(b"FNAM", b"f".to_vec()), (b"FLTV", 2.5_f32.to_le_bytes().to_vec())]),
+        record(b"SPEL", SPELL, "Spark", &[]),
+        record(b"PERK", PERK, "Luckier", &[(b"DATA", vec![0, 0, 2, 1, 0])]),
+        record(b"CLAS", CLASS, "Smith", &[]),
+        record(b"LVLI", LOOT, "Loot", &[]),
         record(b"AVIF", LOCKED, "Fixed", &[(b"AVFL", number(1 << 3))]),
         record(b"AVIF", CHOICE, "Choice", &[(b"AVFL", number(1 << 2))]),
     ];
@@ -230,6 +240,14 @@ impl Town {
     fn type_silent(&mut self, line: &str) {
         let printed = self.type_line(line);
         assert!(printed.is_empty(), "{line}: {printed:?}");
+    }
+
+    /// Types a line that may print something, but not that it is not there yet.
+    fn type_done(&mut self, line: &str) {
+        let printed = self.type_line(line);
+        let has_failed =
+            printed.iter().any(|line| ["not there yet", "failed", "Error"].iter().any(|word| line.contains(word)));
+        assert!(!has_failed, "{line}: {printed:?}");
     }
 
     /// The rank of somebody in a faction.
@@ -410,4 +428,48 @@ fn lines_change_values_things_and_life() {
     let engine = &town.stage.engine;
     let alice = engine.references.actor(engine.references.key(ALICE).unwrap()).unwrap();
     assert!(engine.life(alice).is_down());
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn lines_change_records_lists_and_magic() {
+    let mut town = Town::new();
+    let who = |town: &Town, id| {
+        let references = &town.stage.engine.references;
+        references.actor(references.key(id).unwrap()).unwrap()
+    };
+    assert_eq!(town.type_line("ff000002.addspell Spark"), ["Spell 'Spark' added to OneOfMany"]);
+    assert!(town.stage.engine.knows_spell(who(&town, BOB), Link::new(FormId(SPELL))));
+    town.type_done("ff000002.removespell Spark");
+    assert!(!town.stage.engine.knows_spell(who(&town, BOB), Link::new(FormId(SPELL))));
+    town.type_done("ff000002.addperk Luckier");
+    assert_eq!(town.stage.engine.perk_rank(who(&town, BOB), Link::new(FormId(PERK))), 1);
+    town.type_done("ff000002.addperk Luckier");
+    assert_eq!(town.stage.engine.perk_rank(who(&town, BOB), Link::new(FormId(PERK))), 2);
+    town.type_done("ff000002.removeperk Luckier");
+    assert_eq!(town.stage.engine.perk_rank(who(&town, BOB), Link::new(FormId(PERK))), 0);
+
+    town.type_done("ff000002.setclass Smith");
+    assert_eq!(town.type_line("ff000002.getisclass Smith"), ["GetIsClass >> 1.00"]);
+    assert_eq!(town.type_line("ff000001.getisclass Smith"), ["GetIsClass >> 0.00"]);
+    town.type_done("ff000001.duplicatenpcstats ff000002");
+    assert_eq!(town.type_line("ff000001.getisclass Smith"), ["GetIsClass >> 1.00"]);
+
+    // What a script puts into a list comes out of it.
+    town.type_done("addformtoleveledlist Loot Caps 1 4");
+    town.type_silent("ff000002.additem Loot 2");
+    assert_eq!(town.type_line("ff000002.getitemcount f"), ["GetItemCount >> 8.00"]);
+    town.type_done("revertleveledlist Loot");
+    town.type_silent("ff000002.additem Loot 2");
+    assert_eq!(town.type_line("ff000002.getitemcount f"), ["GetItemCount >> 8.00"]);
+    town.type_silent("ff000002.removeallitems player");
+    assert_eq!(town.type_line("ff000002.getitemcount f"), ["GetItemCount >> 0.00"]);
+    assert_eq!(town.type_line("player.getitemcount f"), ["GetItemCount >> 8.00"]);
+
+    town.type_done("player.advancepclevel");
+    assert_eq!(town.type_line("player.getlevel"), ["GetLevel >> 2.00"]);
+    town.type_silent("player.forceav Strength 9");
+    assert_eq!(town.type_line("player.getav Strength"), ["GetValue >> 9.00"]);
+    town.type_silent("player.setav Experience 100000");
+    assert_eq!(town.stage.engine.people.player_level(), 13);
 }

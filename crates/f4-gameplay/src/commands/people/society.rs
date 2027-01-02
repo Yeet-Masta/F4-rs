@@ -326,8 +326,8 @@ impl<'g> Running<'g> {
             Deed::SetRelationship { people, level } => {
                 self.engine.people.relationships.set_level(people.map(|person| person.id), level);
             }
-            // Nobody keeps what they think of others.
-            Deed::ForgetAttitudeTo { .. } => {}
+            // Nobody keeps what they think of others, or where markers of quests lead. Both are worked out when asked for.
+            Deed::ForgetAttitudeTo { .. } | Deed::UpdateQuestTargets(_) => {}
             Deed::TellRelationship { people, before, now } => {
                 let people = people.map(|who| Told::Form(references.get(who.into()).map(Reference::id)));
                 let ranks = [before, now].map(|level| Told::Number(level.rank()));
