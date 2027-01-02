@@ -4,13 +4,14 @@ use f4_core::random::Random;
 use f4_forms::{
     FormId, FormType,
     equipment::{Ammo, Weapon},
+    instance::Assembly,
 };
 use f4_gameplay::{
     equipment::{
         Deed, InUse, Place, Waiting,
         letting_go::{Giving, Leaving, can_pick_up},
     },
-    inventory::{Marks, Particulars, moving::Dropped},
+    inventory::{Marks, moving::Dropped},
 };
 use f4_world::ownership::{Owner, Who};
 
@@ -27,7 +28,7 @@ use super::{
 /// Somebody lets go of something, or gets something.
 #[derive(Clone, Debug)]
 enum Step {
-    Drop { leaving: Leaving, parts: Particulars },
+    Drop { leaving: Leaving, parts: Option<Box<Assembly>> },
     Lose(Leaving),
     PickUp(FormId),
     BeDisarmed,
@@ -64,10 +65,11 @@ impl Stacks {
 }
 
 /// The parts of something that is in use, or else of a stack of it.
-fn parts_of(person: &Person<'_>, object: FormId, stack: usize) -> Particulars {
-    let in_use = person.gear.in_use.iter().flatten().find(|item| item.object == object);
-    let own = || person.inventory.get(object)?.stacks().get(stack)?.particulars.assembly.clone();
-    Particulars { assembly: in_use.map_or_else(own, |item| item.assembly.clone()), ..Particulars::default() }
+fn parts_of(person: &Person<'_>, object: FormId, stack: usize) -> Option<Assembly> {
+    match person.gear.in_use.iter().flatten().find(|item| item.object == object) {
+        Some(item) => item.assembly.clone(),
+        None => person.inventory.get(object)?.stacks().get(stack)?.particulars.assembly.clone(),
+    }
 }
 
 fn some_leaving(person: &Person<'_>, random: &mut Random) -> Option<Step> {
@@ -89,9 +91,9 @@ fn some_leaving(person: &Person<'_>, random: &mut Random) -> Option<Step> {
     Some(match random.below(10) {
         // Only the player chooses a stack.
         0..4 if !person.is_player() => {
-            Step::Drop { leaving: Leaving { stack: None, ..leaving }, parts: parts_of(person, object, 0) }
+            Step::Drop { leaving: Leaving { stack: None, ..leaving }, parts: parts_of(person, object, 0).map(Box::new) }
         }
-        0..4 => Step::Drop { leaving, parts: Particulars::default() },
+        0..4 => Step::Drop { leaving, parts: None },
         4 | 5 => Step::Lose(leaving),
         6 => Step::PickUp(object),
         _ => Step::BeDisarmed,
@@ -104,7 +106,9 @@ fn here(person: &mut Person<'_>, step: &Step, giving: &Giving) -> Vec<Dropped> {
     let mut dropped = Vec::new();
     person.here(|dressing| match step.clone() {
         Step::Drop { leaving, .. } if is_player => dropped = dressing.player_drops(leaving, &judge),
-        Step::Drop { leaving, parts } => dropped = dressing.drop(leaving, &parts, is_on_property, giving, &judge),
+        Step::Drop { leaving, parts } => {
+            dropped = dressing.drop(leaving, parts.as_deref(), is_on_property, giving, &judge);
+        }
         Step::Lose(leaving) => dressing.lose(leaving, &judge, |inventory, holder, removal, exchange| {
             inventory.discard(holder, removal, exchange);
         }),
@@ -113,11 +117,10 @@ fn here(person: &mut Person<'_>, step: &Step, giving: &Giving) -> Vec<Dropped> {
         Step::BeDisarmed => {
             dressing.disarm(|dressing, item: &InUse| {
                 let leaving = Leaving { object: item.object, count: 1, stack: None };
-                let parts = Particulars { assembly: item.assembly.clone(), ..Particulars::default() };
                 let now = if is_player {
                     dressing.player_drops(leaving, &judge)
                 } else {
-                    dressing.drop(leaving, &parts, is_on_property, giving, &judge)
+                    dressing.drop(leaving, item.assembly.as_ref(), is_on_property, giving, &judge)
                 };
                 let is_there = !now.is_empty();
                 dropped.extend(now);
@@ -129,12 +132,12 @@ fn here(person: &mut Person<'_>, step: &Step, giving: &Giving) -> Vec<Dropped> {
 }
 
 /// What the game calls the thing that is meant: its form, and what its parts make of it.
-fn meant(person: &Person<'_>, object: FormId, parts: &Particulars) -> [Address; 2] {
-    let Some(item) = person.item(object).filter(|_| parts.assembly.is_some()) else {
+fn meant(person: &Person<'_>, object: FormId, parts: Option<&Assembly>) -> [Address; 2] {
+    let Some(item) = person.item(object).filter(|_| parts.is_some()) else {
         return [person.loaded.address(object), 0];
     };
     let held = person.inventory.get(object).unwrap();
-    let stack = held.stacks().iter().position(|stack| stack.particulars.assembly == parts.assembly).unwrap_or(0);
+    let stack = held.stacks().iter().position(|stack| stack.particulars.assembly.as_ref() == parts).unwrap_or(0);
     let mut place: Address = read(item, 8);
     for _ in 0..stack {
         place = read(place, 0x10);
@@ -331,7 +334,7 @@ fn the_same_changes_when_things_leave() {
                 locked(&DROPPED).clear();
                 let before = rounds_there(&person);
                 let meant = match &step {
-                    Step::Drop { leaving, parts } => meant(&person, leaving.object, parts),
+                    Step::Drop { leaving, parts } => meant(&person, leaving.object, parts.as_deref()),
                     _ => [0, 0],
                 };
                 let dropped = here(&mut person, &step, &giving);

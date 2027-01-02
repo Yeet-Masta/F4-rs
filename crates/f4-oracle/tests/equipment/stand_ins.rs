@@ -542,9 +542,17 @@ pub fn comparable(deed: Deed, type_of: impl Fn(FormId) -> Option<f4_formats::plu
     }
 }
 
-/// Lets the game call all of these.
+/// Lets the game call all stand-ins.
 pub fn replace(game: &mut Game) {
-    let functions: [(usize, *const c_void); 117] = [
+    for (address, function) in of_people().into_iter().chain(of_things()) {
+        // SAFETY: the signatures are those of the originals, or nothing is read of them. All tests here want the same.
+        unsafe { game.replace(address, function) };
+    }
+}
+
+/// What somebody does, and what others hear of it.
+fn of_people() -> Vec<(usize, *const c_void)> {
+    vec![
         // `TESForm::GetFormByNumericID` and the like are in `loaded`. `BGSEntryPoint::HandleEntryPoint`.
         (0x1_4056_0d00, ask_perks as _),
         // `TESObjectREFR_Events::SendEquip`, `ActorItemEquipped::NotifyOfEquip`.
@@ -627,6 +635,12 @@ pub fn replace(game: &mut Game) {
         (0x1_41ac_9a70, nothing as _),
         (0x1_41ac_d290, nothing as _),
         (0x1_41ac_cf10, nothing as _),
+    ]
+}
+
+/// What is read, chosen, dropped and picked up.
+fn of_things() -> Vec<(usize, *const c_void)> {
+    vec![
         // What tells menus that inventories and favorites changed.
         (0x1_401a_3f70, nothing as _),
         (0x1_401a_4050, nothing as _),
@@ -694,11 +708,7 @@ pub fn replace(game: &mut Game) {
         (0x1_40e0_4fb0, change_gun as _),
         // `BGSSaveLoadGame::RemoveChanges`, for what is made from parts.
         (0x1_40cd_d070, nothing as _),
-    ];
-    for (address, function) in functions {
-        // SAFETY: the signatures are those of the originals, or nothing is read of them. All tests here want the same.
-        unsafe { game.replace(address, function) };
-    }
+    ]
 }
 
 /// The functions that somebody has in their table, by their place in it.

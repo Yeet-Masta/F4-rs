@@ -15,7 +15,6 @@ use super::{
 use crate::inventory::{
     Inventory, Marks, Stack,
     moving::{Dropped, Exchange, Holder, PERSON_OF_PLAYER, Removal},
-    stack::Particulars,
     worth::Carried,
 };
 
@@ -123,19 +122,18 @@ impl<'b, B: Body> Dressing<'_, 'b, B> {
 
     /// Lets somebody other than the player drop something. What comes of it has to be put into the world.
     ///
-    /// `particulars` are those of what is meant, as far as its parts matter. `is_on_property` says whether the place
-    /// where they are belongs to somebody.
+    /// `assembly` has the parts of what is meant. `is_on_property` says whether the place where they are belongs to
+    /// somebody.
     pub fn drop(
         &mut self,
         leaving: Leaving,
-        particulars: &Particulars,
+        assembly: Option<&Assembly>,
         is_on_property: bool,
         giving: &Giving,
         judge: &(impl Judge + ?Sized),
     ) -> Vec<Dropped> {
         let forms = self.forms();
         let Leaving { object, count, .. } = leaving;
-        let assembly = particulars.assembly.as_ref();
         let is_weapon = forms.weapons.get(object).is_some();
         let mut weapon: Option<(Place, u32)> = None;
         self.gear.forget(object, 0);

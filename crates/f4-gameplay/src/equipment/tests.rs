@@ -285,9 +285,8 @@ fn the_shots_stay_in_a_dropped_weapon() {
     let mut person = Person::with(SOMEBODY, &[PISTOL]);
     person.puts_on(PISTOL);
     let pistol = Leaving { object: PISTOL, count: 1, stack: None };
-    let drop = |dressing: &mut Dressing<'_, '_, Healthy>| {
-        dressing.drop(pistol, &Particulars::default(), false, &Giving::default(), &ByNumber)
-    };
+    let drop =
+        |dressing: &mut Dressing<'_, '_, Healthy>| dressing.drop(pistol, None, false, &Giving::default(), &ByNumber);
     let dropped = person.does(drop);
     assert_eq!(dropped.iter().map(|one| one.particulars.item.rounds).collect::<Vec<_>>(), [Some(7)]);
     assert!(person.in_hands().is_empty() && person.deeds.contains(&Deed::RoundsSet(Place::MAIN, 0)));
@@ -298,8 +297,7 @@ fn cheap_things_on_somebodys_property_are_for_the_player() {
     for (object, owner) in [(CHEAP, Some(FormId(7))), (DEAR, None)] {
         let mut person = Person::with(SOMEBODY, &[object]);
         let leaving = Leaving { object, count: 1, stack: None };
-        let dropped = person
-            .does(|dressing| dressing.drop(leaving, &Particulars::default(), true, &Giving::default(), &ByNumber));
+        let dropped = person.does(|dressing| dressing.drop(leaving, None, true, &Giving::default(), &ByNumber));
         let owners = dropped.iter().map(|one| one.particulars.ownership.owner.map(|owner| owner.who));
         assert_eq!(owners.collect::<Vec<_>>(), [owner.map(|id| Who::Base(Link::new(id)))]);
     }
@@ -318,7 +316,7 @@ fn weapons_share_the_bullets_that_are_left() {
     person.inventory.add(BULLETS, Stack::new(11, Particulars::default()), &person.forms);
     person.deeds.clear();
     let bullet = Leaving { object: BULLETS, count: 1, stack: None };
-    person.does(|dressing| dressing.drop(bullet, &Particulars::default(), false, &Giving::default(), &ByNumber));
+    person.does(|dressing| dressing.drop(bullet, None, false, &Giving::default(), &ByNumber));
     // Each had 7, and 10 are left.
     let set = [Deed::RoundsSet(Place(0), 7), Deed::RoundsSet(Place(1), 3)];
     assert_eq!(person.deeds.iter().filter(|deed| set.contains(deed)).count(), 2);

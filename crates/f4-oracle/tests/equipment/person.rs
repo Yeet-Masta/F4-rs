@@ -65,11 +65,14 @@ const WEARS_NO_WEAPONS: usize = 0x1_4371_54d8;
 const HANDLE: u32 = 5;
 pub const LYING_HANDLE: u32 = 6;
 
+/// How many there are, the marks, how many parts, how whole, and the number for scripts.
+type StackState = (u32, u16, usize, Option<u32>, u16);
+
 /// What somebody has, as one can compare it.
 #[derive(Debug, PartialEq)]
 pub struct State {
     /// Each kind with its stacks: how many, marks, number of parts, and health and poison as far as there are any.
-    pub listed: Vec<(FormId, Vec<(u32, u16, usize, Option<u32>, u16)>)>,
+    pub listed: Vec<(FormId, Vec<StackState>)>,
     pub in_use: Vec<(FormId, FormId, u32, Option<FormId>)>,
     pub one_handed: Vec<(FormId, FormId)>,
     /// Whether it is to be put on, what, which stack, how many, and where.
@@ -274,17 +277,81 @@ fn chance(random: &mut Random, one_in: u32) -> bool {
     random.below(one_in) == 0
 }
 
+/// Somebody in the game whose functions are those of the game that are compared, and else stand-ins.
+fn new_actor(id: FormId) -> Address {
+    /// The functions of `Actor` and `PlayerCharacter` that are compared.
+    const ADD_WORN: usize = 0x378;
+    const REMOVE_ALL_WORN: usize = 0x3a8;
+    const SET_FIXED: usize = 0x390;
+    const WEAR_OUTFIT: usize = 0x370;
+    const REMOVE: usize = 0x368;
+    const DROP: usize = 0x758;
+    const GET_BODY: [usize; 2] = [0x508, 0x510];
+
+    let is_player = id == PLAYER;
+    let table = vec![nothing as *const () as usize; 0x200].leak();
+    for (place, function) in stand_ins::OWN {
+        table[place / 8] = function as usize;
+    }
+    table[ADD_WORN / 8] = if is_player { 0x1_40eb_8e80 } else { 0x1_40dc_0530 };
+    table[REMOVE_ALL_WORN / 8] = 0x1_40d8_e5c0;
+    table[SET_FIXED / 8] = 0x1_40da_45c0;
+    table[WEAR_OUTFIT / 8] = 0x1_40dc_0310;
+    table[REMOVE / 8] = 0x1_40da_dd90;
+    table[DROP / 8] = if is_player { 0x1_40e9_eca0 } else { 0x1_40d8_ee10 };
+    for place in GET_BODY {
+        table[place / 8] = body_of as *const () as usize;
+    }
+    let values = vec![nothing as *const () as usize; 16].leak();
+    values[0x30 / 8] = stand_ins::change_value as *const () as usize;
+    values[1] = no_value as *const () as usize;
+    values[0x20 / 8] = stand_ins::set_base as *const () as usize;
+    values[0x28 / 8] = stand_ins::add_to_base as *const () as usize;
+    values[0x48 / 8] = stand_ins::set_base as *const () as usize;
+
+    let actor = zeros(0x1000);
+    write(actor, 0, table.as_ptr());
+    write(actor, 0x14, id.0);
+    write(actor, 0x1a, 0x41_u8);
+    write(actor, 0x20, table.as_ptr());
+    write(actor, 0x58, values.as_ptr());
+    actor
+}
+
+/// Tells the game who the player is, with their person. If it is not the one that is compared, it is somebody else.
+fn set_player(player: Option<(Address, Address)>, game: &Game) {
+    let (actor, person) = player.unwrap_or_else(|| (zeros(0x1000), zeros(0x800)));
+    // The functions of the person are not asked for anything.
+    write(person, 0, vec![nothing as *const () as usize; 0x200].leak().as_ptr());
+    write(person, 0x14, 7_u32);
+    write(actor, BASE, person);
+    for global in THE_PLAYER {
+        // SAFETY: the game has a pointer there.
+        unsafe { *game.global::<Address>(global) = actor };
+    }
+}
+
+/// Makes a place around somebody, and a reference that lies there.
+fn put_something_down(actor: Address, game: &Game) {
+    let none = vec![nothing as *const () as usize; 0x200].leak();
+    let lying = zeros(0x1000);
+    write(lying, 0, none.as_ptr());
+    write(lying, 0x20, none.as_ptr());
+    give_handle(lying, LYING_HANDLE, game);
+    *locked(&stand_ins::LYING) = lying;
+    write(actor, 0xb8, zeros(0x200));
+    // What says whether somebody can be hurt.
+    write(actor, 0x110, none.as_ptr());
+}
+
+/// The slots that have a flag.
+fn slots_with(flag: u32, loaded: &Loaded) -> Vec<Link<EquipSlot>> {
+    let has = |slot: &&Form<EquipSlot>| read::<u32>(loaded.address(slot.id), 0x38) & flag != 0;
+    loaded.forms.equip_slots.iter().filter(has).map(|slot| Link::new(slot.id)).collect()
+}
+
 impl<'a> Person<'a> {
     pub fn new(loaded: &'static Loaded, game: &'a Game, random: &mut Random) -> Self {
-        /// The functions of `Actor` and `PlayerCharacter` that are compared.
-        const ADD_WORN: usize = 0x378;
-        const REMOVE_ALL_WORN: usize = 0x3a8;
-        const SET_FIXED: usize = 0x390;
-        const WEAR_OUTFIT: usize = 0x370;
-        const REMOVE: usize = 0x368;
-        const DROP: usize = 0x758;
-        const GET_BODY: [usize; 2] = [0x508, 0x510];
-
         let forms = &loaded.forms;
         let is_player = chance(random, 2);
         let races: Vec<_> = forms.races.iter().filter(|race| race.data.equip_slots(forms).len() > 1).collect();
@@ -292,32 +359,7 @@ impl<'a> Person<'a> {
         let race: &'static Form<Race> = if chance(random, 4) { pick(&races, random) } else { human };
         let id = if is_player { PLAYER } else { FormId(0x900) };
 
-        let table = vec![nothing as *const () as usize; 0x200].leak();
-        for (place, function) in stand_ins::OWN {
-            table[place / 8] = function as usize;
-        }
-        table[ADD_WORN / 8] = if is_player { 0x1_40eb_8e80 } else { 0x1_40dc_0530 };
-        table[REMOVE_ALL_WORN / 8] = 0x1_40d8_e5c0;
-        table[SET_FIXED / 8] = 0x1_40da_45c0;
-        table[WEAR_OUTFIT / 8] = 0x1_40dc_0310;
-        table[REMOVE / 8] = 0x1_40da_dd90;
-        table[DROP / 8] = if is_player { 0x1_40e9_eca0 } else { 0x1_40d8_ee10 };
-        for place in GET_BODY {
-            table[place / 8] = body_of as *const () as usize;
-        }
-        let values = vec![nothing as *const () as usize; 16].leak();
-        values[0x30 / 8] = stand_ins::change_value as *const () as usize;
-        values[1] = no_value as *const () as usize;
-        values[0x20 / 8] = stand_ins::set_base as *const () as usize;
-        values[0x28 / 8] = stand_ins::add_to_base as *const () as usize;
-        values[0x48 / 8] = stand_ins::set_base as *const () as usize;
-
-        let actor = zeros(0x1000);
-        write(actor, 0, table.as_ptr());
-        write(actor, 0x14, id.0);
-        write(actor, 0x1a, 0x41_u8);
-        write(actor, 0x20, table.as_ptr());
-        write(actor, 0x58, values.as_ptr());
+        let actor = new_actor(id);
         let base = zeros(0x800);
         write(base, 0x1a, 0x2d_u8);
         write(base, 0x1b8, loaded.address(race.id));
@@ -326,15 +368,7 @@ impl<'a> Person<'a> {
         write(actor, BASE, base);
         write(actor, HAS_MODEL, zeros(0x200));
         give_handle(actor, HANDLE, game);
-        let lying = zeros(0x1000);
-        let none = vec![nothing as *const () as usize; 0x200].leak();
-        write(lying, 0, none.as_ptr());
-        write(lying, 0x20, none.as_ptr());
-        give_handle(lying, LYING_HANDLE, game);
-        *locked(&stand_ins::LYING) = lying;
-        // Where somebody is, and what says whether they can be hurt.
-        write(actor, 0xb8, zeros(0x200));
-        write(actor, 0x110, none.as_ptr());
+        put_something_down(actor, game);
         let owner = HANDLE;
         let list = call!(game, 0x1_401a_b0e0, fn(Address, Address, &u32) -> Address, zeros(0x80), 0, &owner);
         write(actor, INVENTORY, list);
@@ -356,17 +390,7 @@ impl<'a> Person<'a> {
         write(body, 0, 0x10_0000_u32);
         write(actor, BODY, zeros(0x10));
         write(read::<Address>(actor, BODY), 0, body);
-        // SAFETY: the game has pointers there.
-        unsafe {
-            for global in THE_PLAYER {
-                *game.global::<Address>(global) = if is_player { actor } else { zeros(0x1000) };
-            }
-            // The person of the player, whoever this is, whose functions are not asked for anything.
-            let person = if is_player { base } else { zeros(0x800) };
-            write(person, 0, vec![nothing as *const () as usize; 0x200].leak().as_ptr());
-            write(person, 0x14, 7_u32);
-            write(*game.global::<Address>(THE_PLAYER[1]), BASE, person);
-        }
+        set_player(is_player.then_some((actor, base)), game);
         let (shown_weapons, wears_weapons) = (random.below(4) as u8, chance(random, 3));
         write(base, 0x23e, shown_weapons);
         // SAFETY: the game has the value of a setting there.
@@ -375,11 +399,7 @@ impl<'a> Person<'a> {
         for place in 0..weapons {
             write(body, usize::from(place) * PART_SIZE + 0xb40, 1_usize);
         }
-        let flags = |slot: &Form<EquipSlot>| read::<u32>(loaded.address(slot.id), 0x38);
-        let with = |flag: u32| {
-            let slots = forms.equip_slots.iter().filter(|slot| flags(slot) & flag != 0);
-            slots.map(|slot| Link::new(slot.id)).collect::<Vec<_>>()
-        };
+        let with = |flag| slots_with(flag, loaded);
         let truth = Truth {
             seed: random.number(),
             is_dead: chance(random, 10),

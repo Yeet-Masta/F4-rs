@@ -32,14 +32,14 @@ All with the owner's seven plugins and the real program. The numbers of rounds a
 
 | What | How it was compared | Result |
 |---|---|---|
-| Putting on, taking off, emptying a slot, toggling as menus do, the queue, scripts that dress somebody | 250 people of all races with random things, parts, conditions and marks, up to 40 steps each, with the game's own functions from `ActorEquipManager::EquipObject` down to the list of the inventory | After each step the same stacks, marks, slots, ammunition, queue and visible armor. The same deeds in the same order |
+| Putting on, taking off, emptying a slot, toggling as menus do, the queue, scripts that dress somebody | 250 people of several races with random things, parts, conditions and marks, up to 40 steps each, with the game's own functions from `ActorEquipManager::EquipObject` down to the list of the inventory | After each step the same stacks, marks, slots, ammunition, queue and visible armor. The same deeds in the same order |
 | The best weapon and ammunition, whether a weapon can be used, outfits, the usual clothes, wearing again, food | 200 people | The same |
 | What is dropped, lost or picked up, and weapons struck out of hands | 250 people, up to 30 steps, with `Actor::DropObject`, `PlayerCharacter::DropObject`, `RemoveItem` of both classes, the two `PickUpObject` and `Actor::Disarm` | The same things lie in the world with the same shots, the same owners, and all of the first row |
 | Protection of each piece and of all, resistances with the properties of race, class and person, weight worn, weight for each, how rich one looks | 100 people, all pieces, with perks that change each | The same bits |
 | Steps | All 400 or so footsteps of the plugins, and names that are none | The same |
 | Sounds of taking, putting down and using | All weapons, armor, ammunition, food and books | The same. Usual sounds of a type are compared in `form_basics` |
 
-Chance, perks, magic, damage in a second and what is asked of the body come from stand-ins that answer both alike. 11 tests beside the code need no game.
+Chance, perks, magic, damage in a second and what is asked of the body come from stand-ins that answer both alike. 16 tests beside the code need no game.
 
 ## What comes in from outside
 
@@ -104,8 +104,99 @@ Slices that should follow: the two flags of `EquipSlot`; one `Gear` beside each 
 
 ## Mistakes that were planted
 
-@@PLANTED@@
+32 errors were planted, one at a time. The tests with the game find 24 of them, and the tests beside the code 5 more:
+
+- **With the game:** the flag of races that hold things with crippled limbs; limbs that a slot can do without; how much ammunition is put on; the flag of weapons that are cranked; the skin as something to take off; force against what cannot be taken off, when armor is put on; the lamp that counts as armor (only over all rounds); which of two slots something comes off from; the dead, who can take off everything; weapons that stay on the back; the order of what waits; whether who has a weapon may use one that is not for players; broken armor for the head in power armor; the sign of no protection at all; armor whose condition is below 1; whether only one of a stack weighs nothing; which of two weapons that are as good; whether losing something is heard; shots that go with a weapon; actor values after dropping; grenades in the hand of somebody who is disarmed; weapons that magic made; the sound of food; the order of things at the same place.
+- **Beside the code:** what comes back into the other hand; which of two cells that are as full; a dagger that changes hands; things that cost just as much as the limit; weapons that share the last bullets.
+
+Three stay unseen, since the result is the same: that only a slot for both hands gives back what was in single hands (nothing waits for that otherwise), the parts in a change that waits (its slot says enough), and how ammunition with negative damage is compared (there is none).
+
+The first round missed 13. The tests got more weapons for single hands and with cells, hats, skin, lamps in front of armor and other settings because of that.
 
 ## Marks in the ledger
 
-@@MARKS@@
+81 lines were given to `cargo xtask mark -`: 65 functions are `ported`, 26 `merged`, 13 `dropped`, with 42,029 bytes together.
+
+```text
+ported	f4_gameplay::equipment::putting_on::Dressing::put_on crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off	0x140e1bcd0
+ported	f4_gameplay::equipment::putting_on::Dressing::replace crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off	0x140e1eb50
+ported	f4_gameplay::equipment::putting_on::Dressing::wanted_slot crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off	0x140e1cee0
+ported	f4_gameplay::equipment::putting_on::Dressing::wear crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off	0x140dbea80
+ported	f4_gameplay::equipment::putting_on::Dressing::add_worn crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off	0x140dc0530 0x140eb8e80
+ported	f4_gameplay::equipment::putting_on::Dressing::hold_again crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off	0x140e1d250
+ported	f4_gameplay::equipment::putting_on::Dressing::is_being_replaced crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off	0x140e1cc90
+ported	f4_gameplay::equipment::putting_on::Dressing::is_hurt crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off	0x140e1f9b0
+ported	f4_gameplay::equipment::putting_on::Dressing::has_to_wait crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off	0x140da4360
+ported	f4_gameplay::equipment::putting_on::Dressing::wait_to_put_on crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off	0x140da4430
+ported	f4_gameplay::equipment::putting_on::Dressing::use_in crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off	0x140e2c3e0
+ported	f4_gameplay::equipment::putting_on::Dressing::change_values crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off	0x140dd9930
+ported	f4_gameplay::equipment::taking_off::Dressing::take_off crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off	0x140e1c0b0 0x140e203a0
+ported	f4_gameplay::equipment::taking_off::Dressing::slot_in_use crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off	0x140e1d070
+ported	f4_gameplay::equipment::taking_off::Dressing::empty crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off	0x140e1c390
+ported	f4_gameplay::equipment::taking_off::Dressing::stop_wearing crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off	0x140dbf900
+ported	f4_gameplay::equipment::taking_off::Dressing::remove_worn crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off	0x140dc0ea0
+ported	f4_gameplay::equipment::taking_off::Dressing::stop_using crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off	0x140e2c630
+ported	f4_gameplay::equipment::taking_off::Dressing::stop_using_all crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off	0x140e2c880
+ported	f4_gameplay::equipment::taking_off::Dressing::tell_of_weapons crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off	0x140e2ca00
+ported	f4_gameplay::equipment::taking_off::Dressing::take_all_off crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off	0x140d8e5c0
+ported	f4_gameplay::equipment::taking_off::Dressing::take_each_off crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off	0x140d8e370
+ported	f4_gameplay::equipment::taking_off::Dressing::take_off_where crates/f4-oracle/tests/equipment/choices.rs::people_choose_the_same	0x140e1c690
+ported	f4_gameplay::equipment::taking_off::Dressing::toggle crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off	0x140e1c750
+ported	f4_gameplay::equipment::rules::Dressing::obstacle crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off	0x140e1cd00
+ported	f4_gameplay::equipment::rules::can_use_weapon crates/f4-oracle/tests/equipment/choices.rs::people_choose_the_same	0x140d8eb70
+ported	f4_gameplay::equipment::Gear::in_slot crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off	0x140e2bf70 0x140e2c220
+ported	f4_gameplay::equipment::Gear::at crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off	0x140e2c100
+ported	f4_gameplay::equipment::queue::Gear::wait crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off	0x140da4540 0x140e70bc0
+ported	f4_gameplay::equipment::queue::Gear::forget crates/f4-oracle/tests/equipment/choices.rs::people_choose_the_same	0x140e70d50
+ported	f4_gameplay::equipment::queue::Dressing::do_waiting crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off	0x140e708a0
+ported	f4_gameplay::equipment::queue::Dressing::put_on_waiting crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off	0x140e70a60
+ported	f4_gameplay::equipment::choosing::Dressing::obey_script crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off	0x140dba020
+ported	f4_gameplay::equipment::choosing::best_weapon crates/f4-oracle/tests/equipment/choices.rs::people_choose_the_same	0x1403ff8a0
+ported	f4_gameplay::equipment::choosing::best_ammo crates/f4-oracle/tests/equipment/choices.rs::people_choose_the_same	0x1403ff5c0
+ported	f4_gameplay::equipment::choosing::first_food crates/f4-oracle/tests/equipment/choices.rs::people_choose_the_same	0x140d8e180
+ported	f4_gameplay::equipment::choosing::Dressing::take_best_weapon crates/f4-oracle/tests/equipment/choices.rs::people_choose_the_same	0x140d8e290
+ported	f4_gameplay::equipment::choosing::Dressing::wear_outfit crates/f4-oracle/tests/equipment/choices.rs::people_choose_the_same	0x140dc0310
+ported	f4_gameplay::equipment::choosing::Dressing::wear_usual crates/f4-oracle/tests/equipment/choices.rs::people_choose_the_same	0x140dba9e0
+ported	f4_gameplay::equipment::choosing::Dressing::wear_again crates/f4-oracle/tests/equipment/choices.rs::people_choose_the_same	0x140d8e400
+ported	f4_gameplay::equipment::figures::Protection::of_piece crates/f4-oracle/tests/equipment/figures.rs::what_is_worn_does_the_same	0x140d97160
+ported	f4_gameplay::equipment::figures::Protection::of_worn crates/f4-oracle/tests/equipment/figures.rs::what_is_worn_does_the_same	0x140d97050
+ported	f4_gameplay::equipment::figures::Protection::desirability crates/f4-oracle/tests/equipment/figures.rs::what_is_worn_does_the_same	0x140d8e540
+ported	f4_gameplay::equipment::figures::resistances crates/f4-oracle/tests/equipment/figures.rs::what_is_worn_does_the_same	0x140ca6040
+ported	f4_gameplay::equipment::figures::weight_worn crates/f4-oracle/tests/equipment/figures.rs::what_is_worn_does_the_same	0x140dc3f20
+ported	f4_gameplay::equipment::figures::weight_for crates/f4-oracle/tests/equipment/figures.rs::what_is_worn_does_the_same	0x140d8e930
+ported	f4_gameplay::equipment::figures::Clothing::impression crates/f4-oracle/tests/equipment/figures.rs::what_is_worn_does_the_same	0x140d8a290
+ported	f4_gameplay::equipment::figures::is_overloaded crates/f4-gameplay/src/equipment/tests.rs::whole_numbers_decide_who_carries_too_much	0x140d87240
+ported	f4_gameplay::equipment::figures::reach_unarmed crates/f4-oracle/tests/equipment/figures.rs::what_is_worn_does_the_same	0x140d89a10
+ported	f4_gameplay::equipment::choosing::unarmed crates/f4-oracle/tests/equipment/figures.rs::what_is_worn_does_the_same	0x140662120 0x140dffd80
+ported	f4_gameplay::equipment::footsteps::StepEvents::find crates/f4-oracle/tests/equipment/figures.rs::the_same_events_are_steps	0x140e8f510
+ported	f4_gameplay::equipment::footsteps::StepEvents::is_step crates/f4-oracle/tests/equipment/figures.rs::the_same_events_are_steps	0x140e8f4d0
+ported	f4_gameplay::equipment::footsteps::StepEvents::is_step_in_air crates/f4-oracle/tests/equipment/figures.rs::the_same_events_are_steps	0x140e8f4f0
+ported	f4_gameplay::equipment::letting_go::Dressing::lose crates/f4-oracle/tests/equipment/leaving.rs::the_same_changes_when_things_leave	0x140dadd90
+ported	f4_gameplay::equipment::letting_go::Dressing::drop crates/f4-oracle/tests/equipment/leaving.rs::the_same_changes_when_things_leave	0x140d8ee10
+ported	f4_gameplay::equipment::letting_go::Dressing::player_drops crates/f4-oracle/tests/equipment/leaving.rs::the_same_changes_when_things_leave	0x140e9eca0
+ported	f4_gameplay::equipment::putting_on::Dressing::load_from_inventory crates/f4-oracle/tests/equipment/leaving.rs::the_same_changes_when_things_leave	0x140dfdf90
+ported	f4_gameplay::equipment::letting_go::Dressing::can_be_disarmed crates/f4-oracle/tests/equipment/leaving.rs::the_same_changes_when_things_leave	0x140d8fc20
+ported	f4_gameplay::equipment::letting_go::Dressing::disarm crates/f4-oracle/tests/equipment/leaving.rs::the_same_changes_when_things_leave	0x140d8fd20
+ported	f4_gameplay::equipment::Noise::sound crates/f4-oracle/tests/equipment/figures.rs::things_sound_the_same	0x140d70ab0
+merged	0x140e1bcd0	0x140e1d6d0 0x140e1f7d0
+merged	0x140e1c0b0	0x140e1d780
+merged	0x140d8e370	0x140dde860 0x140e1fc90
+merged	0x140e1d070	0x140e1f260 0x140e1fd50
+merged	0x140e1c690	0x140e20840
+merged	0x140d8e5c0	0x140dd2c20
+merged	0x140dba020	0x140dd2380
+merged	0x140dba9e0	0x140dd1cc0
+merged	0x140dc0310	0x140de5eb0 0x140de5f50 0x140dd6830
+merged	0x140d8e180	0x140dd4410 0x140dd6410
+merged	0x140d97050	0x140dd83e0 0x140de1c10 0x140def1c0 0x140df4010
+merged	0x140dc3f20	0x140de5c60
+merged	0x140d8a290	0x140de6400
+merged	0x140dadd90	0x140dd22f0
+merged	0x140d8fd20	0x140dc74e0
+merged	0x140d8fc20	0x140dc7390 0x140dd7d30
+dropped	nobody registers for events of what somebody puts on: what others have to hear is the list f4_gameplay::equipment::Dressing::deeds	0x140d6d9d0 0x140d6da00 0x140d6dbb0 0x140d6dbe0 0x140dc5f30 0x140dc5fd0 0x140dc60e0 0x140e79aa0 0x140e79ae0
+dropped	only forgets a sum that the original keeps; f4_gameplay::equipment::figures::Protection works it out when it is asked	0x140d8edd0
+dropped	the lock of a list that only one owner changes here	0x140e7ace0
+dropped	gives a list that is the public field f4_gameplay::equipment::Gear::in_use	0x140e7ad00
+dropped	empties a list that is the public field f4_gameplay::equipment::Gear::waiting	0x140e70e40
+```
