@@ -18,7 +18,7 @@ Whoever asks for none of it gets the picture from before, to the pixel.
 
 ## What `crates/f4/src/view/` has to do in each picture
 
-This slice may not touch the view, so **nothing calls these passes yet**. Steps 1 to 5 were tried in `canvas.rs` and gave the numbers below; they are about 20 lines. That was before train 11 came in. With it, they compile, and no pictures were drawn.
+This slice may not touch the view, so **nothing calls these passes yet**. Steps 1 to 5 were tried in `canvas.rs` and gave the numbers below; they are about 20 lines. That was with train 11 in.
 
 **Keep** in `Canvas`: a `SmoothPass`, a `History` (`default()`), and a `Smoothing` from `Smoothing::from_setting` with the value of `sAntiAliasing:Display` (`TAA` if there is none).
 
@@ -75,16 +75,16 @@ Bursts of five pictures, `hold 0.017 W` between them. A pixel counts if its brig
 
 | Direction | Off | TAA | FXAA |
 |---:|---:|---:|---:|
-| 0° | 222,047 | 127,857 | 203,697 |
-| 45° | 114,162 | 58,695 | 106,764 |
-| 90° | 133,317 | 81,112 | 125,734 |
-| 135° | 207,546 | 130,280 | 194,665 |
-| 180° | 160,670 | 87,211 | 149,571 |
-| 225° | 113,458 | 50,058 | 106,093 |
-| 270° | 156,909 | 87,151 | 147,646 |
-| 315° | 244,213 | 152,874 | 226,145 |
+| 0° | 250,340 | 182,396 | 233,038 |
+| 45° | 125,117 | 67,680 | 117,222 |
+| 90° | 152,740 | 98,864 | 145,859 |
+| 135° | 193,397 | 117,383 | 181,191 |
+| 180° | 148,047 | 81,768 | 136,732 |
+| 225° | 116,073 | 52,576 | 109,206 |
+| 270° | 150,788 | 81,115 | 141,663 |
+| 315° | 234,199 | 145,188 | 215,718 |
 
-TAA takes away 37 to 56 of 100, FXAA 6 to 8. What is left is mostly grass and ground right before the camera, which moves by many pixels from one picture to the next. Two things that one could see are gone: white specks on roofs, and branches and wires that come and go in pieces. These counts are larger than others may get, as any up and down among the five pictures counts.
+TAA takes away 27 to 55 of 100, FXAA 5 to 8. Steps are not equally long in each run, as they depend on how long a picture takes: an earlier run had 37 to 56. What is left is mostly grass and ground right before the camera, which moves by many pixels from one picture to the next. Two things that one could see are gone: white specks on roofs, and branches and wires that come and go in pieces. These counts are larger than others may get, as any up and down among the five pictures counts.
 
 ### In a made-up place
 
