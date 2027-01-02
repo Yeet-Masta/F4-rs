@@ -71,7 +71,7 @@ impl Projectile {
     /// world while the weapon points along `muzzle`.
     pub fn hold_model(&mut self, model: &Mat3, muzzle: &Mat3) {
         if let Kind::Beam(_) | Kind::Flames(_) = self.kind {
-            self.hold.rotation = muzzle.transpose() * *model;
+            self.hold.rotation = *model * muzzle.transpose();
         }
     }
 

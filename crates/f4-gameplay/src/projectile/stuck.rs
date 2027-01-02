@@ -13,6 +13,8 @@ settings! {
     pub struct Pins {
         /// How many units behind the tip of what pins it a limb is.
         depth: f32 = Game("fCombatMissileImpaleDepth", -4.0),
+        /// How many units farther to the side than its own depth a limb is.
+        margin: f32 = Game("fCombatMissileLimbOffset", 4.0),
     }
 }
 
@@ -35,11 +37,8 @@ impl Pins {
     /// How a limb lies on the projectile that tore it off, both as they are turned in the world. `thickness` is what
     /// the limb has as its depth.
     pub fn pin(&self, projectile: &Mat3, limb: &Mat3, thickness: f32) -> Pinned {
-        /// How much farther out than its own depth the limb goes, in units.
-        const MARGIN: f32 = 4.0;
-
         let to_projectile = projectile.transpose();
-        let offset = to_projectile * (limb.x_axis * (-thickness - MARGIN));
+        let offset = to_projectile * (limb.x_axis * (-thickness - self.margin));
         Pinned { rotation: to_projectile * *limb, offset: offset + Vec3::Y * self.depth }
     }
 }
@@ -49,7 +48,7 @@ impl Wobble {
     /// Nothing once it is still: then it stays as it was in the last moment.
     pub fn turn(&self, seconds: f32, power: f32, rotation: &Mat3) -> Option<Mat3> {
         let angle = self.angle(seconds, power)?;
-        Some(*rotation * rotation::from_axis(Vec3::X, -angle))
+        Some(*rotation * rotation::from_axis(Vec3::X, angle))
     }
 }
 
@@ -171,7 +170,7 @@ mod tests {
     #[test]
     fn limbs_hang_behind_the_tip() {
         // The arrow flies north, and the limb lies along the x axis with a depth of 6.
-        let pinned = Pins { depth: -4.0 }.pin(&Mat3::IDENTITY, &Mat3::IDENTITY, 6.0);
+        let pinned = Pins { depth: -4.0, margin: 4.0 }.pin(&Mat3::IDENTITY, &Mat3::IDENTITY, 6.0);
         assert_eq!(pinned.offset, Vec3::new(-10.0, -4.0, 0.0));
         assert_eq!(pinned.rotation, Mat3::IDENTITY);
     }

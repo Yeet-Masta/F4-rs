@@ -45,6 +45,11 @@ impl Flash {
         self.is_on
     }
 
+    /// How many seconds have to pass until it can flash again, which may be over, and how many are left of this flash.
+    pub fn times(&self) -> [f32; 2] {
+        [self.pause, self.left]
+    }
+
     /// Lets it flash for a shot. Nothing happens if the last one has only just ended.
     pub fn fire(&mut self) {
         if self.pause <= 0.0 {
