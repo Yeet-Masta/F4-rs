@@ -1,6 +1,6 @@
 # 2-commands-world: commands about things, places, weather and time (S3c)
 
-No new dependency, and no `Cargo.toml` changed. Begun at `claude/2-train11`, which is not in `main` yet.
+No new dependency, and no `Cargo.toml` changed. Begun at `claude/2-train11`, which is in `main` now.
 
 Of the 153 commands of this group, 53 do now what they do in the released game, three have no meaning here and say so in a line, and 97 say `... is not there yet.`
 
@@ -44,6 +44,7 @@ Of the 153 commands of this group, 53 do now what they do in the released game, 
 - `scripts/form_list.rs`: `AddedForms::add`, and `scripts/reference/usage.rs`: `cells_at_door` and `set_cell_public`. Both were in functions for scripts, which call them now.
 - `f4_world::cells::reset::Zones::around` is public.
 - `f4_game`: `Game::visit` (it was `start` in `f4`'s `view.rs`, which calls it now), `Game::pass_time`, `Hands::shake`, `allow_fast_travel` and `may_fast_travel`, and the wishes in `typing.rs`.
+- `f4_game`'s test `the_ground_of_cells_carries_the_player_until_they_fly` waits for the thread that reads bodies. In release it failed in 36 of 200 runs on `main`, as its frames were over before the last bodies were read.
 
 ## Proof
 
