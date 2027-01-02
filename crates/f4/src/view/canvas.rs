@@ -15,7 +15,10 @@ use f4_render::{
     finish_pass::FinishPass,
     forward_pass::{self, ForwardPass},
     geometry_pass::{self, GeometryPass, Kept, Object, Targets},
-    light::{LightPass, LightTargets, Lights},
+    light::{
+        LightPass, LightTargets, Lights,
+        focus::{Casters, Subject},
+    },
     limb_cut::Ends,
     mark_pass::MarkPass,
     shader,
@@ -26,6 +29,7 @@ use f4_render::{
 };
 use f4_scene::{distant::LoadedCells, image};
 use f4_world::weather::Downpour;
+use glam::Vec3;
 use wgpu::{CommandEncoder, CommandEncoderDescriptor, Device, Queue, Texture, TextureView};
 
 use super::{
@@ -214,6 +218,13 @@ fn add_effect<'a>(effect: Option<Prepared<'a>>, layers: &mut Vec<Layer<'a>>, rea
     }
 }
 
+/// Somebody or something that moves with bones.
+pub struct Moving<'a> {
+    pub things: &'a Things<'a>,
+    /// Where they stand, if they have a sharper shadow of the sun than others.
+    pub focus: Option<Vec3>,
+}
+
 /// A picture to draw.
 pub struct Shot<'a> {
     pub view: &'a View,
@@ -232,7 +243,7 @@ pub struct Shot<'a> {
     /// The marks of hits.
     pub marks: Marked<'a>,
     /// Those who move with bones.
-    pub movers: &'a [&'a Things<'a>],
+    pub movers: &'a [Moving<'a>],
     /// The colors that the picture gets in place of its own.
     pub colors: &'a TextureView,
 }
@@ -280,6 +291,24 @@ impl<'a> Canvas<'a> {
             forward: self.forward.clone(),
             targets: Targets::new(&self.device, 1, 1),
         }
+    }
+
+    /// Prepares solid things that are not where they were in the last picture, and gives the shadows that they throw.
+    fn prepare_moving<'t>(
+        &mut self,
+        library: &Library<'_>,
+        things: impl IntoIterator<Item = &'t SolidThing>,
+        view: &View,
+        (objects, hidden): (&mut Vec<Object<'t>>, &mut Hidden<'_>),
+    ) -> Vec<Caster> {
+        let mut casters = Vec::new();
+        for thing in things {
+            let (passes, place) = ((&mut self.geometry, &mut self.light.shadows), thing.place.seen_from(view));
+            let (object, caster) = prepare_solid(passes, library, thing, &place);
+            objects.extend(object.filter(|_| hidden.shows_part(thing, &place)));
+            casters.extend(caster);
+        }
+        casters
     }
 
     /// Prepares what is clear or an effect, if the camera sees it.
@@ -341,19 +370,22 @@ impl<'a> Canvas<'a> {
         self.frame.set(&self.queue, &frame);
         let mut turning = Ready::default();
         let solid = scenery.iter().flat_map(|scenery| &scenery.things.solid).filter(|thing| thing.place.turns());
-        for thing in solid.chain(movers.iter().flat_map(|mover| &mover.solid)) {
-            let (passes, place) = ((&mut self.geometry, &mut self.light.shadows), thing.place.seen_from(view));
-            let (object, caster) = prepare_solid(passes, library, thing, &place);
-            turning.objects.extend(object.filter(|_| hidden.shows_part(thing, &place)));
-            turning.casters.extend(caster);
+        turning.casters = self.prepare_moving(library, solid, view, (&mut turning.objects, &mut hidden));
+        let mut focused = Vec::new();
+        for Moving { things, focus } in movers {
+            let casters = self.prepare_moving(library, &things.solid, view, (&mut turning.objects, &mut hidden));
+            match focus {
+                Some(place) => focused.push((*place, casters)),
+                None => turning.casters.extend(casters),
+            }
         }
-        for end in movers.iter().flat_map(|mover| &mover.ends) {
+        for end in movers.iter().flat_map(|mover| &mover.things.ends) {
             turning.objects.extend(library.drawn(end.prepare(&mut self.ends, view)).into_iter().flatten());
         }
         let squares = scenery.iter().flat_map(|scenery| scenery.clouds.seen_from(view, &self.device));
         let squares: Vec<_> = squares.filter(|(cloud, _)| hidden.shows_cloud(cloud)).collect();
         let mut layers = Vec::new();
-        for things in scenery.iter().map(|scenery| &scenery.things).chain(movers.iter().copied()) {
+        for things in scenery.iter().map(|scenery| &scenery.things).chain(movers.iter().map(|mover| mover.things)) {
             layers.extend(self.prepare_layers(library, things, (view, lights), (&mut turning, &mut hidden)));
         }
         for (cloud, squares) in &squares {
@@ -385,9 +417,11 @@ impl<'a> Canvas<'a> {
         let objects = solid.iter().chain(&turning.objects).chain(&far_objects);
         self.geometry.draw(&mut commands, targets, view, objects);
         let moving = scenery.iter().flat_map(|scenery| &scenery.things.solid).filter(|thing| !thing.bones.is_empty());
-        let moving = moving.chain(movers.iter().flat_map(|mover| &mover.solid));
+        let moving = moving.chain(movers.iter().flat_map(|mover| &mover.things.solid));
         marks.draw(&mut self.marks, &mut commands, (targets, &frame), moving, shot)?;
-        let casters = scenery.iter().flat_map(|scenery| &scenery.casters).chain(&turning.casters);
+        let usual = scenery.iter().flat_map(|scenery| &scenery.casters).chain(&turning.casters).collect();
+        let sharper = focused.iter().filter_map(|(place, casters)| Subject::new(*place, casters)).collect();
+        let casters = Casters { usual, sharper };
         self.light.draw(&mut commands, targets, lit, view, &hidden.lights(lights), casters)?;
         self.left_out = sight.map(|_| hidden.left_out);
         let (clear, covering): (Vec<_>, Vec<_>) = layers.into_iter().partition(Layer::is_see_through);

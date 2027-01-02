@@ -7,6 +7,7 @@ use f4_scene::{
     actor::{self, Actor},
     model::Appearance,
 };
+use glam::Vec3;
 
 use super::{
     draw::{Painter, Things},
@@ -42,6 +43,11 @@ impl<'a> Player<'a> {
         self.0.actor.take(body.pose());
         self.0.actor.move_to(body.actor().place());
         self.0.follow();
+    }
+
+    /// Where they stand.
+    pub fn place(&self) -> Vec3 {
+        self.0.actor.place().translation
     }
 
     /// What there is to draw.

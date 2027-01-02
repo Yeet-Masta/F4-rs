@@ -17,12 +17,13 @@ use f4_world::Reference;
 use f4_world::cells::Place;
 use wgpu::{CommandEncoder, Texture};
 
+#[cfg(test)]
+use super::draw::Things;
 use super::{
     camera::camera,
-    canvas::{Canvas, Shot},
+    canvas::{Canvas, Moving, Shot},
     card::Card,
     cells::Around,
-    draw::Things,
     far::Far,
     hidden::LeftOut,
     library::Library,
@@ -166,8 +167,11 @@ impl<'scope, 'env, 'a: 'scope> Viewer<'scope, 'env, 'a> {
             };
             player.follow(body);
         }
-        let player = seen(self.player.as_ref(), shows_body);
-        let movers: Vec<_> = self.guest.as_ref().map(Mover::things).into_iter().chain(player).collect();
+        let guest = self.guest.as_ref().map(|guest| Moving { things: guest.things(), focus: None });
+        // While nobody talks, the game gives this to the player alone: `f4_render::light::focus::MOST`.
+        let player = self.player.as_ref().filter(|_| shows_body);
+        let player = player.map(|player| Moving { things: player.things(), focus: Some(player.place()) });
+        let movers: Vec<_> = guest.into_iter().chain(player).collect();
         self.marks.follow(marks, &self.library, &engine.forms);
         let (lamps, masks) = self.around.lamps();
         let lights = Lights { sun: moment.sun, ambient: moment.ambient, lamps: lamps.to_vec(), masks: masks.to_vec() };
@@ -232,7 +236,7 @@ impl<'scope, 'env, 'a: 'scope> Viewer<'scope, 'env, 'a> {
     /// The parts of the player, if one sees them from outside.
     #[cfg(test)]
     pub fn seen_player(&self, shows_body: bool) -> Option<&Things<'a>> {
-        seen(self.player.as_ref(), shows_body)
+        self.player.as_ref().filter(|_| shows_body).map(Player::things)
     }
 
     /// What walls have hidden of the last picture, if it was known what they hide.
@@ -262,9 +266,4 @@ impl<'scope, 'env, 'a: 'scope> Viewer<'scope, 'env, 'a> {
         }
         Ok(self.library.report(out)?)
     }
-}
-
-/// The parts of the player, if one sees them from outside.
-fn seen<'player, 'a>(player: Option<&'player Player<'a>>, shows_body: bool) -> Option<&'player Things<'a>> {
-    player.filter(|_| shows_body).map(Player::things)
 }
