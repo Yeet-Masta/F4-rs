@@ -16,14 +16,14 @@ use glam::{Affine3A, Quat, Vec3};
 
 pub use self::wind::Wind;
 use super::{
-    Cloth, Fabric,
+    Cloth, Vertices,
     fabric::{Carrier, Particle, Share, Solve},
 };
 
 /// What a cloth has around it while it falls.
 #[derive(Clone, Copy, Debug)]
 pub struct Moment<'a> {
-    /// Where its bones are at the end of the step.
+    /// Where its bones are at the end of the step, all that the fabric has numbers of.
     pub bones: &'a [Affine3A],
     /// How long the step is, in seconds.
     pub seconds: f32,
@@ -44,7 +44,7 @@ impl Cloth {
         let part_of_step = 1.0 / parts as f32;
         let part_seconds = seconds * part_of_step;
         let keeps_speed = parts != 1 || self.slowdown != 1.0;
-        let held = self.held_particles(&fabric);
+        let held = self.held_particles();
         for part in 0..parts {
             self.move_colliders(part_seconds);
             self.move_held(&held, (part + 1) as f32 * part_of_step);
@@ -89,8 +89,8 @@ impl Cloth {
     }
 
     /// The particles that only bones move, each with its place before the step and after it.
-    fn held_particles(&self, fabric: &Fabric) -> Vec<(usize, [Vec3; 2])> {
-        let held = fabric.particles.iter().enumerate().filter(|(_, particle)| particle.is_held());
+    fn held_particles(&self) -> Vec<(usize, [Vec3; 2])> {
+        let held = self.fabric.particles.iter().enumerate().filter(|(_, particle)| particle.is_held());
         held.map(|(number, _)| (number, [self.previous[number], self.particles.positions[number]])).collect()
     }
 
@@ -128,7 +128,7 @@ impl Cloth {
         /// mistake of the original, but it changes how wind pushes such cloth.
         const FLIPPED: f32 = -3.0;
 
-        let super::Vertices { positions, normals } = &mut self.particles;
+        let Vertices { positions, normals } = &mut self.particles;
         normals.fill(Vec3::ZERO);
         for triangle in &self.fabric.triangles {
             let [a, b, c] = triangle.corners.map(|corner| positions[usize::from(corner)]);

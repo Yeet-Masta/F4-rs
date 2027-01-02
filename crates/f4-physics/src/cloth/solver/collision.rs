@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use glam::{Affine3A, Mat3A, Quat, Vec3};
+use glam::{Affine3A, Mat3A, Quat, Vec3, Vec3A};
 
 use super::{
     super::{
@@ -92,7 +92,7 @@ impl MovingCollider {
     fn advance(&mut self, seconds: f32) {
         let turn = Quat::from_scaled_axis(self.velocity.angular * seconds);
         self.place.matrix3 = Mat3A::from_quat((turn * Quat::from_mat3a(&self.place.matrix3)).normalize());
-        self.place.translation += glam::Vec3A::from(self.velocity.linear * seconds);
+        self.place.translation += Vec3A::from(self.velocity.linear * seconds);
     }
 
     /// How fast a point moves that hangs on it.
@@ -123,11 +123,11 @@ impl Placed {
         let along = from_small.dot(axis);
         let (outwards, away) = direction_and_length(from_small - axis * along);
         let cosine = (1.0 - slope * slope).sqrt();
-        // Where the line begins and ends whose points are nearest to this one.
-        let shifted = along + away * slope / cosine;
-        if shifted <= 0.0 {
+        // How far along the axis the ball is that touches the side where it is nearest.
+        let touching = along + away * slope / cosine;
+        if touching <= 0.0 {
             Nearest::to_ball(position, small, small_radius)
-        } else if shifted >= length {
+        } else if touching >= length {
             Nearest::to_ball(position, big, big_radius)
         } else {
             Nearest { normal: outwards * cosine - axis * slope, distance: away * cosine - along * slope - small_radius }
