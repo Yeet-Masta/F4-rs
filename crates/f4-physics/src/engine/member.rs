@@ -202,9 +202,10 @@ impl Engine {
                 }
             }
             // A trigger has to notice what is in it, so nothing rests there.
-            touches_awake |= self.awake.iter().chain(&self.triggers).any(|&other| {
-                self.bodies.get(other).is_some_and(|other| other.is_added && other.bounds.touches(&bounds))
-                    && self.can_touch(body, other)
+            self.surroundings.visit(&bounds, |key| {
+                let Some(other) = self.bodies.get(key).filter(|other| other.bounds.touches(&bounds)) else { return };
+                let notices = matches!(other.activity, Activity::Awake(_)) || self.triggers.contains(&key);
+                touches_awake |= notices && self.can_touch(body, key);
             });
         }
         if island.is_none() && touches_awake {
@@ -272,6 +273,7 @@ impl Engine {
             let Some(body) = self.bodies.get_mut(key) else { continue };
             body.is_added = false;
             body.needs_contacts = true;
+            self.surroundings.take(key);
             if let Some(motion) = body.motion {
                 self.still_if_alone(motion);
             }
@@ -440,17 +442,23 @@ impl Engine {
 
     /// Whether contacts are looked for between a body that could move and one that does. There are none between two that
     /// only the game moves.
-    fn can_touch(&self, one: BodyKey, other: BodyKey) -> bool {
+    pub(super) fn can_touch(&self, one: BodyKey, other: BodyKey) -> bool {
         let is_held = |key| self.motion_of(key).is_none_or(|(_, motion)| motion.is_keyframed());
         !(is_held(one) && is_held(other)) && self.collide(one, other)
     }
 
-    /// The bodies that rest in some cells. They are in the order of their islands.
+    /// The bodies that rest in some cells, in the order of their islands and then of their keys.
     pub(super) fn resting_in(&self, bounds: &Box16) -> Vec<BodyKey> {
-        let is_there = |key: &BodyKey| {
-            self.bodies.get(*key).is_some_and(|body| body.is_added && body.is_resting() && body.bounds.touches(bounds))
-        };
-        self.islands.bodies().filter(is_there).collect()
+        let mut found = Vec::new();
+        self.surroundings.visit(bounds, |key| {
+            if let Some(body) = self.bodies.get(key).filter(|body| body.is_resting() && body.bounds.touches(bounds))
+                && let Activity::Resting(island) = body.activity
+            {
+                found.push((island, key));
+            }
+        });
+        found.sort_unstable();
+        found.into_iter().map(|(_, key)| key).collect()
     }
 
     /// The box around the shape of a body, seen from the body.
@@ -483,6 +491,7 @@ impl Engine {
         if let Some(body) = self.bodies.get_mut(key) {
             body.bounds = bounds;
         }
+        self.surround(key);
     }
 
     /// Lets a body be awake that is in the world, and its motion too.

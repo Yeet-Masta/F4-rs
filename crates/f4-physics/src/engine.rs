@@ -60,6 +60,7 @@ pub use self::{change::Pivot, member::Weighing};
 
 use self::{
     body::Body,
+    broad::Surroundings,
     cells::Cells,
     grid::{Box16, Grid},
     islands::Islands,
@@ -100,6 +101,8 @@ pub struct Engine {
     /// The bodies that somebody wants to rest. The next step sees to it.
     tired: Vec<BodyKey>,
     grid: Grid,
+    /// The bodies that are in the world, by their cells on the grid.
+    surroundings: Surroundings,
     todo: Vec<Todo>,
     /// Where each body is in the list of what has to be done.
     todo_places: SecondaryMap<BodyKey, usize>,
@@ -200,6 +203,7 @@ impl Engine {
             woken: Vec::new(),
             tired: Vec::new(),
             grid: Grid::new(space.center / METER, space.size / METER),
+            surroundings: Surroundings::default(),
             todo: Vec::new(),
             todo_places: SecondaryMap::new(),
             new_pairs: Vec::new(),
@@ -354,6 +358,7 @@ impl Engine {
             if last != Box16::EMPTY {
                 body.last_bounds = last.shifted(cells);
             }
+            self.surround(key);
             if is_lost {
                 self.todo_for(key).contacts = true;
             }
