@@ -153,7 +153,7 @@ The branch has `claude/2-train9` in it, and then `main` with `2-script-timers`. 
 - **A**, `any_life_is_saved_as_by_the_game`: the made-up games of `2-script-events`, saved by both at any moment.
 - **B**, `any_life_goes_on_after_loading`: the same games, loaded three times each into new machines, half from bytes of the port. Both go on the same. Half of the new machines already have the scripts of their forms, as in the game.
 - **C**, `a_crowd_waits_for_an_object_that_begins_anew` and `who_is_in_an_object_that_begins_anew_comes_first`: up to 400 stacks.
-- **D**, `damaged_wishes_do_the_same`: ten kinds of damage, with the same log.
+- **D**, `damaged_wishes_do_the_same`: nine kinds of damage, with the same log.
 - **E**, `objects_go_when_their_stacks_end`: made by changing saves, as no function here makes such objects.
 
 An ordinary run plays 80 games in A and in B, and 600 to 800 were played before the last changes of tests. `real_saves_are_loaded_as_by_the_game` now loads the listeners, resets and unbindings of the four real saves too.
