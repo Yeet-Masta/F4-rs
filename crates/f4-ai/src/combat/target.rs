@@ -33,6 +33,7 @@ pub use self::{
 use super::{
     area::{Areas, Places},
     controller::{Fighter, Group, SelectorKey},
+    events::{EventKind, Listener},
     group::{Scene, Squad},
 };
 
@@ -337,11 +338,31 @@ impl Selectors {
     pub fn add(&mut self, fighter: &mut Fighter, selector: Selector) -> SelectorKey {
         let key = self.all.insert(selector);
         fighter.selectors.add(key);
+        self.listen(key, fighter);
         key
     }
 
-    /// Takes one away, as when the fight is over.
-    pub fn remove(&mut self, selector: SelectorKey) -> Option<Selector> {
+    /// Lets one that takes the best target hear [whom](Selector::hear_unreachable) the fighter cannot come to.
+    fn listen(&self, selector: SelectorKey, fighter: &mut Fighter) {
+        match self.get(selector).map(Selector::kind) {
+            Some(SelectorKind::Best { .. } | SelectorKind::Preferred { .. }) => {
+                fighter.listeners.listen(EventKind::UnreachableTarget, Listener::Selector(selector));
+            }
+            Some(SelectorKind::Fixed | SelectorKind::Random { .. }) | None => {}
+        }
+    }
+
+    /// Lets the selectors of a fighter who comes out of a save hear of what happens again.
+    pub fn finish_load(&self, fighter: &mut Fighter) {
+        for selector in fighter.selectors.all().to_vec() {
+            self.listen(selector, fighter);
+        }
+    }
+
+    /// Takes one away from a fighter.
+    pub fn remove(&mut self, fighter: &mut Fighter, selector: SelectorKey) -> Option<Selector> {
+        fighter.selectors.remove(selector);
+        fighter.listeners.leave(EventKind::UnreachableTarget, Listener::Selector(selector));
         self.all.remove(selector)
     }
 

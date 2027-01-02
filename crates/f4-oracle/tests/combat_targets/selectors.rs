@@ -25,7 +25,7 @@ use super::{
 
 /// Which kinds there are.
 #[derive(Clone, Copy, Debug)]
-enum Kind {
+pub enum Kind {
     Best,
     Preferring(usize),
     Fixed(usize),
@@ -35,7 +35,7 @@ enum Kind {
 const RANK: u32 = 2;
 
 impl Kind {
-    fn any(random: &mut Random) -> Self {
+    pub fn any(random: &mut Random) -> Self {
         let who = random.below(PEOPLE as u32) as usize;
         match random.below(5) {
             0 => Self::Random(random.between(-0.2, 1.2), random.between(-0.5, 2.0)),
@@ -45,7 +45,7 @@ impl Kind {
         }
     }
 
-    fn ours(self) -> Selector {
+    pub fn ours(self) -> Selector {
         match self {
             Self::Best => Selector::best(RANK),
             Self::Preferring(who) => Selector::preferring(actor(who), RANK),
@@ -59,7 +59,7 @@ impl Kind {
     /// # Safety
     ///
     /// Only within [`fight`].
-    unsafe fn theirs(self, game: &Game, sides: &Fight) -> Object {
+    pub unsafe fn theirs(self, game: &Game, sides: &Fight) -> Object {
         type Make = unsafe extern "win64" fn(usize, usize, u32);
         type MakeFor = unsafe extern "win64" fn(usize, usize, usize, u32);
         type MakeRandom = unsafe extern "win64" fn(usize, usize, u32, f32, f32);
@@ -135,8 +135,7 @@ unsafe fn area(game: &Game, sides: &mut Fight, random: &mut Random) -> (Areas, O
             return (areas, object);
         }
     };
-    let key = areas.insert(ours);
-    sides.fighter.areas.add(key);
+    areas.add(&mut sides.fighter, ours);
     areas.choose(&mut sides.fighter);
     // SAFETY: as above.
     unsafe { *at::<usize>(controller + 0xf8) = object.address() };

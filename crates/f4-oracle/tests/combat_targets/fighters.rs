@@ -3,11 +3,12 @@
 use std::{cell::RefCell, ffi::c_void, ptr};
 
 use f4_ai::combat::{
-    area::{Area, AreaNews, Areas},
-    events::HoldArea,
+    area::{Area, AreaNews, Areas, StandardSettings},
+    controller::Fighter,
+    events::{EventKind, HoldArea, Listener, Listeners},
     group::Scene,
     state::Place,
-    target::{Quarry, QuarrySettings},
+    target::{Quarry, QuarrySettings, Selectors},
 };
 use f4_core::random::Random;
 use f4_forms::{FormId, Link, package::Package};
@@ -20,6 +21,7 @@ use super::{
     fight::{FIGHTER, Fight, Told, facts, fight},
     names::{cases, handle, position, reference, space},
     original::at,
+    selectors::Kind,
     stage::{Object, replaced},
     world::{PEOPLE, PLAYER, actor},
 };
@@ -29,6 +31,14 @@ thread_local! {
     static UNREACHABLE: RefCell<Vec<f32>> = const { RefCell::new(Vec::new()) };
 }
 
+thread_local! {
+    /// Who of the game listens to what.
+    static HEARD: RefCell<Vec<(u32, usize)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Where a controller has the list of its selectors.
+const SELECTORS: usize = 0x100;
+
 /// The radius of everybody in the world for groups.
 const RADIUS: f32 = 1.0;
 
@@ -36,7 +46,7 @@ const RADIUS: f32 = 1.0;
 const THING_DISTANCE: usize = 0x100;
 
 mod stand_ins {
-    use super::{HELD_SIZE, THING_DISTANCE, UNREACHABLE, at, ptr};
+    use super::{HEARD, HELD_SIZE, THING_DISTANCE, UNREACHABLE, at, ptr};
 
     /// What the game makes of a place that a package names, which another test compares.
     pub unsafe extern "win64" fn held(area: usize, place: usize) -> usize {
@@ -54,6 +64,14 @@ mod stand_ins {
     pub extern "win64" fn unreachable(_: usize, target: usize, _: usize, distance: f32, is_added: bool) {
         assert_eq!((target, is_added), (0, true));
         UNREACHABLE.with_borrow_mut(|all| all.push(distance));
+    }
+    pub extern "win64" fn nothing() {}
+    /// The event, and what listens to it.
+    pub unsafe extern "win64" fn listen(_: usize, event: u32, delegate: &[usize; 3]) {
+        HEARD.with_borrow_mut(|heard| heard.push((event, delegate[0])));
+    }
+    pub unsafe extern "win64" fn leave(_: usize, event: u32, listener: &[usize; 2]) {
+        HEARD.with_borrow_mut(|heard| heard.retain(|&other| other != (event, listener[0])));
     }
     pub unsafe extern "win64" fn thing_distance(thing: usize, _: &[f32; 3]) -> f32 {
         // SAFETY: a thing of the test.
@@ -151,8 +169,7 @@ proptest! {
                     let place = Scene::place(&sides.world, actor(FIGHTER));
                     let mut area = Area::standard(place, &settings.standard);
                     area.package = package(index);
-                    let key = areas.insert(area);
-                    sides.fighter.areas.add(key);
+                    areas.add(&mut sides.fighter, area);
                     let object = Object::new(0x110);
                     // SAFETY: the constructor of `CombatAreaStandard`, and `AddCombatArea`. The game never frees it.
                     unsafe {
@@ -288,5 +305,111 @@ proptest! {
             .map(|quarry| quarry.is_valid(&sides.squad, &settings))
             .collect();
         prop_assert_eq!(ours, theirs);
+    }
+    /// Areas and selectors hear of some events, also after loading.
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn areas_and_selectors_listen(seed: u32) {
+        type MakeStandard = unsafe extern "win64" fn(usize, usize, &([f32; 4], usize));
+        type MakeHold = unsafe extern "win64" fn(usize, usize, usize);
+        type FinishLoad = unsafe extern "win64" fn(usize, usize);
+        type One = unsafe extern "win64" fn(usize);
+
+        /// Where the game has the numbers of events, and some numbers for a test.
+        const EVENTS: [(usize, EventKind); 4] = [
+            (0x1_45ad_7398, EventKind::HoldAreaInvalidated),
+            (0x1_45ad_739c, EventKind::Killed),
+            (0x1_45ad_73a0, EventKind::GroupMerged),
+            (0x1_45ad_85a4, EventKind::UnreachableTarget),
+        ];
+
+        let mut game = game();
+        let mut random = Random::new(!seed);
+        let mut sides = Fight::new(&mut game, seed);
+        let controller = sides.theirs.controller(FIGHTER);
+        let (mut areas, mut selectors) = (Areas::default(), Selectors::default());
+        for (number, (address, _)) in (1..).zip(EVENTS) {
+            // SAFETY: the number of an event, which the game gives it when it starts.
+            unsafe { *game.global::<u32>(address) = number };
+        }
+        let (ours, theirs) = held(&sides, &game, &mut random);
+        let place = Scene::place(&sides.world, actor(FIGHTER));
+        let hold = Area::hold(ours, &[], reference(PLAYER as u32 + 1), sides.world.clock);
+        let kinds: Vec<_> = (0..random.below(4)).map(|_| Kind::any(&mut random)).collect();
+        let (hold_key, _) = (
+            hold.clone().map(|hold| areas.add(&mut sides.fighter, hold)),
+            areas.add(&mut sides.fighter, Area::standard(place, &StandardSettings::default())),
+        );
+        let keys: Vec<_> = kinds.iter().map(|kind| selectors.add(&mut sides.fighter, kind.ours())).collect();
+        let functions: [(usize, *const c_void); 3] = [
+            (0x1_4087_a350, stand_ins::listen as _),
+            (0x1_4087_ecd0, stand_ins::leave as _),
+            (0x1_4089_ea60, stand_ins::nothing as _),
+        ];
+
+        /// What listens, by its place among the areas or the selectors.
+        fn heard_by_ours(fighter: &Fighter) -> Vec<(EventKind, Listener)> {
+            EVENTS.iter().flat_map(|&(_, kind)| fighter.listeners.of(kind).into_iter().map(move |it| (kind, it))).collect()
+        }
+
+        let pointer = ptr::from_mut(&mut *game);
+        HEARD.with_borrow_mut(Vec::clear);
+        // SAFETY: the signatures are those of what each replaces. Then the constructors of areas and selectors,
+        // `FinishLoadGame` of the controller, which has them in its lists, and `ClearCombatController`.
+        unsafe {
+            act(&mut *pointer, |_| replaced(&mut *pointer, &functions, || {
+                let game = &*pointer;
+                let (held, standard) = (Object::new(0x110), Object::new(0x110));
+                let mut their_areas = vec![standard.address()];
+                if hold.is_some() {
+                    game.function::<MakeHold>(0x1_40ff_ca60)(held.address(), controller, theirs.address());
+                    their_areas.insert(0, held.address());
+                }
+                let there = sides.theirs.place(&place);
+                game.function::<MakeStandard>(0x1_40ff_c0d0)(standard.address(), controller, &there);
+                let objects: Vec<_> = kinds.iter().map(|kind| kind.theirs(game, &sides)).collect();
+                let their_selectors: Vec<_> = objects.iter().map(Object::address).collect();
+                let heard_by_theirs = || {
+                    let listener = |address| match their_areas.iter().position(|&it| it == address) {
+                        Some(index) => Listener::Area(sides.fighter.areas.all()[index]),
+                        None => Listener::Selector(keys[their_selectors.iter().position(|&it| it == address).unwrap()]),
+                    };
+                    let heard = HEARD.with_borrow(Clone::clone);
+                    (1..).zip(EVENTS).flat_map(|(number, (_, kind))| {
+                        heard.iter().filter(move |heard| heard.0 == number)
+                            .map(|&(_, address)| (kind, listener(address))).collect::<Vec<_>>()
+                    }).collect::<Vec<_>>()
+                };
+                prop_assert_eq!(heard_by_ours(&sides.fighter), heard_by_theirs());
+
+                // Nobody listens in what comes out of a save.
+                HEARD.with_borrow_mut(Vec::clear);
+                let mut loaded = sides.fighter.clone();
+                loaded.listeners = Listeners::default();
+                areas.finish_load(&mut loaded);
+                selectors.finish_load(&mut loaded);
+                *at::<usize>(controller + 0xe0) = their_areas.as_ptr().expose_provenance();
+                *at::<u32>(controller + 0xf0) = their_areas.len() as u32;
+                *at::<usize>(controller + SELECTORS) = their_selectors.as_ptr().expose_provenance();
+                *at::<u32>(controller + SELECTORS + 0x10) = their_selectors.len() as u32;
+                game.function::<FinishLoad>(0x1_4089_fe70)(controller, controller);
+                prop_assert_eq!(heard_by_ours(&loaded), heard_by_theirs());
+
+                // All but the area that never listens goes.
+                if hold_key.is_some() {
+                    areas.stop_holding(&mut loaded, None);
+                    game.function::<One>(0x1_40ff_cfa0)(held.address());
+                }
+                for ((&key, kind), object) in keys.iter().zip(&kinds).zip(&objects) {
+                    selectors.remove(&mut loaded, key);
+                    if let Kind::Best | Kind::Preferring(_) = kind {
+                        game.function::<One>(0x1_410a_2fc0)(object.address());
+                    }
+                }
+                prop_assert_eq!(heard_by_ours(&loaded), []);
+                prop_assert_eq!(heard_by_theirs(), []);
+                Ok(())
+            }))
+        }?;
     }
 }

@@ -27,7 +27,7 @@ pub use self::{
 };
 use super::{
     controller::{AreaKey, Class, Fighter},
-    events::{Event, HoldArea},
+    events::{Event, EventKind, HoldArea, Listener},
     group::Target,
     shapes::{Member, Segment, Shape, Solid},
     state::Place,
@@ -266,6 +266,15 @@ impl Area {
         Self::new(Bounds::around(place, settings.least_radius), Kind::Standard(Standard::default()))
     }
 
+    /// What it has to hear of: who holds a position hears that others [gave up one](Self::hear_given_up), that somebody
+    /// [died](Self::hear_death), and that their group [became one with another](Self::hear_merge).
+    fn events(&self) -> &'static [EventKind] {
+        match self.kind {
+            Kind::Hold(_) => &[EventKind::HoldAreaInvalidated, EventKind::Killed, EventKind::GroupMerged],
+            Kind::Fixed | Kind::Around(_) | Kind::Standard(_) => &[],
+        }
+    }
+
     /// The number by which the one that counts is chosen, unless it does not count now.
     pub fn current_rank(&self) -> Option<u32> {
         (self.is_enabled && self.is_active).then_some(self.rank)
@@ -318,6 +327,27 @@ impl Areas {
     /// Adds one. It is not one of a fighter's yet.
     pub fn insert(&mut self, area: Area) -> AreaKey {
         self.all.insert(area)
+    }
+
+    /// Adds one for a fighter. It counts after the next [choice](Self::choose).
+    pub fn add(&mut self, fighter: &mut Fighter, area: Area) -> AreaKey {
+        let key = self.insert(area);
+        fighter.areas.add(key);
+        self.listen(key, fighter);
+        key
+    }
+
+    fn listen(&self, area: AreaKey, fighter: &mut Fighter) {
+        for &event in self.get(area).map_or(&[][..], Area::events) {
+            fighter.listeners.listen(event, Listener::Area(area));
+        }
+    }
+
+    /// Lets the areas of a fighter who comes out of a save hear of what happens again.
+    pub fn finish_load(&self, fighter: &mut Fighter) {
+        for area in fighter.areas.all().to_vec() {
+            self.listen(area, fighter);
+        }
     }
 
     /// Takes one away, as when the fight is over.
@@ -375,9 +405,7 @@ impl Areas {
         clock: Clock,
     ) -> Option<AreaKey> {
         let area = Area { package, ..Area::hold(areas, lost, player, clock)? };
-        let key = self.insert(area);
-        fighter.areas.add(key);
-        Some(key)
+        Some(self.add(fighter, area))
     }
 
     /// Lets a fighter no longer hold a position for a package. Says whether that one counted. Then another area does now,
@@ -387,7 +415,9 @@ impl Areas {
         let Some(key) = fighter.areas.all().iter().copied().find(|&key| self.get(key).is_some_and(is_meant)) else {
             return false;
         };
-        self.remove(key);
+        for &event in self.remove(key).as_ref().map_or(&[][..], Area::events) {
+            fighter.listeners.leave(event, Listener::Area(key));
+        }
         let was_best = fighter.areas.remove(key);
         if was_best {
             self.choose(fighter);
