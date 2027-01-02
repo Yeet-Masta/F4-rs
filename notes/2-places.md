@@ -100,7 +100,7 @@ Left aside: `coll-map-choice` wants no `HashMap` whose order one can see. Those 
 
 ## Commands for the ledger
 
-This slice closes 71 rows. 16 more functions are compared here as well, but `2-who-appears` closed their rows, and they stay as it wrote them. Nine of them name `Territories`, where `Atlas` does the same with the order of the plugins.
+This slice closes 71 rows. 16 more functions are compared here as well, but `2-who-appears` closed their rows, and they stay as it wrote them. Eight of them name `Territories`, where `Atlas` does the same with the order of the plugins.
 
 ```text
 cargo xtask mark - <<'END'
