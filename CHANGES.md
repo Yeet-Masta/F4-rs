@@ -225,6 +225,10 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | A place that is nowhere in the record | Is written into each save, though everybody has the same one for it | Is not written | Nobody | `made_up_packages_give_the_same_inputs` in `crates/f4-oracle/tests/package_inputs.rs` |
 | Order of scripts that are told of the same hit, effect, radiation, hint, menu or animation | That of a hash table of addresses, another one in each run | That in which they asked | Scripts that depend on chance | None: `scripts_are_told_the_same` compares them without their order |
 | A timer that is left over when a script was forgotten, because the one that took the place of a cancelled one is not looked at | Tells the old script, which is not there any more | Finds its script by thing and class when it ends. If the thing has got a new script of the same class, that one is told | Scripts that are taken off and put on again while a timer runs | None |
+| Several bodies held together, of which only the game moves the whole, get their mass back | Forgets to turn the axes along, so that they jump when they are moved next | They stay where they are | Nobody, as far as known | `all_bodies_are_the_same_after_each_command` in `crates/f4-oracle/tests/bodies/commands.rs`, which calls for the original what it forgets |
+| Bodies of different density that are put together | All are as dense as the first | Each keeps its own weight | Things that are made of parts could weigh a little more or less | None: the test takes bodies of the same density |
+| One change wakes several groups of resting bodies | In the order of a tree of boxes | In the order of their numbers | Nobody, until slice 9 | None |
+| A point of a thin stick is to have a velocity | Misses it by some percent | Has it | Nobody | `solid_bodies_are_the_same_after_each_command` in `crates/f4-oracle/tests/bodies/` |
 
 ## Found, and not changed yet
 

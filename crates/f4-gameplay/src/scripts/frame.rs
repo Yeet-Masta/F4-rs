@@ -352,7 +352,7 @@ mod tests {
     use f4_formats::script::Script;
     use f4_script::{Finished, Handle, Limits, Natives, Request, StackId, Surroundings, Value};
 
-    use super::{Clocks, Host, Loading, Scripts};
+    use super::{Clocks, Host, Loading, Scripts, within};
     use crate::scripts::{
         debug::Logs,
         later::{Done, Later, Line},
@@ -484,5 +484,11 @@ mod tests {
         assert_eq!((game.later, game.requests), (Later::default(), vec![]));
         assert_eq!(game.logs.users().count(), 0);
         assert_eq!(scripts.clocks().played, 1000);
+    }
+
+    #[test]
+    fn times_from_files_stay_within_their_limits() {
+        let brought = [-1.0, 0.0, 5.0, 10.0, 11.0, f32::INFINITY, f32::NAN].map(|number| within(number, 10.0));
+        assert_eq!(brought, [0.1, 0.1, 5.0, 10.0, 10.0, 10.0, 0.1]);
     }
 }
