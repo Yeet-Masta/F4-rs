@@ -1,11 +1,9 @@
+
 [package]
 name = "f4-ai"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
-
-[lints]
-workspace = true
 
 [dependencies]
 bitflags.workspace = true
@@ -15,3 +13,6 @@ f4-forms.workspace = true
 f4-save.workspace = true
 f4-world.workspace = true
 glam.workspace = true
+
+[lints]
+workspace = true
