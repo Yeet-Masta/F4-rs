@@ -457,6 +457,43 @@ fn without_scripts(data: &[u8]) -> Vec<u8> {
     others.flat_map(|field| [&field.tag.0[..], &(field.data.len() as u16).to_le_bytes(), field.data].concat()).collect()
 }
 
+/// Gives some packages times and flags that are rare together in the owner's game: those that take their time from any
+/// hour on, also in scenes, those that somebody only does once a day and has to go to their place for, and those that
+/// unlock doors at their end.
+fn vary(package: u32, data: &mut Vec<u8>) {
+    /// Where the fields have the flags, the hour, and how long it takes.
+    const FLAGS: usize = 0;
+    const HOUR: usize = 3;
+    const MINUTES: usize = 8;
+
+    let rare = match package % 8 {
+        0 => Flags::MUST_COMPLETE,
+        1 => Flags::MUST_REACH_PLACE | Flags::ONCE_PER_DAY,
+        2 => Flags::MUST_COMPLETE | Flags::IS_FROM_SCRIPT,
+        3 => Flags::UNLOCKS_DOORS_AT_END,
+        _ => return,
+    };
+    let fields = Fields::new(data).map(Result::unwrap);
+    *data = fields
+        .flat_map(|field| {
+            let mut value = field.data.to_vec();
+            match &field.tag.0 {
+                b"PKDT" => {
+                    let old = Flags::from_bits_retain(u32::from_le_bytes(value[FLAGS..][..4].try_into().unwrap()));
+                    let flags = old.difference(Flags::MUST_COMPLETE) | rare;
+                    value[FLAGS..][..4].copy_from_slice(&flags.bits().to_le_bytes());
+                }
+                b"PSDT" if rare.contains(Flags::MUST_COMPLETE) => {
+                    value[HOUR] = 0xff;
+                    value[MINUTES..][..4].copy_from_slice(&180_u32.to_le_bytes());
+                }
+                _ => {}
+            }
+            [&field.tag.0[..], &(value.len() as u16).to_le_bytes(), &value].concat()
+        })
+        .collect();
+}
+
 /// Reads them once.
 fn records() -> &'static Records {
     const WANTED: [Tag; 4] = [Package::TAG, FormList::TAG, Person::TAG, Quest::TAG];
@@ -465,7 +502,10 @@ fn records() -> &'static Records {
         for item in items {
             match item.unwrap() {
                 Item::Record(record) if WANTED.contains(&record.tag) => {
-                    let data = record.data().unwrap().into_owned();
+                    let mut data = record.data().unwrap().into_owned();
+                    if record.tag == Package::TAG {
+                        vary(record.id, &mut data);
+                    }
                     let head = [data.len() as u32, 0, record.id, 0].map(u32::to_le_bytes).concat();
                     let group = plugin.entry(record.tag).or_default();
                     group.extend([&record.tag.0[..], &head, &record.version.to_le_bytes(), &[0; 2], &data].concat());
@@ -1483,10 +1523,27 @@ impl Both<'_> {
             self.errands.command.stays_for = stays_for;
             write(self.nearest, field::STAYS_FOR, stays_for);
         }
-        if random.below(6) == 0 {
-            self.errands.plays_end = false;
-            write(self.near, field::PLAYS_END, 0_u8);
+        let hours: Object = read(self.process, 0);
+        if random.below(6) == 0 && hours != 0 {
+            let hour = facts().now.hour as i32;
+            self.errands.checked_hour = Some(hour);
+            write(hours, 0, hour);
         }
+        if random.below(6) == 0 {
+            let plays_end = facts().closeness.is_near() && random.below(4) == 0;
+            self.errands.plays_end = plays_end;
+            write(self.near, field::PLAYS_END, plays_end);
+        }
+    }
+
+    /// They are in another place without having walked there.
+    fn moves(&mut self) {
+        let (game, actor) = (self.game, self.actor());
+        self.both(
+            "move",
+            |errands, world| errands.update_start(world),
+            |_| call!(game, 0x1_40da_a230, fn(Object), actor),
+        );
     }
 
     /// Does one thing of many on both sides.
@@ -1750,6 +1807,9 @@ fn people_have_the_same_packages() {
             both.disturb(random);
             if random.below(2) == 0 {
                 both.begin_steps();
+            }
+            if random.below(4) == 0 {
+                both.moves();
             }
             *happened.entry(both.act(random)).or_default() += 1;
             both.goes_on();

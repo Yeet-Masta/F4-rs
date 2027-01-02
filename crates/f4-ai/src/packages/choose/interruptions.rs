@@ -49,9 +49,6 @@ impl<S> Errands<S> {
         is_created: bool,
         world: &mut W,
     ) {
-        if self.is_mounting {
-            return;
-        }
         if is_created {
             package.set_created();
         }
@@ -189,7 +186,7 @@ impl<S> Errands<S> {
             errand.step = if before.step > last_step_of(&errand.package) { 0 } else { before.step };
         }
         self.set_target(before.target, world.closeness());
-        self.marks = self.marks & Marks::HAS_PLAYED | before.marks;
+        self.marks = before.marks;
         // As in the original, this can be of another package, if `before` itself had no steps. It is stopped
         // with this one.
         if let Some(doing) = self.before_doing.take()

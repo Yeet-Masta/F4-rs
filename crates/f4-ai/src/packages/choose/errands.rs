@@ -536,7 +536,6 @@ impl<S> Errands<S> {
         if !(world.is_in_fight() && !world.ignores_fights()) {
             world.request(Request::LookAway);
         }
-        self.update_start(world);
         true
     }
 
@@ -586,7 +585,6 @@ impl<S> Errands<S> {
         {
             world.request(Request::UnlockDoors);
         }
-        self.update_start(world);
         self.goes_on_for_player = false;
         self.clear_targets(world.closeness());
         self.end_short_interruption(world);
@@ -642,7 +640,7 @@ impl<S> Errands<S> {
     pub(super) fn reset<W: Surroundings<State = S>>(&mut self, world: &mut W) {
         if world.closeness().is_near() {
             self.goes_on_for_player = false;
-            self.marks = self.marks.difference(Marks::all());
+            self.marks = Marks::empty();
             self.clear_targets(world.closeness());
             world.request(Request::ForgetLeader);
         }
@@ -681,15 +679,22 @@ impl<S> Errands<S> {
             Chosen::Made(made) => made.uses_start(),
         });
         if uses_start {
-            self.start = Some(world.spot());
+            self.note_start(world);
         }
     }
 
     /// Notes anew where they are, if that was noted before.
     pub fn update_start(&mut self, world: &impl Surroundings) {
         if self.start.is_some() && self.running().is_some() {
-            self.start = Some(world.spot());
+            self.note_start(world);
         }
+    }
+
+    /// The original never changes where they looked, once they have such a place.
+    fn note_start(&mut self, world: &impl Surroundings) {
+        let now = world.spot();
+        let heading = self.start.as_ref().map_or(now.heading, |start| start.heading);
+        self.start = Some(Spot { heading, ..now });
     }
 
     pub(super) fn note_done(&mut self, package: &Chosen, flags: Flags, day: u8) {
