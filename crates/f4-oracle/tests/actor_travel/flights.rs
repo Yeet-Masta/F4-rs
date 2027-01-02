@@ -8,7 +8,7 @@ use std::{
 
 use f4_ai::{
     life::{Flight, Posture},
-    movement::travel::flight::{Act, Action, Deed, Flying, Journey, Landing, Maneuver, Who},
+    movement::travel::flight::{Act, Deed, Flying, Journey, Landing, Maneuver, Who},
 };
 use f4_forms::FormId;
 use f4_navigation::Facing;
@@ -430,8 +430,7 @@ fn is_same(ours: &[Did], theirs: &[Did]) -> bool {
 }
 
 /// Somebody who flies, for the game and for us.
-struct Both<'g> {
-    game: &'g Game,
+struct Both {
     me: Address,
     flying: Flying,
     journey: Option<Journey>,
@@ -439,8 +438,8 @@ struct Both<'g> {
     plays: bool,
 }
 
-impl<'g> Both<'g> {
-    fn any(game: &'g Game, choices: &mut Choices) -> Self {
+impl Both {
+    fn any(game: &Game, choices: &mut Choices) -> Self {
         begin();
         let actor = Actor::any(choices);
         let flying = any_flying(choices, &actor);
@@ -476,7 +475,7 @@ impl<'g> Both<'g> {
             conditions_hold: choices.one_in(2),
         });
         let journey = has_journey.then(|| Journey { errand, maneuver });
-        Self { game, me, flying, journey, request, plays: actor.plays }
+        Self { me, flying, journey, request, plays: actor.plays }
     }
 
     fn check(&mut self, deeds: &[Deed], rest: &[Did]) {

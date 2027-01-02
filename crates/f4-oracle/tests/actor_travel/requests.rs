@@ -63,27 +63,45 @@ pub enum Kind {
     Halt,
     Fly,
     TakeOff,
+    /// A request that has no kind of its own.
+    Any,
 }
 
 /// What tells kinds of requests from each other: the functions that say the kind.
-const KINDS: [(Kind, usize); 4] = [
+const KINDS: [(Kind, usize); 5] = [
     (Kind::Way, 0x1_4077_b640),
     (Kind::Halt, 0x1_4079_8c50),
     (Kind::Fly, 0x1_4079_26c0),
     (Kind::TakeOff, 0x1_4079_6180),
+    (Kind::Any, 0x1_424c_2270),
 ];
+
+/// The numbers that these functions give.
+pub struct Kinds([(Kind, u32); 5]);
+
+impl Kinds {
+    pub fn new(game: &Game) -> Self {
+        // SAFETY: these functions take nothing and give a number.
+        Self(
+            KINDS.map(|(kind, address)| unsafe {
+                (kind, game.function::<unsafe extern "win64" fn() -> u32>(address)())
+            }),
+        )
+    }
+}
 
 /// Reads a request of the game.
 pub fn read(game: &Game, request: Address) -> Asked {
+    read_with(&Kinds::new(game), request)
+}
+
+pub fn read_with(kinds: &Kinds, request: Address) -> Asked {
     // SAFETY: a table of functions, of which the second gives the kind.
     let number = unsafe {
         let functions: *const unsafe extern "win64" fn(Address) -> u32 = get(request, 0);
         (*functions.add(1))(request)
     };
-    let kind = KINDS.into_iter().find(|&(_, address)| {
-        // SAFETY: these functions take nothing and give a number.
-        unsafe { game.function::<unsafe extern "win64" fn() -> u32>(address)() == number }
-    });
+    let kind = kinds.0.iter().find(|(_, other)| *other == number);
     let (start_flags, goal_flags) = (get::<u8>(request, 0x3b), get::<u8>(request, 0x83));
     let spot = |offset| (bits(Vec3::from(get::<[f32; 3]>(request, offset))), cell_at(part(request, offset)));
     let count = get::<u32>(request, 0xf0) as usize;
@@ -91,7 +109,7 @@ pub fn read(game: &Game, request: Address) -> Asked {
     let keys: Address = get(request, 0xd0);
     let parameters: Address = get(request, 0x100);
     Asked {
-        kind: kind.map_or(Kind::Way, |(kind, _)| kind),
+        kind: kind.map_or(Kind::Way, |(kind, _)| *kind),
         start: spot(0x10),
         start_heading: (start_flags & 1 != 0).then(|| get(request, 0x40)),
         goal: spot(0x58),
@@ -479,9 +497,14 @@ fn any_goal(choices: &mut Choices) -> Goal {
     }
 }
 
+/// Somebody whom nobody rides and who follows nobody.
+pub fn any_goer(actor: &Actor) -> Goer {
+    ours(actor, &Company { avoids_player: true, ..Company::default() })
+}
+
 /// Anything that somebody asks for, who looks anywhere at the goal.
 pub fn any_errand(choices: &mut Choices, actor: &Actor) -> Errand {
-    let goer = ours(actor, &Company::default());
+    let goer = any_goer(actor);
     let mut errand = goer.errand(&any_goal(choices), Vec::new());
     if choices.one_in(3) {
         let goal = &mut errand.search.request.goal;

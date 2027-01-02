@@ -17,8 +17,8 @@ use f4_oracle::game::{Game, game};
 use glam::Vec3;
 
 use super::{
-    original::{Address, Choices, MANY_USERS, answer, begin, call, get, is_complete, memory, object, put, registry},
-    stage::{self, Actor, Did, ME, PLAYER, Restored, WARPS, functions, log, made, near_data, place, process, stand_in},
+    original::{Address, Choices, MANY_USERS, answer, begin, call, get, is_complete, memory, object, put},
+    stage::{self, Actor, Did, PLAYER, Restored, WARPS, functions, log, made, near_data, place, process, stand_in},
     strings,
 };
 

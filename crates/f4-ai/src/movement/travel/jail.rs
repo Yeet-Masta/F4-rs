@@ -1,4 +1,4 @@
-//! Followers of the player who goes to jail: they wait outside.
+//! Followers of the player who goes to jail: they are put to where the door of the jail leads, and wait there.
 
 /// Somebody who is there when the player goes to jail or comes out again.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -16,20 +16,20 @@ pub struct Companion {
 /// What a [`Companion`] does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum JailOrder {
-    /// They go to the door of the jail, and wait there.
-    GoToDoor,
+    /// They are [put](super::leap) to the other side of the door, begin anew there, and wait if they are told to.
+    GoThroughDoor,
     /// They do not wait any more.
     StopWaiting,
 }
 
 impl Companion {
-    /// What they do. `has_door` says whether the jail has a door at which to wait.
+    /// What they do. `has_door` says whether anybody knows which door that is.
     pub fn order(&self, has_door: bool) -> Option<JailOrder> {
-        /// Who is so close to the other side of the door was locked up, too.
+        /// Who is so close to the other side of the door is there, in game units.
         const INSIDE: f32 = 200.0;
 
         if self.follows_player && has_door {
-            return Some(JailOrder::GoToDoor);
+            return Some(JailOrder::GoThroughDoor);
         }
         let is_inside = self.distance_inside.is_some_and(|distance| distance * distance < INSIDE * INSIDE);
         (self.waits && self.package_waits && is_inside).then_some(JailOrder::StopWaiting)
