@@ -48,7 +48,7 @@ Release, 4 cores in the cloud, from the archive to the first frame, the fastest 
 | `StreamingInstallMenu` | 99 ms | 52 ms |
 | `LevelUpMenu` | 186 ms | 71 ms |
 
-**42 of 46 menus open in less than 20 milliseconds.** The others are the last three above and, by a hair, `MainMenu` (20.1). What is left is Ruffle's: 9 ms to make its own classes for each player, scripts of the HUD, and for the level-up menu 4.6 MB of shapes and unpacking them. The test counts the time that its own thread works, so that other tests do not disturb it, and wants 30 of 46.
+**42 of 46 menus open in less than 20 milliseconds.** The others are the last three above and, by a hair, `MainMenu` (20.1). What is left is Ruffle's: 9 ms to make its own classes for each player, scripts of the HUD, and for the level-up menu 4.6 MB of shapes and unpacking them. The test counts the time that its own thread works, keeps the other tests of its program waiting, and wants 30 of 46, as the machine can have other work.
 
 What made the difference: fonts read once (about 16 ms for each menu), and movies that are not packed again after `scaleform.gfx` is put in.
 

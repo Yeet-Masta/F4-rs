@@ -384,12 +384,14 @@ fn open_quickly(files: &files::Files, path: &str, shared: &Shared) -> Duration {
 }
 
 #[test]
-#[ignore = "needs the game's files"]
+#[ignore = "needs the game's executable and files"]
 fn most_menus_open_in_less_than_20_milliseconds() {
     /// The fastest of so many counts, as a processor with more to do is slower.
     const ATTEMPTS: u32 = 5;
     const MOST: Duration = Duration::from_millis(20);
 
+    // The other tests wait for the game, so that none of them slows this one down.
+    let _alone = game();
     let mut files = files::Files::new(data::folder());
     files.add_archive(INTERFACE).unwrap();
     files.add_archive(AUTOMATRON).unwrap();
