@@ -4,7 +4,6 @@ use std::collections::HashMap;
 
 use f4_ai::combat::ways::{Step, Way};
 use f4_navigation::{Footing, Outcome, PathPoint};
-use glam::Vec3;
 
 use crate::{
     fighter::{GamePoint, GameSteps, GameWay},
@@ -115,6 +114,5 @@ pub fn compare(ground: &Ground, ours: &Way, theirs: &GameWay, is_goal_known: boo
     if is_goal_known && theirs.radius >= 0.0 && ours.goal.radius.to_bits() != theirs.radius.to_bits() {
         return Err(format!("radius {} and not {}", ours.goal.radius, theirs.radius));
     }
-    let _ = Vec3::ZERO;
     Ok(())
 }

@@ -297,7 +297,7 @@ fn who_wants_to_shoot_goes_the_same_way() {
     const RANGE: usize = 0x30;
     const POSSIBLE_RANGE: usize = 0x38;
     compare_kind(|case, counts, request, walker, random| {
-        SEARCH.fetch_add(1, Ordering::Relaxed);
+        SEARCH.store(random.below(u32::MAX), Ordering::Relaxed);
         let settings: FightingPlaceSettings = case.ground.game.settings(0);
         let room: RoomSettings = case.ground.game.settings(0);
         let dangers = any_dangers(request, random);
@@ -341,7 +341,7 @@ fn who_wants_to_shoot_goes_the_same_way() {
 fn who_takes_cover_goes_the_same_way() {
     const SEARCH_FOR_COVER: usize = 8;
     compare_kind(|case, counts, request, walker, random| {
-        SEARCH.fetch_add(1, Ordering::Relaxed);
+        SEARCH.store(random.below(u32::MAX), Ordering::Relaxed);
         let settings: FightingPlaceSettings = case.ground.game.settings(0);
         let range = any_range(request.path.goal.position, random);
         let mut cover = TakeCover::new(range, &MadeUp, &settings);

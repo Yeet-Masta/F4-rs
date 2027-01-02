@@ -293,7 +293,7 @@ fn finds_places_to_keep_away_shoot_and_hide() {
 
     let (settings, needs) = (FightingPlaceSettings::default(), RoomSettings::default());
     let range = Range { target: at(480.0, 480.0), least: 100.0, most: 400.0 };
-    let mut shoot = Shoot::new(Shooter {
+    let shooter = Shooter {
         range,
         possible_range: range,
         aims_at: range.target,
@@ -306,7 +306,11 @@ fn finds_places_to_keep_away_shoot_and_hide() {
         eyes: Vec3::Z * 100.0,
         settings: &settings,
         room: &needs,
-    });
+    };
+    // In the game, this is not quite 7 steps of 5 degrees upward.
+    let edge = Vec3::new(1945.1766, 499.40466, 1406.2004);
+    assert_eq!(Shooter { aims_at: Vec3::ZERO, ..shooter }.direction_of(edge), [15, -6]);
+    let mut shoot = Shoot::new(shooter);
     let place = last(&stage.finder().look_for(&request, &mut shoot, &Usual));
     assert!(place.x > 300.0 && (100.0..=400.0).contains(&place.distance(range.target)), "{place}");
 

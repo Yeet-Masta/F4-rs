@@ -138,12 +138,15 @@ impl PathBuilder<'_> {
     fn room_ahead(&self, point: &PathPoint, ahead: Vec3, space: Place) -> (Vec3, Vec3) {
         let start = point.position;
         let goal = start + ahead;
-        let mut end = self.go(self.place_of_point(point, space), start, goal).map_or_else(|end| end, |_| goal);
+        let place = self.place_of_point(point, space);
+        let mut end = self.go(place, start, goal).map_or_else(|end| end, |_| goal);
+        // From now on, the triangle is known also for a point that only had a mesh.
+        let hint = place.map_or(*point, |place| PathPoint { footing: Footing::Triangle(place.at), ..*point });
         let way = end - start;
         let offset = maths::direction(way.cross(Vec3::Z)) * self.walker.radius;
         for side in [-offset, offset] {
             let from = start + side;
-            if let Err(reached) = self.go(self.place_beside(point, from, space), from, end + side)
+            if let Err(reached) = self.go(self.place_beside(&hint, from, space), from, end + side)
                 && (reached - from).length_squared() < way.length_squared()
             {
                 end = reached;

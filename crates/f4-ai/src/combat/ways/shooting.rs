@@ -1,6 +1,6 @@
 //! Searches for a place to fight from: one to shoot from, or behind cover.
 
-use std::{collections::HashSet, fmt::Debug};
+use std::{collections::HashSet, f32::consts::PI, fmt::Debug};
 
 use f4_core::{
     maths::{self, Sphere},
@@ -137,10 +137,12 @@ impl Shooter<'_> {
 
     /// Numbers for the direction in which a place is, as seen from the target. All that counts is whether two are the
     /// same.
-    fn direction_of(&self, place: Vec3) -> [i32; 2] {
+    pub(super) fn direction_of(&self, place: Vec3) -> [i32; 2] {
         let aim = aim_along(place - self.aims_at);
         let steps = 1.0 / self.settings.same_direction;
-        [aim.x, aim.y].map(|angle| (angle.to_degrees() * steps) as i32)
+        // One bit less than what `to_degrees` takes, and it can decide at the edge of a step.
+        let degrees = 180.0 / PI;
+        [aim.x, aim.y].map(|angle| (angle * degrees * steps) as i32)
     }
 
     fn eyes_at(&self, place: Vec3) -> Vec3 {
