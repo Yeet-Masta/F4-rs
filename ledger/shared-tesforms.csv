@@ -613,7 +613,7 @@ address,status,rust_path,note
 0x1402cd480,ported,f4_forms::component::Component,
 0x1402cd4a0,ported,f4_forms::component::Component::read,
 0x1402cd7c0,ported,f4_forms::component::Component::read,
-0x1402cd880,todo,,
+0x1402cd880,ported,f4_gameplay::crafting::scrap::left_of_component,crates/f4-oracle/tests/crafting.rs::scrap_is_the_same
 0x1402cd8b0,todo,,
 0x1402cd8d0,dropped,,nothing in the executable refers to it
 0x1402cd8e0,dropped,,nothing in the executable refers to it
@@ -1413,18 +1413,18 @@ address,status,rust_path,note
 0x1402e7eb0,ported,f4_forms::part::Recipe,
 0x1402e8020,dropped,,nothing in the executable refers to it
 0x1402e8090,dropped,,nothing in the executable refers to it
-0x1402e80e0,todo,,
-0x1402e8170,todo,,
-0x1402e81e0,todo,,
-0x1402e8280,todo,,
-0x1402e8400,todo,,
-0x1402e8480,todo,,
+0x1402e80e0,ported,f4_gameplay::crafting::ingredients,crates/f4-oracle/tests/crafting.rs::the_same_parts_can_be_put_on
+0x1402e8170,ported,f4_gameplay::crafting::stock::Stock::choose,untested: asks whether there is a list and then does the same as 0x1402e81e0
+0x1402e81e0,ported,f4_gameplay::crafting::stock::Stock::choose,crates/f4-oracle/tests/crafting.rs::the_same_things_are_used_up
+0x1402e8280,ported,f4_gameplay::crafting::stock::Choice::missing,crates/f4-oracle/tests/crafting.rs::the_same_things_are_used_up
+0x1402e8400,ported,f4_gameplay::crafting::stock::Stock::choose,untested: asks whether there is a list and then does the same as 0x1402e81e0
+0x1402e8480,ported,f4_gameplay::crafting::Catalog::recipe_for,crates/f4-oracle/tests/crafting.rs::recipes_and_loose_parts_are_found_the_same
 0x1402e85b0,dropped,,nothing in the executable refers to it
 0x1402e85e0,dropped,,only functions and tables that nothing uses refer to it
-0x1402e8640,todo,,
-0x1402e8810,todo,,
+0x1402e8640,ported,f4_gameplay::crafting::ingredients,crates/f4-oracle/tests/crafting.rs::the_same_parts_can_be_put_on
+0x1402e8810,ported,f4_gameplay::crafting::stock::Stock::choose_things,crates/f4-oracle/tests/crafting.rs::the_same_things_are_used_up
 0x1402e8a50,dropped,,nothing in the executable refers to it
-0x1402e8b00,dropped,,nothing in the executable refers to it
+0x1402e8b00,ported,f4_gameplay::crafting::stock::Choice::missing,crates/f4-oracle/tests/crafting.rs::the_same_things_are_used_up
 0x1402e8bb0,dropped,,nothing in the executable refers to it
 0x1402e8c30,dropped,,nothing in the executable refers to it
 0x1402e8cb0,dropped,,nothing in the executable refers to it
@@ -1440,7 +1440,7 @@ address,status,rust_path,note
 0x1402e9080,todo,,
 0x1402e9160,dropped,,nothing in the executable refers to it
 0x1402e91d0,dropped,,nothing in the executable refers to it
-0x1402e9220,dropped,,nothing in the executable refers to it
+0x1402e9220,ported,f4_gameplay::crafting::Catalog::recipe_for,crates/f4-oracle/tests/crafting.rs::recipes_and_loose_parts_are_found_the_same
 0x1402e92d0,dropped,,nothing in the executable refers to it
 0x1402e9330,merged,,0x140226fc0
 0x1402e93a0,todo,,
@@ -1457,7 +1457,7 @@ address,status,rust_path,note
 0x1402e9b40,merged,,0x14088b4b0
 0x1402e9c40,dropped,,nothing in the executable refers to it
 0x1402e9c70,dropped,,nothing in the executable refers to it
-0x1402e9d10,todo,,
+0x1402e9d10,ported,f4_gameplay::crafting::stock::Stock::choose_junk,crates/f4-oracle/tests/crafting.rs::the_same_things_are_used_up
 0x1402e9e80,dropped,,nothing in the executable refers to it
 0x1402e9ed4,generated,,
 0x1402e9ee0,generated,,
@@ -1735,7 +1735,7 @@ address,status,rust_path,note
 0x1402f2290,ported,f4_forms::part::Part,
 0x1402f23b0,todo,,
 0x1402f2890,todo,,
-0x1402f2980,todo,,
+0x1402f2980,ported,f4_gameplay::crafting::parts::Subject::player_rank,crates/f4-oracle/tests/crafting.rs::the_same_parts_can_be_put_on
 0x1402f2ac0,dropped,,nothing in the executable refers to it
 0x1402f2b10,ported,f4_forms::instance::choice::Assembler::rank,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x1402f2ca0,todo,,
@@ -4063,8 +4063,8 @@ address,status,rust_path,note
 0x140344d30,todo,,
 0x140344d50,ported,f4_save::form::ChangedForm::write,crates/f4-save/src/form.rs::things_have_what_their_kind_saves
 0x140344d90,ported,f4_save::form::ChangedForm::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
-0x140344dd0,todo,,
-0x140344e80,todo,,
+0x140344dd0,ported,f4_gameplay::crafting::Catalog::loose_part,crates/f4-oracle/tests/crafting.rs::recipes_and_loose_parts_are_found_the_same
+0x140344e80,ported,f4_gameplay::crafting::Catalog::loose_part,crates/f4-oracle/tests/crafting.rs::recipes_and_loose_parts_are_found_the_same
 0x140344f50,todo,,
 0x140344fc0,todo,,
 0x140344fe0,dropped,,nothing in the executable refers to it
@@ -7924,7 +7924,7 @@ address,status,rust_path,note
 0x1403fc750,todo,,
 0x1403fc990,ported,f4_gameplay::inventory::filling::Inventory::add_contents,crates/f4-oracle/tests/inventories/things.rs::containers_are_filled_the_same
 0x1403fc9f0,todo,,
-0x1403fca00,todo,,
+0x1403fca00,ported,f4_gameplay::crafting::stock::Stock::of,crates/f4-oracle/tests/crafting.rs::the_same_things_are_used_up
 0x1403fcb00,todo,,
 0x1403fcbb0,todo,,
 0x1403fcc20,todo,,

@@ -7,6 +7,7 @@
 #![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
 pub mod controls;
+pub mod crafting;
 pub mod crime;
 pub mod dialogue;
 pub mod engine;
