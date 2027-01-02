@@ -191,7 +191,7 @@ impl<'a> ForwardPass<'a> {
     }
 }
 
-/// The number that shaders of this pass have for a texture. It does not draw land.
+/// The number that shaders of this pass have for a texture. It does not draw land, near or far.
 fn place(slot: Slot) -> Option<u32> {
     match slot {
         Slot::Diffuse => Some(0),
@@ -199,6 +199,10 @@ fn place(slot: Slot) -> Option<u32> {
         Slot::SmoothSpecular => Some(2),
         Slot::Glow => Some(6),
         Slot::Palette => Some(15),
-        Slot::GroundDiffuse(_) | Slot::GroundNormal(_) | Slot::GroundSmoothSpecular(_) => None,
+        Slot::GroundDiffuse(_)
+        | Slot::GroundNormal(_)
+        | Slot::GroundSmoothSpecular(_)
+        | Slot::DistantNoise
+        | Slot::DistantDetail => None,
     }
 }

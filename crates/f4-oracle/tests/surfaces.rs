@@ -15,6 +15,7 @@ use f4_oracle::{
 };
 use f4_render::{
     Features,
+    distant::Shine,
     geometry_pass::Technique,
     surface::{Environment, Look, Special, pixel_geometry, vertex_geometry},
 };
@@ -327,6 +328,7 @@ fn technique() -> impl Strategy<Value = Technique> {
         .union(Technique::BLEND)
         .union(Technique::HAIR)
         .union(Technique::SKIN_TINT)
+        .union(Technique::DISTANT_LAND)
         .union(Technique::PALETTE);
     any::<u32>().prop_map(|bits| Technique::from_bits_retain(bits) & PARTS | Technique::TEXTURE)
 }
@@ -345,12 +347,17 @@ proptest! {
     #[test]
     #[ignore = "needs the game's executable"]
     fn constants_match(
-        shader in shader(), mut technique in technique(), look in look(), places in prop::array::uniform2(place()), world_is_wet in any::<bool>(),
+        shader in shader(), mut technique in technique(), mut look in look(), places in prop::array::uniform2(place()), world_is_wet in any::<bool>(),
     ) {
         let is_land = matches!(look.special, Special::Land(_));
         technique.set(Technique::LANDSCAPE, is_land);
         // Land never fades.
         technique.set(Technique::MASK, technique.contains(Technique::MASK) && !is_land);
+        // All distant land shines the same, which its files do not say.
+        if technique.contains(Technique::DISTANT_LAND) {
+            let Shine { smoothness, specular_scale } = Shine::default();
+            look = Look { smoothness, specular_scale, ..look };
+        }
         // The game sets the numbers of the other sorts of ground only for shaders that have those of the lowest, as all
         // of its own do: see the test `drawing`.
         const LOWEST_GROUND: usize = 8;

@@ -4,6 +4,7 @@ mod canvas;
 mod card;
 mod clouds;
 mod draw;
+mod far;
 mod hands;
 mod library;
 mod load;
@@ -15,7 +16,7 @@ mod viewpoint;
 mod waters;
 mod window;
 
-use std::{collections::HashMap, f32::consts::PI, fs, io::Write, path::Path};
+use std::{collections::HashMap, f32::consts::PI, fs, io::Write, path::Path, thread};
 
 use anyhow::{Context, Result};
 use f4_core::name::Name;
@@ -40,6 +41,7 @@ use self::{
     card::Card,
     clouds::Clouds,
     draw::{Painter, Things},
+    far::Far,
     hands::Hands,
     library::Library,
     load::{Game, WindowSettings},
@@ -136,8 +138,15 @@ pub fn picture(out: &mut impl Write, wish: &Wish<'_>, file: &Path) -> Result<()>
         mover: mover.as_ref().map(|mover| &mover.things),
         colors: &colors,
     };
-    let (commands, drawn) = canvas.draw(&mut library, &things, &ready, &shot)?;
+    let (commands, drawn) = thread::scope(|scope| {
+        let mut far = scene.outside.as_ref().map(|outside| Far::new(scope, &game, outside, &card, &mut library));
+        if let Some(far) = &mut far {
+            canvas.go_on(&mut library, far, &view, None);
+        }
+        canvas.draw(&mut library, &things, &ready, far.as_mut(), &shot)
+    })?;
     let drawn = card::Picture::read(&card.device, &card.queue, commands, &drawn)?;
+    writeln!(out, "far away and grass: {:?}", canvas.count)?;
     library.report(out)?;
     fs::write(file, drawn.bitmap()).with_context(|| format!("cannot write {}", file.display()))
 }
@@ -166,10 +175,13 @@ pub fn walk(out: &mut impl Write, wish: &Wish<'_>) -> Result<()> {
     let clock = Clock { hour: wish.hour.unwrap_or(NOON), scale: time_scale(&game), seconds: 0.0 };
     clouds.settle(viewpoint.place, scene.moment(clock.hour)?.wind);
     let window = game.installed.settings.group::<WindowSettings>();
-    let start = Start { scene: &scene, clouds, mover, lights, viewpoint, clock, window, devices, hands };
-    let mut walk = Walk::new(&card, canvas, &mut library, (&things, &ready), start);
-    events.run_app(&mut walk)?;
-    walk.finish(out)
+    thread::scope(|scope| {
+        let far = scene.outside.as_ref().map(|outside| Far::new(scope, &game, outside, &card, &mut library));
+        let start = Start { scene: &scene, clouds, mover, lights, viewpoint, clock, window, devices, hands };
+        let mut walk = Walk::new(&card, canvas, &mut library, (&things, &ready), far, start);
+        events.run_app(&mut walk)?;
+        walk.finish(out)
+    })
 }
 
 /// The fastest that people can turn who stand, to the right and up, in radians per second.

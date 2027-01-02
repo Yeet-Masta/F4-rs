@@ -13,7 +13,10 @@ use f4_render::{
     shader,
     water_pass::{self, Material, WaterFlags, WaterPass},
 };
-use f4_scene::water::{Outside, look};
+use f4_scene::{
+    mesh,
+    water::{Outside, look},
+};
 use wgpu::TextureView;
 
 use super::{
@@ -38,10 +41,7 @@ impl<'a> WaterThing<'a> {
             library.note("water that no record describes".to_owned());
             return Vec::new();
         };
-        let waves = water
-            .textures
-            .each_ref()
-            .map(|name| library.effect_texture(effect_pass::Slot::Normal, name.as_deref().unwrap_or_default()));
+        let waves = Self::waves(library, water);
         let part = |part: &WaterPart| Self {
             mesh: part.mesh.clone(),
             place: Placed { mesh: *place, part: part.place.clone() },
@@ -50,6 +50,19 @@ impl<'a> WaterThing<'a> {
             waves: waves.clone(),
         };
         model.waters.iter().map(part).collect()
+    }
+
+    /// The textures of the waves of a sort of water.
+    pub fn waves(library: &mut Library<'_>, water: &Water) -> [TextureView; 3] {
+        let names = water.textures.each_ref().map(|name| name.as_deref().unwrap_or_default());
+        names.map(|name| library.effect_texture(effect_pass::Slot::Normal, name))
+    }
+
+    /// Water beyond the loaded cells.
+    pub fn far(mesh: Rc<Mesh>, place: Transform, water: &'a Water, waves: &[TextureView; 3]) -> Self {
+        let place = Placed { mesh: place, part: mesh::Place::default() };
+        let flags = WaterFlags::DISTANT | WaterFlags::REFLECTIONS;
+        Self { mesh, place, flags, water, waves: waves.clone() }
     }
 
     /// Makes it ready to be drawn, if the camera sees it. It is in a room if there is nothing `outside` of it. Its

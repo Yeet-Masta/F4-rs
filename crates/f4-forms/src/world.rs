@@ -186,6 +186,8 @@ impl Default for WorldMap {
 impl World {
     /// The flag of a world that is all loaded at once.
     pub const IS_SMALL: u8 = 1 << 0;
+    /// The flag of a world that has no water far away.
+    pub const HAS_NO_FAR_WATER: u8 = 1 << 3;
     /// The flag of a world whose land is never shown.
     pub const HAS_NO_LAND: u8 = 1 << 4;
     /// The flag of a world without a sky.

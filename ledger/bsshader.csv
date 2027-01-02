@@ -755,7 +755,7 @@ address,status,rust_path,note
 0x1427d6ec0,todo,,
 0x1427d6ed0,todo,,
 0x1427d6ee0,todo,,
-0x1427d6ef0,todo,,
+0x1427d6ef0,ported,f4_render::distant::Surroundings::of_corners,crates/f4-oracle/tests/far_draw/constants.rs::distant_land_gets_the_same_numbers
 0x1427d6f60,todo,,
 0x1427d6ff0,todo,,
 0x1427d7000,todo,,
@@ -1913,7 +1913,7 @@ address,status,rust_path,note
 0x1428256b0,todo,,
 0x142825790,todo,,
 0x142825820,todo,,
-0x142825830,todo,,
+0x142825830,ported,f4_render::grass::vertex_geometry,crates/f4-oracle/tests/drawing/far.rs::grass_fades_with_the_distance
 0x142825860,dropped,,nothing in the executable refers to it
 0x142825870,dropped,,nothing in the executable refers to it
 0x142825880,dropped,,nothing in the executable refers to it
