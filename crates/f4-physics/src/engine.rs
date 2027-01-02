@@ -509,8 +509,8 @@ impl Physics for Engine {
         self.replace_actor(character, settings, pose);
     }
 
-    /// Lets everybody walk and everything fall, pushes apart what touches, and tells what came into triggers and went out of them. How hard
-    /// something was hit is in [`Engine::pushes`].
+    /// Lets everybody walk and everything fall, pushes apart what touches, and tells what came into triggers and went out of
+    /// them. How hard something was hit is in [`Engine::pushes`].
     fn step(&mut self, seconds: f32, events: &mut Vec<Event>) {
         self.step_with_actors(seconds, events);
     }

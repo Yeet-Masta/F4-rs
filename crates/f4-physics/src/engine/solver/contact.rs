@@ -292,20 +292,38 @@ fn sum_of_impulses(points: &[PointMemory]) -> f32 {
 mod tests {
     use super::*;
 
-    #[test]
-    fn friction_is_remembered_with_few_digits() {
-        let prepared = Prepared {
+    /// Something at one point under a body, which pushes it up as hard as it has to.
+    fn floor() -> Prepared {
+        let row = Row { mass: 1.0, ..Row::default() };
+        Prepared {
             normal: Vec3::Z,
             plane: Vec3::Z,
             height: 0.0,
-            points: [Row::default(); 4],
+            points: [row; 4],
             count: 1,
             friction: None,
             sticks: true,
             is_late: false,
-        };
+        }
+    }
+
+    #[test]
+    fn what_is_only_met_on_the_way_stops_in_the_last_round() {
+        for is_late in [false, true] {
+            let contact = Prepared { is_late, ..floor() };
+            let falling = Mover { velocity: Vec3::NEG_Z, inverse_mass: 1.0, ..Mover::default() };
+            let (mut movers, mut solved) = ([falling, Mover::default()], Solved::default());
+            contact.solve(&mut movers, false, &mut solved);
+            assert_eq!(movers[0].velocity.z, if is_late { -1.0 } else { 0.0 });
+            contact.solve(&mut movers, true, &mut solved);
+            assert_eq!(movers[0].velocity.z, 0.0);
+        }
+    }
+
+    #[test]
+    fn friction_is_remembered_with_few_digits() {
         let mut memory = Memory::default();
-        memory.keep(Box::new(prepared), &Solved { impulses: [1.0, 0.0, 0.0, 0.0], held: 0.7 });
+        memory.keep(Box::new(floor()), &Solved { impulses: [1.0, 0.0, 0.0, 0.0], held: 0.7 });
         // The original keeps the upper 16 of the 32 bits: 0.7 is 0x3f333333.
         assert_eq!((memory.slide.held, memory.pushed), (f32::from_bits(0x3f33_0000), true));
     }

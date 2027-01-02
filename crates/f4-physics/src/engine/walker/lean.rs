@@ -128,7 +128,9 @@ impl Stand {
     }
 
     fn can_stand_on(&self, engine: &Engine, hit: &Hit) -> bool {
+        /// Clutter, weapons, projectiles and large clutter.
         const LOOSE: [u8; 4] = [4, 5, 6, 29];
+
         if engine.triggers.contains(&hit.body) {
             return false;
         }

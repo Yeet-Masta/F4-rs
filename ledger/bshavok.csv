@@ -2303,7 +2303,7 @@ address,status,rust_path,note
 0x141e1b920,todo,,
 0x141e1bae0,dropped,,"only counts references to bodies, which keys make needless"
 0x141e1bb10,dropped,,memory of an object that is a value here
-0x141e1bb90,ported,f4_physics::engine::walker::shape::Found::hide,crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same
+0x141e1bb90,ported,f4_physics::engine::walker::shape::Found::hide,crates/f4-physics/src/engine/walker/actor/tests.rs::a_solid_just_under_a_floor_is_not_touched
 0x141e1be40,dropped,,nothing in the executable refers to it
 0x141e1bfb0,dropped,,nothing in the executable refers to it
 0x141e1c030,dropped,,nothing in the executable refers to it

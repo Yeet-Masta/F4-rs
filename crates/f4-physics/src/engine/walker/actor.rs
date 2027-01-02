@@ -711,7 +711,7 @@ impl Actor {
         let real = walker.footfalls.len();
         steps.replace(engine, walker, extra);
         let ground = walker.ground(engine, seconds);
-        let is_resting = engine.details(walker.body).is_some_and(super::super::body::Body::is_resting);
+        let is_resting = engine.details(walker.body).is_some_and(|body| body.is_resting());
         let steepest = temper.steepest;
         let is_firm = walker.footfalls[..real].iter().any(|footfall| footfall.normal.z >= steepest);
         let (normal, support) = under(engine, walker, real);

@@ -66,11 +66,29 @@ Single functions: `stances_change_in_the_same_way` (200,000 made-up states, none
 
 The places of real bodies differ a little more after they come down on something: who touches with one corner bounces in another way after a rounding. Shapes differ where two floors are close together, as the original takes whichever its trees find last.
 
-Without the game: 19 tests in `engine/walker/actor/tests.rs` walk over floors, waves, steps and slopes that one can work out by hand.
+Without the game: 22 tests in `engine/walker/actor/tests.rs` walk over floors, waves, steps and slopes that one can work out by hand.
 
 ## Planted errors
 
-PLANTED
+20 errors were planted, one at a time, and each is found now. Four were not at first, and a fifth was not in the first version of a test, so tests were added for them.
+
+| Error | Found by |
+|---|---|
+| The pair keeps a copy of the slack of its piece | `nobody_falls_through_a_mesh_from_any_height` |
+| No smooth edges at all | `real_bodies_do_not_catch_on_edges_between_triangles` |
+| Other limit for "the same direction" in `follow`; no master; half the room at an edge for people | `walkers`: `bodies_walk_over_meshes_in_the_same_way` |
+| The priority of people is 160 | `bodies`: `contacts_get_the_same_care` |
+| What is only met on the way is solved in every round | **New:** `what_is_only_met_on_the_way_stops_in_the_last_round` |
+| People met in the first look are not told | `people_push_each_other_in_the_same_way`, after it compared who is pushed how hard |
+| The body of a shape collides | `nobody_collides_with_the_body_of_a_shape` |
+| Shapes do not go through the back of triangles | `shapes_go_through_the_back_of_a_floor`, and three with the game |
+| Solids behind a triangle are not hidden | **New:** `a_solid_just_under_a_floor_is_not_touched` |
+| A bump without its distance; twice the push; no push at all; the other walker does not see a dropped contact | `people_push_each_other_in_the_same_way` |
+| Props and traps are pushed harder | **New:** `some_things_are_pushed_softly_or_not_at_all` |
+| No higher steps for who hangs somewhere | **New:** `who_hangs_between_slopes_gets_over_higher_steps` |
+| An animal adds the height of a step once | `slopes_are_climbed_in_the_same_way` |
+| `has_room` allows twice the depth | `room_for_people_is_found_in_the_same_way` |
+| Who falls gets faster by 1.8 and not by 1.85 | `stances_change_in_the_same_way`, and four others with the game |
 
 ## What was not tested
 
@@ -109,7 +127,13 @@ Kept as they are, and worth a decision of the owner: the depth of a step uses th
 
 ## Checked against the rules
 
-RULES
+The whole diff was read against the categories own, err, num, type, api, name, test, doc, trait, unsafe, perf, pat, coll, lint and anti.
+
+- Repaired: a needless check in `Actor::take` (anti), a tuple as a parameter in the smoothing (api), layers without names in `Stand::can_stand_on` (doc), a path through two parents (name).
+- `coll-map-choice`: what is pushed, who walks and how they are lies in a `BTreeMap`, a `BTreeSet` or a `SlotMap`, so no order is random.
+- Left aside: `api-builder-pattern` for `Character` and `Steering`. They are plain data with defaults, as the rest of `f4-physics` has it.
+- Left aside: `perf-profile-first` for `Crowd::with_body`, which looks through everybody for each one that was met. There are few, and nothing was measured.
+- No `unsafe` outside `f4-oracle`, no `unwrap`, `expect` or `panic!` in what ships.
 
 ## Slices that should follow
 
@@ -173,7 +197,7 @@ ported	f4_physics::engine::walker::lean::Lean::with_ends crates/f4-oracle/tests/
 ported	f4_physics::engine::walker::lean::Stand::height_under crates/f4-oracle/tests/actor_movement/scenes.rs::slopes_are_climbed_in_the_same_way	0x141e173f0
 ported	f4_physics::engine::walker::lean::Stand::can_stand_on crates/f4-oracle/tests/actor_movement/scenes.rs::slopes_are_climbed_in_the_same_way	0x141e17d30 0x141e17f30
 ported	f4_physics::engine::walker::shape::ShapeWalker::take crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same	0x141e1b0e0 0x141e1b0d0
-ported	f4_physics::engine::walker::shape::Found::hide crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same	0x141e1bb90
+ported	f4_physics::engine::walker::shape::Found::hide crates/f4-physics/src/engine/walker/actor/tests.rs::a_solid_just_under_a_floor_is_not_touched	0x141e1bb90
 ported	f4_physics::engine::contact::smooth::smooth crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same	0x141780250 0x141781ab0 0x141900c50
 ported	f4_physics::engine::contact::smooth::smooth_alone crates/f4-oracle/tests/actor_movement/scenes.rs::slopes_are_climbed_in_the_same_way	0x141780710
 ported	f4_physics::engine::contact::smooth::Motion::new crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same	0x141780bc0
