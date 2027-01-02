@@ -32,6 +32,7 @@ asc = { git = "https://github.com/Yeet-Masta/ruffle", rev = "7cad8d977f930301362
 async-channel = "2.5.0"
 ba2 = "3.0.1"
 bitflags = "2.13.3"
+chrono = { version = "0.4.44", default-features = false }
 cpal = "0.18.2"
 csv = "1.4.0"
 encoding_rs = "0.8.44"

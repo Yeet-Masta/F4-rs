@@ -9,6 +9,8 @@ workspace = true
 
 [dependencies]
 async-channel.workspace = true
+chrono.workspace = true
+f4-ui.workspace = true
 percent-encoding.workspace = true
 ruffle_core.workspace = true
 thiserror.workspace = true
