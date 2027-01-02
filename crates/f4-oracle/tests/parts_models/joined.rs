@@ -89,6 +89,39 @@ static FUNCTIONS: LazyLock<Address> = LazyLock::new(|| {
     functions.leak().as_ptr().expose_provenance()
 });
 
+fn ball(is_fixed: bool) -> Body {
+    Body {
+        shape: Arc::new(Shape::Sphere { center: Vec3::ZERO, radius: 1.0 }),
+        materials: Vec::new(),
+        pose: Pose::default(),
+        motion: if is_fixed { Motion::Fixed } else { Motion::Dynamic },
+        mass: Mass::default(),
+        shape_mass: None,
+        damping: Damping::default(),
+        top_speed: TopSpeed::default(),
+        filter: Filter::default(),
+        is_trigger: false,
+        reports_hits: false,
+        starts_held: false,
+    }
+}
+
+/// Something that holds a body.
+fn joint(body: usize) -> Joint {
+    Joint {
+        bodies: (body, None),
+        frames: [Pose::default(); 2],
+        slide: Default::default(),
+        turn: Default::default(),
+        lean: [None; 2],
+        length: None,
+        stiffness: 1.0,
+        strength: Default::default(),
+        friction: Default::default(),
+        motor: Default::default(),
+    }
+}
+
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn the_same_bodies_are_joined() {
@@ -149,33 +182,9 @@ fn the_same_bodies_are_joined() {
                 write(address, 0x10, object.address());
                 write(object.address(), 0x100, address);
                 locked(&BODIES).insert(address, made);
-                system.bodies.push(Body {
-                    shape: Arc::new(Shape::Sphere { center: Vec3::ZERO, radius: 1.0 }),
-                    materials: Vec::new(),
-                    pose: Pose::default(),
-                    motion: if made.is_fixed { Motion::Fixed } else { Motion::Dynamic },
-                    mass: Mass::default(),
-                    shape_mass: None,
-                    damping: Damping::default(),
-                    top_speed: TopSpeed::default(),
-                    filter: Filter::default(),
-                    is_trigger: false,
-                    reports_hits: false,
-                    starts_held: false,
-                });
+                system.bodies.push(ball(made.is_fixed));
                 if made.hangs {
-                    system.joints.push(Joint {
-                        bodies: (number, None),
-                        frames: [Pose::default(); 2],
-                        slide: Default::default(),
-                        turn: Default::default(),
-                        lean: [None; 2],
-                        length: None,
-                        stiffness: 1.0,
-                        strength: Default::default(),
-                        friction: Default::default(),
-                        motor: Default::default(),
-                    });
+                    system.joints.push(joint(number));
                 }
             }
             let tie = has_body.then_some(Tie { system: 0, body: number, flags: TieFlags::default() });

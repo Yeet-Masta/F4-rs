@@ -360,7 +360,7 @@ fn sequences_of_parts_move_what_the_whole_has_already() {
         ("barrel.nif", with_moving(barrel(), "Reload", "Barrel")),
         ("muzzle.nif", with_moving(muzzle(), "Fire", "End")),
     ]);
-    let whole = self::whole(gun(), &[(0x801, 0), (0x802, 0)], Viewer::Anybody, &files);
+    let whole = self::whole(with_moving(gun(), "Idle", "Body"), &[(0x801, 0), (0x802, 0)], Viewer::Anybody, &files);
     assert_eq!(moved_by(&whole, "Fire"), Some((Name::new("End"), end(&whole))));
     // The barrel itself has the name of its place now.
     assert_eq!(moved_by(&whole, "Reload"), Some((Name::new("P-Barrel"), whole.pieces[0].blocks.start)));
@@ -376,4 +376,5 @@ fn files_with_circles_do_not_stop_the_program() {
     assert_eq!(x_of(&whole(gun(), &[(0x801, 0)], Viewer::Anybody, &files), "End"), Some(21.0));
     let (tree, root) = Tree::new(circle).unwrap();
     assert_eq!((tree.top(1), root), (0, 0));
+    assert!(tree.children(1).is_empty());
 }

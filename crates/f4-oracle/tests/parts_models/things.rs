@@ -228,10 +228,10 @@ pub fn leave_out(mesh: &mut Nif) {
         for child in block.node_mut().into_iter().flat_map(|node| &mut node.children) {
             child.0 = child.0.filter(|&child| kept[child]);
         }
-        if let Some(placed) = block.placed_mut() {
-            if !MOVES.load(Ordering::Relaxed) {
-                placed.object.controller = Child(None);
-            }
+        if !MOVES.load(Ordering::Relaxed)
+            && let Some(placed) = block.placed_mut()
+        {
+            placed.object.controller = Child(None);
         }
     }
 }
