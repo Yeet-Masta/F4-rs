@@ -13,6 +13,7 @@ mod make;
 mod outcome;
 mod reduce;
 pub mod strength;
+pub mod striking;
 pub mod taken;
 #[cfg(test)]
 mod tests;

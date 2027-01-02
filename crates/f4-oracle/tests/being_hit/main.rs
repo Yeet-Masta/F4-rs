@@ -22,6 +22,7 @@ mod loaded;
 mod people;
 mod stage;
 mod struck;
+mod swinging;
 #[path = "../explosions/weapons.rs"]
 mod weapons;
 

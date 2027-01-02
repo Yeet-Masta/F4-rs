@@ -708,7 +708,7 @@ pub fn prepare(game: &mut Game) -> Changes {
 }
 
 /// Gives an object its own copy of a table of functions, with some of them answering here.
-fn own_functions(object: Address, place: usize, size: usize, others: &[(usize, *const c_void)]) {
+pub fn own_functions(object: Address, place: usize, size: usize, others: &[(usize, *const c_void)]) {
     let functions = zeros(size);
     for offset in (0..size).step_by(8) {
         write(functions, offset, read::<usize>(read(object, place), offset));
