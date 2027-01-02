@@ -151,6 +151,8 @@ fn walk(seeds: std::ops::Range<u32>, dodges: bool) -> Counts {
                 if verdict == Verdict::Repath {
                     // There is no other way here, but the next path knows who stands there.
                     let errand = Errand { courtesy: Courtesy::Usual, pace: Some(1.0) };
+                    // The arbiter has put its own parts into the registry.
+                    walker.original.show();
                     walker.original.set_path(&errand);
                     let hazards = walker.others.hazards(&errand, &mover, &going, &town, &settings);
                     assert_eq!(hazards.len(), walker.original.hazards(&errand).len(), "{when}");
