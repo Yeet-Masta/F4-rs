@@ -197,7 +197,9 @@ None. Nothing acts differently from the game on purpose.
 
 ## Ledger
 
-292 rows: 262 in `Havok-behavior` and 30 in `bsanimation`, all `ported`, with `cargo xtask mark - < marks.tsv`. 290 name a test above that reaches them. Two (`BSiStateTaggingStateListener::add_tag` and `remove_tag`) name a unit test, as no character had two such states at a time. Rows for poses, saving and loading, and for reference counts are still open.
+287 rows: 257 in `Havok-behavior` and 30 in `bsanimation`, all `ported`, with `cargo xtask mark - < marks.tsv`. 285 name a test above that reaches them. Two (`BSiStateTaggingStateListener::add_tag` and `remove_tag`) name a unit test, as no character had two such states at a time. Five more that I had marked are `dropped` in `main` meanwhile, as `2-map-havok` found that nothing reaches them: the game has the same code inlined in other functions. These rows stay as they are there.
+
+Rows for poses, saving and loading, and for reference counts are still open.
 
 ## Slices that should follow
 

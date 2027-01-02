@@ -266,7 +266,7 @@ Each has a note of the same name in `notes/`, with the tests, the planted errors
 Each has a note of the same name in `notes/`, as in wave 1.
 
 - **Settings and mods on the disk** (`2-settings`, `1-drops2`): `f4_platform::settings` reads and writes the player's `.ini` files as the game does, all 2,348 settings of them, also in Proton's prefix. `f4_platform::mods` and `f4_forms::load_order::Library` know which mods are there and turn them on and off.
-- **Controls** (`2-input`): `f4_platform::input` turns keys, mouse and gamepad into actions, with changed controls, what quests forbid, and shaking. No window feeds it yet.
+- **Controls** (`2-input`): `f4_platform::input` turns keys, mouse and gamepad into actions, with changed controls, what quests forbid, and shaking.
 - **What things carry with them** (`2-extra-data`): `f4_world::References` holds all 1,792,842 references of the official plugins, with locks, owners, doors and links.
 - **What a save says about forms** (`2-save-forms`): all 26,622 objects and 14,840 actors of the four saves are read to the last byte and give the same bytes again. Forms move with their plugins when the load order changes.
 - **Magic** (`2-magic`): `f4_gameplay::magic` says what an effect does, how strong it is, what it costs, and how it is described.
@@ -277,7 +277,17 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **The rest of particles** (`2-particles-rest`): looks that change with time, 17,123 effects without a file of their own, and four mistakes of the original fixed.
 - **Packages: where and who** (`2-ai-package-places`): `f4_ai::packages` turns the place or the target of a package into an area or a reference.
 - **Shapes of combat** (`2-ai-shapes`): distance and overlap of 441 pairs of shapes, equal to the bit, in four rules.
-- **Maps** (`2-ai-map`, `2-map-engine`, `2-map-interface`, `2-map-script`): nothing is ported by these. They closed about 31,000 rows that are copies or come from the compiler, and cut the rest into slices.
+- **People who look around** (`2-ai-faces`): `f4_ai` lets eyes dart, lids blink, faces feel, and heads turn to whom they notice, as the game does. Nothing shows it yet.
+- **Packages: when and whether** (`2-ai-package-rules`): which of somebody's packages runs, by its hours, its conditions and what it is for. 4,890 packages of the owner mean the same.
+- **Numbers of combat** (`2-ai-formulas`): `f4_ai::combat::formulas` has 119 formulas, such as how long somebody hides, shoots and waits, equal to the bit.
+- **Shapes and questions to them** (`2-shapes`): `f4_physics::World` answers rays, moving shapes and what is near, for all shapes in the owner's meshes, as Havok does.
+- **Tools for poses** (`2-pose-tools`): from a skeleton to its ragdoll and back, mirrored poses, arms that reach, heads that look, and feet on the ground.
+- **Levels and perks** (`2-progress`): experience, levels, points, perks with what they need, books and magazines.
+- **Statistics** (`2-statistics`): all 99 numbers about the player, and scripts that wait for one.
+- **Real devices** (`2-hardware`): `f4 walk` listens to keyboard, mouse and gamepad by the player's own settings. Nobody has tried it with real ones yet: `notes/2-hardware.md` says how.
+- **The rest of a save** (`2-save-people`): all 50,698 changed forms and 136 parts of the four saves are read to the last byte, and give the same bytes again. Five parts stay bytes.
+- **The player for menus** (`1-ruffle`, in `experiments/ruffle`): all 46 menus do the same in Ruffle as in the game's own player. Pictures and mods that replace a menu are the next session.
+- **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting
 
@@ -295,7 +305,7 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - Decals: in which order they are drawn, how much closer they are brought and what they do not write was read, not compared. The game's own decals from shots and blood are something else and not there.
 - Surfaces that one can see through: that they are sorted together with effects, their blending and their samplers were read, not compared. Their shine is only tested as numbers for shaders. Shadows on them, hair, plants that move with the wind and screens are not
   drawn in this pass. Of the game's functions, `GetRenderPasses_Forward`, `SetupMaterial` and `SetupGeometry` stay `todo` in the ledger, as parts of them are missing.
-- Particles: 196 meshes were not compared, as the test does not know how to let the game load their root or one of the steps. Nor were systems whose name is there twice, or that do what is not ported. Nothing draws particles yet.
+- Particles: 196 meshes were not compared, as the test does not know how to let the game load their root or one of the steps. Nor were systems whose name is there twice, or that do what is not ported.
 - Effects: particles, effects that cover a body, screens of devices, effects with soft edges on the surface of something else, and those that bend what is behind them are not there yet. In which order they are drawn, how they are mixed (`GetAlphaBlendMode`) and which textures and samplers they get was
   read, not compared. The fog's distances do not depend on how far one can see, as they do in the game where there is no distant land.
 - Bones: nothing moves yet, so only the pose of the file is drawn, and nothing gets bones from a skeleton in another file as people do. Which texture stands in for which was read, not compared.
