@@ -158,7 +158,7 @@ macro_rules! stand_ins {
     ($($address:literal $name:ident($($argument:tt: $type:ty),*) $(-> $result:ty)? $body:block)*) => {
         $(extern "win64" fn $name($($argument: $type),*) $(-> $result)? $body)*
 
-        fn functions() -> Vec<(usize, *const c_void)> {
+        fn functions() -> Functions {
             vec![$(($address, $name as *const c_void)),*]
         }
     };
@@ -474,8 +474,11 @@ fn key_of(place: usize) -> ActorKey {
     stage(|stage| stage.keys[place])
 }
 
+/// Addresses of functions of the game, and what stands in for each.
+pub type Functions = Vec<(usize, *const c_void)>;
+
 /// Runs `action` while the game uses all of these in place of its own functions.
-fn with_stand_ins<R>(game: *mut Game, functions: &[(usize, *const c_void)], action: &mut dyn FnMut() -> R) -> R {
+pub fn with_stand_ins<R>(game: *mut Game, functions: &[(usize, *const c_void)], action: &mut dyn FnMut() -> R) -> R {
     let Some(((address, function), rest)) = functions.split_first() else { return action() };
     // SAFETY: the caller has the game for itself, and uses nothing but its functions meanwhile. The stand-ins have the
     // signatures of the originals.
@@ -826,7 +829,7 @@ fn crowd(random: &mut Random) -> (Crowd, Vec<Facts>) {
 }
 
 /// All functions that stand in for others while somebody begins or stops to fight.
-fn all_functions(crowd: &Crowd) -> Vec<(usize, *const c_void)> {
+fn all_functions(crowd: &Crowd) -> Functions {
     let mut all = functions();
     for who in [0, 1] {
         /// Where an actor has the part that says how they move, and that its function for where they sit.
