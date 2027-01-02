@@ -1,18 +1,12 @@
 //! The lights of magic: those of what somebody is under, and those in the hands of who casts it.
+//!
+//! Which one shines on somebody, and how many there can be, is decided by the effects themselves, in `f4-gameplay`.
 
-use f4_core::{maths::Transform, settings::settings};
+use f4_core::maths::Transform;
 use f4_forms::{light::Light, placed::PlacedObject};
 use f4_render::light::Lamp;
 
 use crate::light::lamp;
-
-settings! {
-    /// How many lights of magic there can be.
-    pub struct MagicLightSettings {
-        /// No new one begins while there are more than this, so that one more can be there.
-        most: i32 = Game("iMagicLightMaxCount", 4),
-    }
-}
 
 /// The light of a record at the place that it shines from.
 ///
@@ -48,55 +42,6 @@ pub fn place(hooks: impl IntoIterator<Item = Hook>) -> Option<Transform> {
     None
 }
 
-/// Which magic shines on whom. `K` names somebody, and `E` the magic that they are under.
-#[derive(Clone, Debug, PartialEq)]
-pub struct MagicLights<K, E> {
-    lit: Vec<(K, E)>,
-}
-
-impl<K, E> Default for MagicLights<K, E> {
-    fn default() -> Self {
-        Self { lit: Vec::new() }
-    }
-}
-
-impl<K: Copy + PartialEq, E: Copy + PartialEq> MagicLights<K, E> {
-    /// Chooses the light of somebody from all magic with a light that they are under, each with its magnitude. Only the
-    /// strongest shines, and of equal ones the first. Magic that is dispelled already does not belong to them.
-    ///
-    /// `can_begin` says whether it has a light and a [`place`] for that. It is only asked if the light is not there yet.
-    pub fn choose(
-        &mut self,
-        who: K,
-        magic: impl IntoIterator<Item = (E, f32)>,
-        can_begin: impl FnOnce(E) -> bool,
-        settings: &MagicLightSettings,
-    ) -> Option<E> {
-        let strongest = magic.into_iter().reduce(|best, next| if best.1 >= next.1 { best } else { next });
-        let strongest = strongest.map(|(magic, _)| magic);
-        if let Some(now) = self.of(who)
-            && Some(now) == strongest
-        {
-            return Some(now);
-        }
-        self.lit.retain(|(other, _)| *other != who);
-        let is_free = i32::try_from(self.lit.len()).is_ok_and(|count| count <= settings.most);
-        let new = strongest.filter(|&magic| is_free && can_begin(magic));
-        self.lit.extend(new.map(|magic| (who, magic)));
-        new
-    }
-
-    /// The magic that shines on somebody.
-    pub fn of(&self, who: K) -> Option<E> {
-        self.lit.iter().find(|(other, _)| *other == who).map(|&(_, magic)| magic)
-    }
-
-    /// Somebody is gone, and their light with them.
-    pub fn remove(&mut self, who: K) {
-        self.lit.retain(|(other, _)| *other != who);
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use glam::Vec3;
@@ -111,30 +56,6 @@ mod tests {
         assert_eq!(place([Hook::Model(one), Hook::Waits]), Some(one));
         assert_eq!(place([Hook::Waits, Hook::Model(one)]), None);
         assert_eq!(place([Hook::Body]), None);
-    }
-
-    #[test]
-    fn only_the_strongest_shines() {
-        let settings = MagicLightSettings::default();
-        let mut lights = MagicLights::default();
-        let mut choose = |magic: &[(u8, f32)]| lights.choose('a', magic.iter().copied(), |_| true, &settings);
-        assert_eq!(choose(&[(1, 5.0), (2, 5.0)]), Some(1));
-        assert_eq!(choose(&[(1, 5.0), (2, 5.5), (3, 1.0)]), Some(2));
-        assert_eq!(choose(&[(3, 1.0)]), Some(3));
-        assert_eq!(choose(&[]), None);
-    }
-
-    #[test]
-    fn there_are_five_at_most() {
-        let settings = MagicLightSettings::default();
-        let mut lights = MagicLights::default();
-        let mut begin = |who: u8| lights.choose(who, [(who, 1.0)], |_| true, &settings).is_some();
-        assert_eq!([0, 1, 2, 3, 4, 5, 4].map(&mut begin), [true, true, true, true, true, false, true]);
-        lights.remove(2);
-        // One that waits for its model takes nothing away from others.
-        assert_eq!(lights.choose(5, [(5, 1.0)], |_| false, &settings), None);
-        assert_eq!(lights.choose(6, [(6, 1.0)], |_| true, &settings), Some(6));
-        assert_eq!((lights.of(5), lights.of(6)), (None, Some(6)));
     }
 
     #[test]

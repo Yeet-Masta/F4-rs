@@ -623,7 +623,7 @@ address,status,rust_path,note
 0x140c61c00,ported,f4_gameplay::magic::effects::light::Affected::finish_shining,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c61c60,ported,f4_gameplay::magic::effects::light::Affected::lighten,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c61d70,ported,f4_gameplay::magic::effects::light::Affected::darken,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
-0x140c61e30,ported,f4_scene::effects::draw::light::MagicLights::choose,crates/f4-oracle/tests/effects_draw/lights.rs::the_same_light_shines
+0x140c61e30,ported,f4_gameplay::magic::effects::light::Affected::choose_light,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c61f70,ported,f4_gameplay::magic::effects::Affected::finish_loading_deed,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c61fa0,dropped,,"a loaded game gets new people and new effects, so nothing has to be undone before"
 0x140c61fd0,ported,f4_gameplay::magic::effects::suits::Affected::does_not_suit_person,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same

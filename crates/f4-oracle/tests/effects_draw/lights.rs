@@ -1,93 +1,14 @@
-//! The lights of magic: which one shines on somebody, and what it hangs on.
+//! What the lights of magic hang on. Which one shines on somebody is in `magic_kinds`.
 
 use std::{ffi::c_void, sync::Mutex};
 
 use f4_core::{maths::Transform, random::Random};
 use f4_oracle::{game::game, shading::Memory};
-use f4_scene::effects::draw::light::{Hook, MagicLightSettings, MagicLights, place};
+use f4_scene::effects::draw::light::{Hook, place};
 use glam::Vec3;
-
-/// The table of `LightEffect`, and where such an effect has its flags. Behind what the class has, this test keeps the
-/// kind of the magic and its magnitude.
-const LIGHT_EFFECT: usize = 0x1_42d2_fdb8;
-const FLAGS: usize = 0x84;
-const KIND: usize = 0x200;
-const MAGNITUDE: usize = 0x400;
-
-unsafe extern "win64" fn kind(effect: usize) -> usize {
-    effect + KIND
-}
-
-unsafe extern "win64" fn magnitude(effect: usize) -> f32 {
-    // SAFETY: the effects of this test have it there.
-    unsafe { *((effect + MAGNITUDE) as *const f32) }
-}
-
-/// The light that the game attached last.
-static ATTACHED: Mutex<Option<usize>> = Mutex::new(None);
-
-unsafe extern "win64" fn attach(effect: usize) {
-    *ATTACHED.lock().unwrap() = Some(effect);
-}
 
 extern "win64" fn nothing() -> usize {
     0
-}
-
-/// What a person is under is right behind them.
-unsafe extern "win64" fn list_of(person: usize) -> usize {
-    person + 0x100
-}
-
-#[test]
-#[ignore = "needs the game's executable"]
-fn the_same_light_shines() {
-    /// `LightEffect::AttachBestLightEffect`
-    const CHOOSE: usize = 0x1_40c6_1e30;
-    const LIGHT: u32 = 12;
-    const DISPELLED: u32 = 1 << 18;
-    let mut game = game();
-    let settings = game.settings::<MagicLightSettings>(0);
-    // SAFETY: the signatures are the same as far as they are used.
-    unsafe {
-        for (address, function) in [
-            (0x1_40c4_eb80, kind as *const c_void),
-            (0x1_40c4_eb90, magnitude as _),
-            (0x1_40c6_1c60, attach as _),
-            (0x1_40c6_1d70, nothing as _),
-        ] {
-            game.replace(address, function);
-        }
-    }
-    let mut random = Random::new(6);
-    let mut functions = [nothing as *const () as usize; 8];
-    functions[7] = list_of as *const () as usize;
-    for round in 0..2000 {
-        let effects: Vec<_> = (0..random.below(6))
-            .map(|_| {
-                let mut effect = Memory::new();
-                effect.set(0, LIGHT_EFFECT);
-                effect.set(FLAGS, if random.below(4) == 0 { DISPELLED } else { random.number() & !DISPELLED });
-                effect.set(KIND + 0xd0, if random.below(4) == 0 { 3 } else { LIGHT });
-                effect.set(MAGNITUDE, random.below(4) as f32);
-                effect
-            })
-            .collect();
-        let addresses: Vec<_> = effects.iter().map(|effect| effect.address()).collect();
-        let mut person = Memory::new();
-        person.set(0, functions.as_ptr());
-        person.set(0x100, addresses.as_ptr());
-        person.set(0x110, addresses.len() as u32);
-        *ATTACHED.lock().unwrap() = None;
-        // SAFETY: the signature of the function, and the person has all that it reads.
-        unsafe { game.function::<unsafe extern "win64" fn(usize)>(CHOOSE)(person.address()) };
-        let magic = effects
-            .iter()
-            .filter(|effect| effect.get::<u32>(KIND + 0xd0) == LIGHT && effect.get::<u32>(FLAGS) & DISPELLED == 0);
-        let magic = magic.map(|effect| (effect.address(), effect.get::<f32>(MAGNITUDE)));
-        let ours = MagicLights::default().choose((), magic, |_| true, &settings);
-        assert_eq!(ours, *ATTACHED.lock().unwrap(), "round {round}");
-    }
 }
 
 /// The models and glows of some magic, as the game would go through them.

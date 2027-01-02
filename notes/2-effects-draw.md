@@ -21,7 +21,7 @@ Nothing here decides which effects there are: `f4_scene::effects` does (`2-magic
 | `f4_scene::effects::draw::glow` | The look of a glow at a moment, its textures, and on which shapes of a mesh it is |
 | `draw::puppet` | A model on somebody, as `model::Stage` wants it: its sequence or behavior graph moves it, and each part is on its bone. `Puppet::drawn` gives every shape with its place and bones |
 | `draw::sparks` | Particles of a system as the sprites of `effect_pass` |
-| `draw::light` | Lights of magic: which one shines on somebody, how many there are, where it is, and the lamp for the renderer |
+| `draw::light` | Lights of magic: where one is, and the lamp for the renderer. `f4_gameplay::magic::effects::light` chooses which one shines on somebody |
 | `draw::fall` | How far rain and snow have fallen, with the wind, and the camera above for the roofs |
 | `draw::picture` | Changes of the whole picture (`IMAD`): which there are, how old and how strong, those that give way to each other, and what each does at a moment |
 
@@ -59,7 +59,7 @@ pictures.mix(&mut mix, &view, |link| record(link), |target| place_of(target));
 | Where a bone is, and whether somebody has it | trait `puppet::Holder` | `view`, `f4-game` |
 | A behavior graph for a mesh of its own | trait `puppet::Graph`; `NoGraph` until then | whoever joins `f4-animation` |
 | The features of the surface of a shape | a function for `glow::shapes` | `view` |
-| Magic with a light that somebody is under, without what is dispelled | a list for `MagicLights::choose` | `2-casters` |
+| Which light shines on whom | `World::light_up` and `put_out` | `2-magic-kinds` |
 | Wind and density | numbers | `f4_world::weather` |
 | What is around the target of a change of the picture | a function for `Pictures::mix` | `f4-game` |
 | What throws shadows near the camera | casters of `ShadowPass` | `view` |
@@ -76,7 +76,7 @@ C1 is a comparison with the game's own functions, in `crates/f4-oracle/tests/eff
 | `shaders_learn_what_falls`, `shaders_learn_the_sizes_of_pictures`, `effects_that_fall_have_the_same_technique` | The numbers of `SetupGeometry`, `SetupMaterial` and `SetupTechnique`, and the number of the shaders | Equal. The matrix for snow is ours, see below |
 | `glows_look_as_their_records_say` | All 70 effect shaders of the owner at random moments | Equal. What the shader gets of that is proven by `glows_match` |
 | `glows_are_on_the_same_shapes` | 232 meshes, with and without the filters for hands and skin | The same 1,772 shapes glow, and 3,638 do not |
-| `the_same_light_shines`, `lights_hang_on_the_same_model` | Which magic shines, and on which model | Equal |
+| `lights_hang_on_the_same_model` | On which model the light of magic is | Equal |
 | `changes_do_the_same_at_every_moment` | All 269 records of changes at 24 random moments each, 1,735 with a target | Equal to 0.002 |
 | `changes_come_and_go_as_in_the_game` | 6,000 steps in which changes begin, end, give way and go on in menus, and the mixed look after each | Equal, with up to 12 at once |
 | `all_models_hang_on_somebody` | All 153 meshes of art objects: every shape is drawn once, 117 of 270 on a bone | Ours alone |
