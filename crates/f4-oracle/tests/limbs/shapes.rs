@@ -148,17 +148,17 @@ pub fn name_in_game(game: &Game, name: &str) -> usize {
     let mut entry = 0;
     // SAFETY: the signature of the constructor of `BSFixedString`, which is one pointer.
     unsafe {
-        game.function::<unsafe extern "win64" fn(&mut usize, *const i8)>(0x1_41b4_1d40)(&mut entry, name.as_ptr())
+        game.function::<unsafe extern "win64" fn(&mut usize, *const i8)>(0x1_41b4_1d40)(&mut entry, name.as_ptr());
     };
     entry
 }
 
+/// Shapes as a file has them, each with that of the game.
+pub type Pairs<'a> = Vec<(&'a SegmentedTriShape, Shape)>;
+
 /// The shapes with segments of a mesh in the order of the scene, as the file has them and as the game does, and the game
 /// itself. Nothing if the game needs classes for it that it does not know in a test.
-pub fn load<'a>(
-    mesh: &'a Nif,
-    file: &[u8],
-) -> Option<(MutexGuard<'static, Game>, Vec<(&'a SegmentedTriShape, Shape)>)> {
+pub fn load<'a>(mesh: &'a Nif, file: &[u8]) -> Option<(MutexGuard<'static, Game>, Pairs<'a>)> {
     /// What the game can load here.
     const KNOWN: [&str; 2] = ["NiNode", "BSSubIndexTriShape"];
     static REGISTERED: Once = Once::new();
@@ -251,21 +251,28 @@ static ARCHIVES: LazyLock<Vec<Archive>> =
 
 /// Calls `check` with the meshes that can have segments for limbs, and their files.
 pub fn each_mesh(check: impl Fn(&Nif, &[u8]) -> Result<(), String> + Sync) {
-    let files: Vec<_> = find_files(".nif").collect();
-    each(&files, |(archive, entry)| {
-        let contents = archive.read(entry).map_err(|error| error.to_string())?;
+    each_file(".nif", |file| {
         // Two meshes are of versions that the original does not read either.
-        let Ok(mesh) = Nif::read(&contents) else { return Ok(()) };
-        check(&mesh, &contents).map_err(|error| format!("{}: {error}", path_of(entry)))
+        let Ok(mesh) = Nif::read(file) else { return Ok(()) };
+        check(&mesh, file)
     });
 }
 
-/// The files of the archives with this extension that belong to people, creatures and what they wear.
-pub fn find_files(extension: &'static str) -> impl Iterator<Item = (&'static Archive, &'static Entry)> {
+/// Calls `check` with the contents of the files whose path ends like this, if they belong to people or creatures.
+pub fn each_file(end: &'static str, check: impl Fn(&[u8]) -> Result<(), String> + Sync) {
+    let files: Vec<_> = find_files(end).collect();
+    each(&files, |(archive, entry)| {
+        let contents = archive.read(entry).map_err(|error| error.to_string())?;
+        check(&contents).map_err(|error| format!("{}: {error}", path_of(entry)))
+    });
+}
+
+/// The files of the archives whose path ends like this, if they belong to people, creatures or what they wear.
+pub fn find_files(end: &'static str) -> impl Iterator<Item = (&'static Archive, &'static Entry)> {
     const FOLDERS: [&str; 3] = [r"meshes\actors\", r"meshes\armor\", r"meshes\clothes\"];
     let all = ARCHIVES.iter().flat_map(|archive| archive.entries().iter().map(move |entry| (archive, entry)));
     all.filter(move |(_, entry)| {
         let path = path_of(entry).to_ascii_lowercase();
-        path.ends_with(extension) && FOLDERS.iter().any(|folder| path.starts_with(folder))
+        path.ends_with(end) && FOLDERS.iter().any(|folder| path.starts_with(folder))
     })
 }

@@ -7784,7 +7784,7 @@ address,status,rust_path,note
 0x140d9c5e0,todo,,
 0x140d9c8e0,todo,,
 0x140d9cab0,todo,,
-0x140d9cc00,todo,,
+0x140d9cc00,ported,f4_scene::limbs::segments::ShownSegments::has_triangles,crates/f4-oracle/tests/limbs/swapped.rs::limbs_come_off_the_same
 0x140d9cd20,todo,,
 0x140d9ce10,todo,,
 0x140d9d0d0,todo,,
@@ -7797,7 +7797,7 @@ address,status,rust_path,note
 0x140d9ea70,todo,,
 0x140d9ec00,todo,,
 0x140d9ecc0,dropped,,nothing in the executable refers to it
-0x140d9ed50,todo,,
+0x140d9ed50,ported,f4_scene::limbs::wound::place_on_bone,crates/f4-oracle/tests/limbs/effects.rs::effects_are_in_the_same_place
 0x140d9ee50,todo,,
 0x140d9ee60,todo,,
 0x140d9efb0,todo,,
@@ -8397,7 +8397,7 @@ address,status,rust_path,note
 0x140dc96b0,dropped,,nothing in the executable refers to it
 0x140dc96f0,dropped,,nothing in the executable refers to it
 0x140dc9740,todo,,
-0x140dc9790,todo,,
+0x140dc9790,ported,f4_scene::limbs::fate::Odds::breaking,crates/f4-oracle/tests/limbs/breaking.rs::the_same_limbs_break
 0x140dc9b40,todo,,
 0x140dca3e0,dropped,,nothing in the executable refers to it
 0x140dca5c0,todo,,
@@ -8772,7 +8772,7 @@ address,status,rust_path,note
 0x140dd9930,todo,,
 0x140dd99f0,merged,,0x140dd9930
 0x140dd9ab0,dropped,,nothing in the executable refers to it
-0x140dd9b00,todo,,
+0x140dd9b00,ported,f4_scene::limbs::fate::Odds::broken_limbs,crates/f4-oracle/tests/limbs/breaking.rs::the_same_limbs_break
 0x140dd9cd0,todo,,
 0x140dd9e70,dropped,,nothing in the executable refers to it
 0x140dd9ee0,todo,,

@@ -8,5 +8,6 @@ mod fake;
 mod lost;
 mod records;
 mod shapes;
+mod skeletons;
 mod swapped;
 mod worn;

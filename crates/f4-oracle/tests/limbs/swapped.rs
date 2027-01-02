@@ -102,7 +102,10 @@ fn limbs_come_off_the_same() {
                 let limb = Limb(random.below(4) as u8);
                 // SAFETY: the signature of `BSGeometrySegmentData::CopyFrom`.
                 unsafe {
-                    game.function::<unsafe extern "win64" fn(Object, Object)>(0x1_41b9_c710)(copy.data(), theirs.data())
+                    game.function::<unsafe extern "win64" fn(Object, Object)>(0x1_41b9_c710)(
+                        copy.data(),
+                        theirs.data(),
+                    );
                 };
                 COPY.store(copy.0.0, Ordering::Relaxed);
                 come_off(&game, theirs, segment as u8, limb.0.into(), bursts);

@@ -1943,7 +1943,7 @@ address,status,rust_path,note
 0x141cd5670,dropped,,nothing in the executable refers to it
 0x141cd56b0,todo,,
 0x141cd5730,todo,,
-0x141cd57e0,todo,,
+0x141cd57e0,ported,f4_scene::limbs::segments::ShownSegments::new,crates/f4-oracle/tests/limbs/drawn.rs::the_same_triangles_are_drawn
 0x141cd5860,todo,,
 0x141cd5870,todo,,
 0x141cd5880,todo,,

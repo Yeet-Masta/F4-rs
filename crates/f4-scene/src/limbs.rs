@@ -7,8 +7,11 @@
 //!   shows only its segment.
 //! - Arms and legs of people and of most animals are cut anywhere between two joints, which divides triangles.
 //!
+//! [`bones`] says which bones go with the limb then.
+//!
 //! [`fate`] says which limbs a deadly hit breaks, [`lost`] what an actor lost, and [`wound`] what flies around.
 
+pub mod bones;
 pub mod cut;
 pub mod fate;
 pub mod lost;
