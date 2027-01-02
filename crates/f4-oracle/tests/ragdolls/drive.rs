@@ -163,26 +163,33 @@ impl Found {
         );
     }
 
-    /// `half` is for half of the steps, and `most` for 95 of 100. One of 500 may be apart altogether: where everything
+    /// `half` is for half of the steps, and `most` for 95 of 100. One of 50 may be apart altogether: where everything
     /// turns as fast as it can, the smallest thing counts.
     pub fn check_steps(mut self, half: f32, most: f32) {
         self.driven.sort_by(f32::total_cmp);
         self.steps.sort_by(f32::total_cmp);
         let part = |of: &[f32], part: f32| of[(of.len() as f32 * part) as usize];
-        let [half_apart, apart, rarely] = [0.5, 0.95, 0.998].map(|number| part(&self.steps, number));
+        let [half_apart, apart, rarely] = [0.5, 0.95, 0.98].map(|number| part(&self.steps, number));
         let driven = part(&self.driven, 0.998);
         println!("{} steps: {driven:.4} as they begin, {half_apart:.5}, {apart:.5}, {rarely:.5}", self.steps.len());
-        assert!(driven < 0.1 && half_apart < half && apart < most && rarely < 5.0);
+        assert!(driven < 0.1 && half_apart < half && apart < most && rarely < 2.0);
     }
 }
 
 /// Somebody of each kind that has a ragdoll, one after the other.
-pub fn for_all(mut with: impl FnMut(&mut Person, &mut Random)) {
+pub fn for_all(with: impl FnMut(&mut Person, &mut Random)) {
+    for_all_in(|_| 1.0, with);
+}
+
+/// The same for some that are smaller or larger.
+fn for_all_in(size: impl Fn(&mut Random) -> f32, mut with: impl FnMut(&mut Person, &mut Random)) {
     let mut game = game();
     let mut count = 0;
     for (seed, found) in files::all().iter().enumerate() {
-        let Some(mut person) = Person::load(&mut game, found) else { continue };
-        with(&mut person, &mut Random::new(seed as u32));
+        let mut random = Random::new(seed as u32);
+        let size = size(&mut random);
+        let Some(mut person) = Person::load_in(&mut game, found, size) else { continue };
+        with(&mut person, &mut random);
         count += 1;
     }
     assert_eq!(count, 26, "ragdolls of creatures");
@@ -255,6 +262,31 @@ fn a_driven_ragdoll_moves_as_in_the_game() {
         found.check_poses(person.path, 0.005);
     });
     found.check_steps(0.01, 0.1);
+}
+
+#[test]
+#[ignore = "needs the game's files"]
+fn ragdolls_of_other_sizes_move_as_in_the_game() {
+    let mut found = Found::default();
+    let size = std::cell::Cell::new(1.0);
+    let choose = |random: &mut Random| {
+        size.set(random.between(0.6, 1.6));
+        size.get()
+    };
+    for_all_in(choose, |person, random| {
+        for _ in 0..tries(6) {
+            let (pose, place) = (any_pose(person, random, 0.1), any_place(random));
+            let place = Placement { scale: Vec3::splat(size.get()), ..place };
+            begin(person, random, place);
+            let controls = any_controls(random, person);
+            person.drive(&controls, &pose, place);
+            found.step(person);
+            person.follow();
+            found.add(&person.take_over(&controls, &pose, place));
+        }
+        found.check_poses(person.path, 0.05);
+    });
+    found.check_steps(0.01, 0.2);
 }
 
 #[test]

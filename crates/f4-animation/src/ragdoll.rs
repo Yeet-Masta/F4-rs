@@ -7,7 +7,6 @@
 //! | What the bodies do in the next step of physics | [`Driver::drive`], which gives [`Orders`] |
 //! | The pose of the actor after that step | [`Driver::take_over`] |
 //! | Getting up | [`frame`]: where a character is that lies there like a ragdoll, and which pose is most like it |
-//! | Limbs that are stuck in a wall | [`stuck`] |
 //!
 //! Nothing here knows about bodies: [`Orders`] and poses are plain data, one item for each bone. Bodies of a mesh are in
 //! the order of its bones, so a bone and its body have the same number. Those beyond the last bone hang on the others.
@@ -16,7 +15,6 @@
 
 mod driver;
 pub mod frame;
-pub mod stuck;
 
 use f4_core::name::Name;
 use f4_formats::{Result, hkx::Packfile};

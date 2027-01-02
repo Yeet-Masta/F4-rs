@@ -1,15 +1,21 @@
 //! Ragdolls over some hundred steps, in which ours is never put back to where that of the game is.
 
+use std::{f32::consts::FRAC_PI_2, sync::Arc};
+
 use f4_animation::{
     Placement,
     graph::{Power, RagdollControls, Shares},
 };
-use f4_core::random::Random;
-use glam::Vec3;
+use f4_core::{maths::Transform, random::Random};
+use f4_physics::{Body, Engine, Filter, Layers, METER, Motion, Physics, Pose, Shape, System, engine::Space};
+use f4_scene::collision;
+use glam::{Mat3, Quat, Vec3};
 
 use crate::{
     drive::{any_place, any_pose, any_vector, for_all},
+    files,
     people::Person,
+    twins::SECONDS,
 };
 
 /// How far apart both are after some steps, in meters, and how fast anything still is in meters a second.
@@ -81,4 +87,39 @@ fn limp_bodies_hang_as_in_the_game() {
 fn joints_pull_bodies_to_a_pose_as_in_the_game() {
     let power = Power { torque: 200.0, stiffness: 0.8, damping: 1.0, speed_by_distance: 2.0, least_speed: 1.0 };
     hang_all(power, [100, 60, 300], 0.002, 3);
+}
+
+/// Only in ours: the world of the game here knows no bodies that touch some things and not others.
+#[test]
+#[ignore = "needs the game's files"]
+fn somebody_limp_falls_on_the_floor_and_lies_there() {
+    const SIZE: f32 = 10.0 * METER;
+    let found = files::all().iter().find(|found| found.path.contains(r"actors\character\")).unwrap();
+    let system = collision::system(&found.data).unwrap();
+    let floor = Body {
+        shape: Arc::new(Shape::block(Vec3::splat(SIZE))),
+        pose: Pose { position: Vec3::NEG_Z * SIZE, rotation: Quat::IDENTITY },
+        motion: Motion::Fixed,
+        filter: Filter::default(),
+        ..system.bodies[0].clone()
+    };
+    for turn in 0..4 {
+        let layers = Layers { collides: [u64::MAX; 64], triggers: 0 };
+        let mut engine = Engine::new(layers, Space::EXTERIOR);
+        engine.add(&System { bodies: vec![floor.clone()], joints: Vec::new() }, &Transform::IDENTITY);
+        let rotation = Mat3::from_rotation_y(turn as f32 * FRAC_PI_2);
+        let place = Transform { rotation, translation: Vec3::Z * 3.0 * METER, scale: 1.0 };
+        let ragdoll = engine.add(&system, &place);
+        let bodies = engine.bodies(ragdoll).to_vec();
+        for _ in 0..600 {
+            engine.pull(ragdoll, &vec![None; bodies.len()]);
+            engine.step(SECONDS, &mut Vec::new());
+        }
+        for (number, &body) in bodies.iter().enumerate() {
+            let state = engine.body(body).unwrap();
+            let (height, speed) = (state.pose.position.z, state.velocity.linear.length());
+            assert!((-2.0..40.0).contains(&height), "turned {turn} times, body {number} is {height} high");
+            assert!(speed < 5.0, "turned {turn} times, body {number} still moves by {speed} a second");
+        }
+    }
 }

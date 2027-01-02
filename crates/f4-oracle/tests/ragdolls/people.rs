@@ -1,6 +1,6 @@
 //! Somebody with a ragdoll, in a world of the game and in one of ours.
 
-use std::{collections::HashMap, sync::Arc};
+use std::{collections::HashMap, ffi::c_void, sync::Arc};
 
 use f4_animation::{
     Placement, Pose, Ragdoll,
@@ -12,6 +12,7 @@ use f4_formats::hkx::{Object, Packfile, Value};
 use f4_oracle::{
     game::Game,
     havok::{self, Bone, Character, Controls, Track},
+    shading::Memory,
 };
 use f4_physics::{
     BodyKey, Change, Engine, Layers, METER, Physics, Pose as Place,
@@ -103,6 +104,13 @@ pub fn bone(place: &Placement) -> Bone {
 impl<'a> Person<'a> {
     /// Loads somebody into both worlds. `game` is used for nothing else meanwhile.
     pub fn load(game: &'a mut Game, found: &'static Found) -> Option<Self> {
+        Self::load_in(game, found, 1.0)
+    }
+
+    /// The same for somebody of another size.
+    pub fn load_in(game: &'a mut Game, found: &'static Found, size: f32) -> Option<Self> {
+        type Scale = unsafe extern "win64" fn(*mut Memory, *const c_void, f32);
+
         let path = project_of(game, found)?;
         game.stand_in_for_ragdolls();
         let behaviors = game.behaviors();
@@ -115,6 +123,12 @@ impl<'a> Person<'a> {
 
         let collision = Collision::load(game, &found.data);
         let mut theirs = twins::world(game, false);
+        if size != 1.0 {
+            // The list of what was scaled, which is all that this needs, is empty.
+            let interface = Box::leak(Memory::new());
+            // SAFETY: the signature of `hkbnpRagdollInterface::scalePhysicsData`, for data that nothing uses yet.
+            unsafe { game.function::<Scale>(0x1_4173_74f0)(interface, collision.address(), size) };
+        }
         let numbers: Vec<_> = (0..ragdoll.skeleton().bones().len()).map(|bone| ragdoll.bone(bone)).collect();
         // SAFETY: both stay as long as the process or the person, and the data was just loaded.
         let game_ragdoll = unsafe {
@@ -133,7 +147,7 @@ impl<'a> Person<'a> {
         system.bodies.iter_mut().for_each(|body| body.filter.is_off = true);
         let layers = Layers { collides: [u64::MAX; 64], triggers: 0 };
         let mut ours = Engine::with_one_cell(layers, Space { size: 2000.0 * METER, ..Space::EXTERIOR });
-        let system = ours.add(&system, &Transform::IDENTITY);
+        let system = ours.add(&system, &Transform { scale: size, ..Transform::IDENTITY });
         let twins = Twins { ours, theirs, system };
         Some(Self { path: &found.path, twins, character, game_ragdoll, project, ragdoll, driver: Driver::default() })
     }
