@@ -73,7 +73,21 @@ impl<'a> Call<'a> {
 
     /// Writes into the log of scripts that something is wrong. The function goes on.
     pub fn complain(&mut self, severity: Severity, text: impl Into<String>) {
-        self.complaints.push(Complaint { stack: self.stack, severity, text: text.into() });
+        self.write(severity, Trace::Stack, text.into());
+    }
+
+    /// Writes a text into the log of scripts as it is, without saying which functions run.
+    pub fn say(&mut self, severity: Severity, text: impl Into<String>) {
+        self.write(severity, Trace::Nothing, text.into());
+    }
+
+    /// As [`say`](Self::say), and then what the function that called does, with its variables.
+    pub fn say_with_caller(&mut self, severity: Severity, text: impl Into<String>) {
+        self.write(severity, Trace::Caller, text.into());
+    }
+
+    fn write(&mut self, severity: Severity, trace: Trace, text: String) {
+        self.complaints.push(Complaint { stack: self.stack, severity, text, trace });
     }
 }
 
@@ -86,6 +100,19 @@ pub struct Complaint {
     pub severity: Severity,
     /// What is wrong.
     pub text: String,
+    /// What the log says about the functions that run.
+    pub trace: Trace,
+}
+
+/// What the log says about the functions that run, besides a text.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Trace {
+    /// All of them, and how bad it is.
+    Stack,
+    /// Only the one that called the game, with its variables.
+    Caller,
+    /// Nothing.
+    Nothing,
 }
 
 /// How bad something is for a script.

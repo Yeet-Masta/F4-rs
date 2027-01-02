@@ -535,7 +535,7 @@ impl<E: Surroundings> Execution<'_, E> {
             self.leave(object);
         }
         for complaint in complaints {
-            self.report(complaint.severity, Problem::Native(complaint.text));
+            self.write_down(complaint);
         }
         let text = match outcome {
             Ok(Outcome::Done(value)) => {
