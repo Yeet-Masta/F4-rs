@@ -137,6 +137,11 @@ impl Meshes {
         self.meshes.remove(key).map(|loaded| loaded.mesh)
     }
 
+    /// The forms of all meshes that are loaded, with their keys.
+    pub fn all(&self) -> impl Iterator<Item = (MeshKey, Link<Navigation>)> {
+        self.meshes.iter().map(|(key, loaded)| (key, Link::new(loaded.id)))
+    }
+
     /// The mesh of this form, if it is loaded.
     pub fn key(&self, form: Link<Navigation>) -> Option<MeshKey> {
         self.by_form.get(&form.id).copied()
@@ -162,7 +167,12 @@ impl Meshes {
         center(&self.meshes[at.mesh].mesh, at.triangle)
     }
 
-    pub(crate) fn id(&self, key: MeshKey) -> FormId {
+    /// The number of the form that a mesh is in.
+    ///
+    /// # Panics
+    ///
+    /// If it is no longer loaded.
+    pub fn id(&self, key: MeshKey) -> FormId {
         self.meshes[key].id
     }
 
@@ -185,7 +195,11 @@ impl Meshes {
     }
 
     /// The doors that are closed on a triangle.
-    pub(crate) fn doors_on(&self, at: TriangleAt) -> &[Link<Any>] {
+    ///
+    /// # Panics
+    ///
+    /// If its mesh is no longer loaded.
+    pub fn doors_on(&self, at: TriangleAt) -> &[Link<Any>] {
         self.closed_doors.get(&at).map_or(&[], Vec::as_slice)
     }
 

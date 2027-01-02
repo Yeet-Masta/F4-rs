@@ -108,8 +108,33 @@ impl MapSearch<'_> {
         on_road.joined_with(from_road, shared)
     }
 
+    /// Finds the meshes between two positions without using the ways along roads that the plugins have. This is for ways
+    /// that are not long.
+    pub fn short_route(
+        &self,
+        start: Vec3,
+        start_mesh: Link<Navigation>,
+        goal: Vec3,
+        goal_mesh: Link<Navigation>,
+    ) -> MapRoute {
+        let [start, goal] = [(start, start_mesh), (goal, goal_mesh)].map(|(position, mesh)| End { position, mesh });
+        self.search_until(start, goal, Direction::Onward, |_| false)
+    }
+
     /// Finds the way from a mesh to another one, or to a closer one with a road.
     fn search(&self, start: End, goal: End, direction: Direction) -> MapRoute {
+        let is_road_end = |mesh| self.map.info(mesh).is_some_and(|info| info.flags & IS_ROAD_END != 0);
+        self.search_until(start, goal, direction, is_road_end)
+    }
+
+    /// Finds the way from a mesh to another one, or to a closer one that is good enough.
+    fn search_until(
+        &self,
+        start: End,
+        goal: End,
+        direction: Direction,
+        is_enough: impl Fn(Link<Navigation>) -> bool,
+    ) -> MapRoute {
         let Some(first) = self.map.info(start.mesh) else { return MapRoute::default() };
         let Some(last) = self.map.info(goal.mesh) else { return MapRoute::default() };
         let is_same_space =
@@ -120,9 +145,8 @@ impl MapSearch<'_> {
         // All of them have one queue here, without late ones.
         let mut open = Open::new(f32::INFINITY);
         open.start(start.mesh, start.mesh, rest(position(first)));
-        let is_road_end = |mesh| self.map.info(mesh).is_some_and(|info| info.flags & IS_ROAD_END != 0);
         let found = open.find(
-            |&mesh| mesh == goal.mesh || is_road_end(mesh),
+            |&mesh| mesh == goal.mesh || is_enough(mesh),
             |open, current, steps| {
                 let Node { place: mesh, cost, .. } = *open.node(current);
                 let Some(info) = self.map.info(mesh) else { return };

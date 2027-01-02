@@ -12,4 +12,5 @@ pub mod shapes;
 pub mod state;
 pub mod threat;
 pub mod tree;
+pub mod ways;
 pub mod weapons;

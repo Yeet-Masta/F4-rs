@@ -88,7 +88,11 @@ impl Job<'_> {
 
 impl PathBuilder<'_> {
     /// How far somebody gets from a point toward a position, without climbing.
-    fn go(&self, from: Option<Location>, position: Vec3, goal: Vec3) -> Result<Vec3, Vec3> {
+    ///
+    /// # Errors
+    ///
+    /// If the way ends before that, with the place where it does.
+    pub fn go(&self, from: Option<Location>, position: Vec3, goal: Vec3) -> Result<Vec3, Vec3> {
         let Some(from) = from else { return Err(position) };
         let end = ray::reach(self.meshes, from, goal, |crossing| crossing.kind != Some(EdgeKind::LedgeUp));
         end.map(|end| end.position).map_err(|end| end.position)
@@ -106,7 +110,7 @@ impl PathBuilder<'_> {
     }
 
     /// The place on a mesh at a position close to a point.
-    fn place_beside(&self, hint: &PathPoint, position: Vec3, space: Place) -> Option<Location> {
+    pub fn place_beside(&self, hint: &PathPoint, position: Vec3, space: Place) -> Option<Location> {
         let same = match hint.footing {
             Footing::Triangle(at) => self.meshes.triangle_at_or_around(at, position),
             Footing::Mesh(mesh) => {

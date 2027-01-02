@@ -1,0 +1,104 @@
+//! How somebody who fights looks for a place, and for a way there.
+//!
+//! A [`WayFinder`] takes a [`Request`] and gives a [`Way`]. It has two ways to work:
+//!
+//! - [`WayFinder::go_to`] looks for the best way to a place that is known.
+//! - [`WayFinder::look_for`] asks a [`Purpose`] at each step whether this is a good place: one to hide, to shoot from, or
+//!   far enough from a threat. So the place and the way there are found together.
+//!
+//! Both go from triangle to triangle with a [`Search`]. Each step has a price: its length, a detour around what the
+//! fighter [keeps away from](f4_navigation::Hazard), less in [areas that they like](Areas), and whatever a [`Manner`] adds.
+//! Then the way is straightened and made round, as every other path.
+
+mod areas;
+mod costs;
+mod finder;
+mod goals;
+mod search;
+
+use f4_core::settings::settings;
+use f4_navigation::{Destination, Path};
+
+pub use self::{
+    areas::{Area, Areas},
+    costs::Leg,
+    finder::{OffMeshes, WayFinder},
+    goals::{GoTo, Judged, Manner, Purpose, Usual, Verdict},
+    search::{Found, Search, Spot, Step},
+};
+
+settings! {
+    /// What ways cost in a fight, and how closely they are looked at.
+    pub struct SearchSettings {
+        /// How far behind an edge the next place is, as part of the way to the middle of the triangle.
+        inside: f32 = Game("fCombatPathingLocationCenterOffsetMult", 0.02),
+        /// Factor for the cost of steps to a place in an area that the fighter likes.
+        preferred: f32 = Game("fCombatPathingPreferredAreaCostMult", 0.5),
+        /// What it costs to leave such an area.
+        leaving_preferred: f32 = Game("fCombatPathingPreferredAreaExitCost", 256.0),
+        /// A way that does not get to the goal is only worth it if it leads further than this.
+        shortest_incomplete: f32 = Game("fCombatPathingIncompletePathMinDistance", 64.0),
+        /// Whether ways are straightened.
+        straightens: bool = Ini("bCombatPathSmoothing:Combat", true),
+        /// Somebody beside the meshes who is this close to the goal tries to go there straight.
+        straight_beside_meshes: f32 = Game("fCombatPathingStraightRayCastPathDistance", 1024.0),
+        /// How far somebody beside the meshes looks for an edge to get onto them.
+        start_beside_meshes: f32 = Game("fCombatPathingStartRayCastPathDistance", 512.0),
+        /// The same for a goal beside the meshes.
+        goal_beside_meshes: f32 = Game("fCombatPathingGoalRayCastPathDistance", 512.0),
+    }
+}
+
+/// What a fighter asks for.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Request {
+    /// What every path needs: where to start, how close to get to the goal, and what to keep away from.
+    ///
+    /// Whoever [looks for a place](WayFinder::look_for) does not know the goal yet. Then only what it says beside the
+    /// position counts.
+    pub path: f4_navigation::Request,
+    /// How tall whoever is at the goal is. One can be above or below them by that much without having to climb.
+    pub target_height: f32,
+    /// The way goes only to places that are at most so far from the start.
+    pub farthest: f32,
+    /// How long it can be.
+    pub longest: f32,
+    /// Where the fighter may be, and where they like to be.
+    pub areas: Areas,
+    /// Whether the fighter takes a way with corners in any case, and does not check first whether they can go straight.
+    pub never_straight: bool,
+    /// Whether the fighter turns to the goal at the end.
+    pub looks_at_goal: bool,
+    /// Whether the way goes from triangle to triangle, and is not straightened. Then nobody goes through what is
+    /// [blocked](f4_navigation::HazardKind::Blocked).
+    pub keeps_to_triangles: bool,
+}
+
+impl Request {
+    /// A request without limits.
+    pub fn new(path: f4_navigation::Request) -> Self {
+        Self {
+            path,
+            target_height: 0.0,
+            farthest: f32::MAX,
+            longest: f32::MAX,
+            areas: Areas::default(),
+            never_straight: false,
+            looks_at_goal: false,
+            keeps_to_triangles: false,
+        }
+    }
+}
+
+/// What was found.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Way {
+    /// The path. Its outcome says whether there is one.
+    pub path: Path,
+    /// Where it leads. This is not the goal of the request if that was not known, or the fighter cannot get there.
+    pub goal: Destination,
+    /// Which of the [other starts](f4_navigation::Request::other_starts) it begins at, if it is one of these.
+    pub other_start: Option<usize>,
+    /// The steps of each try, if [`WayFinder::keeps_steps`] asks for them.
+    pub tries: Vec<Vec<Step>>,
+}

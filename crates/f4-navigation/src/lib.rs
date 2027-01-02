@@ -37,6 +37,8 @@ mod test_world;
 pub mod walk;
 mod walker;
 
+pub use f4_forms::navmesh::EdgeKind;
+
 pub use self::{
     avoid::{Hazard, HazardKind},
     line::{Action, Footing, Goal, Line, PathPoint},
@@ -44,6 +46,7 @@ pub use self::{
     map::{Map, MapRoute, MapSearch, Stand},
     meshes::{BrokenMesh, EdgeAt, Location, MeshKey, Meshes, TriangleAt},
     path::{Allowance, Destination, Facing, Outcome, Path, PathBuilder, Remark, Request, Severity, Start, Stop},
+    queue::Queue,
     ray::Crossing,
     search::{Route, Search},
     spline::Spline,

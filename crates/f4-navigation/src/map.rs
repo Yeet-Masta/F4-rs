@@ -239,7 +239,7 @@ impl Map {
     }
 
     /// The loaded meshes that come close to a position: those of the cells around it, and their neighbors.
-    pub(crate) fn meshes_near(&self, meshes: &Meshes, position: Vec3, place: Place, distance: f32) -> Vec<MeshKey> {
+    pub fn meshes_near(&self, meshes: &Meshes, position: Vec3, place: Place, distance: f32) -> Vec<MeshKey> {
         let [min, max] = [position - distance, position + distance];
         let overlap = |axis: usize, from: f32, to: f32| to > min[axis] && from < max[axis];
         let places = match place {
