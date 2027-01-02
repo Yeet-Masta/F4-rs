@@ -1,7 +1,7 @@
 //! Values that are told: `Fact` and `Watch` against `BSTValueEventSource` and `BSTValueEventSink`, and the message about
 //! saving.
 
-use std::{cell::RefCell, fmt::Debug};
+use std::fmt::Debug;
 
 use f4_oracle::game::game;
 use f4_ui::{
@@ -17,7 +17,7 @@ use proptest::{prelude::*, test_runner::TestRunner};
 use super::{
     cases,
     player::Replaced,
-    world::{Address, Given, World, call, get, lock, memory, set, text},
+    world::{Address, Given, World, call, get, lock, memory, set, stand_ins, text},
 };
 
 /// Where the functions for a type of event are, and where its objects have what.
@@ -97,10 +97,11 @@ fn compare<T: Copy + Debug + PartialEq + 'static>(
     original: &Original,
     value: impl Strategy<Value = T> + Clone + 'static,
 ) {
-    let game = RefCell::new(game());
+    let mut game = game();
+    let _stand_ins = stand_ins(&mut game);
     let steps = prop::collection::vec(any_step(value), 1..40);
     let result = TestRunner::new(cases(500)).run(&steps, |steps| {
-        let _world = World::new(&mut game.borrow_mut(), Given::default());
+        let _world = World::new(Given::default());
         let source = memory(0x40);
         call!(original.make_source, (Address) -> Address, source);
         let mut fact = Fact::default();
@@ -144,8 +145,9 @@ fn compare<T: Copy + Debug + PartialEq + 'static>(
                     let after = size_of::<T>();
                     let (is_known, is_news): (bool, bool) = (get(theirs, after), get(theirs, after + 4));
                     let known = is_known.then(|| get::<T>(theirs, 0));
-                    prop_assert_eq!(fact.get().copied(), known);
-                    prop_assert_eq!(watch.news(&fact).map(Option::<&T>::copied), is_news.then_some(known));
+                    let known = format!("{known:?}");
+                    prop_assert_eq!(&format!("{:?}", fact.get()), &known);
+                    prop_assert_eq!(watch.news(&fact).map(|news| format!("{news:?}")), is_news.then_some(known));
                 }
             }
         }
@@ -159,7 +161,7 @@ fn compare<T: Copy + Debug + PartialEq + 'static>(
 }
 
 /// `ExperienceMeterDisplayData`
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug)]
 #[repr(C)]
 struct Experience {
     amount: u32,
@@ -167,6 +169,14 @@ struct Experience {
     is_new_level: bool,
     is_with_sound: bool,
     unused: [u8; 2],
+}
+
+/// As the game compares it: what comes without a sound is always news.
+impl PartialEq for Experience {
+    fn eq(&self, other: &Self) -> bool {
+        (self.amount, self.percent, self.is_new_level) == (other.amount, other.percent, other.is_new_level)
+            && self.is_with_sound
+    }
 }
 
 #[test]
@@ -207,8 +217,8 @@ impl Model {
     /// Where the game has the address of its `UI`, which has the time.
     const UI: usize = 0x1_458d_0898;
 
-    fn new(game: &mut f4_oracle::game::Game) -> Self {
-        let mut world = World::new(game, Given::default());
+    fn new() -> Self {
+        let mut world = World::new(Given::default());
         let (model, ui) = (memory(0xb0), memory(0x300));
         world.set_global(Self::UI, ui as u64);
         // The source of the message.
@@ -237,12 +247,12 @@ fn the_same_is_said_about_saves() {
         no_quicksave: "No quicksave found.".into(),
         cannot_save: "You cannot save right now.".into(),
     };
-    let game = RefCell::new(game());
+    let mut game = game();
+    let _stand_ins = stand_ins(&mut game);
+    let display: Display = game.settings(0);
     let steps = prop::collection::vec((prop::option::weighted(0.3, 0..EVENTS.len()), 0..900_u64), 1..60);
     let result = TestRunner::new(cases(500)).run(&steps, |steps| {
-        let mut game = game.borrow_mut();
-        let display: Display = game.settings(0);
-        let model = Model::new(&mut game);
+        let model = Model::new();
         let (mut ours, mut now) = (SaveNews::default(), 1000);
         for (event, elapsed) in steps {
             now += elapsed;
@@ -291,7 +301,8 @@ fn the_box_about_survival_opens_in_the_same_frame() {
 
     let mut game = game();
     let delay: Delay = game.settings(0);
-    let mut model = Model::new(&mut game);
+    let _stand_ins = stand_ins(&mut game);
+    let mut model = Model::new();
     // SAFETY: the signatures, but for arguments that nobody looks at. The other function asks all models of the HUD.
     let _replaced = unsafe {
         Replaced::new(&mut game, [(0x1_412a_da10, open_box as *const _), (0x1_40a5_1b60, nothing as *const _)])

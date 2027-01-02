@@ -155,10 +155,31 @@ unsafe extern "win64" fn play_sound(sound: *const c_char) {
     lock(&SOUNDS).push(text_at(sound));
 }
 
+/// Lets the game ask the made-up world, until this is dropped.
+pub fn stand_ins(game: &mut Game) -> Replaced {
+    // SAFETY: the signatures of the functions, but for arguments and results that nobody looks at.
+    unsafe {
+        Replaced::new(
+            game,
+            [
+                (0x1_409c_c980, wears_power_armor as *const c_void),
+                (0x1_41b2_0ce0, is_event_enabled as *const c_void),
+                (0x1_4204_2160, is_menu_open as *const c_void),
+                (0x1_412b_e320, play_sound as *const c_void),
+                // `Interface3D::Renderer::GetByName`, `UI::UpdateControllerType`, `Actor::GetMount` and
+                // `PlayerCharacter::GetActorDoingPlayerCommand`
+                (0x1_40ae_5ca0, nothing as *const c_void),
+                (0x1_4204_3f00, nothing as *const c_void),
+                (0x1_40e0_f2c0, nothing as *const c_void),
+                (0x1_40eb_5ce0, nothing as *const c_void),
+            ],
+        )
+    }
+}
+
 /// The player, and what else the game looks at. Everything is as before when this goes.
 pub struct World {
     pub player: Address,
-    _replaced: Replaced,
     /// Addresses of globals, with what was there.
     globals: Vec<(usize, u64)>,
 }
@@ -171,25 +192,8 @@ impl World {
     /// Time in milliseconds, and the seconds of the last frame.
     const TIME: [usize; 2] = [0x1_45b5_b6d8, 0x1_45b5_b6d4];
 
-    pub fn new(game: &mut Game, given: Given) -> Self {
-        // SAFETY: the signatures of the functions, but for arguments and results that nobody looks at.
-        let replaced = unsafe {
-            Replaced::new(
-                game,
-                [
-                    (0x1_409c_c980, wears_power_armor as *const c_void),
-                    (0x1_41b2_0ce0, is_event_enabled as *const c_void),
-                    (0x1_4204_2160, is_menu_open as *const c_void),
-                    (0x1_412b_e320, play_sound as *const c_void),
-                    // `Interface3D::Renderer::GetByName`, `UI::UpdateControllerType`, `Actor::GetMount` and
-                    // `PlayerCharacter::GetActorDoingPlayerCommand`
-                    (0x1_40ae_5ca0, nothing as *const c_void),
-                    (0x1_4204_3f00, nothing as *const c_void),
-                    (0x1_40e0_f2c0, nothing as *const c_void),
-                    (0x1_40eb_5ce0, nothing as *const c_void),
-                ],
-            )
-        };
+    /// The game has to use [`stand_ins`] for as long as there is this.
+    pub fn new(given: Given) -> Self {
         // `InitSDM` of the one that has all sources of events.
         call!(0x1_41b1_b4f0, (),);
 
@@ -206,7 +210,7 @@ impl World {
         *lock(&GIVEN) = Some(given);
         take_sounds();
 
-        let mut world = Self { player, _replaced: replaced, globals: Vec::new() };
+        let mut world = Self { player, globals: Vec::new() };
         world.set_global(Self::PLAYER, player as u64);
         // Seven other bytes come with this one, and stay as they are.
         // SAFETY: a number in the image.

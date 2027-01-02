@@ -17,7 +17,7 @@ use f4_ui::{
 };
 use proptest::prelude::*;
 
-use self::world::{Given, World, call};
+use self::world::{Given, World, call, stand_ins};
 
 fn cases(cases: u32) -> ProptestConfig {
     ProptestConfig { cases, failure_persistence: None, ..ProptestConfig::default() }
@@ -53,7 +53,8 @@ proptest! {
         let mut game = game();
         let palette: Palette = game.settings(seed);
         let _: Look = game.settings(0);
-        let _world = World::new(&mut game, Given { wears_power_armor, ..Given::default() });
+        let _stand_ins = stand_ins(&mut game);
+        let _world = World::new(Given { wears_power_armor, ..Given::default() });
         let ours = palette.colors(wears_power_armor);
         let bits = |colors: &GameColors| {
             [colors.hud, colors.chosen, colors.power_armor, colors.warning, colors.other_warning, colors.hud_background,
