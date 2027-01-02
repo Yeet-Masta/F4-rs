@@ -14,7 +14,7 @@ use wgpu::*;
 use crate::{
     FrameBuffer, View,
     blend::BlendMode,
-    depths::{DEPTH_FORMAT, NEARER_OR_SAME, depth_view},
+    depths::{DEPTH_FORMAT, NEARER_OR_SAME},
     frame::{linear, rows},
     geometry_pass::{TARGET_FORMATS, Targets},
     layer::{Layer, bound, distance, draw_layers, near_lamps},

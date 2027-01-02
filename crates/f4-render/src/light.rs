@@ -7,7 +7,7 @@ use wgpu::*;
 
 use crate::{
     FrameBuffer, View,
-    depths::{depth_view, use_world_depths},
+    depths::use_world_depths,
     frame::{linear, rows},
     geometry_pass::{Targets, new_target},
     resources::{Constants, Resources, group},

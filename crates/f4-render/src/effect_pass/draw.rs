@@ -16,7 +16,7 @@ use super::{
 use crate::{
     FrameBuffer, View,
     blend::BlendMode,
-    depths::{DECAL_BIAS, DEPTH_FORMAT, NEARER_OR_SAME, depth_view},
+    depths::{DECAL_BIAS, DEPTH_FORMAT, NEARER_OR_SAME},
     geometry_pass::{Object, Stage, TARGET_FORMATS},
     layer::{Layer, bound, distance, near_lamps, seen_bound},
     light::{LIGHT_FORMAT, Lights},

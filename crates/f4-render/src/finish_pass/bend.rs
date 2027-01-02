@@ -20,7 +20,7 @@ use crate::{
     geometry_pass::new_target,
     layer::seen_bound,
     light::LIGHT_FORMAT,
-    mesh::{Drawing, Mesh, Pipeline, PipelineState, Pipelines, Pose, sampler},
+    mesh::{Drawing, Mesh, Pipeline, PipelineState, Pipelines, Pose},
     resources::{Constants, Resources, group},
     shader::{BONES, Error, Program, Result, translate_for_picture},
     surface::{bone_matrices, matrix},
@@ -188,7 +188,7 @@ impl<'a> BendPass<'a> {
         ];
         let of_pixels = vec![(group::MATERIAL, material_of_pixels)];
         let textures = [(TEXTURE, directions.texture)];
-        let sampler = sampler(&self.device, directions.tiling);
+        let sampler = self.frame.sampler(&self.device, directions.tiling);
         let sampler = |_| &sampler;
         let groups = [of_corners, of_pixels].into_iter().zip(layouts.iter().zip(&translations));
         let groups = groups.map(|(constants, (layout, translation))| {
