@@ -112,18 +112,18 @@ pub enum Layer<'a> {
 
 /// A picture that is made of others, and made again only when one of them has changed.
 #[derive(Debug)]
-struct Kept<Sources> {
-    made: Option<(Sources, Texture)>,
+struct Kept<S> {
+    made: Option<(S, Texture)>,
 }
 
-impl<Sources> Default for Kept<Sources> {
+impl<S> Default for Kept<S> {
     fn default() -> Self {
         Self { made: None }
     }
 }
 
-impl<Sources: PartialEq> Kept<Sources> {
-    fn get(&mut self, sources: Sources, make: impl FnOnce() -> Result<Texture>) -> Result<Texture> {
+impl<S: PartialEq> Kept<S> {
+    fn get(&mut self, sources: S, make: impl FnOnce() -> Result<Texture>) -> Result<Texture> {
         if let Some((old, image)) = &self.made
             && *old == sources
         {

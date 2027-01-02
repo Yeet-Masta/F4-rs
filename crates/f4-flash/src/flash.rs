@@ -129,8 +129,8 @@ impl Flash {
         for _ in 0..STEPS {
             lock(&self.player).tick(step);
         }
-        // Many things of the menus arrange themselves only when they are told that they will be drawn.
-        // If one sees the movie, this also takes down what it shows.
+        // Many things of the menus arrange themselves only when they are told that they will be drawn. If one sees the movie,
+        // this also takes down what it shows.
         lock(&self.player).render();
         self.executor.run();
     }
