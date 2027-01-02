@@ -46,9 +46,12 @@ struct Corner { @builtin(position) position: vec4<f32>, @location(1) place: vec4
 /// Small things are not. Neither is what one sees through, unless it lies on another surface.
 pub fn is_on_map(look: &Look, radius: f32) -> bool {
     const LEAST: f32 = 100.0;
+    if radius < LEAST || look.features.contains(Features::HIDE_ON_LOCAL_MAP) {
+        return false;
+    }
     let is_flat = look.features.intersects(Features::DECAL | Features::DYNAMIC_DECAL);
     let is_clear = look.blend.is_some() || look.alpha == 0.0;
-    radius >= LEAST && !look.features.contains(Features::HIDE_ON_LOCAL_MAP) && (is_flat || !is_clear)
+    is_flat || !is_clear
 }
 
 /// Makes pictures of the local map.

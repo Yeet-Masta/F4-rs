@@ -1,14 +1,16 @@
 //! The camera of the local map, and what lies over what the player has not seen.
 
-use std::{cell::RefCell, ffi::c_void};
+use std::{
+    cell::{Cell, RefCell},
+    ffi::c_void,
+};
 
 use f4_core::random::Random;
+use f4_formats::material::Surface;
 use f4_forms::{FormId, Link};
-use f4_oracle::{
-    game::{Game, game},
-    numbers::same,
-};
-use f4_scene::local_map::{Camera, Darkness, Settings};
+use f4_oracle::{game::Game, numbers::same};
+use f4_render::{Features, surface::Look};
+use f4_scene::local_map::{Camera, Darkness, Settings, parts_of_cell, picture::is_on_map};
 use f4_world::{
     cells::Place,
     seen::{SeenCells, Sight},
@@ -31,21 +33,22 @@ impl TheirCamera {
     const CAMERA: usize = 0x1a0;
     const MAP: usize = 0x1_45a6_7eb0;
 
-    fn new(game: &Game, player: Vec3, north: f32, is_in_room: bool, settings: &Settings) -> Self {
-        let map = zeros(0x2b0);
-        let camera = map + Self::CAMERA;
-        call!(game, 0x1_401d_c830, (usize) -> usize, camera);
-        let (radius, width) = if is_in_room {
-            (settings.room_radius, settings.least_room_width)
-        } else {
-            (settings.radius, settings.least_width)
+    /// Has the game make the map for a player somewhere.
+    fn new(game: &Game, player: Vec3, north: f32, is_in_room: bool) -> Self {
+        const PLAYER: usize = 0x1_45aa_4388;
+        const CELL: usize = 0xb8;
+        const PLACE: usize = 0xd0;
+        let object = zeros(0x400);
+        NOW.set((is_in_room, north));
+        // SAFETY: the game has the pointer to the player there, which has these fields.
+        let before = unsafe {
+            set_field(object, CELL, zeros(0x100));
+            set_field(object, PLACE, player.to_array());
+            std::mem::replace(&mut *game.global::<usize>(PLAYER), object)
         };
-        let corners = [player - radius, player + radius].map(|corner| corner.to_array());
-        call!(game, 0x1_401d_cb30, (usize, *const [f32; 3]), camera, &player.to_array());
-        call!(game, 0x1_401d_cda0, (usize, f32, f32), camera, width, width * 0.5625);
-        call!(game, 0x1_401d_cd60, (usize, *const [f32; 3], *const [f32; 3]), camera, &corners[1], &corners[0]);
-        call!(game, 0x1_401d_cba0, (usize, f32), camera, -north);
-        let theirs = Self { map };
+        let theirs = Self { map: call!(game, 0x1_40b8_8c00, (bool) -> usize, false) };
+        // SAFETY: as above.
+        unsafe { *game.global::<usize>(PLAYER) = before };
         theirs.change(game, Vec3::ZERO, 0.0);
         theirs
     }
@@ -93,6 +96,27 @@ impl TheirCamera {
     }
 }
 
+thread_local! {
+    /// Whether the player is in a room, and where north is there.
+    static NOW: Cell<(bool, f32)> = const { Cell::new((false, 0.0)) };
+}
+
+/// The constructor of the map, which only needs its camera here.
+unsafe extern "win64" fn make_map(map: usize, _: bool) -> usize {
+    type Make = unsafe extern "win64" fn(usize) -> usize;
+    // SAFETY: the signature of the constructor of the camera, and the game has made room for the map.
+    unsafe { std::mem::transmute::<usize, Make>(0x1_401d_c830)(map + TheirCamera::CAMERA) };
+    map
+}
+
+unsafe extern "win64" fn is_in_room(_: usize) -> bool {
+    NOW.get().0
+}
+
+unsafe extern "win64" fn north(_: usize) -> f32 {
+    NOW.get().1
+}
+
 fn number(random: &mut Random, most: u32) -> f32 {
     (random.below(most * 2) as f32 - most as f32) + random.below(64) as f32 / 64.0
 }
@@ -110,42 +134,50 @@ fn same_numbers<const N: usize>(ours: [f32; N], theirs: [f32; N], is_turned: boo
 #[test]
 #[ignore = "needs the game's executable"]
 fn the_camera_sees_the_same() {
-    let game = game();
+    let replaced: [(usize, *const c_void); 4] = [
+        (0x1_401d_cde0, make_map as *const c_void),
+        (0x1_4040_f230, is_in_room as *const c_void),
+        // No world has a map that is moved here.
+        (0x1_4040_f290, nothing as *const c_void),
+        (0x1_403c_0960, north as *const c_void),
+    ];
     let mut random = Random::new(1);
     let mut moved = 0;
-    for round in 0..3000 {
-        let settings = game.settings::<Settings>(round / 3);
-        let player = Vec3::from([0; 3].map(|_| number(&mut random, 60_000)));
-        let north = if round % 4 == 0 { 0.0 } else { number(&mut random, 4) };
-        let is_in_room = round % 2 == 0;
-        let mut ours = Camera::new(player, north, is_in_room, &settings);
-        let theirs = TheirCamera::new(&game, player, north, is_in_room, &settings);
-        for step in 0..6 {
-            if step > 0 {
-                let by = Vec3::from([0; 3].map(|_| number(&mut random, 2000)));
-                let zoom = number(&mut random, 1) * 0.5;
-                let before = ours.place().translation;
-                ours.change(by, zoom);
-                theirs.change(&game, by, zoom);
-                moved += usize::from(ours.place().translation != before);
-            }
-            let what = format!("round {round}, step {step}, {settings:?}");
-            let (place, axes, frustum, is_flat) = theirs.view();
-            let transform = ours.place();
-            same_numbers(transform.translation.into(), place.into(), north != 0.0, &what);
-            let our_axes = [transform.rotation.x_axis, transform.rotation.y_axis, transform.rotation.z_axis];
-            for (ours, theirs) in our_axes.into_iter().zip(axes) {
-                assert!(ours.abs_diff_eq(theirs.into(), 1e-6), "{what}: {ours}, in the game {theirs:?}");
-            }
-            let f = ours.frustum();
-            let seen = [f.left, f.right, f.top, f.bottom, f.near, f.far];
-            same_numbers(seen, frustum, north != 0.0, &what);
-            assert_eq!(f.orthographic, is_flat);
-            for (ours, theirs) in ours.corners().into_iter().zip(theirs.corners(&game)) {
-                same_numbers(ours.into(), theirs.into(), north != 0.0, &what);
+    with_replaced(&replaced, |game| {
+        for round in 0..3000 {
+            let settings = game.settings::<Settings>(round / 3);
+            let player = Vec3::from([0; 3].map(|_| number(&mut random, 60_000)));
+            let north = if round % 4 == 0 { 0.0 } else { number(&mut random, 4) };
+            let is_in_room = round % 2 == 0;
+            let mut ours = Camera::new(player, north, is_in_room, &settings);
+            let theirs = TheirCamera::new(game, player, north, is_in_room);
+            for step in 0..6 {
+                if step > 0 {
+                    let by = Vec3::from([0; 3].map(|_| number(&mut random, 2000)));
+                    let zoom = number(&mut random, 1) * 0.5;
+                    let before = ours.place().translation;
+                    ours.change(by, zoom);
+                    theirs.change(game, by, zoom);
+                    moved += usize::from(ours.place().translation != before);
+                }
+                let what = format!("round {round}, step {step}, {settings:?}");
+                let (place, axes, frustum, is_flat) = theirs.view();
+                let transform = ours.place();
+                same_numbers(transform.translation.into(), place.into(), north != 0.0, &what);
+                let our_axes = [transform.rotation.x_axis, transform.rotation.y_axis, transform.rotation.z_axis];
+                for (ours, theirs) in our_axes.into_iter().zip(axes) {
+                    assert!(ours.abs_diff_eq(theirs.into(), 1e-6), "{what}: {ours}, in the game {theirs:?}");
+                }
+                let f = ours.frustum();
+                let seen = [f.left, f.right, f.top, f.bottom, f.near, f.far];
+                same_numbers(seen, frustum, north != 0.0, &what);
+                assert_eq!(f.orthographic, is_flat);
+                for (ours, theirs) in ours.corners().into_iter().zip(theirs.corners(game)) {
+                    same_numbers(ours.into(), theirs.into(), north != 0.0, &what);
+                }
             }
         }
-    }
+    });
     println!("{moved} times somewhere else");
     assert!(moved > 5000);
 }
@@ -304,4 +336,89 @@ fn the_same_places_are_dark() {
     });
     println!("{bright:?} corners, {skipped} cells stay dark");
     assert!(bright.iter().all(|count| *count > 300) && skipped > 10);
+}
+
+thread_local! {
+    /// The parts of a cell that the game has drawn.
+    static DRAWN: RefCell<Vec<usize>> = const { RefCell::new(Vec::new()) };
+}
+
+unsafe extern "win64" fn draw_part(_: usize, part: usize) {
+    DRAWN.with_borrow_mut(|drawn| drawn.push(part));
+}
+
+unsafe extern "win64" fn parts(cell: usize) -> usize {
+    cell
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn the_same_parts_of_cells_are_drawn() {
+    const PARTS: usize = 0x128;
+    const COUNT: usize = 0x132;
+    let replaced: [(usize, *const c_void); 2] =
+        [(0x1_4281_ade0, draw_part as *const c_void), (0x1_403b_30f0, parts as *const c_void)];
+    with_replaced(&replaced, |game| {
+        for has_fixed_size in [false, true] {
+            let table = Box::leak(vec![nothing as *const c_void; 0x40].into_boxed_slice()).as_ptr();
+            let children: Vec<usize> = (0..10).map(|_| zeros(0x200)).collect();
+            let (map, cell) = (zeros(0x2b0), zeros(0x200));
+            // SAFETY: what the game draws has a table of functions, and the cell has as many parts.
+            let drawer = unsafe {
+                children.iter().for_each(|child| set_field(*child, 0, table));
+                set_field(cell, PARTS, children.as_ptr());
+                set_field(cell, COUNT, children.len() as u16);
+                let drawer = zeros(0x10);
+                set_field(drawer, 0, map);
+                set_field(drawer, 8, !has_fixed_size);
+                drawer
+            };
+            call!(game, 0x1_401d_f940, (usize, usize) -> u32, drawer, cell);
+            let theirs = DRAWN.take();
+            let ours: Vec<_> = parts_of_cell(has_fixed_size).map(|part| children[part as usize]).collect();
+            assert_eq!(ours, theirs);
+        }
+    });
+}
+
+thread_local! {
+    /// Whether the game has shown something on the map.
+    static IS_SHOWN: Cell<bool> = const { Cell::new(false) };
+}
+
+unsafe extern "win64" fn show(_: usize, _: usize, _: usize) -> bool {
+    IS_SHOWN.set(true);
+    true
+}
+
+/// For functions that say that there is a shader, or that something consists of triangles.
+unsafe extern "win64" fn yes(this: usize) -> usize {
+    this
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn the_same_things_are_left_out() {
+    const RADIUS: usize = 0x12c;
+    const FEATURES: usize = 0x30;
+    with_replaced(&[(0x1_4282_d000, show as *const c_void)], |game| {
+        let table = Box::leak(vec![yes as *const c_void; 0x80].into_boxed_slice()).as_ptr();
+        let (mesh, surface) = (zeros(0x200), zeros(0x200));
+        let mut look = Look::new(Features::empty(), &Surface::read(b"{}").unwrap());
+        for (radius, bit) in
+            [0.0, 99.99, 100.0, 100.01, f32::NAN].into_iter().flat_map(|radius| (0..64).map(move |bit| (radius, bit)))
+        {
+            look.features = Features::from_bits_retain(1 << bit);
+            // SAFETY: both have a table of functions, and these fields.
+            unsafe {
+                set_field(mesh, 0, table);
+                set_field(surface, 0, table);
+                set_field(mesh, RADIUS, radius);
+                set_field(surface, FEATURES, look.features.bits());
+            }
+            IS_SHOWN.set(false);
+            call!(game, 0x1_4282_d770, (usize, usize, usize) -> bool, 0, mesh, surface);
+            assert_eq!(is_on_map(&look, radius), IS_SHOWN.get(), "{radius}, {:?}", look.features);
+        }
+    });
 }
