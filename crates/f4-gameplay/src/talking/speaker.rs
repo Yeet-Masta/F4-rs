@@ -2,6 +2,7 @@
 
 use std::collections::VecDeque;
 
+use f4_formats::plugin::Tag;
 use f4_forms::{
     Link,
     answer::{Answer, Response},
@@ -9,21 +10,22 @@ use f4_forms::{
     keyword::Keyword,
     sound::SoundOutput,
 };
-use f4_formats::plugin::Tag;
 use f4_world::ReferenceKey;
 
 use super::{Cue, Gesture, Lips, Performer, Playing, Stage};
-use crate::dialogue::{Effect, Line, Moment, Occasion};
-
-/// How long the eyes stay on the listener if a response is a sound, in seconds.
-const EYES_HOLD_FOR_SOUND: f32 = 3.5;
+use crate::{
+    dialogue::{Effect, Line, Moment, Occasion},
+    scenes,
+};
 
 /// Something that a speaker wants to say once they are done with what they say now.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Waiting {
     /// What it is.
     pub what: What,
-    /// To whom it is said.
+    /// Who says it.
+    pub speaker: Option<ReferenceKey>,
+    /// The actor to whom it is said.
     pub listener: Option<ReferenceKey>,
 }
 
@@ -41,6 +43,20 @@ pub enum What {
     On(Occasion),
 }
 
+/// Why somebody says something.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reason {
+    /// They talk about a topic, as scenes want it.
+    Topic,
+    /// There is an occasion for it.
+    Occasion {
+        /// Whether it is said to an actor.
+        to_actor: bool,
+    },
+    /// A package or a script gave the order. They can ask with [`Speaker::follows_order`] whether it is done.
+    Order,
+}
+
 /// What comes next for a voice.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 enum Step {
@@ -55,16 +71,16 @@ enum Step {
     Begin,
 }
 
-/// An order of a package or a script to say something.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-enum Order {
-    /// There is none.
+/// What is said by order of a package or a script.
+#[derive(Clone, Debug, Default, PartialEq)]
+enum Ordered {
+    /// Nothing.
     #[default]
-    None,
-    /// It was given, and the voice has not begun yet.
-    Given,
-    /// It is being followed.
-    Followed,
+    Nothing,
+    /// What is being said.
+    Line,
+    /// An earlier line, which something else took the place of.
+    Earlier(Line),
 }
 
 /// Somebody who can say something.
@@ -99,7 +115,9 @@ pub struct Speaker {
     is_small_talk: bool,
     /// Seconds until they can say hello again.
     until_hello: f32,
-    order: Order,
+    /// Whether the next line follows an order. An order to somebody who already talks holds for what comes next.
+    has_order: bool,
+    ordered: Ordered,
     /// The kind of face of the last response.
     face: Option<Link<Keyword>>,
     animated: Animated,
@@ -129,7 +147,7 @@ impl Default for Speaker {
             topic: None,
             step: Step::None,
             left: -1.0,
-            length: 0.0,
+            length: -1.0,
             is_sound_over: true,
             is_line_over: true,
             is_given: false,
@@ -139,7 +157,8 @@ impl Default for Speaker {
             is_with_player: false,
             is_small_talk: false,
             until_hello: 0.0,
-            order: Order::None,
+            has_order: false,
+            ordered: Ordered::Nothing,
             face: None,
             animated: Animated::default(),
             until_gesture: None,
@@ -164,6 +183,11 @@ impl Speaker {
         self.line.as_ref()
     }
 
+    /// What waits to be said, in its order.
+    pub fn waiting(&self) -> impl ExactSizeIterator<Item = &Waiting> {
+        self.waiting.iter()
+    }
+
     /// What the speaker said last, which a scene waits for.
     pub fn topic(&self) -> Option<Link<Topic>> {
         self.topic
@@ -172,6 +196,11 @@ impl Speaker {
     /// Forgets what was said last.
     pub fn forget_topic(&mut self) {
         self.topic = None;
+    }
+
+    /// How many seconds of the response are left, and how many it has. Both are 0 or less if nothing is said.
+    pub fn times(&self) -> (f32, f32) {
+        (self.left, self.length)
     }
 
     /// Whether something is being said.
@@ -184,14 +213,14 @@ impl Speaker {
         self.is_given
     }
 
-    /// Whether the speaker follows an order of a package or a script to say something.
-    pub fn has_order(&self) -> bool {
-        self.order != Order::None
+    /// Whether the speaker says something by order of a package or a script.
+    pub fn follows_order(&self) -> bool {
+        self.ordered != Ordered::Nothing
     }
 
-    /// Whether the speaker can say hello again.
-    pub fn can_say_hello(&self) -> bool {
-        self.until_hello <= 0.0
+    /// Seconds until the speaker can say hello again, or less than 0 if they can.
+    pub fn until_hello(&self) -> f32 {
+        self.until_hello
     }
 
     /// Notes that what comes next is small talk, after which it takes a while until they can say hello again.
@@ -202,6 +231,13 @@ impl Speaker {
     /// Notes whether the speaker talks with the player.
     pub fn set_with_player(&mut self, is_with_player: bool) {
         self.is_with_player = is_with_player;
+    }
+
+    /// Leaves out what comes after the current response, as the player has chosen what to say.
+    pub fn skip_rest(&mut self) {
+        if let Some(line) = &mut self.line {
+            line.is_cut_short = true;
+        }
     }
 
     /// How much of the response is over, in percent, or 0 if nothing is said.
@@ -231,20 +267,43 @@ impl Speaker {
 
     /// Begins with an answer, and tells whether that was possible. Without one there is nothing to say.
     ///
-    /// Whoever already talks goes on with that, which counts as possible as well. `is_order` is for packages and
-    /// scripts, which can ask with [`has_order`](Self::has_order) whether it is done.
+    /// Whoever already talks goes on with that, which counts as possible as well.
     pub fn say<P: Performer>(
         &mut self,
         stage: &mut Stage<'_, P>,
         answer: Option<Link<Answer>>,
         speaker: Option<ReferenceKey>,
-        is_order: bool,
+        reason: Reason,
     ) -> bool {
-        self.started_scene = false;
-        let line = answer.map(|answer| Line {
-            can_be_skipped: stage.memory.is_heard(answer),
-            ..Line::new(answer, speaker)
-        });
+        let is_possible = self.begin(stage, answer, speaker, reason);
+        if is_possible && stage.body.is_player && reason == (Reason::Occasion { to_actor: true }) {
+            let answer = self.line.as_ref().and_then(|line| stage.forms.get(line.answer));
+            if answer.is_some_and(|answer| answer.data.scene.is_some()) {
+                stage.performer.cue(Cue::KeepListener);
+            }
+        }
+        is_possible
+    }
+
+    fn begin<P: Performer>(
+        &mut self,
+        stage: &mut Stage<'_, P>,
+        answer: Option<Link<Answer>>,
+        speaker: Option<ReferenceKey>,
+        reason: Reason,
+    ) -> bool {
+        if matches!(reason, Reason::Occasion { .. }) {
+            if !stage.body.is_near || answer.is_none() {
+                return false;
+            }
+            // Only this does not wait for an animation.
+            self.animated.is_awaited = false;
+        } else {
+            self.started_scene = false;
+        }
+        let is_order = reason == Reason::Order;
+        let line =
+            answer.map(|answer| Line { can_be_skipped: stage.memory.is_heard(answer), ..Line::new(answer, speaker) });
         if !stage.body.is_near {
             return self.skip(stage, line);
         }
@@ -252,21 +311,25 @@ impl Speaker {
             return true;
         }
         if is_order {
-            self.order = Order::Given;
+            self.has_order = true;
         }
         if !Self::can_begin(stage) || self.is_talking() {
             return true;
         }
         if line.is_none() {
             if is_order {
-                self.order = Order::None;
+                self.ordered = Ordered::Nothing;
                 self.forget_line();
             } else {
                 self.step = Step::GoOn;
             }
             return false;
         }
-        self.line = line;
+        if let Some(earlier) = std::mem::replace(&mut self.line, line)
+            && self.ordered == Ordered::Line
+        {
+            self.ordered = Ordered::Earlier(earlier);
+        }
         self.perform(stage);
         true
     }
@@ -274,65 +337,88 @@ impl Speaker {
     /// Does what a line of somebody who is far away brings about, without saying it.
     fn skip<P: Performer>(&mut self, stage: &mut Stage<'_, P>, line: Option<Line>) -> bool {
         let is_possible = line.is_some();
-        if let Some(line) = line.filter(|line| line.response(stage.forms).is_some()) {
+        if let Some(line) = &line {
             self.topic = stage.forms.get(line.answer).and_then(|answer| answer.data.topic);
+        }
+        if let Some(line) = line.filter(|line| line.response(stage.forms).is_some()) {
             let begin = line.begin(stage.forms);
             stage.tell(begin);
             stage.tell_end(&line);
             stage.tell(line.scene(stage.forms, Moment::End));
         }
         self.step = Step::GoOn;
-        self.take_step(stage, true);
+        self.take_step(stage);
         is_possible
     }
 
-    /// Lets something be said once the speaker is done with what they say now. If they say nothing, it is given back.
-    pub fn say_later(&mut self, waiting: Waiting) -> Option<Waiting> {
-        if !self.is_talking() {
-            return Some(waiting);
+    /// Says something at once, or as soon as the speaker is done with what they say now. Those who are far away do not
+    /// say it.
+    pub fn say_soon<P: Performer>(&mut self, stage: &mut Stage<'_, P>, waiting: Waiting) {
+        if !stage.body.is_near {
+            return;
         }
-        self.waiting.push_back(waiting);
-        None
+        if self.is_talking() {
+            self.waiting.push_back(waiting);
+        } else {
+            self.say_waiting(stage, waiting, waiting.listener.is_some());
+        }
     }
 
-    /// Lets a frame go by. Gives something that has waited, for which the caller has to choose the answer and
-    /// [say](Self::say) it now.
-    pub fn update<P: Performer>(&mut self, stage: &mut Stage<'_, P>) -> Option<Waiting> {
+    /// Lets a frame go by.
+    pub fn update<P: Performer>(&mut self, stage: &mut Stage<'_, P>) {
         self.let_time_pass(stage, false);
-        self.take_step(stage, true);
+        self.take_step(stage);
         if self.is_given {
-            return self.go_on(stage);
+            self.go_on(stage);
+        } else if !self.is_talking() {
+            self.say_what_waits(stage);
         }
-        if self.is_talking() { None } else { self.waiting.pop_front() }
+    }
+
+    /// Says what has waited the longest.
+    fn say_what_waits<P: Performer>(&mut self, stage: &mut Stage<'_, P>) {
+        // The original takes the player for the listener then.
+        if let Some(waiting) = self.waiting.pop_front() {
+            self.say_waiting(stage, waiting, true);
+        }
+    }
+
+    fn say_waiting<P: Performer>(&mut self, stage: &mut Stage<'_, P>, waiting: Waiting, to_actor: bool) {
+        let (answer, reason) = match waiting.what {
+            What::Topic { answer, .. } => (answer, Reason::Topic),
+            What::On(_) => (None, Reason::Occasion { to_actor }),
+        };
+        let answer = answer.or_else(|| stage.performer.choose(&waiting));
+        self.say(stage, answer, waiting.speaker, reason);
     }
 
     /// Whether nothing is being loaded that the speaker waits for.
     fn can_begin<P: Performer>(stage: &Stage<'_, P>) -> bool {
-        let waits_for_sound = stage.performer.sound().is_some_and(|sound| sound.is_there && !sound.is_ready);
+        let waits_for_sound = stage.sound().is_some_and(|sound| sound.is_there && !sound.is_ready);
         stage.performer.lips() != Lips::Loading && !waits_for_sound
     }
 
     /// Goes on with the next response, or with one whose lips are there by now.
-    fn go_on<P: Performer>(&mut self, stage: &mut Stage<'_, P>) -> Option<Waiting> {
+    fn go_on<P: Performer>(&mut self, stage: &mut Stage<'_, P>) {
         if !stage.body.is_near {
             self.step = Step::GoOn;
-            self.take_step(stage, true);
-            return None;
+            self.take_step(stage);
+            return;
         }
         if self.animated.is_awaited || !Self::can_begin(stage) || self.is_talking() {
-            return None;
+            return;
         }
         let has_response =
             self.line.as_ref().is_some_and(|line| !line.is_cut_short && line.response(stage.forms).is_some());
         if !has_response && stage.performer.lips() == Lips::None {
-            return self.waiting.pop_front();
+            self.say_what_waits(stage);
+            return;
         }
         if self.line.is_some() {
             self.perform(stage);
         } else {
             self.step = Step::GoOn;
         }
-        None
     }
 
     /// Gives the current response to the voice.
@@ -356,8 +442,12 @@ impl Speaker {
     }
 
     fn follow_order(&mut self) {
-        if self.order == Order::Given {
-            self.order = Order::Followed;
+        if std::mem::take(&mut self.has_order)
+            && let Some(line) = &mut self.line
+        {
+            self.ordered = Ordered::Line;
+            // Somebody who already talked when they got the order begins again behind the first response.
+            line.place = Some(0);
         }
     }
 
@@ -372,7 +462,7 @@ impl Speaker {
             return;
         }
         self.is_sound_over = false;
-        stage.performer.cue(Cue::HoldEyes(EYES_HOLD_FOR_SOUND));
+        stage.performer.cue(Cue::HoldEyes(stage.settings.eyes_hold));
         stage.performer.cue(Cue::StopIdle { also_of_place: true });
         if let Some(sound) = response.sound {
             stage.performer.cue(Cue::PlaySound(sound));
@@ -426,6 +516,8 @@ impl Speaker {
             stage.performer.cue(Cue::StopIdle { also_of_place: true });
         }
         if self.is_unheard(stage, output) {
+            // It counts as if it was being said, so that it ends like that.
+            self.left = 1.0;
             self.stop(stage, false);
             return;
         }
@@ -543,7 +635,7 @@ impl Speaker {
             self.is_line_over = true;
             return;
         }
-        let sound = stage.performer.sound();
+        let sound = stage.sound();
         let is_heard = sound.is_none_or(|sound| !sound.is_there || sound.is_playing);
         let goes_on = !self.is_sound_over && stage.performer.chooses_idle()
             || self.left != -1.0 && self.left != 0.0 && is_heard
@@ -557,7 +649,9 @@ impl Speaker {
                 self.end_response(stage);
             }
         }
-        self.until_hello -= seconds;
+        if stage.body.is_near {
+            self.until_hello -= seconds;
+        }
     }
 
     fn show_late_subtitle<P: Performer>(&mut self, stage: &mut Stage<'_, P>) {
@@ -587,7 +681,12 @@ impl Speaker {
         let moves_lips = self.line.as_ref().is_some_and(|line| line.moves_lips(stage.forms));
         let Some(until) = self.until_gesture.as_mut().filter(|_| !stage.body.is_player && moves_lips) else { return };
         *until -= stage.around.seconds;
-        if *until <= 0.0 && !self.animated.speaks && stage.performer.chooses_idle() && !stage.body.is_in_flavor {
+        let is_time = *until <= 0.0;
+        // The original has this number for somebody who does not try, and may come upon it by chance.
+        if *until == -1.0 {
+            self.until_gesture = None;
+        }
+        if is_time && !self.animated.speaks && stage.performer.chooses_idle() && !stage.body.is_in_flavor {
             self.move_with(stage, None);
             self.gesture_tries += 1;
         }
@@ -610,7 +709,7 @@ impl Speaker {
             if stage.body.scene.is_some_and(|scene| starts != Some(scene.scene)) && line.ends_scene(stage.forms) {
                 stage.performer.cue(Cue::EndScene);
                 if let Some(line) = &mut self.line {
-                    line.is_cut_short = true;
+                    line.can_be_skipped = true;
                 }
             }
             stage.performer.cue(Cue::FinishInScene);
@@ -621,26 +720,23 @@ impl Speaker {
         stage.performer.cue(Cue::HideSubtitle);
         self.is_fading = false;
         if let Some(line) = &mut self.line
-            && line.response(stage.forms).is_some_and(|response| response.sound.is_some())
+            && line.response(stage.forms).is_some_and(|response| response.percentage != 0)
         {
-            line.is_cut_short = true;
+            line.can_be_skipped = true;
         }
         stage.performer.cue(Cue::LeaveSound);
         (self.left, self.length) = (0.0, 0.0);
-        self.step = if self.is_with_player { Step::GoOnWithPlayer } else { Step::GoOn };
+        self.step = if self.is_with_player && !stage.body.gives_command { Step::GoOnWithPlayer } else { Step::GoOn };
         self.told_end = false;
         self.started_scene = false;
         self.is_sound_over = true;
     }
 
-    /// Does what comes after a response, or before it. `ends_action` is whether an action of a scene ends with it.
-    fn take_step<P: Performer>(&mut self, stage: &mut Stage<'_, P>, ends_action: bool) {
-        let sound = stage.performer.sound();
+    /// Does what comes after a response, or before it.
+    fn take_step<P: Performer>(&mut self, stage: &mut Stage<'_, P>) {
+        let sound = stage.sound();
         match self.step {
-            Step::GoOn => {
-                let _ = ends_action;
-                self.finish_response(stage);
-            }
+            Step::GoOn => self.finish_response(stage),
             Step::GoOnWithPlayer => self.finish_with_player(stage),
             Step::Begin => self.begin_response(stage, sound),
             Step::None => {}
@@ -666,6 +762,9 @@ impl Speaker {
                 self.go_on(stage);
                 return;
             }
+        }
+        if stage.body.is_player {
+            stage.performer.cue(Cue::FinishTape);
         }
         if !stage.around.is_menu_open && stage.body.scene.is_some_and(|scene| scene.is_paused) {
             stage.performer.cue(Cue::CalmScene);
@@ -707,11 +806,10 @@ impl Speaker {
     /// Forgets a line that was said to its end.
     fn finish_line<P>(&mut self, stage: &Stage<'_, P>) {
         self.forget_line();
-        if self.is_small_talk {
+        if std::mem::take(&mut self.is_small_talk) && stage.body.is_near {
             self.until_hello = stage.settings.hello_again;
-            self.is_small_talk = false;
         }
-        self.order = Order::None;
+        self.ordered = Ordered::Nothing;
         if stage.body.scene.is_none() {
             self.topic = None;
         }
@@ -771,14 +869,14 @@ impl Speaker {
     ///
     /// If it is not forced, nothing happens to somebody who does not talk.
     pub fn stop<P: Performer>(&mut self, stage: &mut Stage<'_, P>, is_forced: bool) {
-        let is_there = stage.performer.sound().is_some_and(|sound| sound.is_there);
+        let is_there = stage.sound().is_some_and(|sound| sound.is_there);
         if is_there || self.left > 0.0 || is_forced {
             self.break_off(stage, is_forced);
         }
         stage.performer.cue(Cue::ForgetLips);
         self.animated.has_failed = false;
         (self.is_sound_over, self.is_line_over) = (true, true);
-        (self.told_end, self.started_scene) = (false, false);
+        (self.is_small_talk, self.started_scene) = (false, false);
         (self.left, self.length) = (-1.0, 0.0);
     }
 
@@ -786,7 +884,22 @@ impl Speaker {
         /// Seconds after which the face has forgotten what it felt.
         const CALM: f32 = 0.75;
 
-        self.order = Order::None;
+        // Scripts are told twice about what an order says: here, and below.
+        let earlier;
+        let ordered = match std::mem::take(&mut self.ordered) {
+            Ordered::Nothing => None,
+            Ordered::Line => self.line.as_ref(),
+            Ordered::Earlier(line) => {
+                earlier = line;
+                Some(&earlier)
+            }
+        };
+        if let Some(line) = ordered {
+            if !stage.around.is_loading {
+                stage.tell_end(line);
+            }
+            stage.end_scene_of(line);
+        }
         stage.performer.cue(Cue::StopSound);
         self.is_given = false;
         stage.performer.cue(Cue::ForgetLips);
@@ -798,10 +911,13 @@ impl Speaker {
                 stage.tell_end(line);
             }
             stage.tell(line.scene(stage.forms, Moment::End));
+            if self.is_with_player {
+                stage.end_scene_of(line);
+            }
             line.go_on(stage.forms);
         }
         if self.is_with_player {
-            if self.line.take().is_some() {
+            if !stage.around.is_loading && self.line.take().is_some() {
                 stage.performer.cue(Cue::FinishInScene);
             }
         } else {
@@ -817,11 +933,27 @@ impl Speaker {
         }
     }
 
+    /// Notes that the speaker is no longer near, and has to forget what only those know who are. What they say ends.
+    pub fn move_away<P: Performer>(&mut self, stage: &mut Stage<'_, P>) {
+        self.stop(stage, false);
+        *self = Self {
+            topic: self.topic,
+            step: self.step,
+            left: self.left,
+            length: self.length,
+            is_with_player: self.is_with_player,
+            told_end: self.told_end,
+            is_fading: self.is_fading,
+            face: self.face,
+            ..Self::default()
+        };
+    }
+
     /// Lets the voice become more quiet and end, as the player interrupts it. The rest of the line is left out.
     pub fn fade<P: Performer>(&mut self, stage: &mut Stage<'_, P>) {
         const SECONDS: f32 = 0.001;
 
-        let is_there = stage.performer.sound().is_some_and(|sound| sound.is_playing || sound.is_paused);
+        let is_there = stage.sound().is_some_and(|sound| sound.is_playing || sound.is_paused);
         if !is_there && !stage.around.is_silent {
             return;
         }
@@ -844,8 +976,24 @@ impl Speaker {
 }
 
 impl<P: Performer> Stage<'_, P> {
+    /// How far the sound of the voice is. Those who are far away have none.
+    fn sound(&self) -> Option<Playing> {
+        self.performer.sound().filter(|_| self.body.is_near)
+    }
+
     fn tell(&mut self, effects: impl IntoIterator<Item = Effect>) {
         effects.into_iter().for_each(|effect| self.performer.cue(Cue::Effect(effect)));
+    }
+
+    /// Ends the scene that the speaker is in, if a line belongs to it, was the last of its answer, and wants that.
+    fn end_scene_of(&mut self, line: &Line) {
+        let topic = self.forms.get(line.answer).and_then(|answer| answer.data.topic);
+        let is_of_scene = self.body.scene.zip(topic).is_some_and(|(scene, topic)| {
+            self.forms.get(scene.scene).is_some_and(|scene| scenes::speaks_about(&scene.data, topic))
+        });
+        if is_of_scene && !line.has_next(self.forms) && line.ends_scene(self.forms) {
+            self.performer.cue(Cue::EndScene);
+        }
     }
 
     fn tell_end(&mut self, line: &Line) {

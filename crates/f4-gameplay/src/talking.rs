@@ -14,6 +14,7 @@ mod tests;
 use f4_core::settings::settings;
 use f4_forms::{
     Forms, Link,
+    answer::Answer,
     idle::Idle,
     keyword::Keyword,
     scene::Scene,
@@ -22,7 +23,7 @@ use f4_forms::{
 
 use crate::dialogue::{Date, Effect, Memory, VoiceFile};
 
-pub use self::speaker::{Speaker, Waiting, What};
+pub use self::speaker::{Reason, Speaker, Waiting, What};
 
 settings! {
     /// How long a response lasts, and what happens when in it.
@@ -115,6 +116,8 @@ pub enum Cue {
     /// What the speaker says in their scene is over. See
     /// [`Performance::finish_speech`](crate::scenes::Performance::finish_speech).
     FinishInScene,
+    /// What the player says from a holotape is over, if they play one.
+    FinishTape,
     /// The player no longer listens or speaks, so that the scene can go on if talking has paused it.
     CalmScene,
     /// The subtitle of the current response is shown.
@@ -174,6 +177,8 @@ pub enum Cue {
         /// Whether the speaker no longer looks at anybody as in a dialogue, too.
         ends_dialogue: bool,
     },
+    /// Whoever the player talks to stops, and stays near, as a scene begins with what the player says.
+    KeepListener,
     /// The player did all that was left to say, so that a companion can do what they were told.
     PlayerHasSpoken,
     /// The menu for trading opens.
@@ -186,6 +191,9 @@ pub enum Cue {
 pub trait Performer {
     /// Does something, or notes it for later. Only loading and playing have to show at once in the answers below.
     fn cue(&mut self, cue: Cue);
+
+    /// Chooses the answer for something that has waited until now.
+    fn choose(&mut self, waiting: &Waiting) -> Option<Link<Answer>>;
 
     /// Begins to move, and tells whether that was possible.
     fn gesture(&mut self, gesture: Gesture) -> bool;
@@ -208,6 +216,8 @@ pub trait Performer {
 pub struct Body {
     /// Whether it is the player.
     pub is_player: bool,
+    /// Whether it is the player who gives a command to a companion.
+    pub gives_command: bool,
     /// Whether the speaker is among those who are near, and do everything as one sees it. Others say nothing, but what
     /// comes of it happens at once.
     pub is_near: bool,

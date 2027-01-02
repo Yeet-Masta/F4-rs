@@ -12,10 +12,7 @@ use f4_forms::{
 };
 use f4_world::ReferenceKey;
 
-use super::{
-    Chooser, Circumstances, Date, Effect, Line, Memory, Moment, Occasion, Progress, Quests, Talk, Topics, Voice,
-    VoiceFile, VoiceSettings,
-};
+use super::{Chooser, Circumstances, Date, Line, Memory, Occasion, Quests, Talk, Topics, VoiceFile};
 
 /// The bytes of numbers, as fields of records have them.
 pub fn numbers(numbers: &[u32]) -> Vec<u8> {
@@ -72,13 +69,13 @@ fn quest() -> Vec<u8> {
 }
 
 /// A topic for when somebody meets someone.
-fn topic(flags: u8) -> Vec<u8> {
+pub fn topic(flags: u8) -> Vec<u8> {
     let fields = [(b"QNAM", numbers(&[QUEST])), (b"DATA", vec![flags, 0, 0, 0]), (b"SNAM", b"HELO".to_vec())];
     record(*b"DIAL", 0, TOPIC, &fields)
 }
 
 /// The flags of an answer, and its time in parts of a day.
-fn flags(flags: u16, reset: u16) -> (&'static [u8; 4], Vec<u8>) {
+pub fn flags(flags: u16, reset: u16) -> (&'static [u8; 4], Vec<u8>) {
     (b"ENAM", [flags.to_le_bytes(), reset.to_le_bytes()].concat())
 }
 
@@ -87,7 +84,7 @@ fn condition(function: u32) -> (&'static [u8; 4], Vec<u8>) {
     (b"CTDA", numbers(&[0, 0, function, 0, 0, 0, 0, 0]))
 }
 
-fn link<T>(id: u32) -> Link<T> {
+pub fn link<T>(id: u32) -> Link<T> {
     Link::new(FormId(id))
 }
 
@@ -107,7 +104,7 @@ fn talk(forms: &Forms, memory: &mut Memory, count: usize) -> Vec<u32> {
 }
 
 /// The children of a topic are in a group behind it.
-fn forms(topic: Vec<u8>, answers: &[Vec<u8>]) -> Forms {
+pub fn forms(topic: Vec<u8>, answers: &[Vec<u8>]) -> Forms {
     let answers = answers.concat();
     let size = answers.len() as u32 + 24;
     let children = [&b"GRUP"[..], &numbers(&[size, TOPIC, 7, 0, 0]), &answers].concat();
@@ -233,71 +230,10 @@ fn answers_with_many_days_wait_for_ever() {
 }
 
 /// The start of a response with this number and percentage.
-fn response(number: u8, percentage: u16) -> (&'static [u8; 4], Vec<u8>) {
+pub fn response(number: u8, percentage: u16) -> (&'static [u8; 4], Vec<u8>) {
     let [low, high] = percentage.to_le_bytes();
     let data = [&numbers(&[u32::MAX])[..], &[number], &numbers(&[0]), &[0, low, high], &numbers(&[u32::MAX; 2])];
     (b"TRDA", data.concat())
-}
-
-#[test]
-fn a_line_tells_what_happens_when() {
-    let scene = (b"TSCE", numbers(&[0x830]));
-    let stages = (b"TIQS", [10_u16.to_le_bytes(), 20_u16.to_le_bytes()].concat());
-    let text = (b"NAM1", b"Ten lettrs\0".to_vec());
-    // It starts its scene when it ends, and ends that of the speaker.
-    let answer = record(
-        *b"INFO",
-        0,
-        0x810,
-        &[flags(0x41, 0), response(1, 0), text, response(2, 50), scene, (b"INTV", numbers(&[3])), stages],
-    );
-    let forms = forms(topic(0), &[answer]);
-    let mut memory = Memory::default();
-    let settings = VoiceSettings::default();
-    let mut line = Line::new(link(0x810), None);
-    let result = |moment, stage| Effect::Result { answer: link::<Answer>(0x810), moment, stage: Some(stage) };
-    assert_eq!(line.begin(&forms), [result(Moment::Begin, 10)]);
-
-    let first = line.response(&forms).unwrap();
-    assert_eq!(first.text, "Ten lettrs");
-    assert_eq!(settings.length(Voice::default(), first), 0.5);
-    assert_eq!(settings.length(Voice { sound: Some(2.0), lips: Some(0.0) }, first), 2.1);
-    assert_eq!(settings.length(Voice { sound: Some(2.0), lips: Some(3.0) }, first), 3.1);
-
-    let mut advance = |line: &mut Line, seconds| line.advance(&forms, &mut memory, &settings, seconds, Date::default());
-    line.say(4.0);
-    assert_eq!(advance(&mut line, 2.5), []);
-    // Only the last response can be interrupted without a percentage of its own.
-    assert!(!line.is_interruptible(&forms, &settings));
-    // Less than 30 percent are left.
-    assert_eq!(advance(&mut line, 1.0), [Progress::ShowSubtitle]);
-    assert_eq!(advance(&mut line, 0.5), [Progress::ResponseIsOver]);
-
-    assert!(line.is_last(&forms));
-    line.say(4.0);
-    assert_eq!(advance(&mut line, 1.9), []);
-    assert!(!line.is_interruptible(&forms, &settings));
-    assert_eq!(advance(&mut line, 0.2), []);
-    assert!(line.is_interruptible(&forms, &settings));
-    let starts = Effect::StartScene { scene: link(0x830), phase: 3, alias: None };
-    assert_eq!(advance(&mut line, 1.5), [Progress::ShowSubtitle, Progress::Effect(starts)]);
-    assert_eq!(advance(&mut line, 0.2), [Progress::Effect(result(Moment::End, 20)), Progress::EndScene]);
-    assert_eq!(advance(&mut line, 0.3), [Progress::ResponseIsOver]);
-    assert_eq!(line.response(&forms), None);
-    assert!(memory.is_said(link(0x810)) && memory.is_heard(link(0x810)));
-}
-
-#[test]
-fn an_interrupted_line_still_counts() {
-    let answer = record(*b"INFO", 0, 0x810, &[flags(0, 0), response(1, 0)]);
-    let forms = forms(topic(0), &[answer]);
-    let mut memory = Memory::default();
-    let mut line = Line::new(link(0x810), None);
-    line.say(4.0);
-    let end = Effect::Result { answer: link(0x810), moment: Moment::End, stage: None };
-    assert_eq!(line.interrupt(&forms, &mut memory, Date::default()), [end]);
-    assert_eq!(line.interrupt(&forms, &mut memory, Date::default()), []);
-    assert!(memory.is_said(link(0x810)));
 }
 
 #[test]

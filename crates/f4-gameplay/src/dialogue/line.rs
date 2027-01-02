@@ -60,7 +60,7 @@ pub struct Line {
     /// Whether the subtitle of the current response was shown.
     pub shows_subtitle: bool,
     /// The place of the current response. It can be behind the last one, and is nothing after the line was broken off.
-    pub(crate) place: Option<usize>,
+    pub place: Option<usize>,
 }
 
 impl Line {

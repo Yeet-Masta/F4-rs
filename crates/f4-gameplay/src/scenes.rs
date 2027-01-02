@@ -22,7 +22,7 @@ use crate::dialogue::Circumstances;
 pub use self::{
     performance::{Director, Disturbance, Event, Part, Performance, SceneSettings},
     plan::Plan,
-    speaks::{Choice, Speaks},
+    speaks::{Choice, Speaks, speaks_about},
 };
 
 /// The number of an actor that stands for the player in every quest.
