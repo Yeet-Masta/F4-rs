@@ -46,7 +46,7 @@ All C1, profiles `exe` and `base`: the game's menu and ours, each with the same 
 
 Places and limits of the model are equal to a thousandth and a hundredth of a unit, and its rotation to 0.00001, as the original takes an approximation of sine and cosine.
 
-17 tests without the game run in CI.
+21 tests without the game run in CI.
 
 ## Planted errors
 
