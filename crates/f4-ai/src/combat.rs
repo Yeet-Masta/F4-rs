@@ -3,6 +3,7 @@
 
 pub mod aim;
 pub mod area;
+pub mod attacks;
 pub mod board;
 pub mod controller;
 pub mod events;
