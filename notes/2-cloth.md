@@ -116,7 +116,7 @@ There are no rows for `CHANGES.md`.
 
 ## Ledger
 
-Done with `cargo xtask mark -`: 42 functions are ported and 123 dropped. The rows say how. Still open of the original files of this slice is only `hclClothInstance::addAction` (`0x141ddc850`), for the wind.
+Done with `cargo xtask mark -`: 42 functions are ported and 123 dropped. `main` dropped 7 of these itself meanwhile, and its reasons stayed. The rows say how. Still open of the original files of this slice is only `hclClothInstance::addAction` (`0x141ddc850`), for the wind.
 
 ## Slices that should follow
 
