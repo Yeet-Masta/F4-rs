@@ -223,13 +223,15 @@ fn make_form(number: FormId, kind: u8) -> usize {
     place
 }
 
+/// `HandlePolicy::HandleIsType`.
+type IsKind = unsafe extern "win64" fn(usize, u32, u64) -> bool;
+
 /// The world, as the port asks about it. For the kinds of things it asks the game's own rules.
 pub struct World {
     files: Files,
     /// The numbers of the classes of the game, by name in small letters.
     kinds: HashMap<Name, u32>,
-    /// `HandlePolicy::HandleIsType`.
-    is_kind: unsafe extern "win64" fn(usize, u32, u64) -> bool,
+    is_kind: IsKind,
     policy: usize,
     /// What the example of a class works on.
     pub collection: Vec<FormId>,
@@ -295,7 +297,7 @@ impl World {
         MADE.set(made);
 
         // SAFETY: the signature of that function.
-        let is_kind = unsafe { std::mem::transmute(get::<usize>(RULES, IS_KIND * 8)) };
+        let is_kind = unsafe { std::mem::transmute::<usize, IsKind>(get(RULES, IS_KIND * 8)) };
         Self { files, kinds, is_kind, policy, collection: Vec::new(), given: Vec::new() }
     }
 
