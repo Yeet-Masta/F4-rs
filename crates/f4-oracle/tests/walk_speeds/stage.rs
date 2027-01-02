@@ -95,7 +95,7 @@ pub struct Stage {
     pub seed: u32,
     pub events: Vec<Event>,
     /// Which animations have been offered by the last question.
-    offered: Vec<Candidate<u32>>,
+    pub offered: Vec<Candidate<u32>>,
     /// Both headings of a blend, as the game tells them.
     pub blends: Vec<(u32, f32)>,
 }

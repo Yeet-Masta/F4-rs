@@ -298,13 +298,22 @@ proptest! {
         if choices.one_in(2) {
             stage.body.motion = Motion::default();
         }
-        let start = Start {
-            speed: choices.speed(),
+        let mut start = Start {
+            speed: if choices.one_in(3) { choices.between(0.0, 3.0) } else { choices.speed() },
             goal: Ahead { distance: path.length, speed: choices.speed(), is_soft: false },
             deceleration: choices.between(0.0, 800.0),
             needs_any: choices.one_in(3),
             is_corrected: !choices.one_in(3),
         };
+        if choices.one_in(3) {
+            // The goal is about where the first animation ends, and somebody can hardly stop there.
+            (start.goal.speed, start.deceleration) = (choices.between(0.0, 1.0), choices.between(4.0, 8.0));
+            let mut before = stage.clone();
+            path_start(&mut before, &stage.body, &path as &dyn Path, &start, &settings, &correction);
+            if let Some(first) = before.offered.first() {
+                start.goal.distance = first.movement.translation.length() + choices.between(-0.25, 0.25);
+            }
+        }
         let mut idle = Idle::default();
         let mut corrected = Corrected::default();
         let registered = parts.part(0x1_4659_4690);
