@@ -5,6 +5,7 @@ use glam::{DMat3, DVec3, Quat, Vec3};
 use super::{
     packed::{cut, rounded, rounded_vector},
     properties::Properties,
+    sleep::Seen,
     weight::Weight,
 };
 use crate::{BodyKey, body::Velocity};
@@ -59,6 +60,8 @@ pub struct Rest {
     pub steps: u8,
     /// How often it was seen to stand still. Without a number, it never comes to rest.
     pub sights: Option<u8>,
+    /// Where it was the last time, and how it moved since.
+    pub seen: Seen,
 }
 
 impl Rest {
@@ -92,7 +95,7 @@ impl Motion {
             bodies: Vec::new(),
             cell: 0,
             place: None,
-            rest: Rest { steps: 0, sights: Some(0) },
+            rest: Rest { steps: 0, sights: Some(0), seen: Seen::default() },
         }
     }
 
@@ -264,7 +267,7 @@ mod tests {
 
     #[test]
     fn nothing_disturbs_what_never_rests() {
-        let mut rests = [Some(5), None].map(|sights| Rest { steps: 3, sights });
+        let mut rests = [Some(5), None].map(|sights| Rest { steps: 3, sights, seen: Seen::default() });
         rests.iter_mut().for_each(Rest::disturb);
         assert_eq!(rests.map(|rest| rest.sights), [Some(0), None]);
     }

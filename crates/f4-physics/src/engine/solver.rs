@@ -9,6 +9,7 @@
 //!    next, and gets better from round to round. At the end of a round, everything goes on a little, and falls.
 //! 3. Each motion goes as far as all rounds together let it, its speed gets less by its damping, and its bodies follow.
 //! 4. What was pushed how hard is remembered for the next step, and [told](Push).
+//! 5. What has stood still for long enough comes to [rest](super::sleep).
 //!
 //! # Order
 //!
@@ -42,7 +43,7 @@ pub use self::{
 
 use self::contact::{Prepared, Solved, Task};
 use super::{
-    Engine,
+    Engine, MotionKey,
     cells::{self, Cells, Link},
     contact::PieceKey,
 };
@@ -125,6 +126,11 @@ pub trait Hold {
     ///
     /// The original takes joints by the [rounds](cells::rounds) of the cells of their motions.
     fn hold(&mut self, round: usize, pace: &Pace, movers: &mut Movers);
+
+    /// The bodies that it holds together, which therefore [rest](super::sleep) together.
+    fn joined(&self) -> &[[BodyKey; 2]] {
+        &[]
+    }
 }
 
 /// Nothing is held.
@@ -188,9 +194,15 @@ impl Engine {
                 movers.go_on(&pace);
             }
         }
-        self.go(|motion| movers.finish(motion, &pace));
+        self.go(|motion| {
+            let before = motion.last_velocity;
+            movers.finish(motion, &pace);
+            motion.watch(before);
+        });
         self.remember_contacts(jobs, &pace);
-        self.change_cells();
+        let cells = self.nearest_cells();
+        self.lay_to_rest(held.joined());
+        self.change_cells(&cells);
     }
 
     /// The contacts that pushed in the last step, in the order of [`Contacts::found`](super::contact::Contacts::found).
@@ -258,14 +270,19 @@ impl Engine {
         self.contacts.found = found;
     }
 
-    /// Puts motions into other cells that came nearer to them, and moves the cells along.
-    fn change_cells(&mut self) {
+    /// The cells that are nearest to all motions that are awake, and the centers of these.
+    fn nearest_cells(&self) -> Vec<(MotionKey, u8, Vec3)> {
         let awake = self.moving.iter().flatten().filter_map(|&key| Some((key, self.motions.get(key)?.center)));
-        let places: Vec<_> = awake.map(|(key, center)| (key, self.cells.nearest(center), center)).collect();
-        for &(key, cell, _) in &places {
+        awake.map(|(key, center)| (key, self.cells.nearest(center), center)).collect()
+    }
+
+    /// Puts motions into other cells that came nearer to them, and moves the cells along. What has just come to rest is
+    /// still among them, as in the original.
+    fn change_cells(&mut self, places: &[(MotionKey, u8, Vec3)]) {
+        for &(key, cell, _) in places {
             self.move_to_cell(key, cell);
         }
-        self.cells.recount(places.into_iter().map(|(_, cell, center)| (cell, center)));
+        self.cells.recount(places.iter().map(|&(_, cell, center)| (cell, center)));
     }
 }
 

@@ -1,7 +1,7 @@
 //! Bodies that move: a port of the original's engine, Havok.
 //!
 //! [`Engine`] takes bodies, knows how each of them moves, changes it when it is told to, finds where they touch, and
-//! pushes them apart there. **Joints hold nothing yet, and nothing comes to rest.** A step has three pieces:
+//! pushes them apart there, until they come to [rest](sleep). **Joints hold nothing yet.** A step has three pieces:
 //! [`Engine::begin_step`], then [`Engine::solve`], which takes what else holds bodies, and then [`Engine::finish`].
 //!
 //! # What a step needs, and where it is
@@ -50,7 +50,7 @@ pub mod properties;
 pub mod quality;
 mod reach;
 mod rules;
-mod sleep;
+pub mod sleep;
 pub mod solver;
 mod step;
 pub mod touches;
@@ -108,6 +108,9 @@ pub struct Engine {
     woken: Vec<BodyKey>,
     /// The bodies that somebody wants to rest. The next step sees to it.
     tired: Vec<BodyKey>,
+    /// The bodies that woke for the last step, and those that came to rest in it.
+    roused: Vec<BodyKey>,
+    rested: Vec<BodyKey>,
     grid: Grid,
     /// The bodies that are in the world, by their cells on the grid.
     surroundings: Surroundings,
@@ -213,6 +216,8 @@ impl Engine {
             islands: Islands::default(),
             woken: Vec::new(),
             tired: Vec::new(),
+            roused: Vec::new(),
+            rested: Vec::new(),
             grid: Grid::new(space.center / METER, space.size / METER),
             surroundings: Surroundings::default(),
             todo: Vec::new(),
@@ -342,6 +347,7 @@ impl Engine {
         self.seconds = seconds;
         let mut touches = Touches::default();
         self.find_contacts(&mut touches);
+        self.roused.clone_from(&self.woken);
         touches.tell(events);
     }
 

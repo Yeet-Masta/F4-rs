@@ -10,14 +10,12 @@ use crate::{
     theirs,
 };
 
-/// A world of the game for one thread, as it is but for two things: nothing comes to rest, and contacts are found in all
-/// layers.
+/// A world of the game for one thread, as it is, but that contacts are found in all layers.
 fn world(game: &Game) -> World<'_> {
     const ALLOCATOR: usize = 0x30;
     const IS_MULTITHREADED: usize = 0x50;
     const GRAVITY: usize = 0x60;
     const BROAD_PHASE: usize = 0xa0;
-    const COMES_TO_REST: usize = 0xdc;
     const PERSISTENT_ALLOCATOR: usize = 0x1_4654_2bf8;
 
     let gravity = game.havok().gravity();
@@ -27,7 +25,6 @@ fn world(game: &Game) -> World<'_> {
         game.function::<unsafe extern "win64" fn(*mut Memory)>(0x1_416a_3c70)(&raw mut *settings);
         settings.set(ALLOCATOR, *game.global::<usize>(PERSISTENT_ALLOCATOR));
         settings.set(IS_MULTITHREADED, false);
-        settings.set(COMES_TO_REST, false);
         settings.set(GRAVITY, vector(gravity));
         let layers = Box::leak(Memory::new());
         game.function::<unsafe extern "win64" fn(*mut Memory)>(0x1_41dc_daf0)(layers);
