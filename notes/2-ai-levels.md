@@ -65,7 +65,7 @@ There are 2 ms in a frame from 30 frames in a second on, and 0.5 ms below 20. Wh
 
 | Test | Compared |
 |---|---|
-| `crowd::the_same_crowd_walks_through_cells` | 300 crowds of 24 go through 200 frames each. In each frame some get into another cell or change wholly, ask for a change, and then all steps run in both: who waits, turns with more or less time, turns of those close. Now and then the player sleeps, travels, a cell goes away, or people vanish. After each step: every call in the same order with the same arguments, all five lists in order, hour, day and made up hours of each, flags, and which parts are there. All 80 deeds that are calls in the original have to occur at least 10 times. With `F4_ALL_CROWDS` there are 3,000 crowds: 600,000 frames in 94 s |
+| `crowd::the_same_crowd_walks_through_cells` | 300 crowds of 24 go through 200 frames each. In each frame some get into another cell or change wholly, ask for a change, and then all steps run in both: who waits, turns with more or less time, turns of those close. Now and then the player sleeps, travels, a cell goes away, or people vanish. After each step: every call in the same order with the same arguments, all five lists in order, hour, day and made up hours of each, flags, and which parts are there. All 80 deeds that are calls in the original have to occur at least 10 times. With `F4_ALL_CROWDS` there are 3,000 crowds: 600,000 frames in 94 s in debug, 13 s in release |
 | `effects::the_same_effects_end` | 400 times 60 steps with 16 effects: lists, calls and cells |
 | `small::*` | 20,000 times the time for a frame and the packed date; 20,000 times how long ago a thought was; 40,000 places in the sky; 3,000 crowds of up to 90 around the player and around places, also with a filter |
 
@@ -196,6 +196,10 @@ generated		0x140f02e70
 generated		0x140f03160
 ported	f4_ai::lists::nearby::within crates/f4-oracle/tests/levels/small.rs::the_same_people_are_near	0x140f107f0 0x140f108a0 0x140f10960 0x140f16e30 0x140f172f0
 ```
+
+## Found beside this
+
+`game::tests::the_ground_of_cells_carries_the_player_until_they_fly` in `f4-game` fails now and then: 80 pieces of ground instead of 100, in 5 of 24 runs of all tests of that crate, and never in 6 runs alone. `crates/f4-game/src/game/tests.rs` is the same in `main`. The test gives the threads that make the ground 60 frames, which seem not to be enough on a busy machine. It was not changed, as it is in no file of this brief.
 
 ## Slices that should follow
 
