@@ -662,11 +662,11 @@ impl Actor {
         let mut steps = Steps::new(temper, &mut others);
         bumps.drain(..).for_each(|bump| steps.bumped(bump));
         walker.look(engine, extra, |engine, footfall| steps.keep(engine, footfall));
-        let ground = walker.ground(engine, seconds);
-        let is_resting = engine.details(walker.body).is_some_and(super::super::body::Body::is_resting);
-        // What they go up is ground for them, but does not count as holding them yet.
+        // What they go up is ground for them, but nobody can jump off a step while they go up.
         let real = walker.footfalls.len();
         steps.replace(engine, walker, extra);
+        let ground = walker.ground(engine, seconds);
+        let is_resting = engine.details(walker.body).is_some_and(super::super::body::Body::is_resting);
         let steepest = temper.steepest;
         let is_firm = walker.footfalls[..real].iter().any(|footfall| footfall.normal.z >= steepest);
         let (normal, support) = under(engine, walker, real);
