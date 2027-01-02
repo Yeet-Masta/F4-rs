@@ -14,5 +14,6 @@ mod combat_threats {
     #[path = "../detection/stage.rs"]
     #[expect(dead_code, reason = "threats need less of it than detection")]
     mod stage;
+    mod tactics;
     mod world;
 }

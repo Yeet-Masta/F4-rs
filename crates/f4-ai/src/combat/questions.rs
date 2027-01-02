@@ -4,11 +4,14 @@
 //! Most answers follow from a few places and numbers. What they need from the rest of the program comes in through small
 //! traits, each for one topic.
 
+pub mod alternatives;
+pub mod covering;
 pub mod directions;
 pub mod distances;
 pub mod flight;
 pub mod ground;
 pub mod motion;
+pub mod partners;
 pub mod people;
 pub mod reach;
 pub mod sight;

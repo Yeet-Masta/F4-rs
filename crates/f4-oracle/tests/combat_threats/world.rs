@@ -409,8 +409,8 @@ impl Things for Numbers {
     fn reference(&self, id: FormId) -> Option<ReferenceKey> {
         id.0.checked_sub(0x100).filter(|index| (1..=THINGS).contains(index)).map(key)
     }
-    fn actor(&self, _: FormId) -> Option<ActorKey> {
-        unreachable!("threats only know references")
+    fn actor(&self, id: FormId) -> Option<ActorKey> {
+        id.0.checked_sub(0x100).filter(|index| (1..=PEOPLE).contains(index)).map(actor_key)
     }
     fn space(&self, _: FormId) -> Option<Space> {
         unreachable!("threats are in no space")
