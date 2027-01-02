@@ -438,6 +438,28 @@ mod theirs {
     pub extern "win64" fn update_aim(aim: usize) {
         log!("aim {}", part(KIND_AIM, aim));
     }
+    pub extern "win64" fn teleport() -> usize {
+        1
+    }
+    pub extern "win64" fn end_aim(aim: usize) {
+        log!("end aim {}", part(KIND_AIM, aim));
+    }
+    pub extern "win64" fn end_view(view: usize) {
+        log!("end view {}", part(KIND_VIEW, view));
+    }
+    pub extern "win64" fn end_area(area: usize) {
+        log!("end area {}", part(KIND_AREA, area));
+    }
+    pub extern "win64" fn end_selector(selector: usize) {
+        log!("end selector {}", part(KIND_SELECTOR, selector));
+    }
+    pub extern "win64" fn end_tree() {
+        log!("end tree");
+    }
+    pub extern "win64" fn strike(_controller: usize, event: &[usize; 2]) {
+        assert_eq!(event[0], script(|script| script.actors[0]));
+        log!("event MeleeAttack {}", who(event[1]));
+    }
     pub extern "win64" fn update_view(view: usize) {
         log!("view {}", part(KIND_VIEW, view));
     }
@@ -666,6 +688,21 @@ impl Parts for Mock {
     fn restart_tree(&mut self, _: &mut Fighter) {
         log!("restart");
     }
+    fn end_tree(&mut self, _: &mut Fighter) {
+        log!("end tree");
+    }
+    fn end_aim(&mut self, _: &Fighter, aim: AimKey) {
+        log!("end aim {}", number(aim));
+    }
+    fn end_view(&mut self, _: &Fighter, view: ViewKey) {
+        log!("end view {}", number(view));
+    }
+    fn end_area(&mut self, _: &Fighter, area: AreaKey) {
+        log!("end area {}", number(area));
+    }
+    fn end_selector(&mut self, _: &Fighter, selector: SelectorKey) {
+        log!("end selector {}", number(selector));
+    }
     fn abort_tree(&mut self, _: &mut Fighter, tree: Name) {
         log!("abort {tree}");
     }
@@ -732,7 +769,10 @@ impl Parts for Mock {
         log!("hold view");
     }
     fn hear(&mut self, _: &mut Fighter, _: Listener, event: &Event) {
-        log!("event {:?}", event.kind());
+        match event {
+            Event::MeleeAttack { target, .. } => log!("event MeleeAttack {}", target.map_or(0, number)),
+            _ => log!("event {:?}", event.kind()),
+        }
     }
 }
 
@@ -759,7 +799,8 @@ fn stand_ins() -> Vec<(usize, *const c_void)> {
         0x1_4109_0700 => unreachable, 0x1_40db_76c0 => max_angles, 0x1_40d8_75d0 => one,
         0x1_40da_fb20 => turn_to, 0x1_40da_fed0 => turn_nowhere, 0x1_40fe_f520 => same_rank,
         0x1_40ff_0a80 => renew_aim, 0x1_40ff_a0d0 => animate, 0x1_4101_0fa0 => leave_cover,
-        0x1_4008_fbc0 => nothing, 0x1_40d5_b990 => nothing,
+        0x1_4008_fbc0 => nothing, 0x1_40d5_b990 => nothing, 0x1_408a_5f30 => strike,
+        0x1_4047_fc20 => teleport,
     ]
 }
 
@@ -773,12 +814,13 @@ struct Theirs {
     threat_map: Object,
     sight: Object,
     parts: [Object; 4],
-    _functions: Box<[*const c_void; 32]>,
     _values: Box<[*const c_void; 8]>,
     _seat: Box<[*const c_void; 64]>,
     _scene: Object,
     _race: Object,
     _threats: Vec<Object>,
+    /// A door, and what it is.
+    doors: [Object; 2],
     people: [Actor; 3],
 }
 
@@ -801,7 +843,6 @@ extern "win64" fn scene() -> usize {
 
 impl Theirs {
     fn new(game: &Game, seed: u32) -> Self {
-        let mut functions: Box<[*const c_void; 32]> = Box::new([ptr::null(); 32]);
         let mut people = [1, 2, 3].map(|index| Actor::new(game, index));
         let mut values: Box<[*const c_void; 8]> = Box::new([ptr::null(); 8]);
         values[1] = theirs::actor_value as *const c_void;
@@ -829,16 +870,22 @@ impl Theirs {
         let [controller, state, inventory, group, board, threat_map, sight] =
             [0x190, 0xc0, 0x200, 0x130, 0x50, 0x80, 0x60].map(Object::new);
         // Each kind has one table of functions.
-        functions[0x68 / 8] = theirs::update_aim as *const c_void;
-        let tables = [functions.as_ptr() as usize, kept_table(0x28, theirs::update_view as *const c_void, None)];
         let tables = [
-            tables[0],
-            tables[1],
-            kept_table(0x60, theirs::update_area as *const c_void, None),
-            kept_table(0x28, theirs::update_selector as *const c_void, Some((0x30, theirs::select as *const c_void))),
+            kept_table(&[(0x68, theirs::update_aim as *const c_void), (0x70, theirs::end_aim as _)]),
+            kept_table(&[(0x28, theirs::update_view as *const c_void), (0x30, theirs::end_view as _)]),
+            kept_table(&[(0x60, theirs::update_area as *const c_void), (0x68, theirs::end_area as _)]),
+            kept_table(&[
+                (0x28, theirs::update_selector as *const c_void),
+                (0x30, theirs::select as _),
+                (0x38, theirs::end_selector as _),
+            ]),
         ];
         for (kind, part) in parts.iter_mut().enumerate() {
-            (0..PARTS).for_each(|index| part.set(index * PART_SIZE, tables[kind]));
+            for index in 0..PARTS {
+                part.set(index * PART_SIZE, tables[kind]);
+                // Somebody else holds on to it too.
+                part.set(index * PART_SIZE + 8, 1000_u32);
+            }
         }
         script(|script| {
             *script = Script::default();
@@ -857,14 +904,15 @@ impl Theirs {
             threat_map,
             sight,
             parts,
-            _functions: functions,
             _values: values,
             _seat: seat,
             _scene: Object::new(0x40),
             _race: race,
             _threats: threats,
+            doors: [0x100, 0x20].map(Object::new),
             people,
         };
+        this.doors[0].set(0xe0, this.doors[1].address());
         this.begin(game, seed);
         this
     }
@@ -946,6 +994,17 @@ impl Theirs {
         }
     }
 
+    /// When somebody fled through a door, if they did.
+    fn door(&self, game: &Game) -> Option<TimeStamp> {
+        type Read = unsafe extern "win64" fn(usize, &mut (usize, f32), usize) -> *const (usize, f32);
+        const DOOR: usize = 0x1_45ad_94e0;
+
+        let mut found = (0, 0.0);
+        // SAFETY: `CombatBlackboard::GetValue`, which fills `found`.
+        unsafe { game.function::<Read>(0x1_4114_2560)(self.board.address(), &mut found, DOOR) };
+        (found.0 != 0).then(|| TimeStamp::from_now(found.1, Clock::default()))
+    }
+
     /// Which part of a kind the controller has chosen.
     fn chosen(&self, offset: usize, kind: usize) -> Option<usize> {
         let address: usize = self.controller.get(offset);
@@ -953,13 +1012,10 @@ impl Theirs {
     }
 }
 
-/// A table of functions with one or two in it.
-fn kept_table(offset: usize, function: *const c_void, other: Option<(usize, *const c_void)>) -> usize {
+/// A table with these functions in it.
+fn kept_table(functions: &[(usize, *const c_void)]) -> usize {
     let mut table: Box<[*const c_void; 32]> = Box::new([ptr::null(); 32]);
-    table[offset / 8] = function;
-    if let Some((offset, function)) = other {
-        table[offset / 8] = function;
-    }
+    functions.iter().for_each(|&(offset, function)| table[offset / 8] = function);
     Box::leak(table).as_ptr() as usize
 }
 
@@ -978,16 +1034,24 @@ enum Step {
     ShouldStop,
     SetInactive(bool),
     Disarmed,
-    Unreachable { who: usize, x: f32, distance: f32, grows: bool },
+    Unreachable {
+        who: usize,
+        x: f32,
+        distance: f32,
+        grows: bool,
+    },
     Flee(bool),
     Hurt(f32),
     Shoot,
+    Strike(usize),
+    /// Whether it leads to another place.
+    Door(bool),
 }
 
 impl Step {
     fn new(random: &mut Random) -> Self {
         let coin = |random: &mut Random| random.below(2) == 0;
-        match random.below(24) {
+        match random.below(26) {
             0..8 => Self::Update,
             8 | 9 => Self::UpdateFar,
             10 | 11 => Self::UpdateTarget,
@@ -1018,6 +1082,8 @@ impl Step {
                 grows: coin(random),
             },
             22 => Self::Flee(coin(random)),
+            23 => Self::Strike(1 + random.below(2) as usize),
+            24 => Self::Door(coin(random)),
             _ => Self::Hurt(random.below(3) as f32),
         }
     }
@@ -1080,6 +1146,11 @@ fn theirs_do(game: &Game, step: Step, theirs: &mut Theirs) {
                 damage,
             ),
             Step::Shoot => game.function::<Plain>(0x1_4108_cd30)(theirs.state.address()),
+            Step::Strike(who) => game.function::<With>(0x1_4089_dcd0)(it, people[who]),
+            Step::Door(leads_on) => {
+                theirs.doors[1].set(0x1a, if leads_on { 0x20_u8 } else { 0x1f });
+                game.function::<With>(0x1_4108_ce70)(theirs.state.address(), theirs.doors[0].address());
+            }
         }
     }
     // What the game does without a call.
@@ -1129,6 +1200,12 @@ fn ours_do(step: Step, fighter: &mut Fighter, settings: &FightSettings, tick: Ti
         Step::Flee(flees) => fighter.state.is_fleeing = flees,
         Step::Hurt(damage) => fighter.state.past.be_attacked(damage, &settings.damage, clock),
         Step::Shoot => fighter.begin_shooting(parts, settings, clock),
+        Step::Strike(who) => {
+            let event = Event::MeleeAttack { attacker: actor(0), target: Some(actor(who)) };
+            fighter.attack(&event, parts, clock);
+        }
+        Step::Door(true) => fighter.use_door(key(0), clock),
+        Step::Door(false) => {}
     }
 }
 
@@ -1147,6 +1224,46 @@ fn normalized(log: &str) -> Vec<String> {
 
 fn theirs_normalized(log: &str) -> Vec<String> {
     log.lines().filter(|line| *line != "event Hit").map(str::to_owned).collect()
+}
+
+/// Ends the fight on both sides. What the game only does to its own memory is left out.
+fn end(
+    game: &mut Game,
+    fighter: Fighter,
+    theirs: &Theirs,
+    mut replacements: Vec<(usize, *const c_void)>,
+) -> Result<(), TestCaseError> {
+    /// The game's main object, which has a flag for the end of the program.
+    const MAIN: usize = 0x1_458c_f080;
+
+    let program = Object::new(0x1010);
+    // SAFETY: a pointer of the game, for as long as `program` is there.
+    let previous = unsafe { game.global::<usize>(MAIN).replace(program.address()) };
+    replacements.extend([
+        (0x1_410b_f690, theirs::end_tree as *const c_void),
+        (0x1_4102_6770, theirs::nothing as _),
+        (0x1_4108_c860, theirs::nothing as _),
+        (0x1_4103_e1f0, theirs::nothing as _),
+        (0x1_4100_1480, theirs::nothing as _),
+        (0x1_408a_7890, theirs::nothing as _),
+        (0x1_408a_7700, theirs::nothing as _),
+        (0x1_41b0_f2e0, theirs::nothing as _),
+        (0x1_41b1_11f0, theirs::nothing as _),
+        (0x1_41b1_1be0, theirs::nothing as _),
+    ]);
+    let pointer = ptr::from_ref(&*game);
+    // SAFETY: the destructor of `CombatController`, without what gives memory back, and stand-ins as before.
+    unsafe {
+        replaced(game, &replacements, || {
+            (*pointer).function::<unsafe extern "win64" fn(usize)>(0x1_4089_cc70)(theirs.controller.address());
+        });
+        *game.global::<usize>(MAIN) = previous;
+    }
+    let their_log = script(|script| std::mem::take(&mut script.log));
+    fighter.end(&mut Mock);
+    let our_log = script(|script| std::mem::take(&mut script.log));
+    prop_assert_eq!(normalized(&our_log), theirs_normalized(&their_log), "end");
+    Ok(())
 }
 
 /// All settings of the frame, the same on both sides.
@@ -1194,6 +1311,7 @@ fn fight(seed: u32, steps: usize) -> Result<(), TestCaseError> {
     for kind in [
         f4_ai::combat::events::EventKind::AreaChanged,
         f4_ai::combat::events::EventKind::NewThreat,
+        f4_ai::combat::events::EventKind::MeleeAttack,
         f4_ai::combat::events::EventKind::UnreachableTarget,
     ] {
         fighter.listeners.listen(kind, Listener::Tree);
@@ -1266,8 +1384,9 @@ fn fight(seed: u32, steps: usize) -> Result<(), TestCaseError> {
         if matches!(step, Step::Disarmed) {
             prop_assert_eq!(fighter.board.value(keys::DISARMED), TimeStamp::now(clock));
         }
+        prop_assert_eq!(fighter.board.get(keys::FLEE_DOOR).map(|door| door.used_at), theirs.door(&game));
     }
-    Ok(())
+    end(&mut game, fighter, theirs, replacements)
 }
 
 proptest! {

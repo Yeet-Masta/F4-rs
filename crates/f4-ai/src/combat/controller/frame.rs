@@ -4,7 +4,7 @@ use bitflags::bitflags;
 use f4_core::{name::Name, settings::settings};
 use f4_forms::{Link, combat::CombatStyle};
 use f4_world::{
-    ActorKey,
+    ActorKey, ReferenceKey,
     time::{Clock, TimeStamp, Timer},
 };
 use glam::Vec3;
@@ -14,7 +14,7 @@ use super::{
 };
 use crate::{
     combat::{
-        board::keys,
+        board::{FleeDoor, keys},
         events::{Event, Listener, tell},
         state::{
             CourageSettings, DamageSettings, Danger, DangerSettings, Place, ReachChange, Report, VisibilitySettings,
@@ -221,6 +221,8 @@ pub trait Parts {
     fn restart_tree(&mut self, fighter: &mut Fighter);
     /// Breaks off what goes on in one tree.
     fn abort_tree(&mut self, fighter: &mut Fighter, tree: Name);
+    /// Breaks off everything that the fighter does, for good.
+    fn end_tree(&mut self, fighter: &mut Fighter);
 
     /// Brings an area up to date, if it is time for it. Gives its rank, unless it does not count now.
     fn update_area(&mut self, fighter: &mut Fighter, area: AreaKey) -> Option<u32>;
@@ -245,6 +247,15 @@ pub trait Parts {
     fn update_view(&mut self, fighter: &mut Fighter, view: ViewKey) -> Option<u32>;
     /// Lets the head of the fighter turn to where they have to look.
     fn hold_view(&mut self, fighter: &Fighter);
+
+    /// Lets go of something that says where the fighter aims, as the fight is over.
+    fn end_aim(&mut self, fighter: &Fighter, aim: AimKey);
+    /// Lets go of something that says where they look.
+    fn end_view(&mut self, fighter: &Fighter, view: ViewKey);
+    /// Lets go of an area.
+    fn end_area(&mut self, fighter: &Fighter, area: AreaKey);
+    /// Lets go of something that chooses the target.
+    fn end_selector(&mut self, fighter: &Fighter, selector: SelectorKey);
 
     /// Tells a part of the fighter what happened.
     fn hear(&mut self, fighter: &mut Fighter, listener: Listener, event: &Event);
@@ -617,6 +628,13 @@ impl Fighter {
         self.tell(event, parts, clock);
     }
 
+    /// Notes that the fighter went through a door that leads to another place. Who flees remembers it.
+    pub fn use_door(&mut self, door: ReferenceKey, clock: Clock) {
+        if self.is_fleeing() {
+            self.board.set(keys::FLEE_DOOR, FleeDoor { door: Some(door), used_at: TimeStamp::now(clock) });
+        }
+    }
+
     /// Notes that the fighter lost their weapon.
     pub fn lose_weapon(&mut self, settings: &Disarming, clock: Clock) {
         self.board.set(keys::DISARMED, TimeStamp::now(clock));
@@ -669,6 +687,20 @@ impl Fighter {
         if let Some(tree) = replaced {
             parts.abort_tree(self, tree);
         }
+    }
+
+    /// Ends the fight for good. The caller takes the fighter out of their group.
+    pub fn end(mut self, parts: &mut impl Parts) {
+        if let Some(target) = self.target {
+            parts.count_attacker(&self, target, false);
+        }
+        parts.end_tree(&mut self);
+        self.update_stance(parts);
+        self.aims.all().iter().for_each(|&aim| parts.end_aim(&self, aim));
+        self.views.all().iter().for_each(|&view| parts.end_view(&self, view));
+        self.areas.all().iter().for_each(|&area| parts.end_area(&self, area));
+        self.selectors.all().iter().for_each(|&selector| parts.end_selector(&self, selector));
+        parts.turn_to(&self, None);
     }
 
     /// Tries to stand in another way. Says whether that worked. If it does not, each frame tries again.
