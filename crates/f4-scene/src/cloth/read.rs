@@ -151,7 +151,8 @@ fn triangles(simulated: Fields, particles: Count) -> Result<Vec<Triangle>> {
         let Some(flips) = flips.get(number / 8) else {
             return Err(simulated.invalid("each triangle needs to know which way it faces"));
         };
-        Ok(Triangle { corners: [corner(a)?, corner(b)?, corner(c)?], is_flipped: flips >> (number % 8) & 1 != 0 })
+        // The highest bit of a byte is for the first of its eight triangles.
+        Ok(Triangle { corners: [corner(a)?, corner(b)?, corner(c)?], is_flipped: flips >> (7 - number % 8) & 1 != 0 })
     });
     triangles.collect()
 }

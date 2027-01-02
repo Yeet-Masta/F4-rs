@@ -65,7 +65,12 @@ impl<'a> Worldspace<'a> {
 
     /// A world of the plugins.
     pub fn new(world: Link<World>, forms: &'a Forms) -> Option<Self> {
-        Some(Self { form: forms.get(world)?, forms })
+        Some(Self::of(forms.get(world)?, forms))
+    }
+
+    /// The world with this record.
+    pub fn of(form: &'a Form<World>, forms: &'a Forms) -> Self {
+        Self { form, forms }
     }
 
     /// Its record.
@@ -75,13 +80,18 @@ impl<'a> Worldspace<'a> {
 
     /// The world that it takes something from: itself, its parent, or a parent of that.
     pub fn source(&self, what: FromParent) -> &'a World {
-        let parent = |world: &&'a World| {
-            let parent = world.parent.filter(|_| world.uses_parent(what))?;
-            self.forms.get(parent).map(|parent| &parent.data)
+        &self.source_form(what).data
+    }
+
+    /// The record of the world that it takes something from.
+    pub fn source_form(&self, what: FromParent) -> &'a Form<World> {
+        let parent = |world: &&'a Form<World>| {
+            let parent = world.data.parent.filter(|_| world.data.uses_parent(what))?;
+            self.forms.get(parent)
         };
         // The original never comes back from worlds that are parents of each other.
-        let sources = iter::successors(Some(&self.form.data), parent).take(self.forms.worlds.len());
-        sources.last().unwrap_or(&self.form.data)
+        let sources = iter::successors(Some(self.form), parent).take(self.forms.worlds.len());
+        sources.last().unwrap_or(self.form)
     }
 
     /// Its climate.

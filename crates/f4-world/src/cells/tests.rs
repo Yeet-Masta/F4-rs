@@ -1,8 +1,11 @@
 //! Plugins that are made here, and what happens to the things in them. Tests of saves use them too.
 
+use std::slice;
+
 use f4_formats::plugin::{Header, Record};
 use f4_forms::{
     FormId, Forms, Link,
+    land::Land,
     load_order::{Plugin, Slot},
 };
 use f4_save::ObjectChanges;
@@ -219,6 +222,35 @@ fn later_plugins_say_what_is_in_a_cell() {
     let (_, records) = read(&[("first.esm", [bases(), first].concat()), ("third.esp", third)]);
     assert_eq!(of(&records, ROOM), [0xc02, 0xc03]);
     assert_eq!(records.always().map(|(_, thing)| thing.id().0).collect::<Vec<_>>(), [0xc00, 0xc01, 0x0100_0c06]);
+}
+
+#[test]
+fn the_last_plugin_says_how_high_land_is() {
+    const LAND: u32 = 0xe00;
+    let land = |flags, height: f32| {
+        const POINTS: usize = Land::POINTS;
+        let heights = [&(height / 8.0).to_le_bytes()[..], &[0; POINTS + 3]].concat();
+        record(b"LAND", LAND, flags, &[field(b"DATA", &Land::HAS_HEIGHTS.to_le_bytes()), field(b"VHGT", &heights)])
+    };
+    let plugin = |others: &[Vec<u8>]| {
+        let persistent = square(0x901, 0x400, [0, 0], &[], &[]);
+        world(persistent, &[square(0x902, 0, [0, 0], &[], others), square(0x903, 0, [1, 0], &[], &[])])
+    };
+    let height = |plugins: &[(&str, Vec<u8>)], at| {
+        let (_, records) = read(plugins);
+        let land = records.land(Place::Square(Link::new(WORLD), at)).unwrap();
+        land.and_then(|land| Some(land.data.heights?.points[0]))
+    };
+    let first = ("first.esm", plugin(&[land(0, 80.0)]));
+    assert_eq!(height(slice::from_ref(&first), [0, 0]), Some(80.0));
+    assert_eq!(height(slice::from_ref(&first), [1, 0]), None);
+    let second = ("second.esm", plugin(&[land(0, 160.0)]));
+    assert_eq!(height(&[first.clone(), second.clone()], [0, 0]), Some(160.0));
+    // All other things of such a plugin are always there.
+    let third = ("third.esp", plugin(&[land(0, 240.0)]));
+    assert_eq!(height(&[first.clone(), second, third], [0, 0]), Some(240.0));
+    let ignored = ("second.esm", plugin(&[land(Record::IGNORED, 160.0)]));
+    assert_eq!(height(&[first, ignored], [0, 0]), Some(80.0));
 }
 
 #[test]

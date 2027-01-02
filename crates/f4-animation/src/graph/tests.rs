@@ -1,6 +1,6 @@
 //! Whole graphs, made by hand. That real ones act as in the original is shown by `f4-oracle`.
 
-use std::{collections::HashMap, sync::Arc};
+use std::{collections::HashMap, num::NonZeroU32, sync::Arc};
 
 use super::{
     Event, Graph, PlayedClip, Project,
@@ -9,9 +9,13 @@ use super::{
     machines::Machines,
     names::{LocalEvent, LocalVariable, Names},
     node::*,
-    project::Properties,
+    project::{Body, Properties},
     read::EventFlags,
     variables,
+};
+use crate::{
+    pose::Placement,
+    skeleton::{Bone, Skeleton},
 };
 
 const GO: LocalEvent = LocalEvent(0);
@@ -46,6 +50,7 @@ fn project(add: impl FnOnce(&mut Family) -> LocalNode) -> Project {
         listens: Listens::Both,
         properties: Arc::new(Properties::default()),
         mirrored: Arc::default(),
+        body: Arc::new(Body { skeleton: Skeleton::of(Vec::new()), mirror: None }),
     }
 }
 
@@ -199,7 +204,12 @@ fn an_event_leads_into_a_state_that_is_further_in() {
 fn a_variable_chooses_between_two_of_a_line() {
     let project = project(|family| {
         let [slow, fast, fastest] = ["Slow", "Fast", "Fastest"].map(|name| clip(family, name, 1.0));
-        let child = |generator, weight| BlendChild { generator: Some(generator), weight, motion_weight: 1.0 };
+        let child = |generator, weight| BlendChild {
+            generator: Some(generator),
+            weight,
+            motion_weight: 1.0,
+            mask: Mask::default(),
+        };
         let blend = node(
             family,
             "Speeds",
@@ -242,7 +252,7 @@ fn clips_keep_quiet_about_some_events() {
         family.graphs[0].remove(&GO);
         let stand = clip(family, "Stand", 1.0);
         let notes = [(0.25, GO, None), (0.25, ARRIVED, None), (0.25, BACK, None)].into();
-        family.clips.insert(stand, Arc::new(Source { duration: 1.0, is_additive: false, notes }));
+        family.clips.insert(stand, Arc::new(Source { duration: 1.0, is_additive: false, notes, animation: None }));
         stand
     });
     let events = Graph::new(&project, 1).step(0.5);
@@ -257,10 +267,11 @@ fn what_is_added_does_not_change_how_fast_others_play() {
             let children = [("Walk", 2.0), ("Breathe", 1.0)].map(|(name, duration)| {
                 let clip = clip(family, name, duration);
                 let is_additive = is_additive && name == "Breathe";
-                family
-                    .clips
-                    .insert(clip, Arc::new(Source { duration, is_additive, notes: [(duration, GO, None)].into() }));
-                BlendChild { generator: Some(clip), weight: 0.5, motion_weight: 1.0 }
+                family.clips.insert(
+                    clip,
+                    Arc::new(Source { duration, is_additive, notes: [(duration, GO, None)].into(), animation: None }),
+                );
+                BlendChild { generator: Some(clip), weight: 0.5, motion_weight: 1.0, mask: Mask::default() }
             });
             let blend = Blend {
                 children: children.into(),
@@ -326,21 +337,32 @@ fn signal(event: LocalEvent) -> Signal {
     Signal { event: Some(event), payload: None }
 }
 
-#[test]
-fn a_modifier_that_was_off_begins_again() {
+/// Whether an alarm of half a second rings in steps that take `seconds`, with the modifier on or off.
+fn rings(ends_when_off: bool, steps: [(i32, f32); 4]) -> [bool; 4] {
     let project = project(|family| {
         let stand = clip(family, "Stand", 4.0);
-        modified(family, stand, Modifier::Alarm { after: 0.5, sent: signal(ARRIVED), repeats: false })
+        let alarm = Modifier::Alarm { after: 0.5, sent: signal(ARRIVED), repeats: false, ends_when_off };
+        modified(family, stand, alarm)
     });
     let mut graph = Graph::new(&project, 1);
-    let mut rings = |is_on: i32, seconds| {
+    steps.map(|(is_on, seconds)| {
         graph.set_integer("iState", is_on);
         !graph.step(seconds).is_empty()
-    };
-    assert_eq!(
-        [(1, 0.375), (0, 0.25), (1, 0.375), (1, 0.375)].map(|(is_on, seconds)| rings(is_on, seconds)),
-        [false, false, false, true]
-    );
+    })
+}
+
+#[test]
+fn a_modifier_that_was_off_begins_again() {
+    let steps = [(1, 0.375), (0, 0.25), (1, 0.375), (1, 0.375)];
+    assert_eq!(rings(true, steps), [false, false, false, true]);
+}
+
+#[test]
+fn some_modifiers_go_on_where_they_were() {
+    let steps = [(1, 0.375), (0, 0.25), (1, 0.375), (1, 0.375)];
+    assert_eq!(rings(false, steps), [false, false, true, false]);
+    // One that rang does not ring again.
+    assert_eq!(rings(false, [(1, 0.625), (0, 0.25), (1, 0.625), (1, 0.625)]), [true, false, false, false]);
 }
 
 /// Each time that the event comes, the machine goes one state up, and the event is sent once more.
@@ -356,7 +378,13 @@ fn events_that_lead_to_themselves_come_to_an_end() {
         if let Kind::Machine(machine) = &mut family.nodes[stairs.0 as usize].kind {
             machine.higher_event = Some(GO);
         }
-        let again = Modifier::EveryNth { wanted: Some(GO), sent: signal(GO), count: 1, least: 1, is_random: false };
+        let again = Modifier::EveryNth {
+            wanted: Some(GO),
+            sent: signal(GO),
+            count: 1,
+            least: 1,
+            period: Some(NonZeroU32::MIN),
+        };
         modified(family, stairs, again)
     });
     let mut graph = Graph::new(&project, 1);
@@ -409,6 +437,52 @@ fn something_can_play_between_two_states() {
     assert_eq!(after(0.125), [at("Walk", 0.25)]);
 }
 
+/// What plays between two states can play already. Then it begins again, even if what the transition leads to would go on.
+#[test]
+fn what_plays_between_begins_again() {
+    let time_after = |to_self| {
+        let project = project(|family| {
+            let [rise, walk] = [("Rise", 2.0), ("Walk", 2.0)].map(|(name, duration)| clip(family, name, duration));
+            let between =
+                TransitionKind::Through { generator: Some(rise), fade_in: 0.25, fade_out: 0.25, keeps_step: false };
+            let rises = node(family, "Rises", Kind::Transition(Transition { way: between, to_self, listens: None }));
+            let lies = state(1, "Lies", rise, vec![way(GO, 2, Some(rises), WayFlags::empty())]);
+            machine(family, "Legs", vec![lies, state(2, "Walks", walk, Vec::new())], Vec::new())
+        });
+        let mut graph = Graph::new(&project, 1);
+        graph.step(0.5);
+        assert!(graph.send("Go"));
+        graph.step(0.125);
+        graph.clips().into_iter().find(|clip| clip.name == "Rise").map(|clip| clip.time)
+    };
+    let times = [ToSelf::Continue, ToSelf::IfCyclic, ToSelf::Blend, ToSelf::Reset].map(time_after);
+    assert_eq!(times, [Some(0.125); 4]);
+}
+
+/// A graph with a pose gives the same events as one without, and without animations everything stays at rest.
+#[test]
+fn a_pose_changes_nothing_else() {
+    let mut project = project(|family| {
+        let stand = clip(family, "Stand", 4.0);
+        let alarm = Modifier::Alarm { after: 0.5, sent: signal(ARRIVED), repeats: false, ends_when_off: false };
+        modified(family, stand, alarm)
+    });
+    let bone = |x| Bone {
+        name: f4_core::name::Name::new("Bone"),
+        parent: None,
+        rest: Placement { translation: glam::Vec3::splat(x), ..Placement::IDENTITY },
+        is_position_locked: false,
+    };
+    project.body = Arc::new(Body { skeleton: Skeleton::of(vec![bone(1.0), bone(2.0)]), mirror: None });
+    let (mut seen, mut unseen) = (Graph::new(&project, 1), Graph::new(&project, 1));
+    for _ in 0..4 {
+        let played = seen.play(0.25);
+        assert_eq!(played.events, unseen.step(0.25));
+        assert_eq!((played.motion, played.pose), (Placement::IDENTITY, project.skeleton().rest_pose()));
+    }
+    assert_eq!(seen.clips(), unseen.clips());
+}
+
 #[test]
 fn the_state_with_the_highest_priority_counts_for_the_character() {
     let project = project(|family| {
@@ -422,7 +496,12 @@ fn the_state_with_the_highest_priority_counts_for_the_character() {
             machine(family, name, vec![first, state(2, "Second", without, Vec::new())], Vec::new())
         };
         let machines = [tagged("Low", 5, 1), tagged("High", 7, 2)];
-        let child = |generator| BlendChild { generator: Some(generator), weight: 1.0, motion_weight: 1.0 };
+        let child = |generator| BlendChild {
+            generator: Some(generator),
+            weight: 1.0,
+            motion_weight: 1.0,
+            mask: Mask::default(),
+        };
         let blend = Blend {
             children: machines.map(child).into(),
             place: 0.0,

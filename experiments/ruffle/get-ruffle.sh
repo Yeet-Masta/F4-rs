@@ -14,6 +14,9 @@ if ! git -C "$folder" cat-file -e "$commit^{commit}" 2>/dev/null; then
     git -C "$folder" fetch --quiet --depth 1 origin "$commit"
 fi
 git -C "$folder" -c advice.detachedHead=false checkout --quiet --force "$commit"
+git -C "$folder" clean --quiet --force
 if [ "$1" != unchanged ]; then
-    git -C "$folder" apply "$here/ruffle.patch"
+    for patch in "$here/ruffle.patch" "$here"/patches/*.patch; do
+        git -C "$folder" apply "$patch"
+    done
 fi

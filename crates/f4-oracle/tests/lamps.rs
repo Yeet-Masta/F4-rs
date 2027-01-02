@@ -464,7 +464,7 @@ proptest! {
         let game = game();
         let ambient = Ambient { sides: sides.map(|sides| sides.map(Vec3::from)) };
         let sun = Sun {
-            direction: Vec3::X, color: color.into(), strength, image_strength: 7.0, glare: 0.0, fog_power: 0.0,
+            direction: Vec3::X, color: color.into(), effect_color: Vec3::ZERO, strength, image_strength: 7.0, glare: 0.0, fog_power: 0.0,
             has_shadows: false,
         };
         let mut scene = GameScene::new(&game, &lamps);
@@ -495,7 +495,7 @@ proptest! {
     ) {
         let game = game();
         let sun = Sun {
-            direction: direction.x_axis, color: color.into(), strength, image_strength: 7.0, glare: 0.0, fog_power: 0.0,
+            direction: direction.x_axis, color: color.into(), effect_color: Vec3::ZERO, strength, image_strength: 7.0, glare: 0.0, fog_power: 0.0,
             has_shadows: false,
         };
         let forward = forward.x_axis;
