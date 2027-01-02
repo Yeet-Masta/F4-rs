@@ -70,6 +70,30 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | A line that only just touches a ball | Rounding can make the end of the part inside undefined (NaN), and its beginning 0 | The part is one point | Nobody, as far as known: it is very rare | `lines_through_solids` in `crates/f4-oracle/tests/combat_shapes.rs` |
 | The box around no places | Divides by 0, and the box is nowhere | It is around the middle of the world | Nobody, as far as known | `a_box_around_places`, same file |
 | A save with a kind of shape that is not known, or a count of a length that is not used | Takes the first for a point and the second for 0, and reads on at the wrong place | Is an error | Broken saves only | `broken_data_is_an_error` in `crates/f4-ai/src/combat/shapes/saved.rs` |
+| Eyes of the 16th to 30th person nearby | Keeps the states of only 15, as it copies half of the list. The others never dart away from their target | All eyes dart | Eyes in crowds are a little more alive | `eyes_of_the_sixteenth_person_dart_too` in `crates/f4-oracle/tests/faces_move/eyes.rs` |
+| Eyes of more than 30 people, and heads of more than 32 that get a new target at once | The eyes of the others do not move, and their heads turn without the delay | There is no limit | Large crowds | None |
+| A table of emotions with a curve that takes no time, or with emotions that it does not have | Never ends, or reads beyond the table | Is refused | Mods with a broken `FaceEmotions.bin` | `a_table_that_does_not_fit_is_refused` in `crates/f4-ai/src/faces/emotions.rs` |
+| A curve through emotions, after which nothing follows | Goes back a little in each frame, or never ends | Stands still at its end | Mods with such a table. The owner's has none | None |
+| A condition about the killer of nobody | Crashes | Is about nobody | Mods, if one has it | `a_condition_says_whom_it_is_about` in `crates/f4-ai/src/conditions.rs` |
+| The number of an alias as a parameter of a condition, without a quest | Takes the number for an address | Is nothing | Mods, if one has it | `functions_are_asked_the_same` in `crates/f4-oracle/tests/package_rules.rs` |
+| An input of a package that is no reference, where a function wants one | Takes its bytes for something else | Is nothing | Mods, if one has it | None, as the original does something else each time |
+| Several attacks that do the same most damage | Any of them, as its table is sorted by addresses | The first one | Nobody | `the_first_of_equal_attacks_is_taken` in `crates/f4-ai/src/packages/rules/attacks.rs` |
+| Shapes that move against two triangles in almost one plane | Stop up to some centimeters before them where there is a hollow | Stop at the triangles | Nobody, as far as known | `moving_shapes_meet_the_same` in `crates/f4-oracle/tests/havok/shapes.rs` lets such cases through |
+| Capsules against moving shapes | Are some millimeters thicker than their radius | Are as thick as their radius, as for rays | Nobody, as far as known | The same test |
+| Boxes around compound shapes | Are up to meters too large | Are closer, so that fewer bodies are looked at | Nobody: what is hit stays the same | `boxes_have_the_same_bodies`, same file |
+| Settings with which levels cost nothing | Never ends | Level 65,535 is the last | Nobody: it hung | `levels_that_cost_nothing_end_at_the_highest` in `crates/f4-gameplay/src/progress/level.rs` |
+| A book with the flags of an actor value, and a spell | Takes the spell for an actor value, and reads wrong memory | Teaches the spell | Mods with such a book. The owner has none | None |
+| The line that says what a perk needs | Is cut after 63 letters for each part, so that the gray may not end | Is whole | Mods with very long short names | None |
+| `AddPerkPoints` with about two billion points | Overflows, and the player has fewer than before | The player has 255 | Nobody | `scripts_cannot_give_more_points_than_fit` in `crates/f4-gameplay/src/progress/level.rs` |
+| Which scripts wait for which number, in saves | In the order of a hash table | In the order in which the numbers were first waited for | Nobody | `scripts_wait_on_after_loading` in `crates/f4-oracle/tests/statistics.rs` |
+| A key that goes down and up again between two frames | Is lost | Counts for one frame | Who taps quickly while the game is slow | `a_tap_between_two_frames_is_not_lost` in `crates/f4-platform/src/input/hardware.rs` |
+| The console on a British keyboard | Is on `'` | Is on the key left of the 1, as elsewhere | British players | None |
+| The light of a PlayStation's gamepad | Changes for the Pip-Boy and power armor | Stays as it is, as the library cannot change it | Who has one | None |
+| An arm or a leg whose two bones are at the same place | Bends by an angle that is not a number, or by any | Only points at the goal | Nobody: no skeleton has it | `a_limb_without_length_only_points` in `crates/f4-animation/src/reach/limb.rs` |
+| A leg that is raised as high as it stands | Divides 0 by 0 | Counts as raised | Nobody: no such leg is known | `smoothing_depends_on_the_way_and_on_the_foot` in `crates/f4-animation/src/feet.rs` |
+| Mappings between skeletons, and mirrors, with bones that there are not | Reads other memory | The file is refused | Mods with broken files | None |
+| A save with an action of a scene, or a detail of an event, of a kind that does not exist | Crashes for the first, and goes on without the second | Is an error | Broken saves only | `what_has_no_meaning_is_an_error` in `crates/f4-save/src/form.rs` |
+| Debris that Nvidia's library moves (`bNVFlexEnable`) | Is there if the setting is on | Is never there, as the library only exists for Windows | Who had turned it on | None |
 
 ## Found, and not changed yet
 
@@ -86,6 +110,16 @@ What these are meant to do is not certain, and no file of the owner has them, so
 | People who sell things "where their package began" are never there outdoors, as the original looks for a cell and the note has a world (`Finder::is_person_at`) | Shops outdoors may then be open at other hours |
 | The leveled list that an item comes from (extra data 0x2e): a save has its plain number, which is another form once the load order changed | Whoever loads references has to convert it with `SavedPlugins` |
 | Grass of the kinds "both sides, and above" and "below at most": the height above the water does not matter to the original | 35 sorts of grass have them, and a change would take away grass |
+| Eyes never get tired: they would only at places which they never reach with the game's settings. They also dart up and down by the distance for the sides, and the other way around | It decides how people look. To be seen once people do |
+| The eyes of a tilted head are a little off, as directions of the head are taken for some of the world | The same |
+| A package over midnight takes the whole next day for the day before: what begins on Monday at 22 for four hours also runs on Tuesday from 22 | It decides what people do. None of the 4,890 packages of the owner is affected, but one of a mod may be |
+| Packages for any day of the month come before those for a certain one. For months, weekdays and hours it is the other way around | The same |
+| More than 255 points for perks, from rising in level, begin at 0 again. Taking a perk without a point leaves 255 | It changes what a player can get. Who saves up points loses 256 |
+| `SetLevel` in the console adds too much if level and experience did not fit before. Books that raise an actor value are never counted. Perks for level 128 or more count as if for a level below 0 | The same |
+| The first score in a game on a holotape that a mod adds is not kept if it is not better than the last number in the list. Such scores are saved, but not loaded after a new start | It changes what saves have |
+| When a save is loaded from which a script is gone that waited for a number, all others that waited for the same one wait no longer | It changes what scripts see |
+| Slopes up to 58 degrees count as ground for a foot: the cosine of 45 is taken as if that were radians | It decides how people stand. To be seen once they do |
+| An arm or a leg misses its goal a little if its bones are not at a right angle to the hinge (`Limb::bend`). A head turns toward what is behind it as if it were in front. On an edge with equally steep sides, a foot stands on the lower one | The same |
 
 ## Kept for good
 

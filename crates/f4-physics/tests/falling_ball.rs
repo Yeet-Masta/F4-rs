@@ -7,7 +7,7 @@ use f4_core::maths::Transform;
 use f4_physics::{
     Body, BodyKey, BodyState, Bounds, Change, Character, CharacterKey, CharacterState, Drive, Event, Filter, Hit,
     Material, Motion, Near, Physics, Pose, Ray, Shape, Sought, Steering, Sweep, System, SystemKey, Velocity,
-    body::{Damping, Mass},
+    body::{Damping, Mass, TopSpeed},
     event::Impact,
 };
 use glam::{Quat, Vec3};
@@ -31,7 +31,7 @@ impl BallsAndFloors {
 }
 
 fn radius(body: &Body) -> f32 {
-    if let Shape::Sphere { radius } = *body.shape { radius } else { 0.0 }
+    if let Shape::Sphere { radius, .. } = *body.shape { radius } else { 0.0 }
 }
 
 impl Physics for BallsAndFloors {
@@ -99,7 +99,9 @@ impl Physics for BallsAndFloors {
                 normal: Vec3::Z,
                 distance: way.length() * part,
                 surface: self.bodies[body].0.materials[0].surface,
+                part: None,
                 triangle: None,
+                solid: None,
             };
             (0.0..=1.0).contains(&part).then(|| hit(part))
         }));
@@ -172,7 +174,9 @@ fn system(shape: Shape, motion: Motion, height: f32, surface: u32) -> System {
         motion,
         mass: Mass { kilograms: 2.0, ..Mass::default() },
         damping: Damping::default(),
+        top_speed: TopSpeed::default(),
         filter: Filter::default(),
+        is_trigger: false,
     };
     System { bodies: vec![body], joints: Vec::new() }
 }
@@ -180,11 +184,10 @@ fn system(shape: Shape, motion: Motion, height: f32, surface: u32) -> System {
 /// A floor at a height of 10, and a ball with a radius of 5 that is 90 above it. The caller only knows [`Physics`].
 fn room() -> (Box<dyn Physics>, SystemKey, SystemKey) {
     let mut physics: Box<dyn Physics> = Box::<BallsAndFloors>::default();
-    let square = [(-500.0, -500.0), (500.0, -500.0), (500.0, 500.0), (-500.0, 500.0)];
-    let floor = Shape::Convex { points: square.map(|(x, y)| Vec3::new(x, y, 0.0)).to_vec(), radius: 0.0 };
+    let floor = Shape::block(Vec3::new(500.0, 500.0, 0.0));
     let raised = Transform { translation: Vec3::Z * 10.0, ..Transform::IDENTITY };
     let floor = physics.add(&system(floor, Motion::Fixed, 0.0, 9), &raised);
-    let ball = system(Shape::Sphere { radius: 5.0 }, Motion::Dynamic, 100.0, 0);
+    let ball = system(Shape::Sphere { center: Vec3::ZERO, radius: 5.0 }, Motion::Dynamic, 100.0, 0);
     let ball = physics.add(&ball, &Transform::IDENTITY);
     (physics, floor, ball)
 }

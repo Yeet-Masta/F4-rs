@@ -6437,78 +6437,78 @@ address,status,rust_path,note
 0x1409bdeb0,dropped,,nothing in the executable refers to it
 0x1409bdef0,dropped,,nothing in the executable refers to it
 0x1409bdf80,dropped,,nothing in the executable refers to it
-0x1409bdfd0,todo,,
-0x1409be030,todo,,
-0x1409be090,todo,,
-0x1409be130,todo,,
-0x1409be180,todo,,
-0x1409be1d0,todo,,
-0x1409be220,todo,,
-0x1409be270,todo,,
-0x1409be2c0,todo,,
-0x1409be340,todo,,
-0x1409be500,todo,,
-0x1409be800,todo,,
-0x1409becb0,todo,,
+0x1409bdfd0,ported,f4_ai::looking::eyes::EyeSettings::project,crates/f4-oracle/tests/faces_move/eyes.rs::eyes_dart_around_their_target
+0x1409be030,ported,f4_ai::looking::eyes::EyeSettings::project,crates/f4-oracle/tests/faces_move/eyes.rs::eyes_dart_around_their_target
+0x1409be090,ported,f4_ai::looking::eyes::EyeSettings::project,crates/f4-oracle/tests/faces_move/eyes.rs::eyes_dart_around_their_target
+0x1409be130,ported,f4_ai::looking::eyes::EyeSettings::time_on_target,crates/f4-oracle/tests/faces_move/eyes.rs::eyes_dart_around_their_target
+0x1409be180,ported,f4_ai::looking::eyes::EyeSettings::time_on_target,"untested: the same as the one for the least time, which is tested"
+0x1409be1d0,ported,f4_ai::looking::eyes::EyeSettings::time_beside,crates/f4-oracle/tests/faces_move/eyes.rs::eyes_dart_around_their_target
+0x1409be220,ported,f4_ai::looking::eyes::EyeSettings::time_beside,"untested: the same as the one for the least time, which is tested"
+0x1409be270,ported,f4_ai::looking::eyes::EyeSettings::dart,crates/f4-oracle/tests/faces_move/eyes.rs::eyes_dart_around_their_target
+0x1409be2c0,ported,f4_ai::looking::eyes::EyeSettings::dart,crates/f4-oracle/tests/faces_move/eyes.rs::eyes_dart_around_their_target
+0x1409be340,ported,f4_ai::looking::eyes::Eyes::update,crates/f4-oracle/tests/faces_move/eyes.rs::eyes_dart_around_their_target
+0x1409be500,ported,f4_ai::looking::eyes::Eyes::wanted,crates/f4-oracle/tests/faces_move/eyes.rs::eyes_dart_around_their_target
+0x1409be800,ported,f4_ai::looking::eyes::EyeSettings::project,crates/f4-oracle/tests/faces_move/eyes.rs::eyes_dart_around_their_target
+0x1409becb0,ported,f4_ai::looking::eyes::Eyes::turn,"untested: only its copy inside of UpdateEyeTracking is used, which is tested"
 0x1409beeb0,dropped,,nothing in the executable refers to it
-0x1409beee0,todo,,
-0x1409beff0,todo,,
-0x1409bf0e0,todo,,
-0x1409bf5f0,todo,,
-0x1409bf7d0,todo,,
-0x1409bf900,todo,,
-0x1409bf960,todo,,
-0x1409bfa90,todo,,
-0x1409bfbf0,todo,,
+0x1409beee0,ported,f4_ai::looking::eyes::EyeSettings::dart,crates/f4-oracle/tests/faces_move/eyes.rs::eyes_dart_around_their_target
+0x1409beff0,ported,f4_ai::looking::eyes::Eyes::feel_strain,"untested: only its copy inside of UpdateEyeTracking is used, which is tested"
+0x1409bf0e0,ported,f4_ai::looking::eyes::Eyes::glance,crates/f4-oracle/tests/faces_move/eyes.rs::eyes_dart_around_their_target
+0x1409bf5f0,dropped,,"everybody has eyes of their own, so there is no list in which they change places"
+0x1409bf7d0,dropped,,"everybody has eyes of their own, so there is no list in which they change places"
+0x1409bf900,ported,f4_ai::faces::Face::follow_eyes,"untested: only its copy inside of UpdateEyeTracking is used, which is tested"
+0x1409bf960,dropped,,"settings are read when they are needed, so nothing is worked out when one changes"
+0x1409bfa90,dropped,,"eyes go with the face that has them, so there is no list to empty"
+0x1409bfbf0,dropped,,"eyes get the place of their target in each frame, so that nothing has to be exchanged"
 0x1409bfcd0,dropped,,nothing in the executable refers to it
-0x1409bfdb0,todo,,
-0x1409bfff0,todo,,
-0x1409c01e0,todo,,
-0x1409c0360,todo,,
-0x1409c0410,todo,,
-0x1409c0af0,todo,,
-0x1409c0b80,todo,,
-0x1409c0c30,todo,,
+0x1409bfdb0,ported,f4_ai::looking::eyes::Eyes::new,untested: the test puts eyes into the list of the game by hand
+0x1409bfff0,ported,f4_ai::looking::eyes::Eyes::look_at_new_target,crates/f4-oracle/tests/faces_move/eyes.rs::eyes_dart_around_their_target
+0x1409c01e0,dropped,,"eyes go with the face that has them, so there is no list to empty"
+0x1409c0360,ported,f4_ai::looking::eyes::Eyes::look_for,crates/f4-oracle/tests/faces_move/eyes.rs::eyes_dart_around_their_target
+0x1409c0410,ported,f4_ai::looking::eyes::Eyes::update,crates/f4-oracle/tests/faces_move/eyes.rs::eyes_dart_around_their_target
+0x1409c0af0,ported,f4_ai::looking::eyes::Eyes::let_go_at_sides,crates/f4-oracle/tests/faces_move/eyes.rs::eyes_dart_around_their_target
+0x1409c0b80,ported,f4_ai::looking::eyes::Eyes::let_go_at_sides,crates/f4-oracle/tests/faces_move/eyes.rs::eyes_dart_around_their_target
+0x1409c0c30,dropped,,"everybody has eyes of their own, so there is no list in which they change places"
 0x1409c0cc0,merged,,0x1409c0c30
 0x1409c0d50,merged,,0x1409c0c30
 0x1409c0de0,merged,,0x1409c0c30
-0x1409c0fd0,todo,,
-0x1409c1030,todo,,
-0x1409c1040,todo,,
+0x1409c0fd0,dropped,,"the renderer gets the offset of the eyes in each frame, and need not be told that it was none before"
+0x1409c1030,dropped,,"what somebody feels is a field of their face, and not in a list of 48 with handles"
+0x1409c1040,dropped,,"what somebody feels is a field of their face, and not in a list of 48 with handles"
 0x1409c1050,dropped,,nothing in the executable refers to it
-0x1409c1070,todo,,
-0x1409c10b0,todo,,
-0x1409c10e0,todo,,
-0x1409c1330,todo,,
-0x1409c1400,todo,,
-0x1409c15c0,todo,,
-0x1409c1640,todo,,
-0x1409c1680,todo,,
-0x1409c1690,todo,,
-0x1409c1720,todo,,
-0x1409c1800,todo,,
-0x1409c1820,todo,,
-0x1409c1a20,todo,,
-0x1409c1a60,todo,,
-0x1409c1ac0,todo,,
-0x1409c1cd0,todo,,
-0x1409c1d00,todo,,
-0x1409c1d60,todo,,
-0x1409c1d90,todo,,
-0x1409c1de0,todo,,
-0x1409c1e50,todo,,
-0x1409c1ea0,todo,,
-0x1409c1ee0,todo,,
-0x1409c1f20,todo,,
-0x1409c2340,todo,,
-0x1409c2390,todo,,
-0x1409c24c0,todo,,
-0x1409c2550,todo,,
+0x1409c1070,dropped,,"what somebody feels is a field of their face, and not in a list of 48 with handles"
+0x1409c10b0,dropped,,"what somebody feels is a field of their face, and not in a list of 48 with handles"
+0x1409c10e0,ported,f4_ai::faces::emotions::Feeling::change_to,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c1330,ported,f4_ai::faces::emotions::Emotions::expressions,crates/f4-oracle/tests/faces_move/emotions.rs::the_games_emotions_look_the_same
+0x1409c1400,ported,f4_ai::faces::emotions::Feeling::prepare_to_speak,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c15c0,ported,f4_ai::faces::emotions::Feeling::update,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c1640,dropped,,"what somebody feels is a field of their face, and not in a list of 48 with handles"
+0x1409c1680,dropped,,"what somebody feels is a field of their face, and not in a list of 48 with handles"
+0x1409c1690,ported,f4_ai::faces::emotions::Feeling::emotion,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c1720,ported,f4_ai::faces::emotions::Feeling::choose_next,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c1800,ported,f4_ai::faces::emotions::Feeling::begin,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c1820,ported,f4_ai::faces::emotions::Feeling::blend,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c1a20,ported,f4_ai::faces::emotions::Feeling::advance,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c1a60,ported,f4_ai::faces::emotions::Feeling::begin,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c1ac0,ported,f4_ai::faces::emotions::Feeling::advance,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c1cd0,ported,f4_ai::faces::emotions::Feeling::begin,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c1d00,ported,f4_ai::faces::emotions::Feeling::advance,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c1d60,ported,f4_ai::faces::emotions::Feeling::begin,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c1d90,ported,f4_ai::faces::emotions::Feeling::begin,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c1de0,ported,f4_ai::faces::emotions::Feeling::advance,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c1e50,ported,f4_ai::faces::emotions::Feeling::begin,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c1ea0,ported,f4_ai::faces::emotions::Feeling::begin,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c1ee0,ported,f4_ai::faces::emotions::Feeling::begin,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c1f20,ported,f4_ai::faces::emotions::Curve::point,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c2340,ported,f4_ai::faces::emotions::Feeling::follow_curve,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c2390,ported,f4_ai::faces::emotions::Feeling::follow_curve,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c24c0,dropped,,"what somebody feels is a field of their face, and not in a list of 48 with handles"
+0x1409c2550,dropped,,"what somebody feels is a field of their face, and not in a list of 48 with handles"
 0x1409c25f0,ported,f4_formats::face::read_emotions,
-0x1409c27e0,todo,,
+0x1409c27e0,dropped,,"the table of emotions is a value that its owner keeps, and not the bytes of the file"
 0x1409c28e0,dropped,,nothing in the executable refers to it
 0x1409c2a40,todo,,
-0x1409c2bd0,todo,,
+0x1409c2bd0,ported,f4_formats::face::read_emotions,crates/f4-oracle/tests/faces.rs::every_face_can_be_read
 0x1409c2d90,generated,,
 0x1409c2e90,todo,,
 0x1409c3110,dropped,,nothing in the executable refers to it
@@ -6564,24 +6564,24 @@ address,status,rust_path,note
 0x1409c4240,merged,,0x1400014f0
 0x1409c42a0,generated,,
 0x1409c42f0,dropped,,nothing in the executable refers to it
-0x1409c4330,todo,,
+0x1409c4330,dropped,,"whoever has such a face keeps it, so there is no list of them"
 0x1409c4350,dropped,,nothing in the executable refers to it
 0x1409c4370,dropped,,nothing in the executable refers to it
-0x1409c43d0,todo,,
-0x1409c4430,todo,,
-0x1409c44d0,todo,,
-0x1409c45e0,todo,,
-0x1409c4630,todo,,
+0x1409c43d0,dropped,,"whoever has such a face keeps it, so there is no list of them"
+0x1409c4430,dropped,,"whoever has such a face keeps it, so there is no list of them"
+0x1409c44d0,dropped,,"VariableFace gets its names at the start, and the numbers of a line in each frame"
+0x1409c45e0,dropped,,"VariableFace gets its names at the start, and the numbers of a line in each frame"
+0x1409c4630,ported,f4_ai::faces::variables::VariableFace::update,crates/f4-oracle/tests/faces_move/faces.rs::graphs_move_other_faces
 0x1409c4810,dropped,,nothing in the executable refers to it
-0x1409c4890,todo,,
-0x1409c4a10,todo,,
-0x1409c4b90,todo,,
-0x1409c4ca0,todo,,
+0x1409c4890,dropped,,"whoever has such a face keeps it, so there is no list of them"
+0x1409c4a10,dropped,,"whoever has such a face keeps it, so there is no list of them"
+0x1409c4b90,dropped,,"whoever has such a face keeps it, so there is no list of them"
+0x1409c4ca0,dropped,,"whoever has such a face keeps it, so there is no list of them"
 0x1409c4eb0,dropped,,nothing in the executable refers to it
 0x1409c4f60,dropped,,nothing in the executable refers to it
 0x1409c4fb0,merged,,0x1400014f0
 0x1409c5010,todo,,
-0x1409c5210,todo,,
+0x1409c5210,dropped,,"whoever has such a face keeps it, so there is no list of them"
 0x1409c5310,dropped,,nothing in the executable refers to it
 0x1409c5330,dropped,,nothing in the executable refers to it
 0x1409c53a0,generated,,
@@ -7072,8 +7072,8 @@ address,status,rust_path,note
 0x1409dd230,dropped,,nothing in the executable refers to it
 0x1409dd290,dropped,,nothing in the executable refers to it
 0x1409dd2c0,dropped,,nothing in the executable refers to it
-0x1409dd2e0,todo,,
-0x1409dd310,todo,,
+0x1409dd2e0,dropped,,"V.A.T.S. asks for the emotions itself, so nothing signs up for its events"
+0x1409dd310,dropped,,"V.A.T.S. asks for the emotions itself, so nothing signs up for its events"
 0x1409dd350,dropped,,nothing in the executable refers to it
 0x1409dd3d0,dropped,,nothing in the executable refers to it
 0x1409dd460,dropped,,nothing in the executable refers to it
@@ -7087,7 +7087,7 @@ address,status,rust_path,note
 0x1409dd750,generated,,
 0x1409dd7a0,generated,,
 0x1409dd800,todo,,
-0x1409dd880,todo,,
+0x1409dd880,ported,f4_ai::faces::vats_emotions,crates/f4-oracle/tests/faces_move/faces.rs::people_change_their_faces_in_vats
 0x1409ddae0,merged,,0x140008400
 0x1409ddb30,dropped,,nothing in the executable refers to it
 0x1409ddc10,todo,,
@@ -7750,7 +7750,7 @@ address,status,rust_path,note
 0x140d97c00,dropped,,nothing in the executable refers to it
 0x140d97c90,todo,,
 0x140d97f00,todo,,
-0x140d97fe0,todo,,
+0x140d97fe0,ported,f4_ai::looking::place::Parts::looked_at,crates/f4-oracle/tests/faces_move/judging.rs::the_same_point_is_looked_at
 0x140d981e0,todo,,
 0x140d98200,todo,,
 0x140d98230,todo,,
@@ -7809,8 +7809,8 @@ address,status,rust_path,note
 0x140da2190,todo,,
 0x140da21b0,todo,,
 0x140da21d0,todo,,
-0x140da2270,todo,,
-0x140da2320,todo,,
+0x140da2270,dropped,,parts of a model are not kept with the actor: f4_scene finds them by the key
+0x140da2320,ported,f4_ai::faces::Face::feel,"untested: it only hands on to the face, whose function is tested"
 0x140da2350,todo,,
 0x140da2370,dropped,,nothing in the executable refers to it
 0x140da2610,todo,,
@@ -8101,7 +8101,7 @@ address,status,rust_path,note
 0x140db61a0,todo,,
 0x140db6210,todo,,
 0x140db6270,todo,,
-0x140db62f0,todo,,
+0x140db62f0,ported,f4_ai::looking::candidates::HeadTracking::can_look_at,crates/f4-oracle/tests/faces_move/judging.rs::the_same_heads_turn
 0x140db6790,todo,,
 0x140db67f0,todo,,
 0x140db6830,dropped,,nothing in the executable refers to it
@@ -8150,8 +8150,8 @@ address,status,rust_path,note
 0x140db8880,todo,,
 0x140db88a0,todo,,
 0x140db88c0,todo,,
-0x140db88e0,todo,,
-0x140db8900,todo,,
+0x140db88e0,ported,f4_ai::looking::attention::HeadDelay::place,untested: it reads a field that the test reads as well
+0x140db8900,ported,f4_ai::looking::attention::HeadDelay::place,untested: it reads a field that the test reads as well
 0x140db8920,todo,,
 0x140db8940,todo,,
 0x140db8a90,todo,,
@@ -8163,14 +8163,14 @@ address,status,rust_path,note
 0x140db8ed0,todo,,
 0x140db9040,todo,,
 0x140db9060,todo,,
-0x140db90f0,todo,,
+0x140db90f0,ported,f4_gameplay::progress::experience::Earnings::earned,crates/f4-oracle/tests/progress.rs::deeds_and_choices_lead_to_the_same_player
 0x140db91f0,todo,,
 0x140db9230,dropped,,nothing in the executable refers to it
 0x140db9270,todo,,
 0x140db92f0,todo,,
 0x140db9360,todo,,
 0x140db93b0,todo,,
-0x140db94f0,todo,,
+0x140db94f0,ported,f4_ai::faces::archetype_emotions,crates/f4-oracle/tests/faces_move/faces.rs::emotions_fit_the_archetype
 0x140db9840,todo,,
 0x140db9930,todo,,
 0x140db9ce0,todo,,
@@ -8222,10 +8222,10 @@ address,status,rust_path,note
 0x140dc1280,todo,,
 0x140dc12d0,todo,,
 0x140dc1320,todo,,
-0x140dc1460,todo,,
+0x140dc1460,ported,f4_ai::looking::candidates::HeadTracking::worth,crates/f4-oracle/tests/faces_move/judging.rs::the_same_one_is_worth_most
 0x140dc15f0,todo,,
-0x140dc2180,todo,,
-0x140dc2420,todo,,
+0x140dc2180,ported,f4_ai::looking::candidates::best_target,crates/f4-oracle/tests/faces_move/judging.rs::the_same_one_is_worth_most
+0x140dc2420,ported,f4_ai::looking::candidates::HeadTracking::reach,crates/f4-oracle/tests/faces_move/judging.rs::the_same_heads_turn
 0x140dc24e0,todo,,
 0x140dc2570,todo,,
 0x140dc25b0,todo,,
@@ -8376,7 +8376,7 @@ address,status,rust_path,note
 0x140dc7c10,todo,,
 0x140dc7e70,todo,,
 0x140dc8150,todo,,
-0x140dc81e0,todo,,
+0x140dc81e0,ported,f4_ai::looking::candidates::best_target,crates/f4-oracle/tests/faces_move/judging.rs::the_same_one_is_worth_most
 0x140dc82d0,todo,,
 0x140dc8410,todo,,
 0x140dc84f0,todo,,
@@ -9294,13 +9294,13 @@ address,status,rust_path,note
 0x140deb110,dropped,,nothing in the executable refers to it
 0x140deb120,dropped,,nothing in the executable refers to it
 0x140deb130,dropped,,nothing in the executable refers to it
-0x140deb140,todo,,
+0x140deb140,ported,f4_ai::packages::rules::flags::Manner,crates/f4-oracle/tests/package_rules.rs::flags_have_the_bits_of_the_game
 0x140deb150,dropped,,nothing in the executable refers to it
 0x140deb160,dropped,,nothing in the executable refers to it
 0x140deb170,dropped,,nothing in the executable refers to it
 0x140deb180,dropped,,nothing in the executable refers to it
 0x140deb190,dropped,,nothing in the executable refers to it
-0x140deb1a0,todo,,
+0x140deb1a0,ported,f4_ai::packages::rules::flags::Manner,crates/f4-oracle/tests/package_rules.rs::flags_have_the_bits_of_the_game
 0x140deb1b0,dropped,,nothing in the executable refers to it
 0x140deb1c0,dropped,,nothing in the executable refers to it
 0x140deb1d0,dropped,,nothing in the executable refers to it
@@ -9334,7 +9334,7 @@ address,status,rust_path,note
 0x140deb890,todo,,
 0x140deb8a0,todo,,
 0x140deb8b0,ported,f4_forms::faction::Faction,
-0x140deb8c0,todo,,
+0x140deb8c0,ported,f4_ai::packages::rules::flags::Manner,crates/f4-oracle/tests/package_rules.rs::flags_have_the_bits_of_the_game
 0x140deb8d0,todo,,
 0x140deb8e0,dropped,,nothing in the executable refers to it
 0x140deb900,dropped,,nothing in the executable refers to it
@@ -10556,8 +10556,8 @@ address,status,rust_path,note
 0x140e22180,todo,,
 0x140e222a0,todo,,
 0x140e223b0,todo,,
-0x140e223c0,todo,,
-0x140e223f0,todo,,
+0x140e223c0,ported,f4_ai::packages::rules::flags::Manner::from,crates/f4-oracle/tests/package_rules.rs::steps_and_other_packages_change_the_same_flags
+0x140e223f0,ported,f4_ai::packages::rules::flags::Manner::change,crates/f4-oracle/tests/package_rules.rs::steps_and_other_packages_change_the_same_flags
 0x140e22430,dropped,,nothing in the executable refers to it
 0x140e22470,todo,,
 0x140e22530,todo,,
@@ -10932,9 +10932,9 @@ address,status,rust_path,note
 0x140e35e50,todo,,
 0x140e35e70,todo,,
 0x140e35e90,todo,,
-0x140e35eb0,todo,,
+0x140e35eb0,ported,f4_ai::faces::Face::return_in,crates/f4-oracle/tests/faces_move/faces.rs::emotions_of_the_moment_end
 0x140e35ed0,dropped,,nothing in the executable refers to it
-0x140e35ef0,todo,,
+0x140e35ef0,ported,f4_ai::faces::Face::returns_now,crates/f4-oracle/tests/faces_move/faces.rs::emotions_of_the_moment_end
 0x140e35f60,todo,,
 0x140e35f80,todo,,
 0x140e35fb0,todo,,
@@ -11026,8 +11026,8 @@ address,status,rust_path,note
 0x140e3a1e0,todo,,
 0x140e3a380,todo,,
 0x140e3a3a0,todo,,
-0x140e3a420,todo,,
-0x140e3a450,todo,,
+0x140e3a420,dropped,,the timer is a field that Attention::pass_time and keep_default change
+0x140e3a450,dropped,,the timer is a field that Attention::pass_time and keep_default change
 0x140e3a470,todo,,
 0x140e3a490,todo,,
 0x140e3a4b0,dropped,,nothing in the executable refers to it
@@ -11097,10 +11097,10 @@ address,status,rust_path,note
 0x140e3c4c0,todo,,
 0x140e3c4e0,todo,,
 0x140e3c500,todo,,
-0x140e3c550,todo,,
-0x140e3c5b0,todo,,
-0x140e3c5d0,todo,,
-0x140e3c5f0,todo,,
+0x140e3c550,ported,f4_ai::looking::attention::HeadDelay::turn_to,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e3c5b0,ported,f4_ai::looking::attention::HeadDelay::place,untested: it reads a field that the test reads as well
+0x140e3c5d0,ported,f4_ai::looking::attention::HeadDelay::place,untested: it reads a field that the test reads as well
+0x140e3c5f0,ported,f4_ai::looking::attention::HeadDelay::stop,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
 0x140e3c660,todo,,
 0x140e3c6b0,todo,,
 0x140e3c710,todo,,
@@ -11182,33 +11182,33 @@ address,status,rust_path,note
 0x140e45170,todo,,
 0x140e451b0,todo,,
 0x140e451d0,todo,,
-0x140e451f0,todo,,
-0x140e45250,todo,,
-0x140e452b0,todo,,
+0x140e451f0,ported,f4_ai::looking::attention::Attention::look_at,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e45250,ported,f4_ai::looking::attention::Attention::look_at,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e452b0,ported,f4_ai::looking::attention::Attention::look_only_at,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
 0x140e45320,dropped,,nothing in the executable refers to it
-0x140e45380,todo,,
-0x140e453e0,todo,,
-0x140e45440,todo,,
-0x140e454a0,todo,,
-0x140e45500,todo,,
-0x140e45570,todo,,
-0x140e455d0,todo,,
-0x140e45650,todo,,
-0x140e456f0,todo,,
-0x140e45750,todo,,
+0x140e45380,ported,f4_ai::looking::attention::Attention::look_at,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e453e0,ported,f4_ai::looking::attention::Attention::look_at,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e45440,ported,f4_ai::looking::attention::Attention::end,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e454a0,ported,f4_ai::looking::attention::Attention::end_slowly,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e45500,ported,f4_ai::looking::attention::Attention::end,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e45570,ported,f4_ai::looking::attention::Attention::end,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e455d0,ported,f4_ai::looking::attention::Attention::end_slowly,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e45650,ported,f4_ai::looking::attention::Attention::end_slowly,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e456f0,dropped,,"who has eyes is known by who has a value of Eyes, and there is no service to sign up at"
+0x140e45750,dropped,,a timer that nothing reads
 0x140e45770,todo,,
 0x140e457a0,todo,,
-0x140e457c0,todo,,
-0x140e45b70,todo,,
-0x140e45cc0,todo,,
-0x140e45d00,todo,,
+0x140e457c0,ported,f4_ai::looking::attention::Attention::forget_all,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e45b70,ported,f4_ai::looking::attention::Attention::forget_missing,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e45cc0,ported,f4_ai::looking::attention::Attention::can_choose_default,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e45d00,ported,f4_ai::looking::attention::Attention::can_act,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
 0x140e45d40,dropped,,nothing in the executable refers to it
-0x140e45d60,todo,,
-0x140e45db0,todo,,
-0x140e45df0,todo,,
+0x140e45d60,ported,f4_ai::looking::attention::Attention::target,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e45db0,ported,f4_ai::looking::attention::Attention::target_for,untested: it reads a field that the test reads as well
+0x140e45df0,ported,f4_ai::looking::attention::Attention::reason,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
 0x140e45e30,dropped,,nothing in the executable refers to it
 0x140e45ec0,todo,,
-0x140e45ee0,todo,,
+0x140e45ee0,ported,f4_ai::looking::attention::Attention::followed,untested: it reads a field that the test reads as well
 0x140e45f10,todo,,
 0x140e45f40,todo,,
 0x140e45f60,todo,,
@@ -11337,7 +11337,7 @@ address,status,rust_path,note
 0x140e49430,todo,,
 0x140e49450,dropped,,nothing in the executable refers to it
 0x140e494a0,todo,,
-0x140e49510,todo,,
+0x140e49510,dropped,,"who has eyes is known by who has a value of Eyes, and there is no service to sign up at"
 0x140e495d0,todo,,
 0x140e49790,todo,,
 0x140e49f10,todo,,
@@ -11407,12 +11407,12 @@ address,status,rust_path,note
 0x140e61120,dropped,,nothing in the executable refers to it
 0x140e61140,todo,,
 0x140e611a0,todo,,
-0x140e613c0,todo,,
-0x140e613f0,todo,,
-0x140e61420,todo,,
-0x140e615a0,todo,,
-0x140e61600,todo,,
-0x140e61740,todo,,
+0x140e613c0,dropped,,"everybody keeps the delay of their own head, so there is no list"
+0x140e613f0,dropped,,"everybody keeps the delay of their own head, so there is no list"
+0x140e61420,ported,f4_ai::looking::attention::HeadDelay::update,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e615a0,ported,f4_ai::looking::attention::HeadDelay::turn_to,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e61600,ported,f4_ai::looking::attention::HeadDelay::start,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e61740,ported,f4_ai::looking::attention::HeadDelay::stop,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
 0x140e61800,todo,,
 0x140e61890,dropped,,nothing in the executable refers to it
 0x140e61930,todo,,
@@ -11428,13 +11428,13 @@ address,status,rust_path,note
 0x140e626f0,todo,,
 0x140e627d0,todo,,
 0x140e62880,todo,,
-0x140e62960,todo,,
+0x140e62960,dropped,,"who has eyes is known by who has a value of Eyes, and there is no service to sign up at"
 0x140e62ae0,dropped,,nothing in the executable refers to it
-0x140e62b60,todo,,
-0x140e62e30,todo,,
-0x140e62ec0,todo,,
-0x140e62f90,todo,,
-0x140e63060,todo,,
+0x140e62b60,ported,f4_ai::looking::attention::Attention::follow,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e62e30,ported,f4_ai::looking::attention::Attention::look_at,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e62ec0,ported,f4_ai::looking::attention::Attention::look_at,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e62f90,ported,f4_ai::looking::attention::Attention::end_slowly,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e63060,ported,f4_ai::looking::attention::Attention::forget_missing,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
 0x140e63150,todo,,
 0x140e63190,dropped,,nothing in the executable refers to it
 0x140e631c0,todo,,
@@ -11452,7 +11452,7 @@ address,status,rust_path,note
 0x140e63d10,todo,,
 0x140e63e80,todo,,
 0x140e64090,todo,,
-0x140e641b0,todo,,
+0x140e641b0,ported,f4_ai::looking::attention::HeadDelay::turn_to,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
 0x140e64270,todo,,
 0x140e64360,todo,,
 0x140e64460,todo,,
@@ -11556,7 +11556,7 @@ address,status,rust_path,note
 0x140e69090,dropped,,nothing in the executable refers to it
 0x140e690c0,todo,,
 0x140e69a10,dropped,,nothing in the executable refers to it
-0x140e69a70,todo,,
+0x140e69a70,dropped,,"everybody keeps the delay of their own head, so there is no list"
 0x140e69a80,dropped,,nothing in the executable refers to it
 0x140e69aa0,dropped,,nothing in the executable refers to it
 0x140e69ab0,todo,,
@@ -11672,7 +11672,7 @@ address,status,rust_path,note
 0x140e6ce00,dropped,,nothing in the executable refers to it
 0x140e6ce10,dropped,,nothing in the executable refers to it
 0x140e6ce20,todo,,
-0x140e6d030,todo,,
+0x140e6d030,dropped,,"eyes get the place of their target in each frame, so that nothing has to be exchanged"
 0x140e6d270,todo,,
 0x140e6d370,dropped,,nothing in the executable refers to it
 0x140e6d390,dropped,,nothing in the executable refers to it
@@ -11723,7 +11723,7 @@ address,status,rust_path,note
 0x140e6fb00,todo,,
 0x140e6fb20,todo,,
 0x140e6fb40,todo,,
-0x140e6fb60,todo,,
+0x140e6fb60,dropped,,parts of a model are not kept with the actor: f4_scene finds them by the key
 0x140e6fb80,todo,,
 0x140e6fba0,dropped,,nothing in the executable refers to it
 0x140e6fbc0,todo,,
@@ -11734,7 +11734,7 @@ address,status,rust_path,note
 0x140e701c0,todo,,
 0x140e701e0,todo,,
 0x140e70310,todo,,
-0x140e703c0,todo,,
+0x140e703c0,dropped,,parts of a model are not kept with the actor: f4_scene finds them by the key
 0x140e70530,todo,,
 0x140e70580,todo,,
 0x140e705d0,todo,,
@@ -11908,9 +11908,9 @@ address,status,rust_path,note
 0x140e783c0,todo,,
 0x140e784b0,todo,,
 0x140e78500,todo,,
-0x140e78520,todo,,
-0x140e78540,todo,,
-0x140e78560,todo,,
+0x140e78520,dropped,,parts of a model are not kept with the actor: f4_scene finds them by the key
+0x140e78540,dropped,,parts of a model are not kept with the actor: f4_scene finds them by the key
+0x140e78560,dropped,,parts of a model are not kept with the actor: f4_scene finds them by the key
 0x140e78580,todo,,
 0x140e785d0,todo,,
 0x140e785f0,todo,,
@@ -11919,16 +11919,16 @@ address,status,rust_path,note
 0x140e78890,todo,,
 0x140e788b0,todo,,
 0x140e78970,todo,,
-0x140e78a10,todo,,
-0x140e78a30,todo,,
+0x140e78a10,dropped,,parts of a model are not kept with the actor: f4_scene finds them by the key
+0x140e78a30,dropped,,parts of a model are not kept with the actor: f4_scene finds them by the key
 0x140e78b00,todo,,
-0x140e78bf0,todo,,
-0x140e78c30,todo,,
-0x140e78c70,todo,,
-0x140e78cc0,todo,,
+0x140e78bf0,ported,f4_ai::faces::Face::open_eyes,"untested: it only hands on to the face, whose function is tested"
+0x140e78c30,ported,f4_ai::faces::Face::close_eyes,"untested: it only hands on to the face, whose function is tested"
+0x140e78c70,ported,f4_ai::faces::Face::close_eyes,"untested: it only hands on to the face, whose function is tested"
+0x140e78cc0,ported,f4_ai::faces::Face::feel,"untested: it only hands on to the face, whose function is tested"
 0x140e78d00,dropped,,nothing in the executable refers to it
-0x140e78d60,todo,,
-0x140e78da0,todo,,
+0x140e78d60,ported,f4_ai::faces::Face::forget_line,"untested: it only hands on to the face, whose function is tested"
+0x140e78da0,ported,f4_ai::faces::Face::update,"untested: it only asks for the last result of the function, which is tested"
 0x140e78dd0,todo,,
 0x140e78e40,todo,,
 0x140e78eb0,todo,,
@@ -12324,7 +12324,7 @@ address,status,rust_path,note
 0x140e90030,todo,,
 0x140e900d0,todo,,
 0x140e90120,todo,,
-0x140e90170,todo,,
+0x140e90170,ported,f4_save::sky::Audio,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
 0x140e90190,todo,,
 0x140e90270,dropped,,nothing in the executable refers to it
 0x140e902f0,dropped,,nothing in the executable refers to it
@@ -12658,7 +12658,7 @@ address,status,rust_path,note
 0x140e9e7a0,todo,,
 0x140e9e910,todo,,
 0x140e9ea70,todo,,
-0x140e9eb70,todo,,
+0x140e9eb70,ported,f4_gameplay::progress::chart::Progress::take_perk,crates/f4-oracle/tests/progress.rs::deeds_and_choices_lead_to_the_same_player
 0x140e9ec40,todo,,
 0x140e9eca0,todo,,
 0x140e9f180,todo,,
@@ -12693,15 +12693,15 @@ address,status,rust_path,note
 0x140ea1810,todo,,
 0x140ea1890,todo,,
 0x140ea18a0,todo,,
-0x140ea18b0,todo,,
-0x140ea1910,todo,,
-0x140ea19d0,todo,,
+0x140ea18b0,ported,f4_gameplay::progress::level::Progress::span,crates/f4-oracle/tests/progress.rs::levels_are_done_in_the_same_parts
+0x140ea1910,ported,f4_gameplay::progress::level::LevelSpan::share,crates/f4-oracle/tests/progress.rs::levels_are_done_in_the_same_parts
+0x140ea19d0,ported,f4_gameplay::progress::level::Progress::span,crates/f4-oracle/tests/progress.rs::levels_are_done_in_the_same_parts
 0x140ea1a10,dropped,,nothing in the executable refers to it
-0x140ea1a70,todo,,
+0x140ea1a70,ported,f4_gameplay::progress::level::Progress::rise,crates/f4-oracle/tests/progress.rs::deeds_and_choices_lead_to_the_same_player
 0x140ea1b30,todo,,
 0x140ea1b80,todo,,
-0x140ea1ca0,todo,,
-0x140ea1d60,todo,,
+0x140ea1ca0,ported,f4_gameplay::progress::level::Progress::rise,crates/f4-oracle/tests/progress.rs::deeds_and_choices_lead_to_the_same_player
+0x140ea1d60,ported,f4_gameplay::progress::level::Progress::experience_for,crates/f4-oracle/tests/progress.rs::deeds_and_choices_lead_to_the_same_player
 0x140ea1ed0,todo,,
 0x140ea2000,todo,,
 0x140ea2040,todo,,
@@ -12766,7 +12766,7 @@ address,status,rust_path,note
 0x140ea9650,todo,,
 0x140eab920,todo,,
 0x140eabaa0,todo,,
-0x140eabf20,todo,,
+0x140eabf20,ported,f4_gameplay::progress::level::Progress::missing_experience,crates/f4-oracle/tests/progress.rs::levels_are_done_in_the_same_parts
 0x140eabfe0,todo,,
 0x140eacd10,dropped,,nothing in the executable refers to it
 0x140eacde0,todo,,
@@ -12792,14 +12792,14 @@ address,status,rust_path,note
 0x140eb03a0,todo,,
 0x140eb03d0,todo,,
 0x140eb0450,todo,,
-0x140eb06b0,todo,,
-0x140eb06e0,todo,,
-0x140eb07c0,todo,,
+0x140eb06b0,ported,f4_gameplay::progress::difficulty::chosen_difficulty,crates/f4-oracle/tests/progress.rs::difficulties_change_the_same
+0x140eb06e0,ported,f4_gameplay::progress::difficulty::DifficultyChange::new,crates/f4-oracle/tests/progress.rs::difficulties_change_the_same
+0x140eb07c0,ported,f4_gameplay::progress::difficulty::chosen_difficulty,crates/f4-oracle/tests/progress.rs::difficulties_change_the_same
 0x140eb07f0,todo,,
 0x140eb0800,todo,,
-0x140eb0810,todo,,
-0x140eb0920,todo,,
-0x140eb0a20,todo,,
+0x140eb0810,ported,f4_gameplay::progress::difficulty::DifficultyChange::for_new_game,crates/f4-oracle/tests/progress.rs::difficulties_change_the_same
+0x140eb0920,ported,f4_gameplay::progress::difficulty::LoadedDifficulty::new,crates/f4-oracle/tests/progress.rs::difficulties_change_the_same
+0x140eb0a20,ported,f4_gameplay::progress::difficulty::survival_flag,crates/f4-oracle/tests/progress.rs::difficulties_change_the_same
 0x140eb0ab0,todo,,
 0x140eb0b60,todo,,
 0x140eb0c20,todo,,
@@ -12884,7 +12884,7 @@ address,status,rust_path,note
 0x140eb5ac0,dropped,,nothing in the executable refers to it
 0x140eb5b10,todo,,
 0x140eb5c00,todo,,
-0x140eb5c30,todo,,
+0x140eb5c30,ported,f4_ai::looking::place::FirstPersonPlace::of,crates/f4-oracle/tests/faces_move/judging.rs::the_same_point_is_looked_at
 0x140eb5ce0,todo,,
 0x140eb5d40,dropped,,nothing in the executable refers to it
 0x140eb5da0,todo,,
@@ -12924,7 +12924,7 @@ address,status,rust_path,note
 0x140eb8aa0,todo,,
 0x140eb8ac0,todo,,
 0x140eb8b40,todo,,
-0x140eb8ba0,todo,,
+0x140eb8ba0,ported,f4_gameplay::progress::level::Progress::set_perk_points,crates/f4-oracle/tests/progress.rs::deeds_and_choices_lead_to_the_same_player
 0x140eb8c00,todo,,
 0x140eb8c20,todo,,
 0x140eb8c50,todo,,
@@ -13029,7 +13029,7 @@ address,status,rust_path,note
 0x140ec1e10,todo,,
 0x140ec1e50,todo,,
 0x140ec1e70,todo,,
-0x140ec1f40,todo,,
+0x140ec1f40,ported,f4_gameplay::progress::level::Progress::experience_changed,crates/f4-oracle/tests/progress.rs::deeds_and_choices_lead_to_the_same_player
 0x140ec2130,todo,,
 0x140ec2180,todo,,
 0x140ec21d0,todo,,
@@ -16023,8 +16023,8 @@ address,status,rust_path,note
 0x140f435a0,todo,,
 0x140f43620,todo,,
 0x140f437a0,todo,,
-0x140f437d0,todo,,
-0x140f437f0,todo,,
+0x140f437d0,ported,f4_gameplay::controls::Looking::set_drift,crates/f4-oracle/tests/turning.rs::hands_turn_the_view_alike
+0x140f437f0,ported,f4_gameplay::controls::Looking::turn,crates/f4-oracle/tests/turning.rs::hands_turn_the_view_alike
 0x140f43bf0,todo,,
 0x140f43c10,todo,,
 0x140f43c40,todo,,
@@ -16051,8 +16051,8 @@ address,status,rust_path,note
 0x140f45d10,todo,,
 0x140f45db0,dropped,,nothing in the executable refers to it
 0x140f45de0,dropped,,nothing in the executable refers to it
-0x140f45e90,todo,,
-0x140f46000,todo,,
+0x140f45e90,ported,f4_gameplay::controls::snap_to_axis,crates/f4-oracle/tests/turning.rs::hands_turn_the_view_alike
+0x140f46000,ported,f4_gameplay::controls::Looking::turn,crates/f4-oracle/tests/turning.rs::hands_turn_the_view_alike
 0x140f461b0,dropped,,nothing in the executable refers to it
 0x140f46200,todo,,
 0x140f46280,todo,,
@@ -16190,7 +16190,7 @@ address,status,rust_path,note
 0x140f4b4f0,merged,,0x1409e4380
 0x140f4b7f0,merged,,0x1409e4380
 0x140f4baf0,todo,,
-0x140f4bc80,todo,,
+0x140f4bc80,ported,f4_gameplay::controls::Looking::count_time_at_edge,crates/f4-oracle/tests/turning.rs::hands_turn_the_view_alike
 0x140f4bcf0,todo,,
 0x140f4bd00,todo,,
 0x140f4bdd0,dropped,,nothing in the executable refers to it
@@ -18715,8 +18715,8 @@ address,status,rust_path,note
 0x140fa23e0,todo,,
 0x140fa2460,todo,,
 0x140fa24d0,todo,,
-0x140fa24e0,todo,,
-0x140fa2530,todo,,
+0x140fa24e0,ported,f4_save::projectile::FlightKind::write,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
+0x140fa2530,ported,f4_save::projectile::FlightKind::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x140fa25c0,todo,,
 0x140fa2620,todo,,
 0x140fa28f0,dropped,,nothing in the executable refers to it
@@ -18743,8 +18743,8 @@ address,status,rust_path,note
 0x140fa3310,todo,,
 0x140fa33c0,todo,,
 0x140fa3400,todo,,
-0x140fa3430,todo,,
-0x140fa3490,todo,,
+0x140fa3430,ported,f4_save::projectile::FlightKind::write,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
+0x140fa3490,ported,f4_save::projectile::FlightKind::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x140fa34d0,todo,,
 0x140fa34e0,todo,,
 0x140fa34f0,todo,,
@@ -18795,8 +18795,8 @@ address,status,rust_path,note
 0x140fa55a0,todo,,
 0x140fa55b0,todo,,
 0x140fa5700,todo,,
-0x140fa57c0,todo,,
-0x140fa57d0,todo,,
+0x140fa57c0,ported,f4_save::projectile::FlightKind::write,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
+0x140fa57d0,ported,f4_save::projectile::ChangedProjectile::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x140fa57e0,todo,,
 0x140fa57f0,todo,,
 0x140fa5800,todo,,
@@ -18848,8 +18848,8 @@ address,status,rust_path,note
 0x140fa79b0,todo,,
 0x140fa7a20,todo,,
 0x140fa7c00,todo,,
-0x140fa7cd0,todo,,
-0x140fa7e10,todo,,
+0x140fa7cd0,ported,f4_save::projectile::FlightKind::write,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
+0x140fa7e10,ported,f4_save::projectile::FlightKind::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x140fa7eb0,todo,,
 0x140fa7ec0,todo,,
 0x140fa7ed0,todo,,
@@ -18893,8 +18893,8 @@ address,status,rust_path,note
 0x140faa0b0,todo,,
 0x140faa140,todo,,
 0x140faa160,todo,,
-0x140faa520,todo,,
-0x140faa620,todo,,
+0x140faa520,ported,f4_save::people::Explosions,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
+0x140faa620,ported,f4_save::people::Explosions,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_parts
 0x140faa6c0,todo,,
 0x140faa6f0,todo,,
 0x140faa7d0,dropped,,nothing in the executable refers to it
@@ -19068,8 +19068,8 @@ address,status,rust_path,note
 0x140fb7f30,todo,,
 0x140fb80c0,todo,,
 0x140fb80e0,todo,,
-0x140fb8180,todo,,
-0x140fb8210,todo,,
+0x140fb8180,ported,f4_save::projectile::FlightKind::write,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
+0x140fb8210,ported,f4_save::projectile::FlightKind::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x140fb8270,todo,,
 0x140fb8280,todo,,
 0x140fb8290,todo,,
@@ -19105,8 +19105,8 @@ address,status,rust_path,note
 0x140fb98f0,dropped,,nothing in the executable refers to it
 0x140fb9950,todo,,
 0x140fb9990,todo,,
-0x140fb99d0,todo,,
-0x140fb9a10,todo,,
+0x140fb99d0,ported,f4_save::projectile::ChangedProjectile::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
+0x140fb9a10,ported,f4_save::projectile::ChangedProjectile::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x140fb9a50,todo,,
 0x140fb9a60,todo,,
 0x140fb9aa0,todo,,
@@ -19158,8 +19158,8 @@ address,status,rust_path,note
 0x140fbb980,todo,,
 0x140fbbab0,todo,,
 0x140fbbac0,todo,,
-0x140fbbb30,todo,,
-0x140fbbcc0,todo,,
+0x140fbbb30,ported,f4_save::projectile::ChangedHazard::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
+0x140fbbcc0,ported,f4_save::projectile::ChangedHazard::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x140fbbdd0,todo,,
 0x140fbbe30,todo,,
 0x140fbbea0,todo,,
@@ -19345,7 +19345,7 @@ address,status,rust_path,note
 0x140fc8210,todo,,
 0x140fc8320,todo,,
 0x140fc8380,todo,,
-0x140fc8680,todo,,
+0x140fc8680,ported,f4_save::projectile::Impact,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x140fc8800,todo,,
 0x140fc8980,todo,,
 0x140fc8aa0,todo,,
@@ -19702,7 +19702,7 @@ address,status,rust_path,note
 0x140fe5510,todo,,
 0x140fe55d0,todo,,
 0x140fe5930,todo,,
-0x140fe5c40,todo,,
+0x140fe5c40,ported,f4_save::player::SlowTime,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
 0x140fe5ce0,todo,,
 0x140fe5d50,todo,,
 0x140fe5f50,todo,,
@@ -36455,19 +36455,19 @@ address,status,rust_path,note
 0x14123b450,merged,,0x14087f590
 0x14123b650,dropped,,nothing in the executable refers to it
 0x14123b6a0,dropped,,nothing in the executable refers to it
-0x14123b6f0,todo,,
-0x14123b710,todo,,
-0x14123b730,todo,,
-0x14123b770,todo,,
-0x14123b7b0,todo,,
-0x14123b800,todo,,
-0x14123b870,todo,,
-0x14123b8e0,todo,,
-0x14123ba30,todo,,
-0x14123ba50,todo,,
-0x14123ba90,todo,,
-0x14123bad0,todo,,
-0x14123bb50,todo,,
+0x14123b6f0,ported,f4_ai::combat::formulas::temper::Temper,crates/f4-oracle/tests/ai_formulas/main.rs::temper_is_the_same
+0x14123b710,ported,f4_ai::combat::formulas::temper::Temper,crates/f4-oracle/tests/ai_formulas/main.rs::temper_is_the_same
+0x14123b730,ported,f4_ai::combat::formulas::temper::Temper::natural_lead,crates/f4-oracle/tests/ai_formulas/main.rs::temper_is_the_same
+0x14123b770,ported,f4_ai::combat::formulas::temper::Temper::natural_caution,crates/f4-oracle/tests/ai_formulas/main.rs::temper_is_the_same
+0x14123b7b0,ported,f4_ai::combat::formulas::temper::Temper::boldness,crates/f4-oracle/tests/ai_formulas/main.rs::temper_is_the_same
+0x14123b800,ported,f4_ai::combat::formulas::temper::Temper::lead,crates/f4-oracle/tests/ai_formulas/main.rs::temper_is_the_same
+0x14123b870,ported,f4_ai::combat::formulas::temper::Temper::caution,crates/f4-oracle/tests/ai_formulas/main.rs::temper_is_the_same
+0x14123b8e0,ported,f4_ai::combat::formulas::temper::Restraint::part_left,crates/f4-oracle/tests/ai_formulas/main.rs::temper_is_the_same
+0x14123ba30,ported,f4_ai::combat::formulas::mix,crates/f4-oracle/tests/ai_formulas/main.rs::temper_is_the_same
+0x14123ba50,ported,f4_ai::combat::formulas::stretch,crates/f4-oracle/tests/ai_formulas/main.rs::temper_is_the_same
+0x14123ba90,ported,f4_ai::combat::formulas::lean,crates/f4-oracle/tests/ai_formulas/main.rs::temper_is_the_same
+0x14123bad0,ported,f4_ai::combat::formulas::stretch_bent,crates/f4-oracle/tests/ai_formulas/main.rs::temper_is_the_same
+0x14123bb50,ported,f4_ai::combat::formulas::mix,crates/f4-oracle/tests/ai_formulas/main.rs::temper_is_the_same
 0x14123bb70,dropped,,nothing in the executable refers to it
 0x14123bb80,dropped,,nothing in the executable refers to it
 0x14123bb90,dropped,,nothing in the executable refers to it
@@ -36483,26 +36483,26 @@ address,status,rust_path,note
 0x14123bed0,merged,,0x1400014f0
 0x14123bfe0,dropped,,nothing in the executable refers to it
 0x14123c030,dropped,,nothing in the executable refers to it
-0x14123c080,todo,,
-0x14123c1f0,todo,,
-0x14123c220,todo,,
-0x14123c280,todo,,
-0x14123c2b0,todo,,
-0x14123c2e0,todo,,
-0x14123c400,todo,,
-0x14123c410,todo,,
-0x14123c440,todo,,
-0x14123c4d0,todo,,
-0x14123c540,todo,,
-0x14123c5e0,todo,,
-0x14123c610,todo,,
-0x14123c640,todo,,
-0x14123c660,todo,,
-0x14123c680,todo,,
-0x14123c6a0,todo,,
-0x14123c6c0,todo,,
-0x14123c6e0,todo,,
-0x14123c740,todo,,
+0x14123c080,ported,f4_ai::combat::formulas::close::Advance::range,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c1f0,ported,f4_ai::combat::formulas::close::Fallback::chance,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c220,ported,f4_ai::combat::formulas::close::Fallback::distance,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c280,ported,f4_ai::combat::formulas::close::Fallback::wait,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c2b0,ported,f4_ai::combat::formulas::close::Circling::chance,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c2e0,ported,f4_ai::combat::formulas::close::Circling::angle,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c400,ported,f4_ai::combat::formulas::close::Fallback::back_off_chance,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c410,ported,f4_ai::combat::formulas::close::Circling::distant_chance,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c440,ported,f4_ai::combat::formulas::close::Flanking::distance,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c4d0,ported,f4_ai::combat::formulas::close::Flanking::distract_chance,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c540,ported,f4_ai::combat::formulas::close::Flanking::distract_distance,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c5e0,ported,f4_ai::combat::formulas::close::Flanking::stalk_time,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c610,ported,f4_ai::combat::formulas::close::Charging::distance,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c640,ported,f4_forms::combat::CloseMovement,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c660,ported,f4_forms::combat::CloseMovement,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c680,ported,f4_forms::combat::CloseMovement,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c6a0,ported,f4_forms::combat::CloseMovement,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c6c0,ported,f4_forms::combat::CloseMovement,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c6e0,ported,f4_ai::combat::formulas::close::Charging::relent_distance,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c740,ported,f4_ai::combat::formulas::close::Charging::go_close_distance,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
 0x14123c7a0,dropped,,nothing in the executable refers to it
 0x14123c820,dropped,,nothing in the executable refers to it
 0x14123c8b0,dropped,,nothing in the executable refers to it
@@ -36511,20 +36511,20 @@ address,status,rust_path,note
 0x14123c970,merged,,0x1400014f0
 0x14123caa0,merged,,0x140008400
 0x14123caf0,dropped,,nothing in the executable refers to it
-0x14123cb40,todo,,
-0x14123cc10,todo,,
-0x14123ccd0,todo,,
-0x14123cd10,todo,,
-0x14123cd80,todo,,
-0x14123cdf0,todo,,
-0x14123cea0,todo,,
-0x14123cf10,todo,,
-0x14123cf30,todo,,
-0x14123cf40,todo,,
-0x14123cf50,todo,,
-0x14123cf80,todo,,
-0x14123cfb0,todo,,
-0x14123cfc0,todo,,
+0x14123cb40,ported,f4_ai::combat::formulas::cover::CoverSearch::range,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_from_cover
+0x14123cc10,ported,f4_ai::combat::formulas::cover::CoverSearch::range_in_use,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_from_cover
+0x14123ccd0,ported,f4_ai::combat::formulas::cover::CoverSearch::search_distance,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_from_cover
+0x14123cd10,ported,f4_ai::combat::formulas::cover::CoverUse::wait,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_from_cover
+0x14123cd80,ported,f4_ai::combat::formulas::cover::CoverUse::attack_time,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_from_cover
+0x14123cdf0,ported,f4_ai::combat::formulas::cover::CoverUse::attack_stop_chance,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_from_cover
+0x14123cea0,ported,f4_ai::combat::formulas::cover::CoverUse::blind_fire_chance,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_from_cover
+0x14123cf10,ported,f4_ai::combat::formulas::cover::CoverUse::blind_fire_time,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_from_cover
+0x14123cf30,ported,f4_ai::combat::formulas::cover::CoverChange::stance_chance,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_from_cover
+0x14123cf40,ported,f4_ai::combat::formulas::cover::CoverChange::position_chance,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_from_cover
+0x14123cf50,ported,f4_ai::combat::formulas::cover::CoverChange::advance_chance,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_from_cover
+0x14123cf80,ported,f4_ai::combat::formulas::cover::CoverChange::flank_chance,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_from_cover
+0x14123cfb0,ported,f4_ai::combat::formulas::cover::CoverChange::cover_chance,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_from_cover
+0x14123cfc0,ported,f4_ai::combat::formulas::cover::CoverChange::paired_rush_chance,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_from_cover
 0x14123d000,dropped,,nothing in the executable refers to it
 0x14123d080,dropped,,nothing in the executable refers to it
 0x14123d110,dropped,,nothing in the executable refers to it
@@ -36533,16 +36533,16 @@ address,status,rust_path,note
 0x14123d1d0,merged,,0x1400014f0
 0x14123d2a0,dropped,,nothing in the executable refers to it
 0x14123d2f0,merged,,0x140699110
-0x14123d340,todo,,
-0x14123d380,todo,,
-0x14123d3b0,todo,,
-0x14123d3e0,todo,,
-0x14123d420,todo,,
-0x14123d460,todo,,
-0x14123d490,todo,,
-0x14123d4d0,todo,,
-0x14123d500,todo,,
-0x14123d540,todo,,
+0x14123d340,ported,f4_ai::combat::formulas::flight::Flight::orbit_time,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_in_the_air
+0x14123d380,ported,f4_ai::combat::formulas::flight::Flight::dive_chance,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_in_the_air
+0x14123d3b0,ported,f4_ai::combat::formulas::flight::Flight::hover_chance,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_in_the_air
+0x14123d3e0,ported,f4_ai::combat::formulas::flight::Flight::hover_time,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_in_the_air
+0x14123d420,ported,f4_ai::combat::formulas::flight::Flight::strafe_time,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_in_the_air
+0x14123d460,ported,f4_ai::combat::formulas::flight::Flight::ground_attack_chance,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_in_the_air
+0x14123d490,ported,f4_ai::combat::formulas::flight::Flight::ground_attack_time,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_in_the_air
+0x14123d4d0,ported,f4_ai::combat::formulas::flight::Flight::perch_attack_chance,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_in_the_air
+0x14123d500,ported,f4_ai::combat::formulas::flight::Flight::perch_attack_time,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_in_the_air
+0x14123d540,ported,f4_ai::combat::formulas::flight::Flight::flying_attack_chance,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_in_the_air
 0x14123d580,dropped,,nothing in the executable refers to it
 0x14123d600,dropped,,nothing in the executable refers to it
 0x14123d690,dropped,,nothing in the executable refers to it
@@ -36551,13 +36551,13 @@ address,status,rust_path,note
 0x14123d750,merged,,0x1400014f0
 0x14123d820,dropped,,nothing in the executable refers to it
 0x14123d870,merged,,0x140699110
-0x14123d8c0,todo,,
-0x14123d8f0,todo,,
-0x14123d9a0,todo,,
-0x14123d9d0,todo,,
-0x14123da30,todo,,
-0x14123daa0,todo,,
-0x14123db00,todo,,
+0x14123d8c0,ported,f4_ai::combat::formulas::casting::ImmediateCast::chance,crates/f4-oracle/tests/ai_formulas/main.rs::casting_and_healing
+0x14123d8f0,ported,f4_ai::combat::formulas::casting::ImmediateCast::hold_time,crates/f4-oracle/tests/ai_formulas/main.rs::casting_and_healing
+0x14123d9a0,ported,f4_ai::combat::formulas::casting::ConcentrationCast::chance,crates/f4-oracle/tests/ai_formulas/main.rs::casting_and_healing
+0x14123d9d0,ported,f4_ai::combat::formulas::casting::ConcentrationCast::cast_time,crates/f4-oracle/tests/ai_formulas/main.rs::casting_and_healing
+0x14123da30,ported,f4_ai::combat::formulas::casting::ConcentrationCast::wait,crates/f4-oracle/tests/ai_formulas/main.rs::casting_and_healing
+0x14123daa0,ported,f4_ai::combat::formulas::casting::Healing::health_part,crates/f4-oracle/tests/ai_formulas/main.rs::casting_and_healing
+0x14123db00,ported,f4_ai::combat::formulas::casting::Healing::pause,crates/f4-oracle/tests/ai_formulas/main.rs::casting_and_healing
 0x14123db50,dropped,,nothing in the executable refers to it
 0x14123dbd0,dropped,,nothing in the executable refers to it
 0x14123dc50,dropped,,nothing in the executable refers to it
@@ -36569,20 +36569,20 @@ address,status,rust_path,note
 0x14123de50,merged,,0x1400014f0
 0x14123df20,dropped,,nothing in the executable refers to it
 0x14123df70,dropped,,nothing in the executable refers to it
-0x14123dfc0,todo,,
-0x14123e160,todo,,
-0x14123e230,todo,,
-0x14123e340,todo,,
-0x14123e370,todo,,
-0x14123e3f0,todo,,
-0x14123e420,todo,,
-0x14123e4e0,todo,,
-0x14123e550,todo,,
-0x14123e5c0,todo,,
-0x14123e600,todo,,
-0x14123e660,todo,,
-0x14123e6c0,todo,,
-0x14123e780,todo,,
+0x14123dfc0,ported,f4_ai::combat::formulas::melee::MeleeAttack::chance,crates/f4-oracle/tests/ai_formulas/main.rs::blows_and_blocking
+0x14123e160,ported,f4_ai::combat::formulas::melee::choice_chance,crates/f4-oracle/tests/ai_formulas/main.rs::blows_and_blocking
+0x14123e230,ported,f4_ai::combat::formulas::melee::MeleeAttack::retarget_chance,crates/f4-oracle/tests/ai_formulas/main.rs::blows_and_blocking
+0x14123e340,ported,f4_ai::combat::formulas::melee::MeleeAttack::special_chance,crates/f4-oracle/tests/ai_formulas/main.rs::blows_and_blocking
+0x14123e370,ported,f4_ai::combat::formulas::melee::Blocking::attack_chance,crates/f4-oracle/tests/ai_formulas/main.rs::blows_and_blocking
+0x14123e3f0,ported,f4_ai::combat::formulas::melee::Blocking::threat_chance,crates/f4-oracle/tests/ai_formulas/main.rs::blows_and_blocking
+0x14123e420,ported,f4_ai::combat::formulas::melee::Blocking::chance,crates/f4-oracle/tests/ai_formulas/main.rs::blows_and_blocking
+0x14123e4e0,ported,f4_ai::combat::formulas::melee::Blocking::start_distance,crates/f4-oracle/tests/ai_formulas/main.rs::blows_and_blocking
+0x14123e550,ported,f4_ai::combat::formulas::melee::Blocking::stop_distance,crates/f4-oracle/tests/ai_formulas/main.rs::blows_and_blocking
+0x14123e5c0,ported,f4_ai::combat::formulas::melee::Blocking::time,crates/f4-oracle/tests/ai_formulas/main.rs::blows_and_blocking
+0x14123e600,ported,f4_ai::combat::formulas::melee::Bashing::chance,crates/f4-oracle/tests/ai_formulas/main.rs::blows_and_blocking
+0x14123e660,ported,f4_ai::combat::formulas::melee::Bashing::offensive_chance,crates/f4-oracle/tests/ai_formulas/main.rs::blows_and_blocking
+0x14123e6c0,ported,f4_ai::combat::formulas::melee::Bashing::factor,crates/f4-oracle/tests/ai_formulas/main.rs::blows_and_blocking
+0x14123e780,ported,f4_ai::combat::formulas::melee::Blocking::parry_chance,crates/f4-oracle/tests/ai_formulas/main.rs::blows_and_blocking
 0x14123e810,dropped,,nothing in the executable refers to it
 0x14123e890,dropped,,nothing in the executable refers to it
 0x14123e920,dropped,,nothing in the executable refers to it
@@ -36591,17 +36591,17 @@ address,status,rust_path,note
 0x14123e9e0,merged,,0x1400014f0
 0x14123eac0,dropped,,nothing in the executable refers to it
 0x14123eb10,dropped,,nothing in the executable refers to it
-0x14123eb60,todo,,
-0x14123ebb0,todo,,
-0x14123ec40,todo,,
-0x14123ed60,todo,,
-0x14123eeb0,todo,,
-0x14123eee0,todo,,
-0x14123f090,todo,,
-0x14123f0e0,todo,,
-0x14123f110,todo,,
-0x14123f140,todo,,
-0x14123f170,todo,,
+0x14123eb60,ported,f4_ai::combat::formulas::ranges::DetectionRange::limited,crates/f4-oracle/tests/ai_formulas/main.rs::distances_from_the_target
+0x14123ebb0,ported,f4_ai::combat::formulas::ranges::NeededRange::of,crates/f4-oracle/tests/ai_formulas/main.rs::distances_from_the_target
+0x14123ec40,ported,f4_ai::combat::formulas::ranges::RangeFactor::of,crates/f4-oracle/tests/ai_formulas/main.rs::distances_from_the_target
+0x14123ed60,ported,f4_ai::combat::formulas::ranges::TargetDistance::range,crates/f4-oracle/tests/ai_formulas/main.rs::distances_from_the_target
+0x14123eeb0,ported,f4_ai::combat::formulas::ranges::RangePreference::factor,crates/f4-oracle/tests/ai_formulas/main.rs::distances_from_the_target
+0x14123eee0,ported,f4_ai::combat::formulas::ranges::Scavenging::range,crates/f4-oracle/tests/ai_formulas/main.rs::distances_from_the_target
+0x14123f090,ported,f4_ai::combat::formulas::threats::TargetUpdate::interval,crates/f4-oracle/tests/ai_formulas/main.rs::getting_out_of_the_way
+0x14123f0e0,ported,f4_ai::combat::formulas::threats::Evasion::avoid_chance,crates/f4-oracle/tests/ai_formulas/main.rs::getting_out_of_the_way
+0x14123f110,ported,f4_ai::combat::formulas::threats::Evasion::dodge_chance,crates/f4-oracle/tests/ai_formulas/main.rs::getting_out_of_the_way
+0x14123f140,ported,f4_ai::combat::formulas::threats::Evasion::evade_chance,crates/f4-oracle/tests/ai_formulas/main.rs::getting_out_of_the_way
+0x14123f170,ported,f4_ai::combat::formulas::threats::SearchStart::wait,crates/f4-oracle/tests/ai_formulas/main.rs::getting_out_of_the_way
 0x14123f200,dropped,,nothing in the executable refers to it
 0x14123f280,dropped,,nothing in the executable refers to it
 0x14123f310,dropped,,nothing in the executable refers to it
@@ -36610,25 +36610,25 @@ address,status,rust_path,note
 0x14123f3d0,merged,,0x1400014f0
 0x14123f4d0,dropped,,nothing in the executable refers to it
 0x14123f520,dropped,,nothing in the executable refers to it
-0x14123f570,todo,,
-0x14123f610,todo,,
-0x14123f6b0,todo,,
-0x14123f760,todo,,
-0x14123f790,todo,,
-0x14123f980,todo,,
-0x14123fb70,todo,,
-0x14123fdf0,todo,,
-0x141240070,todo,,
-0x1412402a0,todo,,
-0x1412403e0,todo,,
-0x141240610,todo,,
-0x141240640,todo,,
-0x1412406a0,todo,,
-0x1412409d0,todo,,
-0x141240a00,todo,,
+0x14123f570,ported,f4_ai::combat::formulas::ranged::CloseShooting::boldness,crates/f4-oracle/tests/ai_formulas/main.rs::moving_while_shooting
+0x14123f610,ported,f4_ai::combat::formulas::ranged::BowAttack::chance,crates/f4-oracle/tests/ai_formulas/main.rs::moving_while_shooting
+0x14123f6b0,ported,f4_ai::combat::formulas::ranged::BowAttack::hold_time,crates/f4-oracle/tests/ai_formulas/main.rs::moving_while_shooting
+0x14123f760,ported,f4_ai::combat::formulas::guns::Gunfire::chance,crates/f4-oracle/tests/ai_formulas/main.rs::shooting_with_guns
+0x14123f790,ported,f4_ai::combat::formulas::guns::Gunfire::wait,crates/f4-oracle/tests/ai_formulas/main.rs::shooting_with_guns
+0x14123f980,ported,f4_ai::combat::formulas::guns::Gunfire::wait,crates/f4-oracle/tests/ai_formulas/main.rs::shooting_with_guns
+0x14123fb70,ported,f4_ai::combat::formulas::guns::Gunfire::burst,crates/f4-oracle/tests/ai_formulas/main.rs::shooting_with_guns
+0x14123fdf0,ported,f4_ai::combat::formulas::guns::Gunfire::burst,crates/f4-oracle/tests/ai_formulas/main.rs::shooting_with_guns
+0x141240070,ported,f4_ai::combat::formulas::guns::Gunfire::pause,crates/f4-oracle/tests/ai_formulas/main.rs::shooting_with_guns
+0x1412402a0,ported,f4_ai::combat::formulas::guns::Recoil::of,crates/f4-oracle/tests/ai_formulas/main.rs::shooting_with_guns
+0x1412403e0,ported,f4_ai::combat::formulas::guns::Accuracy::range,crates/f4-oracle/tests/ai_formulas/main.rs::shooting_with_guns
+0x141240610,ported,f4_ai::combat::formulas::guns::Reloading::cover_chance,crates/f4-oracle/tests/ai_formulas/main.rs::shooting_with_guns
+0x141240640,ported,f4_ai::combat::formulas::guns::first_reload,crates/f4-oracle/tests/ai_formulas/main.rs::shooting_with_guns
+0x1412406a0,ported,f4_ai::combat::formulas::guns::Gunfire::time_until_reload,crates/f4-oracle/tests/ai_formulas/main.rs::shooting_with_guns
+0x1412409d0,ported,f4_ai::combat::formulas::ranged::Throwing::chance,crates/f4-oracle/tests/ai_formulas/main.rs::moving_while_shooting
+0x141240a00,ported,f4_ai::combat::formulas::ranged::Throwing::grenade_chance,crates/f4-oracle/tests/ai_formulas/main.rs::moving_while_shooting
 0x141240a40,dropped,,nothing in the executable refers to it
 0x141240a70,dropped,,nothing in the executable refers to it
-0x141240a90,todo,,
+0x141240a90,ported,f4_ai::combat::formulas::guns::Gun::needs_bursts,crates/f4-oracle/tests/ai_formulas/main.rs::shooting_with_guns
 0x141240b20,dropped,,nothing in the executable refers to it
 0x141240b80,dropped,,nothing in the executable refers to it
 0x141240c00,dropped,,nothing in the executable refers to it
@@ -36640,24 +36640,24 @@ address,status,rust_path,note
 0x141240e30,dropped,,nothing in the executable refers to it
 0x141240e60,dropped,,nothing in the executable refers to it
 0x141240ed0,dropped,,nothing in the executable refers to it
-0x141240f30,todo,,
-0x141240f90,todo,,
-0x141241030,todo,,
+0x141240f30,dropped,,nothing calls it: its code is inlined in 0x141241030
+0x141240f90,dropped,,nothing calls it: its code is inlined in 0x141241030
+0x141241030,ported,f4_ai::combat::formulas::guns::first_reload,crates/f4-oracle/tests/ai_formulas/main.rs::shooting_with_guns
 0x141241140,dropped,,nothing in the executable refers to it
 0x1412411d0,dropped,,nothing in the executable refers to it
 0x141241220,dropped,,nothing in the executable refers to it
-0x141241270,todo,,
-0x1412412e0,todo,,
-0x141241340,todo,,
-0x141241430,todo,,
-0x141241460,todo,,
-0x141241490,todo,,
-0x1412414c0,todo,,
-0x141241530,todo,,
-0x141241570,todo,,
-0x1412416b0,todo,,
-0x141241830,todo,,
-0x141241860,todo,,
+0x141241270,ported,f4_ai::combat::formulas::ranged::RangedMovement::wait,crates/f4-oracle/tests/ai_formulas/main.rs::moving_while_shooting
+0x1412412e0,ported,f4_ai::combat::formulas::ranged::Strafing::distance,crates/f4-oracle/tests/ai_formulas/main.rs::moving_while_shooting
+0x141241340,ported,f4_ai::combat::formulas::ranged::Strafing::chance,crates/f4-oracle/tests/ai_formulas/main.rs::moving_while_shooting
+0x141241430,ported,f4_ai::combat::formulas::ranged::Strafing::delay,crates/f4-oracle/tests/ai_formulas/main.rs::moving_while_shooting
+0x141241460,ported,f4_ai::combat::formulas::ranged::RangedMovement::adjust_chance,crates/f4-oracle/tests/ai_formulas/main.rs::moving_while_shooting
+0x141241490,ported,f4_ai::combat::formulas::ranged::RangedMovement::adjust_delay,crates/f4-oracle/tests/ai_formulas/main.rs::moving_while_shooting
+0x1412414c0,ported,f4_ai::combat::formulas::ranged::Crouching::chance,crates/f4-oracle/tests/ai_formulas/main.rs::moving_while_shooting
+0x141241530,ported,f4_ai::combat::formulas::ranged::Crouching::time,crates/f4-oracle/tests/ai_formulas/main.rs::moving_while_shooting
+0x141241570,ported,f4_ai::combat::formulas::ranges::OptimalRange::wanted,crates/f4-oracle/tests/ai_formulas/main.rs::distances_from_the_target
+0x1412416b0,ported,f4_ai::combat::formulas::ranges::OptimalRange::acceptable,crates/f4-oracle/tests/ai_formulas/main.rs::distances_from_the_target
+0x141241830,ported,f4_ai::combat::formulas::ranges::OptimalRange::wanted,crates/f4-oracle/tests/ai_formulas/main.rs::distances_from_the_target
+0x141241860,ported,f4_ai::combat::formulas::ranges::PlaceSearch::distance,crates/f4-oracle/tests/ai_formulas/main.rs::distances_from_the_target
 0x1412418a0,dropped,,nothing in the executable refers to it
 0x141241920,dropped,,nothing in the executable refers to it
 0x1412419b0,dropped,,nothing in the executable refers to it

@@ -10,10 +10,17 @@
 #![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
 pub mod body;
+mod cast;
 pub mod character;
+mod distance;
 pub mod event;
+mod form;
+mod layers;
 pub mod query;
+mod question;
 pub mod shape;
+mod tree;
+mod world;
 
 use f4_core::maths::Transform;
 use glam::Quat;
@@ -22,9 +29,14 @@ pub use self::{
     body::{Body, BodyState, Change, Filter, Joint, Motion, Pose, System, Velocity},
     character::{Character, CharacterState, Stance, Steering},
     event::Event,
+    layers::Layers,
     query::{Hit, Near, Ray, Sought, Sweep},
     shape::{Bounds, Material, Shape},
+    world::World,
 };
+
+/// How many of the game's units a meter has, which is what the original's physics engine counts in.
+pub const METER: f32 = 69.99125;
 
 slotmap::new_key_type! {
     /// A body in a world of [`Physics`].
