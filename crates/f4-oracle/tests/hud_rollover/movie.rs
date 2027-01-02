@@ -298,7 +298,10 @@ impl Theirs {
 
     /// Whether there is something dark behind the lines of the list.
     fn is_shaded(&self) -> bool {
-        get::<u32>(self.part(1), 0x1a8 + 0x8c) & 1 != 0
+        const BRACKETS: usize = 0x1a8;
+        let [flags, backdrop] = [0x8c, 0xac].map(|place| get::<u32>(self.part(1), BRACKETS + place));
+        // It can be switched on without a backdrop, which the movies of some mods do not ask for.
+        flags & 1 != 0 && backdrop != 0
     }
 
     /// Calls `OnEventReceived` of what a part listens with.
