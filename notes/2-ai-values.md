@@ -33,7 +33,7 @@ No new dependency from outside. `f4-ai` now uses `bitflags`, which the workspace
 
 `crates/f4-oracle/tests/actor_values/`, all against the game's own code (C1), bit for bit. All need `exe`; `perks` and `people` also need `plugins`.
 
-- **`changes::the_same_changes_give_the_same_values`:** an actor that the game makes and one of ours go through the same 1 to 24 random acts (changes, recovery, delays, new bases), with random settings, state and perks. After each act the same are: what others are told and in which order, eleven getters, what is kept, the delays, and the bytes of the save. It requires that all 31 kinds of consequences occur, and compares 24 of them. 4,000 cases; 60,000 were run in release.
+- **`changes::the_same_changes_give_the_same_values`:** an actor that the game makes and one of ours go through the same 1 to 24 random acts (changes, recovery, delays, new bases), with random settings, state and perks. After each act the same are: what others are told and in which order, eleven getters, what is kept, the delays, and the bytes of the save. It requires that all 31 kinds of consequences occur, and compares 24 of them. 6,000 cases; 60,000 were run in release.
 - **`changes::switches`, `reload_speed_and_confidence`:** five more kinds, by what the game writes into the actor or gives to animations.
 - **`people::people_have_their_values`:** every value of people of the owner's plugins with their race and class, as the player and as others. It samples about 430 people; `F4_ALL_PEOPLE=1` takes all 4,363, and was run.
 - **`perks::people_have_their_perks`:** for all 2,278 people with perks, which entries wait at each of the 158 places, in which order, and what they give at once.
@@ -43,7 +43,21 @@ No new dependency from outside. `f4-ai` now uses `bitflags`, which the workspace
 
 What is replaced in the game, in `actor.rs`: who listens, animations, menus, the weight of what is carried, the level, the rating of armor, and the conditions of perks. They answer from one `World`, and ours gets the same.
 
-@@MUTANTS@@
+### Planted errors
+
+63, one at a time, over all files. 56 were found, 7 were not.
+
+- **21 were missed at first, and 14 of those are found since.** One of them needed the unit tests of `time.rs`, as the game has no function of its own for whether a timer is over. The others led to better tests: whole numbers that meet limits exactly, reload speed and confidence, what new perks make the actor forget, a change of sign, the sums of values that the game saves with the sizes, and the operations of perk entries.
+  The last was a real gap: the test seemed to compare all ten operations, but perks of the plugins only look at values of plugins, so four were never compared.
+- **The 7 that nothing finds change no result:**
+  - the later one of two equal stamps
+  - whether the largest number is a moment, as adding seconds to it gives the same number
+  - whether values are only worked out for the player, as all that can be worked out have a flag that says so too
+  - damage that ends exactly at the limit for people who cannot die
+  - a body without size, where both ways give 16
+  - adding 0 times a number
+  - the order in which person, race and class are added, as their numbers are whole
+- Two tests turned out to depend on others or on luck while this ran: one used settings that another had changed, and one wanted rare consequences to happen by chance. Both are repaired.
 
 ## What was not tested
 

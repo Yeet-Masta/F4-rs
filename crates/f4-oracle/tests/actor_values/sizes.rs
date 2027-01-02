@@ -4,7 +4,7 @@ use f4_ai::values::{Body, Sizes};
 use f4_oracle::{
     assert_same,
     game::game,
-    numbers::{many_cases, number},
+    numbers::{many_cases, number, same},
 };
 use f4_save::{FormNumbers, Reader, Writer};
 use proptest::prelude::*;
@@ -85,5 +85,46 @@ proptest! {
             );
         }
         prop_assert_eq!(loaded, original);
+    }
+
+    /// The game also saves sums of values that it remembers. Here they are passed over.
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn remembered_values_are_passed_over(sums in proptest::collection::vec((number(), any::<bool>()), 1..30), radius in number()) {
+        /// Where `CachedValues` has its flags and its two lists, and where a list has its length.
+        const FLAGS: usize = 0x2c;
+        const LISTS: [usize; 2] = [0x30, 0x48];
+        const LENGTH: usize = 0x10;
+        /// Where an `ActorValueInfo` has its flags. Two of them say in which of the lists it has a place.
+        const TRAITS: usize = 0x16c;
+        const FIRST_LIST: u32 = 4;
+
+        let mut game = game();
+        actor::prepare(&mut game);
+        buffer::prepare(&game);
+        let sums: Vec<[u32; 2]> = sums.into_iter().map(|(sum, is_outdated)| [sum.to_bits(), is_outdated.into()]).collect();
+        let values = game.actor_values();
+        let mut original = [0u64; SIZE / 8];
+        let mut saving = Saving::new();
+        // SAFETY: the places are within the object, and `CachedValues::SaveGame` has this signature.
+        unsafe {
+            let object = original.as_mut_ptr().cast::<u8>();
+            object.cast::<f32>().write(radius);
+            object.add(FLAGS).cast::<u32>().write(1);
+            for (list, bit) in LISTS.into_iter().zip(FIRST_LIST..) {
+                let places = values.iter().filter(|value| value.get::<u32>(TRAITS) >> bit & 1 != 0).count();
+                object.add(list).cast::<*const [u32; 2]>().write(sums.as_ptr());
+                object.add(list + LENGTH).cast::<u32>().write(sums.len().min(places) as u32);
+            }
+            let save: unsafe extern "win64" fn(*const u8, &mut Saving) = game.function(0x1_40e9_1ff0);
+            game.with_actor_values(|| save(object, &mut saving));
+        }
+
+        let numbers = FormNumbers::default();
+        let mut reader = Reader::new(saving.written(), &numbers, 0);
+        let (sizes, is_damaged) = Sizes::load(&mut reader).unwrap();
+        reader.finish().unwrap();
+        prop_assert!(sizes.radius.is_some_and(|ours| same(ours, radius)));
+        prop_assert_eq!((Sizes { radius: None, ..sizes }, is_damaged), (Sizes::default(), [false; 4]));
     }
 }
