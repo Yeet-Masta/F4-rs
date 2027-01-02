@@ -7,6 +7,7 @@ use f4_ai::combat::{
     formulas::Range,
 };
 use f4_core::random::Random;
+use f4_forms::navmesh::NavMesh;
 use f4_navigation::Meshes;
 use f4_oracle::{
     game::{Game, game},
@@ -62,6 +63,8 @@ struct Checks {
     again: [usize; 2],
     gone: usize,
     renumbered: usize,
+    /// Meshes that were left out of this, as several triangles have the same piece of cover.
+    shared: usize,
 }
 
 /// Asks both programs about cover that somebody has found.
@@ -190,6 +193,11 @@ fn take_again(ground: &Ground, found: &mut Found, checks: &mut Checks, random: &
     }
 }
 
+/// Whether several triangles have the same piece of cover. Which of them stands for it depends on a hash table in the game.
+fn is_shared(mesh: &NavMesh, piece: u16) -> bool {
+    mesh.cover_places.values().filter(|&&other| other == piece).count() > 1
+}
+
 /// Changes the mesh of a place in both programs, and lets them look which edges are still there.
 fn change_mesh(ground: &Ground, meshes: &mut Meshes, found: &mut Found, checks: &mut Checks, random: &mut Random) {
     const CHECK: usize = 0x1_4100_5690;
@@ -202,7 +210,9 @@ fn change_mesh(ground: &Ground, meshes: &mut Meshes, found: &mut Found, checks: 
     let mut mesh = meshes.get(meshes.key(edge.mesh).unwrap()).unwrap().clone();
     let first = usize::from(edge.pieces[0]);
     let corner = usize::from(mesh.covers[first].vertices[0]);
-    let single: Vec<_> = (0..mesh.covers.len()).filter(|&piece| mesh.covers[piece].data & 3 == 0).collect();
+    let single: Vec<_> = (0..mesh.covers.len())
+        .filter(|&piece| mesh.covers[piece].data & 3 == 0 && !is_shared(&mesh, piece as u16))
+        .collect();
     if random.below(3) == 0 && corner < mesh.vertices.len() {
         mesh.vertices[corner][0] += [1.0, 3.9, 4.1, 50.0][random.below(4) as usize];
     } else if edge.pieces[0] == edge.pieces[1] {
@@ -272,6 +282,14 @@ fn cover_is_used_the_same() {
         let mut meshes = Meshes::default();
         for (key, form) in ground.meshes.all() {
             meshes.insert(form, Arc::new(ground.meshes.get(key).unwrap().clone())).unwrap();
+        }
+        let has_shared_piece = |&(key, _): &(_, _)| {
+            let Edge { mesh, pieces, .. } = found.ours.place(key).unwrap().edge;
+            is_shared(meshes.get(meshes.key(mesh).unwrap()).unwrap(), pieces[0])
+        };
+        if found.places.iter().any(has_shared_piece) {
+            checks.shared += 1;
+            return;
         }
         for _ in 0..20 {
             change_mesh(ground, &mut meshes, &mut found, &mut checks, random);

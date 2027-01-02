@@ -364,11 +364,10 @@ impl<'a> CoverSearch<'a> {
                 Side::Left => offset.along(),
                 Side::Right => edge.length - offset.along(),
             };
-            // Cover can go around in a circle.
-            for _ in 0..pieces.0.covers.len() {
-                if distance >= farthest {
-                    break;
-                }
+            // Cover can go around in a circle. People go around it until they have walked too far, which they never have
+            // if it has no length.
+            let mut steps_in_place = 0;
+            while distance < farthest && steps_in_place < pieces.0.covers.len() {
                 let Some(next) = pieces.next_joined(last, side) else { break };
                 if pieces.height_between(last, next, side).is_none_or(|height| height < least) {
                     break;
@@ -383,7 +382,9 @@ impl<'a> CoverSearch<'a> {
                 let next = MeshEdge::with_piece(edge.mesh, pieces, piece, corners);
                 let reached = self.along_edge(&next, ends, pieces, least, near, distance, &mut found);
                 let length = (corners[1] - corners[0]).length();
+                let before = distance;
                 distance += if reached[side.index()] { length } else { f32::MAX };
+                steps_in_place = if distance > before { 0 } else { steps_in_place + 1 };
             }
         }
         found
