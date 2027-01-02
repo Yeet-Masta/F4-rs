@@ -38,7 +38,7 @@ Everybody is a **shape** or a **real body** (`character::Kind`). In the original
 - **The body of a shape collided.** In the original, only questions find it (`hknpBody` flag `0x100`, a layer of its own in the broad phase). In ours it pushed bodies a second time. `Engine::make_ghost` is new.
 - **Of two walkers who touch, only the first one noticed.** Whoever looked first took the contact away.
 - **Shapes go through the back of triangles**, and do not notice solids behind a triangle that they touch. `2-walkers` was compared with a plain collector; the game's controllers bring one that filters (`bhkCharacterPointCollector`). `Gait::is_one_sided`.
-- **The quality of people was tested without what `bhkWorld::Init` does to it.** It copies the ninth quality as a whole, so its priority is 90 and not 160, and it asks for smooth edges. `theirs::with_quality_of_people` does that in tests. The walkers of `2-walkers` now have 49 steps with other footfalls instead of 512 (person), and 8 instead of 75 (ball).
+- **The quality of people was tested without what `bhkWorld::Init` does to it.** It copies the ninth quality as a whole, so its priority is 90 and not 160, and it asks for smooth edges. `original_walker::with_quality_of_people` does that in tests. The walkers of `2-walkers` now have 49 steps with other footfalls instead of 512 (person), and 8 instead of 75 (ball).
 - Of two bodies that are one solid each, the game smooths by their motion only, and not by what is beside them.
 - People have a welding tolerance of 0.1 m, everything else 0.05 m.
 - None of 540 sampled meshes marks its edges (`edgeWeldingMap` is empty), so the table for that was left out.
@@ -103,7 +103,7 @@ Kept as they are, and worth a decision of the owner: the depth of a step uses th
 - `engine/contact/pair.rs`, `touch.rs`, `distance.rs`, `engine/quality.rs`, `engine/solver/contact.rs`: the error above and smooth edges.
 - `engine/body.rs`, `member.rs`, `change.rs`: `make_ghost`.
 - `engine/walker/shape.rs`, `footing.rs`, `body.rs` of `2-walkers`: as above.
-- Tests: `contacts/theirs.rs` (the quality of people, and `Collided` can be read), `bodies/tables.rs` (the priority comes from the ninth quality), `walkers/bodies.rs` (the quality, and stricter limits).
+- Tests: `contacts/theirs.rs` (`Collided` can be read), `walkers/original_walker.rs` (the quality of people), `bodies/tables.rs` (the priority comes from the ninth quality), `walkers/bodies.rs` (the quality, and stricter limits).
 
 `notes/2-walkers.md` says that `steps.replace` comes before `walker.ground`. That is right, and needed: the original's `GetState` looks at steps too.
 

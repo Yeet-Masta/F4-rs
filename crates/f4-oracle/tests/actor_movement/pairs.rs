@@ -142,7 +142,7 @@ impl<'a> People<'a> {
     const LEAN: f32 = 0.1;
 
     pub fn new(both: &mut Both<'a>) -> Self {
-        theirs::with_quality_of_people(&mut both.theirs);
+        original_walker::with_quality_of_people(&mut both.theirs);
         let world = world_of(&mut both.theirs);
         let _objects = objects_of(&mut both.theirs);
         Self { pairs: Vec::new(), world, _objects, orders: Orders::new(), pushes: PushOrders::new() }

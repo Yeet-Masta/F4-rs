@@ -3,10 +3,7 @@
 use std::ffi::c_void;
 
 use f4_core::random::Random;
-use f4_oracle::{
-    game::{Game, game},
-    shading::Memory,
-};
+use f4_oracle::{game::game, shading::Memory};
 use f4_physics::{
     Filter, METER, Physics, Pose, Ray, Sought, Stance,
     character::{Following, Skills, Temper},

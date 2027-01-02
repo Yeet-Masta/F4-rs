@@ -39,6 +39,8 @@ struct Motion {
     speed: f32,
     /// How far it can come until the next step, with the half of its size along the way.
     longest: f32,
+    /// How much room there may be at an edge.
+    tolerance: f32,
 }
 
 /// What is known of a contact while it is compared with the others.
@@ -79,7 +81,7 @@ pub(super) fn smooth(first: &Piece, meetings: &mut [Meeting], smoothing: Smoothi
 
     for index in 0..sides.len() {
         if let (Some(motion), None) = (&motion, sides[index].master)
-            && follow(first, &mut meetings[sides[index].place], &mut sides[index], (motion, smoothing.tolerance))
+            && follow(first, &mut meetings[sides[index].place], &mut sides[index], motion)
         {
             continue;
         }
@@ -105,13 +107,13 @@ pub(super) fn smooth_alone(first: &Piece, meeting: &mut Meeting, smoothing: Smoo
 }
 
 /// Gives a contact the direction of what the piece meets on its way. Returns whether others cannot learn from it.
-fn follow(first: &Piece, meeting: &mut Meeting, side: &mut Side, (motion, whole_tolerance): (&Motion, f32)) -> bool {
+fn follow(first: &Piece, meeting: &mut Meeting, side: &mut Side, motion: &Motion) -> bool {
     /// How near a direction is to that of a triangle if it counts as the same, as a cosine.
     const SAME: f32 = 1.0 - 1.0 / 15.0;
 
     let distance = meeting.contact.distance();
-    let has_room = distance > whole_tolerance * 0.25;
-    let tolerance = if side.plate.is_some() { f32::EPSILON } else { whole_tolerance };
+    let has_room = distance > motion.tolerance * 0.25;
+    let tolerance = if side.plate.is_some() { f32::EPSILON } else { motion.tolerance };
     match motion.ahead(first, meeting, tolerance) {
         Ahead::Meets(normal) => {
             let is_on_side = side.plate.is_some_and(|plate| normal.dot(plate) > SAME);
@@ -119,7 +121,7 @@ fn follow(first: &Piece, meeting: &mut Meeting, side: &mut Side, (motion, whole_
                 return false;
             }
             side.normal = normal;
-            meeting.contact.is_ahead |= distance > whole_tolerance * AHEAD;
+            meeting.contact.is_ahead |= distance > motion.tolerance * AHEAD;
             meeting.contact.is_ahead || !is_on_side
         }
         Ahead::TooFar if has_room => {
@@ -192,7 +194,7 @@ impl Motion {
         let (least, most) =
             along.fold((f32::INFINITY, f32::NEG_INFINITY), |(least, most), at| (least.min(at), most.max(at)));
         let longest = (most - least) * 0.5 + seconds * speed + tolerance + first.solid.radius;
-        Some(Self { direction, speed, longest })
+        Some(Self { direction, speed, longest, tolerance })
     }
 
     /// Looks where the piece meets the other one if it goes on.

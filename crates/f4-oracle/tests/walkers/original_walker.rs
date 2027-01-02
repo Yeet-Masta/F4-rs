@@ -1,6 +1,6 @@
 //! The two kinds of walkers of the game's own Havok.
 
-use std::ffi::c_void;
+use std::{ffi::c_void, ptr};
 
 use f4_oracle::{game::Game, shading::Memory};
 use f4_physics::{Shape, engine::walker};
@@ -63,6 +63,29 @@ impl From<Ground> for walker::Ground {
             gap: ground.gap,
             is_loose: ground.is_loose != 0,
         }
+    }
+}
+
+/// The number of the quality of people with real bodies.
+pub const OF_PEOPLE: u8 = 16;
+
+/// Lets contacts of people with real bodies be smoothed, as `bhkWorld::Init` does: their quality is that of fast things that
+/// look for their neighbors, and smoothing by their motion on top of it.
+pub fn with_quality_of_people(world: &mut World) {
+    const LIBRARY: usize = 0x5d8;
+    const QUALITIES: usize = 0x20;
+    /// The size of a `hknpBodyQuality`, and where it has what it asks for.
+    const SIZE: usize = 0x10;
+    const REQUESTED: usize = 0x08;
+    const OF_FAST_THINGS: usize = 9;
+    const SMOOTH: u32 = 0x180;
+    let library: *mut u8 = world.memory.get(LIBRARY);
+    // SAFETY: the library is a list of 32 qualities. Nothing else uses it while the world is borrowed.
+    unsafe {
+        let qualities = library.add(QUALITIES);
+        let people = qualities.add(usize::from(OF_PEOPLE) * SIZE);
+        ptr::copy_nonoverlapping(qualities.add(OF_FAST_THINGS * SIZE), people, SIZE);
+        *people.add(REQUESTED).cast::<u32>() |= SMOOTH;
     }
 }
 

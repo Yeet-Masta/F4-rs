@@ -498,9 +498,7 @@ impl ShapeWalker {
         for hit in hits.iter().filter(|hit| Some(hit.body) != self.body) {
             let Some((shape, _)) = engine.world.shape(hit.body) else { continue };
             let piece = engine.contacts.piece_of(shape, hit);
-            if first < found.touches.len()
-                && found.touches[first..].iter().any(|touch| (touch.body, touch.piece) == (hit.body, piece))
-            {
+            if found.touches[first..].iter().any(|touch| (touch.body, touch.piece) == (hit.body, piece)) {
                 continue;
             }
             let is_triangle = hit.triangle.is_some();

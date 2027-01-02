@@ -1,7 +1,8 @@
 //! All who walk in a world, and the order in which a step calls them.
 //!
-//! First all [shapes](crate::character::Kind::Shape) look and go, and only then they push what was in their way, so that nobody sees what others have done in the
-//! same step. After that, contacts are found. Then real bodies look at theirs, and the solver moves them.
+//! First all [shapes](crate::character::Kind::Shape) look and go, and only then they push what was in their way, so that
+//! nobody sees what others have done in the same step. After that, contacts are found. Then real bodies look at theirs, and
+//! the solver moves them.
 
 use std::collections::BTreeSet;
 

@@ -34,11 +34,11 @@ impl<'a> Pair<'a> {
         const MASS: f32 = 80.0;
         let settings =
             BodySettings { position, filter: bits(FILTER), friction: FRICTION, mass: MASS, steepest: FRAC_PI_3 };
-        theirs::with_quality_of_people(&mut both.theirs);
+        original_walker::with_quality_of_people(&mut both.theirs);
         let game = both.theirs.game;
         let theirs = original_walker::BodyWalker::new(&mut both.theirs, original_walker::shape(game, shape), &settings);
         // `bhkCharacterRigidBody::Init` asks for this when it makes the body.
-        both.theirs.set_quality(theirs.body(), theirs::OF_PEOPLE);
+        both.theirs.set_quality(theirs.body(), original_walker::OF_PEOPLE);
         let material = Material { friction: FRICTION, ..Material::default() };
         let pose = Pose { position: position * METER, rotation: Quat::IDENTITY };
         let system = both.ours.add_walker(Arc::new(shape.clone()), material, FILTER, MASS, pose);
