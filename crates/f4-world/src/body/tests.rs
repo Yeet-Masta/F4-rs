@@ -233,6 +233,8 @@ fn a_part_that_comes_off_keeps_its_own_joints() {
     assert!(old.iter().all(|&body| !BodyWorld::is_there(&physics, body)));
     assert_eq!((thing.tie(ARM), thing.tie(HAND), thing.first_tied(ROOT)), (None, None, Some(HAT)));
     assert_eq!(thing.parts()[ROOT].flags(), TieFlags::empty());
+    let hat = thing.body(&physics, HAT).unwrap();
+    assert_eq!(connected(&physics, hat), [], "the joint to the arm is gone");
 
     let names: Vec<_> = limb.parts().iter().map(|part| part.name).collect();
     assert_eq!(names, ["Arm", "Hand"].map(Name::new));
