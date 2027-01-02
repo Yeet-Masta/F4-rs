@@ -65,3 +65,48 @@ impl Underwear {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::{FormId, Link};
+    use f4_world::item::Item;
+
+    use super::{Underwear, figure};
+    use crate::items::{Object, Worn, testing};
+
+    #[test]
+    fn armor_lights_up_where_it_is_worn() {
+        let mut armor = testing::armor(1, "Mask", 5);
+        for (parts, lit) in [
+            (1 << 6, &[0][..]),
+            (1 << 11 | 1 << 14, &[1, 5]),
+            (1, &[6]),
+            (1 << 17, &[7]),
+            (1 << 18, &[]),
+            (0b11 << 18, &[8]),
+        ] {
+            armor.data.body_parts = parts;
+            let figure = figure(Object::Armor(&armor), None).into_iter().enumerate();
+            let found: Vec<_> = figure.filter(|(_, is_lit)| *is_lit).map(|(place, _)| place).collect();
+            assert_eq!(found, lit, "{parts:b}");
+        }
+    }
+
+    #[test]
+    fn the_suit_of_a_vault_is_no_other_clothes() {
+        let label = Link::new(FormId(9));
+        let mut clothes = testing::armor(1, "Clothes", 0);
+        clothes.data.body_parts = 1 << 6;
+        let mut suit = clothes.clone();
+        suit.data.equipment.keywords.0.push(label);
+        let item = Item::default();
+        let worn = |form| {
+            let mut thing = testing::thing(Object::Armor(form), 0, 1, &item);
+            thing.worn = Worn::FIRST;
+            Underwear::of(&[thing], Some(label))
+        };
+        assert_eq!((worn(&clothes), worn(&suit)), (Underwear::Clothes, Underwear::VaultSuit));
+        let lying = testing::thing(Object::Armor(&suit), 0, 1, &item);
+        assert_eq!(Underwear::of(&[lying], Some(label)), Underwear::None);
+    }
+}

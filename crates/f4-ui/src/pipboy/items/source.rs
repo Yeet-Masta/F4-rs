@@ -39,24 +39,27 @@ pub struct Items {
 }
 
 /// Forms that only the Pip-Boy treats in a way of their own.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Debug, Default)]
 struct Special {
     power_armor_frame: Option<Link<Keyword>>,
     vault_suit: Option<Link<Keyword>>,
     stimpak: Option<Link<Ingestible>>,
     radaway: Option<Link<Ingestible>>,
     /// Actor values that decide about food and drugs in survival mode.
-    survival_values: Option<Link<FormList>>,
+    survival_values: Vec<FormId>,
 }
 
 impl Special {
     fn find(forms: &Forms) -> Self {
+        let survival_values = icon::known::<FormList>("HC_ActorValueCausesAlchemyItemRepopulateList", forms);
+        let survival_values = survival_values.and_then(|list| forms.get(list));
+        let survival_values = survival_values.map_or(&[][..], |list| &list.data.forms);
         Self {
             power_armor_frame: icon::known("PowerArmorFrameKeyword_DO", forms),
             vault_suit: icon::known("VaultSuit_DO", forms),
             stimpak: icon::known("StimpackObject_DO", forms),
             radaway: icon::known("RadAwayObject_DO", forms),
-            survival_values: icon::known("HC_ActorValueCausesAlchemyItemRepopulateList", forms),
+            survival_values: survival_values.iter().flatten().map(|value| value.id).collect(),
         }
     }
 }
@@ -304,14 +307,9 @@ impl Items {
         /// The actor value that protects from radiation in food.
         const FOR_FOOD: FormId = FormId(0x2e9);
 
-        let decides_in_survival = || {
-            let list = self.special.survival_values.and_then(|list| stock.forms().get(list));
-            stock.is_survival()
-                && list.is_some_and(|list| list.data.forms.iter().flatten().any(|form| form.id == value.id))
-        };
         if FOR_WEAPONS.contains(&value.id) {
             outdated.weapons = true;
-        } else if value.id == FOR_FOOD || decides_in_survival() {
+        } else if value.id == FOR_FOOD || stock.is_survival() && self.special.survival_values.contains(&value.id) {
             outdated.aid = true;
         }
     }

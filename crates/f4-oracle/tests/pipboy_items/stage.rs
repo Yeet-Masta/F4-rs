@@ -7,6 +7,7 @@ use std::{
 };
 
 use f4_core::{name::Name, random::Random};
+use f4_formats::plugin::{Header, Tag};
 use f4_forms::{
     FormId, Forms, Link,
     actor_value::ActorValue,
@@ -14,6 +15,7 @@ use f4_forms::{
     component::Component,
     equipment::Ammo,
     instance::{MadeArmor, MadeWeapon},
+    load_order::{Plugin, Slot},
     magic::{AppliedEffect, Enchantment, MagicEffect},
 };
 use f4_gameplay::inventory::{Marks, Stack};
@@ -73,6 +75,12 @@ unsafe extern "win64" fn make_group(group: usize, throttle: usize, value: usize)
     unsafe { std::mem::transmute::<usize, Make>(0x1_40c0_5010)(group, throttle, value) }
 }
 
+/// Whether the game is in survival mode, and `PlayerCharacter::GetDifficultyLevel`.
+pub static IS_SURVIVAL: AtomicBool = AtomicBool::new(false);
+extern "win64" fn difficulty(_: Address) -> u32 {
+    if IS_SURVIVAL.load(Relaxed) { 6 } else { 2 }
+}
+
 extern "win64" fn nothing() -> usize {
     0
 }
@@ -115,6 +123,7 @@ pub fn replacements() -> Vec<(usize, *const c_void)> {
         // `PlayerCharacter::IsHolotapePlaying` and `BGSNote::GetNoteScene`.
         (0x1_40eb_99d0, plays_holotape as *const c_void),
         (0x1_4056_ea70, scene as *const c_void),
+        (0x1_40eb_06b0, difficulty as *const c_void),
     ];
     all.extend(GROUPS.map(|group| (group, make_group as *const c_void)));
     all.extend(NOBODY.map(|function| (function, nothing as *const c_void)));
@@ -486,11 +495,40 @@ impl Stock for Shelf<'_> {
         false
     }
     fn is_survival(&self) -> bool {
-        false
+        IS_SURVIVAL.load(Relaxed)
     }
     fn plays_holotape(&self) -> bool {
         PLAYS_HOLOTAPE.load(Relaxed)
     }
+}
+
+/// Forms of a plugin that the owner does not have: a default object that means a list of forms, some others, and a
+/// book that teaches a spell.
+pub fn made_up(default_object: &str, listed: &[(Tag, FormId)], others: &[(Tag, FormId)], book: FormId) -> Forms {
+    const OBJECT: u32 = 0xff_ff01;
+    const LIST: u32 = 0xff_ff02;
+    const TEACHES_SPELL: u8 = 1 << 2;
+    let field = |tag: &[u8; 4], data: &[u8]| [&tag[..], &(data.len() as u16).to_le_bytes(), data].concat();
+    let record = |tag: [u8; 4], id: u32, data: &[u8]| {
+        let head = [data.len() as u32, 0, id, 0, 131].map(u32::to_le_bytes);
+        [&tag, head.as_flattened(), data].concat()
+    };
+    let name = [default_object.as_bytes(), &[0]].concat();
+    let mut records = vec![
+        record(*b"TES4", 0, &[]),
+        record(*b"DFOB", OBJECT, &[field(b"EDID", &name), field(b"DATA", &LIST.to_le_bytes())].concat()),
+        record(
+            *b"FLST",
+            LIST,
+            &listed.iter().flat_map(|(_, id)| field(b"LNAM", &id.0.to_le_bytes())).collect::<Vec<_>>(),
+        ),
+        record(*b"BOOK", book.0, &field(b"DNAM", &[&[TEACHES_SPELL][..], &[0; 12]].concat())),
+    ];
+    records.extend(listed.iter().chain(others).map(|(tag, id)| record(tag.0, id.0, &[])));
+    let plugin = Plugin { name: String::new(), header: Header::default(), slot: Slot::Normal(0), masters: vec![] };
+    let mut forms = Forms::default();
+    forms.load(&plugin, &records.concat(), None).unwrap();
+    forms
 }
 
 /// What decides about cards, for both.

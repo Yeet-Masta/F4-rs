@@ -6,7 +6,7 @@ use std::{
 };
 
 use f4_core::{name::Name, random::Random};
-use f4_forms::{FormId, Forms, Link};
+use f4_forms::{FormId, FormType, Forms, Link, actor_value::ActorValue};
 use f4_gameplay::inventory::{Marks, Stack};
 use f4_oracle::game::text;
 use f4_ui::{
@@ -23,10 +23,10 @@ use super::{
     player::{ARMOR_FACTOR, HAS_LOADED_THINGS},
     read, rounds,
     stage::{
-        Belongings, LOOKS_FOR, Listener, PLAYER, PLAYS_HOLOTAPE, Shelf, Theirs, is_thing, rules, some_object,
-        their_form, with_stage,
+        Belongings, IS_SURVIVAL, LOOKS_FOR, Listener, PLAYER, PLAYS_HOLOTAPE, Shelf, Theirs, is_thing, made_up, rules,
+        some_object, their_form, with_stage,
     },
-    write,
+    write, zeros,
 };
 
 /// The names of the lists that have lines.
@@ -172,7 +172,7 @@ fn compare(ours: &Node, theirs: &Node, path: &str, found: &mut Vec<String>) {
                 match (ours.get(name), theirs.get(name)) {
                     (Some(ours), Some(theirs)) => compare(ours, theirs, &format!("{path}/{name}"), found),
                     (ours, _) => {
-                        found.push(format!("{path}/{name} is only {}", if ours.is_some() { "here" } else { "there" }))
+                        found.push(format!("{path}/{name} is only {}", if ours.is_some() { "here" } else { "there" }));
                     }
                 }
             }
@@ -332,6 +332,12 @@ struct ThingsEvent {
     stack: u32,
 }
 
+/// Whether the game hears of a thing. It does not hear of stacks that are only there for a menu.
+fn hears(belongings: &Belongings, object: FormId) -> bool {
+    let held = belongings.both.ours.held().iter().find(|held| held.object() == object);
+    held.is_some_and(|held| !held.stacks()[0].marks.contains(Marks::IS_TEMPORARY))
+}
+
 /// What happens to the player.
 #[derive(Clone, Copy, Debug)]
 enum Step {
@@ -343,7 +349,6 @@ enum Step {
     Favorite,
     Perks,
     Difficulty,
-    Value,
     Look,
     Holotape,
     Sort,
@@ -390,29 +395,8 @@ impl Both<'_> {
         let (forms, game) = (&loaded.forms, self.theirs.game);
         let kinds = belongings.kinds();
         let kind = (!kinds.is_empty()).then(|| kinds[random.below(kinds.len().max(1) as u32) as usize]);
-        // The game does not hear of stacks that are only there for a menu.
-        let hears = |belongings: &Belongings, object: FormId| {
-            let held = belongings.both.ours.held().iter().find(|held| held.object() == object);
-            held.is_some_and(|held| !held.stacks()[0].marks.contains(Marks::IS_TEMPORARY))
-        };
         match (step, kind) {
-            (Step::Get, _) => {
-                let object = some_object(random, loaded, belongings);
-                belongings.add(object, random, forms);
-                belongings.hand_over(player, loaded, game);
-                if !hears(belongings, object) {
-                    belongings.stacks.retain(|(other, _)| *other != object);
-                    belongings.hand_over(player, loaded, game);
-                    if !kinds.contains(&object) {
-                        return vec![];
-                    }
-                    // It was there before, so that both have to hear that it is gone.
-                    belongings.stacks.push((object, Stack::new(1, Default::default())));
-                    belongings.hand_over(player, loaded, game);
-                }
-                tell_things(&self.theirs, random.below(2) as u16, object, loaded);
-                vec![Change::Thing(object)]
-            }
+            (Step::Get, _) => self.get(belongings, random, loaded, player),
             (Step::Lose, Some(object)) => {
                 // The game tells this before the thing is gone.
                 tell_things(&self.theirs, 3, object, loaded);
@@ -461,15 +445,7 @@ impl Both<'_> {
                 belongings.hand_over(player, loaded, game);
                 vec![Change::NothingLeft]
             }
-            (Step::Favorite, Some(object)) => {
-                for (_, stack) in belongings.stacks.iter_mut().filter(|(other, _)| *other == object) {
-                    stack.particulars.item.favorite_key = [None, Some(-1), Some(0), Some(7)][random.below(4) as usize];
-                }
-                belongings.hand_over(player, loaded, game);
-                let place = belongings.kinds().iter().position(|other| *other == object).unwrap();
-                self.theirs.tell(Listener::Favorites, &[belongings.both.item(place)]);
-                vec![Change::Thing(object)]
-            }
+            (Step::Favorite, Some(object)) => self.favor(object, belongings, random, loaded, player),
             (Step::Perks, _) => {
                 ARMOR_FACTOR.store([0.0_f32, 1.0, 1.35, 2.5][random.below(4) as usize].to_bits(), Relaxed);
                 self.theirs.tell(Listener::Perks, &[0, PLAYER]);
@@ -479,25 +455,7 @@ impl Both<'_> {
                 self.theirs.tell(Listener::Difficulty, &[0_u64; 2]);
                 vec![Change::Difficulty]
             }
-            (Step::Value, _) => {
-                let values = game.actor_values();
-                let value = values[random.below(values.len() as u32) as usize].address;
-                self.theirs.tell(Listener::Values, &[value, player]);
-                vec![Change::Value(Link::new(FormId(read(value, 0x14))))]
-            }
-            (Step::Look, _) => {
-                let before = self.looked_for(forms);
-                LOOKS_FOR.store(random.below(50), Relaxed);
-                let after = self.looked_for(forms);
-                let changed = forms.components.iter().zip(before).zip(after);
-                let changed = changed.filter(|((_, before), after)| before != after);
-                let changed: Vec<_> = changed.map(|((form, _), after)| (form.id, after)).collect();
-                for (component, is_looked_for) in &changed {
-                    let event = [loaded.address(*component), usize::from(*is_looked_for)];
-                    self.theirs.tell(Listener::Components, &event);
-                }
-                changed.into_iter().map(|(component, _)| Change::Tagged(Link::new(component))).collect()
-            }
+            (Step::Look, _) => self.look(random, loaded),
             (Step::Holotape, _) => {
                 /// Where the player has the holotape that is in the Pip-Boy.
                 const HOLOTAPE: usize = 0xa40;
@@ -523,6 +481,76 @@ impl Both<'_> {
             }
             (Step::Lose | Step::Count | Step::Wear | Step::Favorite, None) => vec![],
         }
+    }
+
+    /// The player gets something.
+    fn get(
+        &mut self,
+        belongings: &mut Belongings,
+        random: &mut Random,
+        loaded: &Loaded,
+        player: Address,
+    ) -> Vec<Change> {
+        let (forms, game) = (&loaded.forms, self.theirs.game);
+        let kinds = belongings.kinds();
+        let object = some_object(random, loaded, belongings);
+        belongings.add(object, random, forms);
+        belongings.hand_over(player, loaded, game);
+        if !hears(belongings, object) {
+            belongings.stacks.retain(|(other, _)| *other != object);
+            belongings.hand_over(player, loaded, game);
+            if !kinds.contains(&object) {
+                return vec![];
+            }
+            // It was there before, so that both have to hear that it is gone.
+            belongings.stacks.push((object, Stack::new(1, Default::default())));
+            belongings.hand_over(player, loaded, game);
+        }
+        tell_things(&self.theirs, random.below(2) as u16, object, loaded);
+        vec![Change::Thing(object)]
+    }
+
+    /// Something becomes a favorite, or is none any more.
+    fn favor(
+        &mut self,
+        object: FormId,
+        belongings: &mut Belongings,
+        random: &mut Random,
+        loaded: &Loaded,
+        player: Address,
+    ) -> Vec<Change> {
+        let game = self.theirs.game;
+        for (_, stack) in belongings.stacks.iter_mut().filter(|(other, _)| *other == object) {
+            stack.particulars.item.favorite_key = [None, Some(-1), Some(0), Some(7)][random.below(4) as usize];
+        }
+        belongings.hand_over(player, loaded, game);
+        let place = belongings.kinds().iter().position(|other| *other == object).unwrap();
+        let theirs = there(game, self.theirs.group());
+        let (lines, listed) = (theirs.lines(), theirs.order());
+        let is_it = |line: &&&Node| line.whole("formID") == object.0 && listed.contains(&line.number);
+        let handle = lines.values().find(is_it);
+        if let Some(line) = handle.filter(|_| random.below(2) == 0) {
+            self.theirs.tell(Listener::Thing, &[PLAYER, line.whole("HandleID")]);
+        } else {
+            self.theirs.tell(Listener::Favorites, &[belongings.both.item(place)]);
+        }
+        vec![Change::Thing(object)]
+    }
+
+    /// The player looks for other components.
+    fn look(&mut self, random: &mut Random, loaded: &Loaded) -> Vec<Change> {
+        let forms = &loaded.forms;
+        let before = self.looked_for(forms);
+        LOOKS_FOR.store(random.below(50), Relaxed);
+        let after = self.looked_for(forms);
+        let changed = forms.components.iter().zip(before).zip(after);
+        let changed = changed.filter(|((_, before), after)| before != after);
+        let changed: Vec<_> = changed.map(|((form, _), after)| (form.id, after)).collect();
+        for (component, is_looked_for) in &changed {
+            let event = [loaded.address(*component), usize::from(*is_looked_for)];
+            self.theirs.tell(Listener::Components, &event);
+        }
+        changed.into_iter().map(|(component, _)| Change::Tagged(Link::new(component))).collect()
     }
 
     fn looked_for(&self, forms: &Forms) -> Vec<bool> {
@@ -605,12 +633,14 @@ fn name_of(step: Step) -> &'static str {
         Step::Favorite => "favorite",
         Step::Perks => "perks",
         Step::Difficulty => "difficulty",
-        Step::Value => "value",
         Step::Look => "look",
         Step::Holotape => "holotape",
         Step::Sort => "sort",
     }
 }
+
+/// Where the game has the list of actor values that decide about food in survival mode.
+const SURVIVAL_VALUES: usize = 0x1_459d_de48;
 
 #[test]
 #[ignore = "needs the game's executable and files"]
@@ -622,13 +652,27 @@ fn actor_values_make_the_same_cards_outdated() {
         let mut both = begin(&mut belongings, 80, 0, random, loaded, game, player);
         let mut seen = Seen::new();
         both.check(&belongings, forms, &mut seen, "at first");
+        // In survival mode, a list says which values are about food too.
+        let values = game.actor_values();
+        let listed: Vec<_> = [3, 50, 90].map(|place: usize| values[place].address).into();
+        let list = zeros(0x40);
+        write(list, 0x20, listed.as_ptr());
+        write(list, 0x30, listed.len() as u32);
+        // SAFETY: the game has a pointer there.
+        unsafe { *game.global::<Address>(SURVIVAL_VALUES) = list };
+        let ids: Vec<_> = listed.iter().map(|value| (ActorValue::TAG, FormId(read(*value, 0x14)))).collect();
+        let list = made_up("HC_ActorValueCausesAlchemyItemRepopulateList", &ids, &[], FormId(0x801));
+
         let mut outdated = 0;
-        for value in game.actor_values() {
+        for (value, is_survival) in values.iter().flat_map(|value| [(value, false), (value, true)]) {
+            IS_SURVIVAL.store(is_survival, Relaxed);
             both.theirs.tell(Listener::Values, &[value.address, player]);
             both.theirs.rewrite_cards();
             let id = FormId(read(value.address, 0x14));
             let change = Change::Value(Link::new(id));
-            both.list.update(&mut both.tree, &Shelf::new(forms, &belongings.both, vec![change]));
+            let shelf = Shelf::new(forms, &belongings.both, vec![change]);
+            // The list of actor values is not among the forms of the owner that are read here.
+            Items::new(rules(game, 0), &list).update(&mut both.tree, &shelf);
             let group = both.tree.group(Group::Inventory);
             let changed = |node: &Node| {
                 let sections =
@@ -636,11 +680,22 @@ fn actor_values_make_the_same_cards_outdated() {
                 sections.copied().collect::<Vec<_>>()
             };
             let (here, there) = (changed(&ours(&both.tree, group)), changed(&there(game, both.theirs.group())));
-            assert_eq!(here, there, "{id}");
+            assert_eq!(here, there, "{id}, in survival mode: {is_survival}");
             outdated += here.len();
+            // What another list wrote has other comparisons, and ammunition only weighs something in survival mode.
+            IS_SURVIVAL.store(false, Relaxed);
+            both.theirs.tell(Listener::Difficulty, &[0_u64; 2]);
+            both.theirs.rewrite_cards();
+            both.list.update(&mut both.tree, &Shelf::new(forms, &belongings.both, vec![Change::Difficulty]));
             both.check(&belongings, forms, &mut seen, &format!("{id}"));
         }
-        assert_eq!(outdated, 3, "two values are about weapons, and one about food");
+        // SAFETY: as above.
+        unsafe { *game.global::<Address>(SURVIVAL_VALUES) = 0 };
+        assert_eq!(
+            outdated,
+            2 * 3 + 3,
+            "two values are about weapons, one about food, and three more in survival mode"
+        );
     });
 }
 
