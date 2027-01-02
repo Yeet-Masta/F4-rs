@@ -45,6 +45,7 @@ naga = { version = "31.0.1", features = ["wgsl-in"] }
 object = { version = "0.41.1", default-features = false, features = ["read_core", "pe", "std"] }
 oxideav-wma = "0.0.7"
 percent-encoding = "2.3.2"
+png = "0.18.1"
 proptest = "1.12.0"
 pulseaudio = "0.3.2"
 rand_mt = { version = "6.1.0", default-features = false }
@@ -56,6 +57,7 @@ serde_json = { version = "1.0.158", default-features = false, features = ["std"]
 slotmap = "1.1.1"
 syn = { version = "3.0.14", default-features = false, features = ["full", "parsing"] }
 thiserror = "2.0.27"
+unic-langid = "0.9.6"
 url = "2.5.9"
 walkdir = "3.1.1"
 wgpu = { version = "31.0.1", default-features = false, features = ["std", "vulkan", "wgsl"] }
