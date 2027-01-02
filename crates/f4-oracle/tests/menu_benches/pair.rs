@@ -103,8 +103,10 @@ pub struct Make<M> {
     pub create: fn(&Game, Address),
     /// Takes a stick of ours.
     pub stick: fn(&mut M, &Signal, &mut Reach<'_, Engine>) -> Option<Grip>,
-    /// Where the table of functions for input is.
+    /// How large that is.
     pub size: usize,
+    /// Whether the menu shows its things in the world, which it does right before it is drawn.
+    pub is_in_world: bool,
 }
 
 /// Both halves of a test.
@@ -122,6 +124,7 @@ pub struct Pair<'a, 'g, M> {
     pub roots: [Object; 2],
     /// Whether the menu said that it goes.
     pub is_gone: bool,
+    is_in_world: bool,
     hud: Vec<String>,
     /// How often each kind of thing happened.
     pub deeds: BTreeMap<String, u32>,
@@ -135,7 +138,7 @@ impl<'a, 'g, M: Menu<Engine> + Default> Pair<'a, 'g, M> {
         mut engine: Engine,
         [mut our_movie, mut their_movie]: [Running; 2],
     ) -> Self {
-        let Make { name, kind, create, stick, size } = make;
+        let Make { name, kind, create, stick, size, is_in_world } = make;
         let roots = [&mut our_movie, &mut their_movie]
             .map(|movie| movie.variable(ROOT).object().expect("the movie has the menu").clone());
         let root: Raw = their_movie.raw(&roots[1].clone().into());
@@ -163,6 +166,7 @@ impl<'a, 'g, M: Menu<Engine> + Default> Pair<'a, 'g, M> {
             their_movie,
             roots,
             is_gone: false,
+            is_in_world,
             hud: vec![],
             deeds: BTreeMap::new(),
         };
@@ -246,6 +250,14 @@ impl<'a, 'g, M: Menu<Engine> + Default> Pair<'a, 'g, M> {
             }
         });
         self.here(|menu, reach| menu.update(seconds, reach));
+        if self.is_in_world {
+            self.there(|game, menu| {
+                let table: Address = read(menu, 0);
+                // SAFETY: the function that prepares a menu for being drawn is at this place, with this signature.
+                unsafe { game.function::<unsafe extern "win64" fn(Address)>(read(table, 0x28))(menu) };
+            });
+            self.ours.engine.draw();
+        }
     }
 
     /// Answers the question of both. Whether there was one.
@@ -333,14 +345,57 @@ impl<'a, 'g, M: Menu<Engine> + Default> Pair<'a, 'g, M> {
         rest
     }
 
-    /// Puts last what the host does in one go with making something, and the game between sounds and tutorials.
+    /// Puts last what can be in another order: what the host does in one go with making something, and the game between
+    /// sounds and tutorials. And what can be done twice without a difference, which our menu learns of a bit later if the
+    /// movie says it while it is changed.
     fn sorted(deeds: Vec<String>) -> Vec<String> {
+        const BEGINNINGS: [&str; 5] = ["learn ", "made ", "modded ", "keep place", "no glow"];
         let is_last =
-            |deed: &String| deed.starts_with("learn ") || deed.starts_with("made ") || deed.ends_with("Success");
+            |deed: &String| BEGINNINGS.iter().any(|beginning| deed.starts_with(beginning)) || deed.ends_with("Success");
         let (mut last, mut deeds): (Vec<_>, Vec<_>) = deeds.into_iter().partition(is_last);
         last.sort();
         deeds.extend(last);
         deeds
+    }
+
+    /// Fills the card of both if only the game's is blank.
+    ///
+    /// The movie empties it in some of its frames. The game can have filled it right before that, and then it stays so until
+    /// the player looks at something else.
+    fn fill_blank_card(&mut self) {
+        let [ours, theirs] = [&mut self.our_movie, &mut self.their_movie]
+            .map(|movie| movie.variable(&format!("{ROOT}.ItemCardList_mc.InfoObj.length")).unsigned());
+        if ours > 0 && theirs == 0 {
+            *self.deeds.entry("blank card".to_owned()).or_default() += 1;
+            self.call("ShowItem", &[]);
+            for log in [&mut *locked(&THEIRS), &mut self.ours.engine.log] {
+                log.clear();
+            }
+            // It is drawn in the next frame.
+            self.advance(1);
+        }
+    }
+
+    /// Hides the perks of the game's movie if they are those of a part that the player looked at before. The original gives
+    /// loose parts no list of perks, and the movie takes that for a reason to change nothing.
+    fn hide_old_perks(&mut self) {
+        let movie = &mut self.their_movie;
+        let list = format!("{ROOT}.InventoryBase_mc.InventoryList_mc");
+        let place = movie.variable(&format!("{list}.selectedIndex")).integer();
+        let Value::Object(entries) = movie.variable(&format!("{list}.entryList")) else { return };
+        let entries = f4_ui::objects::items(movie, &entries);
+        let Some(Value::Object(entry)) = usize::try_from(place).ok().and_then(|place| entries.get(place)) else {
+            return;
+        };
+        if movie.member(entry, "hasLooseMod").is_true() && movie.member(entry, "perkData") == Value::Undefined {
+            for panel in ["PerkPanel0_mc", "PerkPanel1_mc"] {
+                let Value::Object(panel) = movie.variable(&format!("{ROOT}.{panel}")) else { continue };
+                if movie.member(&panel, "visible").is_true() {
+                    *self.deeds.entry("old perks".to_owned()).or_default() += 1;
+                    movie.set_member(&panel, "visible", false.into());
+                }
+            }
+        }
     }
 
     /// Whether nothing differs: what happened, and all that one sees.
@@ -349,20 +404,25 @@ impl<'a, 'g, M: Menu<Engine> + Default> Pair<'a, 'g, M> {
         let theirs = Self::sorted(self.take_theirs());
         let ours = Self::sorted(std::mem::take(&mut self.ours.engine.log));
         if ours != theirs && std::env::var_os("LISTS").is_some() {
-            println!("{:#?}", self.lists("InventoryBase_mc.InventoryList_mc"));
+            for list in ["InventoryBase_mc.InventoryList_mc", "ModSlotBase_mc.ModSlotList_mc"] {
+                println!("{:#?}", self.lists(list));
+            }
+            println!("theirs: {}", self.room.describe(self.menu));
         }
         assert_eq!(ours, theirs, "{about}");
         if std::env::var_os("LISTS").is_some() {
-            let [mode, can] = [&mut self.our_movie, &mut self.their_movie]
-                .map(|movie| movie.variable("root1.BaseInstance.InventoryBase_mc.InventoryList_mc.selectedIndex"));
-            println!("{about} {mode:?} {can:?} {theirs:?}");
+            println!("{about} {theirs:?}");
         }
         for deed in &theirs {
             let kind = deed.split(' ').next().unwrap_or_default();
             *self.deeds.entry(kind.to_owned()).or_default() += 1;
         }
         self.is_gone |= theirs.iter().any(|deed| *deed == format!("message 3 to {}", self.name));
-        assert_eq!(self.ours.engine.take_question(), locked(&QUESTION).take(), "{about}");
+        // Texts of the game that only differ in capitals can be the same one, which is that of the first.
+        let small = |question: Option<String>| question.map(|question| question.to_lowercase());
+        assert_eq!(small(self.ours.engine.take_question()), small(locked(&QUESTION).take()), "{about}");
+        self.fill_blank_card();
+        self.hide_old_perks();
         let ours = shown(&mut self.our_movie, &self.roots[0]);
         let theirs = shown(&mut self.their_movie, &self.roots[1]);
         if std::env::var_os("LISTS").is_some() {
@@ -371,6 +431,13 @@ impl<'a, 'g, M: Menu<Engine> + Default> Pair<'a, 'g, M> {
             for (ours, theirs) in ours.iter().zip(&theirs).filter(|(ours, theirs)| ours != theirs) {
                 println!("{about}: {ours} | {theirs}");
             }
+            println!("theirs: {}", self.room.describe(self.menu));
+            let ours = &self.ours.engine.stocks.player.ours;
+            let armor = ours
+                .held()
+                .iter()
+                .filter(|held| held.stacks().iter().any(|stack| stack.particulars.assembly.is_some()));
+            println!("ours: {:#?}", armor.collect::<Vec<_>>());
             for list in ["InventoryBase_mc.InventoryList_mc", "ModSlotBase_mc.ModSlotList_mc"] {
                 let [ours, theirs] = self.lists(list);
                 if ours != theirs {
@@ -391,7 +458,16 @@ impl<'a, 'g, M: Menu<Engine> + Default> Pair<'a, 'g, M> {
             let Value::Object(entries) = movie.member(&list, "entryList") else { return lines };
             for entry in f4_ui::objects::items(movie, &entries) {
                 let Value::Object(entry) = entry else { continue };
-                let names = ["text", "filterFlag", "hasRequired", "description", "accountedFor", "requiredCount"];
+                let names = [
+                    "text",
+                    "filterFlag",
+                    "hasRequired",
+                    "hasLooseMod",
+                    "looseModRank",
+                    "rank",
+                    "equipState",
+                    "requiredCount",
+                ];
                 lines.push(format!("{:?}", names.map(|name| movie.member(&entry, name))));
             }
             lines

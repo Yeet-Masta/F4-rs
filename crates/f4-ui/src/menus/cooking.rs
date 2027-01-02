@@ -167,7 +167,7 @@ impl<E: Host> Station<E> for CookingMenu {
             reach.engine.show_model(self.product);
         }
         let title = self.product.map_or("", |product| title_of(product, reach.engine.forms())).to_owned();
-        station::show_title(self, &title, "", reach);
+        station::show_title(self, &title, "", false, reach);
         self.bench.waits_for_model = true;
     }
 

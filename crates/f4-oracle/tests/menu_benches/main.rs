@@ -1,6 +1,7 @@
 //! `f4_ui::menus::{workbench, cooking, power_armor}` against the game's own menus. Both have a movie of the same file,
 //! which runs in the game's player.
 
+mod armor;
 mod border;
 mod confirm;
 mod cooking;

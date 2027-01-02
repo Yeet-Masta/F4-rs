@@ -10,10 +10,11 @@ use std::{
 };
 
 use f4_core::{name::Name, random::Random};
-use f4_forms::{FormId, Forms, condition::Condition};
+use f4_forms::{FormId, Forms, condition::Condition, instance::Buildable};
 use f4_gameplay::{
-    crafting::tags::Tags,
+    crafting::{BenchForms, tags::Tags},
     inventory::{Particulars, Stack},
+    workbench::places::ShownForms,
 };
 use f4_oracle::game::Game;
 use f4_ui::menus::workbench::Kind;
@@ -26,7 +27,7 @@ use super::{
     c_text, call,
     loaded::{Loaded, form_of_number},
     locked, log,
-    player::{Both, IS_AT_POWER_ARMOR, mixed, with_player},
+    player::{Both, IS_AT_POWER_ARMOR, mixed, some_particulars, with_player},
     read, text_at, write, zeros,
 };
 
@@ -64,6 +65,7 @@ static CONDITIONS: Mutex<BTreeMap<Address, FormId>> = Mutex::new(BTreeMap::new()
 static ADDRESSES: Mutex<BTreeMap<Address, FormId>> = Mutex::new(BTreeMap::new());
 /// What [`super::player`] has for conditions.
 static OTHER_CONDITIONS: AtomicUsize = AtomicUsize::new(0);
+static OTHER_PERKS: AtomicUsize = AtomicUsize::new(0);
 static FORMS: Mutex<Option<&'static Loaded>> = Mutex::new(None);
 
 pub fn id_of(form: Address) -> FormId {
@@ -187,6 +189,21 @@ mod stand_ins {
         if count > 0 {
             log(format!("{} x{count} from {}", id_of(object), who(from)));
         }
+        // What goes to somebody else is one thing of a stack, and keeps what makes it differ.
+        let to: Address = read(removal, 0x30);
+        let stack = if to == 0 { 0 } else { stack_of(removal) };
+        if to != 0 {
+            let item = item_of(read(from, INVENTORY), object);
+            let extra: Address = read(nth_stack(item, stack), 0x18);
+            log(format!("{} {:?} to {}", id_of(object), parts_of(extra), who(to)));
+            // SAFETY: `BGSInventoryList::AddItem`, with the signature of the original. The extra data counts who has it.
+            unsafe {
+                write(extra, 0, read::<u32>(extra, 0) + 1);
+                let add: unsafe extern "win64" fn(Address, Address, u32, Address, u16) =
+                    std::mem::transmute(0x1_401a_b460_usize);
+                add(read(to, INVENTORY), object, count, extra, 0);
+            }
+        }
         let mut left = count;
         while left > 0 {
             // SAFETY: `BGSInventoryList::RemoveFromItem`, with the signature of the original. It gives how many were in the
@@ -194,7 +211,7 @@ mod stand_ins {
             let taken = unsafe {
                 let remove: unsafe extern "win64" fn(Address, Address, u32, u32, bool) -> u32 =
                     std::mem::transmute(0x1_401a_bfb0_usize);
-                remove(read(from, INVENTORY), object, 0, left, false)
+                remove(read(from, INVENTORY), object, stack, left, false)
             };
             assert!(taken > 0, "{} does not have that", who(from));
             left -= taken.min(left);
@@ -382,6 +399,63 @@ mod stand_ins {
         locked(&TAGS).as_mut().unwrap().toggle(id_of(object));
     }
 
+    /// `TaskQueueInterface::QueueSyncPowerArmorFurnitureVisuals`. It shows the frame, with a piece that is tried.
+    pub extern "win64" fn show_frame(_: Address, _: Address, _: bool, piece: Address) {
+        if piece == 0 || read::<Address>(piece, 0) == 0 {
+            log("frame");
+        } else {
+            let first: Address = read(piece, 8);
+            log(format!("frame with {} {:?}", id_of(read(piece, 0)), parts_of(read(first, 0x18))));
+        }
+    }
+
+    /// `PowerArmor::HandleItemTransfer`
+    pub extern "win64" fn hand_over(_: Address, piece: Address) {
+        log(format!("moved {}", id_of(piece)));
+    }
+
+    /// `BGSPickupPutdownSounds`
+    pub extern "win64" fn sound_up(object: Address, _: bool) -> Address {
+        log(format!("sound of {} true", id_of(object)));
+        0
+    }
+
+    pub extern "win64" fn sound_down(object: Address, _: bool) -> Address {
+        log(format!("sound of {} false", id_of(object)));
+        0
+    }
+
+    /// `TESObjectREFR_Events::SendOnPlayerModArmorWeapon`
+    pub extern "win64" fn tell_scripts(object: Address, part: Address) {
+        log(format!("modded {} with {}", id_of(object), id_of(part)));
+    }
+
+    /// `Workshop::SendItemScrappedEvent`
+    pub extern "win64" fn scrapped() {
+        log("scrapped");
+    }
+
+    /// `BGSEntryPoint::HandleEntryPoint`
+    pub extern "win64" fn ask_perks(
+        place: u32,
+        owner: Address,
+        one: Address,
+        second: Address,
+        third: Address,
+        fourth: Address,
+    ) {
+        /// What is left of things that are taken apart. No perk changes that here.
+        const SCRAP: u32 = 0x77;
+        if place != SCRAP {
+            // SAFETY: the address of the stand-in that was there before, which has this signature.
+            unsafe {
+                let ask: extern "win64" fn(u32, Address, Address, Address, Address, Address) =
+                    std::mem::transmute(OTHER_PERKS.load(Relaxed));
+                ask(place, owner, one, second, third, fourth);
+            }
+        }
+    }
+
     /// The function of the player that gives what they have on their body: nothing. Cards compare with that.
     pub extern "win64" fn body() -> Address {
         static NOTHING: [u128; 0x200] = [0; 0x200];
@@ -393,6 +467,17 @@ mod stand_ins {
     /// What gives the object whose function it is.
     pub extern "win64" fn itself(node: Address) -> Address {
         node
+    }
+
+    /// `PowerArmorModMenu::HighlightWeaponPart`, which also lets the menu tell its movie in the next frame.
+    pub extern "win64" fn light_up(menu: Address) {
+        const IS_NEW: usize = 0x558;
+        write(menu, IS_NEW, true);
+    }
+
+    /// The model of power armor. All places for parts are in it.
+    pub extern "win64" fn power_armor_model(_: Address) -> Address {
+        if HAS_MODEL.load(Relaxed) { something() } else { 0 }
     }
 
     /// An object whose functions all give itself, such as the gamepad.
@@ -416,12 +501,54 @@ mod stand_ins {
     }
 }
 
+/// The parts that extra data of the game has, with their ranks.
+fn parts_of(extra: Address) -> Vec<(FormId, u8)> {
+    const PARTS: u8 = 0x35;
+    let mut next: Address = if extra == 0 { 0 } else { read(extra, 8) };
+    while next != 0 && read::<u8>(next, 0x12) != PARTS {
+        next = read(next, 8);
+    }
+    let values: Address = if next == 0 { 0 } else { read(next, 0x18) };
+    let count = if values == 0 { 0 } else { read::<u32>(read(values, 0), read::<u32>(values, 8) as usize) };
+    let part = |place: usize| (FormId(read(read(values, 0), place * 8)), read(read(values, 0), place * 8 + 5));
+    (0..(count & 0xff_ffff) as usize / 8).map(part).collect()
+}
+
 /// The forms and numbers in an array of the game.
 fn amounts_at(array: Address) -> Vec<(FormId, u32)> {
     const SIZE: usize = 0x10;
+    // What takes nothing has no array.
+    if array == 0 {
+        return Vec::new();
+    }
     let (items, count): (Address, u32) = (read(array, 0), read(array, 0x10));
     let item = |place: usize| (id_of(read(items, place * SIZE)), read(items, place * SIZE + 8));
     (0..count as usize).map(item).collect()
+}
+
+/// The first stack that somebody wants to have removed, or 0.
+fn stack_of(removal: Address) -> u32 {
+    const INLINE: u32 = 1 << 31;
+    const COUNT: usize = 0x18;
+    if read::<u32>(removal, COUNT) == 0 {
+        return 0;
+    }
+    let stacks = if read::<u32>(removal, 0) & INLINE != 0 { removal + 0x8 } else { read(removal, 0x8) };
+    read(stacks, 0)
+}
+
+/// The `BGSInventoryItem` of a form in a list.
+fn item_of(list: Address, object: Address) -> Address {
+    const ITEMS: usize = 0x58;
+    const SIZE: usize = 0x10;
+    let (items, count): (Address, u32) = (read(list, ITEMS), read(list, ITEMS + 0x10));
+    let mut all = (0..count as usize).map(|place| items + place * SIZE);
+    all.find(|item| read::<Address>(*item, 0) == object).expect("whoever gives something has it")
+}
+
+/// A stack of an item by its place.
+fn nth_stack(item: Address, place: u32) -> Address {
+    (0..place).fold(read(item, 8), |stack, _| read(stack, 0x10))
 }
 
 /// Puts a function into the place of one that has a stand-in already, whose address comes back.
@@ -538,6 +665,18 @@ fn prepare(game: &Game) {
         (0x1_40d2_41c0, nothing as _),
         (0x1_4000_a8a0, no_handle as _),
         (0x1_401f_5800, nothing as _),
+        (0x1_40d5_e930, show_frame as _),
+        (0x1_409c_c290, hand_over as _),
+        (0x1_4014_6f40, sound_up as _),
+        (0x1_4014_7050, sound_down as _),
+        // `UIUtils::PlayMenuSound` with a form.
+        (0x1_412b_e3f0, nothing as _),
+        (0x1_4043_87f0, tell_scripts as _),
+        (0x1_401f_9060, scrapped as _),
+        // `PowerArmorModMenu`: what it shows, whether that is there, and what glows.
+        (0x1_40ba_34c0, power_armor_model as _),
+        (0x1_40ba_35b0, light_up as _),
+        (0x1_40ba_36c0, stop_glow as _),
     ];
     for (address, function) in functions {
         replace(address, function);
@@ -546,6 +685,10 @@ fn prepare(game: &Game) {
     redirect(game, 0x1_4204_2160, is_open as _);
     redirect(game, 0x1_4014_faf0, describe as _);
     let before = redirect(game, 0x1_4072_af80, are_true as _);
+    let perks = redirect(game, 0x1_4056_0d00, ask_perks as _);
+    if perks != ask_perks as *const () as usize {
+        OTHER_PERKS.store(perks, Relaxed);
+    }
     if before != are_true as *const () as usize {
         OTHER_CONDITIONS.store(before, Relaxed);
     }
@@ -621,7 +764,8 @@ pub fn with_room(action: impl FnOnce(&Room<'_>)) {
         0x1_45a5_fc90, // FavoritesManager
         0x1_4672_20e8, // ImageSpaceManager
     ];
-    const SOUNDS: [(usize, FormId); 2] = [(0x1_458d_30f0, KITCHEN_SOUND), (0x1_458d_3128, LABORATORY_SOUND)];
+    const SOUNDS: [(usize, FormId); 3] =
+        [(0x1_458d_30f0, KITCHEN_SOUND), (0x1_458d_3128, LABORATORY_SOUND), (0x1_458d_3160, SMITHY_SOUND)];
     const LABELS_OF_KINDS: [(usize, &str); 2] = [(0x1_458e_3448, KITCHEN_LABEL), (0x1_458e_3480, LABORATORY_LABEL)];
     const LINK_TO_CONTAINER: usize = 0x1_458e_34b8;
     const INVENTORIES: usize = 0x1_458d_4980;
@@ -667,6 +811,7 @@ pub fn with_room(action: impl FnOnce(&Room<'_>)) {
         write(furniture, TYPE, 0x2a_u8);
         let bench = make(BENCH, furniture);
         let chest = make(CHEST, furniture);
+        let defaults = call!(game, 0x1_4006_b2a0, fn() -> Address);
         let inventories = call!(game, 0x1_40d4_5280, fn(Address) -> Address, zeros(0xd0));
         // SAFETY: the game has pointers and numbers there, and the stand-ins read nothing of what is there.
         unsafe {
@@ -688,6 +833,22 @@ pub fn with_room(action: impl FnOnce(&Room<'_>)) {
             for (address, name) in LABELS_OF_KINDS {
                 *game.global::<Address>(address) = loaded.address(default_object(name, &loaded.forms));
             }
+            let forms = BenchForms::find(&loaded.forms);
+            let shown = ShownForms::find(&loaded.forms);
+            let objects = [
+                (0x1_458e_3018, forms.skill_labels.map(|list| list.id)),
+                (0x1_458e_3050, forms.skill_ranks.map(|list| list.id)),
+                (0x1_459d_de80, shown.places.map(|list| list.id)),
+                (0x1_459d_c868, forms.scrap_recipe.map(|label| label.id)),
+                (0x1_459d_c7f8, forms.not_scrap.map(|label| label.id)),
+            ];
+            for (address, form) in objects {
+                let form = form.unwrap_or_else(|| panic!("no form for {address:#x}"));
+                *game.global::<Address>(address) = loaded.address(form);
+            }
+            /// Where the list of default objects has the label of parts that stand for none.
+            const NO_PART: usize = 0xb18;
+            write(defaults, NO_PART, loaded.address(forms.no_part.expect("the label for no part").id));
             *game.global::<Address>(LINK_TO_CONTAINER) =
                 loaded.address(loaded.forms.keywords.iter().next().unwrap().id);
             *game.global::<Address>(INVENTORIES) = inventories;
@@ -713,6 +874,83 @@ pub fn with_room(action: impl FnOnce(&Room<'_>)) {
 const MOST_OF_A_KIND: u32 = 30;
 
 impl Room<'_> {
+    /// What the game's menu has in its lists, for who looks for a mistake.
+    pub fn describe(&self, menu: Address) -> String {
+        const INLINE: u32 = 1 << 31;
+        let (entries, count): (Address, u32) = (read(menu, 0x3d0), read(menu, 0x3e0));
+        let entry = |place: usize| {
+            let entry = entries + place * 0x20;
+            let stacks = if read::<u32>(entry, 8) & INLINE != 0 { entry + 0x10 } else { read(entry, 0x10) };
+            (0..read::<u32>(entry, 0x18) as usize).map(|place| read::<u16>(stacks, place * 2)).collect::<Vec<_>>()
+        };
+        let entries: Vec<_> = (0..count as usize).map(entry).collect();
+        let list: Address = read(self.player, INVENTORY);
+        let (items, held): (Address, u32) = (read(list, 0x58), read(list, 0x68));
+        let item = |place: usize| {
+            let item = items + place * 0x10;
+            let mut stack: Address = read(item, 8);
+            let mut text = format!("{}:", id_of(read(item, 0)));
+            while stack != 0 {
+                let (marks, count): (u16, u32) = (read(stack, 0x24), read(stack, 0x20));
+                text += &format!(" {marks:#x} x{count} {:?}", parts_of(read(stack, 0x18)));
+                stack = read(stack, 0x10);
+            }
+            text
+        };
+        let items: Vec<_> = (0..held as usize).map(item).collect();
+        let stack: Address = read(menu, 0x550 - 8 + 8);
+        let modded =
+            (id_of(read(menu, 0x548)), stack != 0, if stack == 0 { vec![] } else { parts_of(read(stack, 0x18)) });
+        let items = (modded, items);
+        let (slots, slot): (u32, u32) = (read(menu, 0x450), read(menu, 0x460));
+        let choices: u32 = read(menu, 0x2e0);
+        format!("{entries:?} {items:#?} {slots} places, {slot}, {choices} choices")
+    }
+
+    /// Pieces of power armor for the player and for the frame, which is the workbench then, and loose parts for them.
+    pub fn pieces(&self, stocks: &mut Stocks, random: &mut Random) {
+        let (game, loaded) = (self.game, self.loaded);
+        let forms = &loaded.forms;
+        let label = ShownForms::find(forms).power_armor.expect("the label of power armor");
+        let all: Vec<_> = forms.armor.iter().filter(|form| form.data.equipment.keywords.0.contains(&label)).collect();
+        let some = |random: &mut Random| {
+            let piece = pick(&all, random);
+            let particulars = Particulars { unique: None, ..some_particulars(piece.id, random, forms) };
+            (piece, Stack::new(1, particulars))
+        };
+        for _ in 0..1 + random.below(5) {
+            let (piece, stack) = some(random);
+            stocks.player.add(piece.id, stack, loaded, game);
+        }
+        // Each part of the body has one piece at most.
+        let mut covered = 0;
+        for _ in 0..random.below(6) {
+            let (piece, stack) = some(random);
+            if covered & piece.data.body_parts == 0 {
+                covered |= piece.data.body_parts;
+                stocks.bench.add(piece.id, stack, loaded, game);
+            }
+        }
+        let own = [&stocks.player, &stocks.bench].map(|both| both.ours.held().iter().map(|held| held.object()));
+        let own: Vec<_> = own.into_iter().flatten().collect();
+        for object in own {
+            let Some(buildable) = Buildable::find(forms, object) else { continue };
+            for part in forms.parts.iter().filter(|part| part.data.target == Some(buildable.tag)) {
+                let item = part.data.loose_item.filter(|item| forms.misc_items.get(item.id).is_some());
+                let Some(item) = item.filter(|_| random.below(40) == 0) else { continue };
+                let rank = 1 + random.below(3);
+                let particulars = Particulars { part_rank: Some(rank), ..Particulars::default() };
+                let to = if random.below(2) == 0 { &mut stocks.player } else { &mut stocks.bench };
+                if to.ours.get(item.id).is_none() {
+                    to.add(item.id, Stack::new(1, particulars), loaded, game);
+                    // `ExtraDataList::SetModRank`
+                    let extra: Address = read(nth_stack(item_of(to.theirs, loaded.address(item.id)), 0), 0x18);
+                    call!(game, 0x1_4008_9630, fn(Address, u32), extra, rank);
+                }
+            }
+        }
+    }
+
     /// Gives the workbench its kind and its labels, and everybody their things. The tags are what the player looks for.
     pub fn set_up(&self, seed: u32, kind: Kind, labels: &[FormId], stocks: &Stocks, tags: &Tags) {
         /// Where furniture has the kind of its workbench, and the flag of things that are not here.
@@ -727,6 +965,7 @@ impl Room<'_> {
         };
         SEED.store(seed, Relaxed);
         HAS_MODEL.store(false, Relaxed);
+        IS_AT_POWER_ARMOR.store(kind == Kind::PowerArmor, Relaxed);
         IS_SEATED.store(true, Relaxed);
         IS_HEARD.store(false, Relaxed);
         IS_ASKED.store(false, Relaxed);
@@ -755,8 +994,15 @@ impl Room<'_> {
 
     /// Things for recipes that take these, in most rounds enough for some of them, and other junk.
     pub fn stocks(&self, wanted: &[FormId], random: &mut Random) -> Stocks {
+        let [player, bench, chest] = [(); 3].map(|()| Both::new(self.game));
+        let mut stocks = Stocks { player, bench, chest: (random.below(2) == 0).then_some(chest) };
+        self.fill(&mut stocks, wanted, random);
+        stocks
+    }
+
+    /// Puts such things into what somebody has already.
+    pub fn fill(&self, stocks: &mut Stocks, wanted: &[FormId], random: &mut Random) {
         let (game, loaded) = (self.game, self.loaded);
-        let mut all = [(); 3].map(|()| Both::new(game));
         let junk: Vec<_> = loaded.forms.misc_items.iter().map(|form| form.id).collect();
         let sources = Sources::of(&loaded.forms);
         let (times, left_out) = pick(&[(0, 1), (1, 2), (4, 3), (4, 8)], random);
@@ -769,13 +1015,15 @@ impl Room<'_> {
                 let object = if random.below(12) == 0 { pick(&junk, random) } else { object };
                 if loaded.addresses.contains_key(&object.0) {
                     let count = 1 + random.below(MOST_OF_A_KIND);
-                    let both = &mut all[random.below(3) as usize];
+                    let both = match (random.below(3), &mut stocks.chest) {
+                        (0, Some(chest)) => chest,
+                        (0 | 1, _) => &mut stocks.bench,
+                        _ => &mut stocks.player,
+                    };
                     both.add(object, Stack::new(count, Particulars::default()), loaded, game);
                 }
             }
         }
-        let [player, bench, chest] = all;
-        Stocks { player, bench, chest: (random.below(2) == 0).then_some(chest) }
     }
 
     /// The number by which a message says which workbench somebody uses.

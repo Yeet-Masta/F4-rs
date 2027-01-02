@@ -1,6 +1,6 @@
 //! The rest of the game for the port's menus: the room, and a log of what they want.
 
-use std::sync::{Arc, atomic::Ordering::Relaxed};
+use std::sync::{Arc, LazyLock, atomic::Ordering::Relaxed};
 
 use f4_core::formulas::items::Scrapping;
 use f4_forms::{
@@ -10,20 +10,28 @@ use f4_forms::{
     component::Component,
     draw::{Conditions, Taken},
     equipment::Ammo,
-    instance::Assembly,
-    instance::{MadeArmor, MadeWeapon},
+    instance::{Assembly, Buildable, MadeArmor, MadeWeapon},
     keyword::Keyword,
     magic::{AppliedEffect, Enchantment, MagicEffect},
     perk::Perk,
 };
 use f4_gameplay::{
-    crafting::{BenchForms, Catalog, Needs, bench::Bench, parts::PlayerParts, recipes, tags::Tags, title_of},
+    crafting::{
+        BenchForms, Catalog, Needs,
+        bench::Bench,
+        parts::{Offer as GivenPart, PlayerParts, Subject as PartSubject},
+        recipes,
+        scrap::{can_be_scrapped, scrap},
+        stock::Stock,
+        tags::Tags,
+        title_of,
+    },
     inventory::{
-        Inventory, Particulars, Stack,
+        Inventory, Marks, Particulars, Stack, Then,
         moving::{Event as Moving, Exchange, Holder, HolderKind, Supply},
     },
-    progress::{Bench as Place, Deed as Doing, Earnings},
-    workbench::{Rules, Stocked, Workbench},
+    progress::{Bench as Workplace, Deed as Doing, Earnings},
+    workbench::{Chosen, Rules, Stocked, Workbench, places::ShownForms},
 };
 use f4_ui::{
     buttons::Request,
@@ -34,9 +42,11 @@ use f4_ui::{
     menus::{
         cooking,
         lock::BarHost,
+        power_armor::{self, RepairTexts},
         workbench::{
             Choice, Host, Kind, Need, NeededPerk, Pace, Texts, View, WorkSound,
             confirm::{About, Amount, Question},
+            parts::{Fitted, Offer, Offers, PartTexts, PartsHost, Place, Selected, Things, Trial},
         },
     },
     objects::color::GameColors,
@@ -66,6 +76,9 @@ pub struct Engine {
     tags: Tags,
     menu: recipes::Menu<'static>,
     offers: Vec<recipes::Offer<'static>>,
+    part_offers: Vec<GivenPart<'static>>,
+    /// What is on the frame since somebody last looked at it.
+    frame: Option<String>,
     is_heard: bool,
     pub question: Option<Question>,
     pub log: Vec<String>,
@@ -186,6 +199,8 @@ impl Engine {
             tags,
             menu: recipes::Menu::default(),
             offers: Vec::new(),
+            part_offers: Vec::new(),
+            frame: None,
             is_heard: false,
             question: None,
             log: Vec::new(),
@@ -194,6 +209,49 @@ impl Engine {
 
     pub fn log(&mut self, text: impl Into<String>) {
         self.log.push(text.into());
+    }
+
+    /// Shows the frame with what is new on it, which the game does once in each frame.
+    pub fn draw(&mut self) {
+        if let Some(frame) = self.frame.take() {
+            self.log("no glow");
+            self.log(frame);
+        }
+    }
+
+    /// A thing of the player, as it is and with a part.
+    fn particulars(&self, item: Selected) -> Option<&Stack> {
+        self.stocks.player.ours.get(item.object)?.stacks().get(usize::from(item.stack))
+    }
+
+    fn with_part(&self, trial: Trial) -> Option<Particulars> {
+        let mut particulars = self.particulars(trial.item)?.particulars.clone();
+        if let Some(fitted) = trial.part {
+            let subject = PartSubject::new(trial.item.object, &particulars, &self.catalog)?;
+            let offer = GivenPart {
+                part: self.loaded.forms.parts.get(fitted.part)?,
+                rank: fitted.rank,
+                recipe: None,
+                ingredients: vec![],
+                perks: vec![],
+                loose: None,
+            };
+            subject.attach(&offer, &mut particulars, &PlayerParts::default(), &self.catalog);
+        }
+        Some(particulars)
+    }
+
+    fn view<'a>(&'a self, seeker: &'a Seeker<'_>) -> View<'a> {
+        static RATINGS: LazyLock<Ratings> = LazyLock::new(Ratings::default);
+        static NUMBERS: LazyLock<Numbers> = LazyLock::new(Numbers::default);
+        View {
+            judge: seeker,
+            forms: &self.loaded.forms,
+            known: &self.known,
+            ratings: &RATINGS,
+            numbers: &NUMBERS,
+            at_most: "Max %s",
+        }
     }
 
     /// Writes down what a question is, as [`super::room`] does it for the game's.
@@ -463,7 +521,7 @@ impl cooking::Host for Engine {
         let offer = self.offers[recipe].clone();
         let built = self.work(|workbench, bench, rules, exchange| workbench.cook(&offer, bench, rules, exchange));
         let worth = built.expect("there is enough for it").worth;
-        let points = worth.map_or(0.0, |worth| Earnings::default().points(Doing::Making(Place::Cooking, worth)));
+        let points = worth.map_or(0.0, |worth| Earnings::default().points(Doing::Making(Workplace::Cooking, worth)));
         if points > 0.0 {
             self.log(format!("learn {points}"));
         }
@@ -489,5 +547,265 @@ impl cooking::Host for Engine {
 
     fn show_model(&mut self, product: Option<FormId>) {
         self.log(product.map_or("no model".to_owned(), |product| format!("model {product}")));
+    }
+}
+
+/// The parts that something has, with their ranks.
+fn parts_of(particulars: &Particulars) -> Vec<(FormId, u8)> {
+    let parts = particulars.assembly.iter().flat_map(|assembly| &assembly.parts);
+    parts.map(|attached| (attached.part.id, attached.rank)).collect()
+}
+
+/// A single thing for menus.
+fn one_of(object: FormId, particulars: Particulars, forms: &Forms) -> Both {
+    let mut one = Inventory::default();
+    one.add(object, Stack::new(1, particulars), forms);
+    Both { ours: one, theirs: 0 }
+}
+
+impl PartsHost for Engine {
+    fn look<R>(&self, action: impl FnOnce(&Things<'_>) -> R) -> R {
+        let forms = &self.loaded.forms;
+        let player = &self.stocks.player;
+        let own = player.things(forms);
+        let of = |thing: &Thing<'_>| &player.ours.get(thing.object.id()).unwrap().stacks()[usize::from(thing.stack)];
+        let bench = Stock::of([&self.stocks.bench.ours], &self.catalog);
+        let has_places = |thing: &Thing<'_>| {
+            let object = thing.object.id();
+            let subject = PartSubject::new(object, &of(thing).particulars, &self.catalog);
+            let own = Buildable::find(forms, object).map_or(&[][..], |object| object.attach_points);
+            subject.is_some_and(|subject| {
+                own.iter().flatten().any(|place| subject.shows(*place, &bench, &judge, &self.catalog))
+            })
+        };
+        let seeker = Seeker { player: Player { forms, own: &player.ours }, tags: &self.tags };
+        action(&Things {
+            own: &own,
+            looks_same: &|one, other| of(one).looks_like(of(other), forms),
+            has_places: &has_places,
+            is_tagged: &|object| self.tags.marks(object, &self.catalog),
+            is_in_jail: false,
+            one_cap: "Bottle Cap",
+            view: self.view(&seeker),
+        })
+    }
+
+    fn compare<R>(&self, trial: Trial, action: impl FnOnce([&Thing<'_>; 2], &View<'_>) -> R) -> Option<R> {
+        let forms = &self.loaded.forms;
+        let object = trial.item.object;
+        let now = one_of(object, self.particulars(trial.item)?.particulars.clone(), forms);
+        let tried = one_of(object, self.with_part(trial)?, forms);
+        let [now, tried] = [&now, &tried].map(|both| both.things(forms));
+        let seeker = Seeker { player: Player { forms, own: &self.stocks.player.ours }, tags: &self.tags };
+        Some(action([now.first()?, tried.first()?], &self.view(&seeker)))
+    }
+
+    fn places(&self, trial: Trial) -> Vec<Place> {
+        let forms = &self.loaded.forms;
+        let Some(now) = self.particulars(trial.item) else { return Vec::new() };
+        let Some(particulars) = self.with_part(trial) else { return Vec::new() };
+        // Which are shown depends on the thing as it is, and which there are on how it would be.
+        let Some(subject) = PartSubject::new(trial.item.object, &now.particulars, &self.catalog) else {
+            return Vec::new();
+        };
+        let _ = subject;
+        let Some(tried) = PartSubject::new(trial.item.object, &particulars, &self.catalog) else { return Vec::new() };
+        let shown = ShownForms::find(forms);
+        let places = tried.places(self.bench.stock(), &judge, &shown, &self.catalog);
+        if std::env::var_os("LISTS").is_some() {
+            let own = tried.places(self.bench.stock(), &judge, &shown, &self.catalog).len();
+            println!("ours: {trial:?} {:?} {:?} {own}", parts_of(&now.particulars), parts_of(&particulars));
+        }
+        let part_at = |place: Link<Keyword>| {
+            let parts = particulars.assembly.iter().flat_map(|assembly| &assembly.parts);
+            let mut there = parts.filter(|attached| {
+                !attached.is_disabled
+                    && forms.get(attached.part).is_some_and(|part| part.data.attach_point == Some(place))
+            });
+            there.next().map(|attached| Fitted { part: attached.part.id, rank: attached.rank })
+        };
+        let place = |place: Link<Keyword>| Place {
+            label: place.id,
+            title: forms.get(place).and_then(|place| place.data.title.as_deref()).unwrap_or_default().into(),
+            part: part_at(place),
+        };
+        places.into_iter().map(place).collect()
+    }
+
+    fn offers(&mut self, item: Selected, place: FormId) -> Offers {
+        let forms = &self.loaded.forms;
+        let Some(stack) = self.particulars(item) else { return Offers::default() };
+        let Some(subject) = PartSubject::new(item.object, &stack.particulars, &self.catalog) else {
+            return Offers::default();
+        };
+        let rules = PlayerParts::default();
+        let given = subject.offers(Link::new(place), self.bench.stock(), &rules, &judge, &mut NoChance, &self.catalog);
+        let offer = |offer: &GivenPart<'_>| Offer {
+            fitted: Fitted { part: offer.part.id, rank: offer.rank },
+            is_loose: offer.loose.is_some(),
+            choice: Choice {
+                product: offer.part.id,
+                title: offer.part.data.title.as_deref().unwrap_or_default().into(),
+                description: description_of(offer.part.id, forms).unwrap_or_default().into(),
+                can_be_made: offer.can_be_made(&self.bench, &judge, &self.catalog),
+                is_tagged: false,
+                perks: self.needed_perks(&offer.perks),
+                needs: offer.recipe.map(|_| amounts(&offer.ingredients)),
+            },
+        };
+        let offers = Offers { parts: given.parts.iter().map(offer).collect(), has_none: given.none.is_some() };
+        self.part_offers = given.parts;
+        offers
+    }
+
+    fn rank_suffix(&self, rank: u8) -> &str {
+        const SUFFIXES: [&str; 11] = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+        SUFFIXES.get(usize::from(rank)).copied().unwrap_or("XX")
+    }
+
+    fn show_trial(&mut self, trial: Option<Trial>) {
+        let tried = trial.and_then(|trial| Some((trial.item.object, parts_of(&self.with_part(trial)?))));
+        self.frame = Some(tried.map_or("frame".to_owned(), |(object, parts)| format!("frame with {object} {parts:?}")));
+    }
+
+    fn attach(&mut self, item: Selected, offer: &Offer) -> u16 {
+        let forms = &self.loaded.forms;
+        let is_this = |given: &&GivenPart<'_>| given.part.id == offer.fitted.part && given.rank == offer.fitted.rank;
+        let given = self.part_offers.iter().find(is_this).expect("it was offered").clone();
+        let is_on_frame = self.particulars(item).unwrap().marks.contains(Marks::IS_TEMPORARY);
+        let trial = Trial { item, part: Some(offer.fitted) };
+        let after = self.with_part(trial).unwrap();
+        let chosen = Chosen { object: item.object, stack: usize::from(item.stack) };
+        let built =
+            self.work(|workbench, bench, rules, exchange| workbench.build(chosen, &given, bench, rules, exchange));
+        self.log(format!("modded {} with {}", item.object, offer.fitted.part));
+        if let Some(worth) = built.expect("it can be made").worth {
+            let points = Earnings::default().points(Doing::Making(Workplace::Mods, worth));
+            if points > 0.0 {
+                self.log(format!("learn {points}"));
+            }
+            self.log(format!("made by {}", given.recipe.unwrap().id));
+        }
+        if is_on_frame {
+            self.change_on_frame(item.object, |particulars| *particulars = after.clone());
+        }
+        let stacks = self.stocks.player.ours.get(item.object).unwrap().stacks();
+        stacks.iter().position(|stack| stack.particulars.looks_like(&after, forms)).unwrap() as u16
+    }
+
+    fn gains(&self, item: Selected) -> Option<Vec<Amount>> {
+        let particulars = &self.particulars(item)?.particulars;
+        if !can_be_scrapped(item.object, particulars, &self.catalog) {
+            return None;
+        }
+        let assembly = particulars.assembly.as_ref();
+        Some(scrap(item.object, assembly, &Scrapping::default(), &|share| share, &self.catalog))
+    }
+
+    fn take_apart(&mut self, item: Selected) {
+        let chosen = Chosen { object: item.object, stack: usize::from(item.stack) };
+        self.work(|workbench, bench, rules, exchange| {
+            workbench.take_apart(chosen, bench, &|share| share, rules, exchange)
+        });
+        self.log("scrapped");
+    }
+
+    fn part_texts(&self) -> PartTexts<'_> {
+        PartTexts { scrap: "Scrap item?", cannot_scrap: "This item cannot be scrapped" }
+    }
+}
+
+impl Engine {
+    /// Changes the piece on the frame.
+    fn change_on_frame(&mut self, object: FormId, change: impl Fn(&mut Particulars)) {
+        let forms = &self.loaded.forms;
+        let frame = &mut self.stocks.bench.ours;
+        let Some(stack) = frame.get(object).map(|held| held.stacks()[0].clone()) else { return };
+        frame.remove(object, 0, 1, Then::Join, forms);
+        let mut stack = Stack { count: 1, ..stack };
+        change(&mut stack.particulars);
+        frame.add(object, stack, forms);
+    }
+}
+
+impl power_armor::Host for Engine {
+    fn borrow_pieces(&mut self, is_open: bool) {
+        let forms = &self.loaded.forms;
+        let Stocks { player, bench, .. } = &mut self.stocks;
+        player.ours.remove_where(|stack| stack.marks.contains(Marks::IS_TEMPORARY), forms);
+        if !is_open {
+            self.log("frame");
+            return;
+        }
+        for held in bench.ours.held().iter().filter(|held| forms.armor.get(held.object()).is_some()) {
+            for stack in held.stacks() {
+                let marks = stack.marks | Marks::IS_TEMPORARY;
+                player.ours.add(held.object(), Stack { marks, ..stack.clone() }, forms);
+            }
+        }
+    }
+
+    fn repair(&self, piece: FormId) -> Option<Choice> {
+        let forms = &self.loaded.forms;
+        let recipe = self.catalog.recipe_for(piece)?;
+        let needs: Vec<_> = recipe.data.ingredients.iter().map(|(need, count)| (*need, *count)).collect();
+        Some(Choice {
+            product: piece,
+            title: title_of(piece, forms).into(),
+            can_be_made: recipe.data.conditions.hold(judge) && self.bench.has(&Needs::new(&needs), &self.catalog),
+            needs: Some(amounts(&needs)),
+            ..Choice::default()
+        })
+    }
+
+    fn make_whole(&mut self, piece: Selected) {
+        let is_on_frame = self.particulars(piece).unwrap().marks.contains(Marks::IS_TEMPORARY);
+        let chosen = Chosen { object: piece.object, stack: usize::from(piece.stack) };
+        let built = self.work(|workbench, bench, rules, exchange| workbench.repair(chosen, bench, rules, exchange));
+        built.expect("there is enough for it");
+        if is_on_frame {
+            self.change_on_frame(piece.object, |particulars| particulars.item.set_health(1.0));
+        }
+    }
+
+    fn amount_in_frame(&self, object: FormId) -> u32 {
+        Stock::of([&self.stocks.bench.ours], &self.catalog).amount_of(Link::new(object), &self.catalog)
+    }
+
+    fn mount(&mut self, piece: Selected) -> Option<u16> {
+        let forms = &self.loaded.forms;
+        let particulars = self.particulars(piece)?.particulars.clone();
+        let Stocks { player, bench, .. } = &mut self.stocks;
+        player.ours.remove(piece.object, usize::from(piece.stack), 1, Then::Join, forms);
+        bench.ours.add(piece.object, Stack::new(1, particulars.clone()), forms);
+        self.log(format!("{} x1 from {PLAYER}", piece.object));
+        self.log(format!("{} {:?} to {BENCH}", piece.object, parts_of(&particulars)));
+        self.log(format!("moved {}", piece.object));
+        self.log(format!("sound of {} true", piece.object));
+        power_armor::Host::borrow_pieces(self, true);
+        let stacks = self.stocks.player.ours.get(piece.object)?.stacks();
+        let is_this = |stack: &Stack| stack.marks.contains(Marks::IS_TEMPORARY) && stack.particulars == particulars;
+        Some(stacks.iter().position(is_this)? as u16)
+    }
+
+    fn take_down(&mut self, piece: FormId) {
+        let forms = &self.loaded.forms;
+        let Stocks { player, bench, .. } = &mut self.stocks;
+        let Some(stack) = bench.ours.get(piece).map(|held| held.stacks()[0].clone()) else { return };
+        bench.ours.remove(piece, 0, 1, Then::Join, forms);
+        player.ours.add(piece, Stack::new(1, stack.particulars.clone()), forms);
+        self.log(format!("{piece} x1 from {BENCH}"));
+        self.log(format!("{piece} {:?} to {PLAYER}", parts_of(&stack.particulars)));
+        self.log(format!("moved {piece}"));
+        self.log(format!("sound of {piece} false"));
+        power_armor::Host::borrow_pieces(self, true);
+    }
+
+    fn repair_texts(&self) -> RepairTexts<'_> {
+        RepairTexts {
+            is_whole: "This item does not need to be repaired.",
+            cannot_repair: "You lack the requirements to repair this item.",
+            is_broken: "You must repair this item before equipping it.",
+        }
     }
 }

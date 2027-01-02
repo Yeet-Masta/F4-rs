@@ -19,6 +19,7 @@ pub mod main;
 pub mod message;
 pub mod message_parts;
 pub mod pause;
+pub mod power_armor;
 pub mod prompt;
 pub mod saves;
 pub mod scope;

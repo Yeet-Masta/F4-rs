@@ -47,6 +47,8 @@ pub struct Bench {
     seconds: f32,
     /// Whether the movie waits for the model of what is shown now.
     pub(in crate::menus) waits_for_model: bool,
+    /// Whether what stands in the world is new. The next frame shows it, and then the movie waits for it too.
+    pub(in crate::menus) is_new_in_world: bool,
 }
 
 /// How far a menu is.
@@ -70,6 +72,8 @@ pub(in crate::menus) enum Asked {
     Leave,
     /// Whether the chosen thing is made.
     Build,
+    /// Whether the chosen thing is taken apart.
+    Scrap,
     /// Nothing that could be done.
     Nothing,
 }
@@ -222,10 +226,13 @@ pub(in crate::menus) trait Station<E: Host>: Menu<E> + Sized {
     fn cancel(&mut self) {}
 
     /// Says why the chosen one cannot be made.
-    fn refuse(&mut self, host: &mut E) {
-        let text = host.texts().cannot_build.to_owned();
-        host.tell(&text);
+    fn refuse(&mut self, reach: &mut Reach<'_, E>) {
+        let text = reach.engine.texts().cannot_build.to_owned();
+        reach.engine.tell(&text);
     }
+
+    /// Takes the chosen thing apart. The player has agreed to it.
+    fn scrap(&mut self, _reach: &mut Reach<'_, E>) {}
 
     /// Answers functions that only some workbenches have. The bar with the buttons gets what is not one of them.
     fn call_own(&mut self, function: &str, _arguments: &[Value], _reach: &mut Reach<'_, E>) -> Option<Value> {
@@ -260,15 +267,17 @@ fn is_set<E>(bench: &Bench, name: &str, reach: &mut Reach<'_, E>) -> bool {
     bench.root.as_ref().is_some_and(|root| reach.movie.member(root, name).is_true())
 }
 
-/// Shows the name of a thing, and what makes it legendary.
+/// Shows the name of a thing, and what makes it legendary. It can be in capitals, and then it can have tags as in HTML.
 pub(in crate::menus) fn show_title<E: Host>(
     station: &mut impl Station<E>,
     title: &str,
     legend: &str,
+    is_in_capitals: bool,
     reach: &mut Reach<'_, E>,
 ) {
     let Some(clips) = station.bench().clips.clone() else { return };
-    reach.invoke(station, &clips.title, "SetText", &[title.into(), false.into(), false.into()]);
+    let arguments = [title.into(), is_in_capitals.into(), is_in_capitals.into()];
+    reach.invoke(station, &clips.title, "SetText", &arguments);
     set(station.bench(), "legendaryItemDescription", legend.into(), reach);
 }
 
@@ -424,6 +433,11 @@ impl Bench {
         self.look.colored()
     }
 
+    /// The player goes, as soon as they sit.
+    pub(in crate::menus) fn leave_soon(&mut self) {
+        self.phase = Phase::Leaving;
+    }
+
     /// Whether the player can do something in the menu.
     pub(in crate::menus) fn is_in_use(&self) -> bool {
         matches!(self.phase, Phase::Loading | Phase::Open)
@@ -457,7 +471,7 @@ pub(in crate::menus) fn call<E: Host, S: Station<E>>(
             station.build(reach);
             return true.into();
         }
-        "StartBuildConfirm" => return ask_to_build(station, reach.engine).into(),
+        "StartBuildConfirm" => return ask_to_build(station, reach).into(),
         "CancelConfirm" => {
             station.cancel();
             return true.into();
@@ -549,18 +563,19 @@ pub(in crate::menus) fn call<E: Host, S: Station<E>>(
 }
 
 /// Asks whether the chosen one should be made, and says whether it can be.
-pub(in crate::menus) fn ask_to_build<E: Host>(station: &mut impl Station<E>, host: &mut E) -> bool {
-    let question = station.choice().filter(|choice| choice.can_be_made).and_then(|_| station.question(host));
+pub(in crate::menus) fn ask_to_build<E: Host>(station: &mut impl Station<E>, reach: &mut Reach<'_, E>) -> bool {
+    let choice = station.choice().filter(|choice| choice.can_be_made);
+    let question = choice.and_then(|_| station.question(reach.engine));
     match question {
         Some(question) => {
-            ask(station.bench(), Asked::Build, question, host);
+            ask(station.bench(), Asked::Build, question, reach.engine);
             true
         }
         None => {
             if station.choice().is_some() {
-                host.play("UIMenuCancel");
+                reach.engine.play("UIMenuCancel");
             }
-            station.refuse(host);
+            station.refuse(reach);
             false
         }
     }
@@ -599,6 +614,7 @@ pub(in crate::menus) fn receive<E: Host, S: Station<E>>(
             };
             let asked = station.bench().asked.take().filter(|_| is_yes);
             match asked {
+                Some(Asked::Scrap) => station.scrap(reach),
                 Some(Asked::Leave) => station.bench().phase = Phase::Leaving,
                 Some(Asked::Build) => station.build(reach),
                 Some(Asked::Nothing) | None => {}
@@ -650,6 +666,8 @@ pub(in crate::menus) fn update<E: Host, S: Station<E>>(station: &mut S, seconds:
         station.show_places(reach);
         tell(station, "ExecuteQueuedActions", &[], reach);
     }
+    let bench = station.bench();
+    bench.waits_for_model |= std::mem::take(&mut bench.is_new_in_world);
     if station.bench().phase == Phase::Leaving && reach.engine.is_seated() {
         station.bench().phase = Phase::Left;
         Bench::leave(reach.engine);

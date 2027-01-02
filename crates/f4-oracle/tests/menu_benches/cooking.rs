@@ -29,7 +29,14 @@ fn make() -> Make<CookingMenu> {
     fn create(game: &Game, menu: Address) {
         call!(game, 0x1_40b1_0c70, fn(Address) -> Address, menu);
     }
-    Make { name: "CookingMenu", kind: cooking::kind::<Engine>(), create, stick: CookingMenu::stick, size: 0x830 }
+    Make {
+        name: "CookingMenu",
+        kind: cooking::kind::<Engine>(),
+        create,
+        stick: CookingMenu::stick,
+        size: 0x830,
+        is_in_world: false,
+    }
 }
 
 /// The labels of workbenches for which there are recipes, and what each recipe takes.
