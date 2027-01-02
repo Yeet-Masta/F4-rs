@@ -305,8 +305,13 @@ impl Feet {
         }
         let up = turned(place.rotation, self.info.axes.up).normalize_or_zero();
         let wanted = self.info.slope(&self.legs, place);
-        if !wanted.abs_diff_eq(up, 1e-3) {
-            self.stand.turn = part_of(shortest(up, wanted), gain);
+        if wanted.abs_diff_eq(up, 1e-3) {
+            return;
+        }
+        let turn = shortest(up, wanted);
+        // So little that it counts as none leaves what was there, as in the original.
+        if axis_and_angle(turn).1 > 0.0 {
+            self.stand.turn = part_of(turn, gain);
             place.rotation = self.stand.turn * place.rotation;
         }
     }
