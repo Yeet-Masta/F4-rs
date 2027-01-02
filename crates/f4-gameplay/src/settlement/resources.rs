@@ -95,6 +95,13 @@ pub fn add_up<'a>(
     amounts
 }
 
+/// How much of a resource is lost to damage, for the script function `GetWorkshopResourceDamage`. `damages` is the
+/// damage to the actor value of each thing in the settlement, whatever its sign. If the settlement has nothing of the
+/// resource now, the answer is 0.
+pub fn resource_damage(now: f32, damages: impl IntoIterator<Item = f32>) -> f32 {
+    if now == 0.0 { 0.0 } else { damages.into_iter().fold(0.0, |sum, damage| sum + damage.abs()) }
+}
+
 /// What decides whether a thing gives its resources.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Producer {

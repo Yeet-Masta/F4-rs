@@ -1,5 +1,7 @@
 //! What settlements give and need.
 
+use std::ffi::c_void;
+
 use f4_core::random::Random;
 use f4_formats::plugin::Tag;
 use f4_forms::{
@@ -12,9 +14,12 @@ use f4_forms::{
 };
 use f4_gameplay::settlement::{
     power::Thing,
-    resources::{Member, PowerRating, Producer, Source, Supply, add_up, happiness_trend},
+    resources::{
+        Delay, Job, Member, PowerRating, Producer, Source, Supply, Waiting, Workplace, add_up, happiness_trend,
+        resource_damage,
+    },
 };
-use f4_oracle::{game::Game, numbers::number};
+use f4_oracle::{assert_same, game::Game, numbers::number};
 use proptest::prelude::*;
 
 use crate::{
@@ -262,4 +267,117 @@ proptest! {
         assert_eq!(supply.has_enough_beds(), call!(game, 0x1_4021_01a0, fn(Object) -> bool, workbench));
         assert_eq!(happiness_trend(now, target), call!(game, 0x1_401e_e9d0, fn(Object) -> i32, workbench));
     }
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn people_have_the_same_jobs(seed: u32, count in 0_usize..6) {
+        /// The jobs in the order of the original, whose first one is none at all.
+        const JOBS: [Option<Job>; 12] = [
+            None,
+            Some(Job::Farmer),
+            Some(Job::Guard),
+            Some(Job::Provisioner),
+            Some(Job::Scavenger),
+            Some(Job::GeneralTrader),
+            Some(Job::Doctor),
+            Some(Job::ClothingTrader),
+            Some(Job::ArmorTrader),
+            Some(Job::WeaponTrader),
+            Some(Job::Bartender),
+            Some(Job::Other),
+        ];
+        let game = alone();
+        name_values(&game);
+        let random = &mut Random::new(seed);
+        let mut settlement = Settlement::new(&game, 0);
+        let values = game.actor_values();
+        for (number, place) in (174..).zip(known::JOBS) {
+            write(place, 0, values.iter().find(|value| id_of(value.address).0 == 700 + number).unwrap().address);
+        }
+        let of_job = [actor_value(&game, value::FOOD), actor_value(&game, value::SAFETY), known_form(known::PROVISIONER)];
+        let of_job: Vec<_> = of_job.into_iter().chain(known::JOBS.map(known_form)).collect();
+        let [somebody, other] = [1, 2].map(|id| make_thing(&game, FormId(0x0200_0000 + id), 0));
+        call!(game, 0x1_4048_1020, fn(Object, Object, Object), somebody, workbench(), known_form(known::ITEM));
+        let is_provisioner = random.below(8) == 0;
+        let value = Value { base: f32::from(u8::from(is_provisioner)), ..Value::default() };
+        world().values.insert((somebody, known_form(known::PROVISIONER)), value);
+
+        let mut places = Vec::new();
+        for place in 0..count {
+            settlement.add(Thing::default(), random);
+            let theirs = settlement.theirs[place];
+            let is_own = random.below(3) > 0;
+            world().owners.insert(extra(theirs), if is_own { somebody } else { other });
+            let is_bed = random.below(3) == 0;
+            let mut value_of = |value, chance| {
+                let base = if random.below(chance) == 0 { random.between(-1.0, 3.0) } else { 0.0 };
+                world().values.insert((theirs, value), Value { base, ..Value::default() });
+                base
+            };
+            let jobs: Vec<_> = of_job.iter().zip(&JOBS[1..]).map(|(&value, job)| (job.unwrap(), value_of(value, 8))).collect();
+            let bed = Value { base: f32::from(u8::from(is_bed)), ..Value::default() };
+            world().values.insert((theirs, actor_value(&game, value::BED)), bed);
+            if is_own {
+                places.push((is_bed, jobs));
+            }
+        }
+        let places = places.iter().map(|(is_bed, values)| Workplace { is_bed: *is_bed, values });
+        let theirs = call!(game, 0x1_401e_e5a0, fn(Object) -> u8, somebody);
+        assert_eq!(Job::of(is_provisioner, places), JOBS[usize::from(theirs)]);
+    }
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn damage_counts_the_same(now in prop_oneof![Just(0.0), number()], damages in prop::collection::vec(number(), 0..5)) {
+        let game = alone();
+        let mut settlement = Settlement::new(&game, 0);
+        let (workbench, resource) = (workbench(), actor_value(&game, value::FOOD));
+        world().values.insert((workbench, resource), Value { base: now, ..Value::default() });
+        for (place, &damage) in damages.iter().enumerate() {
+            settlement.add(Thing::default(), &mut Random::new(1));
+            world().values.insert((settlement.theirs[place], resource), Value { damage, ..Value::default() });
+        }
+        let theirs = call!(game, 0x1_401f_6490, fn(Object, Object) -> f32, workbench, resource);
+        assert_same!(resource_damage(now, damages), theirs);
+    }
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn settlements_wait_for_the_same_time(
+        steps in prop::collection::vec((prop::option::of(0_u32..3), 0.0_f32..0.3), 1..20),
+        seed: u32,
+    ) {
+        /// How many seconds the last frame took.
+        const FRAME: usize = 0x1_45b5_b6d0;
+        let mut game = alone();
+        let delay: Delay = game.settings(seed);
+        let workbenches = [0, 1, 2].map(|place| make_thing(&game, FormId(0x0100_0100 + place), 0));
+        let mut ours = Waiting::default();
+        // What other tests left.
+        write(known::WAITING, 0x10, 0_u32);
+        // SAFETY: the signature is that of the original.
+        unsafe {
+            game.with_replaced(0x1_401f_5d40, recalculate as *const c_void, |game| {
+                for (workbench, seconds) in steps {
+                    if let Some(place) = workbench {
+                        ours.add(FormId(0x0100_0100 + place), &delay);
+                        call!(game, 0x1_4020_e320, fn(Object), workbenches[place as usize]);
+                    }
+                    for (place, &theirs) in workbenches.iter().enumerate() {
+                        let id = FormId(0x0100_0100 + place as u32);
+                        assert_eq!(ours.contains(id), call!(game, 0x1_401f_5c70, fn(Object) -> bool, theirs));
+                    }
+                    write(FRAME, 0, seconds);
+                    call!(game, 0x1_4020_e390, fn());
+                    let theirs = std::mem::take(&mut world().told);
+                    assert_eq!(ours.pass(seconds), theirs.into_iter().map(|(thing, _)| id_of(thing)).collect::<Vec<_>>());
+                }
+            });
+        }
+    }
+}
+
+/// Stands in for what adds up the resources.
+extern "win64" fn recalculate(workbench: Object) {
+    world().told.push((workbench, true));
 }

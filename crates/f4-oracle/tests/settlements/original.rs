@@ -55,6 +55,11 @@ pub mod known {
     pub const ROBOTS: usize = 0x1_459d_c6a8;
     pub const HAPPINESS: usize = 0x1_459d_c6e0;
     pub const HAPPINESS_TARGET: usize = 0x1_459d_c750;
+    /// The actor values of jobs from the fourth on, in the order of the original.
+    pub const JOBS: [usize; 7] =
+        [0x1_458e_05d0, 0x1_458e_0608, 0x1_458e_0640, 0x1_458e_0678, 0x1_458e_06b0, 0x1_458e_06e8, 0x1_458e_0720];
+    /// The settlements whose resources have to be added up again.
+    pub const WAITING: usize = 0x1_458e_0778;
     pub const PROVISIONER: usize = 0x1_458e_0598;
     pub const WORKSHOP: usize = 0x1_458d_fde8;
 }
