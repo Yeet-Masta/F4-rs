@@ -19,8 +19,8 @@ address,status,rust_path,note
 0x142043870,todo,,
 0x1420438b0,todo,,
 0x1420438f0,todo,,
-0x142043980,todo,,
-0x142043a80,todo,,
+0x142043980,ported,f4_render::menus::MenuPass::lay_over,crates/f4-oracle/tests/drawing/menus.rs::menus_on_the_screen_lie_over_each_other
+0x142043a80,ported,f4_render::menus::MenuPass::lay_over,crates/f4-oracle/tests/drawing/menus.rs::menus_on_the_screen_lie_over_each_other
 0x142043af0,todo,,
 0x142043b70,dropped,,menus run on one thread
 0x142043cc0,dropped,,menus run on one thread
@@ -280,11 +280,11 @@ address,status,rust_path,note
 0x14204d440,todo,,
 0x14204d5b0,todo,,
 0x14204d630,todo,,
-0x14204d890,todo,,
-0x14204d8e0,todo,,
-0x14204d910,todo,,
-0x14204d990,todo,,
-0x14204d9c0,todo,,
+0x14204d890,crate,,ruffle_render_wgpu
+0x14204d8e0,crate,,ruffle_render_wgpu
+0x14204d910,crate,,ruffle_render_wgpu
+0x14204d990,crate,,ruffle_render_wgpu
+0x14204d9c0,ported,f4_flash::flash::Flash::look,crates/f4-oracle/tests/drawing/menus.rs::movies_are_drawn_only_when_they_change
 0x14204da70,todo,,
 0x14204db50,todo,,
 0x14204dc70,dropped,,nothing in the executable refers to it
@@ -535,7 +535,7 @@ address,status,rust_path,note
 0x14210f260,dropped,,nothing in the executable refers to it
 0x14210f2b0,dropped,,menus run on one thread
 0x14210f310,ported,f4_ui::stack::open::Stack::drawn_on,crates/f4-oracle/tests/menu_stack.rs::menus_open_and_close_as_in_the_game
-0x14210f450,todo,,
+0x14210f450,ported,f4_flash::flash::Flash::look,crates/f4-oracle/tests/drawing/menus.rs::movies_are_drawn_only_when_they_change
 0x14210f4f0,todo,,
 0x14210f510,todo,,
 0x14210f530,generated,,

@@ -18,38 +18,23 @@ pub use self::{
     action_points::{ActionPointCosts, ActionPointsMeter, MeleeReleased},
     critical::CriticalMeter,
     enemy::{EnemyHealth, EnemyHealthMeter},
-    experience::{Experience, ExperienceGain, ExperienceMeter},
+    experience::ExperienceMeter,
     fatigue::{FatigueWarning, TooTired},
     health::HealthMeter,
 };
 use super::{
     Make, Place, Scene,
-    meter::{Staying, percent_left},
-    modes::Mode,
-    panel::{Moment, Panel},
+    meter::{Amount, Staying},
+    notifications::Counted,
+    panel::Panel,
     radiation::RadiationShare,
-    values::{Knows, Watch},
+    subtitles::WideSubtitle,
+    values::Knows,
 };
 use crate::{
     movie::Movie,
-    objects::color::{Colored, GameColors, Tint},
+    objects::color::{GameColors, Tint},
 };
-
-/// How much there is of something that damage takes away.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct Amount {
-    /// What is left.
-    pub value: f32,
-    /// What damage has taken away, which is not positive.
-    pub damage: f32,
-}
-
-impl Amount {
-    /// See [`percent_left`].
-    pub fn percent_left(self) -> f32 {
-        percent_left(self.value, self.damage)
-    }
-}
 
 /// What the meters show of the player.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -106,12 +91,12 @@ pub struct Settings {
 /// What the meters need of the game.
 pub trait Host:
     super::Host
-    + Knows<WideSubtitles>
+    + Knows<WideSubtitle>
     + Knows<RadiationShare>
     + Knows<MeleeReleased>
     + Knows<ActionPointCosts>
     + Knows<EnemyHealth>
-    + Knows<Experience>
+    + Knows<Counted>
     + Knows<TooTired>
 {
     /// How the player is.
@@ -137,33 +122,10 @@ pub fn parts<E: Host>() -> [(Place, Make<E>); 6] {
     ]
 }
 
-/// Whether subtitles are so wide that they need the place of the meters beside them.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct WideSubtitles(pub bool);
-
-/// Lets a part make room for [`WideSubtitles`].
-#[derive(Debug, Default)]
-struct Yielding {
-    subtitles: Watch<WideSubtitles>,
-    modes: Watch<Vec<Mode>>,
-    is_needed: bool,
-}
-
-impl Yielding {
-    /// The moment as the part has to see it, which is like that of a dead player while the subtitles need its place.
-    fn moment<E: Host>(&mut self, panel: &mut Panel, scene: &mut Scene<'_, '_, E>) -> Moment {
-        if let Some(subtitles) = scene.news(&mut self.subtitles) {
-            self.is_needed = subtitles == Some(WideSubtitles(true));
-        }
-        let now = Moment { player_is_dead: scene.now.player_is_dead || self.is_needed, ..scene.now };
-        // The HUD has shown or hidden the part for its new modes, and does not know about the subtitles.
-        if let Some(Some(modes)) = self.modes.news(scene.reach.engine.modes())
-            && self.is_needed
-        {
-            panel.set_modes(scene.reach.movie, modes, &now);
-        }
-        now
-    }
+/// Lets a part make room for wide subtitles.
+fn make_room<E: Host>(panel: &mut Panel, scene: &Scene<'_, '_, E>) {
+    let is_wide: Option<&WideSubtitle> = scene.reach.engine.fact().get();
+    panel.set_covered(is_wide == Some(&WideSubtitle(true)));
 }
 
 /// A number between nothing and `most`. What is no number counts as nothing.
@@ -178,15 +140,5 @@ fn paint_parts(panel: &mut Panel, movie: &mut dyn Movie, colors: &GameColors, ti
         if let Some(part) = panel.colored.parts.iter_mut().find(|part| part.clip.object() == clip.object()) {
             part.paint(movie, *tint, 1.0, colors);
         }
-    }
-}
-
-/// Takes away the color of a whole panel whose parts have colors of their own. The HUD gives one to each panel.
-pub(super) fn paint_only_parts(panel: &mut Panel, movie: &mut dyn Movie, colors: &GameColors) {
-    if panel.colored.tint().is_some() {
-        panel.colored.paint(movie, Tint::White, 1.0, colors);
-        let parts = std::mem::take(&mut panel.colored.parts);
-        panel.colored = Colored::new(movie, panel.clip().clone(), colors);
-        panel.colored.parts = parts;
     }
 }
