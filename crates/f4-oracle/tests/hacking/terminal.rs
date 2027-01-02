@@ -459,6 +459,10 @@ mod instead {
         set_field(made_up(TAPE), 0x14, tape_page);
         made_up(TAPE)
     }
+    /// `SWFToCodeFunctionHandler::MapCodeMethodToASFunction`.
+    pub extern "win64" fn map_function(_: Address, name: Address, number: u32) {
+        say(format!("{number} {}", text_at(name)));
+    }
     pub extern "win64" fn tape_name(_: Address) -> *const u8 {
         c"Tape".as_ptr().cast()
     }
@@ -701,6 +705,7 @@ fn replacements() -> Vec<Replacement> {
         (0x1_40b0_6da0, nothing),
         (0x1_420f_1d90, nothing),
         (0x1_40b3_26d0, border::set_up_buttons as *const c_void),
+        (0x1_4211_0390, instead::map_function as *const c_void),
         // `IMenu::AdvanceMovie` and `IMenu::ProcessMessage`, and the texture of pictures.
         (0x1_4210_eed0, nothing),
         (0x1_4210_ee50, nothing),
@@ -1156,7 +1161,7 @@ impl<'a> Pair<'a> {
                     step,
                     |theirs| {
                         if late.is_none() {
-                            call!(theirs.game, 0x1_40bd_3170, (Address), callback);
+                            call!(theirs.game, 0x1_40bd_17e0, (Address), callback);
                         }
                         let mode = late.or_else(|| SCRIPTS_ARE_READY.take());
                         mode.into_iter().for_each(|mode| deliver(theirs, "TerminalRunResults", mode));
@@ -1483,7 +1488,27 @@ fn the_menu_is_like_the_game_s() {
         // The game adds the keys by itself, and not as those of the menu.
         ours.keys = None;
         assert_eq!(border::behavior(theirs.menu, menu::FLAGS, menu::DEPTH, menu::KEYS), ours);
+
+        call!(game, 0x1_40bc_7340, (Address), theirs.menu);
+        let names = without_numbers(heard());
+        assert_eq!(terminal::kind::<Ours<'static>>().functions, names);
+        call!(game, 0x1_40bc_b190, (Address), theirs.menu);
+        let names = without_numbers(heard());
+        assert_eq!(terminal::buttons::kind::<Ours<'static>>().functions, names);
+
+        // Which keys are for the menu although the player may not use them now.
+        for name in ["Activate", "Accept", "Cancel", "Jump"] {
+            let event = [0, 0, 0, 0, 0, border::fixed(game, name)];
+            let theirs = call!(game, 0x1_40bc_ac00, (Address, *const usize) -> bool, theirs.menu, event.as_ptr());
+            let action = Action { name: Name::new(name), value: 0.0, held: 0.1, is_forbidden: true };
+            assert_eq!(Menu::<Ours<'_>>::wants(&TerminalMenu::<FormId>::default(), &action), theirs, "{name}");
+        }
     });
+}
+
+/// The names of functions, without the numbers that the game has for them.
+fn without_numbers(lines: Vec<String>) -> Vec<String> {
+    lines.into_iter().filter_map(|line| Some(line.split_once(' ')?.1.to_owned())).collect()
 }
 
 /// The second menu, which says what the keys do.

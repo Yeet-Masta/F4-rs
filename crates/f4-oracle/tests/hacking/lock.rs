@@ -92,6 +92,8 @@ struct World {
 
 thread_local! {
     static WORLD: Cell<Option<World>> = const { Cell::new(None) };
+    /// How hard the lock is that somebody wants to pick, and whether it is broken.
+    static PLACED_LOCK: Cell<(u32, bool)> = const { Cell::new((0, false)) };
     /// Objects of the game: the animations, and the models of lock and pick.
     static OBJECTS: RefCell<Vec<Address>> = const { RefCell::new(Vec::new()) };
 }
@@ -331,6 +333,15 @@ mod instead {
         let lock = OBJECTS.with_borrow(|objects| objects[LOCK]);
         set_field(lock, 8, world().key_chance.map_or(0, |_| lock));
         lock
+    }
+    pub extern "win64" fn placed_lock(_: Address) -> Address {
+        default_objects()
+    }
+    pub extern "win64" fn level(_: Address, _: Address) -> u32 {
+        PLACED_LOCK.get().0
+    }
+    pub extern "win64" fn is_broken(_: Address) -> bool {
+        PLACED_LOCK.get().1
     }
     pub extern "win64" fn give(_: Address, _: Address) {
         say("key");
@@ -716,16 +727,7 @@ fn locks_turn_and_picks_break_the_same() {
 #[ignore = "needs the game's executable"]
 fn the_menu_is_like_the_game_s() {
     border::with_replaced(&mut game(), &replacements(), &mut |game| {
-        let job = Job { level: LockLevel::Easy, skill: 0.0, sweet_spot_factor: 1.0, first_distance: 0.0 };
-        WORLD.set(Some(World {
-            job,
-            picks: 1,
-            has_skeleton_key: false,
-            is_unbreakable: false,
-            risk: None,
-            key_chance: None,
-            milliseconds: 1,
-        }));
+        WORLD.set(Some(quiet()));
         let theirs = Theirs::new(game);
         heard();
         let ours = lock::kind::<Ours>().behavior;
@@ -735,30 +737,53 @@ fn the_menu_is_like_the_game_s() {
 
 /// Who can begin at all.
 #[test]
-fn a_lock_needs_something_to_pick_it_with() {
+#[ignore = "needs the game's executable"]
+fn the_same_locks_can_be_picked() {
+    const NEEDS_KEY: u32 = 4;
+    let more: [Replacement; 3] = [
+        (0x1_4048_0060, instead::placed_lock as *const c_void),
+        (0x1_400b_7d40, instead::level as *const c_void),
+        (0x1_400b_7e30, instead::is_broken as *const c_void),
+    ];
+    let replacements: Vec<_> = replacements().into_iter().chain(more).collect();
+    border::with_replaced(&mut game(), &replacements, &mut |game| {
+        WORLD.set(Some(quiet()));
+        let _theirs = Theirs::new(game);
+        for case in 0..16_u32 {
+            let [needs_key, is_broken, has_picks, has_skeleton_key] = [1, 2, 4, 8].map(|bit| case & bit != 0);
+            WORLD.set(Some(World { picks: has_picks.into(), has_skeleton_key, ..quiet() }));
+            PLACED_LOCK.set((if needs_key { NEEDS_KEY } else { 1 }, is_broken));
+            heard();
+            let thing = OBJECTS.with_borrow(|objects| objects[THING]);
+            call!(game, 0x1_4129_cb70, (Address), thing);
+            let their_lines = heard();
+            let ours = Ours {
+                random: Random::new(1),
+                lockpicking: Lockpicking::default(),
+                turning: Turning::default(),
+                health: 100.0,
+                turns: Vec::new(),
+            };
+            let expected = match lock::opening(needs_key || is_broken, &ours) {
+                Ok(message) => format!("{} {:?}", message.menu, message.kind),
+                Err(Obstacle::Impossible) => "This lock cannot be picked. It requires a key to open.".into(),
+                Err(Obstacle::NoPicks) => "You are out of lockpicks.".into(),
+            };
+            assert_eq!(their_lines, [expected]);
+        }
+    });
+}
+
+/// An easy lock, and a player with one pick.
+fn quiet() -> World {
     let job = Job { level: LockLevel::Easy, skill: 0.0, sweet_spot_factor: 1.0, first_distance: 0.0 };
-    for (is_impossible, picks, has_skeleton_key, expected) in [
-        (true, 5, true, Some(Obstacle::Impossible)),
-        (false, 0, false, Some(Obstacle::NoPicks)),
-        (false, 1, false, None),
-        (false, 0, true, None),
-    ] {
-        WORLD.set(Some(World {
-            job,
-            picks,
-            has_skeleton_key,
-            is_unbreakable: false,
-            risk: None,
-            key_chance: None,
-            milliseconds: 1,
-        }));
-        let ours = Ours {
-            random: Random::new(1),
-            lockpicking: Lockpicking::default(),
-            turning: Turning::default(),
-            health: 100.0,
-            turns: Vec::new(),
-        };
-        assert_eq!(lock::opening(is_impossible, &ours).err(), expected);
+    World {
+        job,
+        picks: 1,
+        has_skeleton_key: false,
+        is_unbreakable: false,
+        risk: None,
+        key_chance: None,
+        milliseconds: 1,
     }
 }
