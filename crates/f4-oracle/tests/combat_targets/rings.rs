@@ -18,6 +18,9 @@ const PEOPLE: u32 = 7;
 /// Everybody fights one of these.
 const TARGETS: u32 = 2;
 
+/// Where a place of the game has its angle.
+const ANGLE: usize = 0x18;
+
 /// `CombatTargetLocationAngle`.
 pub type Numbers = [f32; 4];
 
@@ -229,5 +232,29 @@ proptest! {
         };
         let needed = settings.width(size, distance);
         prop_assert_eq!(bits([size, needed, needed]), bits(theirs));
+    }
+    /// Who is on the side of a target where somebody has their place.
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn places_look_in_one_direction(seed: u32, mult in 0.0_f32..2.0) {
+        type CheckAngle = unsafe extern "win64" fn(usize, &[f32; 3], &[f32; 3], f32) -> bool;
+
+        let game = game();
+        let mut random = Random::new(seed);
+        let angle = Angle::new(random.angle(), random.between(0.0, 3.0));
+        let place = position(&mut random, 300.0);
+        // Often right above, and often at the same place.
+        let point = match random.below(6) {
+            0 => place + Vec3::Z * 10.0,
+            1 => place,
+            _ => position(&mut random, 300.0),
+        };
+        let mut stand = Object::new(0x40);
+        stand.set(ANGLE, numbers(&angle));
+        // SAFETY: `CheckAngle` of a place, which only looks at its angle.
+        let theirs = unsafe {
+            game.function::<CheckAngle>(0x1_4109_2220)(stand.address(), &place.to_array(), &point.to_array(), mult)
+        };
+        prop_assert_eq!(angle.points_to(place, point, mult), theirs);
     }
 }

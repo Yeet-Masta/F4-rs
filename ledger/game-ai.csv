@@ -24470,7 +24470,7 @@ address,status,rust_path,note
 0x1410920d0,ported,f4_ai::combat::target::save::Rings::load_stand,crates/f4-oracle/tests/combat_targets/rings.rs::stands_in_saves
 0x141092150,dropped,,nothing in the executable refers to it
 0x141092190,dropped,,nothing in the executable refers to it
-0x141092220,ported,f4_ai::combat::target::ring::Angle::points_to,crates/f4-oracle/tests/combat_targets/rings.rs::room_beside_a_target
+0x141092220,ported,f4_ai::combat::target::ring::Angle::points_to,crates/f4-oracle/tests/combat_targets/rings.rs::places_look_in_one_direction
 0x1410922d0,ported,f4_ai::combat::target::save::Stand::save,crates/f4-oracle/tests/combat_targets/rings.rs::stands_in_saves
 0x1410923d0,ported,f4_ai::combat::target::save::Rings::load_stand,crates/f4-oracle/tests/combat_targets/rings.rs::stands_in_saves
 0x141092440,ported,f4_ai::combat::target::save::Stand::class,crates/f4-oracle/tests/combat_targets/selectors.rs::classes_have_the_same_numbers
