@@ -833,7 +833,6 @@ impl Both {
         for step in meters::beginning().into_iter().map(Step::Meters).chain([Step::Sight(Sight::Aim(None))]) {
             both.tell(&step);
         }
-        both.objects.prepare(&both.ours.engine.sights, both.ours.engine.modes());
         both
     }
 
@@ -1050,8 +1049,7 @@ impl Both {
     }
 
     fn frame(&mut self, milliseconds: u32) {
-        let Self { ours, our_news, our_movie, theirs, models, world, objects, .. } = self;
-        objects.prepare(&ours.engine.sights, &orders::modes(theirs.menu));
+        let Self { ours, our_news, our_movie, theirs, models, world, .. } = self;
         let seconds = milliseconds as f32 / 1000.0;
         let moment = &mut ours.engine.facts.present.moment;
         moment.milliseconds += u64::from(milliseconds);
@@ -1426,7 +1424,7 @@ fn the_compass_of_the_cockpit_shows_the_same() {
     set_usual_settings(&game);
     let (_stand_ins, _sights) = (stand_ins(&mut game), marks::stand_ins(&mut game));
     game.with_scaleform(files(), |_| {
-        let mut world = World::new(Given::default());
+        let mut world = World::new(Given { wears_power_armor: true, ..Given::default() });
         let objects = marks::Objects::new(&mut world);
         world.set_global(0x1_45a6_01b0, memory(0x180) as u64);
         let colors = GameColors { hud: [0.1, 0.9, 0.2], warning: [0.9, 0.1, 0.0], ..GameColors::default() };
@@ -1441,6 +1439,7 @@ fn the_compass_of_the_cockpit_shows_the_same() {
 
         let mut engine = Engine::default();
         engine.facts.colors = colors;
+        engine.facts.present.player.wears_power_armor = true;
         let mut menu =
             (power_armor::kind::<Engine>(|scene, clip| Box::new(Compass::in_cockpit(scene, clip))).open)(&mut engine);
         let mut behavior = hud::kind::<Engine>([]).behavior;
@@ -1464,7 +1463,6 @@ fn the_compass_of_the_cockpit_shows_the_same() {
             let settings = sights.compass.markers;
             sights.markers = seen.iter().map(|seen| seen.marker(&targets, &settings)).collect();
             objects.tell(sights);
-            objects.prepare(sights, modes);
             set(get::<Address>(0x1_45a6_01b0 as Address, 0), 0x15c, hud::modes::shows_cockpit(modes));
             engine.sights.give(&mut engine.facts);
             engine.facts.modes.tell(modes.to_vec());

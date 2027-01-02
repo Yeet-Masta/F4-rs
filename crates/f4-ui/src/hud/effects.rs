@@ -5,8 +5,9 @@ use f4_forms::magic::MagicEffect;
 
 use super::{
     Make, Place, Scene, Widget,
-    modes::{Part, shows_cockpit},
+    modes::Part,
     panel::Panel,
+    sees_cockpit,
     values::{Knows, Watch},
 };
 use crate::{
@@ -185,7 +186,7 @@ pub struct EffectWidget {
     /// From the right to the left. Each is also a part of the panel, at the same place of its list.
     clips: Vec<Clip>,
     /// Whether the movie was told that one sees the cockpit of power armor.
-    shows_cockpit: bool,
+    sees_cockpit: bool,
 }
 
 impl EffectWidget {
@@ -211,7 +212,7 @@ impl EffectWidget {
             x -= space;
             panel.colored.parts.push(Colored::new(movie, clip.clone(), &scene.colors));
         }
-        Self { panel, watch: Watch::default(), clips, shows_cockpit: false }
+        Self { panel, watch: Watch::default(), clips, sees_cockpit: false }
     }
 
     fn show<E: Host>(&mut self, icons: &EffectIcons, scene: &mut Scene<'_, '_, E>) {
@@ -246,12 +247,10 @@ impl<E: Host> Widget<E> for EffectWidget {
         if let Some(icons) = scene.news(&mut self.watch) {
             self.show(&icons.unwrap_or_default(), scene);
         }
-        let engine = &mut *scene.reach.engine;
-        let shows_cockpit =
-            engine.wears_power_armor() && engine.modes().get().is_some_and(|modes| shows_cockpit(modes));
-        if shows_cockpit != self.shows_cockpit {
-            self.shows_cockpit = shows_cockpit;
-            scene.reach.movie.set_member(self.panel.clip().object(), "bInPowerArmorMode", shows_cockpit.into());
+        let sees_cockpit = sees_cockpit(scene.reach.engine);
+        if sees_cockpit != self.sees_cockpit {
+            self.sees_cockpit = sees_cockpit;
+            scene.reach.movie.set_member(self.panel.clip().object(), "bInPowerArmorMode", sees_cockpit.into());
         }
     }
 }

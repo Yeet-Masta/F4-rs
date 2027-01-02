@@ -38,7 +38,7 @@ use f4_world::{Message, MessageKind, Payload};
 use self::{
     compass::Compass,
     message::Order,
-    modes::{Mode, Part},
+    modes::{Mode, Part, shows_cockpit},
     panel::{Fading, Moment, Panel},
     power_armor::Cockpit,
     values::{Fact, Knows, Watch},
@@ -312,6 +312,11 @@ impl<E> fmt::Debug for Hud<E> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Hud").field("state", &self.state).field("modes", &self.modes).finish_non_exhaustive()
     }
+}
+
+/// Whether the player sees the cockpit of power armor: they look like somebody in it, and what they do goes with it.
+fn sees_cockpit(engine: &mut impl Host) -> bool {
+    engine.wears_power_armor() && engine.modes().get().is_some_and(|modes| shows_cockpit(modes))
 }
 
 /// All parts of the HUD that are here, in no order.

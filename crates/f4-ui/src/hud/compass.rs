@@ -19,8 +19,9 @@ pub use self::{
 use super::{
     Make, Place, Scene, Widget,
     markers::{self, Area, Icon, Marker, View},
-    modes::{self, Mode, Part},
+    modes::{Mode, Part},
     panel::Panel,
+    sees_cockpit,
     subtitles::LongSubtitle,
     values::Knows,
 };
@@ -191,7 +192,7 @@ impl Compass {
     fn show_markers<E: Host>(&mut self, scene: &mut Scene<'_, '_, E>) {
         let settings = *scene.reach.engine.compass();
         let direction = scene.reach.engine.direction();
-        let shows_cockpit = scene.reach.engine.modes().get().is_some_and(|modes| modes::shows_cockpit(modes));
+        let sees_cockpit = sees_cockpit(scene.reach.engine);
         let all = scene.reach.engine.markers().to_vec();
         let colors = scene.colors;
         let scale = Scale { half_width: self.half_width, beyond: settings.strip.beyond_edge };
@@ -205,7 +206,7 @@ impl Compass {
             let (of_quests, rest): (Vec<_>, Vec<_>) = all.iter().partition(|marker| is_for_quest(marker));
             for (pointers, markers) in [(quests, of_quests), (others, rest)] {
                 pointers.make_enough(markers.len(), panel, movie, &colors, game);
-                pointers.show(&markers, &settings, shows_cockpit, movie, game);
+                pointers.show(&markers, &settings, sees_cockpit, movie, game);
                 pointers.recolor(panel, movie, &colors);
                 pointers.place(direction, &scale, movie);
             }
@@ -355,7 +356,7 @@ impl Pointers {
         &mut self,
         markers: &[&Marker],
         settings: &Settings,
-        shows_cockpit: bool,
+        sees_cockpit: bool,
         movie: &mut dyn Movie,
         game: &mut dyn Calls,
     ) {
@@ -365,14 +366,14 @@ impl Pointers {
             match free.iter().position(|index| self.all[*index].shows(marker)) {
                 Some(place) => {
                     let index = free.swap_remove(place);
-                    self.all[index].show(marker, settings, shows_cockpit, movie, game);
+                    self.all[index].show(marker, settings, sees_cockpit, movie, game);
                 }
                 None => new.push(marker),
             }
         }
         for marker in new {
             let Some(index) = free.pop() else { break };
-            self.all[index].show(marker, settings, shows_cockpit, movie, game);
+            self.all[index].show(marker, settings, sees_cockpit, movie, game);
         }
         for index in free {
             self.all[index].clear();
