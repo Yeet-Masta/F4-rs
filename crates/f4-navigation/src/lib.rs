@@ -33,6 +33,7 @@ mod surroundings;
 mod test_floor;
 #[cfg(test)]
 mod test_world;
+pub mod walk;
 mod walker;
 
 pub use self::{

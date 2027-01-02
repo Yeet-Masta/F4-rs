@@ -307,7 +307,7 @@ address,status,rust_path,note
 0x1427bbd00,dropped,,nothing in the executable refers to it
 0x1427bbd70,todo,,
 0x1427bbd80,todo,,
-0x1427bbd90,dropped,,nothing in the executable refers to it
+0x1427bbd90,todo,,
 0x1427bc2c0,todo,,
 0x1427bc3a0,todo,,
 0x1427bc3e0,todo,,
@@ -317,7 +317,7 @@ address,status,rust_path,note
 0x1427bc560,todo,,
 0x1427bc620,dropped,,nothing in the executable refers to it
 0x1427bc670,todo,,
-0x1427bc700,dropped,,nothing in the executable refers to it
+0x1427bc700,todo,,
 0x1427bc790,todo,,
 0x1427bc8e0,todo,,
 0x1427bc940,todo,,
@@ -383,11 +383,11 @@ address,status,rust_path,note
 0x1427bd600,dropped,,nothing in the executable refers to it
 0x1427bd630,todo,,
 0x1427bd950,dropped,,nothing in the executable refers to it
-0x1427bd9e0,dropped,,nothing that the game calls leads to it
-0x1427bdcc0,dropped,,nothing that the game calls leads to it
-0x1427bdea0,dropped,,nothing that the game calls leads to it
+0x1427bd9e0,todo,,
+0x1427bdcc0,todo,,
+0x1427bdea0,todo,,
 0x1427be080,ported,f4_render::features::Features::with_surface,
-0x1427be450,dropped,,nothing that the game calls leads to it
+0x1427be450,todo,,
 0x1427be4d0,ported,f4_render::effect_pass::look::Look::new,
 0x1427be690,todo,,
 0x1427be6f0,todo,,
@@ -395,7 +395,7 @@ address,status,rust_path,note
 0x1427bef50,dropped,,nothing in the executable refers to it
 0x1427befb0,dropped,,nothing in the executable refers to it
 0x1427bf030,ported,f4_formats::material::Surface::read,
-0x1427c0720,dropped,,nothing in the executable refers to it
+0x1427c0720,todo,,
 0x1427c1fc0,ported,f4_formats::material::json,
 0x1427c2080,ported,f4_formats::material::Surface::read,
 0x1427c43c0,todo,,
@@ -718,7 +718,7 @@ address,status,rust_path,note
 0x1427d47b0,dropped,,nothing in the executable refers to it
 0x1427d47e0,generated,,
 0x1427d4970,merged,,0x14162eaf0
-0x1427d4a40,dropped,,nothing that the game calls leads to it
+0x1427d4a40,todo,,
 0x1427d4b10,dropped,,nothing in the executable refers to it
 0x1427d4bb0,dropped,,nothing that the game calls leads to it
 0x1427d4c80,generated,,
@@ -732,7 +732,7 @@ address,status,rust_path,note
 0x1427d4dd0,todo,,
 0x1427d4df0,todo,,
 0x1427d4f90,todo,,
-0x1427d5c60,dropped,,nothing in the executable refers to it
+0x1427d5c60,todo,,
 0x1427d5d40,todo,,
 0x1427d5ef0,todo,,
 0x1427d60b0,dropped,,nothing in the executable refers to it
@@ -762,9 +762,9 @@ address,status,rust_path,note
 0x1427d7010,todo,,
 0x1427d70d0,todo,,
 0x1427d70e0,todo,,
-0x1427d7170,dropped,,nothing in the executable refers to it
+0x1427d7170,todo,,
 0x1427d7270,dropped,,nothing in the executable refers to it
-0x1427d72a0,dropped,,nothing in the executable refers to it
+0x1427d72a0,todo,,
 0x1427d7350,todo,,
 0x1427d7460,dropped,,nothing that the game calls leads to it
 0x1427d7680,dropped,,nothing in the executable refers to it
@@ -1779,7 +1779,7 @@ address,status,rust_path,note
 0x14281cc40,todo,,
 0x14281cc70,todo,,
 0x14281ccc0,todo,,
-0x14281cd00,dropped,,nothing in the executable refers to it
+0x14281cd00,todo,,
 0x14281cd30,todo,,
 0x14281cde0,todo,,
 0x14281cea0,todo,,
@@ -1799,7 +1799,7 @@ address,status,rust_path,note
 0x1428201d0,todo,,
 0x1428201f0,todo,,
 0x142820430,todo,,
-0x1428205d0,dropped,,nothing that the game calls leads to it
+0x1428205d0,todo,,
 0x1428206d0,dropped,,nothing in the executable refers to it
 0x142820770,dropped,,nothing in the executable refers to it
 0x142820810,dropped,,nothing in the executable refers to it
@@ -1808,7 +1808,7 @@ address,status,rust_path,note
 0x1428209c0,dropped,,nothing in the executable refers to it
 0x142820a60,todo,,
 0x142820e60,todo,,
-0x142821d20,dropped,,nothing in the executable refers to it
+0x142821d20,todo,,
 0x142822030,todo,,
 0x1428224b0,todo,,
 0x142822560,dropped,,nothing in the executable refers to it
@@ -1846,11 +1846,11 @@ address,status,rust_path,note
 0x142823850,todo,,
 0x142823900,todo,,
 0x1428239c0,todo,,
-0x142823a80,dropped,,nothing that the game calls leads to it
+0x142823a80,todo,,
 0x142823b50,merged,,0x140684710
 0x142823c10,merged,,0x140684710
 0x142823cd0,merged,,0x140684710
-0x142823d90,dropped,,nothing that the game calls leads to it
+0x142823d90,todo,,
 0x142823e60,dropped,,nothing in the executable refers to it
 0x142823e90,dropped,,nothing in the executable refers to it
 0x142823f20,dropped,,nothing in the executable refers to it
@@ -2175,7 +2175,7 @@ address,status,rust_path,note
 0x14282e6b0,todo,,
 0x14282e6f0,todo,,
 0x14282e790,todo,,
-0x14282e7a0,dropped,,nothing in the executable refers to it
+0x14282e7a0,todo,,
 0x14282e800,todo,,
 0x14282e820,todo,,
 0x14282ead0,todo,,
@@ -2211,7 +2211,7 @@ address,status,rust_path,note
 0x14282f9f0,dropped,,nothing in the executable refers to it
 0x14282fa00,dropped,,nothing in the executable refers to it
 0x14282fa20,dropped,,nothing in the executable refers to it
-0x14282fa50,dropped,,nothing in the executable refers to it
+0x14282fa50,todo,,
 0x14282fa60,dropped,,nothing in the executable refers to it
 0x14282fa70,dropped,,nothing in the executable refers to it
 0x14282fa90,dropped,,nothing in the executable refers to it
@@ -2688,7 +2688,7 @@ address,status,rust_path,note
 0x142841c40,todo,,
 0x142841cf0,dropped,,nothing in the executable refers to it
 0x142841d20,todo,,
-0x142841f30,dropped,,nothing that the game calls leads to it
+0x142841f30,todo,,
 0x142842000,merged,,0x140684710
 0x1428420c0,merged,,0x140684710
 0x1428422a0,dropped,,nothing in the executable refers to it
@@ -3038,8 +3038,8 @@ address,status,rust_path,note
 0x14285acb0,ported,f4_render::light::reach::Lamp::is_in_view,crates/f4-oracle/tests/lamps.rs::cameras_see_the_same_lamps
 0x14285b010,todo,,
 0x14285b250,ported,f4_scene::light::rooms::RoomLamps::place,crates/f4-oracle/tests/lamps.rs::rooms_have_the_same_lamps
-0x14285b4c0,dropped,,nothing that the game calls leads to it
-0x14285b560,dropped,,nothing in the executable refers to it
+0x14285b4c0,todo,,
+0x14285b560,todo,,
 0x14285b6b0,dropped,,keeps the lamps of a thing and the things of a lamp from frame to frame; here lamps_on chooses them when a thing is drawn
 0x14285b860,dropped,,keeps the lamps of a thing and the things of a lamp from frame to frame; here lamps_on chooses them when a thing is drawn
 0x14285b8d0,dropped,,nothing in the executable refers to it
@@ -3050,7 +3050,7 @@ address,status,rust_path,note
 0x14285bc30,todo,,
 0x14285bc60,todo,,
 0x14285be50,ported,f4_render::light::brightness::Lamp::brightness_at,crates/f4-oracle/tests/lamps.rs::places_are_as_bright
-0x14285c300,dropped,,nothing that the game calls leads to it
+0x14285c300,todo,,
 0x14285c360,ported,f4_render::light::reach::Lamp::relative_distance,crates/f4-oracle/tests/lamps.rs::clear_things_get_the_same_lamps
 0x14285c3c0,dropped,,keeps the lamps of a thing and the things of a lamp from frame to frame; here lamps_on chooses them when a thing is drawn
 0x14285c460,dropped,,keeps the lamps of a thing and the things of a lamp from frame to frame; here lamps_on chooses them when a thing is drawn
@@ -3061,9 +3061,9 @@ address,status,rust_path,note
 0x14285cd80,todo,,
 0x14285d000,ported,f4_render::light::lamps::Lamp::mask_place,
 0x14285d360,todo,,
-0x14285d4f0,dropped,,nothing that the game calls leads to it
-0x14285d690,dropped,,nothing that the game calls leads to it
-0x14285d8f0,dropped,,nothing that the game calls leads to it
+0x14285d4f0,todo,,
+0x14285d690,todo,,
+0x14285d8f0,todo,,
 0x14285da50,ported,f4_render::light::reach::Pyramid::meets,crates/f4-oracle/tests/lamps.rs::cameras_see_the_same_lamps
 0x14285e770,dropped,,nothing in the executable refers to it
 0x14285e8f0,dropped,,nothing in the executable refers to it
@@ -3101,7 +3101,7 @@ address,status,rust_path,note
 0x14285f2e0,dropped,,nothing in the executable refers to it
 0x14285f2f0,dropped,,nothing in the executable refers to it
 0x14285f310,dropped,,nothing in the executable refers to it
-0x14285f320,dropped,,nothing in the executable refers to it
+0x14285f320,todo,,
 0x14285f340,generated,,
 0x14285f3a0,generated,,
 0x14285f5a0,generated,,
@@ -4078,12 +4078,12 @@ address,status,rust_path,note
 0x1428ac070,dropped,,nothing in the executable refers to it
 0x1428b0b80,dropped,,nothing in the executable refers to it
 0x1428b9750,dropped,,nothing in the executable refers to it
-0x1428b97b0,dropped,,nothing in the executable refers to it
+0x1428b97b0,todo,,
 0x1428b9840,dropped,,keeps the lamps of a thing and the things of a lamp from frame to frame; here lamps_on chooses them when a thing is drawn
 0x1428b98e0,dropped,,nothing in the executable refers to it
 0x1428b9960,ported,f4_render::light::reach::lamps_on,crates/f4-oracle/tests/lamps.rs::clear_things_get_the_same_lamps
 0x1428b9b50,dropped,,keeps the lamps of a thing and the things of a lamp from frame to frame; here lamps_on chooses them when a thing is drawn
-0x1428b9b90,dropped,,nothing that the game calls leads to it
+0x1428b9b90,todo,,
 0x1428b9ba0,todo,,
 0x1428b9bf0,todo,,
 0x1428b9c00,dropped,,keeps the lamps of a thing and the things of a lamp from frame to frame; here lamps_on chooses them when a thing is drawn
@@ -4114,7 +4114,7 @@ address,status,rust_path,note
 0x1428bcc70,merged,,0x140032b70
 0x1428bcca0,generated,,
 0x1428bcdf0,todo,,
-0x1428bcf10,dropped,,nothing in the executable refers to it
+0x1428bcf10,todo,,
 0x1428bcf60,ported,f4_formats::nif::shape::LevelsTriShape,
 0x1428bcfb0,ported,f4_formats::nif::Nif::get,
 0x1428bcfc0,todo,,
@@ -4124,7 +4124,7 @@ address,status,rust_path,note
 0x1428bd110,dropped,,nothing in the executable refers to it
 0x1428bd160,todo,,
 0x1428bd1f0,todo,,
-0x1428bd200,dropped,,nothing in the executable refers to it
+0x1428bd200,todo,,
 0x1428bd270,todo,,
 0x1428bd300,todo,,
 0x1428bd3d0,generated,,
@@ -4141,16 +4141,16 @@ address,status,rust_path,note
 0x1428bdac0,ported,f4_render::forward_pass::technique::Technique::shaders,
 0x1428bdae0,dropped,,nothing in the executable refers to it
 0x1428bdaf0,dropped,,nothing in the executable refers to it
-0x1428bdd40,dropped,,nothing that the game calls leads to it
-0x1428bde10,dropped,,nothing that the game calls leads to it
+0x1428bdd40,todo,,
+0x1428bde10,todo,,
 0x1428bdeb0,dropped,,nothing in the executable refers to it
 0x1428be020,dropped,,nothing that the game calls leads to it
 0x1428be0a0,dropped,,nothing that the game calls leads to it
-0x1428be110,dropped,,nothing in the executable refers to it
-0x1428be180,dropped,,nothing that the game calls leads to it
+0x1428be110,todo,,
+0x1428be180,todo,,
 0x1428be1c0,todo,,
-0x1428be2e0,dropped,,nothing that the game calls leads to it
-0x1428be2f0,dropped,,nothing in the executable refers to it
+0x1428be2e0,todo,,
+0x1428be2f0,todo,,
 0x1428be330,todo,,
 0x1428be350,dropped,,nothing in the executable refers to it
 0x1428be360,dropped,,nothing in the executable refers to it
@@ -4387,7 +4387,7 @@ address,status,rust_path,note
 0x1428c8fb0,dropped,,"f4_formats::shader::read_shaders reads all shaders at once, and they stay"
 0x1428c8fd0,dropped,,"f4_formats::shader::read_shaders reads all shaders at once, and they stay"
 0x1428c8ff0,dropped,,"nothing in the executable calls it: macros are for compiling a shader from source, and the game reads compiled ones"
-0x1428c9000,dropped,,nothing in the executable refers to it
+0x1428c9000,todo,,
 0x1428c900c,generated,,
 0x1428c9020,generated,,
 0x1428c9080,dropped,,nothing in the executable refers to it
@@ -4706,13 +4706,13 @@ address,status,rust_path,note
 0x1428dd050,todo,,
 0x1428dd060,todo,,
 0x1428dd0e0,todo,,
-0x1428dd170,dropped,,nothing that the game calls leads to it
+0x1428dd170,todo,,
 0x1428dd2a0,dropped,,nothing in the executable refers to it
 0x1428dd300,dropped,,nothing in the executable refers to it
 0x1428dd3b0,dropped,,nothing in the executable refers to it
-0x1428dd400,dropped,,nothing that the game calls leads to it
+0x1428dd400,todo,,
 0x1428dd410,dropped,,nothing in the executable refers to it
-0x1428dd480,dropped,,nothing that the game calls leads to it
+0x1428dd480,todo,,
 0x1428dd5a0,todo,,
 0x1428dd640,todo,,
 0x1428dd700,generated,,

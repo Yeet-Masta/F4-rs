@@ -7,6 +7,7 @@ pub mod calendar;
 mod doors;
 pub mod game;
 pub mod hands;
+pub mod load;
 pub mod picture;
 pub mod stage;
 pub mod viewpoint;

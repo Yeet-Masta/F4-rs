@@ -265,16 +265,16 @@ address,status,rust_path,note
 0x140840b60,dropped,,nothing in the executable refers to it
 0x140840bb0,dropped,,nothing in the executable refers to it
 0x140840c00,todo,,
-0x140840c60,dropped,,nothing in the executable refers to it
+0x140840c60,todo,,
 0x140840e00,dropped,,nothing in the executable refers to it
 0x140840e60,dropped,,nothing in the executable refers to it
 0x140840fa0,todo,,
-0x1408410f0,dropped,,nothing that the game calls leads to it
+0x1408410f0,todo,,
 0x1408411a0,todo,,
 0x1408411d0,dropped,,nothing in the executable refers to it
 0x140841200,dropped,,nothing in the executable refers to it
 0x140841230,todo,,
-0x1408412d0,dropped,,nothing that the game calls leads to it
+0x1408412d0,todo,,
 0x1408415c0,todo,,
 0x140841850,dropped,,nothing in the executable refers to it
 0x1408418d0,dropped,,nothing in the executable refers to it
@@ -283,8 +283,8 @@ address,status,rust_path,note
 0x1408419d0,dropped,,nothing in the executable refers to it
 0x140841a20,merged,,0x1400014f0
 0x140841b20,dropped,,nothing that the game calls leads to it
-0x140841bd0,dropped,,nothing in the executable refers to it
-0x140841c60,dropped,,nothing that the game calls leads to it
+0x140841bd0,todo,,
+0x140841c60,todo,,
 0x140841d40,dropped,,nothing in the executable refers to it
 0x140841d80,todo,,
 0x140841e10,dropped,,nothing in the executable refers to it
@@ -681,7 +681,7 @@ address,status,rust_path,note
 0x14085b560,dropped,,nothing in the executable refers to it
 0x14085b5f0,dropped,,nothing in the executable refers to it
 0x14085b630,dropped,,nothing in the executable refers to it
-0x14085b750,todo,,
+0x14085b750,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
 0x14085b810,merged,,0x14085b750
 0x14085b8d0,merged,,0x14085b750
 0x14085b990,merged,,0x14085b750
@@ -689,7 +689,7 @@ address,status,rust_path,note
 0x14085bb10,merged,,0x14085b750
 0x14085bbd0,merged,,0x14085b750
 0x14085bc90,merged,,0x14085b750
-0x14085bd50,todo,,
+0x14085bd50,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
 0x14085be40,dropped,,nothing in the executable refers to it
 0x14085bed0,dropped,,nothing in the executable refers to it
 0x14085bf60,todo,,
@@ -1679,7 +1679,7 @@ address,status,rust_path,note
 0x14087a2a0,merged,,0x14087a000
 0x14087a300,dropped,,nothing in the executable refers to it
 0x14087a320,todo,,
-0x14087a350,todo,,
+0x14087a350,ported,f4_ai::combat::events::Listeners::listen,crates/f4-oracle/tests/combat_frame/hearing.rs::everybody_is_told_in_the_same_order
 0x14087a550,dropped,,nothing in the executable refers to it
 0x14087a570,generated,,
 0x14087a680,generated,,
@@ -1801,7 +1801,7 @@ address,status,rust_path,note
 0x14087ebc0,dropped,,nothing in the executable refers to it
 0x14087ec00,dropped,,nothing in the executable refers to it
 0x14087ec70,dropped,,nothing in the executable refers to it
-0x14087ecd0,todo,,
+0x14087ecd0,ported,f4_ai::combat::events::Listeners::leave,crates/f4-oracle/tests/combat_frame/hearing.rs::everybody_is_told_in_the_same_order
 0x14087eef0,ported,f4_ai::combat::tree::steps::Machine::update_watch,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x14087f010,dropped,,nothing in the executable refers to it
 0x14087f060,ported,f4_ai::combat::tree::steps::Machine::update_node,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
@@ -1939,7 +1939,7 @@ address,status,rust_path,note
 0x1408841a0,dropped,,nothing in the executable refers to it
 0x1408841c0,dropped,,nothing in the executable refers to it
 0x140884220,dropped,,nothing in the executable refers to it
-0x140884280,todo,,
+0x140884280,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
 0x140884370,dropped,,nothing in the executable refers to it
 0x1408843c0,dropped,,nothing in the executable refers to it
 0x140884430,dropped,,nothing in the executable refers to it
@@ -2002,7 +2002,7 @@ address,status,rust_path,note
 0x1408857d0,merged,,0x140868760
 0x140885800,dropped,,nothing in the executable refers to it
 0x140885810,dropped,,nothing in the executable refers to it
-0x140885820,todo,,
+0x140885820,dropped,,"tests one bit, or compares two names"
 0x140885840,dropped,,nothing that the game calls leads to it
 0x140885850,todo,,
 0x1408858d0,generated,,
@@ -2020,7 +2020,7 @@ address,status,rust_path,note
 0x140885dc0,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x140885e00,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x140885e30,merged,,0x140870210
-0x140885ea0,todo,,
+0x140885ea0,dropped,,"tests one bit, or compares two names"
 0x140885eb0,dropped,,nothing in the executable refers to it
 0x140885f30,dropped,,nothing in the executable refers to it
 0x140885fb0,dropped,,nothing in the executable refers to it
@@ -2121,11 +2121,11 @@ address,status,rust_path,note
 0x14088a0d0,dropped,,nothing in the executable refers to it
 0x14088a2f0,dropped,,nothing in the executable refers to it
 0x14088a310,dropped,,nothing in the executable refers to it
-0x14088a390,todo,,
+0x14088a390,ported,f4_ai::combat::board::Board::value,crates/f4-oracle/tests/combat_frame/boards.rs::values_by_key
 0x14088a460,dropped,,nothing in the executable refers to it
 0x14088a520,dropped,,nothing in the executable refers to it
 0x14088a5e0,dropped,,nothing in the executable refers to it
-0x14088a670,todo,,
+0x14088a670,ported,f4_ai::combat::board::Board::set,crates/f4-oracle/tests/combat_frame/boards.rs::values_by_key
 0x14088a860,dropped,,nothing in the executable refers to it
 0x14088a880,todo,,
 0x14088a9f0,dropped,,nothing in the executable refers to it
@@ -2189,12 +2189,12 @@ address,status,rust_path,note
 0x14088c350,dropped,,nothing in the executable refers to it
 0x14088c390,dropped,,nothing in the executable refers to it
 0x14088c460,generated,,
-0x14088c510,todo,,
-0x14088c520,todo,,
+0x14088c510,generated,,
+0x14088c520,generated,,
 0x14088c530,dropped,,nothing in the executable refers to it
 0x14088c570,dropped,,nothing in the executable refers to it
 0x14088c5b0,dropped,,nothing in the executable refers to it
-0x14088c600,todo,,
+0x14088c600,generated,,
 0x14088c610,dropped,,nothing in the executable refers to it
 0x14088c620,dropped,,nothing in the executable refers to it
 0x14088c630,generated,,
@@ -2223,7 +2223,7 @@ address,status,rust_path,note
 0x14088d1c0,dropped,,nothing in the executable refers to it
 0x14088d1e0,merged,,0x140011ca0
 0x14088d240,dropped,,nothing in the executable refers to it
-0x14088d260,todo,,
+0x14088d260,generated,,
 0x14088d270,merged,,0x140875a80
 0x14088d2d0,merged,,0x140875a80
 0x14088d330,merged,,0x140875cc0
@@ -2237,7 +2237,7 @@ address,status,rust_path,note
 0x14088d680,merged,,0x1408775a0
 0x14088d6b0,merged,,0x1408775a0
 0x14088d6e0,merged,,0x140886780
-0x14088d7f0,todo,,
+0x14088d7f0,ported,f4_ai::combat::board::save::Board::load,crates/f4-oracle/tests/combat_frame/boards.rs::boards_merge_and_are_saved
 0x14088d800,ported,f4_world::time::TimeStamp::later,crates/f4-oracle/tests/actor_values/time.rs::time_stamps
 0x14088d820,merged,,0x140004eb0
 0x14088d830,merged,,0x140004eb0
@@ -2264,7 +2264,7 @@ address,status,rust_path,note
 0x14088de10,merged,,0x14087b470
 0x14088de20,merged,,0x14087b470
 0x14088de30,merged,,0x140886af0
-0x14088def0,todo,,
+0x14088def0,ported,f4_ai::combat::board::save::Board::save,crates/f4-oracle/tests/combat_frame/boards.rs::boards_merge_and_are_saved
 0x14088df00,dropped,,nothing in the executable refers to it
 0x14088df10,merged,,0x1400126d0
 0x14088e060,dropped,,nothing in the executable refers to it
@@ -2683,53 +2683,53 @@ address,status,rust_path,note
 0x14089c580,dropped,,nothing in the executable refers to it
 0x14089c590,dropped,,nothing in the executable refers to it
 0x14089c5e0,dropped,,nothing in the executable refers to it
-0x14089c630,todo,,
-0x14089cc70,todo,,
-0x14089d230,todo,,
-0x14089d3b0,todo,,
-0x14089d540,todo,,
-0x14089d760,todo,,
-0x14089d990,todo,,
-0x14089da50,todo,,
-0x14089db20,todo,,
+0x14089c630,ported,f4_ai::combat::controller::Fighter::new,"untested: the original needs a whole actor; the state, the board and the timers that it makes are compared one by one"
+0x14089cc70,ported,f4_ai::combat::controller::frame::Fighter::end,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x14089d230,ported,f4_ai::combat::controller::frame::Fighter::can_update,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x14089d3b0,ported,f4_ai::combat::controller::frame::Fighter::update,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x14089d540,ported,f4_ai::combat::controller::frame::Fighter::update_far,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x14089d760,ported,f4_ai::combat::controller::frame::Fighter::change_distance,crates/f4-oracle/tests/combat_frame/styles.rs::who_comes_near_turns_to_the_target
+0x14089d990,ported,f4_ai::combat::controller::frame::Fighter::be_hit,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x14089da50,ported,f4_ai::combat::controller::frame::Fighter::be_attacked,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x14089db20,ported,f4_ai::combat::controller::frame::Fighter::lose_weapon,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
 0x14089db30,todo,,
-0x14089dcd0,todo,,
-0x14089dd90,todo,,
-0x14089dda0,todo,,
-0x14089ddc0,todo,,
+0x14089dcd0,ported,f4_ai::combat::controller::frame::Fighter::attack,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x14089dd90,dropped,,"gives one field, sets it, or passes the call on"
+0x14089dda0,ported,f4_ai::combat::controller::frame::Fighter::use_door,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x14089ddc0,ported,f4_ai::combat::controller::frame::Fighter::start_over,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
 0x14089de40,todo,,
-0x14089df30,todo,,
-0x14089df50,todo,,
+0x14089df30,dropped,,"gives one field, sets it, or passes the call on"
+0x14089df50,dropped,,"gives one field, sets it, or passes the call on"
 0x14089df70,todo,,
-0x14089e060,todo,,
-0x14089e230,todo,,
-0x14089e260,todo,,
-0x14089e270,todo,,
-0x14089e290,todo,,
-0x14089e440,todo,,
-0x14089e680,todo,,
-0x14089e7d0,todo,,
-0x14089e960,todo,,
-0x14089e9d0,todo,,
-0x14089ea20,todo,,
-0x14089ea60,todo,,
+0x14089e060,ported,f4_ai::combat::controller::frame::Fighter::begin,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x14089e230,ported,f4_ai::combat::controller::Fighter::is_fighting,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x14089e260,ported,f4_ai::combat::controller::Fighter::is_fleeing,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x14089e270,dropped,,"gives one field, sets it, or passes the call on"
+0x14089e290,ported,f4_ai::combat::controller::frame::Fighter::should_stop,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x14089e440,ported,f4_ai::combat::controller::frame::Fighter::set_target,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x14089e680,ported,f4_ai::combat::controller::frame::Fighter::can_change_target,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x14089e7d0,ported,f4_ai::combat::controller::frame::Fighter::update_target,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x14089e960,ported,f4_ai::combat::controller::choice::Choice::add,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x14089e9d0,ported,f4_ai::combat::controller::choice::Choice::remove,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x14089ea20,dropped,,"gives one field, sets it, or passes the call on"
+0x14089ea60,ported,f4_ai::combat::controller::frame::Fighter::change_style,crates/f4-oracle/tests/combat_frame/styles.rs::styles_change_trees
 0x14089ec60,todo,,
-0x14089ed40,todo,,
-0x14089ed50,todo,,
-0x14089ed60,todo,,
-0x14089ed70,todo,,
+0x14089ed40,ported,f4_ai::combat::controller::frame::Fighter::stand,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x14089ed50,ported,f4_ai::combat::controller::stance::Stances::force,untested: sets two fields
+0x14089ed60,ported,f4_ai::combat::controller::stance::Stances::clear,untested: sets one field
+0x14089ed70,ported,f4_ai::combat::controller::frame::Fighter::update_stance,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
 0x14089ef30,dropped,,nothing in the executable refers to it
-0x14089ef90,todo,,
-0x14089efb0,todo,,
-0x14089f5c0,todo,,
-0x14089fd00,todo,,
+0x14089ef90,dropped,,"gives one field, sets it, or passes the call on"
+0x14089efb0,ported,f4_ai::combat::controller::save::Fighter::save,crates/f4-oracle/tests/combat_frame/objects.rs::fighters_in_saves
+0x14089f5c0,ported,f4_ai::combat::controller::save::Fighter::load,crates/f4-oracle/tests/combat_frame/objects.rs::fighters_in_saves
+0x14089fd00,ported,f4_ai::combat::controller::fights::Fights::rejoin,crates/f4-ai/src/combat/controller/fights.rs::who_comes_out_of_a_save_finds_their_group
 0x14089fe70,todo,,
-0x14089ff80,todo,,
-0x14089ffb0,todo,,
-0x14089ffd0,todo,,
-0x1408a0000,todo,,
-0x1408a00c0,todo,,
-0x1408a0170,todo,,
+0x14089ff80,ported,f4_ai::combat::controller::frame::Fighter::pause,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x14089ffb0,ported,f4_ai::combat::controller::frame::Fighter::resume,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x14089ffd0,dropped,,"breaks the tree off and begins anew, which is one step: `Parts::restart_tree`"
+0x1408a0000,ported,f4_ai::combat::controller::frame::Fighter::set_inactive,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x1408a00c0,ported,f4_ai::combat::controller::choice::Choice::add,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x1408a0170,ported,f4_ai::combat::controller::frame::Fighter::remove_aim,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
 0x1408a0240,todo,,
 0x1408a0320,todo,,
 0x1408a0420,todo,,
@@ -2738,39 +2738,39 @@ address,status,rust_path,note
 0x1408a06c0,todo,,
 0x1408a06f0,todo,,
 0x1408a07c0,todo,,
-0x1408a0a00,todo,,
-0x1408a0a70,todo,,
-0x1408a0ac0,todo,,
+0x1408a0a00,ported,f4_ai::combat::controller::choice::Choice::add,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x1408a0a70,ported,f4_ai::combat::controller::choice::Choice::remove,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x1408a0ac0,dropped,,"gives one field, sets it, or passes the call on"
 0x1408a0b00,todo,,
 0x1408a0b90,todo,,
 0x1408a0c10,todo,,
 0x1408a0d40,todo,,
 0x1408a0da0,dropped,,nothing in the executable refers to it
-0x1408a1020,todo,,
-0x1408a1090,todo,,
+0x1408a1020,generated,,
+0x1408a1090,generated,,
 0x1408a10f0,todo,,
 0x1408a1120,todo,,
 0x1408a1150,todo,,
-0x1408a1210,todo,,
-0x1408a1450,todo,,
+0x1408a1210,ported,f4_ai::combat::controller::places::PlaceChecks::allow,crates/f4-oracle/tests/combat_frame/questions.rs::ways_straight_ahead
+0x1408a1450,ported,f4_ai::combat::controller::places::StraightPath::goal,crates/f4-oracle/tests/combat_frame/questions.rs::ways_straight_ahead
 0x1408a1930,todo,,
 0x1408a1a30,todo,,
 0x1408a1b60,todo,,
 0x1408a1d80,todo,,
-0x1408a2120,todo,,
-0x1408a22e0,todo,,
-0x1408a2330,todo,,
-0x1408a2410,todo,,
-0x1408a24c0,todo,,
-0x1408a2600,todo,,
+0x1408a2120,ported,f4_ai::combat::controller::places::SideSettings::takes_second,crates/f4-oracle/tests/combat_frame/questions.rs::sides_to_go_around
+0x1408a22e0,dropped,,"things are known by key, so no pointer has to be looked up or kept"
+0x1408a2330,dropped,,"things are known by key, so no pointer has to be looked up or kept"
+0x1408a2410,ported,f4_ai::combat::controller::Fighter::own_tree,crates/f4-oracle/tests/combat_frame/styles.rs::styles_change_trees
+0x1408a24c0,ported,f4_ai::combat::controller::Fighter::set_own_tree,crates/f4-oracle/tests/combat_frame/styles.rs::styles_change_trees
+0x1408a2600,ported,f4_ai::combat::controller::Fighter::forget_own_tree,crates/f4-oracle/tests/combat_frame/styles.rs::styles_change_trees
 0x1408a2680,todo,,
-0x1408a27b0,todo,,
-0x1408a2830,todo,,
-0x1408a2910,todo,,
-0x1408a2b00,todo,,
-0x1408a2c60,todo,,
-0x1408a2cd0,todo,,
-0x1408a2d40,todo,,
+0x1408a27b0,ported,f4_ai::combat::controller::frame::Fighter::update,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x1408a2830,ported,f4_ai::combat::controller::frame::Fighter::choose_aim,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x1408a2910,ported,f4_ai::combat::controller::frame::Fighter::update_body_aim,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x1408a2b00,ported,f4_ai::combat::controller::frame::Fighter::update_views,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x1408a2c60,ported,f4_ai::combat::controller::choice::Choice::choose,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x1408a2cd0,ported,f4_ai::combat::controller::frame::Fighter::update_areas,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x1408a2d40,ported,f4_ai::combat::controller::choice::Choice::choose,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
 0x1408a2e40,todo,,
 0x1408a2eb0,todo,,
 0x1408a2f50,todo,,
@@ -2779,7 +2779,7 @@ address,status,rust_path,note
 0x1408a30f0,dropped,,nothing in the executable refers to it
 0x1408a3160,dropped,,nothing in the executable refers to it
 0x1408a3190,dropped,,nothing in the executable refers to it
-0x1408a3270,todo,,
+0x1408a3270,ported,f4_ai::combat::controller::choice::sort,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
 0x1408a33b0,dropped,,nothing in the executable refers to it
 0x1408a33e0,dropped,,nothing that the game calls leads to it
 0x1408a3430,dropped,,nothing in the executable refers to it
@@ -2805,15 +2805,15 @@ address,status,rust_path,note
 0x1408a3ca0,dropped,,nothing in the executable refers to it
 0x1408a3ce0,dropped,,nothing in the executable refers to it
 0x1408a3d50,dropped,,nothing in the executable refers to it
-0x1408a3dc0,todo,,
-0x1408a3eb0,todo,,
+0x1408a3dc0,ported,f4_ai::combat::controller::choice::sort,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x1408a3eb0,ported,f4_ai::combat::controller::choice::sort,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
 0x1408a3f40,dropped,,nothing in the executable refers to it
-0x1408a3fb0,todo,,
+0x1408a3fb0,generated,,
 0x1408a4200,generated,,
 0x1408a43c0,dropped,,nothing in the executable refers to it
 0x1408a43f0,dropped,,nothing in the executable refers to it
-0x1408a4420,todo,,
-0x1408a4450,todo,,
+0x1408a4420,ported,f4_ai::combat::controller::Fighter::hear,crates/f4-oracle/tests/combat_frame/styles.rs::fighters_hear_of_ways
+0x1408a4450,ported,f4_ai::combat::controller::Fighter::hear,crates/f4-oracle/tests/combat_frame/styles.rs::fighters_hear_of_ways
 0x1408a4490,dropped,,nothing in the executable refers to it
 0x1408a44e0,dropped,,nothing in the executable refers to it
 0x1408a4560,dropped,,nothing in the executable refers to it
@@ -2833,13 +2833,13 @@ address,status,rust_path,note
 0x1408a4bd0,dropped,,nothing in the executable refers to it
 0x1408a4c60,todo,,
 0x1408a4d10,merged,,0x1406a5190
-0x1408a4de0,todo,,
+0x1408a4de0,generated,,
 0x1408a4f50,dropped,,nothing that the game calls leads to it
 0x1408a5030,dropped,,nothing in the executable refers to it
 0x1408a5080,dropped,,nothing in the executable refers to it
 0x1408a51d0,dropped,,nothing in the executable refers to it
-0x1408a5250,todo,,
-0x1408a52d0,todo,,
+0x1408a5250,ported,f4_ai::combat::events::Listeners::listens,crates/f4-oracle/tests/combat_frame/hearing.rs::everybody_is_told_in_the_same_order
+0x1408a52d0,ported,f4_ai::combat::events::Listeners::listens,crates/f4-oracle/tests/combat_frame/hearing.rs::everybody_is_told_in_the_same_order
 0x1408a53c0,merged,,0x1408a52d0
 0x1408a54b0,merged,,0x1408a52d0
 0x1408a55a0,merged,,0x1408a52d0
@@ -2853,13 +2853,13 @@ address,status,rust_path,note
 0x1408a5a90,dropped,,nothing in the executable refers to it
 0x1408a5ab0,dropped,,nothing in the executable refers to it
 0x1408a5af0,dropped,,nothing in the executable refers to it
-0x1408a5b50,todo,,
+0x1408a5b50,ported,f4_ai::combat::events::tell,crates/f4-oracle/tests/combat_frame/hearing.rs::everybody_is_told_in_the_same_order
 0x1408a5d40,merged,,0x1408a5b50
 0x1408a5f30,merged,,0x1408a5b50
 0x1408a6120,merged,,0x1408a5b50
 0x1408a6310,dropped,,nothing in the executable refers to it
 0x1408a63b0,dropped,,nothing in the executable refers to it
-0x1408a6450,todo,,
+0x1408a6450,generated,,
 0x1408a64f0,dropped,,nothing in the executable refers to it
 0x1408a6590,merged,,0x1408a6450
 0x1408a6630,dropped,,nothing in the executable refers to it
@@ -2922,7 +2922,7 @@ address,status,rust_path,note
 0x1408a8770,dropped,,nothing in the executable refers to it
 0x1408a87b0,dropped,,nothing in the executable refers to it
 0x1408a87f0,dropped,,nothing in the executable refers to it
-0x1408a8830,todo,,
+0x1408a8830,generated,,
 0x1408a8840,dropped,,nothing in the executable refers to it
 0x1408a8950,dropped,,nothing in the executable refers to it
 0x1408a8980,dropped,,nothing in the executable refers to it
@@ -2937,7 +2937,7 @@ address,status,rust_path,note
 0x1408a8bc0,dropped,,nothing in the executable refers to it
 0x1408a8bd0,dropped,,nothing in the executable refers to it
 0x1408a8c00,dropped,,nothing in the executable refers to it
-0x1408a8c30,todo,,
+0x1408a8c30,generated,,
 0x1408a8c80,merged,,0x140011790
 0x1408a8cd0,merged,,0x1400118d0
 0x1408a8ce0,dropped,,nothing in the executable refers to it
@@ -2986,8 +2986,8 @@ address,status,rust_path,note
 0x1408a9590,dropped,,nothing in the executable refers to it
 0x1408a95a0,dropped,,nothing in the executable refers to it
 0x1408a95b0,dropped,,nothing in the executable refers to it
-0x1408a95c0,todo,,
-0x1408a9920,todo,,
+0x1408a95c0,generated,,
+0x1408a9920,generated,,
 0x1408a9950,dropped,,nothing in the executable refers to it
 0x1408a9980,generated,,
 0x1408a9af0,dropped,,nothing in the executable refers to it
@@ -3004,28 +3004,28 @@ address,status,rust_path,note
 0x1408aa200,merged,,0x1406c1900
 0x1408aa290,dropped,,nothing in the executable refers to it
 0x1408aa320,dropped,,nothing in the executable refers to it
-0x1408aa3b0,todo,,
+0x1408aa3b0,generated,,
 0x1408aa4e0,merged,,0x1408aa3b0
-0x1408aa610,todo,,
+0x1408aa610,generated,,
 0x1408aa9b0,dropped,,nothing in the executable refers to it
 0x1408aaa00,dropped,,nothing in the executable refers to it
-0x1408aaa50,todo,,
-0x1408aaae0,todo,,
-0x1408aab30,todo,,
+0x1408aaa50,dropped,,writes or reads one or two numbers; whoever has them does it
+0x1408aaae0,dropped,,writes or reads one or two numbers; whoever has them does it
+0x1408aab30,dropped,,"things are known by key, so no pointer has to be looked up or kept"
 0x1408aacc0,dropped,,nothing in the executable refers to it
 0x1408aad40,dropped,,nothing in the executable refers to it
 0x1408aadd0,dropped,,nothing in the executable refers to it
 0x1408aadf0,merged,,0x140001590
 0x1408aae40,dropped,,nothing in the executable refers to it
 0x1408aae90,merged,,0x1400014f0
-0x1408aafe0,todo,,
-0x1408ab000,todo,,
-0x1408ab020,todo,,
+0x1408aafe0,dropped,,writes or reads one or two numbers; whoever has them does it
+0x1408ab000,dropped,,writes or reads one or two numbers; whoever has them does it
+0x1408ab020,dropped,,writes or reads one or two numbers; whoever has them does it
 0x1408ab040,dropped,,nothing in the executable refers to it
 0x1408ab050,dropped,,nothing in the executable refers to it
-0x1408ab060,todo,,
-0x1408ab0b0,todo,,
-0x1408ab100,todo,,
+0x1408ab060,dropped,,writes or reads one or two numbers; whoever has them does it
+0x1408ab0b0,dropped,,writes or reads one or two numbers; whoever has them does it
+0x1408ab100,dropped,,writes or reads one or two numbers; whoever has them does it
 0x1408ab200,dropped,,nothing in the executable refers to it
 0x1408ab250,dropped,,nothing in the executable refers to it
 0x1408ab2e0,dropped,,nothing in the executable refers to it
@@ -3132,7 +3132,7 @@ address,status,rust_path,note
 0x1408b1cd0,todo,,
 0x1408b1d90,todo,,
 0x1408b1ea0,merged,,0x14085b750
-0x1408b1f60,todo,,
+0x1408b1f60,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
 0x1408b2050,dropped,,nothing in the executable refers to it
 0x1408b20a0,dropped,,nothing in the executable refers to it
 0x1408b20f0,dropped,,nothing in the executable refers to it
@@ -3455,8 +3455,8 @@ address,status,rust_path,note
 0x1408bf3f0,dropped,,nothing in the executable refers to it
 0x1408bf400,merged,,0x140008400
 0x1408bf450,dropped,,nothing in the executable refers to it
-0x1408bf4a0,todo,,
-0x1408bf4c0,todo,,
+0x1408bf4a0,generated,,
+0x1408bf4c0,generated,,
 0x1408bf4e0,dropped,,nothing in the executable refers to it
 0x1408bf4f0,dropped,,nothing in the executable refers to it
 0x1408bf570,dropped,,nothing in the executable refers to it
@@ -3515,7 +3515,7 @@ address,status,rust_path,note
 0x1408c2ac0,dropped,,nothing in the executable refers to it
 0x1408c2b90,todo,,
 0x1408c2d70,dropped,,nothing in the executable refers to it
-0x1408c2e10,todo,,
+0x1408c2e10,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
 0x1408c2f00,dropped,,nothing in the executable refers to it
 0x1408c2f50,dropped,,nothing in the executable refers to it
 0x1408c3140,dropped,,nothing in the executable refers to it
@@ -4692,7 +4692,7 @@ address,status,rust_path,note
 0x140970200,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409706c0,merged,,0x14096d890
 0x140970a30,merged,,0x14096d890
-0x140970da0,dropped,,"only the game's unit test for shapes calls it, and nothing calls that"
+0x140970da0,todo,,
 0x140971320,merged,,0x140956f10
 0x1409715b0,merged,,0x140956f10
 0x140971840,merged,,0x140956f10
@@ -4710,7 +4710,7 @@ address,status,rust_path,note
 0x140973b50,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x140973fc0,merged,,0x140973b50
 0x140974430,merged,,0x140973b50
-0x1409748a0,dropped,,"only the game's unit test for shapes calls it, and nothing calls that"
+0x1409748a0,todo,,
 0x140974d50,merged,,0x14096d890
 0x1409750c0,merged,,0x140956f10
 0x140975350,merged,,0x140956f10
@@ -4729,7 +4729,7 @@ address,status,rust_path,note
 0x1409776c0,merged,,0x14096d890
 0x140977a30,merged,,0x140970200
 0x140977ef0,merged,,0x14096d890
-0x140978260,dropped,,"only the game's unit test for shapes calls it, and nothing calls that"
+0x140978260,todo,,
 0x140978640,merged,,0x14096d890
 0x1409789b0,merged,,0x140940a10
 0x140978c40,merged,,0x140940a10
@@ -6133,11 +6133,11 @@ address,status,rust_path,note
 0x1409b3980,dropped,,nothing in the executable refers to it
 0x1409b3b40,dropped,,nothing in the executable refers to it
 0x1409b3b90,dropped,,nothing in the executable refers to it
-0x1409b3be0,todo,,
-0x1409b3c00,todo,,
-0x1409b3c20,todo,,
-0x1409b3c40,todo,,
-0x1409b3c70,todo,,
+0x1409b3be0,dropped,,"things are known by key, so no pointer has to be looked up or kept"
+0x1409b3c00,dropped,,"things are known by key, so no pointer has to be looked up or kept"
+0x1409b3c20,dropped,,"things are known by key, so no pointer has to be looked up or kept"
+0x1409b3c40,dropped,,"the fighter is passed in, and not found through the thread that runs"
+0x1409b3c70,dropped,,"the fighter is passed in, and not found through the thread that runs"
 0x1409b3ca0,dropped,,nothing in the executable refers to it
 0x1409b3cb0,dropped,,nothing in the executable refers to it
 0x1409b3d30,dropped,,nothing in the executable refers to it
@@ -6214,7 +6214,7 @@ address,status,rust_path,note
 0x1409b75d0,todo,,
 0x1409b76d0,todo,,
 0x1409b77e0,dropped,,nothing in the executable refers to it
-0x1409b7820,todo,,
+0x1409b7820,ported,f4_ai::combat::board::Board::get,crates/f4-oracle/tests/combat_frame/boards.rs::values_by_key
 0x1409b7970,merged,,0x1408a52d0
 0x1409b7a60,merged,,0x1408a52d0
 0x1409b7b50,dropped,,nothing in the executable refers to it
@@ -6224,10 +6224,10 @@ address,status,rust_path,note
 0x1409b7e30,merged,,0x1408a5b50
 0x1409b8020,todo,,
 0x1409b80e0,merged,,0x14001df00
-0x1409b8160,todo,,
-0x1409b82e0,todo,,
+0x1409b8160,ported,f4_ai::combat::board::Board::remove,crates/f4-oracle/tests/combat_frame/boards.rs::values_by_key
+0x1409b82e0,ported,f4_ai::combat::board::Board::set,crates/f4-oracle/tests/combat_frame/boards.rs::values_by_key
 0x1409b84d0,dropped,,nothing in the executable refers to it
-0x1409b8510,todo,,
+0x1409b8510,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
 0x1409b8600,dropped,,nothing in the executable refers to it
 0x1409b8650,dropped,,nothing in the executable refers to it
 0x1409b86a0,dropped,,nothing in the executable refers to it
@@ -6252,20 +6252,20 @@ address,status,rust_path,note
 0x1409b8f10,dropped,,nothing in the executable refers to it
 0x1409b8f40,dropped,,nothing in the executable refers to it
 0x1409b8f70,todo,,
-0x1409b8ff0,todo,,
-0x1409b9000,todo,,
+0x1409b8ff0,generated,,
+0x1409b9000,generated,,
 0x1409b9010,merged,,0x140011910
 0x1409b9030,merged,,0x14088c600
 0x1409b9040,dropped,,nothing in the executable refers to it
 0x1409b9050,dropped,,nothing in the executable refers to it
 0x1409b9060,dropped,,nothing in the executable refers to it
-0x1409b90b0,todo,,
+0x1409b90b0,generated,,
 0x1409b90c0,dropped,,nothing in the executable refers to it
 0x1409b90d0,dropped,,nothing in the executable refers to it
 0x1409b9150,dropped,,nothing in the executable refers to it
-0x1409b9190,todo,,
-0x1409b91b0,todo,,
-0x1409b91c0,todo,,
+0x1409b9190,ported,f4_ai::combat::board::save::Board::load,crates/f4-oracle/tests/combat_frame/boards.rs::boards_merge_and_are_saved
+0x1409b91b0,generated,,
+0x1409b91c0,dropped,,does nothing
 0x1409b91e0,dropped,,nothing in the executable refers to it
 0x1409b91f0,dropped,,nothing in the executable refers to it
 0x1409b9200,dropped,,nothing in the executable refers to it
@@ -6276,7 +6276,7 @@ address,status,rust_path,note
 0x1409b9250,dropped,,nothing in the executable refers to it
 0x1409b9260,dropped,,nothing in the executable refers to it
 0x1409b9270,dropped,,nothing in the executable refers to it
-0x1409b9280,todo,,
+0x1409b9280,ported,f4_ai::combat::board::save::Board::save,crates/f4-oracle/tests/combat_frame/boards.rs::boards_merge_and_are_saved
 0x1409b9290,dropped,,nothing in the executable refers to it
 0x1409b92f0,dropped,,nothing in the executable refers to it
 0x1409b9330,dropped,,nothing in the executable refers to it
@@ -6309,10 +6309,10 @@ address,status,rust_path,note
 0x1409bae50,dropped,,nothing in the executable refers to it
 0x1409bae80,merged,,0x1408b16a0
 0x1409baea0,merged,,0x1408b16a0
-0x1409baf30,todo,,
+0x1409baf30,ported,f4_ai::combat::board::Board::value,crates/f4-oracle/tests/combat_frame/boards.rs::values_by_key
 0x1409bb070,merged,,0x1409b82e0
 0x1409bb260,dropped,,nothing in the executable refers to it
-0x1409bb2b0,todo,,
+0x1409bb2b0,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
 0x1409bb3a0,dropped,,nothing in the executable refers to it
 0x1409bb3f0,dropped,,nothing in the executable refers to it
 0x1409bb450,dropped,,nothing in the executable refers to it
@@ -6329,7 +6329,7 @@ address,status,rust_path,note
 0x1409bb8a0,generated,,
 0x1409bb900,todo,,
 0x1409bb9a0,merged,,0x1409b8ff0
-0x1409bb9b0,todo,,
+0x1409bb9b0,generated,,
 0x1409bb9d0,merged,,0x140011910
 0x1409bb9f0,merged,,0x14088c600
 0x1409bba00,todo,,
@@ -6396,9 +6396,9 @@ address,status,rust_path,note
 0x1409bce30,merged,,0x1400014f0
 0x1409bcea0,dropped,,nothing in the executable refers to it
 0x1409bced0,todo,,
-0x1409bcf30,todo,,
-0x1409bd020,todo,,
-0x1409bd110,todo,,
+0x1409bcf30,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x1409bd020,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x1409bd110,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
 0x1409bd200,dropped,,nothing in the executable refers to it
 0x1409bd250,dropped,,nothing in the executable refers to it
 0x1409bd2a0,dropped,,nothing in the executable refers to it
@@ -7388,7 +7388,7 @@ address,status,rust_path,note
 0x140d73dd0,todo,,
 0x140d73df0,todo,,
 0x140d73e10,todo,,
-0x140d73e30,dropped,,nothing in the executable refers to it
+0x140d73e30,todo,,
 0x140d73ea0,todo,,
 0x140d73f20,todo,,
 0x140d73f50,todo,,
@@ -7480,7 +7480,7 @@ address,status,rust_path,note
 0x140d7c920,todo,,
 0x140d7ca90,todo,,
 0x140d7cb40,todo,,
-0x140d7cc10,dropped,,nothing in the executable refers to it
+0x140d7cc10,todo,,
 0x140d7cc70,todo,,
 0x140d7ceb0,todo,,
 0x140d7d510,dropped,,nothing in the executable refers to it
@@ -7517,7 +7517,7 @@ address,status,rust_path,note
 0x140d7f140,todo,,
 0x140d7f1f0,todo,,
 0x140d7f2b0,dropped,,nothing in the executable refers to it
-0x140d7f2e0,dropped,,nothing in the executable refers to it
+0x140d7f2e0,todo,,
 0x140d7f520,todo,,
 0x140d7f570,dropped,,nothing in the executable refers to it
 0x140d7f620,dropped,,nothing in the executable refers to it
@@ -7617,7 +7617,7 @@ address,status,rust_path,note
 0x140d88a50,todo,,
 0x140d89200,todo,,
 0x140d892e0,todo,,
-0x140d895e0,dropped,,nothing in the executable refers to it
+0x140d895e0,todo,,
 0x140d89690,todo,,
 0x140d896e0,todo,,
 0x140d89730,todo,,
@@ -7644,7 +7644,7 @@ address,status,rust_path,note
 0x140d8a610,todo,,
 0x140d8a630,dropped,,nothing in the executable refers to it
 0x140d8a650,dropped,,nothing in the executable refers to it
-0x140d8a680,dropped,,nothing in the executable refers to it
+0x140d8a680,todo,,
 0x140d8a6d0,todo,,
 0x140d8a950,todo,,
 0x140d8af00,todo,,
@@ -7713,7 +7713,7 @@ address,status,rust_path,note
 0x140d956f0,todo,,
 0x140d95a50,todo,,
 0x140d95bd0,todo,,
-0x140d95e40,dropped,,nothing in the executable refers to it
+0x140d95e40,todo,,
 0x140d96030,todo,,
 0x140d96070,todo,,
 0x140d961b0,todo,,
@@ -7740,7 +7740,7 @@ address,status,rust_path,note
 0x140d97220,todo,,
 0x140d972a0,todo,,
 0x140d97480,todo,,
-0x140d97520,dropped,,nothing in the executable refers to it
+0x140d97520,todo,,
 0x140d977b0,todo,,
 0x140d97900,todo,,
 0x140d979b0,todo,,
@@ -7757,7 +7757,7 @@ address,status,rust_path,note
 0x140d98240,todo,,
 0x140d982c0,todo,,
 0x140d984a0,todo,,
-0x140d984c0,dropped,,nothing in the executable refers to it
+0x140d984c0,todo,,
 0x140d984d0,dropped,,nothing in the executable refers to it
 0x140d98520,todo,,
 0x140d98580,todo,,
@@ -7776,9 +7776,9 @@ address,status,rust_path,note
 0x140d9a9f0,todo,,
 0x140d9b2c0,todo,,
 0x140d9b9b0,todo,,
-0x140d9c1c0,dropped,,nothing in the executable refers to it
+0x140d9c1c0,todo,,
 0x140d9c270,todo,,
-0x140d9c290,dropped,,nothing in the executable refers to it
+0x140d9c290,todo,,
 0x140d9c3f0,todo,,
 0x140d9c410,todo,,
 0x140d9c5e0,todo,,
@@ -7910,8 +7910,8 @@ address,status,rust_path,note
 0x140da9880,todo,,
 0x140da9900,dropped,,nothing in the executable refers to it
 0x140da9970,todo,,
-0x140da99e0,dropped,,nothing in the executable refers to it
-0x140da9ab0,dropped,,nothing in the executable refers to it
+0x140da99e0,todo,,
+0x140da9ab0,todo,,
 0x140da9af0,todo,,
 0x140daa180,todo,,
 0x140daa230,todo,,
@@ -8012,7 +8012,7 @@ address,status,rust_path,note
 0x140daf7e0,todo,,
 0x140daf800,todo,,
 0x140daf820,todo,,
-0x140daf840,dropped,,nothing in the executable refers to it
+0x140daf840,todo,,
 0x140daf860,todo,,
 0x140daf880,todo,,
 0x140daf8c0,todo,,
@@ -8036,7 +8036,7 @@ address,status,rust_path,note
 0x140db03e0,todo,,
 0x140db0410,todo,,
 0x140db0440,dropped,,nothing in the executable refers to it
-0x140db0490,dropped,,nothing in the executable refers to it
+0x140db0490,todo,,
 0x140db04b0,dropped,,nothing in the executable refers to it
 0x140db04d0,dropped,,nothing in the executable refers to it
 0x140db04f0,dropped,,nothing in the executable refers to it
@@ -8116,7 +8116,7 @@ address,status,rust_path,note
 0x140db7380,todo,,
 0x140db7440,dropped,,nothing in the executable refers to it
 0x140db7530,todo,,
-0x140db75d0,dropped,,nothing in the executable refers to it
+0x140db75d0,todo,,
 0x140db7670,todo,,
 0x140db76c0,todo,,
 0x140db77a0,dropped,,nothing in the executable refers to it
@@ -8199,7 +8199,7 @@ address,status,rust_path,note
 0x140dbcfc0,todo,,
 0x140dbd0e0,todo,,
 0x140dbd110,todo,,
-0x140dbd1f0,dropped,,nothing in the executable refers to it
+0x140dbd1f0,todo,,
 0x140dbd260,todo,,
 0x140dbd290,todo,,
 0x140dbd2f0,todo,,
@@ -8221,7 +8221,7 @@ address,status,rust_path,note
 0x140dc0ea0,todo,,
 0x140dc1280,todo,,
 0x140dc12d0,todo,,
-0x140dc1320,dropped,,nothing in the executable refers to it
+0x140dc1320,todo,,
 0x140dc1460,ported,f4_ai::looking::candidates::HeadTracking::worth,crates/f4-oracle/tests/faces_move/judging.rs::the_same_one_is_worth_most
 0x140dc15f0,ported,f4_ai::looking::tracking::Tracking::track,crates/f4-oracle/tests/head_tracking.rs::heads_follow_the_same_targets
 0x140dc2180,ported,f4_ai::looking::candidates::best_target,crates/f4-oracle/tests/faces_move/judging.rs::the_same_one_is_worth_most
@@ -8267,7 +8267,7 @@ address,status,rust_path,note
 0x140dc3cb0,todo,,
 0x140dc3cd0,todo,,
 0x140dc3e90,ported,f4_gameplay::factions::Member::factions,crates/f4-oracle/tests/factions.rs::people_are_in_the_same_factions
-0x140dc3ef0,dropped,,nothing in the executable refers to it
+0x140dc3ef0,todo,,
 0x140dc3f20,todo,,
 0x140dc4040,dropped,,nothing in the executable refers to it
 0x140dc4080,todo,,
@@ -8640,8 +8640,8 @@ address,status,rust_path,note
 0x140dd46f0,dropped,,nothing in the executable refers to it
 0x140dd4760,dropped,,nothing in the executable refers to it
 0x140dd47b0,dropped,,nothing in the executable refers to it
-0x140dd47f0,dropped,,nothing in the executable refers to it
-0x140dd4880,dropped,,nothing in the executable refers to it
+0x140dd47f0,todo,,
+0x140dd4880,todo,,
 0x140dd4910,dropped,,nothing in the executable refers to it
 0x140dd4a20,dropped,,nothing in the executable refers to it
 0x140dd4b60,dropped,,nothing in the executable refers to it
@@ -8757,7 +8757,7 @@ address,status,rust_path,note
 0x140dd9110,merged,,0x140dd8ee0
 0x140dd9180,dropped,,nothing in the executable refers to it
 0x140dd9210,dropped,,nothing in the executable refers to it
-0x140dd92a0,dropped,,nothing in the executable refers to it
+0x140dd92a0,todo,,
 0x140dd9330,dropped,,nothing in the executable refers to it
 0x140dd93c0,dropped,,nothing in the executable refers to it
 0x140dd9450,dropped,,nothing in the executable refers to it
@@ -8827,7 +8827,7 @@ address,status,rust_path,note
 0x140ddbc20,merged,,0x1408a5b50
 0x140ddbe10,merged,,0x1408a5b50
 0x140ddc000,merged,,0x1408a5b50
-0x140ddc1f0,todo,,
+0x140ddc1f0,dropped,,events are told at once and not queued
 0x140ddc310,todo,,
 0x140ddc470,todo,,
 0x140ddc5a0,merged,,0x140ddc470
@@ -8958,7 +8958,7 @@ address,status,rust_path,note
 0x140de1790,dropped,,nothing in the executable refers to it
 0x140de17b0,dropped,,nothing in the executable refers to it
 0x140de17c0,dropped,,nothing in the executable refers to it
-0x140de17d0,todo,,
+0x140de17d0,dropped,,events are told at once and not queued
 0x140de1a80,dropped,,nothing in the executable refers to it
 0x140de1b00,todo,,
 0x140de1bb0,dropped,,nothing in the executable refers to it
@@ -9007,7 +9007,7 @@ address,status,rust_path,note
 0x140de3390,dropped,,nothing in the executable refers to it
 0x140de33c0,generated,,
 0x140de3430,dropped,,nothing in the executable refers to it
-0x140de3450,todo,,
+0x140de3450,generated,,
 0x140de34e0,dropped,,nothing in the executable refers to it
 0x140de3510,generated,,
 0x140de3580,generated,,
@@ -9257,7 +9257,7 @@ address,status,rust_path,note
 0x140dea870,dropped,,nothing in the executable refers to it
 0x140dea8d0,todo,,
 0x140dea8e0,dropped,,nothing in the executable refers to it
-0x140dea8f0,dropped,,nothing in the executable refers to it
+0x140dea8f0,todo,,
 0x140dea900,dropped,,nothing in the executable refers to it
 0x140dea910,dropped,,nothing in the executable refers to it
 0x140dea920,dropped,,nothing in the executable refers to it
@@ -9312,14 +9312,14 @@ address,status,rust_path,note
 0x140deb6b0,todo,,
 0x140deb710,todo,,
 0x140deb720,dropped,,nothing in the executable refers to it
-0x140deb730,dropped,,nothing in the executable refers to it
+0x140deb730,todo,,
 0x140deb750,dropped,,nothing in the executable refers to it
 0x140deb760,dropped,,nothing in the executable refers to it
 0x140deb770,dropped,,nothing in the executable refers to it
 0x140deb780,dropped,,nothing in the executable refers to it
 0x140deb790,dropped,,nothing in the executable refers to it
 0x140deb7a0,dropped,,nothing in the executable refers to it
-0x140deb7b0,dropped,,nothing in the executable refers to it
+0x140deb7b0,todo,,
 0x140deb7c0,todo,,
 0x140deb7d0,dropped,,nothing in the executable refers to it
 0x140deb7f0,dropped,,nothing in the executable refers to it
@@ -9439,7 +9439,7 @@ address,status,rust_path,note
 0x140df0260,todo,,
 0x140df0270,dropped,,nothing in the executable refers to it
 0x140df0280,dropped,,nothing in the executable refers to it
-0x140df0290,dropped,,nothing in the executable refers to it
+0x140df0290,todo,,
 0x140df02a0,dropped,,nothing in the executable refers to it
 0x140df02b0,dropped,,nothing in the executable refers to it
 0x140df02c0,ported,f4_forms::faction::Faction,
@@ -9547,7 +9547,7 @@ address,status,rust_path,note
 0x140df2a30,merged,,0x140df2960
 0x140df2a40,merged,,0x140df2960
 0x140df2a50,merged,,0x140df2960
-0x140df2a60,todo,,
+0x140df2a60,dropped,,events are told at once and not queued
 0x140df2a70,dropped,,empty in the game for everybody but the player
 0x140df2a80,dropped,,nothing in the executable refers to it
 0x140df2a90,dropped,,nothing in the executable refers to it
@@ -9577,7 +9577,7 @@ address,status,rust_path,note
 0x140df3270,dropped,,nothing in the executable refers to it
 0x140df3280,dropped,,nothing in the executable refers to it
 0x140df3290,dropped,,nothing in the executable refers to it
-0x140df32b0,dropped,,nothing in the executable refers to it
+0x140df32b0,todo,,
 0x140df32d0,dropped,,nothing in the executable refers to it
 0x140df32f0,dropped,,nothing in the executable refers to it
 0x140df3300,dropped,,nothing in the executable refers to it
@@ -10096,9 +10096,9 @@ address,status,rust_path,note
 0x140e0d6a0,generated,,
 0x140e0d6b0,generated,,
 0x140e0d6c0,dropped,,nothing in the executable refers to it
-0x140e0d6f0,dropped,,nothing in the executable refers to it
+0x140e0d6f0,todo,,
 0x140e0d710,dropped,,nothing in the executable refers to it
-0x140e0d730,dropped,,nothing in the executable refers to it
+0x140e0d730,todo,,
 0x140e0d750,dropped,,nothing in the executable refers to it
 0x140e0d770,dropped,,nothing in the executable refers to it
 0x140e0d790,dropped,,nothing in the executable refers to it
@@ -10119,7 +10119,7 @@ address,status,rust_path,note
 0x140e0efa0,todo,,
 0x140e0f050,todo,,
 0x140e0f130,todo,,
-0x140e0f200,dropped,,nothing in the executable refers to it
+0x140e0f200,todo,,
 0x140e0f2c0,todo,,
 0x140e0f3d0,todo,,
 0x140e0f4a0,todo,,
@@ -10238,7 +10238,7 @@ address,status,rust_path,note
 0x140e15360,todo,,
 0x140e154a0,todo,,
 0x140e154c0,todo,,
-0x140e154d0,dropped,,nothing in the executable refers to it
+0x140e154d0,todo,,
 0x140e15540,todo,,
 0x140e155a0,todo,,
 0x140e155b0,todo,,
@@ -10334,9 +10334,9 @@ address,status,rust_path,note
 0x140e18610,todo,,
 0x140e186e0,todo,,
 0x140e187c0,todo,,
-0x140e188b0,dropped,,nothing in the executable refers to it
+0x140e188b0,todo,,
 0x140e18900,merged,,0x140e188b0
-0x140e18950,dropped,,nothing in the executable refers to it
+0x140e18950,todo,,
 0x140e18a00,merged,,0x140e18950
 0x140e18ab0,dropped,,nothing in the executable refers to it
 0x140e18ad0,dropped,,nothing in the executable refers to it
@@ -10703,7 +10703,7 @@ address,status,rust_path,note
 0x140e28f80,todo,,
 0x140e290b0,todo,,
 0x140e29120,todo,,
-0x140e29160,dropped,,nothing in the executable refers to it
+0x140e29160,todo,,
 0x140e291d0,todo,,
 0x140e29200,todo,,
 0x140e29210,todo,,
@@ -10715,7 +10715,7 @@ address,status,rust_path,note
 0x140e296f0,todo,,
 0x140e29b00,todo,,
 0x140e29cb0,todo,,
-0x140e29e60,dropped,,nothing in the executable refers to it
+0x140e29e60,todo,,
 0x140e29f70,todo,,
 0x140e29f80,todo,,
 0x140e29f90,todo,,
@@ -10952,7 +10952,7 @@ address,status,rust_path,note
 0x140e37870,todo,,
 0x140e37890,dropped,,nothing in the executable refers to it
 0x140e378b0,dropped,,nothing in the executable refers to it
-0x140e378d0,dropped,,nothing in the executable refers to it
+0x140e378d0,todo,,
 0x140e378f0,todo,,
 0x140e37910,todo,,
 0x140e37930,todo,,
@@ -11023,7 +11023,7 @@ address,status,rust_path,note
 0x140e39fd0,todo,,
 0x140e3a0f0,todo,,
 0x140e3a170,todo,,
-0x140e3a1e0,dropped,,nothing in the executable refers to it
+0x140e3a1e0,todo,,
 0x140e3a380,todo,,
 0x140e3a3a0,todo,,
 0x140e3a420,dropped,,the timer is a field that Attention::pass_time and keep_default change
@@ -11105,7 +11105,7 @@ address,status,rust_path,note
 0x140e3c6b0,ported,f4_ai::looking::tracking::Tracking::track,crates/f4-oracle/tests/head_tracking.rs::heads_follow_the_same_targets
 0x140e3c710,ported,f4_ai::looking::tracking::Tracking::needs_body,crates/f4-oracle/tests/head_tracking.rs::heads_follow_the_same_targets
 0x140e3c730,dropped,,nothing in the executable refers to it
-0x140e3c750,dropped,,nothing in the executable refers to it
+0x140e3c750,todo,,
 0x140e3c770,todo,,
 0x140e3c8f0,todo,,
 0x140e3c910,todo,,
@@ -11129,7 +11129,7 @@ address,status,rust_path,note
 0x140e3ce90,todo,,
 0x140e3ceb0,todo,,
 0x140e3ced0,todo,,
-0x140e3cef0,dropped,,nothing in the executable refers to it
+0x140e3cef0,todo,,
 0x140e3cf10,dropped,,nothing in the executable refers to it
 0x140e3cf30,dropped,,nothing in the executable refers to it
 0x140e3cf50,todo,,
@@ -11400,7 +11400,7 @@ address,status,rust_path,note
 0x140e60240,todo,,
 0x140e60280,todo,,
 0x140e60330,todo,,
-0x140e60370,dropped,,nothing in the executable refers to it
+0x140e60370,todo,,
 0x140e605f0,todo,,
 0x140e60860,todo,,
 0x140e610f0,dropped,,nothing in the executable refers to it
@@ -11754,7 +11754,7 @@ address,status,rust_path,note
 0x140e710a0,todo,,
 0x140e71130,todo,,
 0x140e71230,todo,,
-0x140e71250,dropped,,nothing in the executable refers to it
+0x140e71250,todo,,
 0x140e71390,todo,,
 0x140e71490,todo,,
 0x140e71580,todo,,
@@ -11869,7 +11869,7 @@ address,status,rust_path,note
 0x140e767f0,todo,,
 0x140e76820,todo,,
 0x140e76840,todo,,
-0x140e76860,dropped,,nothing in the executable refers to it
+0x140e76860,todo,,
 0x140e76880,dropped,,nothing in the executable refers to it
 0x140e768b0,todo,,
 0x140e768d0,todo,,
@@ -11902,7 +11902,7 @@ address,status,rust_path,note
 0x140e78180,todo,,
 0x140e781a0,todo,,
 0x140e78250,dropped,,nothing in the executable refers to it
-0x140e782a0,dropped,,nothing in the executable refers to it
+0x140e782a0,todo,,
 0x140e78340,todo,,
 0x140e78370,todo,,
 0x140e783c0,todo,,
@@ -11949,12 +11949,12 @@ address,status,rust_path,note
 0x140e79420,dropped,,nothing in the executable refers to it
 0x140e79440,todo,,
 0x140e79460,todo,,
-0x140e79480,dropped,,nothing that the game calls leads to it
-0x140e794a0,dropped,,nothing that the game calls leads to it
+0x140e79480,todo,,
+0x140e794a0,todo,,
 0x140e794c0,todo,,
 0x140e794e0,dropped,,nothing in the executable refers to it
 0x140e79500,dropped,,nothing in the executable refers to it
-0x140e79520,dropped,,nothing that the game calls leads to it
+0x140e79520,todo,,
 0x140e79550,todo,,
 0x140e79570,todo,,
 0x140e79590,todo,,
@@ -12049,7 +12049,7 @@ address,status,rust_path,note
 0x140e83100,todo,,
 0x140e833e0,todo,,
 0x140e83600,todo,,
-0x140e83750,dropped,,nothing in the executable refers to it
+0x140e83750,todo,,
 0x140e83950,todo,,
 0x140e839e0,todo,,
 0x140e83a60,todo,,
@@ -12155,7 +12155,7 @@ address,status,rust_path,note
 0x140e89ac0,dropped,,nothing in the executable refers to it
 0x140e89b30,dropped,,nothing in the executable refers to it
 0x140e89bc0,merged,,0x1409d76c0
-0x140e89c30,dropped,,nothing in the executable refers to it
+0x140e89c30,todo,,
 0x140e89cd0,merged,,0x1409c9f10
 0x140e89d40,todo,,
 0x140e89df0,dropped,,nothing that the game calls leads to it
@@ -12623,7 +12623,7 @@ address,status,rust_path,note
 0x140e996d0,todo,,
 0x140e996f0,todo,,
 0x140e99870,todo,,
-0x140e99940,dropped,,nothing in the executable refers to it
+0x140e99940,todo,,
 0x140e99ac0,todo,,
 0x140e99c40,ported,f4_gameplay::crime::law::Law,crates/f4-oracle/tests/factions.rs::attacks_have_the_same_consequences
 0x140e99c60,todo,,
@@ -12635,12 +12635,12 @@ address,status,rust_path,note
 0x140e9a370,todo,,
 0x140e9a4c0,todo,,
 0x140e9a510,todo,,
-0x140e9a720,dropped,,nothing in the executable refers to it
+0x140e9a720,todo,,
 0x140e9a990,todo,,
 0x140e9ac60,todo,,
 0x140e9bde0,todo,,
 0x140e9be00,todo,,
-0x140e9bf30,dropped,,nothing in the executable refers to it
+0x140e9bf30,todo,,
 0x140e9c060,todo,,
 0x140e9c080,todo,,
 0x140e9c0b0,todo,,
@@ -12735,7 +12735,7 @@ address,status,rust_path,note
 0x140ea4d70,todo,,
 0x140ea4e80,todo,,
 0x140ea53f0,todo,,
-0x140ea54f0,dropped,,nothing in the executable refers to it
+0x140ea54f0,todo,,
 0x140ea55b0,ported,f4_ai::detection::sight::is_seen_by_player,crates/f4-oracle/tests/detection/world.rs::what_the_player_sees
 0x140ea5ab0,todo,,
 0x140ea5cc0,todo,,
@@ -12769,7 +12769,7 @@ address,status,rust_path,note
 0x140eabf20,ported,f4_gameplay::progress::level::Progress::missing_experience,crates/f4-oracle/tests/progress.rs::levels_are_done_in_the_same_parts
 0x140eabfe0,todo,,
 0x140eacd10,dropped,,nothing in the executable refers to it
-0x140eacde0,dropped,,nothing in the executable refers to it
+0x140eacde0,todo,,
 0x140eacef0,todo,,
 0x140eacf30,todo,,
 0x140ead060,todo,,
@@ -12788,7 +12788,7 @@ address,status,rust_path,note
 0x140eaf6b0,todo,,
 0x140eaff80,todo,,
 0x140eb0260,todo,,
-0x140eb02c0,dropped,,nothing in the executable refers to it
+0x140eb02c0,todo,,
 0x140eb03a0,todo,,
 0x140eb03d0,todo,,
 0x140eb0450,todo,,
@@ -12801,7 +12801,7 @@ address,status,rust_path,note
 0x140eb0920,ported,f4_gameplay::progress::difficulty::LoadedDifficulty::new,crates/f4-oracle/tests/progress.rs::difficulties_change_the_same
 0x140eb0a20,ported,f4_gameplay::progress::difficulty::survival_flag,crates/f4-oracle/tests/progress.rs::difficulties_change_the_same
 0x140eb0ab0,todo,,
-0x140eb0b60,dropped,,nothing in the executable refers to it
+0x140eb0b60,todo,,
 0x140eb0c20,todo,,
 0x140eb0eb0,todo,,
 0x140eb0f60,todo,,
@@ -12818,7 +12818,7 @@ address,status,rust_path,note
 0x140eb1c10,todo,,
 0x140eb1cb0,todo,,
 0x140eb1cd0,ported,f4_gameplay::crime::law::Warnings::add,crates/f4-oracle/tests/factions.rs::thieves_are_treated_alike
-0x140eb1d00,dropped,,nothing that the game calls leads to it
+0x140eb1d00,todo,,
 0x140eb1d30,todo,,
 0x140eb1d50,todo,,
 0x140eb1d80,todo,,
@@ -12912,7 +12912,7 @@ address,status,rust_path,note
 0x140eb7ec0,todo,,
 0x140eb7f70,todo,,
 0x140eb7f80,ported,f4_gameplay::dialogue::memory::Memory::finish,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_given
-0x140eb8090,dropped,,nothing in the executable refers to it
+0x140eb8090,todo,,
 0x140eb81b0,ported,f4_gameplay::dialogue::memory::Memory::is_resting,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_given
 0x140eb82a0,ported,f4_gameplay::dialogue::memory::Memory::wake,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_given
 0x140eb8600,todo,,
@@ -12928,7 +12928,7 @@ address,status,rust_path,note
 0x140eb8c00,todo,,
 0x140eb8c20,todo,,
 0x140eb8c50,todo,,
-0x140eb8df0,dropped,,nothing in the executable refers to it
+0x140eb8df0,todo,,
 0x140eb8e40,todo,,
 0x140eb8e60,todo,,
 0x140eb8e80,todo,,
@@ -14208,7 +14208,7 @@ address,status,rust_path,note
 0x140eed9f0,dropped,,nothing in the executable refers to it
 0x140eeda00,dropped,,nothing in the executable refers to it
 0x140eeda10,dropped,,nothing in the executable refers to it
-0x140eeda20,dropped,,nothing in the executable refers to it
+0x140eeda20,todo,,
 0x140eeda30,dropped,,nothing in the executable refers to it
 0x140eeda40,dropped,,nothing in the executable refers to it
 0x140eeda50,dropped,,nothing in the executable refers to it
@@ -14401,7 +14401,7 @@ address,status,rust_path,note
 0x140ef5480,todo,,
 0x140ef5490,dropped,,nothing in the executable refers to it
 0x140ef54b0,todo,,
-0x140ef54c0,dropped,,nothing in the executable refers to it
+0x140ef54c0,todo,,
 0x140ef54e0,dropped,,nothing in the executable refers to it
 0x140ef54f0,dropped,,nothing in the executable refers to it
 0x140ef5510,dropped,,nothing in the executable refers to it
@@ -14411,7 +14411,7 @@ address,status,rust_path,note
 0x140ef5560,dropped,,nothing in the executable refers to it
 0x140ef5570,dropped,,nothing in the executable refers to it
 0x140ef5580,dropped,,nothing in the executable refers to it
-0x140ef5590,dropped,,nothing in the executable refers to it
+0x140ef5590,todo,,
 0x140ef55a0,dropped,,nothing in the executable refers to it
 0x140ef5630,dropped,,nothing in the executable refers to it
 0x140ef56c0,dropped,,nothing in the executable refers to it
@@ -14704,7 +14704,7 @@ address,status,rust_path,note
 0x140f05220,todo,,
 0x140f05460,todo,,
 0x140f05520,todo,,
-0x140f05580,dropped,,nothing in the executable refers to it
+0x140f05580,todo,,
 0x140f058c0,todo,,
 0x140f05d90,todo,,
 0x140f06020,todo,,
@@ -14749,7 +14749,7 @@ address,status,rust_path,note
 0x140f09a60,dropped,,nothing in the executable refers to it
 0x140f09ad0,todo,,
 0x140f09e60,todo,,
-0x140f0a0e0,dropped,,nothing in the executable refers to it
+0x140f0a0e0,todo,,
 0x140f0a200,todo,,
 0x140f0a2d0,ported,f4_gameplay::crime::list::Crimes::list,crates/f4-oracle/tests/factions.rs::crimes_are_forgotten_alike
 0x140f0a3e0,ported,f4_gameplay::crime::law::Law::take_recent,crates/f4-oracle/tests/factions.rs::players_who_give_up_are_treated_alike
@@ -14764,7 +14764,7 @@ address,status,rust_path,note
 0x140f0b260,ported,f4_gameplay::crime::list::Crimes::of_kind,crates/f4-oracle/tests/factions.rs::crimes_are_found_alike
 0x140f0b2a0,ported,f4_gameplay::crime::law::Law::update,crates/f4-oracle/tests/factions.rs::crimes_are_forgotten_alike
 0x140f0b670,ported,f4_gameplay::crime::law::Law::calm_down,crates/f4-oracle/tests/factions.rs::factions_make_peace_alike
-0x140f0b820,dropped,,nothing in the executable refers to it
+0x140f0b820,todo,,
 0x140f0b9b0,todo,,
 0x140f0bd00,todo,,
 0x140f0c0d0,todo,,
@@ -14795,10 +14795,10 @@ address,status,rust_path,note
 0x140f0e380,todo,,
 0x140f0e5d0,todo,,
 0x140f0e650,todo,,
-0x140f0e660,dropped,,nothing in the executable refers to it
+0x140f0e660,todo,,
 0x140f0e7c0,todo,,
 0x140f0e900,todo,,
-0x140f0eb90,dropped,,nothing in the executable refers to it
+0x140f0eb90,todo,,
 0x140f0ec80,todo,,
 0x140f0edf0,todo,,
 0x140f0efd0,ported,f4_ai::detection::noise::Noises::clear,untested: it only forgets everything
@@ -14821,7 +14821,7 @@ address,status,rust_path,note
 0x140f10960,todo,,
 0x140f10a20,todo,,
 0x140f10a50,todo,,
-0x140f10af0,dropped,,nothing in the executable refers to it
+0x140f10af0,todo,,
 0x140f10b50,todo,,
 0x140f10bf0,dropped,,nothing in the executable refers to it
 0x140f10c20,todo,,
@@ -15174,12 +15174,12 @@ address,status,rust_path,note
 0x140f1fbc0,todo,,
 0x140f1fc80,todo,,
 0x140f1ff70,todo,,
-0x140f20350,dropped,,nothing that the game calls leads to it
-0x140f20650,dropped,,nothing that the game calls leads to it
+0x140f20350,todo,,
+0x140f20650,todo,,
 0x140f20970,todo,,
 0x140f209f0,todo,,
-0x140f20a70,dropped,,nothing in the executable refers to it
-0x140f20ba0,dropped,,nothing in the executable refers to it
+0x140f20a70,todo,,
+0x140f20ba0,todo,,
 0x140f20cf0,todo,,
 0x140f20d70,todo,,
 0x140f20df0,todo,,
@@ -18214,11 +18214,11 @@ address,status,rust_path,note
 0x140f8bd70,merged,,0x140011910
 0x140f8bd90,merged,,0x140011910
 0x140f8bdb0,dropped,,nothing in the executable refers to it
-0x140f8bdd0,dropped,,nothing in the executable refers to it
-0x140f8bdf0,dropped,,nothing in the executable refers to it
+0x140f8bdd0,todo,,
+0x140f8bdf0,todo,,
 0x140f8be00,merged,,0x140011ca0
 0x140f8bee0,dropped,,nothing in the executable refers to it
-0x140f8bf70,dropped,,nothing in the executable refers to it
+0x140f8bf70,todo,,
 0x140f8bfa0,dropped,,nothing in the executable refers to it
 0x140f8bfc0,todo,,
 0x140f8c080,merged,,0x1400126d0
@@ -19263,7 +19263,7 @@ address,status,rust_path,note
 0x140fc2c00,dropped,,nothing that the game calls leads to it
 0x140fc2d60,todo,,
 0x140fc2e40,dropped,,nothing in the executable refers to it
-0x140fc2f10,dropped,,nothing in the executable refers to it
+0x140fc2f10,todo,,
 0x140fc2f30,dropped,,nothing in the executable refers to it
 0x140fc3090,dropped,,nothing in the executable refers to it
 0x140fc30e0,dropped,,nothing in the executable refers to it
@@ -19976,13 +19976,13 @@ address,status,rust_path,note
 0x140ff6550,dropped,,nothing in the executable refers to it
 0x140ff6590,todo,,
 0x140ff6680,dropped,,nothing in the executable refers to it
-0x140ff66e0,todo,,
-0x140ff67d0,todo,,
-0x140ff68c0,todo,,
-0x140ff69b0,todo,,
-0x140ff6aa0,todo,,
-0x140ff6b90,todo,,
-0x140ff6c80,todo,,
+0x140ff66e0,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x140ff67d0,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x140ff68c0,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x140ff69b0,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x140ff6aa0,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x140ff6b90,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x140ff6c80,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
 0x140ff6d70,dropped,,nothing in the executable refers to it
 0x140ff6dc0,dropped,,nothing in the executable refers to it
 0x140ff6e10,merged,,0x1406aad30
@@ -20214,21 +20214,21 @@ address,status,rust_path,note
 0x140ffe670,todo,,
 0x140ffe780,merged,,0x140ffe670
 0x140ffe890,todo,,
-0x140ffe990,todo,,
-0x140ffea50,todo,,
-0x140ffed10,todo,,
+0x140ffe990,ported,f4_ai::combat::board::Board::get,crates/f4-oracle/tests/combat_frame/boards.rs::things_in_lists
+0x140ffea50,ported,f4_ai::combat::board::Board::add,crates/f4-oracle/tests/combat_frame/boards.rs::things_in_lists
+0x140ffed10,ported,f4_ai::combat::board::Board::has,crates/f4-oracle/tests/combat_frame/boards.rs::things_in_lists
 0x140ffedb0,merged,,0x1408a52d0
-0x140ffeeb0,todo,,
+0x140ffeeb0,ported,f4_ai::combat::board::save::Board::load,crates/f4-oracle/tests/combat_frame/boards.rs::boards_merge_and_are_saved
 0x140fff0d0,dropped,,nothing in the executable refers to it
 0x140fff110,dropped,,nothing in the executable refers to it
 0x140fff1a0,merged,,0x1408a5b50
 0x140fff390,merged,,0x1409b8020
 0x140fff480,dropped,,nothing in the executable refers to it
 0x140fff4f0,dropped,,nothing in the executable refers to it
-0x140fff5a0,todo,,
-0x140fff690,todo,,
-0x140fff780,todo,,
-0x140fff870,todo,,
+0x140fff5a0,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x140fff690,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x140fff780,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x140fff870,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
 0x140fff960,dropped,,nothing in the executable refers to it
 0x140fff9b0,dropped,,nothing in the executable refers to it
 0x140fffa00,dropped,,nothing in the executable refers to it
@@ -20285,36 +20285,36 @@ address,status,rust_path,note
 0x141000d00,todo,,
 0x141000da0,todo,,
 0x141000e20,todo,,
-0x141000ea0,todo,,
-0x141000ed0,todo,,
+0x141000ea0,generated,,
+0x141000ed0,generated,,
 0x141000ef0,merged,,0x140011910
 0x141000f10,merged,,0x140011910
 0x141000f30,merged,,0x140011910
 0x141000f50,merged,,0x140011910
-0x141000f70,todo,,
+0x141000f70,generated,,
 0x141000f80,dropped,,nothing in the executable refers to it
 0x141000f90,dropped,,nothing in the executable refers to it
 0x141000fd0,dropped,,nothing in the executable refers to it
 0x141001010,todo,,
-0x141001070,todo,,
+0x141001070,generated,,
 0x141001080,dropped,,nothing in the executable refers to it
-0x1410010f0,todo,,
-0x141001100,todo,,
-0x141001220,todo,,
+0x1410010f0,ported,f4_ai::combat::board::save::Board::load,crates/f4-oracle/tests/combat_frame/boards.rs::boards_merge_and_are_saved
+0x141001100,ported,f4_ai::combat::board::Board::merge,crates/f4-oracle/tests/combat_frame/boards.rs::boards_merge_and_are_saved
+0x141001220,ported,f4_ai::combat::board::save::Board::save,crates/f4-oracle/tests/combat_frame/boards.rs::boards_merge_and_are_saved
 0x1410012b0,todo,,
-0x141001360,todo,,
+0x141001360,dropped,,"keys are constants with their type, and flags are a set of bits; nothing has to be registered"
 0x141001390,generated,,
-0x1410013b0,todo,,
-0x141001430,todo,,
-0x141001480,todo,,
-0x1410015c0,todo,,
-0x141001670,todo,,
-0x1410017d0,todo,,
+0x1410013b0,dropped,,"keys are constants with their type, and flags are a set of bits; nothing has to be registered"
+0x141001430,generated,,
+0x141001480,generated,,
+0x1410015c0,ported,f4_ai::combat::board::Board::merge,crates/f4-oracle/tests/combat_frame/boards.rs::boards_merge_and_are_saved
+0x141001670,ported,f4_ai::combat::board::save::Board::save,crates/f4-oracle/tests/combat_frame/boards.rs::boards_merge_and_are_saved
+0x1410017d0,ported,f4_ai::combat::board::save::Board::load,crates/f4-oracle/tests/combat_frame/boards.rs::boards_merge_and_are_saved
 0x141001ae0,dropped,,nothing in the executable refers to it
-0x141001b70,todo,,
-0x141001c10,todo,,
-0x141001c90,todo,,
-0x141001d50,todo,,
+0x141001b70,dropped,,"keys are constants with their type, and flags are a set of bits; nothing has to be registered"
+0x141001c10,dropped,,"keys are constants with their type, and flags are a set of bits; nothing has to be registered"
+0x141001c90,dropped,,"keys are constants with their type, and flags are a set of bits; nothing has to be registered"
+0x141001d50,ported,f4_ai::combat::board::Board::merge,crates/f4-oracle/tests/combat_frame/boards.rs::boards_merge_and_are_saved
 0x141001f10,dropped,,nothing that the game calls leads to it
 0x141002000,dropped,,nothing that the game calls leads to it
 0x1410020a0,dropped,,nothing that the game calls leads to it
@@ -20640,14 +20640,14 @@ address,status,rust_path,note
 0x141015cf0,merged,,0x140859110
 0x141015dc0,merged,,0x1408591e0
 0x141015e90,dropped,,nothing in the executable refers to it
-0x141015f50,todo,,
+0x141015f50,ported,f4_ai::combat::board::Board::get,"untested: the same as for other types, whose copies are compared"
 0x141016050,todo,,
 0x141016100,dropped,,nothing in the executable refers to it
 0x141016150,dropped,,nothing in the executable refers to it
 0x1410161a0,todo,,
 0x141016240,todo,,
-0x1410162b0,todo,,
-0x141016390,todo,,
+0x1410162b0,ported,f4_ai::combat::board::Board::value,"untested: the same as for other types, whose copies are compared"
+0x141016390,ported,f4_ai::combat::board::Board::get,untested: asks for a cover by key; the same look-up is compared for other types
 0x141016450,dropped,,nothing in the executable refers to it
 0x141016470,dropped,,nothing in the executable refers to it
 0x1410164b0,dropped,,nothing in the executable refers to it
@@ -20657,7 +20657,7 @@ address,status,rust_path,note
 0x1410165f0,dropped,,nothing in the executable refers to it
 0x141016660,dropped,,nothing in the executable refers to it
 0x1410166c0,merged,,0x1409b8160
-0x141016840,todo,,
+0x141016840,ported,f4_ai::combat::board::Board::set,"untested: the same as for other types, whose copies are compared"
 0x141016a50,dropped,,nothing in the executable refers to it
 0x141016ac0,dropped,,nothing in the executable refers to it
 0x141016b10,dropped,,nothing in the executable refers to it
@@ -20665,12 +20665,12 @@ address,status,rust_path,note
 0x141016c10,merged,,0x14085b750
 0x141016cd0,merged,,0x14085b750
 0x141016d90,merged,,0x14085b750
-0x141016e50,todo,,
-0x141016f40,todo,,
-0x141017030,todo,,
-0x141017120,todo,,
-0x141017210,todo,,
-0x141017300,todo,,
+0x141016e50,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x141016f40,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x141017030,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x141017120,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x141017210,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x141017300,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
 0x1410173f0,dropped,,nothing in the executable refers to it
 0x141017480,merged,,0x14085bf60
 0x141017500,dropped,,nothing in the executable refers to it
@@ -20885,7 +20885,7 @@ address,status,rust_path,note
 0x14101d330,merged,,0x1408b7610
 0x14101d440,merged,,0x1408b7830
 0x14101d7d0,merged,,0x1408b7bc0
-0x14101db50,todo,,
+0x14101db50,generated,,
 0x14101db70,merged,,0x1409b9000
 0x14101db80,todo,,
 0x14101dc10,merged,,0x14086e690
@@ -20903,7 +20903,7 @@ address,status,rust_path,note
 0x14101dd50,merged,,0x140011910
 0x14101dd70,merged,,0x140011910
 0x14101dd90,merged,,0x140011910
-0x14101ddb0,todo,,
+0x14101ddb0,generated,,
 0x14101ddd0,dropped,,nothing in the executable refers to it
 0x14101dde0,dropped,,nothing in the executable refers to it
 0x14101ddf0,dropped,,nothing in the executable refers to it
@@ -20983,8 +20983,8 @@ address,status,rust_path,note
 0x1410201b0,merged,,0x14101fe50
 0x141020350,merged,,0x14101fe50
 0x1410204f0,todo,,
-0x141020570,todo,,
-0x1410205c0,todo,,
+0x141020570,ported,f4_ai::combat::board::save::Board::load,crates/f4-oracle/tests/combat_frame/objects.rs::fighters_in_saves
+0x1410205c0,dropped,,does nothing
 0x1410205d0,dropped,,nothing in the executable refers to it
 0x1410205e0,dropped,,nothing in the executable refers to it
 0x1410205f0,dropped,,nothing in the executable refers to it
@@ -21116,15 +21116,15 @@ address,status,rust_path,note
 0x141022cb0,dropped,,nothing in the executable refers to it
 0x141022d00,todo,,
 0x141022e80,todo,,
-0x141022f20,todo,,
+0x141022f20,ported,f4_ai::combat::controller::lines::Line::say,crates/f4-oracle/tests/combat_frame/lines.rs::everybody_is_quiet_as_long
 0x1410231b0,todo,,
-0x1410233b0,todo,,
-0x141023410,todo,,
-0x141023480,todo,,
+0x1410233b0,ported,f4_ai::combat::controller::lines::Line::is_due,crates/f4-oracle/tests/combat_frame/lines.rs::everybody_is_quiet_as_long
+0x141023410,ported,f4_ai::combat::controller::lines::Line::be_quiet,crates/f4-oracle/tests/combat_frame/lines.rs::everybody_is_quiet_as_long
+0x141023480,ported,f4_ai::combat::controller::lines::Line::keep_quiet,crates/f4-oracle/tests/combat_frame/lines.rs::one_board_is_quiet_as_long
 0x141023550,dropped,,nothing in the executable refers to it
 0x1410235c0,todo,,
-0x1410237c0,todo,,
-0x1410238f0,todo,,
+0x1410237c0,ported,f4_ai::combat::controller::lines::Line::is_due,crates/f4-oracle/tests/combat_frame/lines.rs::everybody_is_quiet_as_long
+0x1410238f0,ported,f4_ai::combat::controller::lines::Line::be_quiet,crates/f4-oracle/tests/combat_frame/lines.rs::everybody_is_quiet_as_long
 0x141023a30,dropped,,nothing in the executable refers to it
 0x141023a60,dropped,,nothing in the executable refers to it
 0x141023a90,dropped,,nothing in the executable refers to it
@@ -21439,7 +21439,7 @@ address,status,rust_path,note
 0x141037a30,todo,,
 0x141037b60,dropped,,nothing in the executable refers to it
 0x141037bf0,dropped,,nothing in the executable refers to it
-0x141037c60,todo,,
+0x141037c60,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
 0x141037d50,dropped,,nothing in the executable refers to it
 0x141037da0,dropped,,nothing in the executable refers to it
 0x141037df0,dropped,,nothing in the executable refers to it
@@ -22126,13 +22126,13 @@ address,status,rust_path,note
 0x141050e60,dropped,,nothing in the executable refers to it
 0x141050ee0,dropped,,nothing in the executable refers to it
 0x141050f60,merged,,0x1406a5190
-0x141051030,todo,,
-0x141051120,todo,,
-0x141051210,todo,,
-0x141051300,todo,,
-0x1410513f0,todo,,
-0x1410514e0,todo,,
-0x1410515d0,todo,,
+0x141051030,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x141051120,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x141051210,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x141051300,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x1410513f0,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x1410514e0,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x1410515d0,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
 0x1410516c0,dropped,,nothing in the executable refers to it
 0x141051710,merged,,0x1406aad30
 0x141051760,dropped,,nothing in the executable refers to it
@@ -22507,22 +22507,22 @@ address,status,rust_path,note
 0x1410609d0,merged,,0x14085b750
 0x141060a90,merged,,0x14085b750
 0x141060b50,merged,,0x14085b750
-0x141060c10,todo,,
-0x141060d00,todo,,
-0x141060df0,todo,,
-0x141060ee0,todo,,
-0x141060fd0,todo,,
-0x1410610c0,todo,,
-0x1410611b0,todo,,
-0x1410612a0,todo,,
-0x141061390,todo,,
-0x141061480,todo,,
-0x141061570,todo,,
-0x141061660,todo,,
-0x141061750,todo,,
-0x141061840,todo,,
-0x141061930,todo,,
-0x141061a20,todo,,
+0x141060c10,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x141060d00,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x141060df0,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x141060ee0,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x141060fd0,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x1410610c0,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x1410611b0,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x1410612a0,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x141061390,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x141061480,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x141061570,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x141061660,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x141061750,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x141061840,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x141061930,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x141061a20,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
 0x141061b10,dropped,,nothing in the executable refers to it
 0x141061b60,dropped,,nothing in the executable refers to it
 0x141061bb0,dropped,,nothing in the executable refers to it
@@ -24149,55 +24149,55 @@ address,status,rust_path,note
 0x141084030,dropped,,nothing in the executable refers to it
 0x141084040,dropped,,nothing in the executable refers to it
 0x141084090,dropped,,nothing in the executable refers to it
-0x1410840e0,todo,,
-0x141084190,todo,,
-0x1410841d0,todo,,
-0x1410843d0,todo,,
+0x1410840e0,generated,,
+0x141084190,generated,,
+0x1410841d0,dropped,,"makes and holds the managers of other parts of combat, which belong to those parts"
+0x1410843d0,generated,,
 0x141084610,todo,,
-0x141084740,todo,,
+0x141084740,ported,f4_ai::combat::controller::fights::Fights::clean_up,crates/f4-oracle/tests/combat_frame/fights.rs::people_join_the_same_groups
 0x1410848e0,todo,,
-0x141084b70,todo,,
-0x141084ba0,todo,,
-0x141084ca0,todo,,
-0x141084db0,todo,,
-0x141084dc0,todo,,
-0x141084e20,todo,,
-0x141084ef0,todo,,
-0x141084f90,todo,,
-0x141085040,todo,,
+0x141084b70,dropped,,gives fighters to jobs on other threads; `Fights::fighters` has their order
+0x141084ba0,ported,f4_ai::combat::controller::fights::Fights::attack,crates/f4-oracle/tests/combat_frame/fights.rs::people_join_the_same_groups
+0x141084ca0,ported,f4_ai::combat::controller::fights::Fights::join,crates/f4-oracle/tests/combat_frame/fights.rs::people_join_the_same_groups
+0x141084db0,dropped,,does nothing
+0x141084dc0,ported,f4_ai::combat::controller::fights::Fights::make_peace_with,crates/f4-oracle/tests/combat_frame/fights.rs::people_join_the_same_groups
+0x141084e20,ported,f4_ai::combat::controller::fights::Fights::rejoin,crates/f4-ai/src/combat/controller/fights.rs::who_comes_out_of_a_save_finds_their_group
+0x141084ef0,ported,f4_ai::combat::controller::fights::Fights::count_against,crates/f4-oracle/tests/combat_frame/fights.rs::people_join_the_same_groups
+0x141084f90,ported,f4_ai::combat::controller::fights::SearchSettings::lost_part,crates/f4-oracle/tests/combat_frame/fights.rs::hiding_from_everybody
+0x141085040,ported,f4_ai::combat::controller::fights::SearchSettings::points,crates/f4-oracle/tests/combat_frame/fights.rs::hiding_from_everybody
 0x1410850c0,todo,,
-0x141085150,todo,,
-0x141085320,todo,,
-0x141085440,todo,,
-0x141085560,todo,,
-0x141085580,todo,,
-0x1410855a0,todo,,
-0x1410855c0,todo,,
+0x141085150,ported,f4_ai::combat::controller::fights::Fights::wants_to_help,crates/f4-oracle/tests/combat_frame/fights.rs::people_join_the_same_groups
+0x141085320,ported,f4_ai::combat::controller::fights::Fights::has_target,crates/f4-ai/src/combat/controller/fights.rs::who_comes_out_of_a_save_finds_their_group
+0x141085440,ported,f4_ai::combat::controller::fights::Fights::has_target,crates/f4-ai/src/combat/controller/fights.rs::who_comes_out_of_a_save_finds_their_group
+0x141085560,dropped,,"keeps a list of local actors and of who fights them, which nothing reads"
+0x141085580,dropped,,"keeps a list of local actors and of who fights them, which nothing reads"
+0x1410855a0,dropped,,"keeps a list of local actors and of who fights them, which nothing reads"
+0x1410855c0,dropped,,"keeps a list of local actors and of who fights them, which nothing reads"
 0x1410855d0,dropped,,nothing in the executable refers to it
-0x1410856b0,todo,,
-0x141085810,todo,,
-0x141085af0,todo,,
+0x1410856b0,ported,f4_ai::combat::controller::music::Music::update,crates/f4-oracle/tests/combat_frame/fights.rs::music_starts_and_stops
+0x141085810,ported,f4_ai::combat::controller::music::MusicSettings::should_play,crates/f4-oracle/tests/combat_frame/fights.rs::which_fights_deserve_music
+0x141085af0,dropped,,"keeps a list of local actors and of who fights them, which nothing reads"
 0x141085c30,dropped,,nothing in the executable refers to it
-0x141085d30,todo,,
-0x141085eb0,todo,,
+0x141085d30,dropped,,"keeps a list of local actors and of who fights them, which nothing reads"
+0x141085eb0,dropped,,"keeps a list of local actors and of who fights them, which nothing reads"
 0x141086030,dropped,,nothing that the game calls leads to it
-0x141086350,todo,,
-0x1410866a0,todo,,
+0x141086350,ported,f4_ai::combat::controller::fights::Fights::save,crates/f4-oracle/tests/combat_frame/fights.rs::fights_in_saves
+0x1410866a0,ported,f4_ai::combat::controller::fights::Fights::load,crates/f4-oracle/tests/combat_frame/fights.rs::fights_in_saves
 0x141086c80,todo,,
 0x141086d90,todo,,
-0x141086db0,todo,,
-0x141086e90,todo,,
-0x141086f10,todo,,
-0x141086ff0,todo,,
+0x141086db0,ported,f4_ai::combat::controller::music::Music::reset,untested: the music part is what starting and stopping compares; the rest begins with `Fights::default`
+0x141086e90,ported,f4_ai::combat::controller::fights::Fights::group,crates/f4-ai/src/combat/controller/fights.rs::who_comes_out_of_a_save_finds_their_group
+0x141086f10,ported,f4_ai::combat::controller::fights::Fights::create,crates/f4-oracle/tests/combat_frame/fights.rs::people_join_the_same_groups
+0x141086ff0,ported,f4_ai::combat::controller::fights::Fights::split,crates/f4-oracle/tests/combat_frame/fights.rs::people_join_the_same_groups
 0x1410871c0,dropped,,nothing in the executable refers to it
 0x141087230,dropped,,nothing in the executable refers to it
 0x1410872a0,dropped,,nothing in the executable refers to it
 0x141087310,dropped,,nothing in the executable refers to it
 0x141087340,dropped,,nothing in the executable refers to it
-0x141087360,todo,,
+0x141087360,dropped,,gives fighters to jobs on other threads; `Fights::fighters` has their order
 0x1410873e0,dropped,,nothing in the executable refers to it
 0x141087420,dropped,,nothing in the executable refers to it
-0x1410874c0,todo,,
+0x1410874c0,ported,f4_ai::combat::controller::music::Duel::add,crates/f4-oracle/tests/combat_frame/fights.rs::strength_against_the_player
 0x141087580,dropped,,nothing in the executable refers to it
 0x1410875b0,dropped,,nothing that the game calls leads to it
 0x141087600,dropped,,nothing in the executable refers to it
@@ -24212,9 +24212,9 @@ address,status,rust_path,note
 0x1410879a0,dropped,,nothing in the executable refers to it
 0x141087a10,generated,,
 0x141087b00,merged,,0x14001ca10
-0x141087c50,todo,,
+0x141087c50,generated,,
 0x141087d60,dropped,,nothing in the executable refers to it
-0x141087e30,todo,,
+0x141087e30,generated,,
 0x141087f40,todo,,
 0x141088010,todo,,
 0x1410880e0,generated,,
@@ -24227,7 +24227,7 @@ address,status,rust_path,note
 0x141088630,dropped,,nothing in the executable refers to it
 0x141088690,dropped,,nothing in the executable refers to it
 0x1410886f0,generated,,
-0x1410887d0,todo,,
+0x1410887d0,generated,,
 0x1410889b0,dropped,,nothing in the executable refers to it
 0x141088a80,dropped,,nothing in the executable refers to it
 0x141088ae0,dropped,,nothing in the executable refers to it
@@ -24242,11 +24242,11 @@ address,status,rust_path,note
 0x141088e40,dropped,,nothing in the executable refers to it
 0x141088ea0,dropped,,nothing in the executable refers to it
 0x141088f00,dropped,,nothing in the executable refers to it
-0x141088f60,todo,,
+0x141088f60,ported,f4_ai::combat::controller::fights::Fights::create,crates/f4-oracle/tests/combat_frame/fights.rs::people_join_the_same_groups
 0x141089050,dropped,,nothing in the executable refers to it
 0x141089090,dropped,,nothing in the executable refers to it
 0x1410891b0,generated,,
-0x141089280,todo,,
+0x141089280,generated,,
 0x141089390,dropped,,nothing in the executable refers to it
 0x141089410,dropped,,nothing in the executable refers to it
 0x141089490,dropped,,nothing in the executable refers to it
@@ -24306,9 +24306,9 @@ address,status,rust_path,note
 0x14108a260,dropped,,nothing in the executable refers to it
 0x14108a2d0,dropped,,nothing in the executable refers to it
 0x14108a320,generated,,
-0x14108a3f0,todo,,
+0x14108a3f0,generated,,
 0x14108a530,generated,,
-0x14108a550,todo,,
+0x14108a550,ported,f4_ai::combat::controller::objects::Class::named,crates/f4-oracle/tests/combat_frame/objects.rs::classes_have_the_numbers_of_their_names
 0x14108a580,dropped,,nothing in the executable refers to it
 0x14108a5f0,dropped,,nothing in the executable refers to it
 0x14108a660,dropped,,nothing in the executable refers to it
@@ -24322,83 +24322,83 @@ address,status,rust_path,note
 0x14108ac00,dropped,,nothing in the executable refers to it
 0x14108ac60,generated,,
 0x14108ad00,dropped,,nothing in the executable refers to it
-0x14108ad60,todo,,
+0x14108ad60,dropped,,finds a maker of saved things by class; `Things::create` is a match
 0x14108adf0,merged,,0x140011ca0
-0x14108ae50,todo,,
-0x14108af00,todo,,
-0x14108b010,todo,,
+0x14108ae50,generated,,
+0x14108af00,generated,,
+0x14108b010,merged,,0x14108b190
 0x14108b190,merged,,0x14108b010
-0x14108b310,todo,,
-0x14108b4b0,todo,,
+0x14108b310,ported,f4_ai::combat::controller::objects::Loaded::load_shared,crates/f4-oracle/tests/combat_frame/objects.rs::things_are_written_once
+0x14108b4b0,dropped,,does nothing
 0x14108b4c0,merged,,0x14108b4b0
 0x14108b4d0,merged,,0x14108b4b0
 0x14108b4e0,dropped,,nothing in the executable refers to it
 0x14108b600,merged,,0x14108b4e0
-0x14108b720,todo,,
+0x14108b720,ported,f4_ai::combat::controller::objects::Loaded::load_mention,crates/f4-oracle/tests/combat_frame/objects.rs::things_are_written_once
 0x14108b860,dropped,,nothing in the executable refers to it
 0x14108b8d0,dropped,,nothing that the game calls leads to it
 0x14108b9c0,generated,,
-0x14108bad0,todo,,
+0x14108bad0,merged,,0x14108bbf0
 0x14108bbf0,merged,,0x14108bad0
-0x14108bd10,todo,,
-0x14108be40,todo,,
+0x14108bd10,ported,f4_ai::combat::controller::objects::Saved::save,crates/f4-oracle/tests/combat_frame/objects.rs::things_are_written_once
+0x14108be40,dropped,,does nothing
 0x14108be50,merged,,0x14108be40
 0x14108be60,merged,,0x14108be40
 0x14108be70,dropped,,nothing in the executable refers to it
 0x14108bf00,dropped,,nothing in the executable refers to it
-0x14108bf90,todo,,
+0x14108bf90,ported,f4_ai::combat::controller::objects::Saved::save_mention,crates/f4-oracle/tests/combat_frame/objects.rs::things_are_written_once
 0x14108c030,merged,,0x1400126d0
 0x14108c180,generated,,
-0x14108c210,todo,,
+0x14108c210,generated,,
 0x14108c3d0,dropped,,nothing in the executable refers to it
 0x14108c420,dropped,,nothing in the executable refers to it
 0x14108c4e0,dropped,,nothing in the executable refers to it
 0x14108c520,dropped,,nothing in the executable refers to it
-0x14108c560,todo,,
+0x14108c560,ported,f4_ai::combat::state::save::State::save,crates/f4-oracle/tests/combat_frame/saves.rs::states_in_saves
 0x14108c630,dropped,,nothing in the executable refers to it
-0x14108c6b0,todo,,
+0x14108c6b0,ported,f4_ai::combat::state::State::new,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
 0x14108c860,generated,,
-0x14108c8f0,todo,,
-0x14108c920,todo,,
-0x14108c9f0,todo,,
-0x14108ccd0,todo,,
-0x14108cd30,todo,,
-0x14108cda0,todo,,
+0x14108c8f0,ported,f4_ai::combat::state::reach::Reach::forget_targets,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x14108c920,ported,f4_ai::combat::controller::frame::Fighter::begin,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x14108c9f0,ported,f4_ai::combat::controller::frame::Fighter::update_state,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x14108ccd0,ported,f4_ai::combat::controller::frame::Fighter::update_far,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x14108cd30,ported,f4_ai::combat::controller::frame::Fighter::begin_shooting,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x14108cda0,merged,,0x14108cdd0
 0x14108cdc0,dropped,,nothing that the game calls leads to it
-0x14108cdd0,todo,,
-0x14108cdf0,todo,,
+0x14108cdd0,ported,f4_ai::combat::controller::frame::Fighter::attack,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x14108cdf0,ported,f4_ai::combat::state::Past::be_attacked,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
 0x14108ce60,dropped,,nothing in the executable refers to it
-0x14108ce70,todo,,
-0x14108cef0,todo,,
-0x14108cf70,todo,,
+0x14108ce70,ported,f4_ai::combat::controller::frame::Fighter::use_door,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x14108cef0,ported,f4_ai::combat::controller::frame::Fighter::lose_weapon,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x14108cf70,ported,f4_ai::combat::controller::frame::Fighter::start_over,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
 0x14108d150,dropped,,nothing in the executable refers to it
-0x14108d250,todo,,
+0x14108d250,ported,f4_ai::combat::state::target::TargetSight::last_visible_place,crates/f4-oracle/tests/combat_frame/questions.rs::questions_about_a_state
 0x14108d380,dropped,,nothing in the executable refers to it
-0x14108d4e0,todo,,
-0x14108d640,todo,,
-0x14108d7a0,todo,,
-0x14108d8d0,todo,,
-0x14108d9f0,todo,,
+0x14108d4e0,ported,f4_ai::combat::state::target::TargetSight::known_place,crates/f4-oracle/tests/combat_frame/questions.rs::questions_about_a_state
+0x14108d640,ported,f4_ai::combat::state::target::TargetSight::suspected_place,crates/f4-oracle/tests/combat_frame/questions.rs::questions_about_a_state
+0x14108d7a0,ported,f4_ai::combat::state::target::TargetSight::place,crates/f4-oracle/tests/combat_frame/questions.rs::questions_about_a_state
+0x14108d8d0,ported,f4_ai::combat::state::target::TargetSight::is_engaged,crates/f4-oracle/tests/combat_frame/questions.rs::questions_about_a_state
+0x14108d9f0,ported,f4_ai::combat::state::target::TargetSight::was_seen_recently,crates/f4-oracle/tests/combat_frame/questions.rs::questions_about_a_state
 0x14108da20,dropped,,nothing in the executable refers to it
-0x14108db50,todo,,
+0x14108db50,ported,f4_ai::combat::controller::frame::Fighter::look_for_dangers,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
 0x14108dda0,todo,,
-0x14108e050,todo,,
+0x14108e050,ported,f4_ai::combat::state::reach::Reach::is_unreachable,untested: says the opposite of it
 0x14108e080,dropped,,nothing in the executable refers to it
-0x14108e0e0,todo,,
-0x14108e1f0,todo,,
-0x14108e230,todo,,
-0x14108e370,todo,,
-0x14108e3a0,todo,,
-0x14108e4b0,todo,,
-0x14108e4d0,todo,,
-0x14108e730,todo,,
-0x14108e890,todo,,
-0x14108e920,todo,,
+0x14108e0e0,ported,f4_ai::combat::state::reach::Reach::is_unreachable,crates/f4-oracle/tests/combat_frame/questions.rs::places_out_of_reach
+0x14108e1f0,ported,f4_ai::combat::state::courage::Courage::boost,crates/f4-oracle/tests/combat_frame/questions.rs::questions_about_a_state
+0x14108e230,ported,f4_ai::combat::controller::frame::Fighter::compare_sides,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x14108e370,ported,f4_ai::combat::state::Past::recent_damage,crates/f4-oracle/tests/combat_frame/questions.rs::questions_about_a_state
+0x14108e3a0,ported,f4_ai::combat::state::courage::Courage::should_flee,crates/f4-oracle/tests/combat_frame/questions.rs::questions_about_a_state
+0x14108e4b0,ported,f4_ai::combat::controller::Fighter::is_hiding,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x14108e4d0,ported,f4_ai::combat::state::courage::HideSettings::should_hide,crates/f4-oracle/tests/combat_frame/questions.rs::questions_about_a_state
+0x14108e730,ported,f4_ai::combat::state::target::TargetSight::notice,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x14108e890,ported,f4_ai::combat::state::reach::Reach::of,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x14108e920,ported,f4_ai::combat::state::reach::Reach::distance,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
 0x14108e950,dropped,,nothing in the executable refers to it
 0x14108e980,dropped,,nothing in the executable refers to it
-0x14108e9c0,todo,,
-0x14108ec60,todo,,
-0x14108f140,todo,,
+0x14108e9c0,ported,f4_ai::combat::controller::frame::Fighter::cannot_reach,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
+0x14108ec60,ported,f4_ai::combat::state::save::State::save,crates/f4-oracle/tests/combat_frame/saves.rs::states_in_saves
+0x14108f140,ported,f4_ai::combat::state::save::State::load,crates/f4-oracle/tests/combat_frame/saves.rs::states_in_saves
 0x14108f640,dropped,,nothing in the executable refers to it
 0x14108f6f0,dropped,,nothing in the executable refers to it
 0x14108f720,dropped,,nothing that the game calls leads to it
@@ -24408,7 +24408,7 @@ address,status,rust_path,note
 0x14108f890,merged,,0x140001590
 0x14108f8e0,dropped,,nothing in the executable refers to it
 0x14108f930,merged,,0x1400014f0
-0x14108f990,todo,,
+0x14108f990,generated,,
 0x14108fa50,dropped,,nothing in the executable refers to it
 0x14108fb20,dropped,,nothing in the executable refers to it
 0x14108fcd0,dropped,,nothing in the executable refers to it
@@ -24424,7 +24424,7 @@ address,status,rust_path,note
 0x141090400,merged,,0x1408a52d0
 0x141090510,merged,,0x1408a5b50
 0x141090700,merged,,0x1408a5b50
-0x1410908f0,todo,,
+0x1410908f0,ported,f4_ai::combat::board::Board::set,crates/f4-oracle/tests/combat_frame/boards.rs::values_by_key
 0x141090ae0,dropped,,nothing in the executable refers to it
 0x141090b10,dropped,,nothing in the executable refers to it
 0x141090b40,generated,,
@@ -24445,8 +24445,8 @@ address,status,rust_path,note
 0x141091240,generated,,
 0x1410912c0,dropped,,nothing in the executable refers to it
 0x1410912f0,dropped,,nothing in the executable refers to it
-0x141091350,todo,,
-0x141091560,todo,,
+0x141091350,generated,,
+0x141091560,generated,,
 0x1410915b0,generated,,
 0x141091600,generated,,
 0x141091680,dropped,,nothing in the executable refers to it
@@ -24459,8 +24459,8 @@ address,status,rust_path,note
 0x141091990,dropped,,nothing in the executable refers to it
 0x141091a00,dropped,,nothing in the executable refers to it
 0x141091a60,merged,,0x1408aa3b0
-0x141091b90,todo,,
-0x141091c30,todo,,
+0x141091b90,generated,,
+0x141091c30,generated,,
 0x141091de0,dropped,,nothing in the executable refers to it
 0x141091e30,dropped,,nothing in the executable refers to it
 0x141091ec0,dropped,,nothing in the executable refers to it
@@ -24566,9 +24566,9 @@ address,status,rust_path,note
 0x1410989e0,merged,,0x14085b750
 0x141098aa0,merged,,0x14085b750
 0x141098b60,merged,,0x14085b750
-0x141098c20,todo,,
-0x141098d10,todo,,
-0x141098e00,todo,,
+0x141098c20,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x141098d10,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x141098e00,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
 0x141098ef0,dropped,,nothing in the executable refers to it
 0x141098f80,merged,,0x14085bf60
 0x141099000,dropped,,nothing in the executable refers to it
@@ -24958,10 +24958,10 @@ address,status,rust_path,note
 0x1410a4850,merged,,0x1400014f0
 0x1410a48c0,dropped,,nothing in the executable refers to it
 0x1410a48f0,todo,,
-0x1410a4960,todo,,
-0x1410a4a50,todo,,
-0x1410a4b40,todo,,
-0x1410a4c30,todo,,
+0x1410a4960,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x1410a4a50,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x1410a4b40,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x1410a4c30,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
 0x1410a4d20,dropped,,nothing in the executable refers to it
 0x1410a4d70,dropped,,nothing in the executable refers to it
 0x1410a4dc0,dropped,,nothing in the executable refers to it
@@ -25102,10 +25102,10 @@ address,status,rust_path,note
 0x1410ab570,todo,,
 0x1410ab740,dropped,,nothing in the executable refers to it
 0x1410ab7d0,dropped,,nothing in the executable refers to it
-0x1410ab820,todo,,
-0x1410ab910,todo,,
-0x1410aba00,todo,,
-0x1410abaf0,todo,,
+0x1410ab820,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x1410ab910,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x1410aba00,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x1410abaf0,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
 0x1410abbe0,dropped,,nothing in the executable refers to it
 0x1410abc30,dropped,,nothing in the executable refers to it
 0x1410abc80,dropped,,nothing in the executable refers to it
@@ -25982,7 +25982,7 @@ address,status,rust_path,note
 0x1410d4d40,dropped,,nothing in the executable refers to it
 0x1410d4dc0,merged,,0x1408a6310
 0x1410d4e40,todo,,
-0x1410d4ec0,todo,,
+0x1410d4ec0,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
 0x1410d4fb0,dropped,,nothing in the executable refers to it
 0x1410d5000,dropped,,nothing in the executable refers to it
 0x1410d5050,dropped,,nothing in the executable refers to it
@@ -27960,7 +27960,7 @@ address,status,rust_path,note
 0x1411204b0,merged,,0x14085b750
 0x141120570,merged,,0x14085b750
 0x141120630,merged,,0x14085b750
-0x1411206f0,todo,,
+0x1411206f0,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
 0x1411207e0,dropped,,nothing in the executable refers to it
 0x141120870,dropped,,nothing in the executable refers to it
 0x141120900,dropped,,nothing in the executable refers to it
@@ -28868,7 +28868,7 @@ address,status,rust_path,note
 0x1411423a0,dropped,,nothing in the executable refers to it
 0x1411423c0,dropped,,nothing in the executable refers to it
 0x1411423e0,dropped,,nothing in the executable refers to it
-0x141142560,todo,,
+0x141142560,ported,f4_ai::combat::board::Board::value,crates/f4-oracle/tests/combat_frame/boards.rs::values_by_key
 0x141142650,dropped,,nothing in the executable refers to it
 0x1411426a0,dropped,,nothing in the executable refers to it
 0x141142710,dropped,,nothing in the executable refers to it
@@ -29085,8 +29085,8 @@ address,status,rust_path,note
 0x1411483c0,merged,,0x1411013c0
 0x1411484d0,merged,,0x1408b7830
 0x141148860,merged,,0x1408b7bc0
-0x141148be0,todo,,
-0x141148c00,todo,,
+0x141148be0,generated,,
+0x141148c00,generated,,
 0x141148c10,merged,,0x141101be0
 0x141148ca0,merged,,0x14086e690
 0x141148cb0,merged,,0x14086e690
@@ -29170,7 +29170,7 @@ address,status,rust_path,note
 0x14114a900,merged,,0x140872ab0
 0x14114aef0,merged,,0x140873c80
 0x14114b4d0,dropped,,nothing in the executable refers to it
-0x14114b4f0,todo,,
+0x14114b4f0,generated,,
 0x14114b500,merged,,0x140874c80
 0x14114b510,merged,,0x140874c80
 0x14114b520,merged,,0x140874c80
@@ -29243,8 +29243,8 @@ address,status,rust_path,note
 0x14114cd40,merged,,0x141104410
 0x14114ceb0,merged,,0x1411049d0
 0x14114cef0,merged,,0x140886780
-0x14114d000,todo,,
-0x14114d070,todo,,
+0x14114d000,ported,f4_ai::combat::board::save::Board::load,crates/f4-oracle/tests/combat_frame/boards.rs::boards_merge_and_are_saved
+0x14114d070,ported,f4_ai::combat::board::Board::merge,crates/f4-oracle/tests/combat_frame/boards.rs::boards_merge_and_are_saved
 0x14114d090,dropped,,nothing in the executable refers to it
 0x14114d0a0,dropped,,nothing in the executable refers to it
 0x14114d0b0,dropped,,nothing in the executable refers to it
@@ -29277,7 +29277,7 @@ address,status,rust_path,note
 0x14114da10,merged,,0x1408bd230
 0x14114dae0,merged,,0x141105300
 0x14114db20,merged,,0x140886af0
-0x14114dbe0,todo,,
+0x14114dbe0,ported,f4_ai::combat::board::save::Board::save,crates/f4-oracle/tests/combat_frame/boards.rs::boards_merge_and_are_saved
 0x14114dc20,merged,,0x14087c9b0
 0x14114dd90,merged,,0x14087c9b0
 0x14114df00,merged,,0x1411056e0
@@ -29472,7 +29472,7 @@ address,status,rust_path,note
 0x141156b80,dropped,,nothing in the executable refers to it
 0x141156bc0,merged,,0x140ffb070
 0x141156c20,todo,,
-0x141156c90,todo,,
+0x141156c90,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
 0x141156d80,dropped,,nothing in the executable refers to it
 0x141156dd0,dropped,,nothing in the executable refers to it
 0x141156e20,dropped,,nothing in the executable refers to it
@@ -30048,7 +30048,7 @@ address,status,rust_path,note
 0x141169fa0,dropped,,nothing in the executable refers to it
 0x141169fc0,dropped,,nothing in the executable refers to it
 0x14116a020,dropped,,nothing in the executable refers to it
-0x14116a0b0,todo,,
+0x14116a0b0,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
 0x14116a1a0,dropped,,nothing in the executable refers to it
 0x14116a1f0,dropped,,nothing in the executable refers to it
 0x14116a240,dropped,,nothing in the executable refers to it
@@ -30315,7 +30315,7 @@ address,status,rust_path,note
 0x141172ba0,merged,,0x14085b750
 0x141172c60,merged,,0x14085b750
 0x141172d20,merged,,0x14085b750
-0x141172de0,todo,,
+0x141172de0,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
 0x141172ed0,dropped,,nothing in the executable refers to it
 0x141172f60,dropped,,nothing in the executable refers to it
 0x141172ff0,merged,,0x14085bf60
@@ -30791,7 +30791,7 @@ address,status,rust_path,note
 0x141181a00,dropped,,nothing in the executable refers to it
 0x141181a10,dropped,,nothing in the executable refers to it
 0x141181a20,dropped,,nothing in the executable refers to it
-0x141181a30,todo,,
+0x141181a30,dropped,,"gives one field, sets it, or passes the call on"
 0x141181a40,dropped,,nothing in the executable refers to it
 0x141181a50,dropped,,nothing in the executable refers to it
 0x141181a60,dropped,,nothing in the executable refers to it
@@ -32588,8 +32588,8 @@ address,status,rust_path,note
 0x1411c8d60,merged,,0x14085b750
 0x1411c8e20,merged,,0x14085b750
 0x1411c8ee0,merged,,0x14085b750
-0x1411c8fa0,todo,,
-0x1411c9090,todo,,
+0x1411c8fa0,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x1411c9090,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
 0x1411c9180,dropped,,nothing in the executable refers to it
 0x1411c9210,merged,,0x14085bf60
 0x1411c9290,dropped,,nothing in the executable refers to it
@@ -33359,7 +33359,7 @@ address,status,rust_path,note
 0x1411e0670,todo,,
 0x1411e0810,dropped,,nothing in the executable refers to it
 0x1411e08a0,dropped,,nothing in the executable refers to it
-0x1411e08c0,todo,,
+0x1411e08c0,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
 0x1411e09b0,dropped,,nothing in the executable refers to it
 0x1411e0a00,dropped,,nothing in the executable refers to it
 0x1411e0d80,dropped,,nothing in the executable refers to it
@@ -33744,8 +33744,8 @@ address,status,rust_path,note
 0x1411f1360,dropped,,nothing in the executable refers to it
 0x1411f13b0,todo,,
 0x1411f1430,dropped,,nothing in the executable refers to it
-0x1411f14b0,todo,,
-0x1411f15a0,todo,,
+0x1411f14b0,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x1411f15a0,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
 0x1411f1690,dropped,,nothing in the executable refers to it
 0x1411f16e0,dropped,,nothing in the executable refers to it
 0x1411f1730,dropped,,nothing in the executable refers to it
@@ -34108,9 +34108,9 @@ address,status,rust_path,note
 0x141204250,merged,,0x14085b750
 0x141204310,merged,,0x14085b750
 0x1412043d0,merged,,0x14085b750
-0x141204490,todo,,
-0x141204580,todo,,
-0x141204670,todo,,
+0x141204490,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x141204580,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
+0x141204670,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
 0x141204760,dropped,,nothing in the executable refers to it
 0x1412047e0,dropped,,nothing in the executable refers to it
 0x141204860,dropped,,nothing in the executable refers to it
@@ -36888,7 +36888,7 @@ address,status,rust_path,note
 0x14124c100,ported,f4_gameplay::camera::Moment::shake,crates/f4-oracle/tests/cameras/views.rs::from_behind_with_all_that_one_does
 0x14124c210,ported,f4_gameplay::camera::walls::Moment::keep_out_of_walls,crates/f4-oracle/tests/cameras/views.rs::from_behind_between_walls
 0x14124c5d0,ported,f4_gameplay::camera::walls::Moment::fade_who_is_close,crates/f4-oracle/tests/cameras/views.rs::from_behind_between_walls
-0x14124ca20,dropped,,nothing in the executable refers to it
+0x14124ca20,todo,,
 0x14124caa0,todo,,
 0x14124d000,todo,,
 0x14124d1b0,dropped,,"Only reads or sets one value, or calls one function"
@@ -37307,7 +37307,7 @@ address,status,rust_path,note
 0x142a70f50,dropped,,nothing in the executable refers to it
 0x142a70f60,dropped,,nothing in the executable refers to it
 0x142a70f70,dropped,,nothing in the executable refers to it
-0x142a70f80,todo,,
+0x142a70f80,generated,,
 0x142a70fa0,merged,,0x142a70f80
 0x142a70fc0,merged,,0x142a70f80
 0x142a70fe0,todo,,
@@ -37409,7 +37409,7 @@ address,status,rust_path,note
 0x142a71d50,merged,,0x142a70f80
 0x142a71d70,merged,,0x142a70f80
 0x142a71d90,merged,,0x142a70f80
-0x142a71db0,todo,,
+0x142a71db0,generated,,
 0x142a71de0,generated,,
 0x142a71e00,generated,,
 0x142a71e20,generated,,
@@ -39405,21 +39405,21 @@ address,status,rust_path,note
 0x142ab8440,dropped,,nothing in the executable refers to it
 0x142ab8450,dropped,,nothing in the executable refers to it
 0x142ab8460,dropped,,nothing in the executable refers to it
-0x142ab8470,todo,,
-0x142ab84f0,todo,,
-0x142ab8570,todo,,
-0x142ab85f0,todo,,
-0x142ab8670,todo,,
-0x142ab86f0,todo,,
-0x142ab8770,todo,,
-0x142ab87f0,todo,,
-0x142ab8870,todo,,
+0x142ab8470,generated,,
+0x142ab84f0,generated,,
+0x142ab8570,generated,,
+0x142ab85f0,generated,,
+0x142ab8670,generated,,
+0x142ab86f0,generated,,
+0x142ab8770,generated,,
+0x142ab87f0,generated,,
+0x142ab8870,generated,,
 0x142ab88f0,generated,,
 0x142ab8910,generated,,
-0x142ab8930,todo,,
-0x142ab89b0,todo,,
-0x142ab8a30,todo,,
-0x142ab8ab0,todo,,
+0x142ab8930,generated,,
+0x142ab89b0,generated,,
+0x142ab8a30,generated,,
+0x142ab8ab0,generated,,
 0x142ab8b30,generated,,
 0x142ab8b40,generated,f4_core::settings::Settings,
 0x142ab8ba0,generated,f4_core::settings::Settings,
@@ -39562,7 +39562,7 @@ address,status,rust_path,note
 0x142aba7a0,dropped,,nothing in the executable refers to it
 0x142aba7b0,merged,,0x142a70f80
 0x142aba7d0,merged,,0x142a70f80
-0x142aba7f0,todo,,
+0x142aba7f0,generated,,
 0x142aba870,generated,,
 0x142aba890,generated,,
 0x142aba8b0,generated,,

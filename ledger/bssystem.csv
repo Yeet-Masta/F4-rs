@@ -1,7 +1,7 @@
 address,status,rust_path,note
 0x141b41a60,generated,,
-0x141b41a70,dropped,,lists the pool for a memory report; nothing calls it
-0x141b41a90,dropped,,lists the pool for a memory report; nothing calls it
+0x141b41a70,todo,,
+0x141b41a90,todo,,
 0x141b41be0,generated,,
 0x141b41ca0,ported,f4_core::name::Name::new,
 0x141b41d40,ported,f4_core::name::Name::new,
@@ -95,7 +95,7 @@ address,status,rust_path,note
 0x141b45160,generated,,
 0x141b45170,ported,f4_core::name::Name,
 0x141b451a0,dropped,,names whose case matters are plain text
-0x141b451d0,dropped,,lists the pool for a memory report; nothing calls it
+0x141b451d0,todo,,
 0x141b45220,ported,f4_core::name::Name::new,
 0x141b452b0,ported,f4_core::name::Name::new,
 0x141b452d0,ported,f4_core::name::Name::new,
