@@ -59,8 +59,9 @@ pub struct QuestPlace {
     pub is_behind_door: bool,
     /// Whether the quest does not want it to be shown.
     pub is_hidden: bool,
-    /// Whether the thing itself has the keyword that the default object for enemies of quests names.
-    pub is_enemy: bool,
+    /// What place the thing itself is, if it has the keyword that says that it is to be shown as one: the default object
+    /// `QMLO`, "Quest Marker Location".
+    pub place: Option<Place>,
     /// Whether the thing itself is somebody alive and conscious who fights the player.
     pub fights_player: bool,
 }
@@ -196,7 +197,7 @@ fn add_quests(quests: &[QuestTarget], adding: &mut Adding<'_>) {
                 Icon::QuestDoor
             } else {
                 is_hostile |= place.fights_player;
-                if place.is_enemy { Icon::Enemy } else { Icon::Quest }
+                place.place.map_or(Icon::Quest, |place| Icon::Place(Some(place)))
             };
             if !place.is_hidden {
                 adding.add(place.target, icon, true, is_hostile);
@@ -299,7 +300,7 @@ mod tests {
             target: Some(target(5.0)),
             is_behind_door: false,
             is_hidden: false,
-            is_enemy: false,
+            place: None,
             fights_player: false,
         };
         let quest = QuestTarget { is_followed: true, is_hostile: false, places: vec![place; 10] };

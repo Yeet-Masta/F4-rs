@@ -312,7 +312,7 @@ fn within_half_a_turn(angle: f32) -> f32 {
     if angle > PI {
         (angle - -PI) % (PI - -PI) + -PI
     } else if angle < -PI {
-        (angle - PI) % (-PI - PI) + PI
+        (angle - -PI) % (PI - -PI) + PI
     } else {
         angle
     }
