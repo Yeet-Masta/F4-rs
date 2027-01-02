@@ -1,7 +1,11 @@
 //! Procedures of people who walk with others against the game's: the same states, requests and results in a made-up world.
 
+mod events;
 mod memory;
+mod people;
+mod places;
 mod route;
+mod warp;
 
 use std::{
     cell::RefCell,
@@ -89,7 +93,9 @@ fn made_up_world() -> MutexGuard<'static, Game> {
         // SAFETY: all have the signatures of those that they replace.
         unsafe {
             memory::replace_all(&mut game, &handles);
-            memory::replace_all(&mut game, &route::STAND_INS);
+            for stand_ins in [&route::STAND_INS[..], &people::STAND_INS, &places::STAND_INS, &warp::STAND_INS] {
+                memory::replace_all(&mut game, stand_ins);
+            }
         }
     });
     memory::forget();
