@@ -138,6 +138,17 @@ pub struct Hidden {
     pub height: f32,
 }
 
+/// Whom somebody hides from.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Enemy {
+    /// Where they will be in a moment, or where they are thought to be.
+    pub place: Vec3,
+    /// How high their eyes are.
+    pub eye_height: f32,
+    /// Whether the fighter is in front of them, within a quarter of a turn.
+    pub looks_here: bool,
+}
+
 impl CoverPlace {
     /// A place that nobody has looked at yet.
     fn new(seeker: &Seeker, edge: &Edge, stretch: &Stretch, offset: Offset, can_move: bool, meshes: &Meshes) -> Self {
@@ -199,11 +210,12 @@ impl CoverPlace {
             _ => false,
         };
         let reach = seeker.low_reach.unwrap_or(f32::MAX);
+        let sight = stretch.sight[side.index()].unwrap_or(f32::MAX);
         let is_at_end = offset.is_at_end()
             || stretch.uses(side)
                 && match side {
-                    Side::Left => along - reach <= stretch.ends[0],
-                    Side::Right => along + reach >= stretch.ends[1],
+                    Side::Left => along - reach <= sight,
+                    Side::Right => along + reach >= sight,
                 };
         let flags = place.flags;
         let allows_attacks = is_at_end
@@ -241,11 +253,27 @@ impl CoverPlace {
             && (!self.flags.contains(PlaceFlags::CAN_MOVE) || self.edge.is_there(meshes, settings))
     }
 
-    /// Whether the enemy is at a distance that is right for this cover, and on the other side of it.
-    pub fn is_against(&self, enemy: Vec3, range: Range) -> bool {
-        let offset = enemy - self.stands_at();
-        let squared = offset.length_squared();
-        squared >= range.min * range.min && squared <= range.max * range.max && offset.dot(self.edge.back) <= 0.0
+    /// Whether somebody can still use it, for whom an enemy may be at a distance within a range.
+    pub fn is_good(
+        &self,
+        hidden: &Hidden,
+        enemy: Option<&Enemy>,
+        range: Range,
+        meshes: &Meshes,
+        settings: &CoverSettings,
+    ) -> bool {
+        let is_behind = |enemy: &Enemy| {
+            let offset = enemy.place - self.stands_at();
+            let squared = offset.length_squared();
+            let is_in_range = squared >= range.min * range.min && squared <= range.max * range.max;
+            is_in_range && offset.dot(self.edge.back) <= 0.0
+        };
+        // Who is there already only minds enemies who look at them.
+        let protects = |enemy: &Enemy| {
+            self.flags.contains(PlaceFlags::IS_ENTERED) && !enemy.looks_here
+                || self.is_safe(hidden, enemy.place + Vec3::Z * enemy.eye_height, settings)
+        };
+        self.is_there(meshes, settings) && enemy.is_none_or(|enemy| is_behind(enemy) && protects(enemy))
     }
 
     /// Whether it still protects somebody from a threat, such as the eyes of an enemy.
@@ -322,20 +350,20 @@ impl CoverPlace {
         self.flags.set(PlaceFlags::IS_LEFT, other == Side::Left);
     }
 
-    /// How many degrees somebody who leans on this cover can aim to their left and right. `reach` is how far to the side their
-    /// weapon is, and `radius` how large they are.
-    pub fn aim_angles(&self, stance: Stance, side: Side, reach: f32, radius: f32) -> Option<[f32; 2]> {
-        /// Over cover, one can aim as far to both sides.
-        const OVER: f32 = 65.0;
-        /// Away from the cover.
-        const OUTWARD: f32 = 60.0;
-        /// Across it, for somebody who stands too far behind it, just right, or beyond the end.
-        const INWARD: [f32; 3] = [-30.0, 10.0, 30.0];
+    /// How many degrees somebody who leans on this cover can aim to their left and right.
+    pub fn aim_angles(
+        &self,
+        stance: Stance,
+        side: Side,
+        leaner: &Leaner,
+        settings: &CoverSettings,
+    ) -> Option<[f32; 2]> {
+        let Leaner { radius, reach } = *leaner;
         if !stance.is_leaning() {
             return None;
         }
         if !stance.is_past_end() {
-            return Some([OVER; 2]);
+            return Some([settings.aim_angle; 2]);
         }
         let hides = if self.stretch.is_narrow() {
             self.stretch.sight[side.index()].unwrap_or(f32::MAX) - reach
@@ -346,10 +374,11 @@ impl CoverPlace {
             Side::Left => hides - self.attack_offset,
             Side::Right => self.attack_offset - hides,
         };
-        let inward = stretch_bent(beyond, [-radius, 0.0, radius], INWARD);
+        let inward = [settings.aim_hidden_angle, settings.aim_usual_angle, settings.aim_inner_angle];
+        let inward = stretch_bent(beyond, [-radius, 0.0, radius], inward);
         Some(match side {
-            Side::Left => [OUTWARD, inward],
-            Side::Right => [inward, OUTWARD],
+            Side::Left => [settings.aim_outer_angle, inward],
+            Side::Right => [inward, settings.aim_outer_angle],
         })
     }
 }

@@ -79,8 +79,12 @@ fn bits(vector: impl Into<[f32; 3]>) -> [u32; 3] {
 /// Holds two edges against each other.
 pub fn is_same_edge(ours: &Edge, theirs: &GameEdge) -> bool {
     let (triangle, edge) = ours.triangle.map_or((u16::MAX, -1), |(triangle, edge)| (triangle, edge as i32));
+    (triangle, edge) == (theirs.triangle, theirs.edge) && is_same_but_for_triangle(ours, theirs)
+}
+
+/// The same, where one edge can belong to several triangles. The game takes the first one in a table without an order.
+pub fn is_same_but_for_triangle(ours: &Edge, theirs: &GameEdge) -> bool {
     Maps::id(theirs.info) == ours.mesh.id.0
-        && (triangle, edge) == (theirs.triangle, theirs.edge)
         && ours.ends.map(bits) == theirs.ends.map(bits)
         && bits(ours.back) == bits(theirs.back)
         && bits(ours.along) == bits(theirs.along)

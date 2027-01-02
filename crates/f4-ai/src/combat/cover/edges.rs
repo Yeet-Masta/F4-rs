@@ -108,10 +108,19 @@ impl<'a> Pieces<'a> {
         self.0.cover_places.get(&(triangle << 2 | edge as u16)).copied()
     }
 
-    /// The edge of a triangle to which a piece belongs.
+    /// The triangle from which one comes to a piece, and the edge of that: the first one that is not deleted, if there are
+    /// several.
     fn triangle_at(self, number: u16) -> Option<(u16, usize)> {
-        let (place, _) = self.0.cover_places.iter().find(|(_, piece)| **piece == number)?;
-        Some((place >> 2, usize::from(place & 3)))
+        /// The flag of a triangle that is no longer there.
+        const IS_DELETED: u32 = 1 << 5;
+        let is_there = |triangle: u16| {
+            self.0.triangles.get(usize::from(triangle)).is_some_and(|triangle| triangle.flags & IS_DELETED == 0)
+        };
+        let places = || self.0.cover_places.iter().filter(|(_, piece)| **piece == number).map(|(&place, _)| place);
+        let place = places().find(|place| is_there(place >> 2)).or_else(|| places().next_back())?;
+        // The original loses a bit here, and takes the second edge for the first one. So it does not find this edge again, and
+        // cover there that can move counts as gone.
+        Some((place >> 2, usize::from(place & 2)))
     }
 
     /// The last piece of the same edge on a side.

@@ -3,7 +3,7 @@
 use std::sync::atomic::Ordering;
 
 use f4_ai::combat::{
-    cover::{CoverGround, CoverSearch, CoverSettings, Heights, Seeker, height_in_steps},
+    cover::{CoverGround, CoverSearch, CoverSettings, Edge, Seeker, Side, height_in_steps},
     ways::{Areas, Covers, Spot},
 };
 use f4_core::random::Random;
@@ -15,9 +15,10 @@ use crate::{
     fighting::{MadeUp, SEARCH},
     ground::Ground,
     looking::any_dangers,
+    room,
     seekers::{
-        GameCandidate, GameEdge, GameSearch, GameStretch, any_seeker, is_same_edge, is_same_stretch, place_with_cover,
-        threat_to,
+        GameCandidate, GameEdge, GameSearch, GameStretch, any_seeker, is_same_but_for_triangle, is_same_edge,
+        is_same_stretch, place_with_cover, threat_to,
     },
     taken::{Found, new_map},
     world::place_at,
@@ -61,6 +62,7 @@ struct Counts {
     found: usize,
     released: usize,
     connected: usize,
+    elsewhere: usize,
     kinds: [usize; 7],
 }
 
@@ -175,7 +177,7 @@ fn people_hide_in_the_same_places() {
         let ground = case.ground;
         new_map(&ground.game);
         let mut found = Found::default();
-        for _ in 0..25 {
+        for _ in 0..50 {
             look_around(ground, &mut found, &mut counts, random);
             found.check(&ground.game);
             for number in 0..found.places.len() {
@@ -185,11 +187,82 @@ fn people_hide_in_the_same_places() {
                 }
             }
             found.check(&ground.game);
+            for _ in 0..3 {
+                compare_connected(ground, &mut found, &mut counts, random);
+            }
         }
     });
     println!("{counts:?}");
     let is_varied = counts.kinds[1..].iter().all(|&count| count > 20);
     assert!(is_varied && counts.found > 300 && counts.at_end > 300 && counts.released > 300, "{counts:?}");
+}
+
+/// A place in cover as the game keeps those that are connected.
+type GameConnected = ([u16; 2], f32, f32, u8);
+
+/// The places to which one gets from another one without leaving cover.
+fn compare_connected(ground: &Ground, found: &mut Found, counts: &mut Counts, random: &mut Random) {
+    const FIND: usize = 0x1_4100_ce70;
+    /// The list has room for 16 in itself, and says so.
+    const IS_INSIDE: u32 = 1 << 31;
+    const COUNT: usize = 0x108;
+    if found.places.is_empty() {
+        return;
+    }
+    let settings: CoverSettings = ground.game.settings(0);
+    let (from, theirs_from) = found.places[random.below(found.places.len() as u32) as usize];
+    let hides_at = found.ours.place(from).unwrap().hides_at;
+    let Some(place) = place_with_cover(ground, random) else { return };
+    let threat =
+        if random.below(4) == 0 { threat_to(ground, place, random) } else { found.ours.place(from).unwrap().threat };
+    let seeker = any_seeker(hides_at, threat, &settings, random);
+    let (request, walker) = any_request(ground, random);
+    let (dangers, areas) = (any_dangers(&request, random), Areas::default());
+    let around = around(ground, &walker, place, &dangers, &areas, &settings);
+    let farthest = [200.0, 600.0, 3000.0][random.below(3) as usize];
+    let ours = CoverSearch::new(seeker.clone(), around, &mut found.ours).connected(from, farthest);
+    let search = GameSearch::new(&ground.game, &seeker);
+    let mut list = room(0x120);
+    let list = list.as_mut_ptr().cast::<u8>();
+    // SAFETY: the signature is that of the original, which gets an empty list.
+    let theirs: Vec<GameConnected> = unsafe {
+        list.cast::<u32>().write(IS_INSIDE | 16);
+        ground.game.function::<unsafe extern "win64" fn(usize, usize, f32, *mut u8) -> bool>(FIND)(
+            theirs_from,
+            search.address,
+            farthest,
+            list,
+        );
+        let is_inside = list.cast::<u32>().read() & IS_INSIDE != 0;
+        let items = if is_inside { list.add(8).cast() } else { list.add(8).cast::<*const GameConnected>().read() };
+        (0..list.add(COUNT).cast::<u32>().read() as usize).map(|number| items.add(number).read()).collect()
+    };
+    let has_piece = |edge: &Edge, GameEdge { triangle, edge: edge_number, .. }: &GameEdge| {
+        if edge.triangle.is_none() {
+            return (*triangle, *edge_number) == (u16::MAX, -1);
+        }
+        let mesh = ground.meshes.get(ground.meshes.key(edge.mesh).unwrap()).unwrap();
+        // The game forgets one bit of the edge.
+        (0..3).any(|number| {
+            number & 2 == *edge_number as u16
+                && mesh.cover_places.get(&(triangle << 2 | number)) == Some(&edge.pieces[0])
+        })
+    };
+    let candidates = search.candidates();
+    for (number, (ours, theirs)) in ours.iter().zip(&theirs).enumerate() {
+        let candidate = candidates[number];
+        let is_same = is_same_but_for_triangle(&ours.place.edge, &candidate.edge)
+            && has_piece(&ours.place.edge, &candidate.edge)
+            && is_same_stretch(&ours.place.stretch, &candidate.stretch)
+            && ours.place.offset.along().to_bits() == candidate.offset.to_bits()
+            && ours.distance.to_bits() == theirs.2.to_bits()
+            && u8::from(ours.side == Side::Right) == theirs.3;
+        assert!(is_same, "{number}: {ours:#?} and not {candidate:#?} {theirs:?}");
+    }
+    assert_eq!(ours.len(), theirs.len(), "{ours:#?} {theirs:?} {seeker:#?}");
+    counts.connected += ours.len();
+    counts.elsewhere +=
+        ours.iter().filter(|other| other.place.edge.key() != found.ours.place(from).unwrap().edge.key()).count();
 }
 
 /// The steps in which the heights of cover count.
@@ -208,5 +281,4 @@ fn heights_are_rounded_the_same() {
             assert_eq!(height_in_steps(height, is_needed), theirs, "{height} {is_needed}");
         }
     }
-    let _ = Heights::default();
 }

@@ -20,7 +20,7 @@ use f4_core::settings::settings;
 
 pub use self::{
     edges::{Edge, MeshEdge, heights_on_way},
-    place::{CoverPlace, PlaceFlags, PlaceKey, Stance},
+    place::{CoverPlace, Enemy, Hidden, Leaner, PlaceFlags, PlaceKey, Stance},
     reservations::{Claim, Free, Reservations},
     search::{Candidate, Connected, CoverGround, CoverSearch, CoverWorld},
     seeker::{Heights, Seeker, Wishes, height_in_steps},
@@ -74,7 +74,12 @@ settings! {
         least_part: f32 = Game("fCombatCoverMinHeightMult", 0.5),
         /// The part of the height of low cover that is enough for narrow cover.
         narrow_part: f32 = Game("fCombatCoverLowNarrowCoverHeightMult", 0.875),
-        /// How many degrees somebody at an end can aim across their cover.
+        /// How many degrees somebody who stands too far behind an end can aim across their cover. This is negative: they have to
+        /// aim away from it.
+        aim_hidden_angle: f32 = Game("fCombatCoverEdgeAimHeadingInnerAngleMin", -30.0),
+        /// The same for who stands just right.
+        aim_usual_angle: f32 = Game("fCombatCoverEdgeAimHeadingInnerAngleMid", 10.0),
+        /// The same for who stands beyond it.
         aim_inner_angle: f32 = Game("fCombatCoverEdgeAimHeadingInnerAngleMax", 30.0),
         /// The same away from it.
         aim_outer_angle: f32 = Game("fCombatCoverEdgeAimHeadingOuterAngle", 60.0),

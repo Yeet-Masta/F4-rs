@@ -76,7 +76,11 @@ impl Reservations {
     }
 
     /// Takes a place that has been found, if there is still room.
-    pub(super) fn add(&mut self, place: CoverPlace, width: f32, settings: &CoverSettings) -> Option<PlaceKey> {
+    pub(super) fn add(&mut self, mut place: CoverPlace, width: f32, settings: &CoverSettings) -> Option<PlaceKey> {
+        // Everybody at an edge comes to it from the same triangle, as far as anybody asks.
+        if let Some(claimed) = self.edges.get(&place.edge.key()) {
+            place.edge = claimed.edge;
+        }
         let key = self.places.insert(place);
         let is_taken = self.claim(key, width, settings);
         if !is_taken {

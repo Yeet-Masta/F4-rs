@@ -1,6 +1,8 @@
 //! `f4_ai::combat::cover` against the game: which edges of the meshes of the game's own plugin protect somebody, where one
 //! hides and attacks behind them, who has which place, and the way to cover.
 
+#[path = "combat_cover/actor.rs"]
+mod actor;
 #[path = "combat_ways/beside.rs"]
 mod beside;
 #[path = "combat_ways/case.rs"]
