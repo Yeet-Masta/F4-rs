@@ -443,6 +443,7 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **What one looks at, as facts of the HUD** (`2-prompt-facts`): the prompt, the small list of a container and the choices are in `hud::facts::Facts` with everything else, so all 30 parts of the HUD do the same as in the game. An engine has to implement `facts::Senses`.
 - **Debris that is drawn** (`2-debris-draw`): all pieces of a model in one call, with the game's own shaders, and `f4_game::debris::Debris`, which makes what a surface is made of fly off where a bullet hits. Off until the viewer joins it.
 - **The menus for building a settlement** (`2-menu-build`): the tree with its rows of models, what a thing needs, the bar about the settlement, all keys, and choosing a settlement for a supply line.
+- **People in the running game** (`2-real-people`): `Engine::people` and the inventories beside it: who somebody becomes by chance and level, values, perks, life, recovery, commands and conditions that ask them, and what saves say of them. Magic, scripts and crimes do not ask them yet.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting
