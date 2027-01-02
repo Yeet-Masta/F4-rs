@@ -183,6 +183,7 @@ unsafe extern "win64" fn velocity_of(_: usize, velocity: *mut [f32; 3]) {
 }
 
 unsafe extern "win64" fn eyes_of(actor: usize) -> f32 {
+    // SAFETY: the game passes an actor of `new_actor`.
     let handle: u32 = unsafe { GameForm { address: actor }.get(NUMBER) };
     scene(|scene| scene.eyes[handle as usize - 1])
 }
@@ -476,6 +477,40 @@ fn entries(data: &[u8]) -> [Vec<Vec<u8>>; 2] {
     [followers, leaders]
 }
 
+/// Compares what both write into a save, and what ours makes of the game's. All actors have to be there.
+fn same_formations_in_saves(game: &Game, theirs: usize, ours: &Formations, now: f32, keys: &[ActorKey]) {
+    const SAVE: usize = 0x1_4001_a710;
+    let handle_of = |key: ActorKey| keys.iter().position(|&other| other == key).unwrap() as u32 + 1;
+    let key = |handle: u32| keys[handle as usize - 1];
+    // The game's table has another order, so single entries are compared.
+    let bytes = vec![0_u8; 0x1000];
+    let buffer = GameForm { address: room(0x20) };
+    // SAFETY: the signature is that of the original. The buffer has its data, how much there may be, and the position
+    // at these places.
+    let theirs = unsafe {
+        write(buffer.address, 8, bytes.as_ptr().expose_provenance());
+        write(buffer.address, 0x10, bytes.len() as u32);
+        game.function::<unsafe extern "win64" fn(usize, usize)>(SAVE)(theirs, buffer.address);
+        std::slice::from_raw_parts(buffer.get::<*const u8>(8), buffer.get::<u32>(0x14) as usize).to_vec()
+    };
+    let mut numbers = FormNumbers::default();
+    let mut writer = Writer::new(&mut numbers);
+    ours.save(now, |key| FormId(handle_of(key)), &mut writer);
+    let our_bytes = writer.finish();
+    assert_eq!(our_bytes.len(), theirs.len());
+    assert_eq!(entries(&our_bytes), entries(&theirs));
+    // What the game wrote means the same here.
+    let mut reader = Reader::new(&theirs, &numbers, 68);
+    let read = Formations::load(now, |form| Some(key(form.0)), &mut reader).unwrap();
+    reader.finish().unwrap();
+    for &key in keys {
+        assert_eq!(read.place(key), ours.place(key));
+    }
+    let mut writer = Writer::new(&mut numbers);
+    read.save(now, |key| FormId(handle_of(key)), &mut writer);
+    assert_eq!(entries(&writer.finish()), entries(&theirs));
+}
+
 /// Groups of followers come and go, and everybody has the same place in both.
 #[test]
 #[ignore = "needs private/kit and private/pdb"]
@@ -486,7 +521,6 @@ fn followers_have_the_same_places() {
     const LEAVE: usize = 0x1_4001_a5d0;
     const UPDATE: usize = 0x1_4001_9f20;
     const FIND: usize = 0x1_4001_a300;
-    const SAVE: usize = 0x1_4001_a710;
     const FOLLOWERS: u32 = 8;
     type Follow = unsafe extern "win64" fn(usize, *const u32, *const u32, i32, f32);
 
@@ -564,34 +598,8 @@ fn followers_have_the_same_places() {
             most = most.max(rows.values().copied().max().unwrap_or(0));
         }
 
-        // The game's table has another order, so single entries are compared. All actors are there to have a number.
         scene(|scene| scene.actors.clone_from(&actors));
-        let bytes = vec![0_u8; 0x1000];
-        let buffer = GameForm { address: room(0x20) };
-        // SAFETY: the signature is that of the original. The buffer has its data, how much there may be, and the position
-        // at these places.
-        let theirs = unsafe {
-            write(buffer.address, 8, bytes.as_ptr().expose_provenance());
-            write(buffer.address, 0x10, bytes.len() as u32);
-            game.function::<unsafe extern "win64" fn(usize, usize)>(SAVE)(theirs, buffer.address);
-            std::slice::from_raw_parts(buffer.get::<*const u8>(8), buffer.get::<u32>(0x14) as usize).to_vec()
-        };
-        let mut numbers = FormNumbers::default();
-        let mut writer = Writer::new(&mut numbers);
-        ours.save(now, |key| FormId(handle_of(key)), &mut writer);
-        let our_bytes = writer.finish();
-        assert_eq!(our_bytes.len(), theirs.len());
-        assert_eq!(entries(&our_bytes), entries(&theirs));
-        // What the game wrote means the same here.
-        let mut reader = Reader::new(&theirs, &numbers, 68);
-        let read = Formations::load(now, |form| Some(key(form.0)), &mut reader).unwrap();
-        reader.finish().unwrap();
-        for follower in 1..=FOLLOWERS {
-            assert_eq!(read.place(key(follower)), ours.place(key(follower)));
-        }
-        let mut writer = Writer::new(&mut numbers);
-        read.save(now, |key| FormId(handle_of(key)), &mut writer);
-        assert_eq!(entries(&writer.finish()), entries(&theirs));
+        same_formations_in_saves(&game, theirs, &ours, now, &keys);
     }
     println!("{shared_rows} shared rows, up to {most} in a formation, {left} times nobody");
     assert!(shared_rows > 1000 && most > 4 && left > 10);
@@ -853,6 +861,7 @@ fn people_choose_the_same_waypoints() {
 /// The inputs of a package, and the same for the game, which gets nothing for those that are missing.
 fn made_up_inputs(random: &mut Random, procedure: usize) -> Inputs {
     let mut inputs = Inputs::default();
+    // SAFETY: the procedure has the list there.
     let list: usize = unsafe { GameForm { address: procedure }.get(8) };
     // SAFETY: the list has room for 15 pointers, and an input has its value at these places.
     let set = |place: usize, number: Option<u32>, flag: Option<bool>| unsafe {
@@ -882,6 +891,95 @@ fn made_up_inputs(random: &mut Random, procedure: usize) -> Inputs {
     inputs
 }
 
+/// A leader and a follower who walk around by chance.
+struct Stroll {
+    leader: Vec3,
+    follower: Vec3,
+    is_player: bool,
+    is_idle: bool,
+    /// An entry of a formation of the game, and a `TESObjectCELL`.
+    place: usize,
+    cell: usize,
+}
+
+impl Stroll {
+    /// Goes on for a frame, tells the game all of it, and gives the same for ours. `spot` is where the follower strolls.
+    fn go_on(
+        &mut self,
+        theirs: &Range,
+        spot: Vec3,
+        inputs: Inputs,
+        habits: Habits,
+        now: f32,
+        cases: &mut Random,
+    ) -> course::Scene {
+        self.leader += somewhere(cases, 30.0);
+        self.follower += somewhere(cases, 200.0);
+        self.is_idle ^= cases.below(12) == 0;
+        let angle = cases.angle();
+        let forward = Vec3::new(angle.cos(), angle.sin(), cases.between(-0.1, 0.1));
+        let direction = [forward, somewhere(cases, 1.0), -forward][cases.below(3) as usize];
+        let is_talking = cases.below(8) == 0;
+        // A slow player who talks makes them wait, which is another mode of the game.
+        let speed = if is_talking { 5.0 } else { cases.between(0.0, 2.5) };
+        let place = match cases.below(4) {
+            0 => Place { behind: cases.between(0.0, 200.0), side: cases.below(3) as f32 - 1.0 },
+            _ => Place::ALONE,
+        };
+        let is_outdoors = cases.below(3) != 0;
+        let (has_arrived, is_on_mesh) = (cases.below(2) == 0, cases.below(5) != 0);
+        set_actor(theirs.follower, self.follower, 1.0);
+        set_actor(theirs.leader, self.leader, speed);
+
+        // The way from before: none, one that is still looked for, or a real one.
+        let way_to = [somewhere(cases, 1000.0), spot, self.leader][cases.below(3) as usize];
+        let (has_request, has_solution) = [(false, false), (true, false), (true, true)][cases.below(3) as usize];
+        let (request, solution) = (room(0x28), room(0x28));
+        let is_on_way = has_request && cases.below(3) != 0;
+        // SAFETY: all of these places are in the new objects, and have these types in the original.
+        unsafe {
+            write(request, 8, 100_u32);
+            write(request, 0x58, way_to.to_array());
+            write(solution, 0, 100_u32);
+            write(solution, 0xa0, 2_u32);
+            write(self.cell, 0x40, u8::from(!is_outdoors));
+            write(theirs.follower, CELL, self.cell);
+            write(self.place, 0xc, [place.behind, place.side]);
+        }
+        theirs.set(MODE, 0_u32);
+        theirs.set(REQUEST, if has_request { request } else { 0 });
+        theirs.set(SOLUTION, if has_solution { solution } else { 0 });
+        scene(|scene| {
+            scene.did.clear();
+            (scene.is_idle, scene.is_player_talking) = (self.is_idle, is_talking);
+            (scene.is_arrived, scene.is_on_mesh) = (has_arrived, is_on_mesh);
+            (scene.forward, scene.direction, scene.place) = (forward, direction, self.place);
+            scene.request = if is_on_way { request } else { 0 };
+        });
+        course::Scene {
+            inputs,
+            habits,
+            leader: course::Leader {
+                position: self.leader,
+                forward,
+                direction,
+                speed,
+                is_talking_player: self.is_player && is_talking,
+            },
+            follower: course::Follower {
+                position: self.follower,
+                is_outdoors,
+                place: (place != Place::ALONE).then_some(place),
+                is_idle: self.is_idle,
+                way_to: has_solution.then_some(way_to),
+                has_arrived,
+                is_on_way,
+            },
+            now,
+        }
+    }
+}
+
 /// People without a waypoint go to the same places, and do the same around a leader who stands.
 #[test]
 #[ignore = "needs private/kit and private/pdb"]
@@ -904,82 +1002,23 @@ fn people_keep_the_same_course() {
             let theirs = Range::new(game);
             let mut ours = Course::new(now, &mut random);
             let inputs = made_up_inputs(&mut cases, theirs.procedure);
-            let (place_entry, cell) = (room(3), room(0x10));
-            let (mut leader, mut follower) = (somewhere(&mut cases, 300.0), somewhere(&mut cases, 900.0));
             let is_player = cases.below(2) == 0;
             set_player(game, if is_player { theirs.leader } else { 0 });
             scene(|scene| *scene = Scene::default());
-            let mut is_idle = false;
+            let mut stroll = Stroll {
+                leader: somewhere(&mut cases, 300.0),
+                follower: somewhere(&mut cases, 900.0),
+                is_player,
+                is_idle: false,
+                place: room(3),
+                cell: room(0x10),
+            };
             for _ in 0..80 {
                 now += cases.between(0.0, 1.5);
                 set_clock(game, now);
-                leader += somewhere(&mut cases, 30.0);
-                follower += somewhere(&mut cases, 200.0);
-                let angle = cases.angle();
-                let forward = Vec3::new(angle.cos(), angle.sin(), cases.between(-0.1, 0.1));
-                let direction = [forward, somewhere(&mut cases, 1.0), -forward][cases.below(3) as usize];
-                let is_talking = cases.below(8) == 0;
-                // A slow player who talks makes them wait, which is another mode of the game.
-                let speed = if is_talking { 5.0 } else { cases.between(0.0, 2.5) };
-                let place = match cases.below(4) {
-                    0 => Some(Place { behind: cases.between(0.0, 200.0), side: cases.below(3) as f32 - 1.0 }),
-                    _ => None,
-                };
-                let is_outdoors = cases.below(3) != 0;
-                is_idle ^= cases.below(12) == 0;
-                let (has_arrived, is_on_mesh) = (cases.below(2) == 0, cases.below(5) != 0);
-                set_actor(theirs.follower, follower, 1.0);
-                set_actor(theirs.leader, leader, speed);
-
-                // The way from before: none, one that is still looked for, or a real one.
-                let way_to = [somewhere(&mut cases, 1000.0), ours.spot, leader][cases.below(3) as usize];
-                let (has_request, has_solution) =
-                    [(false, false), (true, false), (true, true)][cases.below(3) as usize];
-                let (request, solution) = (room(0x28), room(0x28));
-                let is_on_way = has_request && cases.below(3) != 0;
-                // SAFETY: all of these places are in the new objects, and have these types in the original.
-                unsafe {
-                    write(request, 8, 100_u32);
-                    write(request, 0x58, way_to.to_array());
-                    write(solution, 0, 100_u32);
-                    write(solution, 0xa0, 2_u32);
-                    write(cell, 0x40, u8::from(!is_outdoors));
-                    write(theirs.follower, CELL, cell);
-                    let Place { behind, side } = place.unwrap_or(Place::ALONE);
-                    write(place_entry, 0xc, [behind, side]);
-                }
-                theirs.set(MODE, 0_u32);
-                theirs.set(REQUEST, if has_request { request } else { 0 });
-                theirs.set(SOLUTION, if has_solution { solution } else { 0 });
-                scene(|scene| {
-                    scene.did.clear();
-                    (scene.is_idle, scene.is_player_talking) = (is_idle, is_talking);
-                    (scene.is_arrived, scene.is_on_mesh) = (has_arrived, is_on_mesh);
-                    (scene.forward, scene.direction, scene.place) = (forward, direction, place_entry);
-                    scene.request = if is_on_way { request } else { 0 };
-                });
-
-                let scene_here = course::Scene {
-                    inputs,
-                    habits,
-                    leader: course::Leader {
-                        position: leader,
-                        forward,
-                        direction,
-                        speed,
-                        is_talking_player: is_player && is_talking,
-                    },
-                    follower: course::Follower {
-                        position: follower,
-                        is_outdoors,
-                        place: place.filter(|&place| place != Place::ALONE),
-                        is_idle,
-                        way_to: has_solution.then_some(way_to),
-                        has_arrived,
-                        is_on_way,
-                    },
-                    now,
-                };
+                let scene_here = stroll.go_on(&theirs, ours.spot, inputs, habits, now, &mut cases);
+                let has_request = theirs.get::<usize>(REQUEST) != 0;
+                let is_on_mesh = scene(|scene| scene.is_on_mesh);
                 let before = ours.pastime;
                 let plan = ours.plan(&scene_here, &mut random);
                 let mut did = Vec::new();

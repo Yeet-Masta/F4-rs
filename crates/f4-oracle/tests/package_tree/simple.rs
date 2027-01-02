@@ -305,8 +305,9 @@ fn people_hold_the_same_positions() {
         write(place_class, 0xb8, function(no_name as *const c_void));
         write(input_class, 8, function(place_of as *const c_void));
     }
-    let number_of =
-        |place: usize| (place != 0).then(|| unsafe { GameForm { address: place }.get::<usize>(0x10) as u32 });
+    // SAFETY: only for a place from below, which has its number there.
+    let number = |place: usize| unsafe { GameForm { address: place }.get::<usize>(0x10) as u32 };
+    let number_of = |place: usize| (place != 0).then(|| number(place));
     let mut told_often = 0;
     for seed in 1..1000 {
         let mut random = Random::new(seed);

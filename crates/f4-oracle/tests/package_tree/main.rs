@@ -1037,6 +1037,53 @@ fn procedures_have_the_same_names_in_saves() {
     assert_eq!(are_mistaken, [GuardArea, LockDoors, Pursue, UnlockDoors]);
 }
 
+/// Takes the numbers of steps for times that people still wait.
+fn remember(progress: Progress<u32>, step: &Step) -> Progress<Memory> {
+    let at = |place: u32| match &step.what {
+        StepKind::Steps(steps) => &steps.steps[place as usize],
+        StepKind::Procedure(_) => unreachable!(),
+    };
+    let current = |current: Current<u32>, place: &dyn Fn(u32) -> u32| Current {
+        place: current.place,
+        progress: current.progress.map(|progress| Box::new(remember(*progress, at(place(current.place))))),
+    };
+    match progress {
+        Progress::Procedure(number) => Progress::Procedure(match &step.what {
+            StepKind::Procedure(procedure) if procedure.name == Some(ProcedureName::Wait) => {
+                Memory::Wait(Wait { seconds_left: number as f32 - 1.25 })
+            }
+            _ => Memory::Only(Remembered::Done),
+        }),
+        Progress::Sequence(it) => Progress::Sequence(current(it, &|place| place)),
+        Progress::Stacked(it) => Progress::Stacked(current(it, &|place| place)),
+        Progress::Random { current: it, order } => {
+            Progress::Random { current: current(it, &|place| order[place as usize]), order: order.clone() }
+        }
+        Progress::Simultaneous(running) => Progress::Simultaneous(
+            running.into_iter().map(|(place, progress)| (place, remember(progress, at(place)))).collect(),
+        ),
+    }
+}
+
+/// Whether a list by chance is used up. There the original reads behind the end of the list to see if it fits.
+fn is_used_up(progress: &Progress<Memory>) -> bool {
+    match progress {
+        Progress::Procedure(_) => false,
+        Progress::Random { current, order } if current.place as usize >= order.len() => true,
+        Progress::Random { current, .. } | Progress::Sequence(current) | Progress::Stacked(current) => {
+            current.progress.as_deref().is_some_and(is_used_up)
+        }
+        Progress::Simultaneous(running) => running.iter().any(|(_, progress)| is_used_up(progress)),
+    }
+}
+
+fn has_empty_group(step: &Step) -> bool {
+    match &step.what {
+        StepKind::Procedure(_) => false,
+        StepKind::Steps(group) => group.steps.is_empty() || group.steps.iter().any(has_empty_group),
+    }
+}
+
 /// How far people are with their packages is the same bytes in both, and both read them as the same.
 #[test]
 #[ignore = "needs private/kit and private/pdb"]
@@ -1048,52 +1095,6 @@ fn saves_say_the_same_about_steps() {
     const POSITION: usize = 0x14;
     const POSITION_LOADED: usize = 0x24;
     type Function = unsafe extern "win64" fn(usize, usize, usize);
-
-    /// Takes the numbers of steps for times that people still wait.
-    fn remember(progress: Progress<u32>, step: &Step) -> Progress<Memory> {
-        let at = |place: u32| match &step.what {
-            StepKind::Steps(steps) => &steps.steps[place as usize],
-            StepKind::Procedure(_) => unreachable!(),
-        };
-        let current = |current: Current<u32>, place: &dyn Fn(u32) -> u32| Current {
-            place: current.place,
-            progress: current.progress.map(|progress| Box::new(remember(*progress, at(place(current.place))))),
-        };
-        match progress {
-            Progress::Procedure(number) => Progress::Procedure(match &step.what {
-                StepKind::Procedure(procedure) if procedure.name == Some(ProcedureName::Wait) => {
-                    Memory::Wait(Wait { seconds_left: number as f32 - 1.25 })
-                }
-                _ => Memory::Only(Remembered::Done),
-            }),
-            Progress::Sequence(it) => Progress::Sequence(current(it, &|place| place)),
-            Progress::Stacked(it) => Progress::Stacked(current(it, &|place| place)),
-            Progress::Random { current: it, order } => {
-                Progress::Random { current: current(it, &|place| order[place as usize]), order: order.clone() }
-            }
-            Progress::Simultaneous(running) => Progress::Simultaneous(
-                running.into_iter().map(|(place, progress)| (place, remember(progress, at(place)))).collect(),
-            ),
-        }
-    }
-    /// Whether a list by chance is used up. There the original reads behind the end of the list to see if it fits.
-    fn is_used_up(progress: &Progress<Memory>) -> bool {
-        match progress {
-            Progress::Procedure(_) => false,
-            Progress::Random { current, order } if current.place as usize >= order.len() => true,
-            Progress::Random { current, .. } | Progress::Sequence(current) | Progress::Stacked(current) => {
-                current.progress.as_deref().is_some_and(is_used_up)
-            }
-            Progress::Simultaneous(running) => running.iter().any(|(_, progress)| is_used_up(progress)),
-        }
-    }
-
-    fn has_empty_group(step: &Step) -> bool {
-        match &step.what {
-            StepKind::Procedure(_) => false,
-            StepKind::Steps(group) => group.steps.is_empty() || group.steps.iter().any(has_empty_group),
-        }
-    }
 
     let game = made_up_world();
     let mut before: Vec<Loaded> = Vec::new();
