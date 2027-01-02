@@ -29,5 +29,6 @@ pub mod scenes;
 pub mod scripts;
 pub mod settlement;
 pub mod statistics;
+pub mod talking;
 
 pub use engine::Engine;
