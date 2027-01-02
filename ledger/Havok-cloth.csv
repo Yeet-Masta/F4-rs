@@ -29,7 +29,7 @@ address,status,rust_path,note
 0x141dd0b20,dropped,,only functions that nothing reaches refer to it
 0x141dd0b40,todo,,
 0x141dd0be0,todo,,
-0x141dd0d70,todo,,
+0x141dd0d70,dropped,,nothing that the game calls leads to it
 0x141dd10c0,dropped,,nothing in the executable refers to it
 0x141dd1120,dropped,,nothing in the executable refers to it
 0x141dd1180,dropped,,nothing in the executable refers to it
@@ -1022,7 +1022,7 @@ address,status,rust_path,note
 0x141e19b20,dropped,,only functions that nothing reaches refer to it
 0x141e19c00,todo,,
 0x141e19cf0,dropped,,only functions that nothing reaches refer to it
-0x141e19df0,todo,,
+0x141e19df0,dropped,,nothing that the game calls leads to it
 0x141e1ffc0,todo,,
 0x141e201f0,todo,,
 0x141e202f0,dropped,,nothing in the executable refers to it
