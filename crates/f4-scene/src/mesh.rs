@@ -1,5 +1,7 @@
 //! What a mesh file shows.
 
+pub mod extra;
+
 use std::mem::take;
 
 use f4_core::maths::Transform;

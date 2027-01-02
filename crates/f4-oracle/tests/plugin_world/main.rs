@@ -14,6 +14,7 @@ mod heads;
 mod land;
 mod people;
 mod references;
+mod scene;
 mod stage;
 
 use std::{iter, slice};

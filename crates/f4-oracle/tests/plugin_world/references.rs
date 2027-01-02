@@ -140,7 +140,7 @@ fn things_come_from_the_same_places() {
     let tags = [MiscItem::TAG, Container::TAG, PlacedSound::TAG, AcousticSpace::TAG, Person::TAG, Weapon::TAG];
     let bases = tags.map(|tag| (tag, Vec::new()));
     let mut counts = [0; 2];
-    for _ in 0..300 {
+    for _ in 0..1000 {
         let mut stage = Stage::new(&game, &bases);
         let things: Vec<_> = (0..tags.len()).map(|base| stage.add(Some(base))).collect();
         for _ in 0..20 {
