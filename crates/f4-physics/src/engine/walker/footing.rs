@@ -324,7 +324,6 @@ impl<O: Others> Manners for Footing<'_, O> {
         const LEVEL: f32 = -0.003;
         /// There are not more walls in front of slopes.
         const MOST_WALLS: usize = 4;
-
         /// The square of about 22 meters a second.
         const TOO_FAST: f32 = 500.0;
 

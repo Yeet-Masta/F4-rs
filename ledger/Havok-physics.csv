@@ -5297,8 +5297,8 @@ address,status,rust_path,note
 0x141a6e3f0,dropped,,hits are plain lists (engine/walker/shape.rs)
 0x141a6e420,ported,f4_physics::engine::walker::shape::ShapeWalker::meet_others,crates/f4-oracle/tests/walkers/scenes.rs::things_are_pushed_as_hard
 0x141a6e960,dropped,,"the body of a walker is added like any other one, and named by ShapeWalker::body (engine/walker/shape.rs)"
-0x141a6eba0,ported,f4_physics::engine::walker::shape::ShapeWalker::take_body_along,untested: walkers in the tests have no body of their own
-0x141a6ebe0,ported,f4_physics::engine::walker::shape::ShapeWalker::take_body_along,untested: walkers in the tests have no body of their own
+0x141a6eba0,ported,f4_physics::engine::walker::shape::ShapeWalker::take_body_along,untested: a_shape_takes_its_own_body_along checks it without the game
+0x141a6ebe0,ported,f4_physics::engine::walker::shape::ShapeWalker::take_body_along,untested: a_shape_takes_its_own_body_along checks it without the game
 0x141a6ec10,ported,f4_physics::engine::walker::shape::ShapeWalker::tell_triggers,crates/f4-oracle/tests/walkers/scenes.rs::triggers_notice_the_same_walkers
 0x141a6ee50,ported,f4_physics::engine::walker::shape::see,crates/f4-oracle/tests/walkers/scenes.rs::triggers_notice_the_same_walkers
 0x141a6f0d0,dropped,,nothing in the executable refers to it

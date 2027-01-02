@@ -250,6 +250,19 @@ fn what_is_gone_is_not_touched() {
 }
 
 #[test]
+fn a_shape_takes_its_own_body_along() {
+    let mut engine = world();
+    let mut walker = walker();
+    let body = add(&mut engine, Vec3::splat(0.5), at(walker.position), Layers::CHARACTER, Mover::Keyframed);
+    let body = engine.bodies(body)[0];
+    walker.body = Some(body);
+    // It stands in the middle of that body, and is not stopped by it.
+    let told = walk(&mut engine, &mut walker, Vec3::X, 60, &mut ());
+    assert!(told.is_empty() && is_close(walker.position, Vec3::new(1.0, 0.0, 0.55)), "{}", walker.position);
+    assert!(is_close(place_of(&engine, body), walker.position));
+}
+
+#[test]
 fn two_people_cannot_walk_through_each_other() {
     let mut engine = world();
     let other = add(&mut engine, Vec3::splat(0.5), at(Vec3::new(1.5, 0.0, 0.55)), Layers::CHARACTER, Mover::Keyframed);
