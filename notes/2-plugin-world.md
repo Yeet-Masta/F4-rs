@@ -61,7 +61,9 @@ Where a function asks the running game for something that the port gets as data,
 
 `f4-oracle/src/imports.rs` got three small stand-ins for the C and C++ libraries, which the game's reader of JSON needs: `sscanf` for one number, and two notes about iterators that do nothing.
 
-PLANTED
+### Planted errors
+
+47 errors were planted one by one, and the tests find all of them now. At first they missed two: a second warning that lasts longer, and the last of several batteries that are as full as each other. For these, time goes by in the test, and some batteries are equally full.
 
 ## Not tested
 
