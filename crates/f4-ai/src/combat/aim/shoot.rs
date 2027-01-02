@@ -350,7 +350,7 @@ impl Aim {
         if !is_firing {
             shooting.choose_miss(person, part.filter(|_| part == visible), flags.contains(AimFlags::FAILED), moment);
         }
-        self.aim_at(place + miss, moment);
+        self.aim_at(place + miss);
     }
 
     /// Aims at where the target was seen last or attacked from, if the fighter remembers it.
@@ -386,12 +386,11 @@ impl Aim {
         shooting.target_place = place - pullback;
         let place = shooting.lead(target, false, wait, moment);
         let miss = std::mem::take(&mut shooting.miss);
-        self.aim_at(if is_firing { place + miss } else { place }, moment);
+        self.aim_at(if is_firing { place + miss } else { place });
     }
 
-    fn aim_at(&mut self, place: Vec3, moment: &Moment<'_, impl Surroundings>) {
+    fn aim_at(&mut self, place: Vec3) {
         self.place = place;
-        self.timer = Timer::start(0.0, moment.clock);
         self.flags.insert(AimFlags::ACTIVE);
     }
 
