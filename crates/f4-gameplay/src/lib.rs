@@ -16,6 +16,7 @@ pub mod magic;
 pub mod progress;
 pub mod scenes;
 pub mod scripts;
+pub mod settlement;
 pub mod statistics;
 
 pub use engine::Engine;
