@@ -1,0 +1,196 @@
+//! Shows the running game in pictures.
+
+use std::{collections::HashSet, thread::Scope};
+
+use anyhow::{Context, Result};
+use f4_formats::shader::ShaderGroup;
+use f4_forms::{Link, cell::Cell, inheritance::People, world::World};
+use f4_game::Picture;
+use f4_gameplay::Engine;
+use f4_render::light::Lights;
+#[cfg(test)]
+use f4_world::cells::Place;
+use wgpu::{CommandEncoder, Texture};
+
+use super::{
+    camera::camera,
+    canvas::{Canvas, Shot},
+    card::Card,
+    cells::Around,
+    far::Far,
+    library::Library,
+    load::Game,
+    mover::Mover,
+    scene::Scene,
+    sky::SkyParts,
+};
+
+/// Everything that is needed to show the game, and what is shown at the moment.
+pub struct Viewer<'scope, 'env, 'a: 'scope> {
+    scope: &'scope Scope<'scope, 'env>,
+    game: &'a Game,
+    card: &'a Card,
+    canvas: Canvas<'a>,
+    library: Library<'a>,
+    around: Around<'a>,
+    /// The place whose light there is now.
+    here: Option<Here>,
+    scene: Option<Scene<'a>>,
+    sky: Option<SkyParts>,
+    /// What is far away in the world where the player was last. It stays while they are in a room.
+    far: Option<Far<'a>>,
+    guest: Option<Mover<'a>>,
+    /// For how long the world has moved, in seconds.
+    seconds: f32,
+    size: [u32; 2],
+}
+
+/// A room or a whole world.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Here {
+    Room(Link<Cell>),
+    World(Link<World>),
+}
+
+impl Here {
+    fn of(engine: &Engine) -> Option<Self> {
+        let nearby = engine.cells.nearby();
+        nearby.room().map(Self::Room).or_else(|| nearby.world().map(Self::World))
+    }
+}
+
+/// What a viewer takes from others.
+pub struct Tools<'a> {
+    pub game: &'a Game,
+    pub people: &'a People<'a>,
+    pub card: &'a Card,
+    /// The game's shaders.
+    pub groups: &'a [ShaderGroup<'a>],
+    pub guest: Option<Mover<'a>>,
+}
+
+impl<'scope, 'env, 'a: 'scope> Viewer<'scope, 'env, 'a> {
+    /// A viewer that has shown nothing. What is read from files is read by threads of the scope.
+    pub fn new(scope: &'scope Scope<'scope, 'env>, tools: Tools<'a>, size: [u32; 2]) -> Result<Self> {
+        let Tools { game, people, card, groups, guest } = tools;
+        let canvas = Canvas::new(card, groups, size)?;
+        let library = Library::new(&game.installed.files, card);
+        let around = Around::new(scope, game, people, &library, canvas.preparer());
+        Ok(Self {
+            scope,
+            game,
+            card,
+            canvas,
+            library,
+            around,
+            here: None,
+            scene: None,
+            sky: None,
+            far: None,
+            guest,
+            seconds: 0.0,
+            size,
+        })
+    }
+
+    /// Changes the size of the pictures.
+    pub fn resize(&mut self, size: [u32; 2]) {
+        self.size = size;
+        self.canvas.resize(size);
+    }
+
+    /// Draws a picture. It waits for what has to be there, if the player has just arrived.
+    pub fn draw(&mut self, picture: &Picture<'_>) -> Result<(CommandEncoder, Texture)> {
+        let &Picture { engine, changes, has_arrived, viewpoint, calendar, seconds } = picture;
+        self.look_around(engine)?;
+        let scene = self.scene.as_ref().context("the player is nowhere")?;
+        let moment = scene.moment(calendar.hour)?;
+        let view = camera(&viewpoint, self.size);
+        self.around.follow(changes, engine, &view, &moment);
+        if has_arrived {
+            self.around.wait();
+        }
+        self.around.go_on(seconds, view.position, moment.wind);
+        self.seconds += seconds;
+
+        let nearby = engine.cells.nearby();
+        if let Some((far, loaded)) = self.far.as_mut().zip(nearby.loaded()) {
+            if self.around.is_complete() {
+                let world = Link::new(far.world().id);
+                let real: HashSet<_> = self.around.seen().filter_map(|(place, _)| place.square_in(world)).collect();
+                let real = real.into_iter().map(|at| at.map(i32::from)).collect();
+                self.canvas.make_room(&self.library, far, &view, (loaded, real));
+            }
+            self.canvas.go_on(&self.library, far, &view, (!has_arrived).then_some(seconds));
+        }
+        if let Some(guest) = &mut self.guest {
+            guest.go_on(seconds);
+        }
+        let (lamps, masks) = self.around.lamps();
+        let lights = Lights { sun: moment.sun, ambient: moment.ambient, lamps: lamps.to_vec(), masks: masks.to_vec() };
+        let shot = Shot {
+            view: &view,
+            lights: &lights,
+            moment: &moment,
+            seconds: self.seconds,
+            passed: seconds,
+            is_first: has_arrived,
+            sky: self.sky.as_ref(),
+            mover: self.guest.as_ref().map(|guest| &guest.things),
+            colors: &self.library.color_table(moment.image_space.colors.as_deref()),
+        };
+        let scenery: Vec<_> = self.around.seen().map(|(_, scenery)| scenery).collect();
+        let far = self.far.as_mut().filter(|_| nearby.room().is_none());
+        self.canvas.draw(&self.library, &scenery, far, &shot)
+    }
+
+    /// Gets the light and the sky of the place where the player is, if that is another one than before.
+    fn look_around(&mut self, engine: &Engine) -> Result<()> {
+        let here = Here::of(engine);
+        if self.here == here {
+            return Ok(());
+        }
+        match here {
+            Some(Here::Room(room)) => self.scene = Some(Scene::room(self.game, room)?),
+            Some(Here::World(world)) => {
+                let world = self.game.forms.get(world).context("there is no such world")?;
+                let scene = Scene::world(self.game, world)?;
+                self.sky = scene.sky().map(|sky| SkyParts::new(&self.library, &sky));
+                self.scene = Some(scene);
+                if self.far.as_ref().is_none_or(|far| far.world().id != world.id) {
+                    let missing = engine.references.iter().filter(|(_, reference)| reference.is_disabled());
+                    let missing = missing.map(|(_, reference)| reference.id()).collect();
+                    self.far = Some(Far::new(self.scope, self.game, world, missing, self.card, &self.library));
+                }
+            }
+            None => self.scene = None,
+        }
+        self.here = here;
+        Ok(())
+    }
+
+    /// Waits until everything is ready that the player can see.
+    #[cfg(test)]
+    pub fn wait(&mut self) {
+        self.around.wait();
+    }
+
+    /// How much there is to draw in each cell that one sees.
+    #[cfg(test)]
+    pub fn census(&self) -> Vec<(Place, [usize; 9])> {
+        self.around.seen().map(|(place, scenery)| (place, scenery.census())).collect()
+    }
+
+    /// All cells of which there is something, or will be.
+    #[cfg(test)]
+    pub fn places(&self) -> impl Iterator<Item = Place> {
+        self.around.places()
+    }
+
+    /// What there is to see, in words, and what could not be drawn as it should be.
+    pub fn report(&self, out: &mut impl std::io::Write) -> Result<()> {
+        writeln!(out, "{}", self.around.summary())?;
+        writeln!(out, "far away and grass: {:?}", self.canvas.count)?;
+        Ok(self.library.report(out)?)
+    }
+}

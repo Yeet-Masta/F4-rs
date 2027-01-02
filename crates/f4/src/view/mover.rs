@@ -1,6 +1,6 @@
 //! Somebody or something whose bones move.
 
-use std::{collections::HashMap, f32::consts::PI, io::Write, rc::Rc};
+use std::{collections::HashMap, f32::consts::PI, io::Write, sync::Arc};
 
 use anyhow::{Context, Result, bail};
 use f4_animation::{Animation, Contents, Skeleton};
@@ -10,6 +10,7 @@ use f4_core::{
 };
 use f4_formats::hkx::Packfile;
 use f4_forms::{Link, form::FormId, placed::PlacedObject};
+use f4_game::Viewpoint;
 use f4_platform::files::{Files, in_folder};
 use f4_render::mesh::Mesh;
 use f4_scene::{
@@ -24,10 +25,9 @@ use super::{
     card::Card,
     draw::{Painter, Placed, Thing, Things},
     find,
-    library::Model,
+    library::{Library, Model},
     load::Game,
     people,
-    viewpoint::Viewpoint,
 };
 
 /// Somebody or something with all that one sees of it, while an animation plays.
@@ -37,6 +37,8 @@ pub struct Mover<'a> {
     actor: Actor,
     skeleton: Skeleton,
     animation: Animation,
+    /// How long it has played.
+    seconds: f32,
     holds: Holds,
 }
 
@@ -68,7 +70,7 @@ impl<'a> Mover<'a> {
         guest: &Guest<'_>,
         viewpoint: &Viewpoint,
     ) -> Result<Self> {
-        let mut painter = Painter::new(&game.installed.files, card);
+        let mut painter = Painter::new(Library::new(&game.installed.files, card));
         let looks = looks(game, &mut painter, guest.who)?;
         let read = |path: &str| game.installed.files.read(&in_folder(path, r"Meshes\"));
         let project = Project::load(&looks.behavior, read)?;
@@ -84,32 +86,34 @@ impl<'a> Mover<'a> {
             let worn = if looks.is_one_mesh { actor.own(&model.file) } else { actor.wear(&model.file) };
             for Worn { block, hold } in worn {
                 let part = model.parts.iter().find(|part| part.block == block);
-                holds.extend(part.map(|part| (Rc::as_ptr(&part.mesh), hold)));
+                holds.extend(part.map(|part| (Arc::as_ptr(&part.mesh), hold)));
             }
             painter.add(look, &Transform::IDENTITY);
         }
         actor.move_to(before(viewpoint, &actor));
-        let (library, mut things, _) = painter.finish();
+        let library = painter.library.clone();
+        let (mut things, _) = painter.finish();
         // What hangs on nothing is not seen in the original either.
-        things.solid.retain(|thing| holds.contains_key(&Rc::as_ptr(&thing.mesh)));
-        things.clear.retain(|thing| holds.contains_key(&Rc::as_ptr(&thing.mesh)));
-        things.effects.retain(|thing| holds.contains_key(&Rc::as_ptr(&thing.mesh)));
+        things.solid.retain(|thing| holds.contains_key(&Arc::as_ptr(&thing.mesh)));
+        things.clear.retain(|thing| holds.contains_key(&Arc::as_ptr(&thing.mesh)));
+        things.effects.retain(|thing| holds.contains_key(&Arc::as_ptr(&thing.mesh)));
         let parts = things.solid.len() + things.clear.len() + things.effects.len();
         writeln!(out, "{} has {parts} parts, and {} takes {} s", guest.who, guest.animation, animation.duration())?;
         library.report(out)?;
-        let mut mover = Self { things, actor, skeleton, animation, holds };
-        mover.go_to(guest.seconds);
+        let mut mover = Self { things, actor, skeleton, animation, seconds: 0.0, holds };
+        mover.go_on(guest.seconds);
         Ok(mover)
     }
 
-    /// Moves everything to where it is after the animation has played for some seconds, again and again.
+    /// Lets the animation play for some more seconds, again and again, and moves everything to where it is then.
     ///
     /// The actor stays in place, also if the animation leads away from there.
-    pub fn go_to(&mut self, seconds: f32) {
-        let Self { things, actor, skeleton, animation, holds } = self;
+    pub fn go_on(&mut self, passed: f32) {
+        self.seconds += passed;
+        let Self { things, actor, skeleton, animation, seconds, holds } = self;
         let duration = animation.duration();
         // Whoever asks for the end gets it, and not the start again.
-        let time = if seconds > duration && duration > 0.0 { seconds % duration } else { seconds };
+        let time = if *seconds > duration && duration > 0.0 { *seconds % duration } else { *seconds };
         let moved = animation.pose(time, skeleton);
         let mut pose = skeleton.rest_pose();
         pose.apply(&moved, animation.layer(), 1.0);
@@ -122,7 +126,7 @@ impl<'a> Mover<'a> {
 
 /// Moves something to where the bones have it.
 fn hang<M, L>(thing: &mut Thing<M, L>, actor: &Actor, holds: &Holds) {
-    let Some(hold) = holds.get(&Rc::as_ptr(&thing.mesh)) else { return };
+    let Some(hold) = holds.get(&Arc::as_ptr(&thing.mesh)) else { return };
     let mut places = actor.places(hold);
     let mesh = match hold {
         Hold::Fixed(_) => places.next().unwrap_or_default(),

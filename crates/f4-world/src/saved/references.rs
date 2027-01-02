@@ -203,7 +203,7 @@ impl SavedReferences {
         let rest = game.references.change(key, changes, contents, is_astray, (sky, plugins));
         self.rests.insert(id, rest);
         if is_reset && kind != Kind::Person {
-            reset_in_world(key, kind, cells.record(key), game.references);
+            reset_in_world(key, kind, cells.record(key).map(AsRef::as_ref), game.references);
         }
         if is_deleted {
             cells.delete(key, game.references);
