@@ -81,8 +81,8 @@ impl Lamp {
     }
 }
 
-/// The lamps to draw a thing with that is not solid, at most `most`. `lamps` are those of the
-/// space that it is in, without those that are off or only change the light from all sides.
+/// The lamps to draw a thing with that is not solid, at most `most`. `lamps` are those of the space that it is in, without
+/// those that are off or only change the light from all sides.
 ///
 /// Lamps with shadows never light such things. If there are too many lamps, a small thing keeps those at whose edge it
 /// is, and not the nearest ones, as the original does. A large one keeps the first.
@@ -154,8 +154,8 @@ impl Pyramid {
                 return true;
             }
             let crossing = start + (end - start) * (before / (before - after));
-            let others = self.planes.iter().enumerate().filter(|&(other, _)| other != index);
-            others.into_iter().all(|(_, other)| other.side_of(crossing) != Side::Back)
+            let mut others = self.planes.iter().enumerate().filter(|&(other, _)| other != index);
+            others.all(|(_, other)| other.side_of(crossing) != Side::Back)
         })
     }
 }

@@ -42,7 +42,8 @@ impl<L: Copy + PartialEq> RoomLamps<L> {
     /// again when it may have moved.
     ///
     /// The original takes it out of a passage as soon as one of its rooms is not reached, although the one before it is.
-    /// Then what stands there does not get its light, until the lamp has left the room and comes back.
+    /// Then what stands there does not get its light, until the lamp has left the room and comes back. It also leaves a
+    /// lamp where it was while its strength is below 0.05, as that of one that flickers can be.
     pub fn place(&mut self, lamp: L, is_reached: impl Fn(usize) -> bool) {
         for (number, room) in self.rooms.iter_mut().enumerate() {
             if !is_reached(number) {

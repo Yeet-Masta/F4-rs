@@ -41,7 +41,12 @@ impl Lamp {
 
     /// The part of the light that goes to a place, because of the shape of the lamp alone.
     fn share_at(&self, point: Vec3) -> f32 {
-        let towards = || (point - self.position).normalize_or_zero().dot(self.rotation.x_axis);
+        // Narrow cones magnify the last bit, so this divides as the original does.
+        let towards = || {
+            let way = point - self.position;
+            let length = way.length();
+            if length > 0.0 { (way / length).dot(self.rotation.x_axis) } else { 0.0 }
+        };
         match self.shape {
             LampShape::Ball => 1.0,
             LampShape::HalfBall => f32::from(towards() >= 0.0),
@@ -53,7 +58,7 @@ impl Lamp {
                 let side = (angle * 0.5).cos();
                 let inside = 1.0 - (1.0 - towards().max(0.0)) / (1.0 - side);
                 // A cone without an angle has no inside, and then `inside` is not a number.
-                inside.max(0.0).min(1.0).powf(power)
+                if inside > 0.0 { inside.min(1.0).powf(power) } else { 0.0 }
             }
         }
     }
