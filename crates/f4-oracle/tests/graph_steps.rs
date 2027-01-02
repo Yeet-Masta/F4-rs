@@ -494,6 +494,39 @@ fn people_move_as_in_the_game() {
     }
 }
 
+/// Going into cover, looking and shooting out of it, and leaving it. Only there something else often plays between two
+/// states.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn people_take_cover_as_in_the_game() {
+    const IN_COVER: Movement = Movement {
+        entrance: "g_weapForceEquipInstant",
+        events: &[
+            "enterCover",
+            "enterCoverLeft",
+            "enterCoverRight",
+            "enterCoverStandingLeft",
+            "enterCoverStandingRight",
+            "enterCoverEnd",
+            "enterCoverPartial",
+            "rifleSightedStart",
+            "rifleSightedStartOver",
+            "rifleSightedEnd",
+            "attackStart",
+            "attackStartAuto",
+            "attackStartOver",
+            "attackRelease",
+            "grenadeThrowStart",
+            "throwEnd",
+            "dodgeCover",
+            "exitCover",
+        ],
+        variables: &[("bPartialCover", 2.0), ("isMirrored", 2.0), ("isSightedOver", 2.0), ("weaponSpeedMult", 2.0)],
+    };
+    let happened = compare_runs(r"Actors\Character\RaiderProject.hkx", PERSON, 3000, Some(IN_COVER));
+    assert!(happened.classes.contains("hkbGeneratorTransitionEffect") && happened.used_events > 50);
+}
+
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn creatures_act_as_in_the_game() {

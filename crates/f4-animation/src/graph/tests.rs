@@ -19,7 +19,7 @@ const ARRIVED: LocalEvent = LocalEvent(1);
 const BACK: LocalEvent = LocalEvent(2);
 const NAMES: [&str; 3] = ["Go", "Arrived", "Back"];
 
-/// A graph with a variable `Place`, whose first node is the one that `add` gives.
+/// A graph with the variables `Place` and `iState`, whose first node is the one that `add` gives.
 fn project(add: impl FnOnce(&mut Family) -> LocalNode) -> Project {
     let mut family = Family {
         nodes: Vec::new(),
@@ -27,7 +27,7 @@ fn project(add: impl FnOnce(&mut Family) -> LocalNode) -> Project {
         graphs: vec![(0..NAMES.len() as u32).map(|event| (LocalEvent(event), EventFlags::empty())).collect()],
         events: Names::default(),
         variables: Names::default(),
-        starts: vec![(variables::Kind::Real, 0)],
+        starts: vec![(variables::Kind::Real, 0), (variables::Kind::Integer, 0)],
         properties: Names::default(),
         clips: HashMap::new(),
         machines: Machines::default(),
@@ -37,6 +37,7 @@ fn project(add: impl FnOnce(&mut Family) -> LocalNode) -> Project {
         family.events.add(name);
     }
     family.variables.add("Place");
+    family.variables.add("iState");
     let root = add(&mut family);
     family.root = node(&mut family, "Graph", Kind::Graph { root });
     family.machines = Machines::of(&family);
@@ -231,6 +232,212 @@ fn a_variable_chooses_between_two_of_a_line() {
     graph.set_real("place", 99.0);
     graph.step(0.0);
     assert_eq!(names(&graph), [("Fastest".to_owned(), 1.0)]);
+}
+
+#[test]
+fn clips_keep_quiet_about_some_events() {
+    let project = project(|family| {
+        // Of the events in the animation, the graph has to know them, and clips may have to keep quiet about them.
+        family.graphs[0].insert(BACK, EventFlags::IS_SILENT);
+        family.graphs[0].remove(&GO);
+        let stand = clip(family, "Stand", 1.0);
+        let notes = [(0.25, GO, None), (0.25, ARRIVED, None), (0.25, BACK, None)].into();
+        family.clips.insert(stand, Arc::new(Source { duration: 1.0, is_additive: false, notes }));
+        stand
+    });
+    let events = Graph::new(&project, 1).step(0.5);
+    assert_eq!(events, [Event { name: "Arrived".into(), payload: String::new() }]);
+}
+
+#[test]
+fn what_is_added_does_not_change_how_fast_others_play() {
+    let times = |is_additive| {
+        let project = project(|family| {
+            family.graphs[0].insert(GO, EventFlags::IS_MARK);
+            let children = [("Walk", 2.0), ("Breathe", 1.0)].map(|(name, duration)| {
+                let clip = clip(family, name, duration);
+                let is_additive = is_additive && name == "Breathe";
+                family
+                    .clips
+                    .insert(clip, Arc::new(Source { duration, is_additive, notes: [(duration, GO, None)].into() }));
+                BlendChild { generator: Some(clip), weight: 0.5, motion_weight: 1.0 }
+            });
+            let blend = Blend {
+                children: children.into(),
+                place: 0.0,
+                ends: [0.0; 2],
+                leader: None,
+                flags: BlendFlags::KEEPS_STEP,
+                finds_pose: None,
+            };
+            node(family, "Both", Kind::Blend(blend))
+        });
+        let mut graph = Graph::new(&project, 1);
+        graph.step(0.75);
+        graph.clips().iter().map(|clip| clip.time).collect::<Vec<_>>()
+    };
+    // Both reach their ends together: after the mean of both lengths, or after that of the walk.
+    assert_eq!(times(false), [1.0, 0.5]);
+    assert_eq!(times(true), [0.75, 0.375]);
+}
+
+#[test]
+fn a_choice_can_be_made_once_for_all() {
+    let chosen = |can_change| {
+        let project = project(|family| {
+            let generators = ["One", "Two"].map(|name| Some(clip(family, name, 1.0))).into();
+            let choice =
+                node(family, "Choice", Kind::Selector(Selector { generators, selected: 1, can_change, effect: None }));
+            let binding = Binding {
+                member: Member::Selected,
+                source: super::node::Source::Variable(LocalVariable(1)),
+                kind: variables::Kind::Integer,
+                is_output: false,
+            };
+            family.nodes[choice.0 as usize].bindings = Bindings { all: [binding].into(), has_output: false };
+            family.starts[1].1 = 1;
+            choice
+        });
+        let mut graph = Graph::new(&project, 1);
+        let before = weights(&graph)[0].0.clone();
+        graph.set_integer("iState", 0);
+        graph.step(0.0);
+        [before, weights(&graph)[0].0.clone()]
+    };
+    assert_eq!(chosen(true), ["Two", "One"]);
+    assert_eq!(chosen(false), ["Two", "Two"]);
+}
+
+/// Something with a modifier, which is on as long as `iState` is not 0.
+fn modified(family: &mut Family, generator: LocalNode, modifier: Modifier) -> LocalNode {
+    let modifier = node(family, "Modifier", Kind::Modifier { is_enabled: true, modifier });
+    let binding = Binding {
+        member: Member::IsEnabled,
+        source: super::node::Source::Variable(LocalVariable(1)),
+        kind: variables::Kind::Integer,
+        is_output: false,
+    };
+    family.nodes[modifier.0 as usize].bindings = Bindings { all: [binding].into(), has_output: false };
+    family.starts[1].1 = 1;
+    node(family, "Modified", Kind::Modified { generator: Some(generator), modifier: Some(modifier) })
+}
+
+fn signal(event: LocalEvent) -> Signal {
+    Signal { event: Some(event), payload: None }
+}
+
+#[test]
+fn a_modifier_that_was_off_begins_again() {
+    let project = project(|family| {
+        let stand = clip(family, "Stand", 4.0);
+        modified(family, stand, Modifier::Alarm { after: 0.5, sent: signal(ARRIVED), repeats: false })
+    });
+    let mut graph = Graph::new(&project, 1);
+    let mut rings = |is_on: i32, seconds| {
+        graph.set_integer("iState", is_on);
+        !graph.step(seconds).is_empty()
+    };
+    assert_eq!(
+        [(1, 0.375), (0, 0.25), (1, 0.375), (1, 0.375)].map(|(is_on, seconds)| rings(is_on, seconds)),
+        [false, false, false, true]
+    );
+}
+
+/// Each time that the event comes, the machine goes one state up, and the event is sent once more.
+#[test]
+fn events_that_lead_to_themselves_come_to_an_end() {
+    let project = project(|family| {
+        let states = (1..=20).map(|id| {
+            let stand = clip(family, "Stand", 1.0);
+            state(id, "Step", stand, Vec::new())
+        });
+        let states = states.collect();
+        let stairs = machine(family, "Stairs", states, Vec::new());
+        if let Kind::Machine(machine) = &mut family.nodes[stairs.0 as usize].kind {
+            machine.higher_event = Some(GO);
+        }
+        let again = Modifier::EveryNth { wanted: Some(GO), sent: signal(GO), count: 1, least: 1, is_random: false };
+        modified(family, stairs, again)
+    });
+    let mut graph = Graph::new(&project, 1);
+    graph.send("Go");
+    // Once for what was sent, and five times for what came of it.
+    assert_eq!(graph.states()[0].id, 7);
+}
+
+#[test]
+fn of_two_that_matter_as_much_the_one_that_need_not_wait_is_taken() {
+    let project = project(|family| {
+        let [stand, sit, walk] = ["Stand", "Sit", "Walk"].map(|name| clip(family, name, 4.0));
+        let ways = vec![way(GO, 2, None, WayFlags::BEGINS_AT_END), way(GO, 3, None, WayFlags::empty())];
+        let others = [state(2, "Sits", sit, Vec::new()), state(3, "Walks", walk, Vec::new())];
+        let states = [state(1, "Stands", stand, ways)].into_iter().chain(others).collect();
+        machine(family, "Legs", states, Vec::new())
+    });
+    let mut graph = Graph::new(&project, 1);
+    graph.step(0.25);
+    assert!(graph.send("Go"));
+    assert_eq!(graph.states()[0].name, "Walks");
+}
+
+/// Something plays between two others: it takes a quarter of a second to come, and as long to go.
+#[test]
+fn something_can_play_between_two_states() {
+    let project = project(|family| {
+        let [stand, rise, walk] =
+            [("Stand", 4.0), ("Rise", 1.0), ("Walk", 2.0)].map(|(name, duration)| clip(family, name, duration));
+        let through =
+            TransitionKind::Through { generator: Some(rise), fade_in: 0.25, fade_out: 0.25, keeps_step: false };
+        let through = Transition { way: through, to_self: ToSelf::Continue, listens: None };
+        let through = node(family, "Rises", Kind::Transition(through));
+        let stands = state(1, "Stands", stand, vec![way(GO, 2, Some(through), WayFlags::empty())]);
+        machine(family, "Legs", vec![stands, state(2, "Walks", walk, Vec::new())], Vec::new())
+    });
+    let mut graph = Graph::new(&project, 1);
+    graph.step(0.5);
+    assert!(graph.send("Go"));
+    let mut after = |seconds| {
+        graph.step(seconds);
+        graph.clips().into_iter().map(|clip| (clip.name, clip.time)).collect::<Vec<_>>()
+    };
+    let at = |name: &str, time: f32| (name.to_owned(), time);
+    // What it leads to is there already, but waits at its start.
+    assert_eq!(after(0.125), [at("Stand", 0.625), at("Rise", 0.125), at("Walk", 0.0)]);
+    assert_eq!(after(0.375), [at("Rise", 0.5), at("Walk", 0.0)]);
+    assert_eq!(after(0.375), [at("Walk", 0.0), at("Rise", 0.875)]);
+    after(0.125);
+    assert_eq!(after(0.125), [at("Walk", 0.25)]);
+}
+
+#[test]
+fn the_state_with_the_highest_priority_counts_for_the_character() {
+    let project = project(|family| {
+        let mut tagged = |name: &str, state_of_all, priority| {
+            let [with, without] = ["With", "Without"].map(|name| clip(family, name, 1.0));
+            let mut first = state(1, "First", with, vec![way(GO, 2, None, WayFlags::empty())]);
+            first.tag = Some(Tag { state: state_of_all, priority });
+            if priority == 1 {
+                first.ways = Box::default();
+            }
+            machine(family, name, vec![first, state(2, "Second", without, Vec::new())], Vec::new())
+        };
+        let machines = [tagged("Low", 5, 1), tagged("High", 7, 2)];
+        let child = |generator| BlendChild { generator: Some(generator), weight: 1.0, motion_weight: 1.0 };
+        let blend = Blend {
+            children: machines.map(child).into(),
+            place: 0.0,
+            ends: [0.0; 2],
+            leader: None,
+            flags: BlendFlags::empty(),
+            finds_pose: None,
+        };
+        node(family, "Both", Kind::Blend(blend))
+    });
+    let mut graph = Graph::new(&project, 1);
+    graph.step(0.25);
+    assert_eq!(graph.integer("iState"), Some(7));
+    assert!(graph.send("Go"));
+    assert_eq!(graph.integer("iState"), Some(5));
 }
 
 #[test]

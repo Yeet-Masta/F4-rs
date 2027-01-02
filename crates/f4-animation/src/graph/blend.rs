@@ -649,7 +649,7 @@ impl Graph {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{super::node::BlendChild, *};
 
     #[test]
     fn places_on_a_circle_are_between_two() {
@@ -658,6 +658,23 @@ mod tests {
         assert_eq!(weights_on_circle(&places, 0.9375), [0.75, 0.0, 0.0, 0.25]);
         assert_eq!(weights_on_circle(&places, 0.5), [0.0, 0.0, 1.0, 0.0]);
         assert!(weights_on_circle(&[], 0.5).is_empty());
+    }
+
+    #[test]
+    fn smooth_weights_are_slow_at_both_ends() {
+        let child = |weight| BlendChild { generator: None, weight, motion_weight: 1.0 };
+        let mut blend = Blend {
+            children: [child(0.25), child(2.0)].into(),
+            place: 0.0,
+            ends: [0.0; 2],
+            leader: None,
+            flags: BlendFlags::empty(),
+            finds_pose: None,
+        };
+        let weights = |blend: &Blend| [0, 1].map(|child| BlendState::new(blend).weight(blend, child));
+        assert_eq!(weights(&blend), [0.25, 1.0]);
+        blend.flags = BlendFlags::IS_SMOOTH;
+        assert_eq!(weights(&blend), [0.15625, 1.0]);
     }
 
     fn layer(fade_in: f32, fade_out: f32, fades_fully: bool) -> (Layer, LayerState) {

@@ -42,6 +42,8 @@ mod tests {
     fn numbers_follow_from_the_seed() {
         let expected = 1321_u64 * 1_664_525 + 1_013_904_223;
         assert_eq!(u64::from(Dice::new(1321).next()), expected % (1 << 32));
+        // The first number is 1,015,568,748, of which 13 bits are left out: 123,970.
+        assert_eq!(Dice::new(1).below(1000), 970);
         let mut dice = Dice::new(1);
         assert!((0..1000).map(|_| dice.between(2.0, 3.0)).all(|number| (2.0..=3.0).contains(&number)));
         assert!((0..1000).map(|_| dice.below(5)).all(|number| number < 5));

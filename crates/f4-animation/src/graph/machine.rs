@@ -563,21 +563,13 @@ impl Graph {
         self.response.has_transition = true;
     }
 
-    fn candidate(
-        &self,
-        node: NodeId,
-        owner: NodeId,
-        is_foreign: bool,
-        origin: Origin,
-        number: usize,
-    ) -> Option<Candidate> {
+    fn candidate(&self, owner: NodeId, is_foreign: bool, origin: Origin, number: usize) -> Option<Candidate> {
         let home = self.home(owner)?;
         let machine = home.machine()?;
         let way = match origin {
             Origin::State(state) => machine.states.get(state)?.ways.get(number)?,
             Origin::Any => machine.wildcards.get(number)?,
         };
-        debug_assert!(is_foreign || node == owner, "ways of other machines are foreign");
         let effect = way.effect.map(|effect| home.node(effect));
         Some(Candidate {
             owner,
@@ -675,7 +667,7 @@ impl Graph {
             if !self.is_possible(node, home, origin, number, way, wanted) {
                 continue;
             }
-            let Some(candidate) = self.candidate(node, node, false, origin, number) else { continue };
+            let Some(candidate) = self.candidate(node, false, origin, number) else { continue };
             let Some(state) = self.nodes.machine(node) else { continue };
             if let Some(first) = best.first() {
                 if candidate.priority < first.priority {
@@ -729,7 +721,7 @@ impl Graph {
         for (origin, ways) in lists {
             for (number, way) in ways.iter().enumerate() {
                 if self.is_possible(node, home, origin, number, way, wanted) {
-                    possible.extend(self.candidate(node, node, false, origin, number));
+                    possible.extend(self.candidate(node, false, origin, number));
                 }
             }
         }
@@ -938,7 +930,7 @@ impl Graph {
             }
         }
         self.tell_states(outermost, false);
-        let Some(foreign) = self.candidate(node, node, true, Origin::Any, number) else { return false };
+        let Some(foreign) = self.candidate(node, true, Origin::Any, number) else { return false };
         let mut has_begun = false;
         for &(machine, index) in &chain {
             if !self.nodes.is_active(machine) {

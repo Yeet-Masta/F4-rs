@@ -316,7 +316,20 @@ impl Graph {
             Some(Kind::Cyclic(cyclic)) => self.update_cyclic(node, cyclic, seconds),
             Some(Kind::Sequence(sequence)) => self.update_sequence(node, sequence, seconds),
             Some(Kind::Transition(_)) => self.update_transition(node, seconds),
-            _ => {}
+            Some(
+                Kind::Graph { .. }
+                | Kind::Reference { .. }
+                | Kind::Modified { .. }
+                | Kind::Wrapper { .. }
+                | Kind::Offset { .. }
+                | Kind::Bones { .. }
+                | Kind::Rest
+                | Kind::Modifiers { .. }
+                | Kind::Driven(_)
+                | Kind::Once { .. }
+                | Kind::Modifier { .. },
+            )
+            | None => {}
         }
         if has_output {
             self.bind(node, Direction::FromNode);
@@ -385,7 +398,15 @@ impl Graph {
                     self.sync_transition(node);
                     continue;
                 }
-                _ => None,
+                Some(
+                    Kind::Rest
+                    | Kind::Sequence(_)
+                    | Kind::Modifiers { .. }
+                    | Kind::Driven(_)
+                    | Kind::Once { .. }
+                    | Kind::Modifier { .. },
+                )
+                | None => None,
             };
             let played = same_as.and_then(|played| self.nodes.get(played)).map(|played| played.sync);
             if let Some(running) = self.nodes.get_mut(node) {

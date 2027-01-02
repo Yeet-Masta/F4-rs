@@ -198,9 +198,7 @@ impl Sync {
             self.time = (leader.time - first.time) + start.time;
             if self.time > end.time {
                 if self.is_cyclic && self.duration > 0.0 {
-                    while self.time > self.duration {
-                        self.time -= self.duration;
-                    }
+                    self.go_round(-self.duration, |time, duration| time > duration);
                     if start.time > self.time {
                         self.interval.start.time = start.time - self.duration;
                     }
@@ -212,9 +210,7 @@ impl Sync {
             self.time = end.time - (last.time - leader.time);
             if self.time < 0.0 {
                 if self.is_cyclic && self.duration > 0.0 {
-                    while self.time < 0.0 {
-                        self.time += self.duration;
-                    }
+                    self.go_round(self.duration, |time, _| time < 0.0);
                     if self.time > end.time {
                         self.interval.end.time = self.duration + end.time;
                     }
@@ -230,6 +226,18 @@ impl Sync {
             self.time += self.duration;
             self.interval.start.time += self.duration;
             self.interval.end.time += self.duration;
+        }
+    }
+
+    /// Moves the time by whole rounds, one after the other as the rounding depends on it. Times that are so large that a
+    /// round does not change them stay, for which the original would never end.
+    fn go_round(&mut self, round: f32, is_outside: impl Fn(f32, f32) -> bool) {
+        while is_outside(self.time, self.duration) {
+            let next = self.time + round;
+            if next == self.time {
+                break;
+            }
+            self.time = next;
         }
     }
 
@@ -393,6 +401,24 @@ mod tests {
     }
 
     #[test]
+    fn a_blend_is_between_the_same_points_as_what_leads_it() {
+        let mut partners = vec![partner(0, steps(2.0, 1.5), 0.5, false), partner(1, steps(1.0, 0.75), 0.5, false)];
+        let mut blend = Sync::default();
+        keep_step(&mut partners, &mut blend);
+        // The one that leads is played 4/3 as fast, which makes its points at 1 and 2 seconds come sooner.
+        assert_eq!([blend.interval.start.time, blend.interval.end.time], [0.75, 1.5]);
+        assert_eq!(blend.interval.part, Some(0.5));
+    }
+
+    #[test]
+    fn what_has_a_place_leads_before_what_has_more_weight() {
+        let placed = Sync { interval: Interval { part: Some(0.5), ..Sync::default().interval }, ..steps(1.0, 0.5) };
+        let (light, heavy) = (partner(0, placed, 0.25, false), partner(1, steps(1.0, 0.5), 0.75, false));
+        assert_eq!(heaviest(&[light, heavy]), 0);
+        assert_eq!(heaviest(&[partner(0, steps(1.0, 0.5), 0.25, false), heavy]), 1);
+    }
+
+    #[test]
     fn what_is_new_jumps_to_the_same_part_of_a_step() {
         let mut partners = vec![partner(0, steps(2.0, 1.25), 1.0, false), partner(1, steps(1.0, 0.0), 0.0, true)];
         keep_step(&mut partners, &mut Sync::default());
@@ -415,6 +441,19 @@ mod tests {
         let mut blend = Sync { duration: 3.0, time: 1.0, ..Sync::default() };
         keep_step(&mut vec![partner(0, steps(2.0, 0.5), 0.0, false)], &mut blend);
         assert_eq!((blend.duration, blend.time), (0.0, 0.0));
+    }
+
+    #[test]
+    fn times_without_an_end_do_not_hang() {
+        for time in [f32::INFINITY, f32::NEG_INFINITY, 1e30, -1e30] {
+            let mut sync = Sync { duration: 1.0, time, ..Sync::default() };
+            sync.go_round(-1.0, |time, duration| time > duration);
+            sync.go_round(1.0, |time, _| time < 0.0);
+            assert_eq!(sync.time, time);
+        }
+        let mut sync = Sync { duration: 1.0, time: 2.75, ..Sync::default() };
+        sync.go_round(-1.0, |time, duration| time > duration);
+        assert_eq!(sync.time, 0.75);
     }
 
     #[test]

@@ -27,9 +27,6 @@ pub(super) enum Memory {
     Sent(Box<[[bool; 2]]>),
 }
 
-/// The second and the third part of a modifier that runs.
-type Parts<'a> = (&'a mut Modifier, &'a mut Memory);
-
 impl Modifier {
     /// A number that a variable is bound to.
     pub fn slot(&mut self, member: Member) -> Option<Slot<'_>> {
@@ -229,24 +226,15 @@ impl Assignment {
 }
 
 impl Graph {
-    fn modifier_mut(&mut self, node: NodeId) -> Option<(bool, Parts<'_>)> {
-        let State::Modifier { is_enabled, modifier, memory } = &mut self.nodes.get_mut(node)?.state else {
-            return None;
-        };
-        Some((*is_enabled, (modifier, memory)))
-    }
-
     pub(super) fn activate_modifier(&mut self, node: NodeId) {
-        let mut dice = self.dice.clone();
-        if let Some((is_enabled, (modifier, memory))) = self.modifier_mut(node) {
-            *memory = modifier.activate(is_enabled, &mut dice);
+        if let Some((is_enabled, modifier, memory)) = self.nodes.modifier_mut(node) {
+            *memory = modifier.activate(is_enabled, &mut self.dice);
         }
-        self.dice = dice;
     }
 
     pub(super) fn deactivate_modifier(&mut self, node: NodeId) {
         let Some(home) = self.home(node) else { return };
-        let Some((is_enabled, (modifier, _))) = self.modifier_mut(node) else { return };
+        let Some((is_enabled, modifier, _)) = self.nodes.modifier_mut(node) else { return };
         match modifier {
             Modifier::AtEnd { sent } => {
                 let sent = sent.clone();
@@ -274,12 +262,10 @@ impl Graph {
             return;
         }
         let Some(home) = self.home(node) else { return };
-        let mut dice = self.dice.clone();
-        let Some((is_enabled, (modifier, memory))) = self.modifier_mut(node) else { return };
+        let Some((is_enabled, modifier, memory)) = self.nodes.modifier_mut(node) else { return };
         let assignments =
             if let Modifier::Expressions(assignments) = modifier { Some(assignments.clone()) } else { None };
-        let events = modifier.update(memory, is_enabled, seconds, &mut dice);
-        self.dice = dice;
+        let events = modifier.update(memory, is_enabled, seconds, &mut self.dice);
         for event in events {
             self.emit(&home, &event);
         }
@@ -317,7 +303,7 @@ impl Graph {
             {
                 self.values.set(place, bits);
             }
-            let Some((_, (_, Memory::Sent(sent)))) = self.modifier_mut(node) else { continue };
+            let Some((_, _, Memory::Sent(sent))) = self.nodes.modifier_mut(node) else { continue };
             if sent.get_mut(index).is_some_and(|sent| assignment.sends(value, sent)) {
                 self.emit(home, &Signal { event: assignment.event, payload: None });
             }
@@ -332,13 +318,13 @@ impl Graph {
             self.event_in_driven(node, *driven, event);
             return;
         }
-        if matches!(self.modifier_mut(node), Some((_, (Modifier::MovesBones { notices, .. }, _))) if notices.contains(&event))
+        if matches!(self.nodes.modifier_mut(node), Some((_, Modifier::MovesBones { notices, .. }, _)) if notices.contains(&event))
         {
             self.response.has_changed = true;
             return;
         }
-        let mut dice = self.dice.clone();
-        let Some((_, (Modifier::EveryNth { wanted, sent, count, least, is_random }, memory))) = self.modifier_mut(node)
+        let Some((_, Modifier::EveryNth { wanted, sent, count, least, is_random }, memory)) =
+            self.nodes.modifier_mut(node)
         else {
             return;
         };
@@ -350,9 +336,8 @@ impl Graph {
         if *seen == 0 {
             let sent = sent.clone();
             if *is_random {
-                *wanted = throw_count(*count, *least, &mut dice);
+                *wanted = throw_count(*count, *least, &mut self.dice);
             }
-            self.dice = dice;
             self.emit(home, &sent);
         }
     }
@@ -407,7 +392,7 @@ impl Graph {
                 }
             }
             _ => {
-                if let Some((_, (modifier, memory))) = self.modifier_mut(node) {
+                if let Some((_, modifier, memory)) = self.nodes.modifier_mut(node) {
                     modifier.modify(memory);
                 }
             }

@@ -288,6 +288,12 @@ impl Nodes {
         if let State::Clip(clip) = &mut self.get_mut(node)?.state { Some(clip) } else { None }
     }
 
+    /// A modifier with what it remembers, and whether it is turned on.
+    pub fn modifier_mut(&mut self, node: NodeId) -> Option<(bool, &mut Modifier, &mut Memory)> {
+        let State::Modifier { is_enabled, modifier, memory } = &mut self.get_mut(node)?.state else { return None };
+        Some((*is_enabled, modifier, memory))
+    }
+
     /// Whether a part is active. What was only made ready is not.
     pub fn is_active(&self, node: NodeId) -> bool {
         self.get(node).is_some_and(|running| running.is_activated)
