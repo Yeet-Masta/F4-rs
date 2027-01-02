@@ -1,6 +1,6 @@
 //! A menu of ours with its movie, among the menus that are open.
 
-use std::{cell::RefCell, rc::Rc, sync::Mutex};
+use std::{cell::RefCell, rc::Rc};
 
 use f4_core::name::Name;
 use f4_ui::{

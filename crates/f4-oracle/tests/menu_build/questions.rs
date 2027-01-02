@@ -6,14 +6,15 @@ use std::{
 };
 
 use f4_forms::FormId;
-use f4_platform::input::layers::{Actions, Layers, Sender};
-use f4_ui::menus::workshop::{Questions, ReturnOffer, WorkshopSettings};
+use f4_platform::input::layers::{Actions, Change, Layers, Sender};
+use f4_ui::menus::workshop::{self, Questions, ReturnOffer, WorkshopSettings};
 
 use crate::{
     border::{Address, call, get, heard, lock, memory, name_at, object_with, say, set, text_at},
     loaded::{nothing, with_forms},
     names::{title, title_in_game},
     original::{self, make_thing},
+    ours::note,
     stage::{with_all, write_handle},
 };
 
@@ -166,4 +167,45 @@ fn the_player_can_come_back_the_same() {
         set(PLAYER, 0, 0_usize);
     });
     original::world().keywords.clear();
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn it_opens_and_closes_for_the_same_reasons() {
+    extern "win64" fn offer(request: Address) {
+        say(name_at(request + 0x10));
+    }
+    let functions: [(usize, *const c_void); 2] =
+        [(0x1_4204_cb90, crate::border::instead::send as _), (0x1_40ba_9540, offer as _)];
+    let mut game = crate::stage::alone();
+    with_all(&mut game, &functions, |_| {
+        heard();
+        call!(0x1_40be_fd00, (),);
+        let theirs = heard();
+        note(&workshop::opening());
+        assert_eq!(heard(), theirs);
+        for can_return in [false, true] {
+            call!(0x1_40be_fd70, (bool), can_return);
+            let theirs = heard();
+            if can_return {
+                say(&*ReturnOffer::new("".into(), &WorkshopSettings::default()).action);
+            }
+            note(&workshop::closing());
+            assert_eq!(heard(), theirs);
+        }
+
+        // Another action is allowed or not, which does not matter.
+        for bits in 0..16_u32 {
+            let [before, now] = [bits & 3, bits >> 2];
+            for (number, sender) in (0..).zip([Sender::Nobody, Sender::Gameplay, Sender::Menu, Sender::Script]) {
+                let event = memory(0x10);
+                set(event, 0, [now, before, number]);
+                call!(0x1_40bf_30d0, (Address, Address) -> u32, 0, event);
+                let theirs = heard();
+                let [before, now] = [before, now].map(Actions::from_bits_retain);
+                workshop::for_change(&Change::Actions { before, now, sender }).iter().for_each(note);
+                assert_eq!(heard(), theirs, "{before:?} {now:?} {sender:?}");
+            }
+        }
+    });
 }

@@ -14,7 +14,7 @@ use f4_gameplay::settlement::building::possible_count;
 use f4_ui::{
     menus::{
         caravan::Purpose,
-        workshop::{Axis, Deed, Life, Thing, Traits},
+        workshop::{Axis, Deed, Life, Situation, Thing, Traits},
     },
     models::view::View,
 };
@@ -230,13 +230,11 @@ extern "win64" fn end(can_return: bool) {
 }
 
 extern "win64" fn can_scrap(only_that: bool) -> bool {
-    use f4_ui::menus::workshop::Situation;
     let truth = if only_that { Situation::CAN_ONLY_SCRAP } else { Situation::CAN_SCRAP };
     with_state(|state| state.scene.situation.contains(truth))
 }
 
 extern "win64" fn commanded() -> Address {
-    use f4_ui::menus::workshop::Situation;
     with_state(|state| {
         let is_there = state.scene.situation.contains(Situation::IS_COMMANDING);
         if is_there { state.pieces[6].address } else { 0 }
@@ -317,7 +315,6 @@ extern "win64" fn visit_outputs(extra: Address, visitor: Address) {
 }
 
 extern "win64" fn is_free() -> bool {
-    use f4_ui::menus::workshop::Situation;
     with_state(|state| state.scene.situation.contains(Situation::IS_FREE))
 }
 
@@ -335,7 +332,7 @@ extern "win64" fn build_count(node: Address, of_these: *mut u32) -> u32 {
         let count = if form == 0 { 0 } else { stored(&state.stored, id_of(form)) };
         // SAFETY: the game gives a place for the number.
         unsafe { *of_these = count };
-        if state.scene.situation.contains(f4_ui::menus::workshop::Situation::IS_FREE) {
+        if state.scene.situation.contains(Situation::IS_FREE) {
             return 999;
         }
         let recipe: Link<Recipe> = Link::new(id_of(recipe));
@@ -663,7 +660,11 @@ pub mod origin {
 
 /// All of them.
 pub fn all() -> Vec<StandIn> {
-    use f4_ui::menus::workshop::Situation;
+    [for_things(), for_settlement(), for_deeds(), for_stage()].concat()
+}
+
+/// About the player, and the things that stand there.
+fn for_things() -> Vec<StandIn> {
     vec![
         // The player, and what is in front of them.
         (0x1_401f_8830, nothing as _),
@@ -705,7 +706,12 @@ pub fn all() -> Vec<StandIn> {
         (0x1_4047_f0e0, nothing as _),
         (0x1_4015_3f00, make_temporary as _),
         (0x1_4011_5740, next_number as _),
-        // The settlement.
+    ]
+}
+
+/// About the settlement, and what one can build there.
+fn for_settlement() -> Vec<StandIn> {
+    vec![
         (0x1_401e_e770, size as _),
         (0x1_401f_3c00, is_free as _),
         (0x1_401e_e7d0, rating!(|ratings| ratings.power)),
@@ -734,6 +740,12 @@ pub fn all() -> Vec<StandIn> {
         (0x1_4011_ae30, origin::file_of as _),
         (0x1_4292_baa0, nothing as _),
         (0x1_4292_bca0, origin::add_on as _),
+    ]
+}
+
+/// What is true now, and what the player does.
+fn for_deeds() -> Vec<StandIn> {
+    vec![
         // What is true now.
         (0x1_4020_cc70, is!(Situation::CAN_PLACE)),
         (0x1_401f_4d50, is!(Situation::CAN_STORE)),
@@ -776,7 +788,12 @@ pub fn all() -> Vec<StandIn> {
         (0x1_41b2_08e0, nothing as _),
         (0x1_40b1_4ed0, answer as _),
         (0x1_40b1_4ee0, forget_question as _),
-        // The stage in front of the picture, and its models.
+    ]
+}
+
+/// The stage in front of the picture, and its models.
+fn for_stage() -> Vec<StandIn> {
+    vec![
         (0x1_40bf_7630, make_geometry as _),
         (0x1_4082_1a90, has_glass as _),
         (0x1_4081_d410, nothing as _),

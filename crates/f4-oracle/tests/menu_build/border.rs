@@ -158,16 +158,6 @@ pub mod instead {
         say(format!("{} {} Text({:?})", name_at(menu), kind(number), name_at(text)));
     }
 
-    /// `BSUIMessageData::SendUIStringFloatMessage`
-    pub extern "win64" fn send_number(menu: Address, number: u32, text: Address, value: f32) {
-        say(format!("{} {} Named({:?}, Number({value:?}))", name_at(menu), kind(number), name_at(text)));
-    }
-
-    /// `BSUIMessageData::SendUIBoolMessage`
-    pub extern "win64" fn send_bool(menu: Address, number: u32, truth: bool) {
-        say(format!("{} {} Bool({truth})", name_at(menu), kind(number)));
-    }
-
     /// `SendHUDMessage::ShowHUDMessage`
     pub extern "win64" fn show_message(text: *const c_char, sound: *const c_char, is_rare: bool, is_warning: bool) {
         assert!(is_rare && is_warning, "all messages here are of one kind");
@@ -311,9 +301,6 @@ pub mod global {
     /// Time in milliseconds, and how many seconds the last frame had, for the world and for the clock.
     pub const NOW: usize = 0x1_45b5_b6d8;
     pub const SECONDS: [usize; 2] = [0x1_45b5_b6d0, 0x1_45b5_b6d4];
-    /// What gives layers that forbid actions.
-    pub const LAYERS: usize = 0x1_458d_0780;
-    pub const PIPBOY: usize = 0x1_459d_9dd0;
     /// The manager of open menus.
     pub const MENUS: usize = 0x1_458d_0898;
 }

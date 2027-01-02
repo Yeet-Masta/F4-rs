@@ -12,6 +12,7 @@ mod names;
 #[expect(dead_code, reason = "the tests of power and resources need more of it")]
 mod original;
 mod ours;
+mod play;
 #[path = "../scaleform/objects/player.rs"]
 #[expect(dead_code, reason = "other tests need more of it")]
 mod player;
@@ -19,7 +20,7 @@ mod questions;
 mod settlement;
 mod shown;
 #[path = "../settlement_rules/stage.rs"]
-#[expect(dead_code, reason = "the tests of the rules need more of it")]
+#[expect(dead_code, unused_imports, unused_macros, reason = "the tests of the rules need more of it")]
 mod stage;
 mod stand_ins;
 mod theirs;

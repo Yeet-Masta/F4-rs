@@ -2,38 +2,38 @@
 
 use std::{
     collections::{BTreeMap, HashMap},
-    ffi::c_void,
-    sync::{Arc, Mutex},
+    sync::Arc,
 };
 
-use f4_core::{maths::Transform, random::Random};
-use f4_forms::{FormId, FormType, Link, keyword::Keyword, list::FormList};
+use f4_core::{maths::Transform, name::Name, random::Random};
+use f4_formats::plugin::Tag;
+use f4_forms::{FormId, FormType, Link, keyword::Keyword, list::FormList, part::Recipe};
 use f4_gameplay::settlement::{
     building::Stored,
-    menu::{Menu as Tree, Shelf, wire_recipe},
+    menu::{Menu as Tree, Node, Shelf, Side, wire_recipe},
 };
+use f4_oracle::game::Game;
 use f4_ui::{
-    Movie, Value,
-    menu::{Action, Behavior},
-    menus::workshop::{self, Hand, Life, Model, News, Traits},
-    models::view::View,
+    Movie,
+    menu::Action,
+    menus::workshop::{self, Life, Model, News, Traits},
+    models::view::{CameraSettings, View},
     movie::screen::Fit,
-    names::{GameMenu, Named},
+    names::Named,
 };
-use f4_world::{Message, MessageKind, Payload};
-use glam::{Mat3, Vec2, Vec3};
+use f4_world::{Message, Payload};
+use glam::{Mat3, Vec3};
 
 use crate::{
     border::{
-        Address, Changed, StandIn, WORLD, World, call, get, global, heard, lock, memory, name, object_with, set,
-        set_colors, with_border,
+        Address, Changed, StandIn, WORLD, World, call, get, global, heard, lock, memory, set, set_colors, with_border,
     },
-    building::{self, Constants, Engine, text},
+    building::{self, Constants, Engine, needs_perk, text},
     loaded::{Loaded, judge, nothing, set_seed, with_forms},
     names::{name_perk, title, title_in_game},
-    original::{self, known_form},
+    original,
     ours::Ours,
-    player::{Replaced, Running},
+    play::{Player, Step},
     settlement::{Scene, effects, furnish, known},
     shown::{assert_same, choose_colors},
     stage::{CURRENT_WORKSHOP, add_settlement, build_at, pick},
@@ -100,68 +100,6 @@ fn choose_first() {
     }
 }
 
-/// Something that happens.
-#[derive(Clone, Debug)]
-enum Step {
-    Act {
-        action: &'static str,
-        value: f32,
-        held: f32,
-        is_forbidden: bool,
-    },
-    Hand(Hand),
-    /// The player looks at something else, or at something else about it.
-    Look {
-        is_other: bool,
-    },
-    Tell(News),
-    /// Time passes, and some models come.
-    Wait(u64),
-    Change,
-    /// The player chooses other colors.
-    Recolor,
-}
-
-/// All actions that mean something to the menu, and one that does not.
-const ACTIONS: [&str; 36] = [
-    "YButton",
-    "YButton",
-    "Accept",
-    "Accept",
-    "Accept",
-    "Activate",
-    "Accept",
-    "Accept",
-    "Accept",
-    "YButton",
-    "RShoulder",
-    "LShoulder",
-    "ZoomIn",
-    "ZoomOut",
-    "LTrigger",
-    "RTrigger",
-    "AlternateControlsKey",
-    "Cancel",
-    "Accept",
-    "Accept",
-    "Activate",
-    "XButton",
-    "YButton",
-    "RShoulder",
-    "LShoulder",
-    "CloseMenu",
-    "Up",
-    "Up",
-    "Down",
-    "Left",
-    "Right",
-    "Forward",
-    "Back",
-    "StrafeLeft",
-    "StrafeRight",
-    "Pause",
-];
-
 /// What has to happen at least once.
 const WANTED: [&str; 50] = [
     "AskToScrap",
@@ -215,71 +153,6 @@ const WANTED: [&str; 50] = [
     "sound of",
     "tag",
 ];
-
-/// What a player does, who presses most keys for a moment.
-struct Player {
-    /// The key that is down, and for how long.
-    key: Option<(&'static str, f32)>,
-    /// How many rows they go through first.
-    rows: u32,
-}
-
-impl Player {
-    /// What they do next. Nobody goes through a menu that they do not see yet: if they go back before the glass is there,
-    /// the game shows the things of another row later.
-    fn next(&mut self, has_glass: bool, random: &mut Random) -> Step {
-        if !has_glass {
-            return if random.below(3) == 0 { Step::Look { is_other: true } } else { Step::Wait(16) };
-        }
-        if let Some((action, held)) = self.key {
-            // Meanwhile they can move a stick, or press something else.
-            match random.below(6) {
-                0 => return Step::Hand(some_hand(random)),
-                1 => {
-                    let usual = ["RShoulder", "LShoulder", "ZoomIn", "ZoomOut"];
-                    let action = if random.below(2) == 0 { pick(random, &usual) } else { pick(random, &ACTIONS) };
-                    return Step::Act { action, value: 1.0, held: 0.0, is_forbidden: false };
-                }
-                _ => {}
-            }
-            let is_up = random.below(2) == 0;
-            let held = held + [0.1, 0.3, 1.1][random.below(3) as usize];
-            self.key = (!is_up).then_some((action, held));
-            let is_forbidden = random.below(12) == 0;
-            return Step::Act { action, value: if is_up { 0.0 } else { 1.0 }, held, is_forbidden };
-        }
-        if self.rows > 0 {
-            self.rows -= 1;
-            self.key = Some(("Up", 0.0));
-            return Step::Act { action: "Up", value: 1.0, held: 0.0, is_forbidden: false };
-        }
-        match random.below(20) {
-            0..=2 => Step::Hand(some_hand(random)),
-            3 => Step::Look { is_other: random.below(3) != 0 },
-            4 => Step::Tell(News::ALL[random.below(News::ALL.len() as u32) as usize]),
-            5..=7 => Step::Wait([16, 100, 700][random.below(3) as usize]),
-            8 if random.below(5) == 0 => Step::Recolor,
-            8 => Step::Change,
-            _ => {
-                let action = pick(random, &ACTIONS);
-                let value = if random.below(8) == 0 { 0.6 } else { 1.0 };
-                self.key = Some((action, 0.0));
-                Step::Act { action, value, held: 0.0, is_forbidden: random.below(12) == 0 }
-            }
-        }
-    }
-}
-
-/// A movement of a stick or the mouse, which often ends it.
-fn some_hand(random: &mut Random) -> Hand {
-    let stick = Vec2::new(random.below(3) as f32 - 1.0, random.below(5) as f32 / 2.0 - 1.0);
-    match random.below(6) {
-        0 | 1 => Hand::LeftStick(stick),
-        2 => Hand::RightStick(stick),
-        3 => Hand::LeftStick(Vec2::ZERO),
-        _ => Hand::Mouse([0, 1].map(|_| random.below(21) as i32 - 10)),
-    }
-}
 
 /// Both menus.
 struct Pair {
@@ -474,7 +347,7 @@ impl Pair {
 }
 
 fn action_of(name: &str, value: f32, held: f32, is_forbidden: bool) -> Action {
-    Action { name: f4_core::name::Name::new(name), value, held, is_forbidden }
+    Action { name: Name::new(name), value, held, is_forbidden }
 }
 
 /// Where an entry of the menu for a model has its row and its place there.
@@ -539,7 +412,20 @@ fn assert_same_models(ours: &[Model], theirs: &Theirs, when: &str) {
     };
     let their_menu = theirs.menu;
     let has_gone_back = get::<f32>(their_menu, ROW_ENDS_AT) == 0.0;
-    let (mut ours, theirs) = (sorted(ours), sorted(&models_of(theirs.menu)));
+    let (mut ours, mut theirs) = (sorted(ours), sorted(&models_of(their_menu)));
+    // Until the player goes somewhere, the game has everything that is too far to the left in the first place.
+    let is_lost = |entry: &Address| {
+        /// Where an entry has its place among all things of its row.
+        const PLACE: usize = 0x4a;
+        const MIDDLE: u32 = 5;
+        let mut chosen = 0_u32;
+        call!(0x1_401f_8cd0, (u32, *mut u32) -> Address, u32::from(get::<u16>(ROW, 0)), &mut chosen);
+        get::<u16>(*entry, COLUMN) == 0 && u32::from(get::<u16>(*entry, PLACE)) + MIDDLE != chosen
+    };
+    for entry in entries_of(their_menu).filter(|entry| is_seen(their_menu, *entry)).filter(is_lost) {
+        let form = FormId(get(get(entry, 0), 0x14));
+        theirs.remove(theirs.iter().position(|model| model.form == form).unwrap());
+    }
     // After the player has gone back a row, the game has no place for the last thing on the right.
     if has_gone_back {
         let hidden = entries_of(their_menu).find(|entry| [ROW_OF, COLUMN].map(|at| get::<u16>(*entry, at)) == [1, 10]);
@@ -558,14 +444,37 @@ fn assert_same_models(ours: &[Model], theirs: &Theirs, when: &str) {
     }
 }
 
-#[test]
-#[ignore = "needs the game's executable and files"]
-fn building_shows_and_does_the_same() {
-    const CONSTRUCTOR: usize = 0x1_40be_de90;
-    with_forms(|loaded, game| {
+/// Calls `visit` for everything that can be built, with the places that lead there in each row.
+fn each_way(nodes: &[Node], way: &mut Vec<usize>, visit: &mut impl FnMut(&[usize], &Node)) {
+    for (place, node) in nodes.iter().enumerate() {
+        way.push(place);
+        if node.recipe.is_some() {
+            visit(way, node);
+        }
+        each_way(&node.children, way, visit);
+        way.pop();
+    }
+}
+
+/// The forms that a settlement needs.
+struct Owned {
+    loaded: &'static Loaded,
+    /// The list with the labels of the first row, the keyword for wires, and the one of outposts of raiders.
+    root: Link<FormList>,
+    icon: FormId,
+    raiders: Address,
+    /// The label of the workbench, with the recipes for it and what they make.
+    label: Link<Keyword>,
+    recipes: Vec<Link<Recipe>>,
+    products: Vec<FormId>,
+}
+
+impl Owned {
+    /// Tells the game which ones they are.
+    fn new(loaded: &'static Loaded, game: &Game) -> Self {
         let root: Link<FormList> = loaded.named("WorkshopMenuRootFormList_DO");
         let icon = loaded.named::<Keyword>("WorkshopIconWire").id;
-        let tag = |game: &f4_oracle::game::Game| game.create_form(Keyword::TAG).unwrap().address;
+        let make = |tag| game.create_form(tag).unwrap().address;
         for place in [
             known::WORKPLACE,
             known::COMMAND,
@@ -578,121 +487,179 @@ fn building_shows_and_does_the_same() {
             known::LEADER,
             FREE_BUILD,
         ] {
-            set(place, 0, tag(game));
+            set(place, 0, make(Keyword::TAG));
         }
-        let raiders = tag(game);
+        let raiders = make(Keyword::TAG);
         set(raiders, 0x14, 0xff00_0c00_u32);
         set(known::RAIDERS, 0, raiders);
-        set(known::HAPPINESS, 0, game.create_form(f4_formats::plugin::Tag(*b"AVIF")).unwrap().address);
+        set(known::HAPPINESS, 0, make(Tag(*b"AVIF")));
         for (place, form) in [(ROOT_LIST, root.id), (WIRE_ICON, icon)] {
             set(place, 0, loaded.address(form));
         }
-        building::assert_settings(&SETTINGS);
-        // The label that most recipes are for.
-        let mut benches: HashMap<FormId, usize> = HashMap::new();
-        for bench in loaded.forms.recipes.iter().filter_map(|recipe| recipe.data.workbench) {
-            *benches.entry(bench.id).or_default() += 1;
+        for perk in loaded.forms.perks.iter() {
+            name_perk(loaded.address(perk.id), perk.id);
         }
-        let bench = *benches.iter().max_by_key(|(_, count)| **count).unwrap().0;
-        let of_bench: Vec<_> =
-            loaded.forms.recipes.iter().filter(|recipe| recipe.data.workbench == Some(Link::new(bench))).collect();
-        let products: Vec<_> = of_bench.iter().filter_map(|recipe| Some(recipe.data.product?.id)).collect();
-        let links: Vec<_> = of_bench.iter().map(|recipe| Link::new(recipe.id)).collect();
-        let recipes = loaded.recipes();
-        let address: *const f4_oracle::game::Game = &*game;
-        let functions: Vec<StandIn> = [(0x1_4015_99b0, title_in_game as *const c_void), (0x1_401f_fdb0, nothing as _)]
-            .into_iter()
-            .chain(stand_ins::all())
-            .collect();
+
+        // The label that most recipes are for.
+        let mut labels: HashMap<Link<Keyword>, usize> = HashMap::new();
+        for label in loaded.forms.recipes.iter().filter_map(|recipe| recipe.data.workbench) {
+            *labels.entry(label).or_default() += 1;
+        }
+        let label = *labels.iter().max_by_key(|(_, count)| **count).unwrap().0;
+        let of_label = || loaded.forms.recipes.iter().filter(|recipe| recipe.data.workbench == Some(label));
+        let recipes = of_label().map(|recipe| Link::new(recipe.id)).collect();
+        let products = of_label().filter_map(|recipe| Some(recipe.data.product?.id)).collect();
+        Self { loaded, root, icon, raiders, label, recipes, products }
+    }
+
+    /// Makes up a settlement, and opens both menus there.
+    fn open(&self, seed: u32, random: &mut Random, game: &Game) -> Pair {
+        /// Where the game makes the tree, and the menu.
+        const MAKE_TREE: usize = 0x1_4021_22e0;
+        const CONSTRUCTOR: usize = 0x1_40be_de90;
+
+        set_seed(seed);
+        original::world().keywords.clear();
+        original::world().values.clear();
+        let mut stored: Vec<_> =
+            (0..random.below(3) * 10).map(|_| (pick(random, &self.products), 1 + random.below(3))).collect();
+        stored.sort_unstable();
+        stored.dedup_by_key(|(id, _)| *id);
+        let stored = Arc::new(stored);
+        let is_outpost = random.below(2) == 0;
+        self.open_workbench(is_outpost, game);
+        let pieces = Arc::new(furnish(random, &self.recipes, game));
+        self.loaded.show();
+        let middle = Vec3::new(random.below(30) as f32, -4.0, random.below(9) as f32 * 2.5);
+        let view = View::new(None, false, &CameraSettings::default());
+        let mut scene = Scene { can_walk: true, is_blurred: true, works: true, ..Scene::default() };
+        (0..12).for_each(|_| scene.change(random));
+        scene.show(&pieces);
+        let state = State::new(scene.clone(), Arc::clone(&pieces), Arc::clone(&stored), self.loaded, middle, view);
+        *lock(&STATE) = Some(state);
+        let colors = choose_colors(random);
+        set_colors(&colors);
+        *lock(&WORLD) = World { open: Vec::new(), uses_gamepad: random.below(2) == 0 };
+
+        let mut tree = self.tree(&stored);
+        call!(MAKE_TREE, (),);
+        choose_first();
+        if random.below(4) != 0 {
+            self.go_somewhere(&mut tree, random);
+            // That was before the menu opened.
+            with_state(|state| state.scene = scene.clone());
+            scene.show(&pieces);
+        }
+        heard();
+        let theirs = Theirs::made_by(CONSTRUCTOR, ROOT);
+        theirs.come_on_top();
+        let their_log = theirs_did();
+        let wire_recipe = wire_recipe(&self.loaded.forms, self.icon, &[self.label]);
+        let constants = Constants {
+            pieces,
+            stored,
+            loaded: self.loaded,
+            wire_icon: self.icon,
+            wire_recipe: wire_recipe.map(|recipe| Link::new(recipe.id)),
+            middle,
+            view,
+            colors,
+            is_outpost,
+        };
+        let engine = Engine::new(scene, tree, constants);
+        let ours = Ours::open(building::kind(), Fit::Stretch, workshop::opening(), engine);
+        assert_eq!(done(), their_log, "{seed}");
+        let mut pair = Pair { theirs, ours, seen: BTreeMap::new() };
+        pair.compare(&format!("{seed}: opening"));
+        pair
+    }
+
+    /// Lets the player be somewhere in both trees, often at something that needs a perk.
+    fn go_somewhere(&self, tree: &mut Tree, random: &mut Random) {
+        /// `Workshop::ChangeFocusedRowSelection`
+        const STEP: usize = 0x1_4020_b580;
+        let (mut ways, mut ways_to_perks) = (Vec::new(), Vec::new());
+        each_way(tree.nodes(), &mut Vec::new(), &mut |way, node| {
+            let recipe = node.recipe.and_then(|recipe| self.loaded.forms.get(recipe));
+            let to = if recipe.is_some_and(|recipe| needs_perk(&recipe.data)) { &mut ways_to_perks } else { &mut ways };
+            to.push(way.to_vec());
+        });
+        let ways = if random.below(2) == 0 && !ways_to_perks.is_empty() { ways_to_perks } else { ways };
+        let way = &ways[random.below(ways.len() as u32) as usize];
+        for (row, steps) in way.iter().enumerate() {
+            tree.go_to(row);
+            set(ROW, 0, row as u16);
+            for _ in 0..*steps {
+                assert!(tree.step(Side::Right));
+                assert!(call!(STEP, (bool, Address) -> bool, false, memory(0x30)));
+            }
+            choose_first();
+        }
+    }
+
+    /// Our tree of what can be built.
+    fn tree(&self, stored: &[(FormId, u32)]) -> Tree {
+        let Self { loaded, root, label, .. } = self;
+        let shelf = Shelf {
+            forms: &loaded.forms,
+            recipes: &loaded.recipes(),
+            workbench: &[*label],
+            stored: &Stored::new(stored.to_vec()),
+            unsorted: None,
+            judge: &judge,
+            title: &|id| title(id),
+        };
+        Tree::new(&loaded.forms.get(*root).unwrap().data, &shelf)
+    }
+
+    /// Lets the player build at a workbench, and forget what they did before.
+    fn open_workbench(&self, is_outpost: bool, game: &Game) {
+        let base = self.loaded.forms.misc_items.iter().next().unwrap().id;
+        let workbench = original::make_thing(game, WORKBENCH, self.loaded.address(base));
+        let label = self.loaded.address(self.label.id);
+        let keywords = [Some(label), is_outpost.then_some(self.raiders)];
+        original::world().keywords.extend(keywords.into_iter().flatten().map(|keyword| (workbench, keyword)));
+        add_settlement(game, workbench);
+        build_at(game, workbench);
+        set(SHARED_CONTAINER, 0, get::<u32>(CURRENT_WORKSHOP, 0));
+        set(LAST_WORKSHOP, 0, 1_u32);
+        set(ROW, 0, 0_u16);
+        // The game would remember this from the menu before, so that a key could do nothing at first.
+        set(KNOWS_LOOKED_AT, 0, 0_u32);
+        set(IS_USED_UP, 0, false);
+        set(REPEATED_AT, 0, [0.0_f32; 2]);
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn building_shows_and_does_the_same() {
+    with_forms(|loaded, game| {
+        let owned = Owned::new(loaded, game);
+        building::assert_settings(&SETTINGS);
+        let address: *const Game = &*game;
+        let names: [StandIn; 2] = [(0x1_4015_99b0, title_in_game as _), (0x1_401f_fdb0, nothing as _)];
+        let functions = [names.to_vec(), stand_ins::all()].concat();
         with_border(game, &functions, || {
             // SAFETY: nobody changes the game while this runs, as all stand-ins are there already.
             let game = unsafe { &*address };
             // What gives the menu the texts of its messages when the program starts.
             [0x1_42a8_e480, 0x1_42a8_e4b0, 0x1_42a8_e4e0].into_iter().for_each(|start| call!(start, (),));
-            for perk in loaded.forms.perks.iter() {
-                name_perk(loaded.address(perk.id), perk.id);
-            }
             let _saves = Changed::new(SAVES_AT_END, true);
             let _menus = Changed::new(global::MENUS, memory(0x1000));
             let _effects = Changed::new(EFFECTS, effects());
-            let mut seen = BTreeMap::new();
+            let mut seen: BTreeMap<String, u32> = BTreeMap::new();
             for seed in crate::rounds(24) {
-                set_seed(seed);
                 let mut random = Random::new(seed);
-                original::world().keywords.clear();
-                original::world().values.clear();
-                let labels = [Link::<Keyword>::new(bench)];
-                let mut stored: Vec<_> =
-                    (0..random.below(3) * 10).map(|_| (pick(&mut random, &products), 1 + random.below(3))).collect();
-                stored.sort_unstable();
-                stored.dedup_by_key(|(id, _)| *id);
-                let workbench = crate::workshop::open_workbench(game, &labels, loaded);
-                let is_outpost = random.below(2) == 0;
-                if is_outpost {
-                    original::world().keywords.insert((workbench, raiders));
-                }
-                set(SHARED_CONTAINER, 0, get::<u32>(CURRENT_WORKSHOP, 0));
-                set(LAST_WORKSHOP, 0, 1_u32);
-                set(ROW, 0, 0_u16);
-                // The game would remember this from the menu before, so that a key could do nothing at first.
-                set(KNOWS_LOOKED_AT, 0, 0_u32);
-                set(IS_USED_UP, 0, false);
-                set(REPEATED_AT, 0, [0.0_f32; 2]);
-                let pieces = Arc::new(furnish(&mut random, &links, game));
-                loaded.show();
-                let middle = Vec3::new(random.below(30) as f32, -4.0, random.below(9) as f32 * 2.5);
-                let view = View::new(None, false, &Default::default());
-                let stored = Arc::new(stored);
-                let mut scene = Scene { can_walk: true, is_blurred: true, works: true, ..Scene::default() };
-                (0..12).for_each(|_| scene.change(&mut random));
-                *lock(&STATE) =
-                    Some(State::new(scene.clone(), Arc::clone(&pieces), Arc::clone(&stored), loaded, middle, view));
-                scene.show(&pieces);
-
-                let in_workbench = Stored::new((*stored).clone());
-                let shelf = Shelf {
-                    forms: &loaded.forms,
-                    recipes: &recipes,
-                    workbench: &labels,
-                    stored: &in_workbench,
-                    unsorted: None,
-                    judge: &judge,
-                    title: &|id| title(id),
-                };
-                let tree = Tree::new(&loaded.forms.get(root).unwrap().data, &shelf);
-                call!(0x1_4021_22e0, (),);
-                choose_first();
-                let colors = choose_colors(&mut random);
-                set_colors(&colors);
-                *lock(&WORLD) = World { open: Vec::new(), uses_gamepad: random.below(2) == 0 };
-
-                heard();
-                let mut theirs = Theirs::made_by(CONSTRUCTOR, ROOT);
-                theirs.come_on_top();
-                let their_log = theirs_did();
-                let constants = Constants {
-                    pieces,
-                    stored,
-                    loaded,
-                    wire_icon: icon,
-                    wire_recipe: wire_recipe(&loaded.forms, icon, &labels).map(|recipe| Link::new(recipe.id)),
-                    middle,
-                    view,
-                    colors,
-                    is_outpost,
-                };
-                let engine = Engine::new(scene, tree, constants);
-                let show = Message { menu: GameMenu::Workshop.name(), kind: MessageKind::Show, payload: Payload::None };
-                let ours = Ours::open(building::kind(), Fit::Stretch, show, engine);
-                assert_eq!(done(), their_log, "{seed}");
-                let mut pair = Pair { theirs, ours, seen: std::mem::take(&mut seen) };
-                pair.compare(&format!("{seed}: opening"));
-                let mut player = Player { key: None, rows: random.below(6) };
+                let mut pair = owned.open(seed, &mut random, game);
+                let mut player = Player::new(random.below(6));
                 for number in 0..80 {
                     let step = player.next(pair.ours.engine.scene.has_glass, &mut random);
                     pair.step(&step, &mut random, &format!("{seed} {number}: {step:?}"));
                 }
-                seen = close(pair, random.below(2) == 0, seed);
+                for (what, count) in close(pair, random.below(2) == 0, seed) {
+                    *seen.entry(what).or_default() += count;
+                }
             }
             let is_missing = |what: &&str| !seen.keys().any(|name| name.starts_with(what));
             let missing: Vec<_> = WANTED.iter().filter(|what| is_missing(what)).collect();
@@ -717,14 +684,4 @@ fn close(pair: Pair, is_over: bool, seed: u32) -> BTreeMap<String, u32> {
     assert_eq!(done(), their_log, "{seed}: closing");
     assert_eq!(engine.scene, their_scene, "{seed}: closing");
     seen
-}
-
-/// A workbench where the player builds, with labels for recipes.
-fn open_workbench(game: &f4_oracle::game::Game, labels: &[Link<Keyword>], loaded: &Loaded) -> Address {
-    let base = loaded.forms.misc_items.iter().next().unwrap().id;
-    let workbench = original::make_thing(game, WORKBENCH, loaded.address(base));
-    original::world().keywords.extend(labels.iter().map(|label| (workbench, loaded.address(label.id))));
-    add_settlement(game, workbench);
-    build_at(game, workbench);
-    workbench
 }

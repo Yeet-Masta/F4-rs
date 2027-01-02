@@ -85,7 +85,18 @@ fn custom(payload: Payload) -> Message {
 pub fn for_change(change: &Change) -> Option<Message> {
     let Change::Actions { before, now, sender } = change else { return None };
     let was_stopped = before.contains(Actions::MOVEMENT) && !now.contains(Actions::MOVEMENT);
-    (was_stopped && *sender != Sender::Menu).then(|| hide(GameMenu::Workshop))
+    (was_stopped && *sender != Sender::Menu).then(closing)
+}
+
+/// The message that opens the menu, once building has begun.
+pub fn opening() -> Message {
+    Message { menu: GameMenu::Workshop.name(), kind: MessageKind::Show, payload: Payload::None }
+}
+
+/// The message that closes the menu, once building is over. If the player can come back, `PromptMenu` shows a
+/// [`ReturnOffer`] then.
+pub fn closing() -> Message {
+    hide(GameMenu::Workshop)
 }
 
 fn hide(menu: GameMenu) -> Message {

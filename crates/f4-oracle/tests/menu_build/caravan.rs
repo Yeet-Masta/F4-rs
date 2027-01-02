@@ -231,14 +231,68 @@ struct Situation {
     highlighted: Address,
 }
 
+/// The worlds of a settlement that is so deep in them.
+fn world_ids(depth: usize) -> Vec<FormId> {
+    (3 - depth..3).map(|place| FormId(place as u32 + 1)).collect()
+}
+
+fn known(place: usize) -> Address {
+    get(place, 0)
+}
+
+fn id(form: Address) -> FormId {
+    FormId(get(form, 0x14))
+}
+
+/// Makes up a settlement with some of these keywords, and gives the handle of its workbench too.
+fn make_settlement(
+    number: u32,
+    keywords: &[Address],
+    references: &mut References,
+    random: &mut Random,
+    game: &f4_oracle::game::Game,
+) -> (Settlement, Twin, u32) {
+    const NAMES: [&str; 6] = ["Sanctuary", "Red Rocket", "Ünïcode", "", "The Castle", "Spectacle Island"];
+    let workbench = original::make_thing(game, FormId(0xff00_0100 + number), 0);
+    let location = if random.below(8) == 0 { 0 } else { game.create_form(WorldLocation::TAG).unwrap().address };
+    if location != 0 {
+        set(location, 0x14, 0xff00_0200 + number);
+        original::world().forms.insert(0xff00_0200 + number, location);
+    }
+    let position = Vec3::from_array(std::array::from_fn(|_| (random.below(7) as f32 - 3.0) * 12_500.0));
+    set(workbench, original::POSITION, [position.x, position.y, position.z, 0.0]);
+    let owned: Vec<Address> = keywords.iter().copied().filter(|_| random.below(4) == 0).collect();
+    let is_owned = random.below(3) != 0;
+    {
+        let mut world = original::world();
+        world.keywords.extend(owned.iter().map(|keyword| (workbench, *keyword)));
+        world.keywords.insert((workbench, known(WORKBENCH)));
+    }
+    let ownership = original::actor_value(game, 0x3a0);
+    original::world()
+        .values
+        .insert((workbench, ownership), original::Value { base: f32::from(u8::from(is_owned)), ..Default::default() });
+    let mut handle = 0_u32;
+    call!(0x1_4041_1410, (Address, *mut u32) -> Address, workbench, &mut handle);
+    let name = NAMES[random.below(NAMES.len() as u32) as usize];
+    let settlement = Settlement {
+        workbench: references.add(Reference::object(FormId(0xff00_0100 + number))).unwrap(),
+        location: (location != 0).then(|| id(location)),
+        name: name.into(),
+        keywords: owned.iter().map(|keyword| id(*keyword)).collect(),
+        is_owned,
+        is_supplied: random.below(4) == 0,
+        is_reserved: random.below(3) == 0,
+        people: random.below(4) * 7,
+        worlds: world_ids(random.below(4) as usize),
+        position,
+    };
+    (settlement, Twin { workbench, location, name: CString::new(name).unwrap() }, handle)
+}
+
 /// Makes up some settlements, and what somebody wants of them.
 fn make_up(random: &mut Random, game: &f4_oracle::game::Game) -> Situation {
-    const NAMES: [&str; 6] = ["Sanctuary", "Red Rocket", "Ünïcode", "", "The Castle", "Spectacle Island"];
-    let known = |place: usize| get::<Address>(place, 0);
-    let id = |form: Address| FormId(get(form, 0x14));
-
     let worlds: Vec<Address> = (0..3).map(|_| memory(0x400)).collect();
-    let world_ids = |depth: usize| -> Vec<FormId> { (3 - depth..3).map(|place| FormId(place as u32 + 1)).collect() };
     let other = game.create_form(Keyword::TAG).unwrap().address;
     set(other, 0x14, 0xff00_0c01_u32);
     let keywords = [known(RAIDERS), known(VASSALS), other];
@@ -253,43 +307,10 @@ fn make_up(random: &mut Random, game: &f4_oracle::game::Game) -> Situation {
     let count = random.below(12) as usize;
     let (mut settlements, mut theirs, mut handles) = (Vec::new(), Vec::new(), Vec::new());
     for number in 0..count as u32 {
-        let workbench = original::make_thing(game, FormId(0xff00_0100 + number), 0);
-        let location = if random.below(8) == 0 { 0 } else { game.create_form(WorldLocation::TAG).unwrap().address };
-        if location != 0 {
-            set(location, 0x14, 0xff00_0200 + number);
-            original::world().forms.insert(0xff00_0200 + number, location);
-        }
-        let position = Vec3::from_array(std::array::from_fn(|_| (random.below(7) as f32 - 3.0) * 12_500.0));
-        set(workbench, original::POSITION, [position.x, position.y, position.z, 0.0]);
-        let owned: Vec<Address> = keywords.iter().copied().filter(|_| random.below(4) == 0).collect();
-        let is_owned = random.below(3) != 0;
-        {
-            let mut world = original::world();
-            world.keywords.extend(owned.iter().map(|keyword| (workbench, *keyword)));
-            world.keywords.insert((workbench, known(WORKBENCH)));
-        }
-        let ownership = original::actor_value(game, 0x3a0);
-        original::world().values.insert(
-            (workbench, ownership),
-            original::Value { base: f32::from(u8::from(is_owned)), ..Default::default() },
-        );
-        let mut handle = 0_u32;
-        call!(0x1_4041_1410, (Address, *mut u32) -> Address, workbench, &mut handle);
+        let (settlement, twin, handle) = make_settlement(number, &keywords, &mut references, random, game);
+        settlements.push(settlement);
+        theirs.push(twin);
         handles.push(handle);
-        let name = NAMES[random.below(NAMES.len() as u32) as usize];
-        settlements.push(Settlement {
-            workbench: references.add(Reference::object(FormId(0xff00_0100 + number))).unwrap(),
-            location: (location != 0).then(|| id(location)),
-            name: name.into(),
-            keywords: owned.iter().map(|keyword| id(*keyword)).collect(),
-            is_owned,
-            is_supplied: random.below(4) == 0,
-            is_reserved: random.below(3) == 0,
-            people: random.below(4) * 7,
-            worlds: world_ids(random.below(4) as usize),
-            position,
-        });
-        theirs.push(Twin { workbench, location, name: CString::new(name).unwrap() });
     }
 
     let asker_place = (asker_is_workbench && count > 0).then(|| random.below(count as u32) as usize);

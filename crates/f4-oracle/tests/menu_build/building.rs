@@ -4,12 +4,12 @@ use std::{cell::RefCell, ffi::c_char, sync::Arc};
 
 use f4_core::settings::{Settings, Value as Setting};
 use f4_forms::{Form, FormId, Forms, Link, condition::Conditions, part::Recipe};
-use f4_gameplay::settlement::menu::{Menu as Tree, Node, Side as Step, available, wire_recipe};
+use f4_gameplay::settlement::menu::{Menu as Tree, Node, Side as Step, available};
 use f4_platform::input::layers::{Actions, Layers};
 use f4_ui::{
-    Depth, Menu, MenuKind, Value,
+    Menu, MenuKind, Value,
     buttons::Request as BarRequest,
-    menu::{Action, Display, Features, Reach, Reaction},
+    menu::{Action, Display, Reach, Reaction},
     menus::{
         caravan::{Asker, Purpose, Request},
         lock::BarHost,
@@ -95,10 +95,9 @@ impl Engine {
 
     /// Whether the thing that the menu is about can only be built with a perk.
     pub fn needs_perk(&self) -> bool {
-        const HAS_PERK: u16 = 448;
         let held = self.moment().held.map(|held| held.recipe);
         let recipe = self.chosen_recipe().filter(|recipe| held.is_none_or(|held| held == Some(Link::new(recipe.id))));
-        recipe.is_some_and(|recipe| recipe.data.conditions.0.iter().any(|condition| condition.function == HAS_PERK))
+        recipe.is_some_and(|recipe| needs_perk(&recipe.data))
     }
 
     fn holds(&self, conditions: &Conditions) -> bool {
@@ -114,6 +113,12 @@ impl Engine {
     pub fn ask(&mut self) {
         self.has_question = true;
     }
+}
+
+/// Whether a recipe takes a perk.
+pub fn needs_perk(recipe: &Recipe) -> bool {
+    const HAS_PERK: u16 = 448;
+    recipe.conditions.0.iter().any(|condition| condition.function == HAS_PERK)
 }
 
 /// The rows that lead to the place that is chosen last.
