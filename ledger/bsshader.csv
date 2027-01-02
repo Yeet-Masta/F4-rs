@@ -1589,36 +1589,36 @@ address,status,rust_path,note
 0x14280ebb0,todo,,
 0x14280eda0,todo,,
 0x14280f220,todo,,
-0x14280f280,todo,,
+0x14280f280,dropped,,passes new and old lamps from one thread to another; here the lamps of a scene are a plain list
 0x14280f330,todo,,
-0x14280f890,todo,,
-0x14280f950,todo,,
+0x14280f890,dropped,,passes new and old lamps from one thread to another; here the lamps of a scene are a plain list
+0x14280f950,dropped,,passes new and old lamps from one thread to another; here the lamps of a scene are a plain list
 0x14280fa80,todo,,
 0x14280fb60,todo,,
 0x14280fc30,dropped,,nothing in the executable refers to it
-0x14280fd90,todo,,
-0x14280fe80,todo,,
-0x142810020,todo,,
+0x14280fd90,dropped,,passes new and old lamps from one thread to another; here the lamps of a scene are a plain list
+0x14280fe80,dropped,,passes new and old lamps from one thread to another; here the lamps of a scene are a plain list
+0x142810020,dropped,,passes new and old lamps from one thread to another; here the lamps of a scene are a plain list
 0x142810180,dropped,,nothing in the executable refers to it
-0x1428101e0,todo,,
-0x1428103c0,todo,,
-0x1428104d0,todo,,
-0x142810740,todo,,
-0x1428108a0,todo,,
-0x142810960,todo,,
+0x1428101e0,dropped,,passes new and old lamps from one thread to another; here the lamps of a scene are a plain list
+0x1428103c0,dropped,,passes new and old lamps from one thread to another; here the lamps of a scene are a plain list
+0x1428104d0,dropped,,passes new and old lamps from one thread to another; here the lamps of a scene are a plain list
+0x142810740,dropped,,passes new and old lamps from one thread to another; here the lamps of a scene are a plain list
+0x1428108a0,dropped,,keeps the lamps of a thing and the things of a lamp from frame to frame; here lamps_on chooses them when a thing is drawn
+0x142810960,ported,f4_scene::light::rooms::RoomLamps::place,crates/f4-oracle/tests/lamps.rs::rooms_have_the_same_lamps
 0x142810c00,dropped,,nothing in the executable refers to it
-0x142810ce0,todo,,
-0x142810d50,todo,,
-0x142810dd0,todo,,
+0x142810ce0,dropped,,passes new and old lamps from one thread to another; here the lamps of a scene are a plain list
+0x142810d50,dropped,,passes new and old lamps from one thread to another; here the lamps of a scene are a plain list
+0x142810dd0,ported,f4_render::light::reach::lamps_on,crates/f4-oracle/tests/lamps.rs::clear_things_get_the_same_lamps
 0x142811360,todo,,
 0x142811510,todo,,
 0x142811650,todo,,
-0x142811700,todo,,
-0x142811790,todo,,
-0x1428117e0,todo,,
-0x142811800,todo,,
-0x142811820,todo,,
-0x142811840,todo,,
+0x142811700,dropped,,looks a lamp up in a list that is a plain Vec here
+0x142811790,dropped,,looks a lamp up in a list that is a plain Vec here
+0x1428117e0,dropped,,looks a lamp up in a list that is a plain Vec here
+0x142811800,dropped,,looks a lamp up in a list that is a plain Vec here
+0x142811820,dropped,,looks a lamp up in a list that is a plain Vec here
+0x142811840,ported,f4_render::light::brightness::brightness_at,crates/f4-oracle/tests/lamps.rs::places_are_as_bright
 0x142811c00,todo,,
 0x142811c60,dropped,,nothing in the executable refers to it
 0x142811cc0,dropped,,nothing in the executable refers to it
@@ -1634,7 +1634,7 @@ address,status,rust_path,note
 0x142812a10,todo,,
 0x142812a50,todo,,
 0x142812b50,todo,,
-0x142812cc0,todo,,
+0x142812cc0,ported,f4_render::light::brightness::middle_of_light,crates/f4-oracle/tests/lamps.rs::light_seems_to_come_from_the_same_place
 0x142813310,todo,,
 0x142813780,dropped,,nothing in the executable refers to it
 0x1428137f0,dropped,,nothing in the executable refers to it
@@ -1642,7 +1642,7 @@ address,status,rust_path,note
 0x142813990,todo,,
 0x142813ce0,todo,,
 0x142814010,todo,,
-0x1428140a0,todo,,
+0x1428140a0,ported,f4_render::light::reach::lamps_on,crates/f4-oracle/tests/lamps.rs::clear_things_get_the_same_lamps
 0x1428140d0,dropped,,nothing in the executable refers to it
 0x142814180,dropped,,nothing in the executable refers to it
 0x142814210,dropped,,nothing in the executable refers to it
@@ -1652,8 +1652,8 @@ address,status,rust_path,note
 0x142814340,dropped,,nothing in the executable refers to it
 0x1428143b0,generated,,
 0x142814460,generated,,
-0x142814520,todo,,
-0x142814570,todo,,
+0x142814520,dropped,,keeps the lamps of a thing and the things of a lamp from frame to frame; here lamps_on chooses them when a thing is drawn
+0x142814570,dropped,,keeps the lamps of a thing and the things of a lamp from frame to frame; here lamps_on chooses them when a thing is drawn
 0x1428145c0,dropped,,nothing in the executable refers to it
 0x142814790,dropped,,nothing in the executable refers to it
 0x142814b20,dropped,,nothing in the executable refers to it
@@ -1669,9 +1669,9 @@ address,status,rust_path,note
 0x142814e40,dropped,,nothing in the executable refers to it
 0x142814e90,dropped,,nothing in the executable refers to it
 0x142814ee0,todo,,
-0x142815f20,todo,,
-0x142815fe0,todo,,
-0x1428160a0,todo,,
+0x142815f20,ported,f4_render::light::reach::lamps_on,crates/f4-oracle/tests/lamps.rs::clear_things_get_the_same_lamps
+0x142815fe0,ported,f4_render::light::reach::lamps_on,untested: it differs from 0x142815f20 only by a lock
+0x1428160a0,ported,f4_render::light::reach::lamps_on,crates/f4-oracle/tests/lamps.rs::clear_things_get_the_same_lamps
 0x142816460,merged,,0x1428160a0
 0x142816830,dropped,,nothing in the executable refers to it
 0x142816860,dropped,,nothing in the executable refers to it
@@ -2956,8 +2956,8 @@ address,status,rust_path,note
 0x142857a40,todo,,
 0x142857a70,todo,,
 0x142857a90,todo,,
-0x142857ae0,todo,,
-0x142857bc0,todo,,
+0x142857ae0,ported,f4_render::light::focus::Focused::add,crates/f4-oracle/tests/lamps.rs::the_same_things_have_sharper_shadows
+0x142857bc0,dropped,,forgets the things of the last frame; here each frame has a new f4_render::light::focus::Focused
 0x142857c20,todo,,
 0x142857c30,todo,,
 0x142857c40,todo,,
@@ -3035,36 +3035,36 @@ address,status,rust_path,note
 0x14285a860,merged,,0x140032b70
 0x14285a930,todo,,
 0x14285aac0,todo,,
-0x14285acb0,todo,,
+0x14285acb0,ported,f4_render::light::reach::Lamp::is_in_view,crates/f4-oracle/tests/lamps.rs::cameras_see_the_same_lamps
 0x14285b010,todo,,
-0x14285b250,todo,,
+0x14285b250,ported,f4_scene::light::rooms::RoomLamps::place,crates/f4-oracle/tests/lamps.rs::rooms_have_the_same_lamps
 0x14285b4c0,dropped,,nothing that the game calls leads to it
 0x14285b560,dropped,,nothing in the executable refers to it
-0x14285b6b0,todo,,
-0x14285b860,todo,,
+0x14285b6b0,dropped,,keeps the lamps of a thing and the things of a lamp from frame to frame; here lamps_on chooses them when a thing is drawn
+0x14285b860,dropped,,keeps the lamps of a thing and the things of a lamp from frame to frame; here lamps_on chooses them when a thing is drawn
 0x14285b8d0,dropped,,nothing in the executable refers to it
-0x14285b910,todo,,
-0x14285b9c0,todo,,
-0x14285ba90,todo,,
+0x14285b910,dropped,,keeps the lamps of a thing and the things of a lamp from frame to frame; here lamps_on chooses them when a thing is drawn
+0x14285b9c0,dropped,,keeps the lamps of a thing and the things of a lamp from frame to frame; here lamps_on chooses them when a thing is drawn
+0x14285ba90,ported,f4_render::light::reach::Lamp::reaches,crates/f4-oracle/tests/lamps.rs::clear_things_get_the_same_lamps
 0x14285bb70,todo,,
 0x14285bc30,todo,,
 0x14285bc60,todo,,
-0x14285be50,todo,,
+0x14285be50,ported,f4_render::light::brightness::Lamp::brightness_at,crates/f4-oracle/tests/lamps.rs::places_are_as_bright
 0x14285c300,dropped,,nothing that the game calls leads to it
-0x14285c360,todo,,
-0x14285c3c0,todo,,
-0x14285c460,todo,,
+0x14285c360,ported,f4_render::light::reach::Lamp::relative_distance,crates/f4-oracle/tests/lamps.rs::clear_things_get_the_same_lamps
+0x14285c3c0,dropped,,keeps the lamps of a thing and the things of a lamp from frame to frame; here lamps_on chooses them when a thing is drawn
+0x14285c460,dropped,,keeps the lamps of a thing and the things of a lamp from frame to frame; here lamps_on chooses them when a thing is drawn
 0x14285c4d0,todo,,
 0x14285c570,ported,f4_render::light::lamps::Lamp::mask_place,
 0x14285c740,ported,f4_render::light::lamps::Lamp::mask_place,
-0x14285cb80,todo,,
+0x14285cb80,ported,f4_scene::light::rooms::RoomLamps::remove,"untested: it takes a lamp out as place does, which is compared"
 0x14285cd80,todo,,
 0x14285d000,ported,f4_render::light::lamps::Lamp::mask_place,
 0x14285d360,todo,,
 0x14285d4f0,dropped,,nothing that the game calls leads to it
 0x14285d690,dropped,,nothing that the game calls leads to it
 0x14285d8f0,dropped,,nothing that the game calls leads to it
-0x14285da50,todo,,
+0x14285da50,ported,f4_render::light::reach::Pyramid::meets,crates/f4-oracle/tests/lamps.rs::cameras_see_the_same_lamps
 0x14285e770,dropped,,nothing in the executable refers to it
 0x14285e8f0,dropped,,nothing in the executable refers to it
 0x14285e980,dropped,,nothing in the executable refers to it
@@ -3082,14 +3082,14 @@ address,status,rust_path,note
 0x14285edd0,generated,,
 0x14285ee70,dropped,,nothing in the executable refers to it
 0x14285ef60,dropped,,nothing in the executable refers to it
-0x14285eff0,todo,,
+0x14285eff0,dropped,,keeps the lamps of a thing and the things of a lamp from frame to frame; here lamps_on chooses them when a thing is drawn
 0x14285f090,dropped,,nothing in the executable refers to it
-0x14285f0e0,todo,,
+0x14285f0e0,dropped,,keeps the lamps of a thing and the things of a lamp from frame to frame; here lamps_on chooses them when a thing is drawn
 0x14285f160,dropped,,nothing in the executable refers to it
 0x14285f190,dropped,,nothing in the executable refers to it
 0x14285f1a0,dropped,,nothing in the executable refers to it
 0x14285f1b0,dropped,,nothing in the executable refers to it
-0x14285f1c0,todo,,
+0x14285f1c0,dropped,,says of which class a lamp is; here that is f4_render::light::lamps::LampShape and whether it has a Shadow
 0x14285f1d0,dropped,,nothing in the executable refers to it
 0x14285f1e0,todo,,
 0x14285f210,dropped,,nothing in the executable refers to it
@@ -3109,7 +3109,7 @@ address,status,rust_path,note
 0x14285f670,dropped,,nothing in the executable refers to it
 0x14285f6d0,dropped,,nothing in the executable refers to it
 0x14285f730,generated,,
-0x14285f7b0,todo,,
+0x14285f7b0,dropped,,keeps the lamps of a thing and the things of a lamp from frame to frame; here lamps_on chooses them when a thing is drawn
 0x14285f860,generated,,
 0x14285f950,generated,,
 0x14285fa50,todo,,
@@ -4079,21 +4079,21 @@ address,status,rust_path,note
 0x1428b0b80,dropped,,nothing in the executable refers to it
 0x1428b9750,dropped,,nothing in the executable refers to it
 0x1428b97b0,dropped,,nothing in the executable refers to it
-0x1428b9840,todo,,
+0x1428b9840,dropped,,keeps the lamps of a thing and the things of a lamp from frame to frame; here lamps_on chooses them when a thing is drawn
 0x1428b98e0,dropped,,nothing in the executable refers to it
-0x1428b9960,todo,,
-0x1428b9b50,todo,,
+0x1428b9960,ported,f4_render::light::reach::lamps_on,crates/f4-oracle/tests/lamps.rs::clear_things_get_the_same_lamps
+0x1428b9b50,dropped,,keeps the lamps of a thing and the things of a lamp from frame to frame; here lamps_on chooses them when a thing is drawn
 0x1428b9b90,dropped,,nothing that the game calls leads to it
 0x1428b9ba0,todo,,
 0x1428b9bf0,todo,,
-0x1428b9c00,todo,,
-0x1428b9c10,todo,,
-0x1428b9cf0,todo,,
+0x1428b9c00,dropped,,keeps the lamps of a thing and the things of a lamp from frame to frame; here lamps_on chooses them when a thing is drawn
+0x1428b9c10,dropped,,keeps the lamps of a thing and the things of a lamp from frame to frame; here lamps_on chooses them when a thing is drawn
+0x1428b9cf0,ported,f4_render::light::reach::lamps_on,crates/f4-oracle/tests/lamps.rs::clear_things_get_the_same_lamps
 0x1428b9d80,dropped,,nothing in the executable refers to it
 0x1428b9e10,dropped,,nothing in the executable refers to it
 0x1428b9e30,merged,,0x140032b70
 0x1428b9e60,dropped,,nothing in the executable refers to it
-0x1428b9f00,todo,,
+0x1428b9f00,dropped,,keeps the lamps of a thing and the things of a lamp from frame to frame; here lamps_on chooses them when a thing is drawn
 0x1428b9fb0,dropped,,nothing in the executable refers to it
 0x1428ba020,dropped,,nothing in the executable refers to it
 0x1428ba060,todo,,
@@ -4418,11 +4418,11 @@ address,status,rust_path,note
 0x1428c9e00,generated,,
 0x1428c9e90,todo,,
 0x1428c9f70,generated,,
-0x1428c9fe0,todo,,
-0x1428c9ff0,todo,,
-0x1428ca000,todo,,
-0x1428ca010,todo,,
-0x1428ca020,todo,,
+0x1428c9fe0,dropped,,says of which class a lamp is; here that is f4_render::light::lamps::LampShape and whether it has a Shadow
+0x1428c9ff0,dropped,,says of which class a lamp is; here that is f4_render::light::lamps::LampShape and whether it has a Shadow
+0x1428ca000,dropped,,says of which class a lamp is; here that is f4_render::light::lamps::LampShape and whether it has a Shadow
+0x1428ca010,dropped,,says of which class a lamp is; here that is f4_render::light::lamps::LampShape and whether it has a Shadow
+0x1428ca020,dropped,,says of which class a lamp is; here that is f4_render::light::lamps::LampShape and whether it has a Shadow
 0x1428ca030,todo,,
 0x1428ca040,todo,,
 0x1428ca050,todo,,
@@ -4441,7 +4441,7 @@ address,status,rust_path,note
 0x1428cd140,merged,,0x140032b70
 0x1428cd190,dropped,,nothing in the executable refers to it
 0x1428cd1d0,generated,,
-0x1428cd230,todo,,
+0x1428cd230,dropped,,says of which class a lamp is; here that is f4_render::light::lamps::LampShape and whether it has a Shadow
 0x1428cd240,todo,,
 0x1428cd250,todo,,
 0x1428cd260,dropped,,nothing in the executable refers to it
@@ -4627,28 +4627,28 @@ address,status,rust_path,note
 0x1428d95a0,todo,,
 0x1428d9650,todo,,
 0x1428d96a0,todo,,
-0x1428d9820,todo,,
-0x1428d9e40,todo,,
+0x1428d9820,ported,f4_render::light::focus::Focus::new,crates/f4-oracle/tests/lamps.rs::the_sun_has_the_same_sharper_shadows
+0x1428d9e40,ported,f4_render::light::reach::Lamp::is_in_view,crates/f4-oracle/tests/lamps.rs::cameras_see_the_same_lamps
 0x1428da500,dropped,,nothing in the executable refers to it
 0x1428da540,dropped,,nothing in the executable refers to it
 0x1428da5d0,dropped,,nothing in the executable refers to it
 0x1428da5f0,merged,,0x140032b70
 0x1428da620,dropped,,nothing in the executable refers to it
 0x1428da6a0,generated,,
-0x1428da700,todo,,
+0x1428da700,dropped,,says of which class a lamp is; here that is f4_render::light::lamps::LampShape and whether it has a Shadow
 0x1428da710,dropped,,nothing in the executable refers to it
 0x1428da760,todo,,
 0x1428dad50,todo,,
-0x1428dadd0,todo,,
+0x1428dadd0,ported,f4_render::light::reach::Lamp::is_in_view,crates/f4-oracle/tests/lamps.rs::cameras_see_the_same_lamps
 0x1428db460,todo,,
 0x1428db720,ported,f4_render::shadow_pass::ShadowPass::draw,
 0x1428db7d0,dropped,,nothing in the executable refers to it
 0x1428db860,dropped,,nothing in the executable refers to it
 0x1428db880,merged,,0x140032b70
 0x1428db8d0,generated,,
-0x1428db930,todo,,
+0x1428db930,dropped,,says of which class a lamp is; here that is f4_render::light::lamps::LampShape and whether it has a Shadow
 0x1428db940,dropped,,nothing in the executable refers to it
-0x1428db950,todo,,
+0x1428db950,dropped,,says of which class a lamp is; here that is f4_render::light::lamps::LampShape and whether it has a Shadow
 0x1428db960,todo,,
 0x1428db970,todo,,
 0x1428db980,todo,,
@@ -5011,9 +5011,9 @@ address,status,rust_path,note
 0x142b4b4d0,generated,,
 0x142b4b4e0,generated,,
 0x142b4b4f0,generated,f4_core::settings::Settings,
-0x142b4b550,todo,,
+0x142b4b550,dropped,,how wide a lamp shines that needs no angle; here f4_render::light::lamps::LampShape says it
 0x142b4b570,dropped,,nothing in the executable refers to it
-0x142b4b580,todo,,
+0x142b4b580,dropped,,how wide a lamp shines that needs no angle; here f4_render::light::lamps::LampShape says it
 0x142b4b5a0,generated,,
 0x142b4b5c0,generated,f4_core::settings::Settings,
 0x142b4b620,todo,,

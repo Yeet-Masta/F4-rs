@@ -18,10 +18,12 @@ pub mod handle;
 mod heap;
 mod machine;
 pub mod native;
+pub mod registrations;
 pub mod report;
 pub mod request;
 mod surroundings;
 mod time;
+pub mod timers;
 pub mod value;
 
 pub use self::{

@@ -3114,19 +3114,19 @@ address,status,rust_path,note
 0x140d56960,todo,,
 0x140d569f0,dropped,,nothing in the executable refers to it
 0x140d56b20,dropped,,nothing in the executable refers to it
-0x140d56b70,todo,,
+0x140d56b70,generated,,
 0x140d56ba0,dropped,,nothing in the executable refers to it
-0x140d56bc0,todo,,
+0x140d56bc0,ported,f4_world::seen::SeenCells::brightness,crates/f4-oracle/tests/worlds.rs::the_same_places_were_seen
 0x140d56bf0,dropped,,nothing in the executable refers to it
 0x140d56c20,dropped,,nothing in the executable refers to it
 0x140d56c70,dropped,,nothing in the executable refers to it
 0x140d56cc0,dropped,,nothing in the executable refers to it
-0x140d56cd0,todo,,
-0x140d56e80,todo,,
-0x140d56f90,todo,,
+0x140d56cd0,ported,f4_world::seen::SeenCells::look,crates/f4-oracle/tests/worlds.rs::the_same_places_were_seen
+0x140d56e80,ported,f4_world::seen::SeenCells::look,crates/f4-oracle/tests/worlds.rs::the_same_places_were_seen
+0x140d56f90,ported,f4_world::seen::SeenCells::brightness,crates/f4-oracle/tests/worlds.rs::the_same_places_were_seen
 0x140d570c0,ported,f4_save::cell::ChangedCell::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
 0x140d570f0,ported,f4_save::cell::ChangedCell::read,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
-0x140d57110,todo,,
+0x140d57110,generated,,
 0x140d57150,dropped,,nothing in the executable refers to it
 0x140d57190,ported,f4_save::cell::ChangedCell::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
 0x140d57280,ported,f4_save::cell::ChangedCell::read,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
@@ -4092,7 +4092,7 @@ address,status,rust_path,note
 0x142aa39e0,generated,f4_core::settings::Settings,
 0x142aa3a40,generated,f4_core::settings::Settings,
 0x142aa3aa0,generated,f4_core::settings::Settings,
-0x142aa3b20,todo,,
+0x142aa3b20,generated,,
 0x142aa3b40,generated,f4_core::settings::Settings,
 0x142aa3d70,dropped,,nothing in the executable refers to it
 0x142aa3da0,dropped,,nothing in the executable refers to it
