@@ -9,6 +9,7 @@ mod rays;
 mod shapes;
 mod speed;
 mod states;
+mod things;
 
 use f4_core::{maths::Transform, random::Random};
 use f4_formats::nif::{Block, Nif};

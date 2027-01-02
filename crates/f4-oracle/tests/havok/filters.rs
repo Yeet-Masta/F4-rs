@@ -1,8 +1,19 @@
 //! What collides with what, against the game's own filter.
 
-use f4_core::random::Random;
-use f4_oracle::game::game;
-use f4_physics::{Filter, Layers, Sought};
+use std::{collections::HashMap, fs, sync::Arc};
+
+use f4_core::{maths::Transform, random::Random};
+use f4_formats::plugin;
+use f4_forms::{
+    Forms,
+    form::Link,
+    landscape::GroundTexture,
+    load_order::{Found, LoadOrder},
+};
+use f4_oracle::{data, game::game, shading::Memory};
+use f4_physics::{Body, Filter, Layers, Motion, Pose, Shape, Sought, System, World, body};
+use f4_scene::collision;
+use glam::Vec3;
 
 use super::original;
 
@@ -65,5 +76,101 @@ fn limbs_collide_as_in_the_game() {
             let theirs = original::collide(&game, limb(one), limb(other));
             assert_eq!(layers.collide(limb(one), limb(other)), theirs, "parts {one} and {other}");
         }
+    }
+}
+
+/// The forms of all plugins.
+fn forms() -> Forms {
+    let mut contents = HashMap::new();
+    let found = data::files("esm").into_iter().map(|path| {
+        let data = fs::read(&path).unwrap();
+        let (header, _) = plugin::read(&data).unwrap();
+        let name = path.file_name().unwrap().to_string_lossy().into_owned();
+        contents.insert(name.clone(), data);
+        Found { name, written: path.metadata().unwrap().modified().unwrap(), header }
+    });
+    let order = LoadOrder::new(found.collect(), &[], "").unwrap();
+    let mut forms = Forms::default();
+    order.plugins().iter().for_each(|plugin| forms.load(plugin, &contents[&plugin.name], None).unwrap());
+    forms
+}
+
+#[test]
+#[ignore = "needs the game's executable and plugins"]
+fn plugins_say_what_collides() {
+    let forms = forms();
+    let game = game();
+    game.havok();
+    original::reset_layers(&game);
+    let places: HashMap<_, _> = forms.collision_layers.iter().zip(0..).map(|(form, place)| (form.id, place)).collect();
+    let records = forms.collision_layers.iter().map(|form| {
+        let others = form.data.collides_with.iter().flatten().filter_map(|other| places.get(&other.id).copied());
+        (form.data.index, form.data.flags, others.collect())
+    });
+    let records: Vec<_> = records.collect();
+    assert!(records.len() > 50, "{}", records.len());
+    let theirs = original::take_layers(&game, &records);
+    let ours = collision::layers(&forms);
+    for (layer, (ours, theirs)) in ours.collides.iter().zip(theirs.collides).enumerate() {
+        assert_eq!(*ours, theirs, "{layer}: {ours:#x} {theirs:#x}");
+    }
+    assert_eq!(ours.triggers, theirs.triggers);
+    assert!(ours.triggers != 0);
+
+    // The numbers of materials, for which the ground has sorts of it.
+    let mut count = 0;
+    for ground in &forms.ground_textures {
+        let Some(material) = ground.data.material.and_then(|material| forms.get(material)) else { continue };
+        let name = std::ffi::CString::new(material.data.name.clone()).unwrap();
+        let mut form = Memory::new();
+        // SAFETY: the signatures of the constructor of `BSFixedString` and of `BGSMaterialType::CalcMaterialID`.
+        unsafe {
+            let make: unsafe extern "win64" fn(*mut u8, *const i8) = game.function(0x1_41b4_1d40);
+            make((&raw mut *form).cast::<u8>().add(0x60), name.as_ptr());
+            game.function::<unsafe extern "win64" fn(*mut Memory)>(0x1_404b_36f0)(&raw mut *form);
+        }
+        assert_eq!(collision::surface(Some(Link::<GroundTexture>::new(ground.id)), &forms), form.get::<u32>(0x68));
+        count += 1;
+    }
+    assert!(count > 50, "{count}");
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn things_get_the_same_groups() {
+    /// So many that the numbers of groups begin again.
+    const THINGS: u32 = 100_000;
+    const SHARED: [u8; 3] = [Layers::TREES, Layers::WATER, Layers::TERRAIN];
+    let mut game = game();
+    game.havok();
+    original::reset_layers(&game);
+    let mut random = Random::new(7);
+    let shape = Arc::new(Shape::Sphere { center: Vec3::ZERO, radius: 1.0 });
+    let mut ours = World::new(Layers { collides: [u64::MAX; 64], triggers: 0 });
+    for thing in 0..THINGS {
+        let filters = (0..=random.below(3)).map(|_| {
+            let layer = if random.below(8) == 0 { SHARED[random.below(3) as usize] } else { random.below(64) as u8 };
+            let group = if random.below(20) == 0 { random.below(0x1_0000) as u16 } else { 0 };
+            Filter { layer, group, part: random.below(32) as u8, ..Filter::default() }
+        });
+        let filters: Vec<_> = filters.collect();
+        let body = |&filter: &Filter| Body {
+            shape: Arc::clone(&shape),
+            materials: Vec::new(),
+            pose: Pose::default(),
+            motion: Motion::Fixed,
+            mass: body::Mass::default(),
+            damping: body::Damping::default(),
+            top_speed: body::TopSpeed::default(),
+            filter,
+            is_trigger: false,
+        };
+        let system = System { bodies: filters.iter().map(body).collect(), joints: Vec::new() };
+        let key = ours.add(&system, &Transform::IDENTITY);
+        let given = ours.bodies(key).iter().map(|&body| original::bits(ours.filter(body).unwrap()));
+        let given: Vec<_> = given.collect();
+        ours.remove(key);
+        let bits: Vec<_> = filters.into_iter().map(original::bits).collect();
+        assert_eq!(given, original::add_thing(&mut game, &bits), "thing {thing}: {bits:x?}");
     }
 }

@@ -16,12 +16,13 @@ use f4_forms::{
     weather::{Weather, WeatherNumbers},
     world::{FromParent, World},
 };
+use f4_physics::System;
 use f4_render::{
     frame::Fog,
     light::{Ambient, Sun},
 };
 use f4_scene::{
-    cell, image,
+    cell, collision, image,
     land::{self, Ground},
     light,
     sky::Sky,
@@ -71,6 +72,8 @@ pub struct LandAround {
     pub grounds: Vec<Ground>,
     /// The height of its lowest point.
     pub lowest: f32,
+    /// What one stands on.
+    pub bodies: System,
 }
 
 impl<'a> Scene<'a> {
@@ -209,6 +212,7 @@ fn land_of(game: &Game, world: &World, cell: &Form<Cell>) -> Result<Option<LandA
         place: land::place(own.position, &land.data),
         grounds: grounds.map(|(_, ground)| ground).collect(),
         lowest: land::lowest(&land.data, from.land_height),
+        bodies: collision::ground(own, &land.data, from.land_height, |ground| collision::surface(ground, &game.forms))?,
     }))
 }
 

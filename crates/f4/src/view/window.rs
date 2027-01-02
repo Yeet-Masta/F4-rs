@@ -24,6 +24,7 @@ use super::{
     card::Card,
     clouds::Clouds,
     draw::Things,
+    footing::Footing,
     library::Library,
     scene::Scene,
     viewpoint::Viewpoint,
@@ -40,6 +41,7 @@ pub struct Walk<'a> {
     lights: Lights,
     viewpoint: Viewpoint,
     clock: Clock,
+    footing: Footing,
     screen: Option<Screen>,
     held: HashSet<KeyCode>,
     /// Whether the mouse turns the view.
@@ -56,6 +58,7 @@ pub struct Start<'a> {
     pub lights: Lights,
     pub viewpoint: Viewpoint,
     pub clock: Clock,
+    pub footing: Footing,
 }
 
 /// The time in the game.
@@ -149,7 +152,7 @@ impl<'a> Walk<'a> {
         things: (&'a Things<'a>, &'a Ready<'a>),
         start: Start<'a>,
     ) -> Self {
-        let Start { scene, clouds, lights, viewpoint, clock } = start;
+        let Start { scene, clouds, lights, viewpoint, clock, footing } = start;
         Self {
             card,
             canvas,
@@ -160,6 +163,7 @@ impl<'a> Walk<'a> {
             lights,
             viewpoint,
             clock,
+            footing,
             screen: None,
             held: HashSet::new(),
             looks: false,
@@ -197,7 +201,7 @@ impl<'a> Walk<'a> {
             [way(KeyCode::KeyW, KeyCode::KeyS), way(KeyCode::KeyD, KeyCode::KeyA), way(KeyCode::KeyE, KeyCode::KeyQ)];
         let speed = if held(KeyCode::ShiftLeft) { SPEED * RUN } else { SPEED };
         let faster = if held(KeyCode::KeyT) { HASTE } else { 1.0 };
-        self.viewpoint.walk(ways, passed * speed);
+        self.footing.go_on(&mut self.viewpoint, ways, speed, passed);
         self.clock.go_on(passed, faster);
         passed
     }
@@ -288,6 +292,7 @@ impl ApplicationHandler for Walk<'_> {
             } => match (key, state) {
                 (KeyCode::Escape, ElementState::Pressed) if self.looks => self.look(false),
                 (KeyCode::Escape, ElementState::Pressed) => events.exit(),
+                (KeyCode::KeyF, ElementState::Pressed) => self.footing.fly(),
                 (_, ElementState::Pressed) => _ = self.held.insert(key),
                 (_, ElementState::Released) => _ = self.held.remove(&key),
             },

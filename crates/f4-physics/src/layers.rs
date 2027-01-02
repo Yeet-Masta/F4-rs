@@ -233,6 +233,17 @@ mod tests {
     }
 
     #[test]
+    fn groups_are_own_or_shared_or_new() {
+        let mut groups = Groups::default();
+        assert_eq!(groups.of(filter(STATIC, 7)), 7);
+        assert_eq!([groups.of(filter(STATIC, 0)), groups.of(filter(STATIC, 0))], [11, 12]);
+        assert_eq!([Layers::WATER, Layers::TERRAIN, Layers::TREES].map(|layer| groups.of(filter(layer, 0))), [2, 3, 4]);
+        // None is 0, and none is one of those that the game knows.
+        groups.last = u16::MAX - 1;
+        assert_eq!([groups.of(filter(STATIC, 0)), groups.of(filter(STATIC, 0))], [u16::MAX, 10]);
+    }
+
+    #[test]
     fn questions_can_name_layers() {
         let layers = layers();
         let sought = Sought { filter: filter(STATIC, 3), layers: Some(1 << 4) };

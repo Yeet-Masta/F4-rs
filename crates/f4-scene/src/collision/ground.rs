@@ -182,3 +182,59 @@ fn finer(data: &[u8]) -> Result<(Heights, Vec<u32>)> {
     let spacing = Vec2::new(scale.x, scale.z);
     Ok((Heights { width: width as u32, spacing, heights, materials }, surfaces))
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::{form::FormId, land::Layer};
+
+    use super::*;
+
+    #[test]
+    fn squares_are_what_their_north_western_corner_mostly_is() {
+        let ground = |id| Some(Link::new(FormId(id)));
+        let layer = |id, amounts: &[(usize, u8)]| {
+            let mut layer = Layer { texture: ground(id), amounts: Box::new([0; Quarter::POINTS]) };
+            amounts.iter().for_each(|&(point, amount)| layer.amounts[point] = amount);
+            Some(layer)
+        };
+        // The corners of the first three squares in the north of them.
+        let [first, second, third] = [17, 18, 19];
+        let mut land = Land::default();
+        let quarter = &mut land.quarters[3];
+        quarter.texture = ground(1);
+        // More than all else together, half of it, and two that only are more together.
+        quarter.layers[0] = layer(2, &[(first, 128), (second, 127), (third, 100)]);
+        quarter.layers[2] = layer(3, &[(third, 100), (0, 255)]);
+        let cell = LandCell { position: [-1, 2], ..LandCell::default() };
+        let system = ground_of(&cell, &land);
+        let body = &system.bodies[3];
+        assert_eq!(body.pose.position, glam::Vec3::new(-2048.0, 10240.0, 0.0));
+        let Shape::Heights(heights) = &*body.shape else { panic!("no ground") };
+        let surfaces: Vec<_> = heights.materials[..4].iter().map(|&own| body.materials[own as usize].surface).collect();
+        assert_eq!(surfaces, [2, 1, 2, 1]);
+        assert!(heights.heights.iter().all(|&height| height == -5.0));
+    }
+
+    fn ground_of(cell: &LandCell, land: &Land) -> System {
+        ground(cell, land, -5.0, |ground| ground.map_or(0, |ground| ground.id.0)).unwrap()
+    }
+
+    #[test]
+    fn one_falls_through_quarters_that_say_so_twice() {
+        let bodies = |hidden_quarters| {
+            ground_of(&LandCell { hidden_quarters, ..LandCell::default() }, &Land::default()).bodies.len()
+        };
+        assert_eq!(bodies(0), 4);
+        assert_eq!(bodies(0b0000_1111), 4);
+        assert_eq!(bodies(0b0010_0000), 4);
+        assert_eq!(bodies(0b0010_0010), 3);
+        assert_eq!(bodies(0xff), 0);
+    }
+
+    #[test]
+    fn broken_finer_ground_is_an_error() {
+        let mut land = Land::default();
+        land.collision.push(b"nothing".to_vec());
+        assert!(ground(&LandCell::default(), &land, 0.0, |_| 0).is_err());
+    }
+}

@@ -4,6 +4,7 @@ mod canvas;
 mod card;
 mod clouds;
 mod draw;
+mod footing;
 mod library;
 mod load;
 mod scene;
@@ -34,6 +35,7 @@ use self::{
     card::Card,
     clouds::Clouds,
     draw::{Painter, Things},
+    footing::{Footing, Surroundings},
     library::Library,
     load::Game,
     scene::{Moment, Scene},
@@ -115,11 +117,12 @@ pub fn walk(out: &mut impl Write, wish: &Wish<'_>) -> Result<()> {
     let groups = read_shaders(&package)?;
     let mut canvas = Canvas::new(&card, &groups, [1; 2])?;
     let ready = canvas.prepare(&mut library, &things);
+    let surroundings = Surroundings::new(out, &game, &scene, |path| Some(library.model(path)?.file))?;
     library.report(out)?;
     out.flush()?;
     let clock = Clock { hour: wish.hour.unwrap_or(NOON), scale: time_scale(&game), seconds: 0.0 };
     clouds.settle(viewpoint.place, scene.moment(clock.hour)?.wind);
-    let start = Start { scene: &scene, clouds, lights, viewpoint, clock };
+    let start = Start { scene: &scene, clouds, lights, viewpoint, clock, footing: Footing::new(surroundings) };
     let mut walk = Walk::new(&card, canvas, &mut library, (&things, &ready), start);
     events.run_app(&mut walk)?;
     walk.finish(out)

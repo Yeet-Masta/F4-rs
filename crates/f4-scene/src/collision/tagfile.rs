@@ -332,3 +332,64 @@ impl File<'_> {
         Ok(objects.into_iter().map(Value::Object).collect())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A file with a class `A`, a class `B` that builds on it, and an object of `B`.
+    ///
+    /// Numbers are as the format has them: twice their value, and one more if they are below 0.
+    fn file() -> Vec<u8> {
+        let mut data = vec![0x1e, 0x0d, 0xb0, 0xca, 0xce, 0xfa, 0x11, 0xd0];
+        // A file of version 5 from Havok "x", with two platforms.
+        data.extend([1 << 1, 5 << 1, 1 << 1, b'x', 21, 0, 2, 0, 1, 0, 2, 0]);
+        // `A`, without a parent, has two members: the number `n` and the list `l` of numbers.
+        data.extend([2 << 1, 1 << 1, b'A', 0, 0, 2 << 1]);
+        data.extend([1 << 1, b'n', 2 << 1, 1 << 1, b'l', 18 << 1]);
+        // `B` builds on the first class. It has an `A`, a list of `A`, a vector and a link to an `A`. The text `A` is the
+        // second one of the file, before which two are built in.
+        data.extend([2 << 1, 1 << 1, b'B', 0, 1 << 1, 4 << 1]);
+        data.extend([1 << 1, b'a', 9 << 1, 3 << 1 | 1, 1 << 1, b's', 25 << 1, 3 << 1 | 1]);
+        data.extend([1 << 1, b'v', 4 << 1, 1 << 1, b'o', 8 << 1, 3 << 1 | 1]);
+        // An object of the second class that has all but `n`.
+        data.extend([4 << 1, 2 << 1, 0b11_1110]);
+        // `l` has 3 numbers of 4 bytes: 1, -64 and 300.
+        data.extend([3 << 1, 4 << 1, 1 << 1, 0x81, 1, 0x80 | (300_u32 & 0x3f) as u8 * 2, (300 >> 6) as u8]);
+        // `a` only has `n`, which is 7.
+        data.extend([0b01, 7 << 1]);
+        // `s` has two objects with `n`: 8 and 9.
+        data.extend([2 << 1, 0b01, 4 << 1, 8 << 1, 9 << 1]);
+        data.extend([1.0_f32, 2.0, 3.0, 4.0].iter().flat_map(|number| number.to_le_bytes()));
+        data.extend([1 << 1, 7 << 1]);
+        data
+    }
+
+    #[test]
+    fn reads_objects_by_the_classes_of_the_file() {
+        let objects = read(&file()).unwrap();
+        let [object] = &objects[..] else { panic!("{objects:?}") };
+        assert_eq!((&*object.class, object.get("n"), object.integer("n")), ("B", None, 0));
+        assert_eq!(object.list("l"), [1, -64, 300].map(Value::Integer));
+        let Some(Value::Object(inner)) = object.get("a") else { panic!("{object:?}") };
+        assert_eq!((&*inner.class, inner.integer("n")), ("A", 7));
+        assert_eq!(object.objects("s").map(|inner| inner.integer("n")).collect::<Vec<_>>(), [8, 9]);
+        assert_eq!((object.vector("v"), object.link("o")), (Vec4::new(1.0, 2.0, 3.0, 4.0), 1));
+    }
+
+    #[test]
+    fn broken_files_are_errors() {
+        let file = file();
+        for length in 0..file.len() {
+            assert!(read(&file[..length]).is_err(), "{length} bytes");
+        }
+        // Whatever a byte is, reading comes to an end.
+        for place in 0..file.len() {
+            for byte in 0..=u8::MAX {
+                let mut broken = file.clone();
+                broken[place] = byte;
+                _ = read(&broken);
+            }
+        }
+    }
+}

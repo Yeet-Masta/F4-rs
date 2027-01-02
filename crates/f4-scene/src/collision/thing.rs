@@ -1,16 +1,13 @@
 //! The bodies of a mesh, each where the mesh has it.
 
-use std::{
-    collections::{HashMap, hash_map::Entry},
-    sync::Arc,
-};
+use std::collections::{HashMap, hash_map::Entry};
 
 use f4_core::maths::Transform;
 use f4_formats::{
     Result,
     nif::{Block, Link, Nif, object::Collision},
 };
-use f4_physics::{Body, Joint, Pose, Shape, System, shape::Part};
+use f4_physics::{Body, Joint, Pose, System};
 use glam::Quat;
 
 use super::system;
@@ -72,11 +69,11 @@ impl Found {
         };
         let index = collision.body as usize;
         let Some(body) = system.bodies.get(index).cloned() else { return Ok(()) };
-        // Where the file has the body does not matter: it is where the thing is that it belongs to.
+        // The place that the file has for a body does not count: it is where the thing is that names it. Shapes already have
+        // the size that the thing has in the mesh.
         let pose = Pose { position: place.translation, rotation: Quat::from_mat3(&place.rotation) };
-        let shape = if place.scale == 1.0 { body.shape } else { scaled(body.shape, place.scale) };
         self.places.insert((number, index), self.bodies.len());
-        self.bodies.push(Body { shape, pose, ..body });
+        self.bodies.push(Body { pose, ..body });
         Ok(())
     }
 
@@ -101,8 +98,32 @@ impl Found {
     }
 }
 
-/// A shape in another size, which bodies do not have themselves.
-fn scaled(shape: Arc<Shape>, scale: f32) -> Arc<Shape> {
-    let place = Transform { scale, ..Transform::IDENTITY };
-    Arc::new(Shape::Compound(vec![Part { shape, place, material: 0 }]))
+#[cfg(test)]
+mod tests {
+    use f4_core::name::Name;
+    use f4_formats::nif::object::{HavokSystem, IntegerData, Node, Object, Placed};
+
+    use super::*;
+
+    #[test]
+    fn meshes_without_the_flag_have_no_bodies() {
+        let object = Object { name: Name::new(""), extra_data: Vec::new(), controller: Link::default() };
+        let collision = Link(Some(1));
+        let placed = Placed { object, flags: 0, transform: Transform::IDENTITY, collision };
+        let collision = Collision { target: Link::default(), flags: 0, system: Link(Some(2)), body: 0 };
+        let flags = |value| Block::BSXFlags(Box::new(IntegerData { name: Name::new(""), value }));
+        // No system can be read from nothing, so it is an error to look at it.
+        let mut mesh = Nif {
+            blocks: vec![
+                Block::NiNode(Box::new(Node { placed, children: Vec::new() })),
+                Block::BhkNPCollisionObject(Box::new(collision)),
+                Block::BhkPhysicsSystem(Box::new(HavokSystem { data: Vec::new() })),
+                flags(1),
+            ],
+            roots: vec![Link(Some(0))],
+        };
+        assert_eq!(of_mesh(&mesh).unwrap(), System::default());
+        mesh.blocks[3] = flags(2);
+        assert!(of_mesh(&mesh).is_err());
+    }
 }
