@@ -35,9 +35,10 @@ impl Bar {
     /// Where the bar is in the menu.
     const NAME: &str = "ButtonHintBar_mc";
 
-    /// Finds the bar, when the menu opens. `owner` answers what the movie calls meanwhile.
+    /// Finds the bar, when the menu opens, and gives it the color of the HUD. `owner` answers what the movie calls
+    /// meanwhile.
     pub fn open<E: BarHost>(menu: &str, root: &Object, owner: &mut dyn Menu<E>, reach: &mut Reach<'_, E>) -> Self {
-        Self::open_in(Tint::Hud, menu, root, owner, reach)
+        Self::open_with(Some(Tint::Hud), menu, root, owner, reach)
     }
 
     /// The same for a bar that has another color than the HUD.
@@ -48,12 +49,34 @@ impl Bar {
         owner: &mut dyn Menu<E>,
         reach: &mut Reach<'_, E>,
     ) -> Self {
+        Self::open_with(Some(tint), menu, root, owner, reach)
+    }
+
+    /// The same for a bar in a menu that is colored as a whole.
+    pub fn open_without_color<E: BarHost>(
+        menu: &str,
+        root: &Object,
+        owner: &mut dyn Menu<E>,
+        reach: &mut Reach<'_, E>,
+    ) -> Self {
+        Self::open_with(None, menu, root, owner, reach)
+    }
+
+    fn open_with<E: BarHost>(
+        tint: Option<Tint>,
+        menu: &str,
+        root: &Object,
+        owner: &mut dyn Menu<E>,
+        reach: &mut Reach<'_, E>,
+    ) -> Self {
         let colors = reach.engine.colors();
         let Some(clip) = Clip::new(reach.movie, root.clone()).part(reach.movie, Self::NAME) else {
             return Self::default();
         };
         let mut colored = Colored::new(reach.movie, clip, &colors);
-        colored.paint(reach.movie, tint, 1.0, &colors);
+        if let Some(tint) = tint {
+            colored.paint(reach.movie, tint, 1.0, &colors);
+        }
         let menu = Name::new(menu);
         let bar = reach.with_movie(owner, |movie, answers| MenuBar::new(movie, colored, menu, answers));
         Self { bar: Some(bar), missed: None }
