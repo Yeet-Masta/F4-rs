@@ -37,7 +37,10 @@ use f4_ui::{
     stack::{Change as Told, Surroundings},
 };
 use f4_world::{Message, MessageKind, Payload};
-use proptest::{prelude::*, test_runner::TestRunner};
+use proptest::{
+    prelude::*,
+    test_runner::{TestCaseError, TestRunner},
+};
 
 use super::{
     cases, orders,
@@ -582,7 +585,7 @@ fn any_step() -> impl Strategy<Value = Step> {
         1 => prop::bool::weighted(0.3).prop_map(Step::Die),
         1 => any_colors().prop_map(Step::Recolor),
         1 => prop::sample::select(vec!["HP", "Health", "LEBEN", ""]).prop_map(Step::Label),
-        6 => (1..12_u32, prop::sample::select(vec![0, 7, 33, 120, 1100])).prop_map(|(count, each)| Step::Wait(count, each)),
+        6 => (1..12_u32, prop::sample::select(vec![0, 7, 33, 120, 1250])).prop_map(|(count, each)| Step::Wait(count, each)),
     ]
 }
 
@@ -870,6 +873,36 @@ fn read_all(movie: &mut Running) -> Vec<Reading> {
     readings
 }
 
+/// Lets both do these steps, and compares them after each.
+fn compare(given: &Given, colors: &GameColors, steps: &[Step]) -> Result<(), TestCaseError> {
+    let mut both = Both::new(given, colors);
+    let different = both.differences();
+    prop_assert!(different.is_empty(), "at the beginning: {different:#?}");
+    prop_assert_eq!(both.ours.engine.modes(), orders::modes(both.theirs.menu));
+    take_sounds();
+    for step in steps {
+        both.step(step);
+        let different = both.differences();
+        prop_assert!(different.is_empty(), "after {step:?}: {different:#?}");
+        prop_assert_eq!(both.ours.engine.take_sounds(), take_sounds(), "{:?}", step);
+    }
+    Ok(())
+}
+
+/// Series for what is rare by chance.
+fn chosen_steps() -> [Vec<Step>; 3] {
+    let flash = || Step::Order(Order::FlashMeter(LIFE));
+    let hits = Step::Hits(Some(Hits(vec![Hit { angle: 1.0, is_new: true }])));
+    [
+        // A bar blinks until it is done, and then once more.
+        vec![Step::Life(50.0, -50.0), flash(), Step::Wait(100, 33), flash(), Step::Wait(20, 33)],
+        // The player dies and lives again.
+        vec![Step::Life(50.0, -50.0), hits, Step::Die(true), Step::Wait(9, 33), Step::Die(false), Step::Wait(9, 33)],
+        // A meter goes in just the frame in which its time is over.
+        vec![Step::Life(50.0, -50.0), Step::Wait(4, 1250), Step::Wait(1, 0), Step::Wait(3, 33)],
+    ]
+}
+
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn the_hud_does_the_same() {
@@ -891,20 +924,12 @@ fn the_hud_does_the_same() {
     // SAFETY: `PowerArmorGeometry::UpdatePowerArmorHUD` has one argument, and nobody looks for what it does.
     let _replaced = unsafe { Replaced::new(&mut game, [(0x1_4127_a3e0, nothing as *const c_void)]) };
     game.with_scaleform(files(), |_| {
-        let result = TestRunner::new(cases(count())).run(&values, |(given, colors, steps)| {
-            let mut both = Both::new(&given, &colors);
-            let different = both.differences();
-            prop_assert!(different.is_empty(), "at the beginning: {different:#?}");
-            prop_assert_eq!(both.ours.engine.modes(), orders::modes(both.theirs.menu));
-            take_sounds();
-            for step in &steps {
-                both.step(step);
-                let different = both.differences();
-                prop_assert!(different.is_empty(), "after {step:?}: {different:#?}");
-                prop_assert_eq!(both.ours.engine.take_sounds(), take_sounds(), "{:?}", step);
-            }
-            Ok(())
-        });
+        for steps in chosen_steps() {
+            let result = compare(&Given::default(), &GameColors::default(), &steps);
+            result.unwrap_or_else(|failure| panic!("{failure}"));
+        }
+        let mut runner = TestRunner::new(cases(count()));
+        let result = runner.run(&values, |(given, colors, steps)| compare(&given, &colors, &steps));
         result.unwrap_or_else(|failure| panic!("{failure}"));
     });
 }
