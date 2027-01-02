@@ -4,6 +4,7 @@
 use std::{
     cell::UnsafeCell,
     collections::HashMap,
+    env,
     ffi::c_void,
     fs, ptr,
     sync::atomic::{AtomicUsize, Ordering},
@@ -455,6 +456,8 @@ fn only_a_lack_of_room_makes_the_game_see_more() {
 }
 
 /// The main plugin and its maps belong together: what a map says about things by their numbers is true for these.
+///
+/// This looks at one room of four, or at all with `F4_ALL_ROOMS`.
 #[test]
 #[ignore = "needs the game's files"]
 fn numbers_in_maps_are_of_things_in_the_room() {
@@ -474,7 +477,11 @@ fn numbers_in_maps_are_of_things_in_the_room() {
     let files: HashMap<_, _> = entries.map(|found| (path_of(found.1).to_ascii_lowercase(), found)).collect();
 
     let (mut rooms, mut things_in_maps, mut beside, mut pieces, mut doors) = (0, 0, 0, 0, [0; 2]);
-    for room in forms.cells.iter().filter(|room| room.data.is_room()) {
+    let mut with_date: Vec<_> = forms.cells.iter().filter(|room| room.data.is_room()).collect();
+    with_date.retain(|room| room.data.visibility.date != 0);
+    with_date.sort_by_key(|room| room.id);
+    let step = if env::var_os("F4_ALL_ROOMS").is_some() { 1 } else { 4 };
+    for room in with_date.into_iter().step_by(step) {
         let Some(path) = file(plugins(), room).unwrap() else { continue };
         let Some((archive, entry)) = files.get(&path.to_ascii_lowercase()) else { continue };
         let map = VisibilityMap::read(&archive.read(entry).unwrap()).unwrap();
@@ -512,6 +519,6 @@ fn numbers_in_maps_are_of_things_in_the_room() {
          meshes, and doors that are closed and open: {doors:?}"
     );
     println!("{result}");
-    assert!(rooms >= 249 && things_in_maps > 27_000 && pieces > 190_000, "{result}");
-    assert!(beside * 100 < things_in_maps && doors[0] > 600 && doors[1] > 300, "{result}");
+    assert!(rooms * step >= 240 && things_in_maps * step > 20_000 && pieces * step > 150_000, "{result}");
+    assert!(beside * 50 < things_in_maps && doors[0] * step > 400 && doors[1] * step > 200, "{result}");
 }

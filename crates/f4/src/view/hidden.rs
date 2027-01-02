@@ -2,17 +2,20 @@
 
 use std::borrow::Cow;
 
-use f4_core::maths::{Sphere, Transform};
+use f4_core::maths::Sphere;
 use f4_formats::visibility::Bounds;
 use f4_render::{
     View, is_seen,
     light::{Lamp, Lights},
     visibility::Visible,
 };
-use f4_scene::visibility::{in_world, of_sphere};
+use f4_scene::visibility::of_sphere;
 use glam::Vec3;
 
-use super::{clouds::Cloud, draw::Thing, waters::WaterThing};
+use super::{
+    clouds::{Cloud, Shape},
+    draw::{Placed, Thing},
+};
 
 /// Says what has to be drawn for a camera, and counts the rest.
 pub struct Hidden<'a> {
@@ -30,7 +33,7 @@ pub struct LeftOut {
     pub parts: usize,
     /// Lamps in any direction whose light falls on nothing that one sees.
     pub lamps: usize,
-    /// Particle systems, without those that are beside the view anyway.
+    /// Particle systems and other things that change with time, without those that are beside the view anyway.
     pub clouds: usize,
 }
 
@@ -40,30 +43,34 @@ impl<'a> Hidden<'a> {
         Self { view, sight, left_out: LeftOut::default() }
     }
 
-    /// Whether something in this box has to be drawn. It has to if the box is not known.
-    fn shows(&self, bounds: Option<Bounds>) -> bool {
-        self.sight.zip(bounds).is_none_or(|(sight, bounds)| sight.sees(&bounds))
+    /// Whether something in this box has to be drawn.
+    fn shows_box(&self, bounds: &Bounds) -> bool {
+        self.sight.is_none_or(|sight| sight.sees(bounds))
     }
 
-    /// Whether a part of a thing has to be drawn that is at `place` for this camera.
-    pub fn shows_part<M, L>(&mut self, thing: &Thing<M, L>, place: &Transform) -> bool {
-        let shows = self.shows(thing.bounds.as_ref().map(|bounds| in_world(bounds, place)));
-        if !shows && is_seen(self.view, &thing.mesh, thing.pose(place)) {
+    /// Whether something has to be drawn that is at this place. It has to if its box is not known.
+    pub fn shows(&self, place: &Placed) -> bool {
+        self.sight.is_none() || place.bounds(self.view).is_none_or(|bounds| self.shows_box(&bounds))
+    }
+
+    /// Whether a part of a thing has to be drawn.
+    pub fn shows_part<M, L>(&mut self, thing: &Thing<M, L>) -> bool {
+        let shows = self.shows(&thing.place);
+        if !shows && is_seen(self.view, &thing.mesh, thing.pose(&thing.place.seen_from(self.view))) {
             self.left_out.parts += 1;
         }
         shows
     }
 
-    /// Whether water has to be drawn.
-    pub fn shows_water(&self, water: &WaterThing<'_>) -> bool {
-        self.shows(water.bounds(self.view))
-    }
-
-    /// Whether the particles of a system have to be drawn.
-    pub fn shows_cloud(&mut self, Cloud { system, .. }: &Cloud) -> bool {
-        let (Sphere { center, radius }, place) = (system.bound(), system.place());
-        let sphere = Sphere { center: place.point(center), radius: radius * place.scale };
-        let shows = self.shows(Some(of_sphere(sphere)));
+    /// Whether what changes with time has to be drawn, which is known to be in view.
+    pub fn shows_cloud(&mut self, cloud: &Cloud) -> bool {
+        let shows = match &cloud.shape {
+            Shape::Particles { system, .. } => {
+                let (Sphere { center, radius }, place) = (system.bound(), system.place());
+                self.shows_box(&of_sphere(Sphere { center: place.point(center), radius: radius * place.scale }))
+            }
+            Shape::Triangles { place, .. } => self.shows(place),
+        };
         self.left_out.clouds += usize::from(!shows);
         shows
     }
@@ -73,7 +80,7 @@ impl<'a> Hidden<'a> {
         if self.sight.is_none() {
             return Cow::Borrowed(lights);
         }
-        let lamps: Vec<_> = lights.lamps.iter().filter(|lamp| self.shows(Some(reach(lamp)))).copied().collect();
+        let lamps: Vec<_> = lights.lamps.iter().filter(|lamp| self.shows_box(&reach(lamp))).copied().collect();
         self.left_out.lamps += lights.lamps.len() - lamps.len();
         Cow::Owned(Lights { lamps, masks: lights.masks.clone(), ..*lights })
     }

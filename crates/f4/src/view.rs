@@ -112,7 +112,7 @@ pub fn picture(out: &mut impl Write, wish: &Wish<'_>, file: &Path) -> Result<()>
     let drawn = card::Picture::read(&card.device, &card.queue, commands, &drawn)?;
     if sight.is_some() {
         let LeftOut { parts, lamps, clouds } = canvas.left_out;
-        writeln!(out, "walls hide {parts} parts of things, {lamps} lamps and {clouds} particle systems")?;
+        writeln!(out, "walls hide {parts} parts of things, {lamps} lamps and {clouds} things that change")?;
     }
     library.report(out)?;
     fs::write(file, drawn.bitmap()).with_context(|| format!("cannot write {}", file.display()))

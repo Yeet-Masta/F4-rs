@@ -31,6 +31,7 @@ use f4_scene::{
     model::Appearance,
     particles::{LookChanges, System},
     sky::Sky,
+    visibility::in_world,
 };
 use glam::Vec3;
 use wgpu::{Device, TextureView};
@@ -84,8 +85,6 @@ pub struct Land {
 /// Triangles with their place and look.
 pub struct Thing<M, L> {
     pub mesh: Rc<Mesh>,
-    /// The box around the mesh, if it is known.
-    pub bounds: Option<Bounds>,
     pub place: Placed,
     pub bones: Vec<Transform>,
     pub material: Rc<M>,
@@ -98,6 +97,8 @@ pub struct Placed {
     pub mesh: Transform,
     /// The part in the mesh.
     pub part: mesh::Place,
+    /// The box around the part, if it is known.
+    pub bounds: Option<Bounds>,
 }
 
 impl Placed {
@@ -114,6 +115,11 @@ impl Placed {
     /// Where it is for a camera.
     pub fn seen_from(&self, camera: &View) -> Transform {
         self.part.in_world(&self.mesh, camera)
+    }
+
+    /// The box around it in the world for a camera, if it is known.
+    pub fn bounds(&self, camera: &View) -> Option<Bounds> {
+        self.bounds.as_ref().map(|bounds| in_world(bounds, &self.seen_from(camera)))
     }
 }
 
@@ -232,8 +238,7 @@ impl<M, L> Thing<M, L> {
     fn new(part: &Part, place: &Transform, material: Rc<M>, look: L) -> Self {
         Self {
             mesh: part.mesh.clone(),
-            bounds: part.bounds,
-            place: Placed { mesh: *place, part: part.place.clone() },
+            place: Placed { mesh: *place, part: part.place.clone(), bounds: part.bounds },
             bones: part.bones.iter().map(|&bone| *place * bone).collect(),
             material,
             look,
@@ -371,7 +376,7 @@ impl<'a> Painter<'a> {
                 Common { tiling, two_sided: look.features.contains(Features::TWO_SIDED), ..material.common };
             return self.things.effects.push(Thing::new(part, place, Rc::new(material), EffectLook { look, textures }));
         }
-        let place = Placed { mesh: *place, part: part.place.clone() };
+        let place = Placed { mesh: *place, part: part.place.clone(), bounds: part.bounds };
         let shape = clouds::Shape::Triangles { mesh: part.mesh.clone(), place };
         self.clouds.add(Cloud { shape, look, changes, textures, tiling });
     }

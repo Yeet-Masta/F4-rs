@@ -164,7 +164,7 @@ impl<'a> Canvas<'a> {
             if !is_seen(seen.0, &thing.mesh, thing.pose(&place)) {
                 continue;
             }
-            if !hidden.shows_part(thing, &place) {
+            if !hidden.shows_part(thing) {
                 continue;
             }
             let ClearLook { look, textures, environment } = &thing.look;
@@ -178,7 +178,7 @@ impl<'a> Canvas<'a> {
             if !is_seen(seen.0, &thing.mesh, thing.pose(&place)) {
                 continue;
             }
-            if !hidden.shows_part(thing, &place) {
+            if !hidden.shows_part(thing) {
                 continue;
             }
             let EffectLook { look, textures } = &thing.look;
@@ -229,7 +229,7 @@ impl<'a> Canvas<'a> {
         let mut layers = self.prepare_layers(library, things, (view, lights), (&mut turning, &mut hidden));
         self.prepare_particles(library, &squares, (view, lights), (&mut layers, &mut turning));
         let outside = (moment.outside.as_ref(), seconds);
-        let waters = things.waters.iter().filter(|water| hidden.shows_water(water));
+        let waters = things.waters.iter().filter(|water| hidden.shows(&water.place));
         let waters = waters.filter_map(|water| {
             library.drawn(water.prepare(&mut self.water, (view, lights), outside, &self.targets)).flatten()
         });
@@ -238,7 +238,7 @@ impl<'a> Canvas<'a> {
         let mut commands = self.device.create_command_encoder(&CommandEncoderDescriptor::default());
         let (targets, lit) = (&self.targets, &self.lit);
         let solid = ready.solid.iter().chain(&turning.solid);
-        let solid = solid.filter(|(thing, _)| hidden.shows_part(thing, &thing.place.seen_from(view)));
+        let solid = solid.filter(|(thing, _)| hidden.shows_part(thing));
         let objects = solid.map(|(_, object)| object).chain(&ready.objects).chain(&turning.objects);
         self.geometry.draw(&mut commands, targets, view, objects);
         let casters = ready.casters.iter().chain(&turning.casters);

@@ -3,7 +3,6 @@
 use std::rc::Rc;
 
 use f4_core::maths::Transform;
-use f4_formats::visibility::Bounds;
 use f4_forms::water::Water;
 use f4_render::{
     View, effect_pass,
@@ -14,10 +13,7 @@ use f4_render::{
     shader,
     water_pass::{self, Material, WaterFlags, WaterPass},
 };
-use f4_scene::{
-    visibility::in_world,
-    water::{Outside, look},
-};
+use f4_scene::water::{Outside, look};
 use wgpu::TextureView;
 
 use super::{
@@ -28,9 +24,7 @@ use super::{
 /// Water with its place and textures.
 pub struct WaterThing<'a> {
     mesh: Rc<Mesh>,
-    /// The box around the mesh, if it is known.
-    bounds: Option<Bounds>,
-    place: Placed,
+    pub place: Placed,
     flags: WaterFlags,
     water: &'a Water,
     waves: [TextureView; 3],
@@ -50,18 +44,12 @@ impl<'a> WaterThing<'a> {
             .map(|name| library.effect_texture(effect_pass::Slot::Normal, name.as_deref().unwrap_or_default()));
         let part = |part: &WaterPart| Self {
             mesh: part.mesh.clone(),
-            bounds: part.bounds,
-            place: Placed { mesh: *place, part: part.place.clone() },
+            place: Placed { mesh: *place, part: part.place.clone(), bounds: part.bounds },
             flags: part.flags,
             water,
             waves: waves.clone(),
         };
         model.waters.iter().map(part).collect()
-    }
-
-    /// The box where a camera has it in the world, if it is known.
-    pub fn bounds(&self, view: &View) -> Option<Bounds> {
-        self.bounds.as_ref().map(|bounds| in_world(bounds, &self.place.seen_from(view)))
     }
 
     /// Makes it ready to be drawn, if the camera sees it. It is in a room if there is nothing `outside` of it. Its
