@@ -22,6 +22,7 @@ mod whole;
 use std::{
     collections::{BTreeMap, BTreeSet},
     env,
+    sync::OnceLock,
 };
 
 use f4_animation::{
@@ -625,6 +626,23 @@ impl Default for Plan<'_> {
     }
 }
 
+/// The graphs that have an object of a class, by their paths below `Meshes`. All files are read only once in a process, as
+/// that takes some seconds.
+fn graphs_with(behaviors: Behaviors, class: &str) -> Vec<&'static str> {
+    static CLASSES: OnceLock<Vec<(&str, BTreeSet<String>)>> = OnceLock::new();
+    let classes = CLASSES.get_or_init(|| {
+        let paths = behaviors.files().into_iter().filter_map(|path| path.strip_prefix(r"meshes\"));
+        let graphs = paths.filter(|path| path.ends_with(".hkx") && !path.contains(r"\animations\"));
+        let classes = graphs.filter_map(|path| {
+            let data = read(behaviors, path)?;
+            let file = Packfile::read(&data).ok()?;
+            Some((path, file.objects().map(|object| object.class_name().to_owned()).collect()))
+        });
+        classes.collect()
+    });
+    classes.iter().filter(|(_, classes)| classes.contains(class)).map(|(path, _)| *path).collect()
+}
+
 /// Runs modifiers of a class alone. `change` changes something more about each.
 fn compare_modifiers(plan: &Plan, mut change: impl FnMut(&mut Edited, &Packfile, Object, &mut Random)) -> Happened {
     const SHOWN: usize = 5;
@@ -637,14 +655,8 @@ fn compare_modifiers(plan: &Plan, mut change: impl FnMut(&mut Edited, &Packfile,
     let mut happened = Happened::nothing(plan.tolerance);
     let mut problems = Vec::new();
     let wanted = env::var("F4_BONE_FILES").unwrap_or_default().to_ascii_lowercase();
-    let paths = game.behaviors().files();
-    for path in paths.into_iter().filter_map(|path| path.strip_prefix(r"meshes\")) {
-        if !path.ends_with(".hkx") || path.contains(r"\animations\") {
-            continue;
-        }
-        if !path.contains(&wanted) {
-            continue;
-        }
+    let paths = graphs_with(game.behaviors(), plan.class);
+    for path in paths.into_iter().filter(|path| path.contains(&wanted)) {
         let data = read(game.behaviors(), path).unwrap();
         let Ok(file) = Packfile::read(&data) else { continue };
         let of_class =
