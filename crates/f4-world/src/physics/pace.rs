@@ -6,7 +6,7 @@ use super::Moment;
 ///
 /// Steps are not as long as frames. If frames take longer than usual, steps get longer little by little, so that fewer of them
 /// are needed, and then shorter again much more slowly.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Pace {
     /// How long a step is at the usual speed of time, in seconds. There is none before the first frame.
     step: Option<f32>,
@@ -44,12 +44,6 @@ pub struct ClothSteps {
 
 /// No frame has more steps than this. What is missing then comes later.
 const MOST_STEPS: u32 = 6;
-
-impl Default for Pace {
-    fn default() -> Self {
-        Self { step: None, left: 0.0, has_gone_on: false, left_of_cloth: 0.0 }
-    }
-}
 
 impl Pace {
     /// How long a step is at first, and never longer, in seconds.
@@ -133,8 +127,9 @@ impl Steps {
 
     /// When each of them is.
     pub(super) fn moments(self) -> impl Iterator<Item = Moment> {
+        let whole = self.time.recip();
         (1..=self.count).map(move |step| Moment {
-            part: (step as f32 * self.seconds / self.time).clamp(0.0, 1.0),
+            part: (step as f32 * self.seconds * whole).clamp(0.0, 1.0),
             seconds: self.seconds,
         })
     }

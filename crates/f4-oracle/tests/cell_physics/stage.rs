@@ -15,7 +15,8 @@ use f4_oracle::{
     game::Game,
     shading::{Memory, nothing},
 };
-use glam::Vec3;
+use f4_world::weather::Gusts;
+use glam::{Vec2, Vec3};
 
 use crate::havok::World;
 
@@ -99,8 +100,67 @@ impl<'a> Stage<'a> {
         unsafe { self.game.function::<unsafe extern "win64" fn(usize, u32) -> bool>(0x1_41d6_ec00)(self.address, 0) };
     }
 
+    /// Lets time begin anew. The game has one for all of its worlds.
+    pub fn forget_time(&self) {
+        /// `fStepTime`, and what is left over for physics and for cloth.
+        const TIMES: [usize; 3] = [0x1_4654_2c1c, 0x1_4654_2c24, 0x1_4654_2c30];
+        const WENT_ON: usize = 0x1_4654_2c14;
+        // SAFETY: these are numbers, and a `bool`.
+        unsafe {
+            TIMES.iter().for_each(|&address| self.game.global::<f32>(address).write(0.0));
+            self.game.global::<bool>(WENT_ON).write(false);
+        }
+    }
+
+    /// Lets the world go on or stand still.
+    pub fn switch(&self, is_on: bool) {
+        const IS_ON: usize = 0x172;
+        // SAFETY: a `bool` of the world.
+        unsafe { self.field::<bool>(IS_ON).write(is_on) };
+    }
+
+    /// `bhkWorld::AddPhysicsStepListener`, which counts for one frame.
+    pub fn listen(&self, listener: &Memory) {
+        // SAFETY: its signature, and a listener that has all virtual functions of one.
+        unsafe {
+            let listen: unsafe extern "win64" fn(usize, usize) = self.game.function(0x1_41d7_2090);
+            listen(self.address, listener.address());
+        }
+    }
+
+    /// Forgets those who listen, as a world that stands still does not do.
+    pub fn forget_listeners(&self) {
+        const COUNT: usize = 0x28;
+        // SAFETY: how many there are in the list, which only has addresses.
+        unsafe { self.field::<u32>(COUNT).write(0) };
+    }
+
+    /// What `JobListManager::BuildClothJobs` does with the wind: `SetGlobalWindActivated`, and outside
+    /// `UpdateGlobalWindValues`.
+    pub fn blow(&self, weather: Option<(Vec2, Gusts)>) {
+        // SAFETY: the signatures of both.
+        unsafe {
+            let activate: unsafe extern "win64" fn(usize, bool) = self.game.function(0x1_41d7_29e0);
+            activate(self.address, weather.is_some());
+            if let Some((direction, gusts)) = weather {
+                let values = [direction.x, direction.y, gusts.weakest, gusts.strongest, gusts.frequency];
+                let update: unsafe extern "win64" fn(usize, *const [f32; 5]) = self.game.function(0x1_41d7_28a0);
+                update(self.address, &raw const values);
+            }
+        }
+    }
+
+    /// `bhkWorld::InitializeClothJobs`. Returns how many steps cloth has, and the bits of what is left over.
+    pub fn cloth(&self) -> (u32, u32) {
+        // SAFETY: its signature, `uiNumClothSteps` and `fClothUpdateRemainder`.
+        unsafe {
+            self.game.function::<unsafe extern "win64" fn(usize, u32)>(0x1_41d6_f7b0)(self.address, 1);
+            (*self.game.global(0x1_4654_2c38), *self.game.global(0x1_4654_2c30))
+        }
+    }
+
     /// A field of the world.
-    pub fn field<T>(&self, offset: usize) -> *mut T {
+    fn field<T>(&self, offset: usize) -> *mut T {
         (self.address + offset) as *mut T
     }
 }
