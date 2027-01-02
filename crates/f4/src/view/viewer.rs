@@ -134,6 +134,7 @@ impl<'scope, 'env, 'a: 'scope> Viewer<'scope, 'env, 'a> {
             moment: &moment,
             seconds: self.seconds,
             passed: seconds,
+            is_first: has_arrived,
             sky: self.sky.as_ref(),
             mover: self.guest.as_ref().map(|guest| &guest.things),
             colors: &self.library.color_table(moment.image_space.colors.as_deref()),

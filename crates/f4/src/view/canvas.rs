@@ -24,7 +24,7 @@ use f4_scene::{distant::LoadedCells, image};
 use wgpu::{CommandEncoder, CommandEncoderDescriptor, Device, Queue, Texture, TextureView};
 
 use super::{
-    card::{Card, Picture},
+    card::{Card, Copied, Picture},
     cells::Scenery,
     clouds::Cloud,
     draw::{ClearLook, EffectLook, Land, SurfaceLook, Thing, Things},
@@ -50,6 +50,23 @@ pub struct Canvas<'a> {
     finish: FinishPass<'a>,
     targets: Targets,
     lit: LightTargets,
+    sun: SunSight,
+}
+
+/// How much of the sun one sees.
+#[derive(Default)]
+struct SunSight {
+    /// How large its glare is.
+    glare: f32,
+    /// What the graphics card is still to say about one of the last pictures.
+    coming: Option<Copied>,
+}
+
+impl SunSight {
+    /// Takes an image that is black where one sees the sun.
+    fn take(&mut self, seen: &Picture) {
+        self.glare = glare_size(seen.pixels.iter().filter(|&&pixel| pixel == [0; 3]).count());
+    }
 }
 
 /// Makes things ready that stay where they are, beside the picture.
@@ -120,6 +137,8 @@ pub struct Shot<'a> {
     pub seconds: f32,
     /// The time since the last picture, in which the eye gets used to another light.
     pub passed: f32,
+    /// Whether the last pictures were of another place, so that nothing can be taken from them.
+    pub is_first: bool,
     /// What there is in the sky.
     pub sky: Option<&'a SkyParts>,
     /// What moves with bones.
@@ -144,6 +163,7 @@ impl<'a> Canvas<'a> {
             finish: FinishPass::new(device, groups, frame)?,
             targets: Targets::new(device, width, height),
             lit,
+            sun: SunSight::default(),
             count: Count::default(),
             device: device.clone(),
             queue: queue.clone(),
@@ -301,12 +321,28 @@ impl<'a> Canvas<'a> {
         let (mut layers, glare) = parts.prepare(&mut self.sky, view, &sky, (shot.seconds, strength))?;
         if let Some(glare) = &glare {
             let (sun, place) = glare.sun();
-            let image = self.sky.draw_visible_sun(&mut commands, sun, place, view, depth)?;
-            let next = self.device.create_command_encoder(&CommandEncoderDescriptor::default());
-            let seen = Picture::read(&self.device, &self.queue, replace(&mut commands, next), &image)?;
-            let size = glare_size(seen.pixels.iter().filter(|&&pixel| pixel == [0; 3]).count());
-            if size > 0.0 {
-                layers.push(glare.prepare(&mut self.sky, size, view)?);
+            if shot.is_first {
+                let image = self.sky.draw_visible_sun(&mut commands, sun, place, view, depth)?;
+                let next = self.device.create_command_encoder(&CommandEncoderDescriptor::default());
+                self.sun.take(&Picture::read(&self.device, &self.queue, replace(&mut commands, next), &image)?);
+                self.sun.coming = None;
+            } else {
+                // Waiting for the graphics card would take half of the time of a picture. Nobody sees that the glare is
+                // that of a few pictures ago.
+                match self.sun.coming.as_mut().map(|coming| coming.take(&self.device)).transpose()? {
+                    Some(None) => {}
+                    Some(Some(seen)) => {
+                        self.sun.take(&seen);
+                        self.sun.coming = None;
+                    }
+                    None => {
+                        let image = self.sky.draw_visible_sun(&mut commands, sun, place, view, depth)?;
+                        self.sun.coming = Some(Copied::new(&self.device, &mut commands, &image));
+                    }
+                }
+            }
+            if self.sun.glare > 0.0 {
+                layers.push(glare.prepare(&mut self.sky, self.sun.glare, view)?);
             }
         }
         draw_layers(&mut commands, &self.lit.image, depth, &layers);
