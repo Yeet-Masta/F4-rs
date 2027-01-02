@@ -301,19 +301,66 @@ fn hold_key(ours: &mut Ours<Engine>, theirs: &mut Theirs, clock: &mut Clock, ran
 
 /// Puts something else under the cursor.
 fn aim(ours: &mut Ours<Engine>, case: &Case, random: &mut Random) -> String {
+    let pick = any_pick(random);
+    aim_at(ours, case, pick);
+    format!("the pick {pick:?}")
+}
+
+fn any_pick(random: &mut Random) -> Pick {
     let shades = [0, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105, 110, 115, 120, 125, 130];
-    let pick = match random.below(8) {
+    match random.below(8) {
         0 => Pick::Nothing,
         1 => Pick::Hair,
         2 => Pick::Eyes,
         _ => Pick::Face(shades[random.below(shades.len() as u32) as usize]),
-    };
+    }
+}
+
+fn aim_at(ours: &mut Ours<Engine>, case: &Case, pick: Pick) {
     scene(|scene| scene.pick = pick);
     ours.engine.picked = Some(pick);
     // `LooksMenu::ThrowPick`
     call!(0x1_40b4_1210, (),);
     ours.engine.basics.note(format!("looks for hair {}", case.mode != Mode::Face));
-    format!("the pick {pick:?}")
+}
+
+/// Changes something as the movie does it, which remembers before how it was, and maybe takes it back.
+fn change_and_go_back(
+    ours: &mut Ours<Engine>,
+    theirs: &mut Theirs,
+    clock: &mut Clock,
+    case: &Case,
+    random: &mut Random,
+) -> String {
+    let pick = if random.below(3) == 0 { Pick::Eyes } else { any_pick(random) };
+    aim_at(ours, case, pick);
+    frame(ours, theirs, clock, LAST);
+    let region = Value::Unsigned(ours.engine.region.unwrap_or(u32::MAX));
+    let [amount, place] = [Value::Number(f64::from(random.unit())), Value::Unsigned(random.below(8))];
+    // By the numbers of `Work`.
+    let work = random.below(8) as usize;
+    let (function, mut arguments) = [
+        ("WeightPointChange", vec![amount.clone(), amount.clone()]),
+        ("ChangeBoneRegionAxis", vec![region.clone(), Value::Unsigned(random.below(9)), amount.clone()]),
+        ("ChangeHairColor", vec![place.clone()]),
+        ("ChangeHairStyle", vec![place.clone()]),
+        ("ChangeBeard", vec![place.clone()]),
+        ("SetDetailIntensity", vec![Value::Unsigned(random.below(8)), place.clone(), amount, false.into()]),
+        ("ChangeColor", vec![place.clone()]),
+        ("ChangePreset", vec![region.clone(), place]),
+    ][work]
+        .clone();
+    keep_within(function, &mut arguments, ours);
+    let (remember, go_back) =
+        [("CreateUndoPoint", "UndoLastAction"), ("CreateSavePoint", "LoadLastSave")][random.below(2) as usize];
+    call_both(ours, theirs, remember, &[Value::Unsigned(work as u32), region]);
+    call_both(ours, theirs, function, &arguments);
+    frame(ours, theirs, clock, LAST);
+    let goes_back = random.below(3) != 0;
+    if goes_back {
+        call_both(ours, theirs, go_back, &[]);
+    }
+    format!("{pick:?}, {remember}, {function}{arguments:?}, back {goes_back}")
 }
 
 /// Answers what the player was asked last.
@@ -373,6 +420,7 @@ fn step(ours: &mut Ours<Engine>, theirs: &mut Theirs, clock: &mut Clock, case: &
             format!("loading {is_loading}, moving {is_moving}, a gamepad {uses_gamepad}")
         }
         15 if let Some(question) = ours.engine.asked.take() => answer(ours, theirs, question, random),
+        16 => change_and_go_back(ours, theirs, clock, case, random),
         _ => {
             let (function, mut arguments) = any_call(case, random);
             keep_within(function, &mut arguments, ours);
@@ -535,6 +583,9 @@ fn the_same_changes_give_the_same_face() {
                 compare(&mut ours, &case, &where_it_is);
                 called.extend(what.split_once('[').map(|(function, _)| function.to_owned()));
                 if number % 6 == 5 {
+                    let (function, group) = ("GetExtraGroupName", number / 6 % 4);
+                    call_both(&mut ours, &mut theirs, function, &[Value::Unsigned(group)]);
+                    called.insert(function.to_owned());
                     let root = ours.root.clone();
                     let regions = regions_of(&mut ours.movie, &root);
                     let root = theirs.root.clone();

@@ -17,8 +17,8 @@ use f4_world::{Message, MessageKind, Payload};
 
 use super::{
     stage::{
-        Basics, Data, Ours, Theirs, action, basics, both, button_event, differences, message, note, nothing, reaction,
-        read, set_frame_time, set_gamepad, take_done, with_menus, yes,
+        Basics, Data, Ours, SCREEN, Theirs, action, basics, both, button_event, differences, message, note, nothing,
+        reaction, read, set_frame_time, set_gamepad, take_done, with_menus, yes,
     },
     world::{Address, Given, World, call, get, lock, memory, set, text_at},
 };
@@ -53,6 +53,7 @@ struct Scene {
     attributes: [f32; 7],
     has_pictures: bool,
     is_survival: bool,
+    screen: [u32; 2],
 }
 
 static SCENE: Mutex<Option<Scene>> = Mutex::new(None);
@@ -253,7 +254,7 @@ impl Host for Engine {
     }
 
     fn screen(&self) -> [u32; 2] {
-        [1920, 1080]
+        self.scene.screen
     }
 
     fn zooming(&self) -> Zooming {
@@ -328,6 +329,8 @@ fn any_scene(random: &mut Random) -> Scene {
         attributes: std::array::from_fn(|_| (random.below(12)) as f32 + 0.5),
         has_pictures: false,
         is_survival: random.below(3) == 0,
+        // The last one is nearly 16 to 10.
+        screen: [[1920, 1080], [1920, 1200], [1281, 800]][random.below(3) as usize],
     }
 }
 
@@ -414,6 +417,7 @@ fn open(world: &mut World, scene: Scene) -> (Ours<Engine>, Theirs) {
 
     world.set_global(DATA, make_forms(&scene) as u64);
     set(world.player, 0xcf1, scene.points);
+    set(SCREEN as Address, 0, scene.screen);
     *lock(&SCENE) = Some(scene.clone());
     take_done();
     let mut theirs = None;
@@ -572,7 +576,7 @@ fn any_call(ours: &Ours<Engine>, random: &mut Random) -> (&'static str, Vec<Valu
 fn both_menus_show_and_sell_the_same_perks() {
     with_world(|world| {
         let (mut taken, mut saved) = (0, 0);
-        for round in 0..20 {
+        for round in 0..24 {
             let random = &mut Random::new(round);
             set_gamepad(false);
             let (mut ours, mut theirs) = open(world, any_scene(random));

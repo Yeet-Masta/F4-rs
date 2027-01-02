@@ -185,6 +185,22 @@ fn textures_wait_while_a_head_is_made() {
 }
 
 #[test]
+fn what_does_not_exist_changes_nothing() {
+    let mut editor = editor();
+    let original = editor.looks.clone();
+    editor.choose_shape(NOSE, 3, 1.0);
+    editor.choose_shape(EYES, 0, 1.0);
+    editor.set_slider(NOSE, Axis::MoveX, 1.0);
+    editor.set_detail(0, 2, 1.0, false);
+    editor.set_detail(2, 0, 1.0, false);
+    editor.set_detail_color(1, 0, 1);
+    editor.set_hair_color(2);
+    editor.set_skin(0);
+    editor.set_face_part(0, 0, 1.0);
+    assert_eq!((editor.looks.clone(), editor.take_redraws(true, false)), (original, Vec::new()));
+}
+
+#[test]
 fn everything_can_be_undone() {
     let mut editor = editor();
     let original = editor.looks.clone();

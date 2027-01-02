@@ -297,6 +297,8 @@ pub struct Engine {
     pub asked: Option<Question>,
     pub meets_camera: bool,
     pub person: usize,
+    /// The region that shines.
+    pub region: Option<u32>,
     /// The finished people whose looks each has, as the menu says.
     pub last_presets: [Value; 2],
     pub finished: Option<(usize, [Option<Box<Looks>>; 2])>,
@@ -328,6 +330,7 @@ impl Engine {
             asked: None,
             meets_camera: true,
             person: 0,
+            region: None,
             last_presets: [0, 0].map(Value::Unsigned),
             finished: None,
         }
@@ -447,6 +450,7 @@ impl Host for Engine {
                 format!("2 stands like {posture}")
             }
             Change::LightRegion { person, region } => {
+                self.region = region;
                 let region = region.map_or("none".into(), |region| region.to_string());
                 format!("the region {region} of {person} shines")
             }

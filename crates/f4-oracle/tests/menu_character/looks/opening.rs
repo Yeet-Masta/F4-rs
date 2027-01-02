@@ -158,6 +158,8 @@ fn any_people(known: &'static Known, case: &Case, random: &mut Random) -> Vec<(L
         for (place, preset) in case.head(known, sex).presets.iter().enumerate() {
             let person = known.loaded.address(preset.id) as Address;
             known.become_somebody(person, case.race, sex);
+            // Nobody takes over how tall they are.
+            set(person, 0x284, [random.unit(), 1.0 + random.unit()]);
             if place < 6 {
                 change_at_random(known, (case.race, sex), person, random);
             }

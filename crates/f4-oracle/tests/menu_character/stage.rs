@@ -124,12 +124,13 @@ pub fn set_frame_time(seconds: f32) {
     unsafe { (0x1_45b5_b6d0 as *mut f32).write(seconds) };
 }
 
+/// `BSGraphics::gState`: width and height of the picture.
+pub const SCREEN: usize = 0x1_4654_1f68;
+
 /// Runs something while the game can open menus. `functions` stand for more of the game's.
 pub fn with_menus<const N: usize>(functions: [(usize, *const c_void); N], action: impl FnOnce()) {
     /// Where the game has the address of its `FlatScreenModel`, from which menus take a name when they are made.
     const MODEL: usize = 0x1_45a6_00f0;
-    /// `BSGraphics::gState`: width and height of the picture.
-    const SCREEN: usize = 0x1_4654_1f68;
 
     let mut game: std::sync::MutexGuard<'_, Game> = game();
     // SAFETY: the signatures of the functions, without arguments that we do not look at.
