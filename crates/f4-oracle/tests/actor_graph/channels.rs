@@ -19,6 +19,7 @@ use f4_oracle::{
 };
 
 use super::{
+    Replaced,
     original::{Address, Scrap, Text, field, functions, with_reader},
     world::graph_files,
 };
@@ -547,10 +548,8 @@ fn graphs_are_told_the_same_in_each_frame() {
     const PLAYER: &str = r"Actors\Character\_1stPerson\Character_FirstPersonBase.hkx";
     let mut game = game();
     game.behaviors();
-    for (address, function) in REPLACED {
-        // SAFETY: the signatures of the game's functions, as far as they read their arguments.
-        unsafe { game.replace(address, function) };
-    }
+    // SAFETY: the signatures of the game's functions, as far as they read their arguments.
+    let _replaced = unsafe { Replaced::new(&mut game, &REPLACED) };
     let behaviors = game.behaviors();
     let graphs = [with_all_variables(behaviors, PERSON), with_all_variables(behaviors, PLAYER)];
     let files = graph_files(behaviors, "AnimationSpeedInfo");

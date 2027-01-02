@@ -25,6 +25,12 @@ pub(super) enum Stay {
 }
 
 impl Graph {
+    /// Whether the project has a place for other graphs.
+    #[must_use]
+    pub fn takes_others(&self) -> bool {
+        self.added.is_some()
+    }
+
     /// Adds a graph, such as the one for what a weapon does. Its own events lead into it, and out of the one before.
     ///
     /// Events and variables of the same name are the same, and those that the character lacks do nothing. If the project

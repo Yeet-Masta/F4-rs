@@ -283,6 +283,11 @@ impl Game {
 }
 
 impl<'a> Behaviors<'a> {
+    /// The game, for its other functions.
+    pub fn game(self) -> &'a Game {
+        self.game
+    }
+
     /// The contents of a file of the owner by its path, which starts with `Meshes`.
     pub fn file(self, path: &str) -> Option<Vec<u8>> {
         files::read(path)
