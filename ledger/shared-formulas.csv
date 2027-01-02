@@ -133,7 +133,7 @@ address,status,rust_path,note
 0x140662080,dropped,,nothing in the executable refers to it
 0x1406620d0,dropped,,nothing in the executable refers to it
 0x140662100,dropped,,nothing in the executable refers to it
-0x140662120,todo,,
+0x140662120,ported,f4_gameplay::equipment::choosing::unarmed,crates/f4-oracle/tests/equipment/figures.rs::what_is_worn_does_the_same
 0x140662210,ported,f4_core::formulas::damage,
 0x140662580,todo,,
 0x140662680,dropped,,nothing in the executable refers to it
