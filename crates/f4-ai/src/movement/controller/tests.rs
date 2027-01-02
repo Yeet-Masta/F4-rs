@@ -172,7 +172,8 @@ impl Guides for Searches {
         self.can_begin
     }
 
-    fn renew(&mut self, _: &mut Errand) -> bool {
+    fn renew(&mut self, errand: &mut Errand) -> bool {
+        errand.search.request.start.position += Vec3::Y;
         self.can_begin
     }
 
@@ -900,4 +901,16 @@ fn who_is_between_two_stops_knows_both() {
     let around = |position| stops_around(&course.path.stops, position, here(), &Empty);
     assert_eq!([Vec3::Y * 50.0, Vec3::Y * 2000.0].map(around), [Some([0, 1]); 2]);
     assert_eq!(stops_around(&[], Vec3::ZERO, here(), &Empty), None);
+}
+
+#[test]
+fn all_parts_know_the_same_errand() {
+    let mut somebody = Somebody::new();
+    somebody.searches.can_begin = true;
+    somebody.come_near();
+    somebody.follow(corner());
+    somebody.with(0.0, |controller, person, scene| controller.ask_again(person, scene));
+    let Controller { trip, parts, .. } = &somebody.controller;
+    assert_eq!(trip.request().unwrap().search.request.start.position, Vec3::Y);
+    assert!(parts.follower.errand.as_ref() == trip.request() && parts.ahead.errand.as_ref() == trip.request());
 }

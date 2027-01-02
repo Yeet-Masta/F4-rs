@@ -448,9 +448,9 @@ fn controllers_are_saved_in_the_same_way() {
         let can_fly = choices.one_in(2);
         let mut both = Both::new(&game, walks::any_town(choices), walks::settings(&game, 0));
         if choices.one_in(3) {
-            both.go_away(can_fly)
+            both.go_away(can_fly);
         } else {
-            both.come_near(can_fly)
+            both.come_near(can_fly);
         }
         let frames = choices.0.below(150);
         let is_over = (0..frames).any(|frame| both.live_on(choices, can_fly, &format!("{seed} {frame}")).is_none());

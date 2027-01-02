@@ -895,9 +895,9 @@ fn come_and_go(seeds: Range<u32>) -> Counts {
         let can_fly = !choices.one_in(4);
         let mut both = Both::new(&game, town, settings);
         if choices.one_in(2) {
-            both.come_near(can_fly)
+            both.come_near(can_fly);
         } else {
-            both.go_away(can_fly)
+            both.go_away(can_fly);
         }
         if can_fly {
             both.set_flying(choices.one_in(2));
