@@ -29,7 +29,7 @@ address,status,rust_path,note
 0x141dd0b20,dropped,,only functions that nothing reaches refer to it
 0x141dd0b40,dropped,,cloth is not in a world: who wears it has it and lets its steps go by
 0x141dd0be0,dropped,,does nothing
-0x141dd0d70,dropped,,"makes, fills or frees memory; Rust does that work"
+0x141dd0d70,dropped,,nothing that the game calls leads to it
 0x141dd10c0,dropped,,nothing in the executable refers to it
 0x141dd1120,dropped,,nothing in the executable refers to it
 0x141dd1180,dropped,,nothing in the executable refers to it
@@ -1022,7 +1022,7 @@ address,status,rust_path,note
 0x141e19b20,dropped,,only functions that nothing reaches refer to it
 0x141e19c00,dropped,,"a matrix of a bone here only turns and moves, so it also turns normals"
 0x141e19cf0,dropped,,only functions that nothing reaches refer to it
-0x141e19df0,dropped,,does nothing
+0x141e19df0,dropped,,nothing that the game calls leads to it
 0x141e1ffc0,todo,,
 0x141e201f0,todo,,
 0x141e202f0,dropped,,nothing in the executable refers to it

@@ -8,6 +8,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+bitflags.workspace = true
 f4-animation.workspace = true
 f4-core.workspace = true
 f4-formats.workspace = true
@@ -17,3 +18,5 @@ f4-render.workspace = true
 f4-world.workspace = true
 glam.workspace = true
 half.workspace = true
+serde.workspace = true
+serde_json.workspace = true

@@ -74,7 +74,7 @@ address,status,rust_path,note
 0x1414d7ce0,dropped,,nothing in the executable refers to it
 0x1414d7d40,dropped,,nothing in the executable refers to it
 0x1414d7da0,dropped,,nothing in the executable refers to it
-0x1414d7e30,todo,,
+0x1414d7e30,dropped,,nothing that the game calls leads to it
 0x1414d7f10,dropped,,only functions that nothing reaches refer to it
 0x1414d7fe0,dropped,,nothing in the executable refers to it
 0x1414d8040,dropped,,nothing in the executable refers to it
@@ -948,7 +948,7 @@ address,status,rust_path,note
 0x14175c730,todo,,
 0x14175c7b0,dropped,,nothing in the executable refers to it
 0x14175c850,todo,,
-0x14175c8e0,todo,,
+0x14175c8e0,dropped,,nothing that the game calls leads to it
 0x14175c940,dropped,,scripts of Havok never run: nothing in the executable makes their Lua state
 0x14175c9a0,dropped,,nothing in the executable refers to it
 0x14175ca10,dropped,,only functions that nothing reaches refer to it
@@ -3031,7 +3031,7 @@ address,status,rust_path,note
 0x14181d390,dropped,,nothing in the executable refers to it
 0x14181d650,dropped,,only functions that nothing reaches refer to it
 0x14181da80,dropped,,nothing in the executable refers to it
-0x14181dbd0,todo,,
+0x14181dbd0,dropped,,nothing that the game calls leads to it
 0x14181df70,todo,,
 0x14181ed40,todo,,
 0x14181fae0,dropped,,nothing in the executable refers to it
@@ -3110,7 +3110,7 @@ address,status,rust_path,note
 0x141825530,todo,,
 0x1418255d0,generated,,
 0x141825630,dropped,,nothing in the executable refers to it
-0x1418256b0,todo,,
+0x1418256b0,dropped,,nothing that the game calls leads to it
 0x141825750,dropped,,nothing in the executable refers to it
 0x1418257b0,dropped,,nothing in the executable refers to it
 0x141825810,dropped,,nothing in the executable refers to it
@@ -3179,8 +3179,8 @@ address,status,rust_path,note
 0x141829ce0,dropped,,nothing in the executable refers to it
 0x141829d30,dropped,,nothing in the executable refers to it
 0x141829d80,dropped,,nothing in the executable refers to it
-0x141829dd0,todo,,
-0x14182a170,todo,,
+0x141829dd0,dropped,,nothing that the game calls leads to it
+0x14182a170,dropped,,nothing that the game calls leads to it
 0x14182a720,dropped,,nothing in the executable refers to it
 0x14182a7b0,dropped,,only functions that nothing reaches refer to it
 0x14182ab70,todo,,
@@ -5029,7 +5029,7 @@ address,status,rust_path,note
 0x141985fb0,dropped,,nothing in the executable refers to it
 0x14198b590,todo,,
 0x14198b620,todo,,
-0x14198b690,todo,,
+0x14198b690,dropped,,nothing that the game calls leads to it
 0x14198b6c0,todo,,
 0x14198b780,generated,,
 0x14198b8a0,todo,,
@@ -7765,8 +7765,8 @@ address,status,rust_path,note
 0x141fd4c20,todo,,
 0x141fd4c40,generated,,
 0x141fd4c90,todo,,
-0x141fd4d30,todo,,
-0x141fd4db0,todo,,
+0x141fd4d30,dropped,,nothing that the game calls leads to it
+0x141fd4db0,dropped,,nothing that the game calls leads to it
 0x141ffc450,dropped,,nothing in the executable refers to it
 0x141ffc510,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141ffc720,dropped,,nothing in the executable refers to it

@@ -120,6 +120,12 @@ pub(crate) struct Object {
     pub inside: Option<StackId>,
     /// Whether it was on something and is not any more. It stays as long as something else has it.
     pub is_dropped: bool,
+    /// How many of its properties functions have to set before `OnInit` can run.
+    pub unset_properties: u32,
+    /// Whether `OnInit` has run. Before that, only what belongs to the beginning can call functions of it.
+    pub is_ready: bool,
+    /// Whether it begins anew as soon as nobody is in it. Until then, nobody gets in.
+    pub awaits_reset: bool,
 }
 
 /// The items of an array. All have the same type at first, but a cast can leave nothing in the place of one.
