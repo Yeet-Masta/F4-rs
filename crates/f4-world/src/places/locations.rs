@@ -224,7 +224,7 @@ impl LocationState {
         self.values.iter().find(|(other, _)| *other == keyword).map_or(0.0, |&(_, value)| value)
     }
 
-    /// All numbers that scripts wrote down, in the order of their keywords' first ones that were not 0.
+    /// All numbers that scripts wrote down, in the order in which each keyword first got one.
     pub fn values(&self) -> &[(Link<Keyword>, f32)] {
         &self.values
     }
