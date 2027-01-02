@@ -62,7 +62,7 @@ impl Stage {
     /// A world in which only the player is.
     pub fn new(forms: Forms) -> Self {
         let mut engine = Engine { forms: Arc::new(forms), ..Engine::default() };
-        engine.references.add(Reference::actor(FormId(0x14))).unwrap();
+        engine.begin_with_people(1);
         Self { engine, files: NoFiles }
     }
 

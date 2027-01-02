@@ -15,7 +15,6 @@ use f4_gameplay::{
         people::{Parts, QuestsNow, Society},
     },
     crime::law::{Consequence, Law},
-    factions::{Factions, relationships::Relationships},
     quests::{
         Quests, Request, World,
         event::{Event, EventKind, Told},
@@ -182,8 +181,6 @@ impl World for Nothing {
 
 /// The parts of the game that are not in its state yet.
 struct Kept {
-    factions: Factions,
-    relationships: Relationships,
     law: Law,
     quests: Quests,
     random: Random,
@@ -203,13 +200,7 @@ const CHEST: FormId = FormId(0xff00_0003);
 impl Town {
     fn new() -> Self {
         let forms = forms();
-        let kept = Kept {
-            factions: Factions::default(),
-            relationships: Relationships::from_records(&forms),
-            law: Law::default(),
-            quests: Quests::new(&forms),
-            random: Random::new(1),
-        };
+        let kept = Kept { law: Law::default(), quests: Quests::new(&forms), random: Random::new(1) };
         let mut stage = Stage::new(forms);
         let references = &mut stage.engine.references;
         let player = references.key(FormId(0x14)).unwrap();
@@ -225,15 +216,11 @@ impl Town {
 
     /// What a line prints, without the line itself.
     fn type_line(&mut self, line: &str) -> Vec<String> {
-        let Self { stage, kept: Kept { factions, relationships, law, quests, random }, console } = self;
+        let Self { stage, kept: Kept { law, quests, random }, console } = self;
         let mut running: Running<'_> = stage.running();
         let mut nothing = Nothing;
-        running.people_parts = Parts {
-            factions: Some(factions),
-            relationships: Some(relationships),
-            law: Some(law),
-            quests: Some(QuestsNow { quests, world: &mut nothing, random }),
-        };
+        running.people_parts =
+            Parts { law: Some(law), quests: Some(QuestsNow { quests, world: &mut nothing, random }) };
         console.enter(line, &mut running);
         running.lines.split_off(1)
     }
@@ -247,10 +234,8 @@ impl Town {
     fn rank(&self, who: FormId, faction: u32) -> Option<i8> {
         let engine = &self.stage.engine;
         let references = &engine.references;
-        let key = references.key(who).unwrap();
-        let person = engine.forms.people.get(references.get(key).unwrap().base.unwrap().id).unwrap();
-        let actor = references.extra.actors.get(references.actor(key).unwrap());
-        self.kept.factions.member(person, actor).rank(Link::new(FormId(faction)))
+        let who = references.actor(references.key(who).unwrap()).unwrap();
+        engine.member(who).unwrap().rank(Link::new(FormId(faction)))
     }
 
     fn owner(&self, what: FormId) -> Option<Who> {
@@ -302,7 +287,7 @@ fn lines_change_relationships_and_owners() {
     let mut town = Town::new();
     town.type_silent("ff000001.setrelationshiprank ff000002 3");
     let people = [ONE_OF_MANY, ONLY_ONE].map(FormId);
-    assert_eq!(town.kept.relationships.level(people).rank(), 3);
+    assert_eq!(town.stage.engine.people.relationships.level(people).rank(), 3);
     // Quests hear who it was, and both ranks. They only show in the debug output which events wait.
     let told = vec![Told::Form(Some(ALICE)), Told::Form(Some(BOB)), Told::Number(0), Told::Number(3)];
     let event = Event { kind: EventKind::named(*b"CHRR").unwrap(), told };
