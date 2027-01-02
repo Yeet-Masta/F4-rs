@@ -61,14 +61,7 @@ pub struct Laying<T> {
 
 impl<T> Default for Laying<T> {
     fn default() -> Self {
-        Self {
-            start: None,
-            goal: None,
-            side: Side::Any,
-            taken_from: None,
-            half_extents: Vec3::ZERO,
-            is_blocked: false,
-        }
+        Self { start: None, goal: None, side: Side::Any, taken_from: None, half_extents: Vec3::ZERO, is_blocked: false }
     }
 }
 
@@ -115,10 +108,10 @@ impl<T: Copy + PartialEq> Laying<T> {
     /// Takes one end off a wire that leads from one thing to another: the one that is nearer to the eyes.
     ///
     /// `ends` are where it is fixed, each with the place of the thing.
-    pub fn take_up(eyes: Vec3, ends: [(Fixed<T>, Vec3); 2]) -> Self {
+    pub fn take_up(&mut self, eyes: Vec3, ends: [(Fixed<T>, Vec3); 2]) {
         let stays = end_that_stays(eyes, ends.map(|(_, place)| place));
-        let [start, loose] = [ends[stays].0, ends[1 - stays].0];
-        Self { start: Some(start), taken_from: Some(loose), ..Self::default() }
+        self.start = Some(ends[stays].0);
+        self.taken_from = Some(ends[1 - stays].0);
     }
 
     /// Where the first end is fixed.
@@ -133,8 +126,7 @@ impl<T: Copy + PartialEq> Laying<T> {
 
     /// Whether the wire can lead to a thing that the player looks at. `takes_wires` says so of the thing itself.
     pub fn can_lead_to(&self, thing: T, takes_wires: bool, power: &impl Connections<T>) -> bool {
-        let is_connected =
-            |start: Fixed<T>| start.thing != thing && power.are_connected(thing, start.thing);
+        let is_connected = |start: Fixed<T>| start.thing != thing && power.are_connected(thing, start.thing);
         takes_wires && !self.start.is_some_and(is_connected)
     }
 
@@ -195,15 +187,14 @@ impl<T: Copy + PartialEq> Laying<T> {
         if let Some(hung) = hung {
             self.half_extents = hung.half_extents;
         }
-        self.is_blocked = self.goes_through_things(around, shown, at);
+        let ends = [self.start.map(|start| start.thing), self.goal];
+        self.is_blocked = goes_through_things(around, shown, at, ends);
         Picture { hung, sparks, problem: self.problem(power, limits) }
     }
 
     /// Whether there is a wire between both ends already.
     fn is_double(&self, power: &impl Connections<T>) -> bool {
-        self.goal
-            .zip(self.start)
-            .is_some_and(|(goal, start)| power.are_wired(goal, start.thing, self.side))
+        self.goal.zip(self.start).is_some_and(|(goal, start)| power.are_wired(goal, start.thing, self.side))
     }
 
     /// Why the wire cannot be fixed now, if anything is wrong.
@@ -211,26 +202,6 @@ impl<T: Copy + PartialEq> Laying<T> {
         let has_ends = self.goal.is_some_and(|goal| Some(goal) != self.start.map(|start| start.thing));
         let new = NewWire { is_double: self.is_double(power), has_ends };
         limits.problem(self.half_extents, self.is_blocked, Some(new))
-    }
-
-    /// Whether the wire goes through something, besides other wires and what it leads to.
-    fn goes_through_things(&self, around: &impl Surroundings<Thing = T>, shown: &[Block], at: &Transform) -> bool {
-        /// How deep it has to be in something, in meters.
-        const DEPTH: f32 = 0.02;
-        let layers = sought(&[STATIC, ANIMATED, CLUTTER, TREES, PROPS, LARGE_CLUTTER]);
-        let own = [self.start.map(|start| start.thing), self.goal];
-        let blocks = shown.iter().filter(|block| !is_of_people(block.filter.layer));
-        blocks.into_iter().any(|block| {
-            let at = *at * block.place;
-            let pose = Pose { position: at.translation, rotation: Quat::from_mat3(&at.rotation) };
-            let mut hits = Vec::new();
-            around.physics().closest(&Near { shape: &block.shape, pose, distance: 0.0, sought: layers }, &mut hits);
-            hits.iter().filter(|hit| hit.distance <= -meters(DEPTH)).any(|hit| match in_the_way(around, hit) {
-                InTheWay::Never | InTheWay::Thing(_, Kind::Wire) => false,
-                InTheWay::Thing(thing, _) => !own.contains(&Some(thing)),
-                InTheWay::Part => true,
-            })
-        })
     }
 
     /// Fixes an end where the player looks: the first one, or the other one if nothing is wrong with the wire.
@@ -244,6 +215,7 @@ impl<T: Copy + PartialEq> Laying<T> {
             return Fixing::Refused;
         }
         self.start = None;
+        self.half_extents = Vec3::ZERO;
         Fixing::Done([goal, start])
     }
 
@@ -256,6 +228,35 @@ impl<T: Copy + PartialEq> Laying<T> {
         self.is_blocked = false;
         self.fix(power, limits)
     }
+}
+
+/// Whether a wire goes through something, besides other wires and the things at its `ends`. This goes for the wires of
+/// something that is moved too.
+///
+/// `shown` is what it is made of, and `at` where it is.
+pub fn goes_through_things<S: Surroundings>(
+    around: &S,
+    shown: &[Block],
+    at: &Transform,
+    ends: [Option<S::Thing>; 2],
+) -> bool {
+    /// How deep it may be in soft ground, in meters.
+    const DEPTH: f32 = 0.02;
+    let layers = sought(&[STATIC, ANIMATED, CLUTTER, TREES, PROPS, LARGE_CLUTTER]);
+    shown.iter().filter(|block| !is_of_people(block.filter.layer)).any(|block| {
+        let at = *at * block.place;
+        let pose = Pose { position: at.translation, rotation: Quat::from_mat3(&at.rotation) };
+        let mut hits = Vec::new();
+        around.physics().closest(&Near { shape: &block.shape, pose, distance: 0.0, sought: layers }, &mut hits);
+        hits.iter().any(|hit| match in_the_way(around, hit) {
+            InTheWay::Never | InTheWay::Thing(_, Kind::Wire) => false,
+            InTheWay::Thing(thing, _) => !ends.contains(&Some(thing)),
+            InTheWay::Part => {
+                let soil = around.soil(hit.surface);
+                hit.distance <= -meters(DEPTH) || !soil.is_dirt && !soil.is_soft
+            }
+        })
+    })
 }
 
 /// Where a wire is fixed to a thing, if that is still there.

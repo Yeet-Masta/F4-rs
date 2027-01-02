@@ -171,8 +171,7 @@ fn the_player_looks_at_the_same_things() {
             let mut scene = scene();
             *scene = Scene::default();
             for (placed, own) in place.placed.iter().zip(&facts) {
-                let is_plant = own.plant != 0
-                    && original::read::<u8>(original::read(own.plant, BASE), TYPE) == PLANT;
+                let is_plant = own.plant != 0 && original::read::<u8>(original::read(own.plant, BASE), TYPE) == PLANT;
                 let plant = Facts { is_wanted: random.below(2) == 0, ..Facts::default() };
                 if is_plant {
                     scene.facts.insert(own.plant, plant);

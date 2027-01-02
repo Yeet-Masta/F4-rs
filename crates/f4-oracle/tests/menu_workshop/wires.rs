@@ -28,7 +28,7 @@ use crate::{
 };
 
 /// Where the game keeps what it knows about a wire.
-mod at {
+pub mod at {
     pub const ITEM: usize = 0x1_458d_fe60;
     pub const HELD: usize = 0x1_458d_f96c;
     pub const WORKBENCH: usize = 0x1_458d_fdbc;
@@ -49,15 +49,8 @@ mod at {
     pub const CURRENT_SIDE: usize = 0x1_458d_f5fc;
     pub const FIRST_SIDE: usize = 0x1_458d_f600;
     /// Numbers that are 0 when the player begins.
-    pub const NUMBERS: [usize; 7] = [
-        0x1_458d_f604,
-        0x1_458d_f608,
-        0x1_458d_f60c,
-        0x1_458d_f628,
-        0x1_458d_f62c,
-        0x1_458d_fe5c,
-        0x1_458d_fda8,
-    ];
+    pub const NUMBERS: [usize; 7] =
+        [0x1_458d_f604, 0x1_458d_f608, 0x1_458d_f60c, 0x1_458d_f628, 0x1_458d_f62c, 0x1_458d_fe5c, 0x1_458d_fda8];
     /// And what is not so then.
     pub const FLAGS: [usize; 5] = [0x1_458d_f5e6, 0x1_458d_f5f1, 0x1_458d_f616, 0x1_458d_f5eb, 0x1_436d_c320];
 }
@@ -116,7 +109,7 @@ extern "win64" fn tell_side(_: Object, _: Object) {
     scene().told += 1;
 }
 
-const STAND_INS: [(usize, *const c_void); 18] = [
+pub const STAND_INS: [(usize, *const c_void); 20] = [
     (0x1_401f_2f60, is_powered as _),
     (0x1_4020_09a0, is_wired as _),
     (0x1_4020_13c0, show_sparks as _),
@@ -136,12 +129,14 @@ const STAND_INS: [(usize, *const c_void); 18] = [
     (0x1_4075_71c0, nothing as _),
     (0x1_402f_7880, nothing as _),
     (0x1_4048_1020, nothing as _),
+    (0x1_403a_f4d0, nothing as _),
+    (0x1_4048_0c40, nothing as _),
 ];
 
 /// Our answers to what the stand-ins answer, by our numbers.
-struct Power {
-    powered: Vec<bool>,
-    wired: HashSet<(usize, usize, u32)>,
+pub struct Power {
+    pub powered: Vec<bool>,
+    pub wired: HashSet<(usize, usize, u32)>,
 }
 
 impl Connections<usize> for Power {
@@ -201,8 +196,15 @@ fn add_wire_points(place: &mut Place, random: &mut Random) {
     place.rename_points(&names);
 }
 
+/// Makes a wire of a thing, as the type of its base says what is one.
+pub fn make_wire(thing: &Placed) {
+    const TYPE: usize = 0x1a;
+    const WIRE: u8 = 0x35;
+    write(read::<Object>(thing.reference, BASE), TYPE, WIRE);
+}
+
 /// Lets the game hold a new wire, without anything that it leads to.
-fn begin(place: &Place, wire: &Placed, workbench: Object) {
+pub fn begin(place: &Place, wire: &Placed, workbench: Object) {
     let game = place.stage.game;
     call!(game, 0x1_4024_1160, fn(Object), at::ITEM);
     write(at::HELD, 0, handle(game, wire.reference));
@@ -276,6 +278,9 @@ fn ends(place: &Place) -> (Option<Fixed<usize>>, Option<usize>, u32) {
     (first, current, read(at::CURRENT_SIDE, 0))
 }
 
+/// How many things surely are no joined meshes. Wires lead to these.
+const SINGLE: u32 = 6;
+
 /// Things with points for wires, some of which are wired and have power.
 fn surround<'a>(game: &'a Game, parts: &[Description], random: &mut Random) -> (Place<'a>, Power) {
     let mut place = Place::new(game);
@@ -284,7 +289,7 @@ fn surround<'a>(game: &'a Game, parts: &[Description], random: &mut Random) -> (
         let mut what = parts[random.below(parts.len() as u32) as usize].clone();
         what.kind = [Kind::Solid { is_stackable: true }, Kind::Plant, Kind::Tree][random.below(3) as usize];
         let at = Vec3::from_array(std::array::from_fn(|_| random.signed_unit() * spread)) * Vec3::new(1.0, 1.0, 0.3);
-        place.add(&what, at, random.between(0.0, 6.0), number > 5 && random.below(2) == 0);
+        place.add(&what, at, random.between(0.0, 6.0), number >= SINGLE && random.below(2) == 0);
         add_wire_points(&mut place, random);
     }
     let count = place.placed.len();
@@ -299,10 +304,7 @@ fn surround<'a>(game: &'a Game, parts: &[Description], random: &mut Random) -> (
     }
     *scene() = Scene {
         powered: (0..count).filter(|&thing| powered[thing]).map(|thing| 0x200 + thing as u32).collect(),
-        wired: wired
-            .iter()
-            .map(|&(from, to, side)| (place.handle(Some(from)), place.handle(Some(to)), side))
-            .collect(),
+        wired: wired.iter().map(|&(from, to, side)| (place.handle(Some(from)), place.handle(Some(to)), side)).collect(),
         ..Scene::default()
     };
     (place, Power { powered, wired })
@@ -311,9 +313,6 @@ fn surround<'a>(game: &'a Game, parts: &[Description], random: &mut Random) -> (
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn wires_are_laid_the_same() {
-    /// The type of forms that are wires.
-    const WIRE: u8 = 0x35;
-    const TYPE: usize = 0x1a;
     let parts = load(&PARTS);
     let mut game = prepare();
     replace_all(&mut game, &STAND_INS);
@@ -332,7 +331,7 @@ fn wires_are_laid_the_same() {
         what.kind = Kind::Wire;
         what.remove_points();
         let wire = place.stage.add(0x100, &what, Vec3::Z * 1500.0, Vec3::ZERO, true);
-        write(read::<Object>(wire.reference, BASE), TYPE, WIRE);
+        make_wire(&wire);
         begin(&place, &wire, workbench);
         let (middle, radius) = what.ball;
         let mut hold = Hold { middle, ..Hold::default() };
@@ -344,7 +343,7 @@ fn wires_are_laid_the_same() {
             place.look(view);
             if random.below(4) != 0 {
                 let seen = (random.below(4) != 0).then(|| {
-                    let thing = random.below(place.placed.len() as u32) as usize;
+                    let thing = random.below(SINGLE) as usize;
                     let away = Vec3::from_array(std::array::from_fn(|_| random.signed_unit() * 80.0));
                     Seen { thing, place: place.ours.things[thing].place.translation + away }
                 });
@@ -383,8 +382,22 @@ fn wires_are_laid_the_same() {
                     Fixing::Refused => 2,
                 }] += 1;
                 scene().sparks.clear();
-                // The player holds the next wire.
-                write(at::HELD, 0, handle(&game, wire.reference));
+                if matches!(ours, Fixing::Done(_)) {
+                    // The player holds the next wire, which has no length yet.
+                    write(at::HELD, 0, handle(&game, wire.reference));
+                    let set = 0x1_4009_a800;
+                    let half = [0.0_f32; 3];
+                    call!(
+                        &game,
+                        set,
+                        fn(Object, Object, Object, &[f32; 3], Object),
+                        extra(wire.reference),
+                        0,
+                        0,
+                        &half,
+                        0
+                    );
+                }
             }
             let theirs = ends(&place);
             let goal = laying.goal();
@@ -398,7 +411,7 @@ fn wires_are_laid_the_same() {
     wrong.iter().take(10).for_each(|wrong| println!("{wrong}"));
     assert!([1, 2, 3, 6, 8].into_iter().all(|reason| reasons[reason] > 20), "{reasons:?}");
     assert!(fixings.iter().all(|&count| count > 20) && moved_sparks > 20, "{fixings:?} {moved_sparks}");
-    assert!(wrong.len() * 200 <= pictures, "{} of {pictures} differ", wrong.len());
+    assert!(wrong.is_empty(), "{} of {pictures} differ", wrong.len());
 }
 
 #[test]

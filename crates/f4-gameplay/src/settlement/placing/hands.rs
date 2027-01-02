@@ -209,7 +209,7 @@ impl<T: Copy + PartialEq> Hands<T> {
     /// Notes which end of a wire came off, if the player has taken one up. `ends` has the place of the thing at each.
     pub fn take_wire(&mut self, eyes: Vec3, ends: [(Fixed<T>, Vec3); 2]) {
         if self.is_moving() {
-            self.wire = Laying::take_up(eyes, ends);
+            self.wire.take_up(eyes, ends);
         }
     }
 
