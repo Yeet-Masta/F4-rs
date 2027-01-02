@@ -4,7 +4,7 @@ use f4_core::name::Name;
 use f4_formats::script::Script;
 use f4_oracle::game::Game;
 use f4_script::{
-    Handle, LinkProblem, Machine, Report, Surroundings,
+    Handle, LinkProblem, Machine, NoScript, Report, Surroundings,
     class::{FileProblem, read_script},
 };
 
@@ -13,14 +13,15 @@ use super::original::{Files, Original};
 /// Where the port gets its scripts.
 struct Shelf {
     files: Files,
-    /// The files that it could not read.
-    refused: Vec<(Name, FileProblem)>,
+    /// Whether it refused a file for something that the original does not mind.
+    is_stricter: bool,
 }
 
 impl Surroundings for Shelf {
-    fn script(&mut self, class: Name) -> Option<Script> {
-        let script = read_script(class, self.files.get(&class.to_lowercase())?);
-        script.map_err(|problem| self.refused.push((class, problem))).ok()
+    fn script(&mut self, class: Name) -> Result<Script, NoScript> {
+        let script = read_script(class, self.files.get(&class.to_lowercase()).ok_or(NoScript::Missing)?);
+        self.is_stricter |= matches!(script, Err(FileProblem::Other(_)));
+        Ok(script?)
     }
 
     fn describe(&self, _: Option<Handle>) -> String {
@@ -53,7 +54,7 @@ pub struct Linked {
 impl<'a> Pair<'a> {
     pub fn new(game: &'a mut Game, files: impl IntoIterator<Item = (String, Vec<u8>)>) -> Self {
         let files = Files::new(files.into_iter().map(|(name, data)| (name.to_lowercase(), data)).collect());
-        let shelf = Shelf { files: Files::clone(&files), refused: Vec::new() };
+        let shelf = Shelf { files: Files::clone(&files), is_stricter: false };
         Self { original: Original::new(game, files), machine: Machine::default(), shelf }
     }
 
@@ -61,8 +62,7 @@ impl<'a> Pair<'a> {
     pub fn link(&mut self, class: &str) -> Result<Linked, String> {
         let found = self.original.class(class);
         let can_be_used = self.machine.link(&mut self.shelf, Name::new(class));
-        if self.shelf.refused.iter().any(|(_, problem)| matches!(problem, FileProblem::Other(_))) {
-            self.shelf.refused.clear();
+        if std::mem::take(&mut self.shelf.is_stricter) {
             _ = (self.original.log(), self.machine.take_log());
             return Ok(Linked { class: None, log: Vec::new(), is_stricter: true });
         }
@@ -72,6 +72,15 @@ impl<'a> Pair<'a> {
         } else {
             Err(format!("{class} can be used: ours {can_be_used}, theirs {}; {log:#?}", found.is_some()))
         }
+    }
+
+    /// Links a class with both. Gives what the original said about it and what the port said, in their order.
+    pub fn link_in_order(&mut self, class: &str) -> [Vec<String>; 2] {
+        self.original.class(class);
+        self.machine.link(&mut self.shelf, Name::new(class));
+        let theirs = self.original.log().into_iter().map(|(_, text)| text.to_lowercase()).collect();
+        let ours = self.machine.take_log().iter().map(|report| report.text(|_| String::new()).to_lowercase()).collect();
+        [theirs, ours]
     }
 
     /// Compares what both said since the last time, without its order.
@@ -85,17 +94,17 @@ impl<'a> Pair<'a> {
                 .unwrap_or(text)
         });
         let mut theirs: Vec<_> = theirs.collect();
-        let refused = std::mem::take(&mut self.shelf.refused);
-        let is_refused = |class: Name| refused.iter().any(|&(other, _)| other == class);
-        let ours = self.machine.take_log().into_iter().filter_map(|report| match report {
-            // The machine cannot know yet that there is a file.
-            Report::Link(LinkProblem::Missing(class)) if is_refused(class) => None,
-            report => Some(report.text(|_| String::new()).to_lowercase()),
+        let mut is_refused = false;
+        let ours = self.machine.take_log().into_iter().map(|report| match report {
+            Report::Link(LinkProblem::Broken { reason, .. }) => {
+                is_refused = true;
+                reason.to_lowercase()
+            }
+            report => report.text(|_| String::new()).to_lowercase(),
         });
         let mut ours: Vec<_> = ours.collect();
-        if !refused.is_empty() {
+        if is_refused {
             // The original may have found something else before it, and goes on behind a broken getter.
-            ours.extend(refused.iter().map(|(_, problem)| problem.to_string().to_lowercase()));
             theirs.retain(|line| ours.contains(line));
         }
         ours.sort();

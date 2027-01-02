@@ -2,6 +2,8 @@
 
 use std::{mem, sync::Arc};
 
+use f4_save::scripts::Freezing;
+
 use super::{
     Machine,
     calls::{Arguments, Attempt, Called, Moment},
@@ -35,13 +37,19 @@ pub(super) struct Stack {
     pub pages: Pages,
     /// Who wants to know what comes out.
     pub asker: Option<Asker>,
+    /// Whether it was told to stop, so that the game could be saved.
+    pub freezing: Freezing,
     pub purpose: Purpose,
+    /// What is taken off its thing once the stack has ended.
+    pub unbinds: Option<ObjectId>,
 }
 
 /// A function that the game called.
 #[derive(Debug)]
 pub(super) struct Request {
     pub called: Called,
+    /// The class that the save has for the variable with the object, if the call comes from one.
+    pub receiver: Option<ClassId>,
     pub arguments: Arguments,
 }
 
@@ -127,7 +135,9 @@ impl Stack {
             has_result: false,
             pages: Pages::default(),
             asker,
+            freezing: Freezing::No,
             purpose: Purpose::default(),
+            unbinds: None,
         }
     }
 
@@ -198,6 +208,10 @@ impl<E: Surroundings> Execution<'_, E> {
 
         if mem::take(&mut self.stack.has_result) {
             self.take_result();
+        }
+        if self.stack.freezing == Freezing::Begun {
+            self.stop();
+            return;
         }
         let mut left = STEPS;
         let mut pause = Pause::Function;

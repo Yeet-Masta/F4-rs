@@ -1,4 +1,4 @@
-//! HUDFramework, which mods load into the HUD, and Immersive HUD, which is loaded into that.
+//! HUDFramework, which mods load into the HUD.
 
 use f4_oracle::{
     player::{Data, Message},
@@ -6,7 +6,7 @@ use f4_oracle::{
 };
 use ruffle_experiment::{
     both::{Both, with_scaleform},
-    mods::Mods,
+    mods::{Mods, WIDGET},
 };
 
 use super::{FRAMES, lone_calls, surprises};
@@ -60,7 +60,7 @@ fn number(both: &mut Both, path: &str) -> f64 {
 fn mods_in_the_hud_do_the_same() {
     const COMPASS: &str = "root1.BottomCenterGroup_mc.CompassWidget_mc.y";
 
-    let mods = Mods::open();
+    let mods = Mods::framework();
     with_scaleform(&mods.files, |scaleform| {
         let mut both = Both::open_menu(scaleform, &mods.files, hud()).unwrap();
         both.run(FRAMES);
@@ -71,40 +71,33 @@ fn mods_in_the_hud_do_the_same() {
         assert_eq!(traces(&mut both), [expected.clone(), expected]);
 
         // A message for a movie that is not there yet is kept until it is.
-        send(&mut both, "| iHUDController.swf | 100 | 0000000000000000000000000 |");
-        let load = "| HUDFramework | LoadWidget | iHUDController.swf | 1 | 110.000000 | 120.000000 | 1.000000 | 1.000000 | 1.000000 |";
-        let traces = send(&mut both, load);
-        assert!(traces.iter().any(|trace| trace.contains("Successfully registered widget iHUDController.swf")));
-        assert!(traces.iter().any(|trace| trace.contains("Now delivering")));
-        assert!(both.take_files()[1].contains(&r"Interface\iHUDController.swf".to_owned()));
-
-        // Shares of health and action points, and then the HUD is hidden, as nothing asks for it.
-        let compass = number(&mut both, COMPASS);
-        send(&mut both, "| HUDFramework | GenericUpdate | 1 | 101 | 0.5 | 0.25 | 0.1 | 0 | 0 | 0 | 0 |");
-        send(&mut both, "| HUDFramework | GenericUpdate | 1 | 1 | 0 | 0.3 | 0 | 0 | 0 | 0 | 0 |");
-        assert_ne!(number(&mut both, COMPASS), compass, "the compass is moved away");
-        // A weapon is drawn, somebody fights, or is in power armor.
-        for flags in ["8", "4", "64", "127"] {
-            send(
-                &mut both,
-                &format!("| HUDFramework | GenericUpdate | 1 | 1000 | {flags} | 0.4 | 0 | 0 | 0 | 0 | 0 |"),
-            );
+        send(&mut both, "| Widget.swf | 1 | early |");
+        let traces =
+            send(&mut both, "| HUDFramework | LoadWidget | Widget.swf | 1 | 110.0 | 120.0 | 1.0 | 1.0 | 1.0 |");
+        for told in ["Successfully registered widget Widget.swf", "Now delivering", "[Widget] 1: early"] {
+            assert!(traces.iter().any(|trace| trace.contains(told)), "{told}: {traces:?}");
         }
-        send(&mut both, "| HUDFramework | GenericUpdate | 1 | -1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |");
+        assert!(both.take_files()[1].contains(&format!(r"Interface\{WIDGET}")));
+
+        let traces = send(&mut both, "| Widget.swf | 3 |");
+        assert!(traces.iter().any(|trace| trace == "[Widget] frames of the mark: 2"), "{traces:?}");
+
+        let compass = number(&mut both, COMPASS);
+        send(&mut both, "| Widget.swf | 2 | 50.5 |");
+        assert_eq!(number(&mut both, COMPASS), compass + 50.5);
+        // Shares of health and action points, and whether a weapon is drawn.
+        send(&mut both, "| HUDFramework | GenericUpdate | 1 | 101 | 0.5 | 0.25 | 0.1 | 0 | 0 | 0 | 0 |");
 
         // Several commands at once.
         send(
             &mut both,
-            "| HUDFramework | SetWidgetPosition | iHUDController.swf | 300.0 | 200.0 |^\
-             | HUDFramework | SetWidgetScale | iHUDController.swf | 2.0 | 0.5 |^\
-             | HUDFramework | SetWidgetOpacity | iHUDController.swf | 0.5 |",
+            "| HUDFramework | SetWidgetPosition | Widget.swf | 300.0 | 200.0 |^\
+             | HUDFramework | SetWidgetScale | Widget.swf | 2.0 | 0.5 |^\
+             | HUDFramework | SetWidgetOpacity | Widget.swf | 0.5 |",
         );
         // Scripts within a message. The mod brings its own compiler for them.
         send(&mut both, "| HUDFramework | Eval | hud.LeftMeters_mc.x = 5 + 2 * 3 |");
         assert_eq!(number(&mut both, "root1.LeftMeters_mc.x"), 11.0);
-
-        send(&mut both, "| HUDFramework | GenericUpdate | 1 | 0 | 0.3 | 0 | 0 | 0 | 0 | 0 | 0 |");
-        assert_eq!(number(&mut both, COMPASS), compass, "the compass is back");
     });
 }
 
@@ -113,7 +106,7 @@ fn mods_in_the_hud_do_the_same() {
 #[test]
 #[ignore = "needs the game's executable and files, and the mods"]
 fn the_hud_without_changes_refuses_the_mod() {
-    let mods = Mods::without_injector();
+    let mods = Mods::framework_without_injector();
     with_scaleform(&mods.files, |scaleform| {
         let mut both = Both::open_menu(scaleform, &mods.files, hud()).unwrap();
         both.run(FRAMES);

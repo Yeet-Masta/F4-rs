@@ -10,7 +10,7 @@ use f4_gameplay::scripts::{
     frame::{Clocks, Host},
     later::{Done, Later, Line},
 };
-use f4_script::{Finished, Handle, Request, Scripted, StackId, Surroundings, Value};
+use f4_script::{Finished, Handle, NoScript, Request, Scripted, StackId, Surroundings, Value};
 
 use super::{
     deeds::{Diary, OURS, Pawn},
@@ -123,8 +123,9 @@ impl Drop for Kitchen {
 }
 
 impl Surroundings for Kitchen {
-    fn script(&mut self, class: Name) -> Option<Script> {
-        Some(Script::read(self.files.get(&class.to_lowercase())?).unwrap())
+    fn script(&mut self, class: Name) -> Result<Script, NoScript> {
+        let file = self.files.get(&class.to_lowercase()).ok_or(NoScript::Missing)?;
+        Ok(Script::read(file).unwrap())
     }
 
     fn describe(&self, handle: Option<Handle>) -> String {

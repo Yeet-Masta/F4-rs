@@ -153,7 +153,7 @@ impl Machine {
                 lines.push(format!("\t\t\t[{name}]: {}", self.logged_text_of(surroundings, variable)));
             }
         }
-        if let Some(Request { called, arguments }) = &stack.request {
+        if let Some(Request { called, arguments, .. }) = &stack.request {
             let object = called.object().and_then(|object| self.heap.objects.get(object));
             let target =
                 object.map_or_else(|| "<unknown self>".into(), |object| format!("[{}]", describe(object.handle)));

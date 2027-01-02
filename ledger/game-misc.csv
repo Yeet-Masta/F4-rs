@@ -1570,40 +1570,40 @@ address,status,rust_path,note
 0x140d1d630,todo,,
 0x140d1d6a0,todo,,
 0x140d1d6b0,todo,,
-0x140d1d6c0,todo,,
-0x140d1d6f0,todo,,
-0x140d1d720,todo,,
-0x140d1d750,todo,,
-0x140d1d780,todo,,
+0x140d1d6c0,dropped,,the time has no events: Calendar::go_on says whether a day has begun
+0x140d1d6f0,dropped,,the time has no events: Calendar::go_on says whether a day has begun
+0x140d1d720,dropped,,the time has no events: Calendar::go_on says whether a day has begun
+0x140d1d750,dropped,,the time has no events: Calendar::go_on says whether a day has begun
+0x140d1d780,ported,f4_world::calendar::Calendar::new,untested: it reads the six variables that a new game begins with
 0x140d1d820,todo,,
-0x140d1d850,todo,,
-0x140d1d9f0,todo,,
+0x140d1d850,ported,f4_world::calendar::Calendar::go_on,crates/f4-oracle/tests/sky/calendar.rs::time_goes_by_as_in_the_game
+0x140d1d9f0,ported,f4_world::calendar::Calendar::today,crates/f4-oracle/tests/sky/calendar.rs::times_are_written_as_in_the_game
 0x140d1da10,dropped,,nothing in the executable refers to it
-0x140d1daa0,todo,,
-0x140d1dac0,todo,,
-0x140d1dae0,todo,,
-0x140d1db00,todo,,
-0x140d1db20,todo,,
-0x140d1db40,todo,,
+0x140d1daa0,ported,f4_world::calendar::Calendar::today,crates/f4-oracle/tests/sky/calendar.rs::times_are_written_as_in_the_game
+0x140d1dac0,ported,f4_world::calendar::Calendar::today,crates/f4-oracle/tests/sky/calendar.rs::times_are_written_as_in_the_game
+0x140d1dae0,dropped,,gives out a field
+0x140d1db00,ported,f4_world::calendar::Calendar::whole_days_passed,"untested: the weekday uses the same number, and is compared"
+0x140d1db20,dropped,,gives out a field
+0x140d1db40,ported,f4_world::calendar::Calendar::whole_hours_passed,crates/f4-oracle/tests/sky/calendar.rs::time_goes_by_as_in_the_game
 0x140d1dba0,todo,,
-0x140d1dbd0,todo,,
-0x140d1dbe0,todo,,
+0x140d1dbd0,dropped,,gives out a field
+0x140d1dbe0,ported,f4_world::calendar::Calendar::weekday,crates/f4-oracle/tests/sky/calendar.rs::time_goes_by_as_in_the_game
 0x140d1dc30,dropped,,nothing in the executable refers to it
-0x140d1dc90,todo,,
-0x140d1dca0,todo,,
-0x140d1de20,todo,,
-0x140d1deb0,todo,,
-0x140d1df80,todo,,
-0x140d1dfb0,todo,,
-0x140d1dff0,todo,,
+0x140d1dc90,dropped,,gives out a field
+0x140d1dca0,ported,f4_world::calendar::text::Calendar::now_as_text,crates/f4-oracle/tests/sky/calendar.rs::times_are_written_as_in_the_game
+0x140d1de20,ported,f4_world::calendar::span::Spans::contains,crates/f4-oracle/tests/sky/calendar.rs::days_have_the_same_parts
+0x140d1deb0,ported,f4_world::calendar::Calendar::date_after,crates/f4-oracle/tests/sky/calendar.rs::times_are_written_as_in_the_game
+0x140d1df80,ported,f4_world::calendar::text::Calendar::text,crates/f4-oracle/tests/sky/calendar.rs::times_are_written_as_in_the_game
+0x140d1dfb0,ported,f4_world::calendar::text::Calendar::text,crates/f4-oracle/tests/sky/calendar.rs::times_are_written_as_in_the_game
+0x140d1dff0,ported,f4_world::calendar::text::Calendar::text,crates/f4-oracle/tests/sky/calendar.rs::times_are_written_as_in_the_game
 0x140d1e3b0,dropped,,nothing in the executable refers to it
-0x140d1e520,todo,,
+0x140d1e520,ported,f4_world::calendar::Calendar::continue_from_save,crates/f4-oracle/tests/sky/calendar.rs::time_goes_by_as_in_the_game
 0x140d1e560,dropped,,nothing in the executable refers to it
 0x140d1e620,todo,,
 0x140d1e6c0,dropped,,nothing in the executable refers to it
 0x140d1e6f0,todo,,
 0x140d1e790,dropped,,nothing in the executable refers to it
-0x140d1e7c0,todo,,
+0x140d1e7c0,ported,f4_world::calendar::span::Spans::at,crates/f4-oracle/tests/sky/calendar.rs::days_have_the_same_parts
 0x140d1e860,dropped,,nothing in the executable refers to it
 0x140d1e890,dropped,,nothing in the executable refers to it
 0x140d1e8c0,dropped,,nothing in the executable refers to it
