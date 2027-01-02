@@ -14,7 +14,9 @@ use glam::Vec3;
 use proptest::prelude::*;
 
 use crate::{
-    original::{Choices, assert_vectors, call, many},
+    cases,
+    original::{Choices, assert_vectors, call},
+    saves::{self, Tape},
     solution::{Address, MANY_USERS, any_points, forget_memory, get, memory, put},
     walker::any_task,
     world::{Cells, Parts, World, act, cell_at, place_of},
@@ -25,6 +27,7 @@ mod place {
     pub const PLANNER: usize = 0x18;
     pub const PATH_MANAGER: usize = 0x20;
     pub const QUERY: usize = 0x28;
+    pub const SET: usize = 0x30;
     pub const STAGE: usize = 0x40;
     pub const REGISTRY: usize = 0x58;
 }
@@ -54,6 +57,11 @@ fn any_stops(choices: &mut Choices) -> Vec<Stop> {
     stops
 }
 
+fn part(agent: Address, offset: usize) -> Address {
+    // SAFETY: a part of the agent.
+    unsafe { agent.byte_add(offset) }
+}
+
 fn travel(seed: u32) -> Result<(), TestCaseError> {
     forget_memory();
     let mut game = game();
@@ -72,22 +80,24 @@ fn travel(seed: u32) -> Result<(), TestCaseError> {
     world.place = first.place;
     world.body.angles = choices.angles();
 
-    let agent = memory(0x60);
-    call!(game, 0x1_4254_26b0, (Address) -> Address, agent);
-    put(agent, 8, MANY_USERS);
-    put(agent, 0x10, parts.state);
-    put(agent, place::REGISTRY, parts.registry);
-    // SAFETY: a part of the agent.
-    let part = |offset: usize| unsafe { agent.byte_add(offset) };
+    let new = || {
+        let agent = memory(0x60);
+        call!(game, 0x1_4254_26b0, (Address) -> Address, agent);
+        put(agent, 8, MANY_USERS);
+        put(agent, 0x10, parts.state);
+        put(agent, place::REGISTRY, parts.registry);
+        agent
+    };
+    let mut agent = new();
     let request = (parts.task(&task), parts.course(&game, &course));
-    call!(game, 0x1_4254_2ae0, (Address, &Address, &Address), part(place::PATH_MANAGER), &request.0, &request.1);
+    call!(game, 0x1_4254_2ae0, (Address, &Address, &Address), part(agent, place::PATH_MANAGER), &request.0, &request.1);
     let mut ours = Traveler::default();
     ours.set_path(task, course.clone());
 
     for step in 0..60 {
         let seconds = if choices.one_in(10) { 0.0 } else { choices.between(0.0, 3.0) };
         let ((), after) = act(&world, &game, || {
-            call!(game, 0x1_4254_2a90, (Address, &[f32; 4]), part(place::PLANNER), &[seconds, 0.0, 0.0, 0.0])
+            call!(game, 0x1_4254_2a90, (Address, &[f32; 4]), part(agent, place::PLANNER), &[seconds, 0.0, 0.0, 0.0])
         });
         let events = ours.next(&world.body, world.place, seconds, &cells);
         let context = || {
@@ -113,10 +123,19 @@ fn travel(seed: u32) -> Result<(), TestCaseError> {
         let acts = events.iter().filter(|event| matches!(event, Event::Acts(_))).count();
         prop_assert_eq!(acts * 2, after.sent.len(), "{}", context());
 
-        let query = part(place::QUERY);
+        let query = part(agent, place::QUERY);
+        prop_assert_eq!(ours.was_interrupted(), call!(game, 0x1_4254_2da0, (Address) -> bool, query));
+        prop_assert_eq!(ours.is_busy(), call!(game, 0x1_4254_2e00, (Address) -> bool, query));
         prop_assert_eq!(ours.has_arrived(), call!(game, 0x1_4254_2d50, (Address) -> bool, query));
         let mut answer = [0u32; 2];
-        call!(game, 0x1_4254_2c00, (Address, Address, *mut u32), part(place::PATH_MANAGER), agent, &mut answer[0]);
+        call!(
+            game,
+            0x1_4254_2c00,
+            (Address, Address, *mut u32),
+            part(agent, place::PATH_MANAGER),
+            agent,
+            &mut answer[0]
+        );
         prop_assert_eq!(ours.needs_path(), answer[0] != 0);
         if ours.stage() != TravelStage::Travels && choices.one_in(3) {
             break;
@@ -135,15 +154,35 @@ fn travel(seed: u32) -> Result<(), TestCaseError> {
         }
         world.change(&mut choices);
         if choices.one_in(100) {
-            call!(game, 0x1_4254_2c70, (Address), part(place::PATH_MANAGER));
+            call!(game, 0x1_4254_2c70, (Address), part(agent, place::PATH_MANAGER));
             ours.clear_path();
+        }
+        if choices.one_in(60) {
+            let now_or_never = choices.one_in(2);
+            let preference = u32::from(!now_or_never);
+            let stopped = call!(game, 0x1_4254_2f70, (Address, u32) -> u32, part(agent, place::SET), preference);
+            if now_or_never {
+                ours.stop();
+            }
+            prop_assert_eq!(stopped, if now_or_never { 2 } else { 0 });
+        }
+        if choices.one_in(20) {
+            let theirs = saves::save(&game, 0x1_4254_3040, agent);
+            let mut tape = Tape::default();
+            ours.visit(&mut tape);
+            prop_assert_eq!(&tape.values, &theirs.values);
+            agent = new();
+            saves::load(&game, 0x1_4254_3090, agent, &theirs);
+            (ours, tape) = (Traveler::default(), tape.rewound());
+            ours.visit(&mut tape);
+            prop_assert!(tape.is_over());
         }
     }
     Ok(())
 }
 
 proptest! {
-    #![proptest_config(many(3_000))]
+    #![proptest_config(cases(3_000, 100_000))]
 
     #[test]
     #[ignore = "needs the game's executable"]

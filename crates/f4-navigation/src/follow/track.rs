@@ -241,6 +241,10 @@ impl<'a> Track<'a> {
                 let next = || Spot { mark: (number + 1) as f32, position: self.points[number + 1].position };
                 return Some(found.map_or_else(next, place));
             }
+            if length == left {
+                // The original gives the end of the whole path for who gets exactly to one of its points.
+                break;
+            }
             left -= length;
             (number, part) = (number + 1, 0.0);
         }

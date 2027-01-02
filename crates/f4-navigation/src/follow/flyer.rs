@@ -125,7 +125,8 @@ impl Flyer {
 
     /// Forgets the path.
     pub fn clear_path(&mut self) {
-        *self = Self { target: self.target, arc_start: self.arc_start, behind: self.behind, ..Self::default() };
+        let Self { target, arc_start, next, .. } = *self;
+        *self = Self { target, arc_start, next, ..Self::default() };
     }
 
     /// How far it still is to the goal.

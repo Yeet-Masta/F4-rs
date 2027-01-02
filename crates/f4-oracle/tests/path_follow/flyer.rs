@@ -18,7 +18,9 @@ use glam::Vec3;
 use proptest::prelude::*;
 
 use crate::{
-    original::{Choices, assert_vectors, call, many},
+    cases,
+    original::{Choices, assert_vectors, call},
+    saves::{self, Tape},
     solution::{Address, MANY_USERS, any_points, forget_memory, get, memory, put},
     walker::any_task,
     world::{Cells, Parts, World, act, any_target, is_close, place_of, target_of_game, vector},
@@ -31,7 +33,6 @@ mod place {
     pub const HANDLER: usize = 0x38;
     pub const QUERY: usize = 0x40;
     pub const STAGE: usize = 0x50;
-    pub const ON_ARC: usize = 0x54;
     pub const REGISTRY: usize = 0xb0;
     pub const TARGET: usize = 0xc0;
 }
@@ -41,7 +42,31 @@ struct Original<'a> {
     agent: Address,
 }
 
-impl Original<'_> {
+impl<'a> Original<'a> {
+    fn new(game: &'a Game, parts: &Parts) -> Self {
+        let agent = memory(0xe0);
+        call!(game, 0x1_4253_fb90, (Address) -> Address, agent);
+        put(agent, 8, MANY_USERS);
+        put(agent, 0x10, parts.state);
+        put(agent, place::REGISTRY, parts.registry);
+        Self { game, agent }
+    }
+
+    /// Saves both, and reads what they have written.
+    fn reload(&self, ours: &Flyer, parts: &Parts) -> Result<(Flyer, Self), TestCaseError> {
+        saves::clear_target(self.part(place::TARGET));
+        let theirs = saves::save(self.game, 0x1_4254_0e80, self.agent);
+        let mut tape = Tape::default();
+        ours.clone().visit(&mut tape);
+        prop_assert_eq!(&tape.values, &theirs.values);
+        let loaded = Self::new(self.game, parts);
+        saves::load(self.game, 0x1_4254_0f30, loaded.agent, &theirs);
+        let (mut flyer, mut rewound) = (Flyer::default(), tape.rewound());
+        flyer.visit(&mut rewound);
+        prop_assert!(rewound.is_over());
+        Ok((flyer, loaded))
+    }
+
     fn part(&self, offset: usize) -> Address {
         // SAFETY: a part of the agent.
         unsafe { self.agent.byte_add(offset) }
@@ -94,12 +119,7 @@ fn fly(seed: u32, settings_seed: u32) -> Result<(), TestCaseError> {
     (world.flies, world.gait) = (true, 4);
     world.body.angles = choices.angles();
 
-    let agent = memory(0xe0);
-    call!(game, 0x1_4253_fb90, (Address) -> Address, agent);
-    put(agent, 8, MANY_USERS);
-    put(agent, 0x10, parts.state);
-    put(agent, place::REGISTRY, parts.registry);
-    let original = Original { game: &game, agent };
+    let mut original = Original::new(&game, &parts);
     let mut ours = Flyer::default();
 
     let mut target = choices.one_in(4).then(|| any_target(&mut choices, goal));
@@ -118,7 +138,7 @@ fn fly(seed: u32, settings_seed: u32) -> Result<(), TestCaseError> {
         if choices.one_in(60) {
             target = (!choices.one_in(2)).then(|| any_target(&mut choices, goal));
         }
-        put(agent, place::TARGET, target_of_game(target.as_ref()));
+        put(original.agent, place::TARGET, target_of_game(target.as_ref()));
         ours.look_at(target);
         let wish = memory(0x90);
 
@@ -151,7 +171,7 @@ fn fly(seed: u32, settings_seed: u32) -> Result<(), TestCaseError> {
         let before = ours.clone();
         let our_wish = ours.next(&world.now(), world.max_angles, &settings, &facing);
         let fails = |error: TestCaseError| TestCaseError::fail(format!("step {step}: {error}\n{before:?}\n{world:?}"));
-        prop_assert_eq!(ours.stage() as u32, get::<u32>(agent, place::STAGE), "step {} {:?}", step, before);
+        prop_assert_eq!(ours.stage() as u32, get::<u32>(original.agent, place::STAGE), "step {} {:?}", step, before);
         prop_assert_eq!(our_wish.going.is_some(), get::<f32>(wish, 0) > 0.0);
         if let Some(going) = our_wish.going {
             (|| {
@@ -202,14 +222,18 @@ fn fly(seed: u32, settings_seed: u32) -> Result<(), TestCaseError> {
         prop_assert_eq!(ours.has_arrived(), call!(game, 0x1_4254_07f0, (Address) -> bool, query));
         prop_assert_eq!(ours.is_busy(), call!(game, 0x1_4254_0860, (Address) -> bool, query));
         prop_assert_eq!(ours.is_flying(), call!(game, 0x1_4254_08b0, (Address) -> bool, query));
-        let _: f32 = get(agent, place::ON_ARC);
         if ours.stage() == FlyStage::Arrived && choices.one_in(3) {
             break;
         }
 
+        if choices.one_in(40) {
+            (ours, original) = original.reload(&ours, &parts)?;
+        }
+
         let body = &mut world.body;
         if let Some(going) = our_wish.going {
-            body.motion.speed = if choices.one_in(3) { speed } else { choices.speed() };
+            // Some settings make it slower than 0. The original looks for what is before the arc then, and crashes.
+            body.motion.speed = if choices.one_in(3) { speed.max(0.0) } else { choices.speed() };
             let way = f4_navigation::walk::angles::direction(going.direction);
             body.position += way * body.motion.speed * world.seconds;
         }
@@ -231,7 +255,7 @@ fn fly(seed: u32, settings_seed: u32) -> Result<(), TestCaseError> {
 }
 
 proptest! {
-    #![proptest_config(many(400))]
+    #![proptest_config(cases(400, 20_000))]
 
     #[test]
     #[ignore = "needs the game's executable"]

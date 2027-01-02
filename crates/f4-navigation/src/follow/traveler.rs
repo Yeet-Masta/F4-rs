@@ -65,9 +65,24 @@ impl Traveler {
         matches!(self.stage, TravelStage::Rests | TravelStage::Arrived)
     }
 
+    /// Whether they were on a path that ended early.
+    pub fn was_interrupted(&self) -> bool {
+        self.stage == TravelStage::Lost
+    }
+
     /// Whether they need another path.
     pub fn needs_path(&self) -> bool {
-        self.stage == TravelStage::Lost
+        self.was_interrupted()
+    }
+
+    /// Whether they are on their way.
+    pub fn is_busy(&self) -> bool {
+        self.stage == TravelStage::Travels
+    }
+
+    /// Stops them where they are. They have not arrived then.
+    pub fn stop(&mut self) {
+        *self = Self { stage: TravelStage::Lost, ..Self::default() };
     }
 
     /// Goes along a path from now on.

@@ -12,7 +12,8 @@ use glam::Vec3;
 use proptest::prelude::*;
 
 use crate::{
-    original::{Aligned, Choices, assert_vectors, call, many},
+    cases,
+    original::{Aligned, Choices, assert_vectors, call},
     solution::{Address, forget_memory, memory, object, put},
     world::{Parts, World, act, is_close},
 };
@@ -43,7 +44,7 @@ unsafe extern "win64" fn part(_: Address, name: usize) -> Address {
 }
 
 proptest! {
-    #![proptest_config(many(3_000))]
+    #![proptest_config(cases(3_000, 200_000))]
 
     #[test]
     #[ignore = "needs the game's executable"]

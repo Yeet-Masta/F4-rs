@@ -6,7 +6,7 @@ use f4_navigation::{
     Action, Destination, Facing, Outcome, Path, PathPoint, Stop,
     follow::{
         Course, Look, Manner, Settings, Surroundings, Task,
-        walker::{Follower, Stage, Steps, Stopped},
+        walker::{Follower, Stage, Steps, Stopped, may_start_anywhere},
     },
     walk::{
         Ahead, Medium, Motion, Step,
@@ -24,7 +24,8 @@ use glam::Vec3;
 use proptest::prelude::*;
 
 use crate::{
-    original::{Aligned, Choices, assert_vectors, call, many},
+    cases,
+    original::{Aligned, Choices, assert_vectors, call},
     saves::{self, Tape},
     solution::{Address, MANY_USERS, any_points, forget_memory, get, memory, put},
     stage::{Corrected, candidate},
@@ -615,6 +616,22 @@ fn compare_answers(
     );
     same_number!(it.fastest_through_curves(wanted, turn, deceleration, goal, &now), is_there, number);
 
+    // Whether another path may begin in any direction, which takes its start angle away.
+    if let Some(task) = it.task() {
+        let request = original.parts.task(task);
+        const ANGLE: usize = 0x3b;
+        put(request, ANGLE, 1u8);
+        act(world, original.game, || {
+            call!(original.game, 0x1_4250_5820, (Address, &Address), original.part(place::PATH_MANAGER), &request)
+        });
+        prop_assert_eq!(may_start_anywhere(task, now.body, Some(world.place)), get::<u8>(request, ANGLE) == 0);
+    }
+    let mut action = std::ptr::null_mut();
+    let (mut at, mut location) = (0.0_f32, [0u32; 10]);
+    let is_there =
+        answer!(0x1_4250_6a20, (&mut Address, *mut f32, *mut [u32; 10]), &mut action, &mut at, &mut location);
+    prop_assert_eq!(it.next_action().map(|(number, _)| number as f32), is_there.then_some(at));
+
     // The part of a walker that makes them slow enough.
     let input = memory(0xe0);
     let limits = Limits { acceleration: 0.0, deceleration, turn: Vec3::Z * turn[2], turn_acceleration: turn[1] };
@@ -699,7 +716,7 @@ fn compare(
 }
 
 proptest! {
-    #![proptest_config(many(1_500))]
+    #![proptest_config(cases(1_500, 40_000))]
 
     #[test]
     #[ignore = "needs the game's executable"]
