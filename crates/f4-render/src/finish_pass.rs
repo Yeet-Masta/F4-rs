@@ -15,6 +15,8 @@ use crate::{
 };
 
 pub mod corners;
+pub mod flares;
+pub mod screens;
 
 /// What is done to the light in a picture before a screen shows it.
 #[derive(Clone, Copy, Debug, PartialEq)]

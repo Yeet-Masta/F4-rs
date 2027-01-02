@@ -2,7 +2,7 @@
 
 use std::{
     pin::pin,
-    sync::Mutex,
+    sync::{LazyLock, Mutex},
     task::{Context, Poll, Waker},
     time::Instant,
 };
@@ -11,9 +11,13 @@ use f4_core::maths::{Frustum, Transform};
 use f4_formats::shader::read_shaders;
 use f4_oracle::data::check_archived;
 use f4_render::{
-    View,
-    finish_pass::corners::{CornerLook, CornerPass, half},
+    FrameBuffer, View,
+    finish_pass::{
+        corners::{CornerLook, CornerPass, half},
+        flares::{Flare, FlareLight, FlareLook, FlarePass, Habits, Origin, Sprite},
+    },
     geometry_pass::Targets,
+    light::LIGHT_FORMAT,
 };
 use glam::{Vec2, Vec3};
 use wgpu::*;
@@ -35,7 +39,13 @@ pub struct Card {
 }
 
 impl Card {
-    pub fn new() -> Self {
+    /// The same one for all tests.
+    pub fn get() -> &'static Self {
+        static CARD: LazyLock<Card> = LazyLock::new(Card::new);
+        &CARD
+    }
+
+    fn new() -> Self {
         let instance = Instance::new(InstanceDescriptor::new_without_display_handle());
         let adapters = wait(instance.enumerate_adapters(Backends::VULKAN));
         let is_processor = |adapter: &&Adapter| adapter.get_info().device_type == DeviceType::Cpu;
@@ -176,15 +186,8 @@ const NEAR: f32 = 10.0;
 const FAR: f32 = 10_000.0;
 
 fn view() -> View {
-    let frustum = Frustum {
-        left: -WIDTH,
-        right: WIDTH,
-        top: WIDTH,
-        bottom: -WIDTH,
-        near: NEAR,
-        far: FAR,
-        orthographic: false,
-    };
+    let frustum =
+        Frustum { left: -WIDTH, right: WIDTH, top: WIDTH, bottom: -WIDTH, near: NEAR, far: FAR, orthographic: false };
     View::new(&Transform::IDENTITY, &frustum)
 }
 
@@ -344,7 +347,7 @@ fn time(card: &Card, commands: CommandEncoder) -> f32 {
 #[ignore = "needs the game's files"]
 fn corners_look_as_computed() {
     const SIZE: u32 = 256;
-    let card = Card::new();
+    let card = Card::get();
     let package = package();
     let groups = read_shaders(&package).unwrap();
     let mut pass = CornerPass::new(&card.device, &groups).unwrap();
@@ -353,7 +356,7 @@ fn corners_look_as_computed() {
     let mut last = None;
     for angle in [1.25, 0.5, 3.0] {
         let mut commands = card.commands();
-        let (drawn, seen) = targets(&card, &mut commands, SIZE, room);
+        let (drawn, seen) = targets(card, &mut commands, SIZE, room);
         let image = pass.draw(&mut commands, &drawn, &view(), &look, angle).unwrap().unwrap();
         let shown = card.pixels(commands, image.texture());
         assert_eq!(shown.len(), small * small);
@@ -375,7 +378,7 @@ fn corners_look_as_computed() {
     // Nothing stays from pictures of another size, and there is none for what is off or too small.
     let mut first = |size: u32, look: &CornerLook| {
         let mut commands = card.commands();
-        let (drawn, _) = targets(&card, &mut commands, size, room);
+        let (drawn, _) = targets(card, &mut commands, size, room);
         let image = pass.draw(&mut commands, &drawn, &view(), look, 1.25).unwrap();
         image.map(|image| card.pixels(commands, image.texture()))
     };
@@ -391,16 +394,105 @@ fn corners_look_as_computed() {
 #[test]
 #[ignore = "needs the game's files, and only measures"]
 fn time_of_corners() {
-    let card = Card::new();
+    let card = Card::get();
     let package = package();
     let groups = read_shaders(&package).unwrap();
     let mut pass = CornerPass::new(&card.device, &groups).unwrap();
     let mut commands = card.commands();
-    let (drawn, _) = targets(&card, &mut commands, 1024, room);
-    time(&card, commands);
+    let (drawn, _) = targets(card, &mut commands, 1024, room);
+    time(card, commands);
     for _ in 0..3 {
         let mut commands = card.commands();
         pass.draw(&mut commands, &drawn, &view(), &CornerLook::default(), 1.0).unwrap();
-        println!("corners in 1024 x 1024 pixels: {} ms", time(&card, commands) * 1000.0);
+        println!("corners in 1024 x 1024 pixels: {} ms", time(card, commands) * 1000.0);
     }
+}
+
+/// Makes an image for light, which is dark, or has the same gray everywhere.
+fn lit(card: &Card, commands: &mut CommandEncoder, size: u32, gray: f64) -> Texture {
+    let image = Targets::new(&card.device, size, size).images[4].size();
+    let image = card.device.create_texture(&TextureDescriptor {
+        label: None,
+        size: image,
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: TextureDimension::D2,
+        format: LIGHT_FORMAT,
+        usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_SRC,
+        view_formats: &[],
+        texture_binding_view_dimension: None,
+    });
+    let ops = Operations { load: LoadOp::Clear(Color { r: gray, g: gray, b: gray, a: 1.0 }), store: StoreOp::Store };
+    let view = &image.create_view(&TextureViewDescriptor::default());
+    drop(commands.begin_render_pass(&RenderPassDescriptor {
+        color_attachments: &[Some(RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops })],
+        ..RenderPassDescriptor::default()
+    }));
+    image
+}
+
+/// The light in a pixel of an image for light.
+fn light_in(pixel: [u8; 4]) -> Vec3 {
+    let bits = u32::from_le_bytes(pixel);
+    let number = |bits: u32, precision: u32| {
+        let (exponent, rest) = (bits >> precision & 31, bits & ((1 << precision) - 1));
+        let (rest, exponent) = (rest as f32 / (1 << precision) as f32, exponent as i32);
+        if exponent == 0 { rest * 2_f32.powi(-14) } else { (1.0 + rest) * 2_f32.powi(exponent - 15) }
+    };
+    Vec3::new(number(bits, 6), number(bits >> 11, 6), number(bits >> 22, 5))
+}
+
+#[test]
+#[ignore = "needs the game's files"]
+fn flares_fade_behind_things() {
+    const SIZE: u32 = 256;
+    const AWAY: f32 = 1000.0;
+    let card = Card::get();
+    let package = package();
+    let groups = read_shaders(&package).unwrap();
+    let mut pass = FlarePass::new(&card.device, &groups, &FrameBuffer::new(&card.device)).unwrap();
+    let white = card.image([1; 2], TextureFormat::Rgba8Unorm, &[255; 4]);
+    let sprite = Sprite {
+        texture: white.create_view(&TextureViewDescriptor::default()),
+        tint: [1.0, 0.5, 0.25],
+        size: [0.25, 0.125],
+        // Beyond the middle, seen from the light.
+        position: 0.75,
+        angular_fade: 0.0,
+        strength: 0.5,
+        habits: Habits::default(),
+    };
+    let flare = Flare { color_influence: 1.0, reach: 2.0, sprites: vec![sprite] };
+    // To the right and up, as much as half of the way to the border.
+    let view = view();
+    let place = view.view.transpose().transform_vector3(Vec3::new(0.25, 0.25, 1.0) * AWAY);
+    let origin = Origin::Lamp { key: 7, place, radius: AWAY, beam: None };
+    let light = FlareLight { color: Vec3::new(1.0, 1.0, 0.5), flare: &flare, origin };
+
+    let mut picture = |wall: f32, look: &FlareLook| {
+        let mut commands = card.commands();
+        let (drawn, _) = targets(card, &mut commands, SIZE, |_| Seen { distance: wall, normal: Vec3::NEG_Z });
+        let image = lit(card, &mut commands, SIZE, 0.25);
+        pass.draw(&mut commands, (&image, &drawn.depth), &view, &[light], look).unwrap();
+        card.pixels(commands, &image)
+    };
+    let look = FlareLook::default();
+    // Before the light comes a wall, which goes away again.
+    for (wall, seen) in [(2.0, 1.0), (0.5, 0.5), (0.5, 1.0 / 3.0), (0.5, 0.25), (0.5, 0.0), (2.0, 0.25), (2.0, 0.5)] {
+        let shown = picture(wall * AWAY, &look);
+        for (index, pixel) in shown.iter().enumerate() {
+            let place = Vec2::new((index % 256) as f32, (index / 256) as f32) + 0.5;
+            let from_middle = (place / SIZE as f32 * 2.0 - 1.0) * Vec2::new(1.0, -1.0);
+            let edge = (from_middle + 0.25).abs() - Vec2::new(0.25, 0.125);
+            let is_inside = edge.max_element() < 0.0;
+            let flare = Vec3::new(1.0, 0.5, 0.125) * 0.5 * seen;
+            let ours = 0.25 + if is_inside { flare } else { Vec3::ZERO };
+            let shown = light_in(*pixel);
+            assert!((ours - shown).abs().max_element() < 0.01, "{wall}, {place}: {ours} is not {shown}");
+        }
+    }
+    let mut commands = card.commands();
+    let before = lit(card, &mut commands, SIZE, 0.25);
+    let before = card.pixels(commands, &before);
+    assert_eq!(picture(2.0 * AWAY, &FlareLook { is_on: false, ..look }), before);
 }

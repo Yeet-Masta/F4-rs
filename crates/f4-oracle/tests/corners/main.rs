@@ -1,5 +1,6 @@
 //! Dark corners, flares of a lens, and what lies over the whole picture, compared with the game.
 
+mod flares;
 mod pictures;
 
 use std::{ffi::c_void, ptr, sync::Mutex};
