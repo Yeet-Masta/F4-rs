@@ -212,12 +212,15 @@ impl<'a, W: World> Affected<'a, W> {
     /// Whether the time of an effect is over.
     pub(in crate::magic) fn has_expired(&self, active: &ActiveEffect, effect: &Effect<'_>) -> bool {
         let is_held_magic = effect.base.data.casting == Some(Casting::WhileHeld);
-        if is_held_magic && !active.marks.contains(Marks::HELD) && active.duration == 0.0 {
+        let has_no_duration = active.duration == 0.0 || active.duration.is_nan();
+        if is_held_magic && !active.marks.contains(Marks::HELD) && has_no_duration {
             // Held magic hits again and again. It ends if it does not for a while.
             return active.elapsed >= self.rules.tuning.limits.seconds_after_hold;
         }
+        // With a duration that is undefined, it is over as well.
+        let has_time_left = active.duration > active.elapsed;
         !active.marks.intersects(Marks::ENDLESS | Marks::WORN)
-            && (effect.flags().contains(EffectFlags::NO_DURATION) || active.elapsed >= active.duration)
+            && (effect.flags().contains(EffectFlags::NO_DURATION) || !has_time_left)
     }
 
     /// Whether the target is close enough to the caster for an effect that is held. Without an area, this is only for
@@ -463,13 +466,14 @@ impl<'a, W: World> Affected<'a, W> {
         let Some(work) = active.work.values() else { return 1.0 };
         let goes_on = self.goes_on_with_values(key);
         let wanted = active.strength(effect) * if goes_on { seconds } else { 1.0 };
-        if work.last_change == 0.0 {
+        // What is undefined counts as nothing, and so does one infinite number as a part of another.
+        let is_nothing = |amount: f32| amount == 0.0 || amount.is_nan();
+        if is_nothing(work.last_change) {
             0.0
-        } else if wanted == 0.0 {
+        } else if is_nothing(wanted) {
             1.0
         } else {
             let part = (work.last_change / wanted).abs();
-            // If both are infinite, nobody learns anything.
             if part.is_nan() { 0.0 } else { part.min(1.0) }
         }
     }

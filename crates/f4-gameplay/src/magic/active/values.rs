@@ -484,7 +484,7 @@ impl<'a, W: World> Affected<'a, W> {
             Work::Deed(_) => return false,
         };
         let harmed_value = Some(harmed.link());
-        let is_harm = |amount: f32| if harmed == Known::Rads { amount > 0.0 } else { amount < 0.0 };
+        let is_harm = |amount: f32| if harmed == Known::Rads { amount > 0.0 } else { amount < 0.0 || amount.is_nan() };
         let strength = active.strength(effect);
         let first = value == harmed_value && is_harm(strength);
         let second = second.is_some_and(|(second, weight)| {
