@@ -458,18 +458,19 @@ mod tests {
     fn one_deed_is_done_however_long_it_takes() {
         let (mut scripts, mut game) = (scripts(1.2), Game::default());
         (0..5).for_each(|deed| game.later.put_off(Line::Changes, StackId(0), deed).unwrap());
-        // A clock on which 0.3 milliseconds pass each time that somebody looks at it. Changes get half a millisecond.
+        // A quarter of a millisecond passes each time that somebody looks at this clock. Changes get half of one, and the
+        // time is only over when more than that is gone.
         let mut looks = 0;
         let mut now = || {
             looks += 1;
-            Duration::from_micros(300 * looks)
+            Duration::from_micros(250 * looks)
         };
         scripts.do_deeds(&mut game, &mut now);
-        assert_eq!(game.done, [0, 1]);
-        scripts.do_few_deeds(&mut game, &mut now);
-        assert_eq!(game.done, [0, 1], "what is left over waits until the other queue had its turn");
-        scripts.do_few_deeds(&mut game, &mut now);
         assert_eq!(game.done, [0, 1, 2]);
+        scripts.do_few_deeds(&mut game, &mut now);
+        assert_eq!(game.done, [0, 1, 2], "what is left over waits until the other queue had its turn");
+        scripts.do_few_deeds(&mut game, &mut now);
+        assert_eq!(game.done, [0, 1, 2, 3]);
     }
 
     #[test]

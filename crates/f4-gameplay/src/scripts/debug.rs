@@ -216,9 +216,9 @@ fn dump_registrations<E: DebugHost>(call: &mut Call<'_>, game: &mut E, script: O
         return;
     }
     let on = game.describe(script.handle);
-    call.say(Severity::Info, format!("Event registrations for [{} <{on}>]:", script.class));
+    call.say(format!("Event registrations for [{} <{on}>]:", script.class));
     for line in game.registrations(script) {
-        call.say(Severity::Info, line);
+        call.say(line);
     }
 }
 
@@ -234,17 +234,18 @@ fn refuse_to_measure(call: &mut Call<'_>) {
     call.complain(Severity::Warning, "Script profiling is disabled - profiling request ignored");
 }
 
-/// `Function Trace(string asTextToPrint, int aiSeverity = 0) native global`
+/// `Function Trace(string asTextToPrint, int aiSeverity = 0) native global`. The severity only has to be one that there
+/// is: the log does not show it.
 fn trace<E: DebugHost>(call: &mut Call<'_>, game: &mut E, text: Arc<str>, severity: u32) {
-    if let Some(severity) = severity_of(call, game, severity) {
-        call.say(severity, &*text);
+    if severity_of(call, game, severity).is_some() {
+        call.say(&*text);
     }
 }
 
 /// `Function TraceFunction(string asTextToPrint, int aiSeverity = 0) native global`, which adds what called it.
 fn trace_function<E: DebugHost>(call: &mut Call<'_>, game: &mut E, text: Arc<str>, severity: u32) {
-    if let Some(severity) = severity_of(call, game, severity) {
-        call.say_with_caller(severity, &*text);
+    if severity_of(call, game, severity).is_some() {
+        call.say_with_caller(&*text);
     }
 }
 

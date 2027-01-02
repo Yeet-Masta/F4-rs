@@ -90,14 +90,14 @@ impl<'a> Call<'a> {
         self.write(severity, Trace::Stack, text.into());
     }
 
-    /// Writes a text into the log of scripts as it is, without saying which functions run.
-    pub fn say(&mut self, severity: Severity, text: impl Into<String>) {
-        self.write(severity, Trace::Nothing, text.into());
+    /// Writes a text into the log of scripts as it is, without saying how bad it is or which functions run.
+    pub fn say(&mut self, text: impl Into<String>) {
+        self.write(Severity::Info, Trace::Nothing, text.into());
     }
 
     /// As [`say`](Self::say), and then what the function that called does, with its variables.
-    pub fn say_with_caller(&mut self, severity: Severity, text: impl Into<String>) {
-        self.write(severity, Trace::Caller, text.into());
+    pub fn say_with_caller(&mut self, text: impl Into<String>) {
+        self.write(Severity::Info, Trace::Caller, text.into());
     }
 
     fn write(&mut self, severity: Severity, trace: Trace, text: String) {

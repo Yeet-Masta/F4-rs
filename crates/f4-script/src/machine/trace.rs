@@ -3,7 +3,7 @@
 use super::stack::Execution;
 use crate::{
     Surroundings,
-    native::{Complaint, Severity, Trace},
+    native::{Complaint, Trace},
     report::{Problem, Report},
 };
 
@@ -15,11 +15,10 @@ impl<E: Surroundings> Execution<'_, E> {
             Trace::Stack => self.report(severity, Problem::Native(text)),
             Trace::Caller => {
                 let caller = self.describe_caller();
-                self.machine.log.push(Report::Said { severity, text });
-                let lines = caller.into_iter().map(|text| Report::Said { severity: Severity::Info, text });
-                self.machine.log.extend(lines);
+                self.machine.log.push(Report::Said(text));
+                self.machine.log.extend(caller.into_iter().map(Report::Said));
             }
-            Trace::Nothing => self.machine.log.push(Report::Said { severity, text }),
+            Trace::Nothing => self.machine.log.push(Report::Said(text)),
         }
     }
 

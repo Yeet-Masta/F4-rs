@@ -31,13 +31,8 @@ pub enum Report {
     Crowd(CrowdProblem),
     /// What a stack does, in several lines.
     Stack(String),
-    /// What a script, or the game itself, has to say. It stands in the log as it is.
-    Said {
-        /// How bad it is.
-        severity: Severity,
-        /// The text.
-        text: String,
-    },
+    /// What a script has to say. It stands in the log as it is.
+    Said(String),
 }
 
 /// Why there are too many stacks.
@@ -91,7 +86,7 @@ impl Report {
             }
             Self::Used(stack) => return format!("warning: stack id {stack} already used - checking next one"),
             Self::Crowd(problem) => return problem.to_string(),
-            Self::Stack(text) | Self::Said { text, .. } => return text.clone(),
+            Self::Stack(text) | Self::Said(text) => return text.clone(),
             Self::Run { severity, problem, calls } => (severity, problem, calls),
         };
         let severity = match severity {
