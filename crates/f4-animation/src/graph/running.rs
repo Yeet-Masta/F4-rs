@@ -310,6 +310,7 @@ impl State {
                 Member::StartTime => Some(Slot::Real(&mut clip.settings.start_time)),
                 Member::EnforcedDuration => Some(Slot::Real(&mut clip.settings.enforced_duration)),
                 Member::UserPart => Some(Slot::Real(&mut clip.settings.user_part)),
+                Member::Cropped(side) => Some(Slot::Real(clip.settings.cropped.get_mut(side)?)),
                 _ => None,
             },
             Self::Blend(blend) => match member {

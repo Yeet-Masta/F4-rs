@@ -50,6 +50,8 @@ struct Reader<'a> {
     /// What stands for a state of the whole character, with what it plays.
     tags: HashMap<LocalNode, (Tag, Option<LocalNode>)>,
     has_place_for_added: bool,
+    /// Clips whose animation is chosen from outside.
+    chosen: Vec<LocalNode>,
 }
 
 /// The kind of a variable by its number.
@@ -128,11 +130,17 @@ pub(super) fn graph(file: &Packfile, family: &mut Family, has_place_for_added: b
         references: Vec::new(),
         tags: HashMap::new(),
         has_place_for_added,
+        chosen: Vec::new(),
     };
     for object in objects {
         reader.node(object)?;
     }
     reader.tag_states();
+    for number in std::mem::take(&mut reader.chosen) {
+        if let Some(Node { kind: Kind::Clip(clip), .. }) = reader.family.nodes.get_mut(number.0 as usize) {
+            clip.is_chosen_outside = true;
+        }
+    }
     let root = reader.nodes.get(&root.0.place()).copied().ok_or_else(|| root.invalid("a graph that is no node"))?;
     Ok(Found { root, references: reader.references })
 }
@@ -202,6 +210,8 @@ fn member(class: &str, path: &str) -> Option<Member> {
         ("hkbClipGenerator", "startTime") => Member::StartTime,
         ("hkbClipGenerator", "enforcedDuration") => Member::EnforcedDuration,
         ("hkbClipGenerator", "userControlledTimeFraction") => Member::UserPart,
+        ("hkbClipGenerator", "cropStartAmountLocalTime") => Member::Cropped(0),
+        ("hkbClipGenerator", "cropEndAmountLocalTime") => Member::Cropped(1),
         ("hkbManualSelectorGenerator", "selectedGeneratorIndex") => Member::Selected,
         ("hkbStateMachine", "startStateId") => Member::StartState,
         ("hkbStateMachine", "currentStateId") => Member::CurrentState,
@@ -377,7 +387,11 @@ impl Reader<'_> {
                 modifier: self.link(members, "modifier")?,
             },
             "BSBehaviorGraphSwapGenerator" => Kind::Wrapper { child: self.place_for_added(members)? },
-            "DynamicAnimationTaggingGenerator" => Kind::Wrapper { child: self.link(members, "pDefaultGenerator")? },
+            "DynamicAnimationTaggingGenerator" => {
+                let child = self.link(members, "pDefaultGenerator")?;
+                self.chosen.extend(child);
+                Kind::Wrapper { child }
+            }
             "BSiStateTaggingGenerator" => {
                 let child = self.link(members, "pDefaultGenerator")?;
                 let tag = Tag { state: narrow(members, "iStateToSetAs")?, priority: narrow(members, "iPriority")? };
@@ -610,8 +624,8 @@ impl Reader<'_> {
                 speed: members.real("playbackSpeed")?,
                 enforced_duration: members.real("enforcedDuration")?,
                 user_part: members.real("userControlledTimeFraction")?,
+                cropped: [members.real("cropStartAmountLocalTime")?, members.real("cropEndAmountLocalTime")?],
             },
-            cropped: [members.real("cropStartAmountLocalTime")?, members.real("cropEndAmountLocalTime")?],
             play: match members.integer("mode")? {
                 0 => Play::Once,
                 1 => Play::Repeat,
@@ -621,6 +635,7 @@ impl Reader<'_> {
             },
             flags: ClipFlags::from_bits_truncate(narrow::<i8>(members, "flags")?.cast_unsigned()),
             triggers: triggers.into(),
+            is_chosen_outside: false,
         })
     }
 
@@ -634,13 +649,19 @@ impl Reader<'_> {
                 motion_weight: child.real("worldFromModelWeight")?,
             });
         }
+        let finds_pose = if members.0.is_a("hkbPoseMatchingGenerator") {
+            let (play, find) = ("startPlayingEventId", "startMatchingEventId");
+            Some(FindsPose { play: self.event(members, play)?, find: self.event(members, find)? })
+        } else {
+            None
+        };
         Ok(Blend {
             children: children.into(),
             place: members.real("blendParameter")?,
             ends: [members.real("minCyclicBlendParameter")?, members.real("maxCyclicBlendParameter")?],
             leader: optional_index(members.integer("indexOfSyncMasterChild")?),
             flags: BlendFlags::from_bits_truncate(narrow::<i16>(members, "flags")?.cast_unsigned()),
-            finds_pose: members.0.is_a("hkbPoseMatchingGenerator"),
+            finds_pose,
         })
     }
 
@@ -781,9 +802,45 @@ impl Reader<'_> {
                 lowest: members.real("lowerBound")?,
                 ranges: self.ranges(members)?,
             },
-            _ => moves_bones(members)?,
+            _ => self.moves_bones(members)?,
         };
         Ok(Kind::Modifier { is_enabled, modifier })
+    }
+
+    fn moves_bones(&mut self, members: Members) -> Result<Modifier> {
+        let Some(class) = members.0.class().map(|class| class.name) else {
+            return Err(members.invalid("a modifier of an unknown class"));
+        };
+        let mut outputs = [BoneOutput::Bool(false); BONE_OUTPUTS.len()];
+        for (output, (owner, member)) in outputs.iter_mut().zip(BONE_OUTPUTS) {
+            if owner == class {
+                *output = match members.0.get(member) {
+                    Some(Value::Real(value)) => BoneOutput::Real(value),
+                    Some(Value::Bool(value)) => BoneOutput::Bool(value),
+                    _ => return Err(members.invalid(format!("no usable {member}"))),
+                };
+            }
+        }
+        let notices = match class {
+            "BSLookAtModifier" => vec![self.event(members, "restoreDefaultRefPosEventId")?],
+            "BSDirectAtModifier" => vec![self.event(members, "useCurrentSourceBonePoseEventId")?],
+            "BSLookAtCapturePoseModifier" | "BSDirectAtCapturePoseModifier" => {
+                vec![self.event(members, "capturePoseEventId")?]
+            }
+            "BSLimbCycleModifier" => {
+                let bones =
+                    members.object("limbBoneIndexA")?.map(|bones| Members(bones).list("boneIndices")).transpose()?;
+                // There is nothing to choose between with one limb or none.
+                if bones.is_some_and(|bones| bones.len() > 1) {
+                    let mut event = |name| -> Result<_> { Ok(self.signal(members, name)?.event) };
+                    vec![event("EventCycleLeft")?, event("EventCycleRight")?, event("EventCycleReset")?]
+                } else {
+                    Vec::new()
+                }
+            }
+            _ => Vec::new(),
+        };
+        Ok(Modifier::MovesBones { outputs, notices: notices.into_iter().flatten().collect() })
     }
 
     fn ranges(&mut self, members: Members) -> Result<Arc<[Range]>> {
@@ -848,21 +905,4 @@ fn assign(members: Members) -> Result<Modifier> {
         integer.value = narrow(members, &format!("intValue{number}"))?;
     }
     Ok(Modifier::Assign { reals, integers })
-}
-
-fn moves_bones(members: Members) -> Result<Modifier> {
-    let Some(class) = members.0.class().map(|class| class.name) else {
-        return Err(members.invalid("a modifier of an unknown class"));
-    };
-    let mut outputs = [BoneOutput::Bool(false); BONE_OUTPUTS.len()];
-    for (output, (owner, member)) in outputs.iter_mut().zip(BONE_OUTPUTS) {
-        if owner == class {
-            *output = match members.0.get(member) {
-                Some(Value::Real(value)) => BoneOutput::Real(value),
-                Some(Value::Bool(value)) => BoneOutput::Bool(value),
-                _ => return Err(members.invalid(format!("no usable {member}"))),
-            };
-        }
-    }
-    Ok(Modifier::MovesBones { outputs })
 }

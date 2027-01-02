@@ -136,7 +136,7 @@ impl Graph {
             children.filter(|(child, _)| self.nodes.get(*child).is_some_and(|child| child.is_generator())).collect()
         };
         match (home.kind(), &running.state) {
-            (Some(Kind::Blend(blend)), NodeState::Blend(state)) if !blend.finds_pose => {
+            (Some(Kind::Blend(blend)), NodeState::Blend(state)) if blend.finds_pose.is_none() => {
                 let weigh = |index: usize, state: &BlendState| {
                     let child = &blend.children[index];
                     let weight = state.played_weight(blend, index)?;

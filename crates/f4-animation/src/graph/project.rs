@@ -5,7 +5,7 @@ use std::sync::Arc;
 use f4_formats::{Result, hkx::Packfile};
 
 use super::{
-    family::{Family, Files, Folders, join, required, split},
+    family::{Family, Files, Folders, Listed, file_name, join, required, split},
     names::{EventId, Names},
     node::Listens,
     read,
@@ -103,7 +103,12 @@ impl Project {
         let pairs: Vec<_> = one?.into_iter().zip(two?).collect();
         let graph = join(folder, &strings.text("behaviorFilename")?);
 
-        let family = Family::load(&graph, Folders::Project(folder), files)?;
+        let mut animations = Listed::new();
+        for bundle in strings.objects("animationBundleNameData")? {
+            let listed = Members(bundle).texts("assetNames")?;
+            animations.extend(listed.into_iter().map(|path| (file_name(&path), path)));
+        }
+        let family = Family::load(&graph, Folders::Project { folder, animations: &animations }, files)?;
         let mirrored = mirror(&family.events, &pairs);
         Ok(Self { family: Arc::new(family), listens, properties: Arc::new(properties), mirrored })
     }

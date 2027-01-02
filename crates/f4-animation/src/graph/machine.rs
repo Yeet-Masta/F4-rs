@@ -515,7 +515,7 @@ impl Graph {
         let (Some(wanted), Some(machine)) = (event, home.machine()) else { return };
         let Some(state) = self.nodes.machine(node) else { return };
         if machine.higher_event == event || machine.lower_event == event {
-            if let Some(next) = next_state(machine, state.current, machine.lower_event == event) {
+            if let Some(next) = next_state(machine, state.current, machine.higher_event == event) {
                 self.go_to(node, home, next, true);
             }
         } else if state.allows_transition() {
@@ -976,8 +976,6 @@ fn is_return(state: &MachineState, to: i32, flags: WayFlags) -> bool {
 }
 
 /// The state with the next higher or lower number.
-///
-/// The events for it have their names the wrong way round in the original: the one for the next lower state leads up.
 fn next_state(machine: &Machine, current: i32, goes_up: bool) -> Option<i32> {
     let ids = || machine.states.iter().map(|state| state.id);
     if machine.states.len() < 2 {

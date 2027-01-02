@@ -22,6 +22,8 @@ pub(super) struct BlendState {
     /// The two children around the place, and how much there is of the second one.
     interval: [usize; 2],
     part: f32,
+    /// Whether it still looks for the child that is most like the pose of the ragdoll.
+    is_finding_pose: bool,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -105,6 +107,7 @@ impl BlendState {
             order: (0..blend.children.len()).collect(),
             interval: [0; 2],
             part: 0.0,
+            is_finding_pose: blend.finds_pose.is_some(),
         }
     }
 
@@ -379,8 +382,13 @@ impl Graph {
     pub(super) fn activate_blend(&mut self, node: NodeId, blend: &Blend) {
         let Some(state) = self.blend_mut(node) else { return };
         (state.interval, state.part) = ([0; 2], 0.0);
+        state.is_finding_pose = blend.finds_pose.is_some();
         for child in &mut state.children {
             (child.is_active, child.is_new) = (false, false);
+            if blend.finds_pose.is_some() {
+                // There are no ragdolls yet, and without one nothing is found, as in the original.
+                child.weight = 0.0;
+            }
         }
         if state.find_active(blend) {
             self.request_update(node);
@@ -392,6 +400,16 @@ impl Graph {
         running.sync.pass(seconds);
         if self.blend_mut(node).is_some_and(|state| state.find_active(blend)) {
             self.request_update(node);
+        }
+    }
+
+    pub(super) fn event_in_blend(&mut self, node: NodeId, blend: &Blend, event: LocalEvent) {
+        if let (Some(events), Some(state)) = (blend.finds_pose, self.blend_mut(node)) {
+            if events.play == Some(event) {
+                state.is_finding_pose = false;
+            } else if events.find == Some(event) {
+                state.is_finding_pose = true;
+            }
         }
     }
 
@@ -425,6 +443,10 @@ impl Graph {
     pub(super) fn sync_blend(&mut self, node: NodeId, blend: &Blend) {
         let Some(home) = self.home(node) else { return };
         let Some(state) = self.blend_mut(node) else { return };
+        if state.is_finding_pose {
+            self.keep_no_step(node);
+            return;
+        }
         let mut children = Vec::new();
         for (index, child) in blend.children.iter().enumerate() {
             let weight = match blend.leader {

@@ -62,6 +62,8 @@ pub(super) enum Member {
     StartTime,
     EnforcedDuration,
     UserPart,
+    /// How much of an animation is left out, at its start and at its end.
+    Cropped(usize),
     Selected,
     StartState,
     CurrentState,
@@ -374,9 +376,10 @@ pub(super) enum Listens {
 pub(super) struct Clip {
     /// The path of the animation as the file has it.
     pub animation: Box<str>,
+    /// Whether the character gets the animation for a task, such as a gesture. This is not done yet, and the pose at rest
+    /// stands for it, as in the original until there is one.
+    pub is_chosen_outside: bool,
     pub settings: ClipSettings,
-    /// How much of the animation is left out at its start and at its end, in seconds.
-    pub cropped: [f32; 2],
     pub play: Play,
     pub flags: ClipFlags,
     pub triggers: Box<[Trigger]>,
@@ -390,6 +393,8 @@ pub(super) struct ClipSettings {
     pub enforced_duration: f32,
     /// Where it is, if variables say so.
     pub user_part: f32,
+    /// How much of the animation is left out at its start and at its end, in seconds.
+    pub cropped: [f32; 2],
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -437,8 +442,15 @@ pub(super) struct Blend {
     /// The child that all others follow.
     pub leader: Option<usize>,
     pub flags: BlendFlags,
-    /// Whether the child that is most like the present pose should count.
-    pub finds_pose: bool,
+    /// Whether the child that is most like the pose of the ragdoll is the only one that counts.
+    pub finds_pose: Option<FindsPose>,
+}
+
+/// The events after which a blend plays what it found, or looks for something else.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct FindsPose {
+    pub play: Option<LocalEvent>,
+    pub find: Option<LocalEvent>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -593,6 +605,8 @@ pub(super) enum Modifier {
     /// Moves bones, which is not done yet. What it tells variables stays as the file has it.
     MovesBones {
         outputs: [BoneOutput; 5],
+        /// The events that change something in it.
+        notices: Box<[LocalEvent]>,
     },
 }
 

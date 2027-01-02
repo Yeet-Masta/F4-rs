@@ -47,8 +47,8 @@ pub(super) struct GraphInfo {
     pub events: HashMap<LocalEvent, EventFlags>,
 }
 
-/// What a graph has to know about an animation.
-#[derive(Clone, Debug)]
+/// What a graph has to know about an animation. The pose at rest is one without a length.
+#[derive(Clone, Debug, Default)]
 pub(super) struct Source {
     /// In seconds.
     pub duration: f32,
@@ -62,10 +62,18 @@ pub(super) struct Source {
 #[derive(Clone, Copy, Debug)]
 pub(super) enum Folders<'a> {
     /// Files are named by their paths in the folder of the project.
-    Project(&'a str),
+    Project { folder: &'a str, animations: &'a Listed },
     /// Only the names of files count. Graphs are beside the first one, and animations in the first of these folders that
     /// has them.
     Added { graphs: &'a str, animations: &'a [&'a str] },
+}
+
+/// The paths of the animations that a character lists, by the names of their files.
+pub(super) type Listed = HashMap<Name, String>;
+
+/// What tells the animations of a graph apart. Two in different folders are the same if their files have the same name.
+pub(super) fn file_name(path: &str) -> Name {
+    Name::new(path.rfind('\\').map_or(path, |place| &path[place..]))
 }
 
 /// Joins two paths. Files name others as they were called before they were made for the game, when some ended with `hkt`.
@@ -91,14 +99,16 @@ pub(super) fn split(path: &str) -> (&str, &str) {
 impl Folders<'_> {
     fn graph(self, path: &str) -> String {
         match self {
-            Self::Project(folder) => join(folder, path),
+            Self::Project { folder, .. } => join(folder, path),
             Self::Added { graphs, .. } => join(graphs, split(path).1),
         }
     }
 
     fn animations(self, path: &str) -> Vec<String> {
         match self {
-            Self::Project(folder) => vec![join(folder, path)],
+            Self::Project { folder, animations } => {
+                vec![join(folder, animations.get(&file_name(path)).map_or(path, |listed| listed))]
+            }
             Self::Added { animations, .. } => animations.iter().map(|folder| join(folder, split(path).1)).collect(),
         }
     }
@@ -131,7 +141,7 @@ impl Family {
         // Who refers to which file.
         let mut references = Vec::new();
         while let Some((path, data)) = wanted.pop_front() {
-            let found = read::graph(&Packfile::read(&data)?, &mut family, matches!(folders, Folders::Project(_)))?;
+            let found = read::graph(&Packfile::read(&data)?, &mut family, matches!(folders, Folders::Project { .. }))?;
             roots.insert(Name::new(&path), found.root);
             for (node, name) in found.references {
                 let path = folders.graph(&name);
@@ -166,20 +176,27 @@ impl Family {
     }
 
     /// Finds what each clip plays. One whose animation is missing plays the pose at rest, which has no length.
+    ///
+    /// Of several animations whose files have the same name, the first one counts for all.
     fn load_clips(&mut self, folders: Folders, files: &mut Files) -> Result<()> {
         let mut known = HashMap::<Name, Arc<Source>>::new();
         let clips = self.nodes.iter().enumerate().filter_map(|(number, node)| match &node.kind {
-            Kind::Clip(clip) => Some((LocalNode(number as u32), clip.animation.clone())),
+            Kind::Clip(clip) => {
+                let animation = (!clip.is_chosen_outside).then(|| clip.animation.clone());
+                Some((LocalNode(number as u32), animation))
+            }
             _ => None,
         });
         for (node, animation) in clips.collect::<Vec<_>>() {
-            let paths = folders.animations(&animation);
-            let Some(first) = paths.first() else { continue };
-            let name = Name::new(first);
+            let Some(animation) = animation else {
+                self.clips.insert(node, Arc::new(Source::default()));
+                continue;
+            };
+            let name = file_name(&animation);
             let source = if let Some(source) = known.get(&name) {
                 Arc::clone(source)
             } else {
-                let source = Arc::new(self.source(&paths, files)?);
+                let source = Arc::new(self.source(&folders.animations(&animation), files)?);
                 known.insert(name, Arc::clone(&source));
                 source
             };
@@ -196,7 +213,7 @@ impl Family {
                 return Ok(source);
             }
         }
-        Ok(Source { duration: 0.0, is_additive: false, notes: Box::default() })
+        Ok(Source::default())
     }
 }
 

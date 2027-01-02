@@ -331,6 +331,11 @@ impl Graph {
             self.event_in_driven(node, *driven, event);
             return;
         }
+        if matches!(self.modifier_mut(node), Some((_, (Modifier::MovesBones { notices, .. }, _))) if notices.contains(&event))
+        {
+            self.response.has_changed = true;
+            return;
+        }
         let mut dice = self.dice.clone();
         let Some((_, (Modifier::EveryNth { wanted, sent, count, least, is_random }, memory))) = self.modifier_mut(node)
         else {

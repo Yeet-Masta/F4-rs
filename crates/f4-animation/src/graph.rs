@@ -408,6 +408,7 @@ impl Graph {
     fn pass_on_events(&mut self) {
         /// Events that lead to each other in a circle end here.
         const MOST_ROUNDS: usize = 5;
+        let mut heard = Vec::new();
         for _ in 0..MOST_ROUNDS {
             let mut events: Vec<(EventId, Option<Payload>)> = Vec::new();
             for event in std::mem::take(&mut self.queue) {
@@ -419,15 +420,16 @@ impl Graph {
                 break;
             }
             for (event, payload) in events {
-                self.keep(event, payload.as_ref());
+                self.keep(&mut heard, event, payload.as_ref());
                 self.hear(event);
             }
         }
         self.queue.clear();
+        self.heard.append(&mut heard);
     }
 
-    /// Keeps an event for outside. Entering and leaving the same in one step counts as nothing.
-    fn keep(&mut self, event: EventId, payload: Option<&Payload>) {
+    /// Keeps an event for outside. Entering and leaving the same at once counts as nothing.
+    fn keep(&self, heard: &mut Vec<Event>, event: EventId, payload: Option<&Payload>) {
         const ENTER: &str = "Enter";
         const EXIT: &str = "Exit";
         let Some(name) = self.events.name(event.0) else { return };
@@ -442,10 +444,10 @@ impl Graph {
         } else {
             None
         };
-        if let Some(place) = opposite.and_then(|opposite| self.heard.iter().position(|kept| is(kept, opposite))) {
-            self.heard.remove(place);
-        } else if !self.heard.iter().any(|kept| is(kept, payload)) {
-            self.heard.push(Event { name: name.to_owned(), payload: payload.to_owned() });
+        if let Some(place) = opposite.and_then(|opposite| heard.iter().position(|kept| is(kept, opposite))) {
+            heard.remove(place);
+        } else if !heard.iter().any(|kept| is(kept, payload)) {
+            heard.push(Event { name: name.to_owned(), payload: payload.to_owned() });
         }
     }
 
@@ -464,6 +466,7 @@ impl Graph {
             }
             match home.kind() {
                 Some(Kind::Machine(_) | Kind::Added { .. }) => self.event_in_machine(node, &home, Some(event)),
+                Some(Kind::Blend(blend)) => self.event_in_blend(node, blend, event),
                 Some(Kind::Layers(layers)) => self.event_in_layers(node, layers, event),
                 Some(Kind::Cyclic(cyclic)) => self.event_in_cyclic(node, cyclic, event),
                 _ if !is_generator => self.event_in_modifier(node, &home, event),

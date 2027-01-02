@@ -14,6 +14,8 @@ use super::{
 #[derive(Clone, Debug)]
 pub(super) struct ClipState {
     pub settings: ClipSettings,
+    /// How much of the animation was left out at each side when it began, which still counts for some of its times.
+    began_cropped: [f32; 2],
     /// Whether it begins where it was told to, and not at its start.
     pub keeps_time: bool,
     /// Where in the animation it is, in seconds.
@@ -37,14 +39,11 @@ struct Step {
     ends: bool,
 }
 
-/// How long the part of an animation is that a clip plays.
-fn length(clip: &Clip, source: &Source) -> f32 {
-    (source.duration - (clip.cropped[1] + clip.cropped[0])).max(0.0)
-}
-
-/// The same, rounded as the original does it where a clip comes round to its start.
-fn round_length(clip: &Clip, source: &Source) -> f32 {
-    source.duration - clip.cropped[1] - clip.cropped[0]
+impl ClipSettings {
+    /// How long the part of an animation is that a clip plays.
+    fn length(&self, source: &Source) -> f32 {
+        (source.duration - (self.cropped[1] + self.cropped[0])).max(0.0)
+    }
 }
 
 impl Trigger {
@@ -62,6 +61,7 @@ impl ClipState {
     pub fn new(clip: &Clip) -> Self {
         Self {
             settings: clip.settings,
+            began_cropped: clip.settings.cropped,
             keeps_time: false,
             time: 0.0,
             passed: 0.0,
@@ -89,8 +89,9 @@ impl ClipState {
 
     /// Goes back to the start.
     fn restart(&mut self, clip: &Clip, source: &Source) {
-        let duration = length(clip, source);
-        let [cropped, _] = clip.cropped;
+        let duration = self.settings.length(source);
+        self.began_cropped = self.settings.cropped;
+        let [cropped, _] = self.settings.cropped;
         if clip.play == Play::ByUser {
             self.time = duration * self.settings.user_part + cropped;
         } else {
@@ -116,12 +117,14 @@ impl ClipState {
     }
 
     /// The time after a step, and how often it came round. It never does so more than twice at once.
-    fn time_after(&self, clip: &Clip, duration: f32, step: f32) -> (f32, i32) {
+    fn time_after(&self, source: &Source, step: f32) -> (f32, i32) {
         const MOST_ROUNDS: i32 = 2;
+        let [cropped, end_cropped] = self.began_cropped;
+        // In this order, as it is rounded like this.
+        let duration = source.duration - end_cropped - cropped;
         if duration <= 0.0 {
             return (self.time.max(0.0), 0);
         }
-        let [cropped, _] = clip.cropped;
         let time = self.time - cropped + step;
         let (time, rounds) = if time > duration {
             match whole(time / duration) {
@@ -139,8 +142,8 @@ impl ClipState {
 
     /// Where the next step leads.
     fn step(&self, clip: &Clip, source: &Source, seconds: f32) -> Step {
-        let duration = length(clip, source);
-        let [cropped, _] = clip.cropped;
+        let duration = self.settings.length(source);
+        let [cropped, _] = self.settings.cropped;
         if clip.play == Play::ByUser {
             let place = |part: f32| duration * part + cropped;
             let (from, to) = (place(self.previous_part), place(self.settings.user_part));
@@ -148,13 +151,14 @@ impl ClipState {
         }
         let from = self.time;
         let step = seconds * self.speed(clip, duration);
-        let (to, rounds) = self.time_after(clip, round_length(clip, source), step);
-        let end = duration + cropped;
+        let (to, rounds) = self.time_after(source, step);
+        let [began, _] = self.began_cropped;
+        let end = duration + began;
         match clip.play {
             Play::Once if from + step - end >= 0.0 => Step { from, to: end, rounds: 0, ends: true },
-            Play::Once if cropped - (from + step) >= 0.0 => Step { from, to: cropped, rounds: 0, ends: true },
+            Play::Once if began - (from + step) >= 0.0 => Step { from, to: began, rounds: 0, ends: true },
             Play::ThereAndBack if rounds % 2 != 0 => {
-                Step { from, to: 2.0 * cropped + (duration - to), rounds, ends: false }
+                Step { from, to: 2.0 * began + (duration - to), rounds, ends: false }
             }
             Play::Once | Play::Repeat | Play::ByUser | Play::ThereAndBack => Step { from, to, rounds, ends: false },
         }
@@ -163,7 +167,7 @@ impl ClipState {
     /// Lets time pass, and gives the events that come.
     fn advance(&mut self, clip: &Clip, source: &Source, seconds: f32) -> Vec<Signal> {
         const LEAST_SPEED: f32 = 0.001;
-        let duration = length(clip, source);
+        let duration = self.settings.length(source);
         if self.settings.speed.is_nan() || self.settings.speed.abs() < LEAST_SPEED {
             self.settings.speed = if self.settings.speed > 0.0 { LEAST_SPEED } else { -LEAST_SPEED };
         }
@@ -176,7 +180,7 @@ impl ClipState {
         let speed = self.speed(clip, duration);
         if self.is_at_end {
             // It goes on if it was turned round meanwhile.
-            self.is_at_end = if self.time <= clip.cropped[0] { speed <= 0.0 } else { speed >= 0.0 };
+            self.is_at_end = if self.time <= self.began_cropped[0] { speed <= 0.0 } else { speed >= 0.0 };
         }
         let mut events = Vec::new();
         if !self.is_at_end {
@@ -206,36 +210,30 @@ impl ClipState {
     /// The events of a step that come in every round.
     fn repeated_events(&self, clip: &Clip, duration: f32, step: Step, events: &mut Vec<Signal>) {
         if step.rounds == 0 {
-            self.events_between(clip, duration, [step.from, step.to], self.is_at_end, events);
+            self.events_between(duration, [step.from, step.to], self.is_at_end, events);
             return;
         }
-        let start = clip.cropped[0];
+        let start = self.began_cropped[0];
         let end = duration + start;
         let mut is_forwards = self.speed(clip, duration) > 0.0;
         let turns = clip.play == Play::ThereAndBack;
-        self.events_between(clip, duration, [step.from, if is_forwards { end } else { start }], true, events);
+        self.events_between(duration, [step.from, if is_forwards { end } else { start }], true, events);
         for _ in 1..step.rounds.unsigned_abs() {
             is_forwards ^= turns;
-            self.events_between(clip, duration, [start, end], true, events);
+            self.events_between(duration, [start, end], true, events);
         }
         is_forwards ^= turns;
-        self.events_between(clip, duration, [if is_forwards { start } else { end }, step.to], self.is_at_end, events);
+        self.events_between(duration, [if is_forwards { start } else { end }, step.to], self.is_at_end, events);
     }
 
     /// The events between two times. Those at the later one only count if it `includes_last`.
-    fn events_between(
-        &self,
-        clip: &Clip,
-        duration: f32,
-        [from, to]: [f32; 2],
-        includes_last: bool,
-        events: &mut Vec<Signal>,
-    ) {
-        let [cropped, _] = clip.cropped;
+    fn events_between(&self, duration: f32, [from, to]: [f32; 2], includes_last: bool, events: &mut Vec<Signal>) {
+        let [cropped, _] = self.settings.cropped;
+        let [began, _] = self.began_cropped;
         let enforced = self.settings.enforced_duration;
         let scale = if enforced > 0.0 { enforced / duration } else { 1.0 };
         let (low, high) = if from > to { (to, from) } else { (from, to) };
-        let (low, high) = ((low - cropped) * scale, (high - cropped) * scale);
+        let (low, high) = ((low - began) * scale, (high - began) * scale);
         for trigger in self.triggers.iter().filter(|trigger| !trigger.is_once) {
             // There and back again, as this rounds the time like those that it is compared with.
             let time = (trigger.time_in(duration) * scale + cropped) - cropped;
@@ -247,7 +245,7 @@ impl ClipState {
 
     /// Jumps to a time in seconds, as if it had played since its start.
     fn jump(&mut self, clip: &Clip, source: &Source, seconds: f32) {
-        let mut duration = length(clip, source);
+        let mut duration = self.settings.length(source);
         let turns = clip.play == Play::ThereAndBack && !clip.flags.contains(ClipFlags::HALF_IS_WHOLE);
         let mut time = self.speed(clip, duration).abs() * seconds + self.start(duration);
         self.is_backwards = false;
@@ -265,13 +263,14 @@ impl ClipState {
         if self.settings.speed < 0.0 {
             time = duration - time;
         }
-        self.time = time + clip.cropped[0];
+        self.began_cropped = self.settings.cropped;
+        self.time = time + self.settings.cropped[0];
         self.keeps_time = true;
     }
 
     /// What others need to keep step with it. Events get their numbers in the character, and their flags, by `find`.
     fn sync(&self, clip: &Clip, source: &Source, before: Sync, find: impl Fn(&Trigger) -> Option<Mark>) -> Sync {
-        let duration = length(clip, source);
+        let duration = self.settings.length(source);
         let speed = self.speed(clip, duration);
         let mut sync = before;
         sync.clear_points();
@@ -287,7 +286,7 @@ impl ClipState {
                 sync.time = 0.0;
                 return sync;
             }
-            let mut time = (self.time - clip.cropped[0] - self.start(duration)) * slowness;
+            let mut time = (self.time - self.began_cropped[0] - self.start(duration)) * slowness;
             if time < 0.0 {
                 time += total;
             }
@@ -329,9 +328,9 @@ impl Graph {
         self.with_clip(node, |state, clip, source| {
             state.triggers = clip.triggers.to_vec();
             if !clip.flags.contains(ClipFlags::IGNORES_ANNOTATIONS) {
-                let duration = length(clip, source);
+                let duration = state.settings.length(source);
                 for (time, event, payload) in &source.notes {
-                    let time = time - clip.cropped[0];
+                    let time = time - state.settings.cropped[0];
                     if (0.0..=duration).contains(&time) && home.event_flags(*event).is_some() {
                         let signal = Signal { event: Some(*event), payload: payload.clone() };
                         state.triggers.push(Trigger { time, signal, is_from_end: false, is_once: false });
