@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use f4_ai::conversation::{Subject, occasions, remarks::PlayerAction};
 use f4_core::random::Random;
 use f4_formats::plugin::Tag;
-use f4_forms::{Forms, Link, answer::Answer, condition::Condition, dialogue::Topic, quest::Quest};
+use f4_forms::{Form, Forms, Link, answer::Answer, condition::Condition, dialogue::Topic, quest::Quest, scene::Scene};
 use f4_gameplay::dialogue::{Chooser, Circumstances, Date, Memory, Occasion, Quests, Talk, Topics};
 use f4_oracle::records::GameForm;
 use f4_world::ReferenceKey;
@@ -34,8 +34,20 @@ pub fn all_occasions() -> Vec<Tag> {
         occasions::CORPSE,
         occasions::DEATH,
         occasions::SENT_TO_PLAYER,
+        occasions::NO_ANSWER,
     ];
     of_talks.into_iter().chain(PlayerAction::ALL.map(PlayerAction::occasion)).collect()
+}
+
+/// The scenes in which the player takes part, as they or their templates say.
+pub fn talks(forms: &Forms) -> Vec<Link<Scene>> {
+    const WITH_PLAYER: u32 = 0x20;
+
+    let is_talk = |scene: &&Form<Scene>| {
+        let template = scene.data.template.and_then(|template| forms.get(template));
+        template.unwrap_or(scene).data.flags & WITH_PLAYER != 0
+    };
+    forms.scenes.iter().filter(is_talk).map(|scene| Link::new(scene.id)).collect()
 }
 
 impl Library {
@@ -67,6 +79,12 @@ impl Library {
             }
         }
         library
+    }
+
+    /// Everything that can be said about the topics.
+    pub fn answers(&self, forms: &Forms) -> Vec<Link<Answer>> {
+        let answers = self.topics.iter().flat_map(|topic| &forms.get(*topic).unwrap().data.answers);
+        answers.copied().filter(|answer| forms.get(*answer).is_some()).collect()
     }
 
     /// Some quests: a few for each occasion.

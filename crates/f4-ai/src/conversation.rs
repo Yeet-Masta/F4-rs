@@ -6,6 +6,7 @@
 //! - [`partners`]: who chats with whom, and when they look for somebody again.
 //! - [`remarks`]: what people say about something that the player does.
 //! - [`greeting`]: how somebody speaks to the player, or is spoken to, and what ends that.
+//! - [`with_player`]: somebody who talks with the player, until one of them has enough.
 //! - [`meeting`]: two people who go to each other to talk.
 //! - [`steps`]: the steps of packages in which people talk.
 //!
@@ -20,6 +21,7 @@ pub mod remarks;
 pub mod steps;
 #[cfg(test)]
 mod tests;
+pub mod with_player;
 
 use std::collections::VecDeque;
 
@@ -80,6 +82,19 @@ settings! {
         meeting_distance: i32 = Game("iAISocialDistanceToTriggerEvent", 90),
         /// The same if they see each other already.
         meeting_distance_in_sight: i32 = Game("iAIMaxSocialDistanceToTriggerEvent", 500),
+        /// How far the player can go away from those who talk with them, if the scene does not say it, in game units.
+        leave_distance: f32 = Game("fAIInDialogueModeWithPlayerDistance", 250.0),
+        /// How near the player has to be to them for the game to slow down, in game units.
+        slow_distance: f32 = Game("fAIInDialogueModeSlowDownPlayerDistance", 190.0),
+        /// Whether the menu is only hidden if the player goes too far away, and they can come back for a while.
+        waits_for_player: bool = Ini("bDialogueDelayMenuExit:Dialogue", true),
+        /// For how many seconds the player can come back.
+        return_time: f32 = Game("fGameOutofDialogueMenuTimer", 25.0),
+        /// The same if the camera for talking is used.
+        return_time_in_camera: f32 = Game("fGameOutofDialogueCameraMenuTimer", 0.1),
+        /// For how many seconds the player has to look at somebody until the menu comes back, with a weapon in their
+        /// hands.
+        before_heeding: f32 = Game("fAIDelayShowDialogueMenuonFocus", 1.0),
         /// How near somebody has to be to a dead body to say something about it, in game units.
         corpse_distance: f32 = Game("fDeadReactionDistance", 400.0),
     }
@@ -99,6 +114,8 @@ pub mod occasions {
     pub const CORPSE: Tag = Tag(*b"NOTI");
     /// Somebody dies.
     pub const DEATH: Tag = Tag(*b"DETH");
+    /// Somebody waits for the player to answer.
+    pub const NO_ANSWER: Tag = Tag(*b"WFPI");
     /// Somebody was sent to the player to tell them something.
     pub const SENT_TO_PLAYER: Tag = Tag(*b"PFGT");
 
@@ -133,6 +150,8 @@ pub mod occasions {
 mod answer_flags {
     /// The player hears it also if the speaker is in a scene.
     pub const INTERRUPTS: u16 = 0x80;
+    /// The scene ends in which the speaker is.
+    pub const ENDS_SCENE: u16 = 0x40;
     /// The speaker can go on walking meanwhile.
     pub const MAY_WALK: u16 = 0x400;
 }
@@ -375,6 +394,14 @@ pub enum Deed {
     },
     /// Nobody hears them, but what an answer brings about happens as if they had said it.
     SaySilently(Link<Answer>),
+    /// They go on with the line that they have, if they wait for something before its next response.
+    GoOnSpeaking,
+    /// They say what has waited the longest for the line of now to end.
+    SayWaitingLine,
+    /// The player can go on before their line is over.
+    AllowSkipping,
+    /// They make a gesture as somebody who listens, if their package has none of its own.
+    Listen,
     /// The line that they have is forgotten.
     ForgetLine,
     /// They look at somebody because of something that they do. See
@@ -468,8 +495,8 @@ pub struct Around {
     pub is_building: bool,
     /// Whether the menu for talking is open.
     pub is_menu_open: bool,
-    /// Whether the camera for talking is used.
-    pub has_talk_camera: bool,
+    /// Whether the player has spoken to somebody, who has not answered yet.
+    pub has_player_begun: bool,
     /// Whether the player is at a workbench, or uses a menu like that of one.
     pub is_crafting: bool,
     /// Whether the player sleeps or waits.

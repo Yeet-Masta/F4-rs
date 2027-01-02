@@ -2,7 +2,7 @@
 
 use f4_ai::{
     conversation::{
-        occasions,
+        Subject, occasions,
         steps::{SayStep, SeekTalk, TalkStep, orders::SayOrders},
     },
     packages::{
@@ -97,6 +97,14 @@ fn numbers(choice: TopicChoice) -> [u32; 2] {
         TopicChoice::Topic(topic) => [0, topic.map_or(0, |topic| topic.id.0)],
         TopicChoice::Occasion(letters) => [1, occasions::number(Tag(letters)).unwrap()],
     }
+}
+
+/// The same for what a package wants somebody to say to the player.
+pub fn numbers_of(subject: Subject) -> [u32; 2] {
+    numbers(match subject {
+        Subject::Topic(topic) => TopicChoice::Topic(Some(topic)),
+        Subject::Occasion(letters) => TopicChoice::Occasion(letters.0),
+    })
 }
 
 fn choice_at(at: usize) -> TopicChoice {

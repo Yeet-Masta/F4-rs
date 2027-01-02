@@ -10,4 +10,5 @@ mod passing;
 mod stage;
 mod steps;
 mod street;
+mod with_player;
 mod words;

@@ -25,6 +25,7 @@ use f4_oracle::game::Game;
 use crate::{
     stage::Stage,
     street::{CROWD, Note, Street},
+    with_player::{LOOKS_AHEAD, LOST, Moment},
 };
 
 pub type Function = *const c_void;
@@ -92,6 +93,9 @@ thread_local! {
     static PLACES: Cell<[usize; 2]> = const { Cell::new([0; 2]) };
     /// Where the topics are, by their numbers.
     static TOPICS: RefCell<BTreeMap<u32, usize>> = const { RefCell::new(BTreeMap::new()) };
+    /// The step that sends somebody to the player, and the topic of their package.
+    static SENT: Cell<(usize, usize)> = const { Cell::new((0, 0)) };
+    static AUDIO: usize = zeros(0x300);
     static ORDERS: Cell<Orders> = const { Cell::new(Orders { inputs: [0; 5], listener: None }) };
     /// What makes the steps of packages by their names. It only knows how somebody talks.
     static MAKERS: usize = makers();
@@ -339,6 +343,10 @@ stand_ins! { functions:
         _: usize, who: usize, _: usize, answer: usize, shows_subtitle: bool, _: bool, _: bool, is_order: bool
     ) -> bool {
         let who = actor(who);
+        if answer == 0 {
+            did(who, Deed::GoOnSpeaking);
+            return true;
+        }
         let link = link_of(answer).unwrap_or_else(|| stop("no answer"));
         if is_order {
             did(who, Deed::SayByOrder { answer: link, shows_subtitle });
@@ -393,6 +401,59 @@ stand_ins! { functions:
     0x1_40eb_3540 forget_action(_: usize, action: u32, _: usize) {
         street(|street| street.notes.push(Note::Forgets(PlayerAction::ALL[action as usize - 1])));
     }
+
+    // Talks with the player.
+    0x1_40ca_41c0 find_middle(_: usize) { street(|street| street.notes.push(Note::FindsMiddle)); }
+    0x1_41ac_9a70 audio() -> usize { AUDIO.with(|audio| *audio) }
+    0x1_40ca_3110 speaker(_: usize) -> usize {
+        street(|street| street.speaker).map_or(0, |who| body(who).actor)
+    }
+    0x1_4058_f6f0 offer_choice(scene: usize) -> bool {
+        let looks_ahead = read::<u32>(scene + 0xb8) & LOOKS_AHEAD != 0;
+        street(|street| {
+            street.notes.push(Note::Offers(link_of(scene).unwrap_or_else(|| stop("no scene")), looks_ahead));
+            street.moment.has_choice
+        })
+    }
+    0x1_40ca_2d00 allow_skipping(_: usize, is_on: bool) {
+        if !is_on { stop("the player can no longer go on"); }
+        street(|street| street.notes.push(Note::AllowsSkipping));
+    }
+    0x1_402c_9910 distance_of(_: usize) -> f32 { street(|street| street.moment.distance) }
+    0x1_4040_f5b0 distance_to_point(who: usize, point: &[f32; 3]) -> f32 {
+        if actor(who) != 0 || *point != MIDDLE { stop("another distance"); }
+        street(|street| street.moment.to_middle)
+    }
+    0x1_4124_e7f0 is_camera(_: usize, state: u32) -> bool {
+        if state != 0xc { stop("another camera"); }
+        street(|street| street.moment.listening.is_in_camera)
+    }
+    0x1_4058_ed90 walk_away(scene: usize, is_on: bool) {
+        if !is_on { stop("the player comes back"); }
+        let link = link_of(scene).unwrap_or_else(|| stop("no scene"));
+        let is_lost = street(|street| {
+            street.walks_away(link);
+            street.lost.contains(&link)
+        });
+        for who in 0..CROWD {
+            if asks(who, |it| it.person.scene.is_some_and(|scene| scene.scene == link)) {
+                let at = body(who).scene + 0x28;
+                let flags: u32 = read(at);
+                write(at, if is_lost { flags | LOST } else { flags & !LOST });
+            }
+        }
+    }
+    0x1_40ca_3f50 end_talk(_: usize, who: usize, scene: usize, _: bool) {
+        let who = actor(who);
+        street(|street| street.notes.push(Note::EndsTalk(who, link_of(scene))));
+    }
+    0x1_40e3_a9c0 say_waiting(_: usize, who: usize) { did(actor(who), Deed::SayWaitingLine); }
+    0x1_40d9_3bf0 listen(who: usize, _: usize) { did(actor(who), Deed::Listen); }
+    // The package that sends somebody to the player.
+    0x1_40e7_2d30 running_step(_: usize) -> usize { 0 }
+    0x1_4009_3c70 step_of(_: usize) -> usize { SENT.get().0 }
+    0x1_40d7_f780 package_for_every_day(_: usize) -> usize { 1 }
+    0x1_4071_8000 topic_of_package(_: usize) -> usize { SENT.get().1 }
 
     // Meetings.
     0x1_40e7_2c50 drop_interruption(_: usize, who: usize) { did(actor(who), Deed::DropInterruption); }
@@ -546,6 +607,9 @@ const IGNORED: [usize; 17] = [
 /// Where a package says how fast people are.
 const SPEED: usize = 0x26;
 
+/// The middle of those who talk, which only has to be the same everywhere.
+pub const MIDDLE: [f32; 3] = [11.0, 12.0, 13.0];
+
 /// How near the first one of a meeting has to stay to the second.
 pub const RADIUS: f32 = 170.0;
 
@@ -620,6 +684,12 @@ mod table {
     extern "win64" fn scene(who: usize) -> usize {
         let who = actor(who);
         asks(who, |it| it.person.scene.map_or(0, |_| body(who).scene))
+    }
+    extern "win64" fn join(who: usize, scene: usize) {
+        let who = actor(who);
+        street(|street| street.joins(who, link_of(scene).unwrap_or_else(|| stop("no scene"))));
+        // Each person has their own copy of the scene.
+        write(body(who).scene, read::<[u8; 0x100]>(scene));
     }
     extern "win64" fn opening(who: usize) -> usize {
         let who = actor(who);
@@ -731,11 +801,12 @@ mod table {
                 write(table + place, unexpected as Function);
             }
         }
-        let functions: [(usize, Function); 18] = [
+        let functions: [(usize, Function); 19] = [
             // A new package has not been done yet, which the one for a meeting says when it is made.
             (0x570, nothing as Function),
             (0x270, is_talking as Function),
             (0x2e0, scene as Function),
+            (0x2e8, join as Function),
             (0x2f8, opening as Function),
             (0x308, stop_talking as Function),
             (0x460, model as Function),
@@ -815,7 +886,7 @@ impl Drop for Replaced {
 /// The street in the game.
 pub struct Original {
     pub lists: usize,
-    menu: usize,
+    pub menu: usize,
     _replaced: Replaced,
 }
 
@@ -837,7 +908,7 @@ pub struct Frame {
     pub is_building: bool,
     pub is_crafting: bool,
     pub is_menu_open: bool,
-    pub has_talk_camera: bool,
+    pub has_player_begun: bool,
     pub is_crowded: bool,
     pub is_resting: bool,
     pub is_feeding: bool,
@@ -890,7 +961,25 @@ impl Original {
         for who in 0..CROWD {
             let (scene, opening) = asks(who, |it| (it.person.scene, it.person.opening));
             let it = body(who);
-            let bits = scene.map_or(0, |scene| u32::from(scene.is_paused) << 2 | u32::from(scene.is_chat) << 5);
+            let is_lost = scene.is_some_and(|scene| street(|street| street.lost.contains(&scene.scene)));
+            let bits = scene.map_or(0, |scene| {
+                u32::from(scene.is_paused) << 2 | u32::from(scene.is_chat) << 5 | if is_lost { LOST } else { 0 }
+            });
+            let record = scene.and_then(|scene| street(|street| street.words.forms).get(scene.scene));
+            write(it.scene + 0x14, scene.map_or(0, |scene| scene.scene.id.0));
+            write(it.scene + 0xb8, record.map_or(0, |record| record.data.flags));
+            let (mut record, mut at) = (record, it.scene);
+            while let Some(scene) = record {
+                let forms = street(|street| street.words.forms);
+                let template = stage.game_forms.address(&stage.game, scene.data.template);
+                write(at + 0xb0, template);
+                record = scene.data.template.and_then(|template| forms.get(template));
+                if let Some(other) = record {
+                    write(template + 0xb8, other.data.flags);
+                }
+                at = template;
+            }
+            write(it.scene + 0xd8, street(|street| street.moment.width));
             write(it.scene + 0x28, bits);
             write(it.actor + 0x2d4, 0.0f32);
             write(it.opening + 0x30, stage.game_forms.address(&stage.game, opening));
@@ -901,7 +990,7 @@ impl Original {
         write(self.menu + 0x4c, frame.is_menu_open);
         write(self.menu + 0x14, handle(street(|street| street.speaker)));
         let player = body(0).actor;
-        write(player + 0xe00, if frame.has_talk_camera { 0x40u8 } else { 0 });
+        write(player + 0xe00, if frame.has_player_begun { 0x40u8 } else { 0 });
         write(read::<usize>(VATS) + 0x40, u32::from(frame.is_targeting));
         OPEN_MENUS.set([frame.is_targeting, frame.is_building, frame.is_crafting, frame.is_resting, frame.is_feeding]);
     }
@@ -1151,6 +1240,29 @@ pub fn set_orders(wanted: Option<[u32; 2]>, listener: Option<Option<usize>>, swi
 /// What was written down since the last time.
 pub fn take_notes() -> Vec<Note> {
     street(|street| std::mem::take(&mut street.notes))
+}
+
+/// What the game is told of somebody who talks with the player. `wanted` is what the steps of their package have.
+pub fn set_moment(moment: &Moment, wanted: Option<[u32; 2]>) {
+    extern "win64" fn itself(step: usize) -> usize {
+        step
+    }
+    extern "win64" fn choice(step: usize) -> usize {
+        step + 0x10
+    }
+
+    AIMED_AT.set(moment.aims_at);
+    AUDIO.with(|audio| write(audio + 0x20c, u32::from(moment.listening.hears_nothing) << 5));
+    let step = wanted.map_or(0, |wanted| {
+        let [step, table] = [zeros(0x20), zeros(0x20)];
+        write(step, table);
+        write(step + 0x10, wanted);
+        write(table + 0x10, itself as Function);
+        write(table + 0x18, choice as Function);
+        step
+    });
+    let topic = moment.topic_of_package().map_or(0, |topic| TOPICS.with_borrow(|topics| topics[&topic.id.0]));
+    SENT.set((step, topic));
 }
 
 /// Lets the game find the topics by their numbers.

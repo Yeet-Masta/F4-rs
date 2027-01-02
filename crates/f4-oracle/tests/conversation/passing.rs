@@ -19,6 +19,7 @@ use crate::{
     stage::{Plugins, Stage, World, changed_plugins, with_stage},
     steps::{self, Steps},
     street::{CROWD, Choices, Facts, Street, keys, once_in, pick},
+    with_player,
     words::{self, Library, Words},
 };
 
@@ -62,6 +63,8 @@ fn people_on_the_street_say_the_same() {
         let choices = Choices {
             topics: library.topics.clone(),
             scenes: plugins.forms.scenes.iter().map(|scene| Link::new(scene.id)).collect(),
+            talks: words::talks(&plugins.forms),
+            answers: library.answers(&plugins.forms),
         };
         stage.set_date(words::NOW);
         let mut seen = BTreeMap::new();
@@ -159,6 +162,7 @@ fn one_street(
     world.begin(seed);
     let keys = keys();
     let forms = &plugins.forms;
+    let mut facts = Facts::new(&mut random, choices, keys);
     let street = |world, memory| Street {
         keys,
         crowd: Vec::new(),
@@ -168,11 +172,13 @@ fn one_street(
         shared: [0; CROWD],
         meetings: [Meeting { first: keys[0], second: keys[0], has_scene: false }; CROWD],
         can_search: true,
+        moment: facts.moment,
+        can_skip: false,
+        lost: Vec::new(),
         chats: 0,
         notes: Vec::new(),
         words: Words { forms, topics, running: running.clone(), memory, dice: Random::new(1), world },
     };
-    let mut facts = Facts::new(&mut random, choices, keys);
     let (mut ours, mut theirs) = (street(world, memory), street(World::new(), Memory::default()));
     ours.take(&facts);
     theirs.take(&facts);
@@ -186,13 +192,6 @@ fn one_street(
         talks.begin(key);
         talks.come_near(key, &mut dice, &settings);
     }
-    let answers: Vec<Link<Answer>> = library
-        .topics
-        .iter()
-        .flat_map(|topic| &forms.get(*topic).unwrap().data.answers)
-        .copied()
-        .filter(|answer| forms.get(*answer).is_some())
-        .collect();
 
     let mut both = Both {
         stage,
@@ -215,7 +214,7 @@ fn one_street(
             is_building: once_in(&mut random, 40),
             is_crafting: once_in(&mut random, 40),
             is_menu_open: once_in(&mut random, 40),
-            has_talk_camera: once_in(&mut random, 40),
+            has_player_begun: once_in(&mut random, 40),
             is_crowded: once_in(&mut random, 20),
             is_resting: once_in(&mut random, 20),
             is_feeding: once_in(&mut random, 40),
@@ -227,7 +226,7 @@ fn one_street(
             is_targeting: frame.is_targeting,
             is_building: frame.is_building,
             is_menu_open: frame.is_menu_open,
-            has_talk_camera: frame.has_talk_camera,
+            has_player_begun: frame.has_player_begun,
             is_crafting: frame.is_crafting,
             is_feeding: frame.is_feeding,
             is_resting: frame.is_resting,
@@ -235,7 +234,7 @@ fn one_street(
             ignores_detection: once_in(&mut random, 10),
         };
         original::write(original.lists + 0x30, !both.around.ignores_detection);
-        one_step(&mut both, &mut random, &answers, seed * 1000 + step);
+        one_step(&mut both, &mut random, &choices.answers, seed * 1000 + step);
     }
     (ours.words.world, ours.words.memory)
 }
@@ -269,6 +268,7 @@ fn one_step(both: &mut Both<'_, '_>, random: &mut Random, answers: &[Link<Answer
         };
         take_turn(both, who, turn, seed + who as u32);
     }
+    with_player::go_on(both, seed);
     both.compare(
         "chatter",
         seed,

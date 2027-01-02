@@ -27,7 +27,10 @@ use f4_world::ReferenceKey;
 use glam::Vec3;
 use slotmap::SlotMap;
 
-use crate::words::Words;
+use crate::{
+    with_player::{Moment, holds_player},
+    words::Words,
+};
 
 /// How many people there are. The first one is the player.
 pub const CROWD: usize = 7;
@@ -52,6 +55,14 @@ pub enum Note {
     Forgets(PlayerAction),
     Opens(usize, bool, Option<Link<Answer>>, bool),
     Closes,
+    /// The middle of those who talk is looked for.
+    FindsMiddle,
+    /// The player gets something to choose in a scene, perhaps from what comes next.
+    Offers(Link<Scene>, bool),
+    AllowsSkipping,
+    WalksAway(Link<Scene>),
+    EndsTalk(usize, Option<Link<Scene>>),
+    JoinsScene(usize, Link<Scene>),
 }
 
 /// Somebody, and what others find out about them.
@@ -95,6 +106,11 @@ pub struct Street<'a> {
     pub shared: [usize; CROWD],
     pub meetings: [Meeting; CROWD],
     pub can_search: bool,
+    /// One who talks with the player, whether the player can go on before their line is over, and the scenes from which
+    /// the player has walked away.
+    pub moment: Moment,
+    pub can_skip: bool,
+    pub lost: Vec<Link<Scene>>,
     pub chats: u32,
     pub notes: Vec<Note>,
     pub words: Words<'a>,
@@ -110,6 +126,8 @@ pub struct Facts {
     pub shared: [usize; CROWD],
     pub meetings: [Meeting; CROWD],
     pub can_search: bool,
+    pub moment: Moment,
+    pub lost: Vec<Link<Scene>>,
 }
 
 pub fn keys() -> [ReferenceKey; CROWD] {
@@ -130,6 +148,9 @@ pub fn pick<T: Copy>(random: &mut Random, from: &[T]) -> T {
 pub struct Choices {
     pub topics: Vec<Link<Topic>>,
     pub scenes: Vec<Link<Scene>>,
+    /// Scenes in which the player takes part.
+    pub talks: Vec<Link<Scene>>,
+    pub answers: Vec<Link<Answer>>,
 }
 
 impl Somebody {
@@ -287,9 +308,12 @@ impl Facts {
             shared: std::array::from_fn(|who| who),
             meetings: [meeting; CROWD],
             can_search: true,
+            moment: Moment::random(random, choices),
+            lost: Vec::new(),
         };
         facts.place(random);
         facts.settle(random, keys);
+        facts.talk(random, choices);
         facts
     }
 
@@ -319,6 +343,28 @@ impl Facts {
         self.menu_works = !once_in(random, 4);
         self.can_search = !once_in(random, 4);
         self.settle(random, keys);
+        self.talk(random, choices);
+    }
+
+    /// Lets the player talk with somebody, most often in a scene.
+    fn talk(&mut self, random: &mut Random, choices: &Choices) {
+        let who = 1 + random.below(CROWD as u32 - 1) as usize;
+        self.moment = Moment::random(random, choices).with(who, random);
+        if once_in(random, 3) {
+            self.speaker = Some(who);
+            let scene = pick(random, &choices.talks);
+            let scene = InScene { scene, is_paused: once_in(random, 4), is_chat: false };
+            self.crowd[who].person.scene = Some(scene);
+            self.crowd[0].person.scene = (!once_in(random, 6)).then_some(scene);
+        }
+        self.lost.clear();
+        for somebody in &self.crowd {
+            if let Some(scene) = somebody.person.scene
+                && once_in(random, 6)
+            {
+                self.lost.push(scene.scene);
+            }
+        }
     }
 
     /// Lets some have meetings with each other, and ways that lead to where somebody is, or was.
@@ -364,6 +410,8 @@ impl Street<'_> {
         self.speaker = facts.speaker;
         self.menu_works = facts.menu_works;
         (self.shared, self.meetings, self.can_search) = (facts.shared, facts.meetings, facts.can_search);
+        (self.moment, self.can_skip) = (facts.moment, false);
+        self.lost.clone_from(&facts.lost);
     }
 
     pub fn who(&self, key: ReferenceKey) -> usize {
@@ -396,6 +444,10 @@ impl Street<'_> {
                 somebody.looks_around = true;
                 return;
             }
+            Deed::AllowSkipping => {
+                self.can_skip = true;
+                return;
+            }
             _ => self.notes.push(Note::Did(who, deed)),
         }
         match deed {
@@ -403,6 +455,20 @@ impl Street<'_> {
             Deed::StandStill => person.is_moving = false,
             _ => {}
         }
+    }
+
+    /// The player walks away from a scene, unless it does not let them.
+    pub fn walks_away(&mut self, scene: Link<Scene>) {
+        self.notes.push(Note::WalksAway(scene));
+        self.lost.retain(|lost| *lost != scene);
+        if !holds_player(self, scene) {
+            self.lost.push(scene);
+        }
+    }
+
+    pub fn joins(&mut self, who: usize, scene: Link<Scene>) {
+        self.notes.push(Note::JoinsScene(who, scene));
+        self.crowd[who].person.scene = self.crowd[0].person.scene;
     }
 
     pub fn opens(&mut self, who: usize, is_forced: bool, greeting: Option<Link<Answer>>, is_greeted: bool) -> bool {

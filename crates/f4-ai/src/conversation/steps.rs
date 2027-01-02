@@ -288,7 +288,7 @@ impl TalkStep {
             near.is_with_player = false;
         }
         let around = &stage.around;
-        if around.is_menu_open || around.has_talk_camera || talks.has_important_talk() || talks.is_greeting_player() {
+        if around.is_menu_open || around.has_player_begun || talks.has_important_talk() || talks.is_greeting_player() {
             return Outcome::Continues;
         }
         talks.end_meeting(stage, who);

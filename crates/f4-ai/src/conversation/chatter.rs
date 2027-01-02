@@ -130,7 +130,7 @@ impl Talks {
         let is_player_busy = around.is_targeting
             || around.is_building
             || around.is_menu_open
-            || around.has_talk_camera
+            || around.has_player_begun
             || self.is_greeting_player()
             || self.has_important_talk();
         let is_unable =
