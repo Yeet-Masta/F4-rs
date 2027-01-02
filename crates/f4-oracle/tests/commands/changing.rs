@@ -12,12 +12,13 @@ use f4_forms::{
 use f4_gameplay::{
     commands::{
         Running,
-        people::{Parts, QuestsNow},
+        people::{Parts, QuestsNow, Society},
     },
     crime::law::{Consequence, Law},
     factions::{Factions, relationships::Relationships},
     quests::{
         Quests, Request, World,
+        event::{Event, EventKind, Told},
         world::{Asked, Creation, Search, Status},
     },
 };
@@ -302,6 +303,10 @@ fn lines_change_relationships_and_owners() {
     town.type_silent("ff000001.setrelationshiprank ff000002 3");
     let people = [ONE_OF_MANY, ONLY_ONE].map(FormId);
     assert_eq!(town.kept.relationships.level(people).rank(), 3);
+    // Quests hear who it was, and both ranks. They only show in the debug output which events wait.
+    let told = vec![Told::Form(Some(ALICE)), Told::Form(Some(BOB)), Told::Number(0), Told::Number(3)];
+    let event = Event { kind: EventKind::named(*b"CHRR").unwrap(), told };
+    assert!(format!("{:?}", town.kept.quests).contains(&format!("{event:?}")));
 
     town.type_silent("prid ff000003");
     town.type_silent("setownership Town");
@@ -345,6 +350,9 @@ fn lines_change_quests() {
     town.type_silent("setobjectivefailed Errand 6 1");
     // A failed objective counts as if it was still to be done.
     assert_eq!(town.type_line("sqo Errand"), ["5 Do it COMPLETED", "6 Do it DORMANT"]);
+    town.type_silent("setobjectivecompleted Errand 5 0");
+    town.type_silent("failallobjectives Errand");
+    assert_eq!(town.type_line("sqo Errand"), ["5 Do it DISPLAYED", "6 Do it DORMANT"]);
     town.type_silent("completeallobjectives Errand");
     assert_eq!(town.type_line("sqo Errand"), ["5 Do it COMPLETED", "6 Do it COMPLETED"]);
     town.type_silent("completequest Errand");
@@ -376,6 +384,10 @@ fn lines_say_what_cannot_be_done() {
         let printed = town.type_line(line);
         assert!(printed.first().is_some_and(|first| first.contains(expected)), "{line}: {printed:?}");
     }
+    // How many choices a value has is not known, so neither is what it can be.
+    let running = town.stage.running();
+    assert!(running.rule(Link::new(FormId(CHOICE))).is_err());
+    assert!(running.rule(Link::new(FormId(LOCKED))).is_ok_and(|rule| rule.is_locked));
     // Without the parts that somebody has to lend, their commands are not there either.
     let mut running = town.stage.running();
     town.console.enter("ff000001.addfac Town 1", &mut running);

@@ -36,7 +36,7 @@ fn set_visible(world: &mut impl Society, asked: Asked<'_>) -> Outcome {
 fn bend_light(world: &mut impl Society, asked: Asked<'_>) -> Outcome {
     /// More does not make a difference.
     const MOST: f32 = 10.0;
-    /// The original divides by this, as if the value was in percent, though it is between 0 and 1.
+    /// The original multiplies with this, as if the value was in percent, though it is between 0 and 1.
     const PERCENT: f32 = 0.01;
 
     let about = asked.about_or_player(world)?;
