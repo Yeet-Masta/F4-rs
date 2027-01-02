@@ -27,22 +27,24 @@ The way from a weapon to a file, as the tests go it:
 
 ## Proof
 
-`cargo test --workspace --test clips -- --include-ignored`, 17 s in debug. With `F4_ALL_CLIPS=1`, every file is compared and not only some: 18 s in release.
+`cargo test --workspace --test clips -- --include-ignored`, 17 s in debug. With `F4_ALL_CLIPS=1`, every file is compared and not only some: 26 s in release, both with the archives of the add-ons.
 
 | What | Compared with the game, all files |
 |---|---:|
 | Sets for 110 races, 204 kinds of weapons by their labels, 5 roles, both views | 224,400 questions |
-| Clips of 2,811 graphs: names, speed, events, length, and the way at 5 times | 495,666, and 109,862 that have none |
-| Lists of files: 217 projects, 2,777 graphs | 2,994 |
-| Speeds: 95,902 state machines, 12 requests each | 1,150,824 |
-| Stances: bodies, shots, places for directions | 22,256, 48,055 and 1,630,131 |
-| Folders of idles, patterns, and the choice with the same random numbers | 183 folders |
+| Clips of 3,440 graphs: names, speed, events, length, and the way at 5 times | 607,436, and 127,895 that have none |
+| Lists of files: 318 projects, 3,393 graphs | 3,711 |
+| Speeds: 109,910 state machines, 12 requests each | 1,318,920 |
+| Stances: bodies, shots, places for directions | 27,284, 60,922 and 2,067,655 |
+| Folders of idles, patterns, and the choice with the same random numbers | 211 folders |
 
-Besides that, made-up data: races that share their sets in any order, files of all versions (1 to 4 for clips, 1 to 6 for speeds), and the second kind of stances. The game's own files are only of the last version. Every set of `Fallout4.esm` (3,144) has a list of files under the number that we work out.
+Besides that, made-up data: races that share their sets in any order, files of all versions (1 to 4 for clips, 1 to 6 for speeds), and the second kind of stances. The game's own files are only of the last version. Every one of the 3,836 sets of the game and its add-ons has a list of files under the number that we work out.
+
+The brief's profiles are `exe base meshes plugins`. I fetched `dlc` as well, and it paid: some stances of add-ons have a rotation of only zeros, which the original takes for none. The tests also run without it.
 
 ## Decisions
 
-- **The number of a graph depends on spelling if it has one folder.** With several, all letters are small before the checksum. With one, the game's table of names gives back the spelling that came first, so the editor named 418 files after the mixed case. `notes/2-behavior-start.md`, point 4, says that it is always small letters: that holds only for several folders. So `AnimationSet::folders` are `String` and not `Name`. All spellings in the records fit their files.
+- **The number of a graph depends on spelling if it has one folder.** With several, all letters are small before the checksum. With one, the game's table of names gives back the spelling that came first, so the editor named the files of 555 such sets after the mixed case. `notes/2-behavior-start.md`, point 4, says that it is always small letters: that holds only for several folders. So `AnimationSet::folders` are `String` and not `Name`. All spellings in the records fit their files.
 - **Old versions are read**, as the original does. Mods could have such files, though none was seen.
 - **Times are rounded to 16 bits** when a file is read.
 - **The turn between two times is compared within 1e-6**, as it is the product of `f4_core::maths::rotation::blend`, and places with a weapon within 0.001 units, as the original turns them by a matrix. Everything else is the same bit for bit.
@@ -80,7 +82,6 @@ Two rows are of slice 29 (`BSSubBehaviorUtils::CreateID` and `JoinAnimationPaths
 
 ## Not tested
 
-- The races of add-ons against their files: the profiles of the brief have no archives of add-ons. Their sets are compared with the game, and their files are not.
 - `ClipGeneratorData`: no archive of the owner has this folder. The reader is tested with made-up files, and that the first file for a graph counts was only read.
 - A set that wants the same label twice. The original then also wants as many labels as the set has. No record has one.
 - The order of idles in a folder: the game's depends on the order in which it reads the lists.

@@ -6,6 +6,7 @@ use f4_animation::library::{AnimationSet, GraphId, LabelKind, Races, Role};
 use f4_core::{name::Name, random::Random};
 use f4_forms::FormId;
 use f4_oracle::{
+    data,
     game::{Game, game},
     shading::Memory,
 };
@@ -346,8 +347,13 @@ fn every_set_has_a_list_of_its_files() {
     let mut game = game();
     let lists = graph_files(game.behaviors(), "AnimationFileData");
     // The archives of add-ons may not be there.
-    let of_the_game = |step: &&Step| matches!(step, Step::Add(_, from, _) if from.0 >> 24 == 0);
-    let sets: Vec<_> = world.steps.iter().filter(of_the_game).collect();
+    let has_files: Vec<_> = world
+        .plugins
+        .iter()
+        .map(|name| name == "Fallout4" || data::folder().join(format!("{name} - Main.ba2")).exists())
+        .collect();
+    let can_be_found = |step: &&Step| matches!(step, Step::Add(_, from, _) if has_files[(from.0 >> 24) as usize]);
+    let sets: Vec<_> = world.steps.iter().filter(can_be_found).collect();
     for step in &sets {
         let Step::Add(_, _, set) = step else { unreachable!("they were filtered") };
         assert!(lists.contains_key(&set.id()), "{set:?}");

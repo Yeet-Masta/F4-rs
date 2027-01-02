@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 
 use f4_formats::{Result, reader::Reader};
-use glam::{Quat, Vec3};
+use glam::{Mat3, Quat, Vec3};
 
 use crate::library::name;
 
@@ -72,7 +72,8 @@ impl Joint {
     /// A point that is at `offset` from the joint, for somebody of a size. The size does not change `offset`.
     pub fn point(&self, size: f32, offset: Vec3) -> Vec3 {
         let place = self.translation * size;
-        if offset == Vec3::ZERO { place } else { place + self.rotation * offset }
+        // Some files have only zeros for the rotation. As a matrix, this turns nothing.
+        if offset == Vec3::ZERO { place } else { place + Mat3::from_quat(self.rotation) * offset }
     }
 }
 
@@ -237,5 +238,7 @@ mod tests {
             Joint { translation: Vec3::new(0.0, 0.0, 100.0), rotation: Quat::from_rotation_z(0.5_f32.asin() * 3.0) };
         assert_eq!(joint.point(2.0, Vec3::ZERO), Vec3::new(0.0, 0.0, 200.0));
         assert!(joint.point(2.0, Vec3::X).abs_diff_eq(Vec3::new(0.0, 1.0, 200.0), 1e-5));
+        let without_rotation = Joint { rotation: Quat::from_xyzw(0.0, 0.0, 0.0, 0.0), ..joint };
+        assert_eq!(without_rotation.point(1.0, Vec3::X), Vec3::new(1.0, 0.0, 100.0));
     }
 }

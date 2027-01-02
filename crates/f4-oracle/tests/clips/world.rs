@@ -38,6 +38,8 @@ pub enum Step {
 }
 
 pub struct World {
+    /// The plugins in load order, without their extensions.
+    pub plugins: Vec<String>,
     pub forms: Forms,
     /// What the records of races say, in their order.
     pub steps: Vec<Step>,
@@ -82,7 +84,8 @@ pub fn world() -> &'static World {
                 Step::Add(race, from, set) => _ = races.add(race, from, set, |label| forms.kind(label)),
             }
         }
-        World { forms, steps, races }
+        let plugins = order.plugins().iter().map(|plugin| plugin.name.trim_end_matches(".esm").to_owned()).collect();
+        World { plugins, forms, steps, races }
     });
     &WORLD
 }

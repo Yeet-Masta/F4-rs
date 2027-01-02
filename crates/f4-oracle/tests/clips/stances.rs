@@ -189,6 +189,8 @@ fn made_up_stances_are_the_same() {
         let joint = |data: &mut Vec<u8>, random: &mut Random| {
             if !is_plain {
                 let turn = glam::Quat::from_rotation_x(random.angle()) * glam::Quat::from_rotation_z(random.angle());
+                // Some files of add-ons have a rotation that is none.
+                let turn = if random.below(5) == 0 { glam::Quat::from_xyzw(0.0, 0.0, 0.0, 0.0) } else { turn };
                 data.extend([turn.w, turn.x, turn.y, turn.z].iter().flat_map(|number| number.to_le_bytes()));
             }
             data.extend((0..3).flat_map(|_| (random.signed_unit() * 100.0).to_le_bytes()));
