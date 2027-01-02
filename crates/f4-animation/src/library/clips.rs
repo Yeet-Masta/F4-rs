@@ -360,14 +360,7 @@ fn text_tracks(version: u32, reader: &mut Reader) -> Result<Named<Track>> {
 
 /// Makes a track from lines of numbers: a time and then a place, or a turn with its real part last.
 fn track(duration: f32, places: Vec<[f32; 4]>, turns: Vec<[f32; 5]>, events: Vec<(f32, Name)>) -> Track {
-    let mut places: Vec<_> = places.into_iter().map(|[time, place @ ..]| (time, Vec3::from(place))).collect();
-    let mut turns: Vec<_> = turns.into_iter().map(|[time, turn @ ..]| (time, Quat::from_array(turn))).collect();
-    // One that does nothing is how files say that there is none.
-    if let [(_, Vec3::ZERO)] = places[..] {
-        places.clear();
-    }
-    if matches!(turns[..], [(_, turn)] if turn == Quat::IDENTITY) {
-        turns.clear();
-    }
+    let places = places.into_iter().map(|[time, place @ ..]| (time, Vec3::from(place))).collect();
+    let turns = turns.into_iter().map(|[time, turn @ ..]| (time, Quat::from_array(turn))).collect();
     Track { duration, places, turns, events }
 }

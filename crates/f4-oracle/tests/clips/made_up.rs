@@ -55,8 +55,8 @@ fn any_name(random: &mut Random) -> &'static str {
     NAMES[random.below(NAMES.len() as u32) as usize]
 }
 
-/// Clips of a behavior graph. Some names are there twice.
-fn clips(version: u32, behavior: &str, random: &mut Random) -> Vec<u8> {
+/// Clips of a behavior graph. Some names are there twice, and some animations are called like a path.
+fn clips(version: u32, behavior: &str, folder: &str, random: &mut Random) -> Vec<u8> {
     let mut file = Writer::new(version);
     if version >= 4 {
         file.name(behavior);
@@ -65,7 +65,8 @@ fn clips(version: u32, behavior: &str, random: &mut Random) -> Vec<u8> {
     file.whole(count);
     for _ in 0..count {
         file.name(any_name(random));
-        file.name(any_name(random));
+        let animation = any_name(random);
+        file.name(&if random.below(3) == 0 { format!("{folder}{animation}") } else { animation.to_owned() });
         for _ in 0..3 {
             file.reals(&[random.between(-1.0, 3.0)]);
         }
@@ -157,15 +158,16 @@ fn all_versions_of_files_say_the_same() {
         let graph_version = if version >= 4 { 4 } else { random.below(4) + 1 };
         let id = GraphId(1_000_000 + round);
         let mut ours = Clips::default();
-        let data = clips(version, &behavior, &mut random);
+        let data = clips(version, &behavior, &folder, &mut random);
         ours.add_behavior(&data).unwrap();
         assert!(load_behavior(game, &data));
         let data = graph(graph_version, &behavior, &folder, &mut random);
         ours.add_graph(id, &data).unwrap();
         assert!(load_graph(game, id, &data));
         for name in NAMES {
-            // Clips that play what they are told to can get any animation.
+            // Clips that play what they are told to can get any animation, or none.
             let chosen = format!("{folder}{}", any_name(&mut random));
+            let chosen = if random.below(3) == 0 { String::new() } else { chosen };
             let is_found = compare(game, &ours, &mut random, id, Name::new(name), &chosen);
             found[version as usize - 1] += usize::from(is_found);
         }
