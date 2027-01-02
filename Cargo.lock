@@ -619,6 +619,7 @@ dependencies = [
  "f4-script",
  "f4-world",
  "glam",
+ "slotmap",
 ]
 
 [[package]]
