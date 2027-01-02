@@ -9940,9 +9940,9 @@ address,status,rust_path,note
 0x140b984f0,merged,,0x140a02c50
 0x140b98700,dropped,,nothing in the executable refers to it
 0x140b98750,dropped,,nothing in the executable refers to it
-0x140b987a0,todo,,
-0x140b987d0,todo,,
-0x140b98930,todo,,
+0x140b987a0,generated,f4_ui::pipboy::perks::PerksPage,
+0x140b987d0,ported,f4_ui::pipboy::perks::PerksPage::write,crates/f4-oracle/tests/pipboy_person/perks.rs::perks_are_listed_the_same
+0x140b98930,ported,f4_ui::pipboy::perks::PerksPage::write,crates/f4-oracle/tests/pipboy_person/perks.rs::perks_are_listed_the_same
 0x140b98f60,dropped,,nothing in the executable refers to it
 0x140b98fe0,dropped,,nothing in the executable refers to it
 0x140b99070,dropped,,nothing in the executable refers to it
@@ -10004,8 +10004,8 @@ address,status,rust_path,note
 0x140b9c020,generated,,
 0x140b9c0e0,dropped,,nothing in the executable refers to it
 0x140b9c130,dropped,,nothing in the executable refers to it
-0x140b9c180,todo,,
-0x140b9c1b0,todo,,
+0x140b9c180,generated,f4_ui::pipboy::person::info::InfoPage,
+0x140b9c1b0,ported,f4_ui::pipboy::person::info::InfoPage::write,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
 0x140b9d580,dropped,,nothing in the executable refers to it
 0x140b9d600,dropped,,nothing in the executable refers to it
 0x140b9d690,dropped,,nothing in the executable refers to it
@@ -10019,9 +10019,9 @@ address,status,rust_path,note
 0x140b9da20,generated,,
 0x140b9daf0,dropped,,nothing in the executable refers to it
 0x140b9db40,dropped,,nothing in the executable refers to it
-0x140b9db90,todo,,
-0x140b9dbc0,todo,,
-0x140b9dd50,todo,,
+0x140b9db90,generated,f4_ui::pipboy::person::special::SpecialPage,
+0x140b9dbc0,ported,f4_ui::pipboy::person::special::SpecialPage::write,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140b9dd50,ported,f4_ui::pipboy::person::special::SpecialPage::write,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
 0x140b9e150,dropped,,nothing in the executable refers to it
 0x140b9e1d0,dropped,,nothing in the executable refers to it
 0x140b9e260,dropped,,nothing in the executable refers to it
@@ -10033,13 +10033,13 @@ address,status,rust_path,note
 0x140b9e480,generated,,
 0x140b9e550,dropped,,nothing in the executable refers to it
 0x140b9e5a0,dropped,,nothing in the executable refers to it
-0x140b9e5f0,todo,,
-0x140b9e630,todo,,
-0x140b9ee10,todo,,
-0x140b9f8c0,todo,,
-0x140b9f970,todo,,
-0x140b9fa00,todo,,
-0x140b9fa80,todo,,
+0x140b9e5f0,generated,f4_ui::pipboy::person::stats::StatsPage,
+0x140b9e630,ported,f4_ui::pipboy::person::stats::StatsPage::write,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140b9ee10,ported,f4_ui::pipboy::person::effects::show,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140b9f8c0,ported,f4_ui::pipboy::person::stats::StatsPage::call,crates/f4-oracle/tests/pipboy_person/care.rs::the_buttons_do_the_same
+0x140b9f970,ported,f4_ui::pipboy::person::stats::StatsPage::call,crates/f4-oracle/tests/pipboy_person/care.rs::the_buttons_do_the_same
+0x140b9fa00,ported,f4_ui::pipboy::person::stats::StatsPage::call,crates/f4-oracle/tests/pipboy_person/care.rs::the_buttons_do_the_same
+0x140b9fa80,ported,f4_ui::pipboy::person::stats::StatsPage::call,crates/f4-oracle/tests/pipboy_person/care.rs::the_buttons_do_the_same
 0x140b9fa90,dropped,,nothing in the executable refers to it
 0x140b9faa0,dropped,,nothing in the executable refers to it
 0x140b9fb20,dropped,,nothing in the executable refers to it
@@ -10744,12 +10744,12 @@ address,status,rust_path,note
 0x140bc44b0,todo,,
 0x140bc47e0,dropped,,nothing in the executable refers to it
 0x140bc4830,dropped,,nothing in the executable refers to it
-0x140bc4880,todo,,
-0x140bc4b40,todo,,
+0x140bc4880,ported,f4_ui::pipboy::person::ailments::Ailments::of,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140bc4b40,generated,f4_ui::pipboy::person::ailments::Ailments,
 0x140bc4b60,dropped,,nothing in the executable refers to it
 0x140bc4ba0,dropped,,nothing in the executable refers to it
-0x140bc4c00,todo,,
-0x140bc4c60,todo,,
+0x140bc4c00,ported,f4_ui::pipboy::person::ailments::radiation_share,crates/f4-oracle/tests/pipboy_person/news.rs::radiation_is_the_same_part_of_what_kills
+0x140bc4c60,ported,f4_ui::pipboy::person::strength::strength,crates/f4-oracle/tests/pipboy_person/strength.rs::effects_are_as_strong
 0x140bc4f60,dropped,,nothing in the executable refers to it
 0x140bc5040,dropped,,nothing in the executable refers to it
 0x140bc50c0,dropped,,nothing in the executable refers to it
@@ -12839,14 +12839,14 @@ address,status,rust_path,note
 0x140c332f0,dropped,,nothing in the executable refers to it
 0x140c33340,dropped,,nothing in the executable refers to it
 0x140c33390,ported,f4_gameplay::progress::chain::Chain::of,crates/f4-oracle/tests/progress.rs::chains_have_the_same_ranks
-0x140c33450,todo,,
-0x140c334d0,todo,,
-0x140c33620,todo,,
-0x140c33690,todo,,
-0x140c336d0,todo,,
-0x140c33820,todo,,
-0x140c338d0,todo,,
-0x140c33930,todo,,
+0x140c33450,generated,f4_ui::pipboy::perks::Perks,
+0x140c334d0,ported,f4_ui::pipboy::perks::Perks::fill,crates/f4-oracle/tests/pipboy_person/perks.rs::perks_are_listed_the_same
+0x140c33620,ported,f4_ui::pipboy::perks::Perks::clear,crates/f4-oracle/tests/pipboy_person/perks.rs::perks_are_listed_the_same
+0x140c33690,dropped,,nobody joins or leaves: whoever has the player gives the news in each frame
+0x140c336d0,ported,f4_ui::pipboy::perks::Perks::update,crates/f4-oracle/tests/pipboy_person/perks.rs::perks_are_listed_the_same
+0x140c33820,ported,f4_ui::pipboy::perks::Perks::update,crates/f4-oracle/tests/pipboy_person/perks.rs::perks_are_listed_the_same
+0x140c338d0,ported,f4_ui::pipboy::perks::add,crates/f4-oracle/tests/pipboy_person/perks.rs::perks_are_listed_the_same
+0x140c33930,ported,f4_ui::pipboy::perks::add,crates/f4-oracle/tests/pipboy_person/perks.rs::perks_are_listed_the_same
 0x140c33d90,dropped,,nothing in the executable refers to it
 0x140c33e10,dropped,,nothing in the executable refers to it
 0x140c33ea0,dropped,,nothing in the executable refers to it
@@ -12854,9 +12854,9 @@ address,status,rust_path,note
 0x140c33f10,merged,,0x1409f8b90
 0x140c33f60,merged,,0x1409ede60
 0x140c33fc0,dropped,,nothing in the executable refers to it
-0x140c34020,todo,,
+0x140c34020,generated,f4_ui::pipboy::perks::Perks,
 0x140c34100,merged,,0x140bfc9b0
-0x140c34170,todo,,
+0x140c34170,generated,f4_ui::pipboy::perks::Perks,
 0x140c34450,dropped,,nothing that the game calls leads to it
 0x140c34530,dropped,,nothing that the game calls leads to it
 0x140c345d0,dropped,,nothing that the game calls leads to it
@@ -12865,20 +12865,20 @@ address,status,rust_path,note
 0x140c346c0,dropped,,nothing in the executable refers to it
 0x140c34710,dropped,,nothing in the executable refers to it
 0x140c34760,dropped,,nothing in the executable refers to it
-0x140c34800,todo,,
+0x140c34800,generated,f4_ui::pipboy::perks::Perks,
 0x140c34974,generated,,
 0x140c34980,dropped,,nothing in the executable refers to it
 0x140c349d0,generated,,
 0x140c34a30,dropped,,nothing in the executable refers to it
 0x140c34aa0,dropped,,nothing in the executable refers to it
-0x140c34ae0,todo,,
+0x140c34ae0,generated,f4_ui::pipboy::perks::Perks,
 0x140c34b30,dropped,,nothing in the executable refers to it
 0x140c34b90,dropped,,nothing in the executable refers to it
-0x140c34be0,todo,,
-0x140c34c60,todo,,
+0x140c34be0,generated,f4_ui::pipboy::perks::Perks,
+0x140c34c60,generated,f4_ui::pipboy::perks::Perks,
 0x140c34cc0,dropped,,nothing that the game calls leads to it
-0x140c34db0,todo,,
-0x140c34f20,todo,,
+0x140c34db0,generated,f4_ui::pipboy::perks::Perks,
+0x140c34f20,generated,f4_ui::pipboy::perks::Perks,
 0x140c35000,dropped,,nothing in the executable refers to it
 0x140c35050,dropped,,nothing in the executable refers to it
 0x140c350a0,todo,,
@@ -12983,31 +12983,31 @@ address,status,rust_path,note
 0x140c3ac70,generated,,
 0x140c3ada0,dropped,,nothing in the executable refers to it
 0x140c3adf0,dropped,,nothing in the executable refers to it
-0x140c3ae40,todo,,
-0x140c3af30,todo,,
-0x140c3bb40,todo,,
-0x140c3bb60,todo,,
-0x140c3bd00,todo,,
-0x140c3bd10,todo,,
-0x140c3bde0,todo,,
-0x140c3beb0,todo,,
-0x140c3c130,todo,,
-0x140c3c260,todo,,
-0x140c3c2d0,todo,,
-0x140c3c330,todo,,
-0x140c3c580,todo,,
-0x140c3c660,todo,,
-0x140c3c6a0,todo,,
-0x140c3c740,todo,,
-0x140c3c7f0,todo,,
-0x140c3c830,todo,,
-0x140c3c870,todo,,
-0x140c3ca20,todo,,
-0x140c3cda0,todo,,
-0x140c3d450,todo,,
-0x140c3d520,todo,,
-0x140c3d600,todo,,
-0x140c3d700,todo,,
+0x140c3ae40,generated,f4_ui::pipboy::person::info::Info,
+0x140c3af30,ported,f4_ui::pipboy::person::info::Entries::new,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c3bb40,ported,f4_ui::pipboy::person::info::Info::clear,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c3bb60,dropped,,nobody joins or leaves: whoever has the player gives the news in each frame
+0x140c3bd00,generated,f4_ui::pipboy::data::Tree::group,
+0x140c3bd10,ported,f4_ui::pipboy::person::info::Info::update,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c3bde0,ported,f4_ui::pipboy::person::info::Info::update,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c3beb0,ported,f4_ui::pipboy::person::info::Entries::update_value,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c3c130,ported,f4_ui::pipboy::person::info::Entries::update_thing,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c3c260,ported,f4_ui::pipboy::person::info::Entries::update_thing,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c3c2d0,ported,f4_ui::pipboy::person::info::Info::update,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c3c330,ported,f4_ui::pipboy::person::info::Entries::update_time,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c3c580,ported,f4_ui::pipboy::person::info::Info::update,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c3c660,ported,f4_ui::pipboy::person::info::Info::update,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c3c6a0,ported,f4_ui::pipboy::person::info::Entries::update_thing,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c3c740,ported,f4_ui::pipboy::person::info::Info::update,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c3c7f0,ported,f4_ui::pipboy::person::info::Info::update,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c3c830,ported,f4_ui::pipboy::person::info::Info::update,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c3c870,ported,f4_ui::pipboy::person::info::Entries::update_load,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c3ca20,ported,f4_ui::pipboy::person::info::Entries::update_weapons,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c3cda0,ported,f4_ui::pipboy::person::info::Entries::update_armor,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c3d450,ported,f4_ui::pipboy::person::info::Entries::update_count,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c3d520,ported,f4_ui::pipboy::person::info::Info::update,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c3d600,ported,f4_ui::pipboy::person::info::Entries::update_armor,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c3d700,ported,f4_ui::pipboy::person::info::Entries::update_armor,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
 0x140c3d890,dropped,,nothing in the executable refers to it
 0x140c3d920,dropped,,nothing in the executable refers to it
 0x140c3d9a0,dropped,,nothing in the executable refers to it
@@ -13024,7 +13024,7 @@ address,status,rust_path,note
 0x140c3deb0,dropped,,nothing in the executable refers to it
 0x140c3df00,dropped,,nothing in the executable refers to it
 0x140c3df90,dropped,,nothing in the executable refers to it
-0x140c3dfe0,todo,,
+0x140c3dfe0,generated,f4_ui::pipboy::person::info::Info,
 0x140c3e0a0,dropped,,nothing in the executable refers to it
 0x140c3e0f0,dropped,,nothing in the executable refers to it
 0x140c3e1d0,dropped,,nothing in the executable refers to it
@@ -13064,7 +13064,7 @@ address,status,rust_path,note
 0x140c3eb30,dropped,,nothing in the executable refers to it
 0x140c3eb90,dropped,,nothing in the executable refers to it
 0x140c3ebd0,dropped,,nothing in the executable refers to it
-0x140c3ec20,todo,,
+0x140c3ec20,generated,f4_ui::pipboy::data::Value,
 0x140c3ec30,dropped,,nothing in the executable refers to it
 0x140c3ec60,dropped,,nothing in the executable refers to it
 0x140c3ec90,dropped,,nothing in the executable refers to it
@@ -13072,7 +13072,7 @@ address,status,rust_path,note
 0x140c3ecd0,merged,,0x140a010f0
 0x140c3ed60,merged,,0x140a02a40
 0x140c3ef10,generated,,
-0x140c3ef90,todo,,
+0x140c3ef90,dropped,,"only the app on a phone, which is left out, gets this"
 0x140c3efc0,merged,,0x140c1c3c0
 0x140c3f000,merged,,0x140a02c50
 0x140c3f210,dropped,,nothing in the executable refers to it
@@ -13088,13 +13088,13 @@ address,status,rust_path,note
 0x140c3f720,merged,,0x1409ede60
 0x140c3f7f0,dropped,,nothing in the executable refers to it
 0x140c3f840,dropped,,nothing in the executable refers to it
-0x140c3f890,todo,,
-0x140c3f8e0,todo,,
-0x140c3fc20,todo,,
-0x140c3fc40,todo,,
-0x140c3fc80,todo,,
-0x140c3fea0,todo,,
-0x140c40040,todo,,
+0x140c3f890,generated,f4_ui::pipboy::person::special::Special,
+0x140c3f8e0,ported,f4_ui::pipboy::person::special::Special::fill,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c3fc20,ported,f4_ui::pipboy::person::special::Special::clear,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c3fc40,dropped,,nobody joins or leaves: whoever has the player gives the news in each frame
+0x140c3fc80,ported,f4_ui::pipboy::person::special::Special::update,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c3fea0,ported,f4_ui::pipboy::person::special::Attribute::update,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c40040,generated,f4_ui::pipboy::person::special::Special,
 0x140c400f0,dropped,,nothing in the executable refers to it
 0x140c40170,dropped,,nothing in the executable refers to it
 0x140c40200,dropped,,nothing in the executable refers to it
@@ -13105,31 +13105,31 @@ address,status,rust_path,note
 0x140c40350,dropped,,nothing in the executable refers to it
 0x140c40390,merged,,0x140af7a20
 0x140c40400,generated,,
-0x140c40480,todo,,
+0x140c40480,generated,f4_ui::pipboy::person::special::Special,
 0x140c40510,merged,,0x1409f8a10
 0x140c40560,dropped,,nothing in the executable refers to it
-0x140c405b0,todo,,
-0x140c40690,todo,,
-0x140c40a40,todo,,
-0x140c40b40,todo,,
-0x140c40c00,todo,,
-0x140c40c50,todo,,
-0x140c40d20,todo,,
-0x140c40e30,todo,,
-0x140c40fa0,todo,,
-0x140c410b0,todo,,
+0x140c405b0,generated,f4_ui::pipboy::person::stats::Stats,
+0x140c40690,ported,f4_ui::pipboy::person::stats::Stats::fill,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c40a40,ported,f4_ui::pipboy::person::stats::Stats::clear,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c40b40,dropped,,nobody joins or leaves: whoever has the player gives the news in each frame
+0x140c40c00,ported,f4_ui::pipboy::person::stats::Stats::update,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c40c50,ported,f4_ui::pipboy::person::stats::Stats::update,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c40d20,ported,f4_ui::pipboy::person::effects::Effects::change,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c40e30,ported,f4_ui::pipboy::person::stats::Stats::update,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c40fa0,ported,f4_ui::pipboy::person::stats::Stats::update,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c410b0,ported,f4_ui::pipboy::person::stats::Stats::update,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
 0x140c411b0,dropped,,nothing in the executable refers to it
-0x140c41220,todo,,
-0x140c41300,todo,,
-0x140c41390,todo,,
-0x140c41450,todo,,
-0x140c41520,todo,,
-0x140c41d00,todo,,
-0x140c41ff0,todo,,
-0x140c421c0,todo,,
-0x140c42240,todo,,
+0x140c41220,ported,f4_ui::pipboy::person::stats::Stats::fill,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c41300,ported,f4_ui::pipboy::person::stats::Stats::update,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c41390,ported,f4_ui::pipboy::person::stats::Stats::update,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c41450,ported,f4_ui::pipboy::person::effects::Effects::new,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c41520,ported,f4_ui::pipboy::person::effects::Effects::add,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c41d00,ported,f4_ui::pipboy::person::effects::Effects::remove,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c41ff0,ported,f4_ui::pipboy::person::effects::Effects::change,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c421c0,ported,f4_ui::pipboy::person::effects::LastingEffect::icon,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c42240,ported,f4_ui::pipboy::person::effects::LastingEffect::is_listed,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
 0x140c42280,dropped,,nothing in the executable refers to it
-0x140c422e0,todo,,
+0x140c422e0,ported,f4_ui::pipboy::person::effects::LastingEffect::is_shown,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
 0x140c42340,dropped,,nothing in the executable refers to it
 0x140c423c0,merged,,0x1409f8a10
 0x140c42440,dropped,,nothing in the executable refers to it
@@ -13144,15 +13144,15 @@ address,status,rust_path,note
 0x140c426e0,dropped,,nothing in the executable refers to it
 0x140c42700,dropped,,nothing in the executable refers to it
 0x140c42720,dropped,,nothing that the game calls leads to it
-0x140c42800,todo,,
-0x140c42930,todo,,
+0x140c42800,generated,f4_ui::pipboy::person::effects::Effects,
+0x140c42930,generated,f4_ui::pipboy::person::effects::Effects,
 0x140c429f0,dropped,,nothing in the executable refers to it
 0x140c42a10,dropped,,nothing in the executable refers to it
 0x140c42a50,dropped,,nothing in the executable refers to it
 0x140c42ac0,dropped,,nothing in the executable refers to it
 0x140c42b30,dropped,,nothing in the executable refers to it
 0x140c42ba0,generated,,
-0x140c42d10,todo,,
+0x140c42d10,generated,f4_ui::pipboy::person::effects::Effects,
 0x140c42eb0,dropped,,nothing in the executable refers to it
 0x140c42f40,dropped,,nothing in the executable refers to it
 0x140c432ac,generated,,
@@ -13189,26 +13189,26 @@ address,status,rust_path,note
 0x140c44170,generated,,
 0x140c442d0,dropped,,nothing in the executable refers to it
 0x140c44320,dropped,,nothing in the executable refers to it
-0x140c44370,todo,,
-0x140c449c0,todo,,
-0x140c45140,todo,,
-0x140c451e0,todo,,
-0x140c452b0,todo,,
-0x140c45490,todo,,
-0x140c45530,todo,,
-0x140c456e0,todo,,
-0x140c457a0,todo,,
-0x140c45850,todo,,
-0x140c458c0,todo,,
-0x140c45950,todo,,
-0x140c45a00,todo,,
-0x140c45a20,todo,,
-0x140c45b70,todo,,
-0x140c45c30,todo,,
-0x140c45d80,todo,,
+0x140c44370,dropped,,"only the app on a phone, which is left out, gets this"
+0x140c449c0,ported,f4_ui::pipboy::status::Status::fill,crates/f4-ui/src/pipboy/status.rs::there_is_something_to_show_while_a_game_runs
+0x140c45140,ported,f4_ui::pipboy::status::Status::fill,crates/f4-ui/src/pipboy/status.rs::there_is_something_to_show_while_a_game_runs
+0x140c451e0,dropped,,"only the app on a phone, which is left out, gets this"
+0x140c452b0,dropped,,"only the app on a phone, which is left out, gets this"
+0x140c45490,ported,f4_ui::pipboy::data::Tree::is_available,crates/f4-oracle/tests/pipboy/menu.rs::the_menu_does_the_same
+0x140c45530,dropped,,"only the app on a phone, which is left out, gets this"
+0x140c456e0,dropped,,"only the app on a phone, which is left out, gets this"
+0x140c457a0,dropped,,"only the app on a phone, which is left out, gets this"
+0x140c45850,dropped,,"only the app on a phone, which is left out, gets this"
+0x140c458c0,dropped,,"only the app on a phone, which is left out, gets this"
+0x140c45950,dropped,,"only the app on a phone, which is left out, gets this"
+0x140c45a00,dropped,,"only the app on a phone, which is left out, gets this"
+0x140c45a20,dropped,,"only the app on a phone, which is left out, gets this"
+0x140c45b70,dropped,,"only the app on a phone, which is left out, gets this"
+0x140c45c30,dropped,,"only the app on a phone, which is left out, gets this"
+0x140c45d80,dropped,,"only the app on a phone, which is left out, gets this"
 0x140c45e40,dropped,,nothing in the executable refers to it
 0x140c45ea0,dropped,,nothing in the executable refers to it
-0x140c45ef0,todo,,
+0x140c45ef0,dropped,,"only the app on a phone, which is left out, gets this"
 0x140c45fe0,dropped,,nothing in the executable refers to it
 0x140c46060,dropped,,nothing in the executable refers to it
 0x140c460e0,dropped,,nothing in the executable refers to it
@@ -13226,10 +13226,10 @@ address,status,rust_path,note
 0x140c46510,dropped,,nothing in the executable refers to it
 0x140c46530,merged,,0x1409edf00
 0x140c46580,dropped,,nothing in the executable refers to it
-0x140c46630,todo,,
-0x140c466c0,todo,,
+0x140c46630,dropped,,"only the app on a phone, which is left out, gets this"
+0x140c466c0,dropped,,"only the app on a phone, which is left out, gets this"
 0x140c46780,dropped,,nothing in the executable refers to it
-0x140c467d0,todo,,
+0x140c467d0,dropped,,"only the app on a phone, which is left out, gets this"
 0x140c468c0,dropped,,nothing in the executable refers to it
 0x140c46998,generated,,
 0x140c469a4,generated,,
@@ -17719,12 +17719,12 @@ address,status,rust_path,note
 0x142a92e10,generated,,
 0x142a92e40,generated,,
 0x142a92e70,generated,,
-0x142a92ea0,todo,,
+0x142a92ea0,generated,f4_ui::pipboy::person::special::Special,
 0x142a92f30,generated,,
 0x142a92f60,generated,,
 0x142a92f80,generated,,
 0x142a92fa0,generated,,
-0x142a92fb0,todo,,
+0x142a92fb0,generated,f4_ui::pipboy::person::special::Special,
 0x142a92fd0,generated,,
 0x142a92ff0,generated,,
 0x142a93010,generated,,
