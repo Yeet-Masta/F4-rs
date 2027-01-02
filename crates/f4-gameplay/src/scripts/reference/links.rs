@@ -313,18 +313,16 @@ fn find_all_references_with_keyword(
     if keywords.is_empty() { Vec::new() } else { found(world, thing, radius, has_all) }
 }
 
-/// What a script looks for: a single form of the right kind, or those in a list. Nothing if it is neither.
+/// What a script looks for: a single form of the right kind, or those in a list. Nothing if it is neither. Scripts can
+/// also add what the game made to a list, but nobody looks for that.
 fn wanted_forms<W: Links, T>(
     world: &W,
     wanted: Option<Object<Form>>,
     is_right: impl Fn(&W, FormId) -> Option<T>,
 ) -> Option<Vec<T>> {
-    /// Forms from here on are made by the game. Scripts can add them to lists, but nobody looks for them.
-    const MADE_BY_GAME: FormId = FormId(0xff00_0000);
-
     let wanted = number(wanted?)?;
     if world.forms().type_of(wanted) == Some(FormList::TAG) {
-        let all = world.forms_in(Link::new(wanted)).into_iter().filter(|&form| form < MADE_BY_GAME);
+        let all = world.forms_in(Link::new(wanted)).into_iter();
         return Some(all.filter_map(|form| is_right(world, form)).collect());
     }
     is_right(world, wanted).map(|form| vec![form])

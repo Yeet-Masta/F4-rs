@@ -363,11 +363,11 @@ impl Values for World {
     }
 
     fn is_knocked_down(&self, who: ActorKey) -> bool {
-        self.side.ask(format!("knocked down {}", self.id(who))) % 2 == 0
+        self.side.ask(format!("knocked down {}", self.id(who))) % 3 == 0
     }
 
     fn can_move(&self, who: ActorKey) -> bool {
-        self.side.ask(format!("can move {}", self.id(who))) % 2 == 0
+        self.side.ask(format!("can move {}", self.id(who))) % 3 > 0
     }
 
     fn body(&self, _: ActorKey) -> Option<Link<BodyParts>> {

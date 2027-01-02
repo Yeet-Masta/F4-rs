@@ -250,7 +250,7 @@ pub(super) fn is_furniture(world: &impl Things, thing: ReferenceKey) -> bool {
 
 /// `Function AddTextReplacementData(string asTokenID, Form akTokenData) native`
 ///
-/// Lets a tag in its name, such as `<Token.Name=...>`, stand for a form. As in the original, this alone is not saved.
+/// Lets a tag in its name, such as `<Token.Name=...>`, stand for a form, but not for something in the world. As in the original, this alone is not saved.
 fn add_text_replacement_data(
     call: &mut Call<'_>,
     world: &mut impl Labels,
@@ -261,7 +261,7 @@ fn add_text_replacement_data(
     let Some(form) = form.filter(|_| !label.is_empty()) else {
         return call.complain(Severity::Error, "Cannot add text replacement pair for missing data");
     };
-    let Some(data) = number(form).filter(|&data| is_form(world, data)) else {
+    let Some(data) = number(form).filter(|&data| world.references().key(data).is_none()) else {
         return complain_about(call, world, form.handle, "cannot be set as text replacement data");
     };
     let set = |item: &mut Item| item.name.get_or_insert_default().set_token(Name::new(&label), Link::new(data));
@@ -274,11 +274,6 @@ fn add_text_replacement_data(
         Some(Place::Inventory(item)) => world.change_item(item, &mut |particulars, _| set(&mut particulars.item)),
         None => {}
     }
-}
-
-/// Whether something is a form that plugins have, and not something in the world.
-fn is_form(world: &impl Things, id: FormId) -> bool {
-    world.references().key(id).is_none() && world.forms().type_of(id).is_some()
 }
 
 /// `Function SetActivateTextOverride(Message akText) native`. Without a message, the usual text is there again.

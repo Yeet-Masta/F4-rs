@@ -177,6 +177,13 @@ impl Both {
             self.original.add_lock(theirs, level, flags, failed_tries);
             self.ours.references.extra.locks.insert(key, Lock { level, flags, failed_tries, key: None });
         }
+        for role in ROLES {
+            if random.below(4) == 0 {
+                self.original.add_role(theirs, role);
+                let roles = self.ours.references.extra.roles.entry(key).unwrap().or_default();
+                roles.kinds.push(Link::new(role));
+            }
+        }
         // Only earlier ones, as the game never ends if things use each other in a circle.
         let parents: Vec<_> =
             self.things[..place].iter().map(|thing| thing.0).filter(|_| random.below(6) == 0).collect();
@@ -259,7 +266,9 @@ impl Both {
             "formlist" => LISTS.to_vec(),
             // Health, those that are choices, radiation, conditions, one that scripts may not change, and others.
             "actorvalue" => {
-                [724, 724, 700, 701, 703, 705, 737, 880, 880, 880, 881, 760, 702, plugin::CHOICE.0].map(FormId).to_vec()
+                [724, 724, 700, 701, 703, 705, 737, 880, 880, 880, 881, 760, 702, 880, 880, 881, 881, plugin::CHOICE.0]
+                    .map(FormId)
+                    .to_vec()
             }
             "form" => {
                 let bases = BASES.iter().map(|base| base.1);
@@ -274,9 +283,14 @@ impl Both {
         let (function, address) = FUNCTIONS[place];
         let class = name(ObjectReference::NAME);
         let native = self.natives.get(class, name(function)).unwrap_or_else(|| panic!("{function} is missing"));
-        // People and what the game made can do most.
-        let first = if random.below(3) == 0 { BASES.len() as u32 - 2 } else { 0 };
-        let (id, _, theirs) = self.things[(first + random.below(self.things.len() as u32 - first)) as usize];
+        // People and what the game made can do most, and most is linked to the first thing.
+        let count = self.things.len() as u32;
+        let place = match random.below(8) {
+            0 => 0,
+            1..=3 => BASES.len() as u32 - 2 + random.below(count + 2 - BASES.len() as u32),
+            _ => random.below(count),
+        };
+        let (id, _, theirs) = self.things[place as usize];
         let mut handle = Handle::Form(id);
         let receiver = if native.receiver() == Some(Reading::MaybeCarried) {
             // A reference, who carries the item, and its number.
@@ -386,6 +400,13 @@ impl Both {
             assert_eq!(keywords(Some(changes)), theirs, "{item:?} after {context}");
             assert_eq!(tokens(Some(&particulars.item)), original.tokens(extra), "{item:?} after {context}");
         }
+        for location in LOCATIONS {
+            let special = ours.locations.get(Link::new(location)).map(|state| {
+                let record = &ours.forms.locations.get(location).unwrap().data;
+                state.special_objects(record).map(|(role, object)| (role.id, object)).collect::<Vec<_>>()
+            });
+            assert_eq!(special.unwrap_or_default(), original.special(location), "{location} after {context}");
+        }
         for cell in ROOMS {
             const PUBLIC: u16 = 1 << 6 | 1 << 9;
             let state = ours.cells.states.get(Link::new(cell)).map_or(0, |state| state.flags);
@@ -488,7 +509,7 @@ fn count_answers(cases: u32) -> BTreeMap<String, u32> {
 #[test]
 #[ignore = "needs the game's executable"]
 fn everything_happens() {
-    let counts = count_answers(400);
+    let counts = count_answers(600);
     let yes_or_no = [
         "Activate",
         "HasEffectKeyword",

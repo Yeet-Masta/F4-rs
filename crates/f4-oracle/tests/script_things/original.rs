@@ -104,6 +104,8 @@ const INVENTORY: usize = 0xf8;
 /// Where references have what says their actor values.
 const VALUES: usize = 0x58;
 const ACTOR: u8 = 0x41;
+/// Where locations have the list of what is special in them.
+const SPECIAL: usize = 0xd0;
 
 /// Stand-ins. What they ask and say has the same words as in `world.rs`.
 mod stand_ins {
@@ -300,11 +302,11 @@ mod stand_ins {
     }
 
     pub extern "win64" fn is_knocked_down(who: Object) -> bool {
-        ask(format!("knocked down {}", id_of(who))) % 2 == 0
+        ask(format!("knocked down {}", id_of(who))) % 3 == 0
     }
 
     pub extern "win64" fn can_move(who: Object) -> bool {
-        ask(format!("can move {}", id_of(who))) % 2 == 0
+        ask(format!("can move {}", id_of(who))) % 3 > 0
     }
 
     pub extern "win64" fn body(_who: Object) -> Object {
@@ -569,6 +571,9 @@ impl Original {
         for cell in plugin::ROOMS {
             write(find(cell), 0x40, 1_u16);
         }
+        for location in plugin::LOCATIONS {
+            write(find(location), SPECIAL + 0x10, 0_u32);
+        }
         static MACHINE: OnceLock<Object> = OnceLock::new();
         let machine = *MACHINE.get_or_init(|| {
             let machine = room(8);
@@ -674,6 +679,19 @@ impl Original {
         write(lock, 0, level);
         write(lock, 0x10, flags);
         write(lock, 0x14, tries);
+    }
+
+    /// Lets something be for this in its location, whichever that is.
+    pub fn add_role(&self, thing: Object, role: FormId) {
+        call!(self.game, 0x1_4008_d600, fn(Object, Object), self.extra(thing), find(role));
+    }
+
+    /// What is special in a location, and for what.
+    pub fn special(&self, location: FormId) -> Vec<(FormId, FormId)> {
+        let location = find(location);
+        let items: Object = read(location, SPECIAL);
+        let item = |place: usize| (id_of(read(items, place * 0x10)), FormId(read(items, place * 0x10 + 8)));
+        (0..read::<u32>(location, SPECIAL + 0x10) as usize).map(item).collect()
     }
 
     /// Says what something is used together with. The game only has the numbers of those that are not there yet.
