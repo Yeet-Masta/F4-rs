@@ -22,5 +22,6 @@ mod kitchen;
 mod pair;
 
 mod describe;
+mod editor;
 mod profile;
 mod story;

@@ -362,7 +362,7 @@ impl Counts {
         }
         let mut theirs = remarks::take();
         // To look for a way over the ground beside the meshes needs the world around them, and is not there yet.
-        theirs.retain(|remark| !remark.text.contains("Raycast search"));
+        theirs.retain(|remark| !remark.text.to_lowercase().contains("raycast search"));
         assert!(
             remarks == theirs,
             "around {:08X} for {request:?}\n{walker:?}\nours: {remarks:#?}\ntheirs: {theirs:#?}",
