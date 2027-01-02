@@ -8,6 +8,7 @@ mod edge;
 #[expect(dead_code, reason = "it can do more than these tests need")]
 #[path = "../contacts/files.rs"]
 mod files;
+mod impacts;
 #[expect(dead_code, reason = "it can do more than these tests need")]
 #[path = "../bodies/original.rs"]
 mod original;
@@ -23,6 +24,9 @@ mod things;
 #[path = "../contacts/triangles.rs"]
 mod triangles;
 mod visits;
+#[expect(dead_code, reason = "it can do more than these tests need")]
+#[path = "../solver/worlds.rs"]
+mod worlds;
 
 /// Meshes that the game has loaded with their objects and bodies.
 #[path = "../scene_bodies"]
