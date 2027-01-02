@@ -321,9 +321,7 @@ impl<E> fmt::Debug for Hud<E> {
     }
 }
 
-/// All parts of the HUD that are here, in no order.
-///
-/// Those for [`Place::Rollover`] and [`Place::QuickContainer`] are not made yet.
+/// All parts of the HUD, in no order.
 pub fn parts<E: facts::Host>() -> Vec<(Place, Make<E>)> {
     let mut parts: Vec<(Place, Make<E>)> = Vec::new();
     parts.extend(widgets::parts());
@@ -334,6 +332,8 @@ pub fn parts<E: facts::Host>() -> Vec<(Place, Make<E>)> {
     parts.extend(notifications::parts());
     parts.extend(compass::parts());
     parts.extend(crosshair::parts());
+    parts.extend(rollover::parts());
+    parts.extend(quick_container::parts());
     parts
 }
 

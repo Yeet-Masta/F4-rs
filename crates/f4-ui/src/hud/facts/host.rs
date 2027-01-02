@@ -5,7 +5,7 @@ use f4_forms::FormId;
 
 use super::{Facts, Present, Suit};
 use crate::{
-    buttons,
+    buttons::{self, Icons},
     hud::{
         self, Player,
         ammo::{self, Ammunition, Reloaded, Throwables, WeaponState},
@@ -19,7 +19,9 @@ use crate::{
         notifications::{self, Counted, Told},
         panel::Moment,
         power_armor::{self, Change, Dial, Gauges, Scales},
+        quick_container::{self, Contents},
         radiation::{self, Appearing, Radiation, RadiationShare},
+        rollover::{self, Prompt, Remapped},
         subtitles::{LongSubtitle, WideSubtitle},
         values::{Fact, Knows},
         widgets::{Condition, Explosives, Hits, LightIsOn, LowBattery, Stealth},
@@ -40,10 +42,13 @@ pub trait Host: Surroundings + buttons::Host {
     /// See [`hud::Host::button_text`].
     fn button_text(&self, action: Name) -> String;
 
+    /// See [`rollover::Host::icons`].
+    fn icons(&self, action: Name) -> Icons;
+
     /// See [`hud::Host::stop_commanding`].
     fn stop_commanding(&mut self);
 
-    /// See [`hud::Host::hud_opened`].
+    /// See [`hud::Host::hud_opened`]. The facts find out anew what the player looks at.
     fn hud_opened(&mut self);
 
     /// See [`notifications::Host::play_form`].
@@ -97,8 +102,11 @@ knows! {
     EffectIcons: facts => &facts.icons,
     LongSubtitle: facts => facts.told.subtitles.long(),
     WideSubtitle: facts => facts.told.subtitles.wide(),
-    Aim: facts => &facts.aim,
-    IsCrime: facts => &facts.crime,
+    Aim: facts => &facts.finder.aim,
+    IsCrime: facts => &facts.finder.is_crime,
+    Prompt: facts => &facts.finder.prompt,
+    Contents: facts => &facts.keeper.contents,
+    Remapped: facts => &facts.remapped,
 }
 
 impl<E: Host> hud::Host for E {
@@ -127,6 +135,7 @@ impl<E: Host> hud::Host for E {
     }
 
     fn hud_opened(&mut self) {
+        self.facts_mut().look_again();
         Host::hud_opened(self);
     }
 }
@@ -271,5 +280,17 @@ impl<E: Host> crosshair::Host for E {
 
     fn visible_area(&self) -> Area {
         present(self).screen.area
+    }
+}
+
+impl<E: Host> rollover::Host for E {
+    fn icons(&self, action: Name) -> Icons {
+        Host::icons(self, action)
+    }
+}
+
+impl<E: Host> quick_container::Host for E {
+    fn quick_container(&self) -> &quick_container::Settings {
+        &self.facts().settings.list
     }
 }

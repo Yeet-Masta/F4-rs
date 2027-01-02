@@ -13,8 +13,8 @@ use std::{
 
 use f4_ai::packages::{
     choose::{
-        Asked, Before, Candidates, Chosen, Closeness, CommandKind, CommandMode, Content, Date, DoneToday, Errand,
-        Errands, MadePackage, Marks, Moment, Occasion, Posture, Priority, Request, Surroundings, Timing, missed,
+        Asked, Before, Candidates, Chosen, Closeness, CommandMode, Content, Date, DoneToday, Errand, Errands,
+        MadePackage, Marks, Moment, Occasion, Posture, Priority, Request, Surroundings, Timing, missed,
     },
     inputs::{Inputs, Subject, made::wait_for_dialogue, older::Older},
     made::{Archive, CrimeMark},
@@ -52,7 +52,7 @@ use f4_oracle::{
     records::GameForm,
 };
 use f4_save::{FormNumbers, Reader, Writer};
-use f4_world::{Reference, ReferenceKey, References};
+use f4_world::{CommandKind, Reference, ReferenceKey, References};
 use glam::Vec3;
 
 /// Where an object of the game is, or 0.

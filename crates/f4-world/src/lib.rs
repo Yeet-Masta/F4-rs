@@ -9,6 +9,7 @@ pub mod body;
 pub mod calendar;
 pub mod cell;
 pub mod cells;
+pub mod command;
 pub mod door;
 pub mod enabling;
 pub mod events;
@@ -31,6 +32,7 @@ pub mod time;
 pub mod weather;
 pub mod world;
 
+pub use command::CommandKind;
 pub use extra::Extra;
 pub use message::{Message, MessageKind, Payload};
 pub use references::{ActorKey, Reference, ReferenceKey, References};

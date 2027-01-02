@@ -8,7 +8,8 @@ use std::{
 
 use f4_core::random::Random;
 use f4_oracle::game::{Game, game};
-use f4_ui::hud::rollover::command::{Command, Errand, Purpose, Use, Words};
+use f4_ui::hud::rollover::command::{Errand, Purpose, Use, Words};
+use f4_world::CommandKind;
 
 use super::{
     cases, once_in, one_of,
@@ -215,7 +216,8 @@ fn companions_are_told_the_same() {
             if has_thing { thing } else { ptr::null_mut() }
         );
         let theirs = (!theirs.is_null()).then(|| text_at(theirs));
-        let ours = Command::from_number(number).and_then(|command| command.text(has_thing.then_some(&errand), &words));
+        let ours = CommandKind::from_number(number)
+            .and_then(|command| words.of_command(command, has_thing.then_some(&errand)));
         assert_eq!(ours.as_deref(), theirs.as_deref(), "{number} {has_thing} {facts:?}");
         seen.extend(theirs);
     }

@@ -11,11 +11,10 @@ use f4_platform::input::{
 };
 use f4_ui::hud::{
     crosshair::{Aim, IsCrime},
-    rollover::{
-        Finder, InReach, Told,
-        command::{Command, Words},
-    },
+    rollover::{Finder, InReach, Told, command::Words},
 };
+
+use f4_world::CommandKind;
 
 use super::{
     cases, one_of,
@@ -53,7 +52,7 @@ fn without_case(said: Option<Said>) -> Option<Said> {
 
 /// The original writes this in front of the name if there are no words for a command.
 fn lacks_words(case: &Case, theirs: &Said) -> bool {
-    let has_words = !matches!(case.player.command, None | Some(Command::Release));
+    let has_words = !matches!(case.player.command, None | Some(CommandKind::Release));
     !has_words && theirs.texts[1].starts_with("(null) ")
 }
 

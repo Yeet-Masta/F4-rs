@@ -11,22 +11,13 @@ mod movie;
 mod player;
 mod prompts;
 mod sights;
+mod told;
 #[path = "../hud_frame/world.rs"]
 mod world;
 
-use f4_core::random::Random;
+use self::told::{once_in, one_of};
 
 /// How many cases a test makes up: these, or as many as `F4_CASES` says.
 fn cases(usual: u32) -> u32 {
     std::env::var("F4_CASES").ok().and_then(|cases| cases.parse().ok()).unwrap_or(usual)
-}
-
-/// True once in so many times.
-fn once_in(times: u32, random: &mut Random) -> bool {
-    random.below(times) == 0
-}
-
-/// One of these.
-fn one_of<T: Copy>(choices: &[T], random: &mut Random) -> T {
-    choices[random.below(choices.len() as u32) as usize]
 }
