@@ -41,10 +41,13 @@ fn compare(contents: &[u8], counts: &mut Counts) -> Result<(), String> {
                         }
                         continue;
                     };
-                    let is_stretched = file.is_stretched(place);
+                    let is_even = file.is_stretched_evenly(place);
+                    count("evenly stretched solids", usize::from(is_even == Some(true)));
+                    let is_stretched = is_even.is_some();
                     count("stretched solids", is_stretched.into());
                     let is_same = |(own, wanted): (&Corners, &Corners)| {
-                        own.corners == wanted.corners && own.spread == if is_stretched { 0 } else { wanted.spread }
+                        own.corners == wanted.corners
+                            && own.spread == if is_even == Some(false) { 0 } else { wanted.spread }
                     };
                     if corners.len() != wanted.len() || !corners.iter().zip(wanted).all(is_same) {
                         return Err(format!("{place:?} has the corners {corners:?} and not {wanted:?}"));
@@ -90,7 +93,7 @@ fn compare(contents: &[u8], counts: &mut Counts) -> Result<(), String> {
                 Shape::Sphere { .. } => count("balls", 1),
                 Shape::Capsule { .. } => {
                     count("capsules", 1);
-                    count("stretched capsules", file.is_stretched(place).into());
+                    count("stretched capsules", file.is_stretched_evenly(place).is_some().into());
                 }
                 Shape::Compound(_) => count("compounds", 1),
                 Shape::Heights(_) => return Err("no file has heights".to_owned()),

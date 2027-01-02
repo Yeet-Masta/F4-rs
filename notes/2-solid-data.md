@@ -28,7 +28,7 @@ Files have 99 % of the radius, but the original does not use the whole one every
 
 ## Solids in another size
 
-45,367 bodies of the base game are a `hknpScaledConvexShape`, nearly all of them fixed. They have the corners of the solid that they are made from. Their angle is 0 unless they grow by the same along all axes, as `getSupportingFace` gives it. Two other choices were tried against the game, with 11,000 contacts:
+45,367 bodies of the base game are a `hknpScaledConvexShape`, and 100,097 with the add-ons. In the base game, all but 13 files have them fixed. They have the corners of the solid that they are made from. Their angle is 0 unless they grow by the same along all axes, as `getSupportingFace` gives it. Two other choices were tried against the game, with 11,000 contacts:
 
 | Angle | Contacts that only one world keeps | At other points |
 |---|---|---|
@@ -40,7 +40,7 @@ The same holds for `System::for_size`.
 
 ## Proof
 
-Profiles `exe base meshes`, and `plugins` for the tests of ground. All in `crates/f4-oracle/tests/`.
+Profiles `exe base meshes`, `plugins` for the tests of ground, and `dlc` for all meshes. All in `crates/f4-oracle/tests/`.
 
 | Test | What is compared |
 |---|---|
@@ -49,19 +49,20 @@ Profiles `exe base meshes`, and `plugins` for the tests of ground. All in `crate
 | `contacts/known.rs` (new) | Corners, angles and seams against the files, which the test reads in its own way |
 | `scene_bodies/sides.rs` (C1, new) | Corners and angles against `getFaceVertices` and `getSupportingFace` of the game's own shapes, in four sizes |
 
-With `F4_ALL`, `known.rs` takes all 179,892 collisions of the base game and its add-ons (70 seconds in debug), and nothing differs:
+With `F4_ALL`, `known.rs` takes all 277,686 collisions of the base game and its add-ons (17 seconds in release, profile `dlc`), and nothing differs:
 
 | | |
 |---|---|
-| Solids, those without sides | 121,268, 90 |
-| Sides, those with an angle of 0 in a solid that is not stretched | 4,254,581, 123,062 |
-| Meshes, those without triangles | 132,763, 329 |
+| Solids, those without sides | 220,592, 110 |
+| Stretched ones, those by the same along all axes | 100,097, 131 |
+| Sides, those with an angle of 0 in a solid that is not stretched | 8,418,756, 259,656 |
+| Meshes, those without triangles | 169,582, 559 |
 | Meshes that have no bits at all for pairs, for triangles inside | **none, none** |
-| Meshes with triangles in which no pair is set, no triangle is inside | 2,494, 51,933 |
-| Triangles, pairs, triangles inside | 65,031,286, 15,419,312, 15,315,233 |
-| Capsules, stretched ones | 2,383, 7 |
+| Meshes with triangles in which no pair is set, no triangle is inside | 3,203, 65,950 |
+| Triangles, pairs, triangles inside | 95,721,590, 20,619,332, 24,431,197 |
+| Capsules, stretched ones | 4,313, 71 |
 
-Also with `F4_ALL`, `sides.rs` has compared 426,408 sides: all have the same corners. 6 are up to 5 mm elsewhere, in thin solids in another size (`size.rs`, not new). For 1,351 sides we keep an angle that the game loses, as it compares the three sizes without a tolerance.
+Also with `F4_ALL`, `sides.rs` has compared 426,408 sides: all have the same corners. 6 are up to 5 mm elsewhere, in thin solids in another size (`size.rs`, not new). For 84, only one world has an angle, as rounding decides whether a cube grows by the same along all axes. Plates thinner than 0.01 mm are left out of that.
 
 ### Errors that were planted
 
@@ -89,8 +90,8 @@ Also with `F4_ALL`, `sides.rs` has compared 426,408 sides: all have the same cor
 ## What was not tested
 
 - **Seams of joined meshes against the game.** The original works out anew for the whole which triangles lie inside (`flagInteriorTriangles`). Ours keep what each mesh knew, so the edge between two joined floors is still felt.
-- **Stretched things that move on a mesh.** The original probably takes triangles inside of a surface as any other for these, as their class is not made for it. Ours does not. Only 13 files have one, and things that are placed in another size.
-- The 7 stretched capsules: only by what the class does.
+- **Stretched things that move on a mesh.** The original probably takes triangles inside of a surface as any other for these, as their class is not made for it. Ours does not. Few files have one that moves, and things that are placed in another size.
+- The 71 stretched capsules: only by what the class does.
 
 ## Found in other files
 
@@ -109,7 +110,6 @@ Also with `F4_ALL`, `sides.rs` has compared 426,408 sides: all have the same cor
 | What | The original | Here | Who could notice | Test |
 |---|---|---|---|---|
 | Boxes around stretched solids | Boxes around turned boxes, so that things count as near that are not | Fit the solid | Nobody: it takes less time | `solid_bodies_touch_stretched_ones_at_the_same_points` |
-| Cubes in another size | May forget how far a side can turn, by rounding | Know it | Nobody | `sides_have_the_same_corners_in_any_size` |
 
 ## Ledger
 

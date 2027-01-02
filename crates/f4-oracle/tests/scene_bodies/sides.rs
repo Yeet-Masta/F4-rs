@@ -104,8 +104,7 @@ fn sides_have_the_same_corners_in_any_size() {
     const BODIES: usize = 0x40;
     /// The class for solids in another size. If one is made larger again, its edges get another width than ours.
     const SIZED: &[u8] = b"hknpScaledConvexShape";
-
-    /// In meters.
+    /// How far a corner may be from its place at most, in meters.
     const MOST_MOVED: f32 = 5e-3;
     /// A hundredth of a millimeter.
     const THINNEST: f32 = 1e-5 * METER;
@@ -150,9 +149,9 @@ fn sides_have_the_same_corners_in_any_size() {
                     count += 1;
                     resized += usize::from(size != 1.0);
                     if let Some(wanted) = theirs.spread.filter(|_| !is_flat || size == 1.0) {
-                        // The game compares how much it stretches a solid along each axis without any tolerance, so it
-                        // forgets the angles of some cubes, too.
-                        let is_rounded = size != 1.0 && wanted == 0 && *spread != 0;
+                        // How much a solid is stretched along each axis is compared without any tolerance. So of some
+                        // cubes, one of both worlds knows the angles, and the other one does not.
+                        let is_rounded = size != 1.0 && (wanted == 0) != (*spread == 0);
                         assert!(
                             is_rounded || i32::from(*spread) == wanted,
                             "{path} in size {size}: {spread}, {wanted}"
@@ -165,10 +164,10 @@ fn sides_have_the_same_corners_in_any_size() {
         }
     });
     println!(
-        "{count} sides, {resized} of them in another size, and {angles} angles, {rounded} of which the game lost; {moved} moved"
+        "{count} sides, {resized} of them in another size, and {angles} angles, {rounded} of which only one world has; {moved} moved"
     );
     assert!(
-        count > 4_000 && resized > 3_000 && angles * 20 > count * 19 && rounded * 50 < count,
+        count > 4_000 && resized > 3_000 && angles * 20 > count * 19 && (rounded + moved) * 50 < count,
         "{count}, {resized}, {angles}, {rounded}, {moved}"
     );
 }
