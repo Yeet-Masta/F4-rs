@@ -74,8 +74,8 @@ address,status,rust_path,note
 0x14171c990,dropped,,nothing in the executable refers to it
 0x14171c9b0,todo,,
 0x14171c9c0,todo,,
-0x14171c9d0,ported,f4_animation::graph::machine::Graph::add_tag,untested: only one state has a tag at a time in the tests
-0x14171ca10,ported,f4_animation::graph::machine::Graph::remove_tag,untested: only one state has a tag at a time in the tests
+0x14171c9d0,ported,f4_animation::graph::machine::Graph::add_tag,crates/f4-animation/src/graph/tests.rs::the_state_with_the_highest_priority_counts_for_the_character
+0x14171ca10,ported,f4_animation::graph::machine::Graph::remove_tag,crates/f4-animation/src/graph/tests.rs::the_state_with_the_highest_priority_counts_for_the_character
 0x14171ca50,todo,,
 0x14171ca60,todo,,
 0x14171caf0,dropped,,nothing in the executable refers to it
