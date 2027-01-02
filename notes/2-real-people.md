@@ -75,12 +75,12 @@ All others still wait for what `notes/2-commands-people.md` names: fights, packa
 | Test | What it compares | Result |
 |---|---|---|
 | `record_values::templates::arriving` (C1) | 1,757 people with leveled templates, 20 levels, 4 seeds, all ways to be placed: the game chooses, and `let_come` with the same dice, plugin settings and legendary odds | 66,768 arrivals the same: templates, conditions, count since the last legendary one |
-| `actor_values::people::in_engine` (C1) | People without templates who came into the engine: 192 values each, after a permanent change of each | 331 of 992 people the same, bit for bit |
+| `actor_values::people::in_engine` (C1) | People without templates who came into the engine: 192 values each, after a permanent change of each | 331 of 992 people the same, bit for bit, and all 992 with `F4_ALL_PEOPLE=1` |
 | `save_load::people` (B) | All in the world of the four saves after visits to 8 places: taken over, saved, hurt, saved and loaded into another game | 1,816 people of whom the save says all, 4,838 from leveled lists and every inventory are the same again. The level of the player is that in the header of the save |
-| `commands::people_changing` | 30 lines typed into the running game | As worked out by hand |
-| `people::tests` in `f4-gameplay` | Five tests without the game. In one, a hundred people and chests come, change and go, three times | Nothing of them is left |
+| `commands::people_changing` | About 60 lines typed into the running game | As worked out by hand |
+| `people::tests` in `f4-gameplay` | Seven tests without the game. In one, a hundred people and chests come, change and go, three times | Nothing of them is left |
 
-`F4_ALL_PEOPLE=1` takes all people in the second test.
+The review against the rules found two errors of its own, which are repaired: parts that a save has of somebody were chosen anew, and how rare legendary people are did not follow the plugins.
 
 ### Planted errors
 
@@ -111,7 +111,7 @@ All others still wait for what `notes/2-commands-people.md` names: fights, packa
 
 ## Rows for CHANGES.md
 
-None.
+None. What is missing is above, and nothing differs on purpose.
 
 ## What comes next
 
