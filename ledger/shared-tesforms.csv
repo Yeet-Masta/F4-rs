@@ -6856,8 +6856,8 @@ address,status,rust_path,note
 0x1403c4ce0,todo,,
 0x1403c5080,todo,,
 0x1403c51b0,todo,,
-0x1403c5280,todo,,
-0x1403c55d0,todo,,
+0x1403c5280,ported,f4_world::physics::CellPhysics::outside,crates/f4-oracle/tests/cell_physics/bodies.rs::the_middle_follows_as_in_the_game
+0x1403c55d0,ported,f4_world::physics::CellPhysics::follow,crates/f4-oracle/tests/cell_physics/bodies.rs::the_middle_follows_as_in_the_game
 0x1403c5670,todo,,
 0x1403c57e0,dropped,,nothing in the executable refers to it
 0x1403c5840,todo,,
