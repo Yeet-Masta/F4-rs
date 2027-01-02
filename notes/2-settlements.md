@@ -69,6 +69,15 @@ Found and not changed:
 - Repairing, and laying wires that follow moved things: they change references, bodies and animations.
 - Whether a turret or anything else gets power in time: nobody reads `Change` yet.
 
+## Planted errors
+
+47 errors in the shipped code, one at a time, with 1,000 cases for each test. 39 were found at once. Of the other eight:
+
+- Five are found since the tests look closer at the edges of areas, at points with equal names and at second lines.
+- The balance of power that goes on behind a grid with nothing left over is found by the test of resources, which had not been run for it.
+- A gate `Xnor` that is off without inputs is found with 3,000 settlements, and by a unit test.
+- The last one showed that `Table::extract` had a condition that changes nothing, so it is gone.
+
 ## Ledger
 
 90 rows of `shared-misc`, by `cargo xtask mark -`, with tabs between the columns. No rule for many rows at once was used.
