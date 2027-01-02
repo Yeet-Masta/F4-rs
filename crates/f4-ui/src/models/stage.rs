@@ -189,6 +189,11 @@ pub struct Cone {
     pub near: f32,
 }
 
+impl Cone {
+    /// How far its shadows are moved away from what throws them, so that nothing shades itself.
+    pub const SHADOW_OFFSET: f32 = 0.05;
+}
+
 impl Light {
     /// Aims a cone at something with this sphere around it. Without anything, it is aimed at the camera.
     pub fn cone(&self, target: Option<Sphere>) -> Cone {

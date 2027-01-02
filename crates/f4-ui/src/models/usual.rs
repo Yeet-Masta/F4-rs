@@ -70,7 +70,6 @@ fn flat(name: &str, size: [u32; 2], glass: &Glass, camera: &CameraSettings) -> S
         effect: Effect::Glass,
         is_sharp: true,
         is_always_drawn: true,
-        has_multiplied_colors: true,
         ..stage(name, Depth::ButtonBar, camera)
     }
 }
@@ -228,7 +227,7 @@ pub fn workbench(look: BenchLook, camera: &CameraSettings) -> Stage {
     const PLACE: Vec3 = Vec3::new(0.0, 375.0, 0.0);
     Stage {
         front: Front::Model { path: Some("Interface/GunModMenu/ModMenuRenderMesh.nif"), place: PLACE, scale: 1.0 },
-        screen: Triangles::of_shape("ModMenuRenderMesh"),
+        screen: Triangles::of_shape("ModMenuRenderMesh:0"),
         effect: match look {
             BenchLook::Part => Effect::Chosen,
             BenchLook::Whole => Effect::Whole,
@@ -255,7 +254,7 @@ pub fn pip_boy(is_in_power_armor: bool, monitor: &Monitor, camera: &CameraSettin
     }
     Stage {
         front: Front::Model { path: Some("Interface/Objects/PADashPipboyScreen.nif"), place: PLACE, scale: 1.0 },
-        screen: Triangles::of_shape("Screen"),
+        screen: Triangles::of_shape("Screen:0"),
         brightness: [monitor.reflected_in_power_armor, monitor.own_in_power_armor],
         has_multiplied_colors: true,
         ..on_arm
@@ -316,7 +315,7 @@ pub fn workshop(size: [u32; 2], look: &WorkshopLook, camera: &CameraSettings) ->
     } else {
         "Interface/WorkshopMenu/WorkshopMenuGlass.nif"
     };
-    let turn = |axis: Vec3, degrees: f32| from_angles(AngleOrder::Xyz, axis * -degrees.to_radians());
+    let turn = |axis: Vec3, degrees: f32| from_angles(AngleOrder::Xyz, axis * degrees.to_radians());
     Stage {
         front: Front::Model { path: Some(path), place: Vec3::new(0.0, look.away, 0.0), scale: 1.0 },
         screen: Triangles::of_material(OLD_GLASS),

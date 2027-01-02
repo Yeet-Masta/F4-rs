@@ -19,6 +19,7 @@ pub mod light;
 pub mod lightning;
 pub mod limbs;
 pub mod local_map;
+pub mod menus;
 pub mod mesh;
 pub mod model;
 pub mod moving;
