@@ -262,6 +262,13 @@ fn add_part(
     Some((clip, panel.colored.parts.len() - 1))
 }
 
+/// Gives a part of a panel the color of warnings, or that of the HUD.
+fn paint_part(panel: &mut Panel, part: usize, warns: bool, movie: &mut dyn Movie, colors: &GameColors) {
+    if let Some(part) = panel.colored.parts.get_mut(part) {
+        part.paint(movie, if warns { Tint::Warning } else { Tint::Hud }, 1.0, colors);
+    }
+}
+
 /// Shows something at a place of the compass, or not at all.
 fn show_at(clip: &Clip, x: Option<f32>, movie: &mut dyn Movie) {
     clip.place(movie, |placement| {
@@ -296,12 +303,11 @@ impl Scale {
     pub fn place(&self, angle: f32, at_edge: AtEdge) -> Option<f32> {
         let Self { half_width, beyond } = *self;
         let angle = within_half_a_turn(angle);
-        let is_beyond = angle.abs() >= REACH;
         match at_edge {
-            AtEdge::Stays if is_beyond => return Some(if angle > 0.0 { -half_width } else { half_width }),
-            AtEdge::Goes if is_beyond => return None,
-            AtEdge::Leaves if angle.abs() >= beyond * REACH && is_beyond => return None,
-            _ => {}
+            _ if angle.abs() < REACH => {}
+            AtEdge::Stays => return Some(if angle > 0.0 { -half_width } else { half_width }),
+            AtEdge::Leaves if angle.abs() < beyond * REACH => {}
+            AtEdge::Leaves | AtEdge::Goes => return None,
         }
         Some((angle - -REACH) / (REACH - -REACH) * (-half_width - half_width) + half_width)
     }
@@ -380,8 +386,7 @@ impl Pointers {
     fn recolor(&mut self, panel: &mut Panel, movie: &mut dyn Movie, colors: &GameColors) {
         for pointer in &mut self.all {
             if let Some(warns) = pointer.take_warning() {
-                let tint = if warns { Tint::Warning } else { Tint::Hud };
-                panel.colored.parts[pointer.part()].paint(movie, tint, 1.0, colors);
+                paint_part(panel, pointer.part(), warns, movie, colors);
             }
         }
     }

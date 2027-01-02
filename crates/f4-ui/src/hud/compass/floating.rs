@@ -1,13 +1,9 @@
 //! Markers that float in the world, where the camera sees what they are for.
 
-use super::{Host, add_part, paint_only_parts};
+use super::{Host, add_part, paint_only_parts, paint_part};
 use crate::{
     hud::{Scene, Widget, modes::Part, panel::Panel},
-    movie::Movie,
-    objects::{
-        Clip,
-        color::{GameColors, Tint},
-    },
+    objects::Clip,
 };
 
 /// Shows the markers that [float](crate::hud::markers::Marker::floats).
@@ -65,7 +61,7 @@ impl FloatingMarkers {
                     float.clip.stop_at(movie, float.frame, game);
                 }
                 if has_new_frame || has_new_color {
-                    float.paint(panel, movie, &colors);
+                    paint_part(panel, float.part, float.warns, movie, &colors);
                 }
                 float.clip.place(movie, |placement| {
                     (placement.x, placement.y) = (*x, *y);
@@ -76,13 +72,6 @@ impl FloatingMarkers {
                 float.clip.place(movie, |placement| placement.set_alpha(0.0));
             }
         });
-    }
-}
-
-impl Float {
-    fn paint(&self, panel: &mut Panel, movie: &mut dyn Movie, colors: &GameColors) {
-        let tint = if self.warns { Tint::Warning } else { Tint::Hud };
-        panel.colored.parts[self.part].paint(movie, tint, 1.0, colors);
     }
 }
 
