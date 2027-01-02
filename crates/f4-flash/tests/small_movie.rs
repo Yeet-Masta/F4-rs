@@ -1,14 +1,17 @@
 //! A movie of our own runs without the game.
 
-use std::{error::Error, fs, path::Path, sync::LazyLock};
+use std::{error::Error, fs, path::Path, rc::Rc, sync::LazyLock};
 
 use asc::{AscConfig, run_asc};
-use f4_flash::{Flash, OpenError, Request, Wanted};
+use f4_flash::{Flash, Fonts, OpenError, Picture, Pictures, Request, Shared, Wanted};
+use f4_platform::files::Files;
+use f4_ui::{movie::fonts::FontConfig, translate::Translations};
 use ruffle_core::{
     PLAYERGLOBAL_ABC_PATH,
     swf::{
-        self, Compression, DoAbc2, DoAbc2Flag, ExportedAsset, FileAttributes, Fixed8, Header, PlaceObject,
-        PlaceObjectAction, Rectangle, Sprite, SwfStr, SymbolClassLink, Tag, Twips,
+        self, Compression, DoAbc2, DoAbc2Flag, ExportedAsset, FileAttributes, Fixed8, Font2, FontFlag, FontLayout,
+        Glyph, Header, Language, PlaceObject, PlaceObjectAction, Rectangle, Sprite, SwfStr, SymbolClassLink, Tag,
+        Twips,
     },
 };
 
@@ -55,6 +58,11 @@ fn small(first: Option<Tag>) -> Vec<u8> {
         Tag::ShowFrame,
         Tag::ShowFrame,
     ]);
+    write(&tags)
+}
+
+/// The file of a movie.
+fn write(tags: &[Tag]) -> Vec<u8> {
     let header = Header {
         compression: Compression::None,
         version: 15,
@@ -68,7 +76,7 @@ fn small(first: Option<Tag>) -> Vec<u8> {
         num_frames: 3,
     };
     let mut movie = Vec::new();
-    swf::write_swf(&header, &tags, &mut movie).unwrap();
+    swf::write_swf(&header, tags, &mut movie).unwrap();
     movie
 }
 
@@ -149,6 +157,81 @@ fn it_waits_for_what_it_imports() {
     request.answer(Some(SMALL.clone()));
     movie.advance(FRAME);
     assert_eq!(movie.frame(), Some(1));
+}
+
+#[test]
+fn what_several_parts_import_is_read_once() {
+    let import = || Tag::ImportAssets { url: SwfStr::from_utf8_str("Parts.swf"), imports: Vec::new() };
+    let importer = write(&[import(), import(), Tag::ShowFrame]);
+    let mut movie = Flash::open("Interface/Parts/Small.swf", &small(Some(import()))).unwrap();
+    movie.advance(FRAME);
+    let request = movie.take_requests().pop().unwrap();
+    assert_eq!(*request.wanted(), file("Interface/Parts/Parts.swf"));
+    // It imports itself twice, which is known by then.
+    request.answer(Some(importer));
+    for _ in 0..3 {
+        movie.advance(FRAME);
+    }
+    let others = movie.take_requests();
+    assert!(others.iter().all(|request| !wanted_path(request).ends_with("Parts.swf")), "{others:?}");
+    assert!(movie.frame().is_some());
+}
+
+fn wanted_path(request: &Request) -> &str {
+    match request.wanted() {
+        Wanted::File(path) | Wanted::Picture(path) => path,
+    }
+}
+
+/// A font with two letters, `A` and `B`, without anything to see. They are as wide as the font is high, times these.
+fn font(id: u16, name: &'static str, widths: [f32; 2]) -> Tag<'static> {
+    /// What fonts of this version are drawn in.
+    const SIZE: f32 = 20480.0;
+    let letter = |(code, width): (u8, f32)| Glyph {
+        shape_records: Vec::new(),
+        code: code.into(),
+        advance: (width * SIZE) as u16,
+        bounds: Some(Rectangle { x_min: Twips::ZERO, x_max: Twips::ZERO, y_min: Twips::ZERO, y_max: Twips::ZERO }),
+    };
+    Tag::DefineFont2(Box::new(Font2 {
+        version: 3,
+        id,
+        name: SwfStr::from_utf8_str(name),
+        language: Language::Latin,
+        layout: Some(FontLayout { ascent: 16000, descent: 4000, leading: 0, kerning: Vec::new() }),
+        glyphs: [b'A', b'B'].into_iter().zip(widths).map(letter).collect(),
+        flags: FontFlag::HAS_WIDE_CODES | FontFlag::HAS_LAYOUT,
+    }))
+}
+
+#[test]
+fn it_gets_pictures_texts_and_fonts_of_the_game() {
+    let config = FontConfig::read(b"fontlib \"Interface\\Fonts.swf\"\nmap \"$Some_Font\" = \"Right\" Normal\n");
+    let library = write(&[font(1, "Wrong", [0.25, 0.25]), font(2, "Right", [0.5, 1.5]), Tag::ShowFrame]);
+    let (fonts, missing) = Fonts::new(config, |path| (path == r"Interface\Fonts.swf").then(|| library.clone()));
+    assert!(missing.is_empty());
+    let mut texts = Translations::default();
+    texts.add(&"$OK\tFine".encode_utf16().flat_map(u16::to_le_bytes).collect::<Vec<_>>());
+    let shared = Shared::new(fonts, texts);
+    let (files, mut pictures) = (Files::new(env!("CARGO_TARGET_TMPDIR")), Pictures::default());
+    let pixels = [[0; 4], [0x10, 0x20, 0x30, 0xff]].concat();
+    pictures.lend("MAP", &Rc::new(Picture::new([2, 1], pixels).unwrap()));
+
+    // Nobody has to answer for the library.
+    let import = Tag::ImportAssets { url: SwfStr::from_utf8_str("fonts.swf"), imports: Vec::new() };
+    let mut movie = Flash::open_with("Interface/Small.swf", &small(Some(import)), &shared).unwrap();
+    let mut seen = Vec::new();
+    for _ in 0..4 {
+        movie.advance(FRAME);
+        for request in movie.take_requests() {
+            seen.push(request.wanted().clone());
+            request.answer_from(&files, &pictures);
+        }
+    }
+    assert!(!seen.contains(&file("Interface/fonts.swf")), "{seen:?}");
+    for expected in ["text Fine", "map 2 x 1 with ff102030", "text 10 and 30 wide"] {
+        assert!(seen.contains(&file(&format!("Interface/{expected}"))), "{expected}: {seen:?}");
+    }
 }
 
 #[test]

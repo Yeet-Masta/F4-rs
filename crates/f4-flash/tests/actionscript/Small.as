@@ -1,4 +1,5 @@
 package {
+    import flash.display.Bitmap;
     import flash.display.Loader;
     import flash.display.MovieClip;
     import flash.events.Event;
@@ -6,6 +7,7 @@ package {
     import flash.net.URLLoader;
     import flash.net.URLRequest;
     import flash.text.TextField;
+    import flash.text.TextFormat;
     import flash.utils.getDefinitionByName;
 
     /** Asks for files whose names say what it has seen. */
@@ -28,7 +30,7 @@ package {
                 field.text = "$OK";
                 ask("text " + field.text);
                 ask("stage " + extensions.visibleRect.width + " x " + extensions.visibleRect.height);
-                new Loader().load(new URLRequest("img://Map"));
+                loadMap();
                 addEventListener(Event.RENDER, drawn);
                 stage.invalidate();
             }
@@ -41,6 +43,24 @@ package {
         private function hide(clip:MovieClip):void {
             clip.visible = false;
             extensions.noInvisibleAdvance = true;
+        }
+
+        private function loadMap():void {
+            var loader:Loader = new Loader();
+            loader.contentLoaderInfo.addEventListener(Event.COMPLETE, function(event:Event):void {
+                var map:Bitmap = Bitmap(loader.content);
+                var pixel:uint = map.bitmapData.getPixel32(1, 0);
+                ask("map " + map.width + " x " + map.height + " with " + pixel.toString(16));
+                ask("text " + widthOf("A", false) + " and " + widthOf("B", true) + " wide");
+            });
+            loader.load(new URLRequest("img://Map"));
+        }
+
+        private function widthOf(text:String, isBold:Boolean):Number {
+            var field:TextField = new TextField();
+            field.defaultTextFormat = new TextFormat("$Some_Font", 20, 0, isBold);
+            field.text = text;
+            return field.textWidth;
         }
 
         private function drawn(event:Event):void {

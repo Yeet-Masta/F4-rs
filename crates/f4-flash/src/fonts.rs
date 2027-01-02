@@ -132,22 +132,24 @@ impl Imports {
 
     /// A movie that somebody asks for, if it is an import that was read before: a library, or one that others import too.
     ///
-    /// If nobody takes anything out of a library by name, an empty movie is enough, as texts find their fonts without it.
-    /// To go through thousands of letters for each menu would take longer than all the rest.
+    /// If nobody takes anything out of it by name, an empty movie is enough, as texts find their fonts without it. To go
+    /// through thousands of letters for each menu would take longer than all the rest. It also ends the search if movies
+    /// import each other.
     pub fn known(&self, path: &str) -> Option<Vec<u8>> {
         let key = key(path);
         let library = self.fonts.library(&key);
-        let arrived =
-            || self.arrived.borrow().iter().find(|(known, _)| *known == key).map(|(_, movie)| Rc::clone(movie));
-        let movie = library.cloned().or_else(arrived)?;
-        let is_named = {
-            let mut expected = self.expected.borrow_mut();
-            let import = expected.get_mut(&key).filter(|import| import.times > 0)?;
-            import.times -= 1;
-            import.is_named
+        let mut expected = self.expected.borrow_mut();
+        let import = expected.get_mut(&key).filter(|import| import.times > 0)?;
+        let is_here = || self.arrived.borrow().iter().any(|(known, _)| *known == key);
+        let contents = match library {
+            Some(library) if import.is_named => uncompressed(library.contents()),
+            None if import.is_named || !is_here() => return None,
+            _ => empty(),
         };
-        let contents = if is_named || library.is_none() { uncompressed(movie.contents()) } else { empty() };
-        self.keep(key, &movie);
+        import.times -= 1;
+        if let Some(library) = library {
+            self.keep(key, library);
+        }
         contents.ok()
     }
 
