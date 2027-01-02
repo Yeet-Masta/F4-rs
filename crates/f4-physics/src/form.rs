@@ -149,6 +149,41 @@ impl Form {
         }
     }
 
+    /// Calls `visit` for the pieces whose boxes touch a box in the space of the shape, with their part of a compound and
+    /// their place in the shape: triangles come first, and then solids. What is one piece has none.
+    pub fn pieces_in(&self, bounds: &Bounds, part: Option<u32>, visit: &mut dyn FnMut(Option<u32>, u32)) {
+        if Solid::of(&self.shape).is_some() {
+            visit(part, 0);
+            return;
+        }
+        let distance = |own: &Bounds| if own.touches(bounds) { 0.0 } else { f32::INFINITY };
+        self.tree.visit(0.0, distance, |index| {
+            match &*self.shape {
+                Shape::Compound(parts) => {
+                    let inside = parts.get(index as usize).zip(self.parts.get(index as usize));
+                    if let Some((place, form)) = inside {
+                        let place = place.place.inverse();
+                        let bounds = Bounds::around(bounds.corners().map(|corner| place.point(corner)));
+                        form.pieces_in(&bounds, Some(index), visit);
+                    }
+                }
+                Shape::Mesh(_) => visit(part, index),
+                Shape::Sphere { .. } | Shape::Capsule { .. } | Shape::Convex { .. } | Shape::Heights(_) => {}
+            }
+            0.0
+        });
+    }
+
+    /// The box around it, in its own space.
+    pub fn bounds(&self) -> &Bounds {
+        &self.bounds
+    }
+
+    /// Its shape.
+    pub fn shape(&self) -> &Arc<Shape> {
+        &self.shape
+    }
+
     /// Calls `each` for every solid piece of a shape, with its place in the world.
     pub fn each_solid(shape: &Shape, place: &Transform, each: &mut dyn FnMut(Hull, &Transform)) {
         if let Some(solid) = Solid::of(shape) {

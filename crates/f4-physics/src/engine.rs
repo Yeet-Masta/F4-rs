@@ -35,7 +35,7 @@ pub mod body;
 mod broad;
 pub mod cells;
 mod change;
-mod contact;
+pub mod contact;
 pub mod grid;
 pub mod islands;
 mod joint;
@@ -62,9 +62,11 @@ use self::{
     body::Body,
     broad::Surroundings,
     cells::Cells,
+    contact::Contacts,
     grid::{Box16, Grid},
     islands::Islands,
     motion::Motion,
+    touches::Touches,
 };
 use crate::{
     BodyKey, CharacterKey, Drive, Layers, METER, Physics, SystemKey, World,
@@ -94,6 +96,7 @@ pub struct Engine {
     groups: SecondaryMap<SystemKey, Group>,
     awake: Vec<BodyKey>,
     triggers: Vec<BodyKey>,
+    contacts: Contacts,
     cells: Cells,
     moving: Vec<Vec<MotionKey>>,
     islands: Islands,
@@ -197,6 +200,7 @@ impl Engine {
             groups: SecondaryMap::new(),
             awake: Vec::new(),
             triggers: Vec::new(),
+            contacts: Contacts::default(),
             moving: vec![Vec::new(); cells.all().len()],
             cells,
             islands: Islands::default(),
@@ -303,6 +307,7 @@ impl Engine {
         }
         if left.len() < self.todo_places.len() {
             self.world.clean();
+            self.contacts.clean();
         }
         self.todo_places = left.iter().enumerate().map(|(place, todo)| (todo.body, place)).collect();
         self.todo = left;
@@ -318,6 +323,39 @@ impl Engine {
         for key in &self.awake {
             if let Some(body) = self.bodies.get_mut(*key) {
                 body.last_bounds = body.bounds;
+            }
+        }
+    }
+
+    /// The first half of a step: [prepares](Self::prepare) it, and finds all [contacts](Self::contacts). Tells what came into
+    /// triggers and went out of them.
+    pub fn begin_step(&mut self, seconds: f32, events: &mut Vec<Event>) {
+        self.prepare();
+        self.seconds = seconds;
+        let mut touches = Touches::default();
+        self.find_contacts(&mut touches);
+        touches.tell(events);
+    }
+
+    /// Lets `go` move all motions that are awake, and takes their bodies along. This comes after the contacts of a step were
+    /// solved, and before it is [finished](Self::finish).
+    pub fn go(&mut self, mut go: impl FnMut(&mut Motion)) {
+        for motion in self.moving.iter().flatten() {
+            if let Some(motion) = self.motions.get_mut(*motion) {
+                go(motion);
+            }
+        }
+        self.settle();
+        for key in self.awake.clone() {
+            self.follow_step(key);
+        }
+    }
+
+    /// Forgets which contacts of moving bodies had to be found anew, as that has happened.
+    fn settle(&mut self) {
+        for key in &self.awake {
+            if let Some(body) = self.bodies.get_mut(*key) {
+                (body.needs_contacts, body.drops_contacts, body.has_new_bounds) = (false, false, false);
             }
         }
     }
@@ -464,11 +502,10 @@ impl Physics for Engine {
         }
     }
 
-    /// Only [prepares](Engine::prepare) the step and [finishes](Engine::finish) it yet: nothing moves, and no event comes.
-    fn step(&mut self, seconds: f32, _: &mut Vec<Event>) {
-        self.prepare();
-        self.seconds = seconds;
-        self.remember_bounds();
+    /// Finds out what touches, and tells what came into triggers and went out of them. **Nothing moves yet.**
+    fn step(&mut self, seconds: f32, events: &mut Vec<Event>) {
+        self.begin_step(seconds, events);
+        self.settle();
         self.finish();
     }
 }

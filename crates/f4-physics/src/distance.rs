@@ -84,6 +84,24 @@ pub fn closest(target: Hull, other: Hull) -> Closest {
     Pair { target: target.points, other: other.points, moved: DVec3::ZERO }.gap(DVec3::X).closest(target, other)
 }
 
+/// The nearest points of two hulls without their radii, for contacts.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Between {
+    /// The direction from the first to the second, or the shortest way out if one is in the other.
+    pub normal: Vec3,
+    /// The point of the first one.
+    pub point: Vec3,
+    /// Less than 0 for how deep one is in the other.
+    pub distance: f32,
+}
+
+/// The nearest points of two sets of points. `guess` may be about the direction from the first to the second.
+pub fn between(first: &[Vec3], second: &[Vec3], guess: Option<Vec3>) -> Between {
+    let guess = guess.map_or(DVec3::X, |guess| guess.as_dvec3());
+    let gap = Pair { target: first, other: second, moved: DVec3::ZERO }.gap(guess);
+    Between { normal: gap.normal.as_vec3(), point: gap.point.as_vec3(), distance: gap.distance as f32 }
+}
+
 /// When a hull that moves along `way` meets a target, unless that is after the part `limit` of the way.
 pub fn meeting(target: Hull, other: Hull, way: Vec3, limit: f32, touch: Touch) -> Option<Meeting> {
     /// The original gives up after as many.
