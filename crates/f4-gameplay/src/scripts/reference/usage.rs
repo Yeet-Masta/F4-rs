@@ -167,7 +167,13 @@ fn lock(_: &mut Call<'_>, world: &mut impl Usage, thing: Reference, is_locked: b
         return;
     }
     change_lock(world, key, |lock| {
-        lock.flags = if is_locked { lock.flags | Lock::IS_LOCKED } else { lock.flags & !Lock::IS_LOCKED };
+        if is_locked {
+            lock.flags |= Lock::IS_LOCKED;
+        } else {
+            lock.flags &= !Lock::IS_LOCKED;
+            // One can try again to force it once it is locked.
+            lock.failed_tries = 0;
+        }
     });
     if as_owner {
         set_cells_public(world, key, !is_locked);

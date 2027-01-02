@@ -220,10 +220,10 @@ fn damage(call: &mut Call<'_>, world: &mut impl Values, thing: Reference, value:
     }
     let was_whole = world.value(key, value) > 0.0;
     world.damage_value(key, value, by);
-    if let Some(who) = who
-        && is_condition
+    if is_condition
         && was_whole
         && !is_more_than_nothing(world.value(key, value))
+        && let Some(who) = who
     {
         cripple(world, who, value);
     }

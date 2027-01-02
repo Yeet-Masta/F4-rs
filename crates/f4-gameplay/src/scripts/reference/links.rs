@@ -1,10 +1,10 @@
 //! What belongs to something: what it is linked to, what is linked to it, what is used together with it, and what is
 //! near it.
 
-use std::collections::HashSet;
+use std::{cmp::Ordering, collections::HashSet};
 
-use f4_formats::plugin::Tag;
 use f4_forms::{Any, FormId, FormType, Link, cell::Cell, keyword, list::FormList, world::World as WorldSpace};
+use f4_save::ReferenceChanges;
 use f4_script::{Call, Natives, Object, native::Severity};
 use f4_world::{
     ActorKey, ReferenceKey,
@@ -67,6 +67,8 @@ fn linked_ref(_: &mut Call<'_>, world: &mut impl Links, thing: Reference, purpos
 }
 
 /// `Function SetLinkedRef(ObjectReference akLinkedRef, Keyword apKeyword = NONE) native`
+///
+/// Nothing happens if an alias of a quest links it to the same.
 fn set_linked_ref(
     _: &mut Call<'_>,
     world: &mut impl Links,
@@ -76,8 +78,14 @@ fn set_linked_ref(
 ) {
     let Some(key) = find(world, thing) else { return };
     let (other, purpose) = (link::<_, Any>(other), link(purpose));
-    if linked(world, key, purpose) != other.map(|other| other.id) {
-        world.parts().references.set_linked(key, purpose, other);
+    if linked(world, key, purpose) == other.map(|other| other.id) {
+        return;
+    }
+    let references = world.parts().references;
+    references.set_linked(key, purpose, other);
+    // Also if only the link of an alias is another one.
+    if let Some(thing) = references.get_mut(key) {
+        thing.changes |= ReferenceChanges::LINKS;
     }
 }
 
@@ -275,7 +283,7 @@ fn find_all_references_of_type(
     radius: f32,
 ) -> Vec<Option<Reference>> {
     let Some(bases) = wanted_forms(world, wanted, |world, id| {
-        world.forms().type_of(id).filter(|kind| CAN_BE_PLACED.contains(kind)).map(|_| id)
+        world.forms().type_of(id).filter(|kind| CAN_BE_PLACED.contains(&&kind.0)).map(|_| id)
     }) else {
         call.complain(Severity::Error, "None or invalid form passed in to FindAllReferencesOfType");
         return Vec::new();
@@ -344,7 +352,8 @@ fn near(world: &impl Things, center: Vec3, radius: f32) -> Vec<ReferenceKey> {
     let is_near = |&key: &ReferenceKey| {
         world.references().get(key).is_some_and(|other| {
             let [x, y, z] = (other.position - center).to_array();
-            x * x + y * y + z * z <= radius * radius
+            // Everything is near if the radius is no number, as in the original.
+            (x * x + y * y + z * z).partial_cmp(&(radius * radius)) != Some(Ordering::Greater)
         })
     };
     let in_cell = |place| cells.contents(place).iter().rev().copied().filter(is_near);
@@ -386,5 +395,11 @@ fn always_there(world: &impl Things, space: Link<WorldSpace>) -> Vec<ReferenceKe
     all.into_iter().map(|(_, key)| key).collect()
 }
 
-/// Kinds of forms that things in the world can be one of.
-const CAN_BE_PLACED: [Tag; 0] = [];
+/// Kinds of forms that scripts can look for in the world. That of some is never there, such as spells.
+#[rustfmt::skip]
+const CAN_BE_PLACED: [&[u8; 4]; 39] = [
+    b"ACTI", b"ADDN", b"ALCH", b"AMMO", b"ARMO", b"ARTO", b"ASPC", b"BNDS", b"BOOK", b"CMPO",
+    b"CONT", b"DOOR", b"ENCH", b"EXPL", b"FLOR", b"FURN", b"GRAS", b"HAZD", b"IDLM", b"INGR",
+    b"KEYM", b"LIGH", b"LVLI", b"LVLN", b"LVSP", b"MISC", b"MSTT", b"NOTE", b"NPC_", b"PROJ",
+    b"SCOL", b"SOUN", b"SPEL", b"STAT", b"TACT", b"TERM", b"TREE", b"TXST", b"WEAP",
+];

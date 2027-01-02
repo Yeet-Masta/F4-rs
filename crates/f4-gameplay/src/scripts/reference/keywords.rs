@@ -5,7 +5,7 @@
 use f4_core::name::Name;
 use f4_forms::{
     FormId, FormType, Forms, Link,
-    activator::{Activator, Flora, Furniture, TalkingActivator, Terminal},
+    activator::{Activator, Flora, Furniture, Terminal},
     furnishing::{Container, Static},
     keyword::{self, LocationRefType as RefType},
     list::FormList as List,
@@ -326,7 +326,8 @@ fn set_attraction_active(
     }
 }
 
-/// What all things of a base are for in their locations, such as containers that are the boss's.
+/// What all things of a base are for in their locations, such as containers that are the boss's. The original ignores
+/// what records of other kinds say about this, such as those of things that talk.
 fn base_ref_type(forms: &Forms, thing: &Thing) -> Option<Link<RefType>> {
     let Link { id, .. } = thing.base?;
     let of_activator = |activator: &Activator| activator.location_type;
@@ -337,7 +338,6 @@ fn base_ref_type(forms: &Forms, thing: &Thing) -> Option<Link<RefType>> {
         Furniture::TAG => of_activator(&forms.furniture.get(id)?.data.activator),
         Person::TAG => forms.people.get(id)?.data.location_type.map(|kind| Link::new(kind.id)),
         Static::TAG => forms.statics.get(id)?.data.location_type,
-        TalkingActivator::TAG => of_activator(&forms.talking_activators.get(id)?.data.activator),
         Terminal::TAG => of_activator(&forms.terminals.get(id)?.data.furniture.activator),
         _ => None,
     }
@@ -397,8 +397,10 @@ fn set_location_ref_type(
     let Some(location) = link::<_, WorldLocation>(location) else {
         return call.complain(Severity::Error, "Cannot set loc ref type on a ref for a None location");
     };
-    if let Some(kind) = link(kind) {
-        let Parts { locations, references, .. } = world.parts();
-        locations.give_role(key, kind, location, references);
+    let Parts { locations, references, .. } = world.parts();
+    match link(kind) {
+        Some(kind) => locations.give_role(key, kind, location, references),
+        // In the location that it belonged to, it is for nothing any more.
+        None => locations.take_role(key, references),
     }
 }
