@@ -79,7 +79,12 @@ A half float of this size is 0.0078 from the next one. Hair is further away in t
 
 ### Planted errors
 
-PLANTED
+45, one at a time, in all files of `head` and in `cell.rs`: other limits, constants, orders, signs and fallbacks. The tests find 44. GAME of them make a test with the game fail; the others are about records that the game does not have, so only the plain tests find them.
+
+- Two were missed at first: textures of the body for women whose clothes name none, and a tint of the skin with a strength of 1 %. Both have a test now.
+- One is still missed: corners that are not rounded to half floats before the bones move them. This changes less than the steps between such numbers.
+
+Reading the code again found two more faults that no test had seen. A skin tint above 100 % was cut off, where the original keeps the lowest byte, and a skeleton whose bones form a circle never ended. Both are repaired and have a test.
 
 ## Not tested
 

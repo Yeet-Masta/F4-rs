@@ -546,10 +546,14 @@ mod tests {
         );
         assert_eq!(body_tint(&person, &forms), [255, 0, 0, 127]);
         assert_eq!(body_tint(&Person::default(), &forms), [128, 128, 128, 255]);
-        // Twice 255 is 510, which is 254 more than a byte can count.
         let mut person = person;
-        person.looks.tints = vec![Tint { id: 2, strength: 200, look: TintLook::Palette([0; 4], 1) }];
-        assert_eq!(body_tint(&person, &forms), [255, 0, 0, 254]);
+        let mut with_strength = |strength| {
+            person.looks.tints = vec![Tint { id: 2, strength, look: TintLook::Palette([0; 4], 1) }];
+            body_tint(&person, &forms)
+        };
+        // 1 % of 255 is 2.55, and 200 % are 510, which is 254 more than a byte can count.
+        assert_eq!([1, 200].map(&mut with_strength), [[255, 0, 0, 2], [255, 0, 0, 254]]);
+        assert_eq!(with_strength(0), [128, 128, 128, 255]);
     }
 
     #[test]
