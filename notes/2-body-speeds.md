@@ -57,7 +57,7 @@ All is the same **bit for bit**, except where sines or angles of a direction com
 
 9 and 8 tests in `f4-ai` have numbers worked out by hand, and run in CI.
 
-PLANTED
+**77 planted errors**, one at a time, in all files. 75 were found at once. Two were missed, and are found since the tests were sharpened: how strongly somebody turns in the air, which nobody compared, and the speed of an animation, which only who steers them sees. An error in the order of the changes is found by the rounding of the speeds.
 
 ## Where the C++ misleads
 

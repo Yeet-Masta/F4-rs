@@ -1,5 +1,7 @@
 //! How people move from frame to frame.
 
+use std::cell::Cell;
+
 use f4_ai::movement::{
     body::course::{Body, Course, Drive, Frame, Influence, Passed, Steered, Takeover, Traveler, Wishes, advance},
     speed::{Seat, pace::Paces},
@@ -72,8 +74,13 @@ extern "win64" fn thrown(_: usize, to: &mut Vec3) -> bool {
     thrown.is_some()
 }
 
+thread_local! {
+    /// The part of the actor for those who are close.
+    static CLOSE: Cell<usize> = const { Cell::new(0) };
+}
+
 extern "win64" fn steer(_: usize, seconds: f32, to: usize, correction: &mut [Vec3; 2]) {
-    did(Did::Steer(seconds));
+    did(Did::Steer(seconds, read(CLOSE.get() + SPEED)));
     let steered = world(|world| world.steered);
     write(to, steered.motion.direction);
     write(to + 0x10, steered.turn);
@@ -109,8 +116,8 @@ struct Ours {
 }
 
 impl Body for Ours {
-    fn steer(&mut self, _: &Course, seconds: f32) -> Steered {
-        self.did.push(Did::Steer(seconds));
+    fn steer(&mut self, course: &Course, seconds: f32) -> Steered {
+        self.did.push(Did::Steer(seconds, course.speed));
         self.steered
     }
 
@@ -159,6 +166,7 @@ fn frames_pass_in_the_same_way() {
     let made = original::prepare(&mut game);
     put(&made, &[(0, 0x928, influence as *const ()), (0, 0x568, go as *const ())]);
     put_steering(&made);
+    CLOSE.set(made.middle_high);
     let mut random = Random::new(61);
     with_all(&mut game, &replaced, &mut |game| {
         let mut moved = 0;
@@ -295,7 +303,7 @@ fn ways_are_changed_the_same() {
     extern "win64" fn no(_: usize) -> bool {
         false
     }
-    thread_local!(static IS_INTERPOLATED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) });
+    thread_local!(static IS_INTERPOLATED: Cell<bool> = const { Cell::new(false) });
     put(&made, &[(0, 0x918, is_interpolated as *const ()), (0, 0x8a8, no as *const ())]);
     let mut random = Random::new(63);
     for _ in 0..20_000 {
@@ -327,7 +335,7 @@ fn ways_are_changed_the_same() {
 
 thread_local! {
     /// What animations were told last: whether they turn with the animation, and whether its speed counts.
-    static LAST: std::cell::Cell<[bool; 2]> = const { std::cell::Cell::new([false; 2]) };
+    static LAST: Cell<[bool; 2]> = const { Cell::new([false; 2]) };
 }
 
 #[test]
