@@ -31,12 +31,9 @@ mod spline;
 mod surroundings;
 #[cfg(test)]
 mod test_floor;
-<<<<<<< HEAD
 #[cfg(test)]
 mod test_world;
-=======
 pub mod walk;
->>>>>>> origin/claude/2-walk-speeds
 mod walker;
 
 pub use self::{
