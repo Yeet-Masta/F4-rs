@@ -21,7 +21,7 @@ use proptest::prelude::*;
 
 use crate::{
     player::Running,
-    things::{Pair, Player, all_shown, any_colors, check, with_files},
+    things::{EXACT, Pair, Player, Tolerance, all_shown, any_colors, check, with_files},
 };
 
 const BAR: &str = "Interface/ButtonBarMenu.swf";
@@ -333,7 +333,7 @@ fn the_bar_shows_the_same_buttons() {
             }
             for (theirs, ours) in [(theirs.movie, ours.movie), (theirs.source.movie, ours.source.movie)] {
                 // Each button stands beside the one before it, and each has up to three texts.
-                let different = Pair { theirs, ours }.differences(10);
+                let different = Pair { theirs, ours }.differences(&Tolerance { steps: 10.0, ..EXACT });
                 prop_assert!(different.is_empty(), "in the end: {different:?}");
             }
             Ok(())

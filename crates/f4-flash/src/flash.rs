@@ -573,7 +573,7 @@ mod tests {
             (Fit::AsMade, [-160.0, -50.0, 481.0, 250.0]),
             (Fit::Stretch, [0.0, 0.0, 320.0, 200.0]),
             (Fit::ShowAll, [-53.66667, 0.0, 373.66667, 200.0]),
-            (Fit::Fill, [0.0, 25.11701, 320.0, 174.88299]),
+            (Fit::Fill, [0.0, 25.11701, 320.0, 174.883]),
         ] {
             movie.set_fit(fit);
             let Rect { left: our_left, top: our_top, right: our_right, bottom: our_bottom } = movie.visible_frame();

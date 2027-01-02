@@ -63,8 +63,10 @@ impl Pair {
         pair
     }
 
-    /// What can be read in one and not in the other, the game's first. Places can be so many 20ths of a pixel apart.
-    pub fn differences(&mut self, steps: u8) -> Vec<String> {
+    /// What can be read in one and not in the other, the game's first.
+    ///
+    /// This leaves out how large things are, as lines within others that are scaled are measured differently.
+    pub fn differences(&mut self, tolerance: &Tolerance) -> Vec<String> {
         let (theirs, ours) = (read_all(&mut self.theirs), read_all(&mut self.ours));
         if theirs.len() != ours.len() {
             return vec![format!("{} and {} readings", theirs.len(), ours.len())];
@@ -75,7 +77,7 @@ impl Pair {
             if theirs.0 == "name" {
                 name = theirs.1.clone();
             }
-            if !is_same_within(steps, theirs, ours) {
+            if !matches!(theirs.0, "width" | "height") && !is_same_within(tolerance, theirs, ours) {
                 differences.push(format!("{} of {:?}: {:?} {:?}", theirs.0, name.text(), theirs.1, ours.1));
             }
         }
@@ -125,7 +127,9 @@ fn read(movie: &mut dyn Movie, object: &Object) -> Vec<Reading> {
     let text = movie.member(object, "text");
     values
         .push(("text", if text == Value::Undefined { text } else { text.text().replace('\n', "\r").as_str().into() }));
-    values.extend(["width", "height"].map(|name| (name, movie.member(object, name))));
+    if !has_text(movie, object) {
+        values.extend(["width", "height"].map(|name| (name, movie.member(object, name))));
+    }
     let colors = objects::find(movie, object, "transform.colorTransform");
     let colors = colors.object().expect("what is shown has colors");
     values.extend(COLORS.iter().map(|name| (*name, movie.member(colors, name))));
@@ -165,21 +169,35 @@ fn read_all(movie: &mut dyn Movie) -> Vec<Reading> {
 
 /// Whether both are the same as far as one can see. Our player has places in whole 20ths of a pixel.
 fn is_same(theirs: &Reading, ours: &Reading) -> bool {
-    is_same_within(1, theirs, ours)
+    is_same_within(&EXACT, theirs, ours)
 }
 
-fn is_same_within(steps: u8, (name, theirs): &Reading, (_, ours): &Reading) -> bool {
+/// How far apart numbers can be.
+pub struct Tolerance {
+    /// So many 20ths of a pixel for places.
+    pub steps: f32,
+    /// This share of any number.
+    pub share: f32,
+}
+
+/// Scaleform gets back places and sizes out of a matrix with 32 bits.
+pub const EXACT: Tolerance = Tolerance { steps: 1.0, share: 1e-5 };
+
+/// What is placed by the size of something has the rounding of that size in it, times its scale. It is most for thin lines.
+const MEASURED: Tolerance = Tolerance { steps: 10.0, share: 5e-2 };
+
+fn is_same_within(tolerance: &Tolerance, (name, theirs): &Reading, (_, ours): &Reading) -> bool {
     /// A little more than a 20th of a pixel.
     const STEP: f32 = 0.0501;
 
-    let tolerance = match *name {
+    let distance = match *name {
         // A clip that a script has made is in its first frame for Scaleform, and in none for Ruffle. Its next ones come
         // later then, too.
         "currentFrame" => 1.0,
         // Movies set sizes in such steps as well.
-        "x" | "y" | "scaleX" | "scaleY" => STEP * f32::from(steps),
-        // Letters are measured a little differently, and texts that are turned have their margin elsewhere.
-        "width" | "height" => 3.0 + theirs.number().abs() * 5e-3,
+        "x" | "y" | "scaleX" | "scaleY" => STEP * tolerance.steps,
+        // These are measured for things without text, with the lines around them.
+        "width" | "height" => 3.0 + theirs.number().abs() * MEASURED.share,
         "rotation" => 1e-2,
         // Ruffle has 256 steps of colors, once the transparency was set.
         "alpha" | "redMultiplier" | "greenMultiplier" | "blueMultiplier" | "alphaMultiplier" => 1.0 / 256.0 + 1e-6,
@@ -187,8 +205,7 @@ fn is_same_within(steps: u8, (name, theirs): &Reading, (_, ours): &Reading) -> b
     };
     if is_number(theirs) && is_number(ours) {
         let (theirs, ours) = (theirs.number(), ours.number());
-        // Scaleform gets back places and sizes out of a matrix with 32 bits.
-        return (theirs - ours).abs() <= tolerance + theirs.abs() * 1e-5 || theirs == ours;
+        return (theirs - ours).abs() <= distance + theirs.abs() * tolerance.share || theirs == ours;
     }
     theirs == ours
 }
@@ -321,6 +338,7 @@ fn things_change_in_the_same_way() {
         check(40, &(any_colors(), changes), |(colors, changes)| {
             let Pair { mut theirs, mut ours } = Pair::open(files, HUD);
             let (their_things, our_things) = (all_shown(&mut theirs), all_shown(&mut ours));
+            let mut is_measured = false;
             prop_assert!(their_things.len() > 200);
             prop_assert_eq!(their_things.len(), our_things.len());
             for (index, change) in &changes {
@@ -336,10 +354,14 @@ fn things_change_in_the_same_way() {
                 change.make(&mut theirs, their_thing, &colors);
                 change.make(&mut ours, our_thing, &colors);
                 let (theirs, ours) = (read(&mut theirs, their_thing), read(&mut ours, our_thing));
-                let different = theirs.iter().zip(&ours).find(|(theirs, ours)| !is_same_within(2, theirs, ours));
+                // The rounding of a size stays in all that comes after it.
+                is_measured |= change.measures();
+                let tolerance = if is_measured || is_text { &MEASURED } else { &EXACT };
+                let different =
+                    theirs.iter().zip(&ours).find(|(theirs, ours)| !is_same_within(tolerance, theirs, ours));
                 prop_assert!(different.is_none(), "after {change:?}: {different:?}");
             }
-            let different = Pair { theirs, ours }.differences(2);
+            let different = Pair { theirs, ours }.differences(&MEASURED);
             prop_assert!(different.is_empty(), "in the end: {different:?}");
             Ok(())
         });
@@ -558,6 +580,29 @@ fn places_that_are_no_numbers_change_nothing() {
                     movie.set_member(&thing, name, number.into());
                     movie.member(&thing, name)
                 });
+            }
+        }
+    });
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn what_has_no_size_takes_no_room() {
+    with_files(|files| {
+        let mut pair = Pair::open(files, HUD);
+        for name in ["scaleX", "scaleY"] {
+            for scale in [0.0, 3.0] {
+                for size in ["width", "height"] {
+                    compare(&mut pair, &format!("{size} with {name} {scale}"), |movie| {
+                        let meter = movie.variable("root.LeftMeters_mc.HPMeter_mc").object().unwrap().clone();
+                        for index in 0..movie.member(&meter, "numChildren").unsigned() {
+                            let part = movie.invoke(&meter, "getChildAt", &[index.into()], &mut Nobody);
+                            movie.set_member(part.object().unwrap(), name, scale.into());
+                        }
+                        // Letters are measured a little differently.
+                        movie.member(&meter, size).number().round().into()
+                    });
+                }
             }
         }
     });

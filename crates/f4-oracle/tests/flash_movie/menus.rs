@@ -229,8 +229,7 @@ fn a_typed_command_reaches_the_game() {
         }
         press(&mut both, ENTER);
         let call = Call { name: "executeCommand".to_owned(), arguments: vec!["player.additemxé".into()] };
-        assert_eq!(both.ours.take_calls(), [call.clone()]);
-        assert_eq!(both.take_their_calls(), [call]);
+        assert_eq!([both.take_their_calls(), both.ours.take_calls()], [vec![call.clone()], vec![call]]);
     });
 }
 

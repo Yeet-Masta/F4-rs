@@ -5,7 +5,7 @@ Work in progress. `f4-flash` needs the patch below in our Ruffle, and does not c
 ## Patch for our Ruffle
 
 ```diff
-From 1f59646bf2eaaca436bfbddd8686082b25add91d Mon Sep 17 00:00:00 2001
+From 87b346da1dd38d5b726731ae8d6948db2145b4b7 Mon Sep 17 00:00:00 2001
 From: Yeet-Masta <noreply@anthropic.com>
 Date: Sat, 2 Jan 2027 05:55:13 +0000
 Subject: [PATCH] Let programs work with the objects of a movie, and answer its
@@ -138,7 +138,7 @@ index 1e9a5b0ef..8fb1ba3d4 100644
  
  /// Logging backend that just reroutes traces to the log crate
 diff --git a/core/src/display_object.rs b/core/src/display_object.rs
-index f87acee4e..59d9395e6 100644
+index f87acee4e..49fa0c53c 100644
 --- a/core/src/display_object.rs
 +++ b/core/src/display_object.rs
 @@ -1431,7 +1431,12 @@ pub trait TDisplayObject<'gc>:
@@ -146,11 +146,11 @@ index f87acee4e..59d9395e6 100644
              for child in ctr.iter_render_list() {
                  let matrix = *matrix * child.base().matrix();
 -                bounds = bounds.union(&child.bounds_with_transform(&matrix, mode));
-+                let child = child.bounds_with_transform(&matrix, mode);
 +                // For scripts of Scaleform, what has no width or no height takes no room in what it is in.
-+                let has_area = child.width() != Twips::ZERO && child.height() != Twips::ZERO;
-+                if has_area || !matches!(mode, BoundsMode::Script) {
-+                    bounds = bounds.union(&child);
++                let is_flat =
++                    (matrix.a == 0.0 && matrix.c == 0.0) || (matrix.b == 0.0 && matrix.d == 0.0);
++                if !is_flat || !matches!(mode, BoundsMode::Script) {
++                    bounds = bounds.union(&child.bounds_with_transform(&matrix, mode));
 +                }
              }
          }
