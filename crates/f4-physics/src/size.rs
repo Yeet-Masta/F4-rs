@@ -47,15 +47,20 @@ fn for_size(shape: &Arc<Shape>, size: f32) -> Arc<Shape> {
 /// How the corners of a solid move, so that the box around it has the right size together with the radius.
 #[derive(Clone, Copy, Debug)]
 struct Stretch {
+    /// How many times as far apart they are along each axis.
     by: Vec3,
+    /// Where the middle of the solid's space goes.
     way: Vec3,
+    /// How far the solid reaches beyond them then.
     radius: f32,
 }
 
 impl Stretch {
     /// For points that will be `size` times as large where they are put.
     fn new(points: &[Vec3], radius: f32, size: f32) -> Self {
+        /// Nothing gets flatter than this part of what it was, so that it keeps its sides.
         const SMALLEST: f32 = 0.001;
+        /// What is nearly flat already would grow without an end to keep its edges.
         const MOST: f32 = 100.0;
 
         let size = size.max(SMALLEST);

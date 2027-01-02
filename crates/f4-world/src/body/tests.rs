@@ -131,6 +131,17 @@ fn what_falls_takes_its_object_along() {
 }
 
 #[test]
+fn what_hangs_on_something_does_not_take_the_whole_thing_along() {
+    let mut sign = doll();
+    // Its first object has the body that hangs on the post, which is the first body.
+    sign.nodes[ARM].tie = Some(Tie { system: 0, body: 1, flags: TieFlags::FOLLOWS });
+    sign.nodes[HAND].tie = Some(Tie { system: 0, body: 0, flags: TieFlags::FOLLOWS });
+    let (physics, thing) = added(&sign, 1.0, Leader::FirstBody);
+    assert!(thing.is_anchored(ARM) && thing.motion(&physics, ARM) == Some(Motion::Dynamic));
+    assert_eq!(thing.parts()[ROOT].flags(), TieFlags::empty());
+}
+
+#[test]
 fn what_the_game_moves_goes_to_its_object() {
     let (mut physics, mut thing) = added(&doll(), 1.0, Leader::Place);
     thing.set_motion_below(&mut physics, ROOT, Motion::Keyframed);
@@ -188,6 +199,18 @@ fn joined_bodies_weigh_as_much_as_all() {
 
     thing.take_apart(&mut physics, ROOT, true);
     expect(&physics, [1.0, 2.0, 4.0]);
+}
+
+#[test]
+fn the_first_of_joined_bodies_speaks_for_all() {
+    let (mut physics, mut thing) = added(&doll(), 1.0, Leader::Place);
+    thing.join(&mut physics, ROOT, JoinedMass::Sum);
+    // An animation has bent the arm, which the stiff body cannot do.
+    thing.set_place(HAND, to(0.0, 50.0, 0.0));
+    thing.jump(&physics, ROOT);
+    thing.update(&mut physics, Times::default());
+    close(position(&physics, &thing, ARM), Vec3::new(1100.0, 0.0, 0.0));
+    close(position(&physics, &thing, HAND), Vec3::new(1150.0, 0.0, 0.0));
 }
 
 #[test]

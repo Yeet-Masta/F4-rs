@@ -51,7 +51,12 @@ fn without_sides(shape: &Arc<Shape>) -> Arc<Shape> {
         Shape::Convex { points, sides, radius } if !sides.is_empty() => {
             Arc::new(Shape::Convex { points: points.clone(), sides: Vec::new(), radius: *radius })
         }
-        _ => Arc::clone(shape),
+        Shape::Sphere { .. }
+        | Shape::Capsule { .. }
+        | Shape::Convex { .. }
+        | Shape::Mesh(_)
+        | Shape::Heights(_)
+        | Shape::Compound(_) => Arc::clone(shape),
     }
 }
 
@@ -98,11 +103,12 @@ impl Pieces {
         let material = body.materials.get(usize::from(index)).or(body.materials.first()).copied().unwrap_or_default();
         let filter: Filter = material.filter.unwrap_or(body.filter);
         let material = Material { filter: Some(filter), ..material };
-        let known = self.materials.iter().position(|known| *known == material);
-        known.unwrap_or_else(|| {
+        let place = self.materials.iter().position(|known| *known == material).unwrap_or_else(|| {
             self.materials.push(material);
             self.materials.len() - 1
-        }) as u16
+        });
+        // Whatever has no place in the list has the first one.
+        u16::try_from(place).unwrap_or(u16::MAX)
     }
 }
 

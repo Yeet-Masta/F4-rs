@@ -160,7 +160,7 @@ fn ahead(physics: &dyn BodyWorld, body: BodyKey, times: Times) -> Option<Transfo
 }
 
 /// Whether a body is the first of those that are held together with it, which speaks for all of them.
-pub fn is_first(physics: &dyn BodyWorld, body: BodyKey) -> bool {
+pub(super) fn is_first(physics: &dyn BodyWorld, body: BodyKey) -> bool {
     physics.held_with(body).first() == Some(&body)
 }
 
