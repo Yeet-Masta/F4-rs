@@ -272,3 +272,56 @@ impl<O: Others> Armament<'_, O> {
         self.posture.weapon.finish(is_out);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An animation that never says that it is done.
+    struct Stuck {
+        can_hold_at_once: bool,
+        deeds: Vec<Deed>,
+    }
+
+    impl Others for Stuck {
+        fn act(&mut self, deed: Deed) {
+            self.deeds.push(deed);
+        }
+
+        fn animate(&mut self, action: Action, _posture: &mut Posture) -> bool {
+            action == Action::Draw || self.can_hold_at_once
+        }
+
+        fn is_unequipping(&self) -> bool {
+            true
+        }
+    }
+
+    #[test]
+    fn a_player_does_not_wait_forever() {
+        for can_hold_at_once in [false, true] {
+            let mut others = Stuck { can_hold_at_once, deeds: Vec::new() };
+            let mut posture = Posture::default();
+            let (mut hidden, mut patience) = (Hidden::default(), Patience::default());
+            let mut player = Armament {
+                bearer: Bearer { is_player: true, ..Bearer::default() },
+                posture: &mut posture,
+                hidden: &mut hidden,
+                patience: &mut patience,
+                others: &mut others,
+            };
+            player.want(&DrawingRules { player_waits: 1.0 }, true);
+            player.wait(0.75);
+            assert_eq!(player.posture.weapon, Weapon::Drawing);
+            assert!(player.patience.left() > 0.0);
+
+            player.wait(0.25);
+            assert_eq!(player.posture.weapon, if can_hold_at_once { Weapon::Out } else { Weapon::Away });
+            assert!(player.patience.left() < 0.0);
+
+            player.others.deeds.clear();
+            player.wait(9.0);
+            assert!(player.others.deeds.is_empty(), "the player waits for nothing");
+        }
+    }
+}

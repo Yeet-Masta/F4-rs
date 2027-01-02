@@ -119,7 +119,7 @@ address,status,rust_path,note
 0x140661640,dropped,,nothing in the executable refers to it
 0x1406616d0,todo,,
 0x140661790,todo,,
-0x1406617f0,todo,,
+0x1406617f0,ported,f4_gameplay::armed::shooting::Charging::power,crates/f4-oracle/tests/weapon_in_hand/shots.rs::weapons_charge_the_same
 0x140661a00,dropped,,nothing in the executable refers to it
 0x140661ac0,todo,,
 0x140661be0,todo,,

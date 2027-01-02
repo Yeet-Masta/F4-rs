@@ -21,8 +21,8 @@ address,status,rust_path,note
 0x140c8d770,todo,,
 0x140c8d800,todo,,
 0x140c8d8b0,todo,,
-0x140c8d940,todo,,
-0x140c8d990,todo,,
+0x140c8d940,ported,f4_gameplay::armed::sounds::sound_of_shot,crates/f4-oracle/tests/weapon_in_hand/sounds.rs::weapons_sound_the_same
+0x140c8d990,ported,f4_gameplay::armed::sounds::echo_of_shot,crates/f4-oracle/tests/weapon_in_hand/sounds.rs::weapons_sound_the_same
 0x140c8da20,todo,,
 0x140c8dbc0,todo,,
 0x140c8dcc0,todo,,

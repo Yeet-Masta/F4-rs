@@ -172,3 +172,39 @@ fn has(weapon: &WeaponStats, flag: u32) -> bool {
 fn is_thrown(weapon: &WeaponStats) -> bool {
     matches!(weapon.kind, Some(WeaponKind::Grenade | WeaponKind::Mine))
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::FormId;
+
+    use super::*;
+
+    fn loaded_with(rounds: u32) -> InHand<u32> {
+        InHand {
+            magazine: Magazine { ammo: Some(FormId(7)), rounds },
+            spread: None,
+            sounds: None,
+            firing: Firing::default(),
+            hum: Hum::default(),
+        }
+    }
+
+    #[test]
+    fn each_hand_keeps_a_weapon_of_its_own() {
+        let [right, left] = [EquipIndex(0), EquipIndex(2)];
+        let mut armed = Armed::default();
+        armed.take(left, loaded_with(1));
+        armed.take(right, loaded_with(6));
+        assert_eq!(armed.weapons().map(|(index, _)| index).collect::<Vec<_>>(), [left, right]);
+
+        if let Some(weapon) = armed.get_mut(right) {
+            weapon.magazine.rounds -= 1;
+        }
+        assert_eq!(armed.get(right), Some(&loaded_with(5)));
+        assert_eq!(armed.get(left), Some(&loaded_with(1)));
+
+        assert_eq!(armed.lay_down(left), Some(loaded_with(1)));
+        assert_eq!(armed.lay_down(left), None);
+        assert_eq!(armed.weapons().count(), 1);
+    }
+}

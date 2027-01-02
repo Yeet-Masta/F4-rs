@@ -18,7 +18,7 @@ address,status,rust_path,note
 0x140ca5ac0,todo,,
 0x140ca5b30,todo,,
 0x140ca5b80,todo,,
-0x140ca5c10,todo,,
+0x140ca5c10,ported,f4_gameplay::armed::loading::attack_with,crates/f4-oracle/tests/weapon_in_hand/loading.rs::attacks_begin_with_the_same_action
 0x140ca5cc0,todo,,
 0x140ca5d20,todo,,
 0x140ca5ed0,todo,,

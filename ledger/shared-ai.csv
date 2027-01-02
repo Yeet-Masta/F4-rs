@@ -4353,7 +4353,7 @@ address,status,rust_path,note
 0x140704e40,dropped,,nothing in the executable refers to it
 0x140704ec0,dropped,,nothing in the executable refers to it
 0x140704f40,merged,,0x1406a5190
-0x140705010,todo,,
+0x140705010,dropped,,"only makes a list of what somebody holds of one kind, as a filter on f4_gameplay::armed::Armed::weapons does"
 0x1407050f0,dropped,,nothing in the executable refers to it
 0x140705140,dropped,,nothing in the executable refers to it
 0x140705190,dropped,,nothing in the executable refers to it
