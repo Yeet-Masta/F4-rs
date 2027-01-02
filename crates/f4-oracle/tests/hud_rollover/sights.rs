@@ -361,16 +361,20 @@ impl Case {
     }
 }
 
+/// Where the game has the reference with a number, in a list whose items are 16 bytes long.
+fn place_of(number: u32) -> Address {
+    const HANDLES: usize = 0x1_438c_d030;
+    (HANDLES + number as usize * 16) as Address
+}
+
 /// Lets the game find a reference by a number.
 pub fn give_handle(reference: Address, number: u32) {
-    /// The game's list of all references with numbers, whose items are 16 bytes long.
-    const HANDLES: usize = 0x1_438c_d030;
     const IS_USED: u32 = 1 << 26;
     const HAS_HANDLE: u32 = 1 << 10;
     /// Who counts references never gets to 0 here.
     const IN_USE: u32 = 0x100;
     set(reference, 0x28, number << 11 | HAS_HANDLE | IN_USE);
-    let handle = (HANDLES + number as usize * 16) as Address;
+    let handle = place_of(number);
     set(handle, 0, IS_USED);
     set(handle, 8, reference.wrapping_byte_add(0x20));
 }
@@ -403,6 +407,8 @@ impl Scene {
             thing
         });
         let things = things.collect::<Vec<_>>().try_into().unwrap();
+        // The last number is that of something that is gone. Another test may have given it to something.
+        set(place_of(NUMBERS[2]), 0, [0_u64; 2]);
         let mut all_keys = SlotMap::with_key();
         let keys = [all_keys.insert(()), all_keys.insert(())];
         Self { model, world, things, table, topics, keys, _all_keys: all_keys }
