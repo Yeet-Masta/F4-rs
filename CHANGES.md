@@ -262,6 +262,12 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Commands with arguments that no command can read | Say `Param type '55' (referenced object) unimplemented in Script::ParseParameters.` | Say nothing | Nobody | None |
 | Bones that hang on triangles of hair and clothes | Estimates the length of their axes, so that what hangs on them is up to 0.04 % too large or small, and moves them by what is rounded in files | Has the right length and place | Nobody | `bones_follow_any_triangle_as_in_the_game` and `all_cloth_follows_bones_as_in_the_game` in `crates/f4-oracle/tests/cloth_skin.rs` |
 | A stick that is moved without pointing somewhere new | Tells the movie each time that key 229 goes up and down, which no keyboard has | Tells it nothing | Nobody, as far as known | `the_same_keys_do_the_same` in `crates/f4-oracle/tests/ui_names/keys.rs` leaves that key out |
+| A movie that asks for a sixth page | Reads beyond its list of tabs | Nothing happens | Nobody | `the_menu_does_the_same` leaves it out |
+| A holotape that is gone when the arm is up, as another game was loaded | Crashes | Nothing starts | Who loads a game at that moment | `the_arm_does_the_same` leaves it out |
+| The name of a quest's target that changes only in capital letters | The map shows the old one | Shows the new one | Nobody | `crates/f4-oracle/tests/pipboy/tree.rs` leaves it out |
+| A movie that calls a function with another kind of number than the game's movie does | Nothing happens | It works | Who writes movies | `a_function_needs_the_right_arguments` in `menu/functions.rs` |
+| A program on a holotape and the view of an item, open together | The menu shows itself behind the program when the other closes | Stays hidden | Who opens both | `the_menu_does_the_same` leaves it out |
+| The player closes the Pip-Boy while holding the key that turns the arm | The next time, the mouse and sticks still turn the arm and do nothing in the menu, until that key is pressed again | The turning ends with the menu | Who does that | `the_menu_does_the_same`, at each closing |
 
 ## Found, and not changed yet
 
@@ -338,6 +344,7 @@ Mistakes that mods may rely on:
 - Whether somebody can reach a goal by turning takes the root of a circle's width for its radius, so the answer is yes too often; and how fast they can go through a curve forgets the time that it takes to stop a turn to the other side.
 - After an animation that turned somebody to the left, they keep the direction of walking that they had at its end; after one to the right or around, they go ahead.
 - Correcting an animation towards a place counts the time for the way from the beginning of the turn, and that of the turn until the end of the way. For the first animation of a path, the square of a speed is compared with the slowest speed.
+- In the Pip-Boy, the mouse turns the arm faster the longer one plays, as it is multiplied with the time since the program began; and `fPipboyRotateSpeed` is divided by itself, so the setting does nothing.
 - If `PlayerMoveToAndWait` gets the name of a place that does not exist, the script waits until the player comes into another cell for some other reason.
 - A world takes the height of its water from where its land comes from, and the kind of water from elsewhere. What the worlds of the game look like follows from it.
 - If a repeater of a radio station is found before its source, scripts are told that the source is not heard (`OnPipboyRadioDetection`).
