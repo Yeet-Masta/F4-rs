@@ -158,7 +158,16 @@ impl Camera {
         self.change_to(settings, around, View::ThirdPerson);
     }
 
-    /// The view from behind has come as close as it can.
+    /// The view from behind has come as close as it can while it was updated, and has already told everybody else.
+    pub(super) fn end_zooming_in(&mut self, around: &mut Surroundings<'_>) {
+        let side = self.views.body(self.view).map_or(0.0, |body| body.free.x);
+        self.follows_mount = false;
+        self.view = View::FirstPerson;
+        self.views.first_person.begin(around.frame.player_position);
+        self.sit_in_first_person(around, side);
+    }
+
+    /// The player turns the wheel so that the view from behind comes as close as it can.
     pub(super) fn zoom_into_first_person(&mut self, settings: &CameraSettings, around: &mut Surroundings<'_>) {
         let view = self.view;
         self.show_first_person(settings, around);
@@ -225,9 +234,6 @@ impl Camera {
     }
 
     fn press_in_first_person(&mut self, settings: &CameraSettings, around: &mut Surroundings<'_>, press: Press) {
-        if !around.frame.can_change_view {
-            return;
-        }
         let button = match press {
             Press::ZoomIn => return,
             Press::ZoomOut => {
@@ -243,7 +249,10 @@ impl Camera {
         self.views.first_person.is_toggle_down = true;
         let third_person = &settings.third_person;
         if !button.is_down && button.held >= third_person.toggle_delay {
-            self.show_third_person(settings, around, true);
+            // Only here, the original asks whether the view may change.
+            if around.frame.can_change_view {
+                self.show_third_person(settings, around, true);
+            }
             self.sit_in_third_person(around);
         } else if button.is_down && button.held >= third_person.switch_delay {
             self.show_third_person(settings, around, false);

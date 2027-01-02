@@ -409,17 +409,15 @@ impl ThirdPerson {
             self.zoomed = 0.0;
             self.is_toggle_down = true;
             self.free_at_press = self.free;
-        } else if self.is_toggle_down && !is_down {
-            if held >= settings.toggle_delay && frame.is_vanity_allowed {
-                let has_not_looked_around = self.zoomed == 0.0 && self.free_at_press == self.free;
-                let returns = settings.returns_from_looking_around && held > settings.switch_delay;
-                if (has_not_looked_around || returns) && !frame.is_player_knocked_down && frame.can_change_view {
-                    self.saved_zoom = self.zoom;
-                    self.zoom_goal = settings.least_zoom;
-                    self.free_at_press = Vec2::MAX;
-                    self.is_zooming_in = true;
-                    self.zoomed = f32::MAX;
-                }
+        } else if self.is_toggle_down && !is_down && held >= settings.toggle_delay && frame.is_vanity_allowed {
+            let has_not_looked_around = self.zoomed == 0.0 && self.free_at_press == self.free;
+            let returns = settings.returns_from_looking_around && held > settings.switch_delay;
+            if (has_not_looked_around || returns) && !frame.is_player_knocked_down && frame.can_change_view {
+                self.saved_zoom = self.zoom;
+                self.zoom_goal = settings.least_zoom;
+                self.free_at_press = Vec2::MAX;
+                self.is_zooming_in = true;
+                self.zoomed = f32::MAX;
             }
             if !self.is_free {
                 self.free = Vec2::ZERO;
@@ -571,6 +569,7 @@ impl ThirdPerson {
                     moment.turn_player(heading);
                 }
                 moment.obstruction.show_again(moment.effects);
+                moment.effects.push(Effect::ShowArms(true));
                 moment.view = View::FirstPerson;
                 moment.asks_for_first_person = true;
                 self.end(moment.followed.is_screen_space);

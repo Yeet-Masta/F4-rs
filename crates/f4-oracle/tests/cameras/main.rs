@@ -7,6 +7,7 @@
 //! Rotations come from `glam`, which the game's own approximations differ from in the last digits. What is fed back
 //! from frame to frame keeps that from growing, except where somebody looks straight up or down.
 
+mod buttons;
 mod dialogues;
 mod path_choice;
 mod shots;
@@ -147,6 +148,8 @@ struct Stage {
     can_change_view: bool,
     player_time: f32,
     effects: Vec<Told>,
+    /// Who can be seen or not from the next frame on.
+    fading: Vec<(u32, u8)>,
     riding: bool,
     steered: bool,
     sit_state: u32,
@@ -314,13 +317,11 @@ mod stand_ins {
     pub extern "win64" fn fade_out(person: &Memory) {
         fade(person, 2, Told::FadeOut);
     }
-    /// Lets somebody be seen or not, at once, and where the game looks for it.
+    /// Lets somebody be seen or not from the next frame on, as that takes some time.
     fn fade(person: &Memory, visibility: u8, effect: fn(u32) -> Told) {
         let handle = person.get(own::HANDLE);
-        // SAFETY: each person has a process, and that has a part for those who are near.
-        unsafe { (*(*person.get::<*const Memory>(0x300)).get::<*mut Memory>(0x10)).set(0x220, u32::from(visibility)) };
         stage(|stage| {
-            stage.world.visibility[handle as usize] = visibility;
+            stage.fading.push((handle, visibility));
             stage.effects.push(effect(handle));
         });
     }
@@ -872,6 +873,12 @@ impl<'a> Both<'a> {
 
     /// Gives the game what is around the camera now.
     fn show(&mut self) {
+        for (handle, visibility) in stage(|stage| std::mem::take(&mut stage.fading)) {
+            stage(|stage| stage.world.visibility[handle as usize] = visibility);
+            let process = self.people[handle as usize].get::<*const Memory>(0x300);
+            // SAFETY: each person has a process, and that has a part for those who are near.
+            unsafe { (*(*process).get::<*mut Memory>(0x10)).set(0x220, u32::from(visibility)) };
+        }
         // Rounding can decide whether the camera looks for walls at all, and then only one side takes random numbers.
         self.random = self.game.random(self.now.clock as u32);
         for person in &mut self.now.people {
@@ -1717,8 +1724,9 @@ fn from_behind_between_walls() {
 #[test]
 #[ignore = "needs the game's executable"]
 fn from_behind_by_bones() {
-    // Somebody who looks almost straight up, by 82 degrees, turns the rounding of angles into some more distance.
-    compare(100, 300, 3e-4, |both, walk, frame| {
+    // The game measures how much of the way is free only from west to east. If the camera looks almost exactly north,
+    // rounding is a large part of this, and shows for one frame.
+    compare(100, 300, 1e-3, |both, walk, frame| {
         if frame == 3 {
             both.show_third_person();
         }

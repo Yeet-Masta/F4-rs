@@ -597,7 +597,7 @@ impl Camera {
             self.eye = eye;
         }
         match next {
-            Some(Next::FirstPerson) => self.zoom_into_first_person(settings, around),
+            Some(Next::FirstPerson) => self.end_zooming_in(around),
             Some(Next::Return) => self.leave_menu(settings, around),
             Some(Next::To(next)) if self.view == view => self.change_to(settings, around, next),
             Some(Next::To(_)) | None => {}
