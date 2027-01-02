@@ -13,8 +13,14 @@ use super::{
     Sounds, Speech, Station, Studio, Surroundings, Voices, What,
 };
 
-const SCENE: Link<Scene> = Link::new(FormId(0x10));
-const SONG: Link<Sound> = Link::new(FormId(0x20));
+fn program() -> Link<Scene> {
+    Link::new(FormId(0x10))
+}
+
+fn song() -> Link<Sound> {
+    Link::new(FormId(0x20))
+}
+
 /// How long the song takes, in milliseconds.
 const LENGTH: u32 = 180_000;
 
@@ -168,7 +174,7 @@ fn a_second_radio_joins_the_first() {
     radio.add_transmitter(sender, None, &mut world, &mut sounds);
     let receiver = RadioReceiver { frequency: 95.0, volume: 1.0, is_on: true, is_clear: true, output: None };
     radio.add_receiver(other, &receiver, &mut world, &mut sounds);
-    assert!(radio.play_music(SCENE, sender, SONG, 0.0, &mut sounds));
+    assert!(radio.play_music(program(), sender, song(), 0.0, &mut sounds));
     radio.tune_pip_boy(95.0, false, &mut world, &mut sounds);
     radio.switch_pip_boy(true, Click::Silent, &mut world, &mut sounds);
     assert_eq!(sounds.playing(), ["sound 00000020", "same as 0"]);
@@ -176,7 +182,7 @@ fn a_second_radio_joins_the_first() {
     // The one that was first can go, and the music stays.
     radio.remove_receiver(other, &mut sounds);
     assert_eq!(sounds.playing(), ["same as 0"]);
-    assert_eq!(radio.music(SCENE, sender, &sounds), Some(SONG));
+    assert_eq!(radio.music(program(), sender, &sounds), Some(song()));
     // The Pip-Boy is never taken away.
     radio.remove_receiver(player, &mut sounds);
     assert!(sounds.playing().is_empty() && radio.is_pip_boy_on());
@@ -285,11 +291,11 @@ fn a_song_goes_on_while_nobody_listens() {
     radio.tune_pip_boy(95.0, false, &mut world, &mut sounds);
     radio.switch_pip_boy(true, Click::Silent, &mut world, &mut sounds);
 
-    let content = scene::Radio { sound: Some(SONG), ..scene::Radio::default() };
+    let content = scene::Radio { sound: Some(song()), ..scene::Radio::default() };
     let mut action = Broadcast::default();
     let mut step = |radio: &mut Radio, sounds: &mut Loudspeaker, seconds: Option<f32>| {
         let mut studio = Studio {
-            scene: SCENE,
+            scene: program(),
             speaker: Some(sender),
             flags: 0,
             content: &content,
@@ -310,7 +316,7 @@ fn a_song_goes_on_while_nobody_listens() {
         assert_eq!(step(&mut radio, &mut sounds, Some(1.0)), Progress::GoesOn);
     }
     radio.switch_pip_boy(false, Click::Silent, &mut world, &mut sounds);
-    assert_eq!(radio.music_state(SCENE, sender, &sounds), MusicState::default());
+    assert_eq!(radio.music_state(program(), sender, &sounds), MusicState::default());
     for _ in 0..120 {
         radio.update(1.0, &mut world, &mut sounds);
         assert_eq!(step(&mut radio, &mut sounds, Some(1.0)), Progress::GoesOn);
@@ -318,9 +324,9 @@ fn a_song_goes_on_while_nobody_listens() {
     radio.switch_pip_boy(true, Click::Silent, &mut world, &mut sounds);
     assert_eq!(step(&mut radio, &mut sounds, Some(1.0)), Progress::GoesOn);
     radio.update(1.0, &mut world, &mut sounds);
-    let song = sounds.sounds.iter().rfind(|sound| sound.what == "sound 00000020").unwrap();
-    assert!(song.is_there);
-    assert_eq!(song.time, 130_000);
+    let last = sounds.sounds.iter().rfind(|sound| sound.what == "sound 00000020").unwrap();
+    assert!(last.is_there);
+    assert_eq!(last.time, 130_000);
 
     // With nobody there, the next one is over at once.
     radio.switch_pip_boy(false, Click::Silent, &mut world, &mut sounds);
