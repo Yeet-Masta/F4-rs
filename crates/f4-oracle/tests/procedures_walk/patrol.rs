@@ -155,10 +155,13 @@ macro_rules! answers {
 answers! {
     can_take_off -> bool;
     can_move -> bool;
-    is_way_valid -> bool;
     pace -> f32;
     speed -> f32;
     seconds_since -> f32;
+}
+
+unsafe extern "win64" fn is_way_valid(_: Address) -> bool {
+    if crate::travel::IS_RUNNING.get() { crate::travel::is_way_valid() } else { world(|world| world.is_way_valid) }
 }
 
 unsafe extern "win64" fn is_flier(_: Address) -> u32 {
@@ -166,6 +169,9 @@ unsafe extern "win64" fn is_flier(_: Address) -> u32 {
 }
 
 unsafe extern "win64" fn looks_at_something(_: Address) -> u32 {
+    if crate::travel::IS_RUNNING.get() {
+        return crate::travel::looks_at_something().into();
+    }
     world(|world| world.looks_at_something.into())
 }
 
@@ -181,7 +187,8 @@ unsafe extern "win64" fn stop_flying(_: Address, at_once: bool) {
     did("stop flying", []);
 }
 
-unsafe extern "win64" fn land(_: Address, point: Address) {
+unsafe extern "win64" fn land(_: Address, point: Address, _: bool, searches: bool) {
+    crate::travel::note_landing(searches);
     did("land", [handle_of(point) as f32]);
 }
 
@@ -290,6 +297,9 @@ unsafe extern "win64" fn seconds_of_post(extra: Address) -> Address {
 }
 
 unsafe extern "win64" fn may_set_out(_: Address) -> bool {
+    if crate::travel::IS_RUNNING.get() {
+        return crate::travel::has_time();
+    }
     asked("may set out", []).below(4) != 0
 }
 

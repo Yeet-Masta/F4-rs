@@ -186,7 +186,7 @@ pub fn read(request: Address) -> Order {
             let [width, length] = get(request, CURVES + 4);
             Curves { width, length }
         }),
-        flies: get::<Address>(request, 0) == FLYING_REQUEST,
+        flies: get::<Address>(request, 0) == FLYING_REQUEST || crate::travel::perch_of_game(request).is_some(),
         floats: bits & 0x10 != 0,
     }
 }
@@ -407,6 +407,9 @@ unsafe extern "win64" fn go(_: Address, request: *const Address) -> bool {
         assert!(get::<bool>(request, 0x182), "the place has to be a random one");
         let person = where_of_game(request + 0x148).position;
         did("search", [center.x, center.y, center.z, get(request, 0x17c), get(request, 0x178), on_road, person.x]);
+    }
+    if let Some(perch) = crate::travel::perch_of_game(request) {
+        did("perch", [perch as f32]);
     }
     if is_search || is_accepted(&read(request)) {
         REQUESTS.with_borrow_mut(|all| all.push(request));

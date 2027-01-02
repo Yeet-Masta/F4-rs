@@ -58,11 +58,11 @@ const DATA: usize = 8;
 const WRITTEN: usize = 0x14;
 const READ: usize = 0x24;
 /// The version of saves that the game writes.
-const NEWEST: u8 = 68;
+pub const NEWEST: u8 = 68;
 
 thread_local! {
     /// The version of the save that is read.
-    static VERSION: Cell<u8> = const { Cell::new(NEWEST) };
+    pub static VERSION: Cell<u8> = const { Cell::new(NEWEST) };
     /// What is asked for ways that nobody goes yet, as requests of the game.
     static ORDERS: RefCell<Vec<Address>> = const { RefCell::new(Vec::new()) };
 }
@@ -196,7 +196,7 @@ unsafe extern "win64" fn sit_down_again(_: Address, target: Address) {
 }
 
 /// Our side of the same.
-struct Saves;
+pub struct Saves;
 
 impl SavedWays for Saves {
     fn save_way(&mut self, way: Option<WayKey>, writer: &mut Writer<'_>) {
@@ -278,7 +278,7 @@ fn any_path(random: &mut Random) -> Option<Path> {
 }
 
 /// An area in no space, as no number of a cell is known here.
-fn any_area(random: &mut Random) -> Option<Area> {
+pub fn any_area(random: &mut Random) -> Option<Area> {
     (random.below(2) == 0).then(|| {
         Area::Fixed(Fixed {
             position: any_position(random, 500.0),
@@ -297,7 +297,7 @@ fn any_flag(random: &mut Random) -> bool {
 type Function = unsafe extern "win64" fn(Address, Address, Address);
 
 /// Lets the game read a state.
-fn load(game: &Game, bytes: &[u8], state: Address, function: usize) {
+pub fn load(game: &Game, bytes: &[u8], state: Address, function: usize) {
     let input = object(0x60);
     put(input, 0, class(&[(8, version as _)]));
     put(input, DATA, bytes.as_ptr().expose_provenance());
@@ -308,7 +308,7 @@ fn load(game: &Game, bytes: &[u8], state: Address, function: usize) {
 }
 
 /// Lets the game read a state, and write it again.
-fn load_and_save(game: &Game, bytes: &[u8], state: Address, functions: [usize; 2]) -> Vec<u8> {
+pub fn load_and_save(game: &Game, bytes: &[u8], state: Address, functions: [usize; 2]) -> Vec<u8> {
     const ROOM: usize = 0x1000;
     load(game, bytes, state, functions[0]);
     let (output, data) = (object(0x60), object(ROOM));
@@ -327,14 +327,14 @@ fn after_loading(game: &Game, function: usize, state: Address, number: u32) {
     unsafe { game.function::<unsafe extern "win64" fn(Address, Address)>(function)(state, input) };
 }
 
-fn written(write: impl FnOnce(&mut Writer<'_>)) -> Vec<u8> {
+pub fn written(write: impl FnOnce(&mut Writer<'_>)) -> Vec<u8> {
     let mut numbers = FormNumbers::default();
     let mut writer = Writer::new(&mut numbers);
     write(&mut writer);
     writer.finish()
 }
 
-fn read<T>(bytes: &[u8], read: impl FnOnce(&mut Reader<'_>) -> Result<T>) -> T {
+pub fn read<T>(bytes: &[u8], read: impl FnOnce(&mut Reader<'_>) -> Result<T>) -> T {
     let numbers = FormNumbers::default();
     let mut reader = Reader::new(bytes, &numbers, VERSION.get());
     let value = read(&mut reader).unwrap();
@@ -370,7 +370,7 @@ pub fn prepare(game: &Game) {
 const COUNT: u32 = 5;
 
 /// People of whom some are gone, with some ways.
-fn any_people(random: &mut Random) -> (Vec<Person>, Us) {
+pub fn any_people(random: &mut Random) -> (Vec<Person>, Us) {
     crate::memory::forget();
     ways::forget();
     make_orders(random);
@@ -386,7 +386,7 @@ fn any_people(random: &mut Random) -> (Vec<Person>, Us) {
     (people, us)
 }
 
-fn any_way(random: &mut Random) -> Option<WayKey> {
+pub fn any_way(random: &mut Random) -> Option<WayKey> {
     ways::key(random.below(4))
 }
 

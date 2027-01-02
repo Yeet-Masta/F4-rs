@@ -151,6 +151,11 @@ impl Theirs {
 pub fn build_area(area: &Area) -> Address {
     let functions = class(&[
         (0x8, copy as _),
+        (0x10, place_of_input as _),
+        (0x20, distance_squared as _),
+        (0x88, is_round as _),
+        (0x90, reference as _),
+        (0xa0, is_airborne as _),
         (0x18, contains as _),
         (0x28, contains as _),
         (0x30, heading as _),
@@ -159,6 +164,7 @@ pub fn build_area(area: &Area) -> Address {
         (0x48, world as _),
         (0x50, outer_radius as _),
         (0x58, radius as _),
+        (0x60, can_move as _),
         (0x68, turns_at_end as _),
         (0x70, prefers_soft_path as _),
         (0x78, angle_tolerance as _),
@@ -194,6 +200,28 @@ pub fn area_of(object: Address) -> Option<Area> {
 
 unsafe extern "win64" fn contains(area: Address, actor: Address) -> bool {
     of(area, |area, people| area.contains(key(handle_of(actor)), people))
+}
+
+unsafe extern "win64" fn distance_squared(area: Address, actor: Address) -> f32 {
+    of(area, |area, people| area.distance_squared(key(handle_of(actor)), people)).unwrap_or(f32::MAX)
+}
+
+unsafe extern "win64" fn is_round(area: Address) -> bool {
+    of(area, |area, _| area.is_round())
+}
+
+unsafe extern "win64" fn is_airborne(area: Address) -> bool {
+    of(area, |area, people| area.is_airborne(people))
+}
+
+unsafe extern "win64" fn can_move(area: Address) -> bool {
+    of(area, |area, people| area.can_move(people))
+}
+
+unsafe extern "win64" fn reference(area: Address, handle: *mut u32) -> *mut u32 {
+    // SAFETY: the game passes room for a handle.
+    unsafe { handle.write(of(area, |area, _| crate::handle(area.reference()))) };
+    handle
 }
 
 unsafe extern "win64" fn is_valid(area: Address) -> bool {
@@ -244,6 +272,10 @@ unsafe extern "win64" fn world(area: Address) -> Address {
 }
 
 /// Gives the handle of the current target.
+unsafe extern "win64" fn place_of_input(input: Address) -> Address {
+    input
+}
+
 unsafe extern "win64" fn target(input: Address, handle: *mut u32, _: Address) -> *mut u32 {
     let index: u32 = get(input, 0x14);
     // SAFETY: the game passes room for a handle.
@@ -270,6 +302,13 @@ unsafe extern "win64" fn allocate(procedure: Address, _: Address, input: u32, ar
     found
 }
 
+impl People {
+    /// What somebody or something is for those who go there.
+    pub fn presence_kind(&self, number: u32) -> Kind {
+        self.presence(key(number)).map_or(Kind::Object, |presence| presence.kind)
+    }
+}
+
 impl Surroundings for People {
     /// The forms have the same numbers as the handles.
     fn reference(&self, number: FormId) -> Option<ReferenceKey> {
@@ -282,7 +321,7 @@ impl Surroundings for People {
     }
 
     fn presence(&self, reference: ReferenceKey) -> Option<Presence> {
-        let person = self.0.get(crate::handle(Some(reference)) as usize - 1)?;
+        let person = self.0.get(crate::handle(Some(reference)) as usize - 1).filter(|person| !person.is_gone)?;
         let space = places::space(person.space);
         Some(Presence {
             position: person.position,
@@ -295,12 +334,12 @@ impl Surroundings for People {
             space,
             is_cell_loaded: true,
             base: None,
-            kind: Kind::Actor,
+            kind: if person.is_thing { Kind::HeadingMarker } else { Kind::Actor },
             shape: None,
             radius: person.radius,
             is_absent: false,
             can_move: true,
-            floats: false,
+            floats: person.floats,
         })
     }
 

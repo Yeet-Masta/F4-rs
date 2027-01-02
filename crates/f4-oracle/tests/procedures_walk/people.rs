@@ -113,6 +113,8 @@ pub struct Person {
 thread_local! {
     static PEOPLE: RefCell<Vec<Person>> = const { RefCell::new(Vec::new()) };
     pub static IS_NEAR: Cell<bool> = const { Cell::new(true) };
+    /// How closely the game looks at somebody, if that is not only one of two.
+    pub static LEVEL: Cell<Option<u32>> = const { Cell::new(None) };
 }
 
 /// The one whose actor, movement or other part is at an address.
@@ -370,7 +372,7 @@ unsafe extern "win64" fn is_player(actor: Address) -> bool {
 
 /// Whether somebody is near the player: 0, or somewhere else: 2.
 unsafe extern "win64" fn level(_: Address) -> u32 {
-    if IS_NEAR.get() { 0 } else { 2 }
+    LEVEL.get().unwrap_or(if IS_NEAR.get() { 0 } else { 2 })
 }
 
 /// Stands for `ExtraDataList::GetContainerReferenceHandle`. Everybody is carried by the first person.

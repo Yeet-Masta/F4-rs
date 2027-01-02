@@ -181,8 +181,16 @@ unsafe extern "win64" fn usual_movement(
     short: f32,
     long: f32,
     _: bool,
-    _: bool,
+    only_travels: bool,
 ) -> u32 {
+    if crate::travel::IS_RUNNING.get() {
+        if only_travels {
+            did("movement to travel", []);
+        } else {
+            assert_eq!(short, long);
+            did("movement within", [distance, short]);
+        }
+    }
     if patrol::IS_RUNNING.get() {
         did("movement for", [distance, short, long]);
     }

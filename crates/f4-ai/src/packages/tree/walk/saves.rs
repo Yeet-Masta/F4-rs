@@ -83,11 +83,11 @@ pub trait SavedStays: SavedWays {
     fn load_sitting(&mut self, reader: &mut Reader<'_>) -> Result<()>;
 }
 
-fn save_flags<const N: usize>(flags: [bool; N], writer: &mut Writer<'_>) {
+pub(super) fn save_flags<const N: usize>(flags: [bool; N], writer: &mut Writer<'_>) {
     writer.bytes(flags.map(u8::from));
 }
 
-fn load_flags<const N: usize>(reader: &mut Reader<'_>) -> Result<[bool; N]> {
+pub(super) fn load_flags<const N: usize>(reader: &mut Reader<'_>) -> Result<[bool; N]> {
     Ok(reader.bytes(N)?.first_chunk::<N>().map_or([false; N], |flags| flags.map(|flag| flag != 0)))
 }
 
