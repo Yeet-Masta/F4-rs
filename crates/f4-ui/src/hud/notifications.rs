@@ -164,15 +164,13 @@ impl Told {
 /// A time that goes by in the frames in which it counts.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Countdown {
-    /// In seconds, as what follows.
-    whole: f32,
+    /// In seconds.
     left: f32,
 }
 
 impl Countdown {
     pub(super) fn new(milliseconds: u32) -> Self {
-        let whole = milliseconds as f32 * 0.001;
-        Self { whole, left: whole }
+        Self { left: milliseconds as f32 * 0.001 }
     }
 
     pub(super) fn go_on(&mut self, seconds: f32) {
@@ -181,11 +179,6 @@ impl Countdown {
 
     pub(super) fn is_over(&self) -> bool {
         self.left == 0.0
-    }
-
-    /// How many whole milliseconds are over.
-    fn elapsed(&self) -> u32 {
-        ((self.whole - self.left) * 1000.0) as u32
     }
 }
 
@@ -361,7 +354,6 @@ impl Notifications {
     fn show_end(&mut self, now: &Moment, timing: &Timing, effects: &mut Vec<Effect>) {
         if self.has_objectives() {
             self.stays = None;
-            self.delay = None;
             self.show_next_objective();
             if !self.has_objectives() {
                 self.delay = Some(Countdown::new(timing.after_objectives));
@@ -440,17 +432,13 @@ impl Notifications {
 
     /// Lets the first news go after `time`, or after `before_others` if more news waited when this time began.
     fn let_go(&mut self, now: &Moment, time: u32, before_others: u32, timing: &Timing) {
-        let has_others = self.waiting.len() > 1;
         let Some(stays) = &mut self.stays else {
+            let has_others = self.waiting.len() > 1;
             self.stays = Some(Countdown::new(if has_others { before_others } else { time }));
             return;
         };
         if !stays.is_over() {
-            if !has_others && stays.elapsed() > time {
-                stays.left = 0.0;
-            } else {
-                stays.go_on(now.seconds);
-            }
+            stays.go_on(now.seconds);
             return;
         }
         let gain = self.first_gain();

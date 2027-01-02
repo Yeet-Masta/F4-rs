@@ -192,7 +192,7 @@ pub fn texts() -> Texts {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Shown {
     note: Option<(String, String, [bool; 3])>,
-    headline: Option<[String; 2]>,
+    pub headline: Option<[String; 2]>,
     picture: Option<String>,
     objective: Option<(String, [bool; 2])>,
     help: Option<String>,

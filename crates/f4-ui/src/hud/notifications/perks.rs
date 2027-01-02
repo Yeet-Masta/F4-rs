@@ -127,7 +127,6 @@ impl<E: Host> Widget<E> for PerkBoy {
             }
             self.panel.show();
             scene.reach.engine.told().perks.is_movie_shown = true;
-            self.is_leaving = false;
         }
         if self.is_leaving && super::is_gone(&self.panel, scene) {
             self.is_leaving = false;

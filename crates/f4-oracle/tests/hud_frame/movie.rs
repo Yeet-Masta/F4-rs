@@ -650,15 +650,17 @@ fn any_step() -> impl Strategy<Value = Step> {
     ]
 }
 
-/// Short ones, long ones, and some for which letters have to be smaller.
-fn any_subtitle() -> impl Strategy<Value = (&'static str, &'static str)> {
-    const LONG: &str = "I told you that I would be back before the sun goes down, and that somebody has to look after the \
+/// It does not fit without smaller letters.
+const LONG_TEXT: &str = "I told you that I would be back before the sun goes down, and that somebody has to look after the \
          water while I am away, but of course nobody listens to me. Nobody ever does. So now there is no water, the \
          brahmin are gone, and the raiders know where we live. Do you have any idea what that means for all of us? ";
-    static LONGER: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| LONG.repeat(3));
+
+/// Short ones, long ones, and some for which letters have to be smaller.
+fn any_subtitle() -> impl Strategy<Value = (&'static str, &'static str)> {
+    static LONGER: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| LONG_TEXT.repeat(3));
     let speaker = prop::sample::select(vec!["Preston Garvey", "Codsworth"]);
     (speaker, 0..5_usize).prop_map(|(speaker, text)| {
-        (speaker, ["War never changes.", "Hello.", &LONG[..190], LONG, LONGER.as_str()][text])
+        (speaker, ["War never changes.", "Hello.", &LONG_TEXT[..190], LONG_TEXT, LONGER.as_str()][text])
     })
 }
 
@@ -768,6 +770,7 @@ impl Both {
             self.frame(each);
             prop_assert_eq!(self.our_news.shown(&self.ours.engine.told), self.models.shown(), "in {:?}", step);
             prop_assert_eq!(self.ours.engine.take_sounds(), take_sounds(), "in {:?}", step);
+            prop_assert_eq!(self.told_to_others(), self.told_to_others_by_theirs(), "in {:?}", step);
         }
         Ok(())
     }
@@ -925,6 +928,19 @@ impl Both {
         theirs.movie.advance(seconds, &mut Nobody);
     }
 
+    /// What other parts of the HUD have to know: whether objectives are where experience would be, and whether the
+    /// subtitle is long or wide.
+    fn told_to_others(&self) -> [bool; 3] {
+        let Told { notifications, subtitles, .. } = &self.ours.engine.told;
+        [notifications.hides_experience(), subtitles.is_long(), subtitles.is_wide()]
+    }
+
+    fn told_to_others_by_theirs(&self) -> [bool; 3] {
+        // Each is a value, and behind it whether there is one.
+        [(Place::ObjectiveUpdates, 0x1c0), (Place::Subtitles, 0x290), (Place::Subtitles, 0x2a8)]
+            .map(|(place, offset)| get::<[bool; 2]>(self.theirs.part(place), offset) == [true; 2])
+    }
+
     /// What is not the same.
     fn differences(&mut self) -> Vec<String> {
         let (ours, theirs) = (read_all(&mut self.our_movie), read_all(&mut self.theirs.movie));
@@ -1026,7 +1042,9 @@ fn compare(
 }
 
 /// Series for what is rare by chance.
-fn chosen_steps() -> [Vec<Step>; 4] {
+fn chosen_steps() -> [Vec<Step>; 6] {
+    let note = || Step::News(Event::Note { text: "Too heavy", sound: None, comes_once: true, is_warning: true });
+    let words = |text| Step::Subtitle(Some(("Codsworth", text)));
     let flash = || Step::Order(Order::FlashMeter(LIFE));
     let arrive = |place: &str| Step::Order(Order::ShowLocation(place.into()));
     let hits = Step::Hits(Some(Hits(vec![Hit { angle: 1.0, is_new: true }])));
@@ -1046,6 +1064,17 @@ fn chosen_steps() -> [Vec<Step>; 4] {
             arrive("Red Rocket"),
             Step::Wait(1, 40_000),
             arrive("Concord"),
+            Step::Wait(3, 33),
+        ],
+        // A message can come again at once if all were taken away.
+        vec![note(), Step::Wait(9, 33), note(), Step::Wait(9, 33), Step::News(Event::Clear), note(), Step::Wait(9, 33)],
+        // Nobody has to make room for a long subtitle that one does not see.
+        vec![
+            words(LONG_TEXT),
+            Step::Wait(9, 33),
+            Step::Order(set_mode(Mode::Pause, true)),
+            Step::Order(set_mode(Mode::Pause, false)),
+            words("Hello."),
             Step::Wait(3, 33),
         ],
     ]

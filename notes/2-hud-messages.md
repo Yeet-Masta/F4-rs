@@ -57,3 +57,19 @@ All names that the movie is asked for are the original's: `MessageArray`, `HUDMe
 
 No mod was run: `F4_MOD` needs two functions in `f4_oracle::imports` that `2-ui-hud` names.
 
+## Proof
+
+All C1, profiles `exe` and `base`.
+
+| Test | What is equal |
+|---|---|
+| `hud_frame`: `the_hud_does_the_same` | The game's own `HUDMenu` with 16 parts, 7 of them new, and its three models, beside ours, on two movies of the same file. News come between all that was there before |
+| `hud_frame`: `news_come_at_the_same_times` | The same with mostly news, many at once: 20 series of up to 60 steps and up to 60 frames each, also with other settings. **In each frame** what is shown, what one hears, how often help is asked for, and how often the reminder counts. After each step, each thing in the movie |
+| `hud_messages`: `news_take_the_same_turns` | The models alone, without a HUD: 1,500 series of up to 50 steps, with 40 sets of settings, modes, and the console |
+| `hud_messages`: `experience_is_counted_the_same` | 1,500 series of gains for two levels: points, the part of the level bit for bit, when a level is reached, and the sound |
+| `hud_messages`: `quests_and_places_send_the_same_news` | The seven senders, with what has no name |
+| `hud_messages`: `changes_of_things_are_told_the_same` | The texts for things, also too long ones, and how things are counted together |
+| `hud_messages`: `the_same_subtitles_are_shown` | `SubtitleManager`: 3,000 series of up to 40 steps with six people at any distance, who go, are disabled, are in the player's scene, have other names, and say several lines. After each step the name and the text |
+
+Made up: quests, objectives, places and people are memory with the few values that are read, and the functions that are asked about them have stand-ins. Two things are left out of the comparison: the head beside help, for which the movie throws dice, and fading backwards, which a negative `fQuestFadePerSecond` would do.
+

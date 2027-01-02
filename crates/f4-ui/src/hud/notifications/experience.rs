@@ -271,6 +271,28 @@ mod tests {
         assert_eq!(rounded(16_777_215.0), 16_777_215);
     }
 
+    /// How often one hears two gains, of which the second is added to the first after so many milliseconds.
+    fn sounds(repeats_sound: bool, milliseconds: u64) -> usize {
+        let counting = Counting { speed: 1.0, sound_delay: 1, sound_pause: 100, repeats_sound, ..Counting::default() };
+        let mut counter = Counter::default();
+        for before in [0.0, 1.0] {
+            counter.add(Gain { level: 1, before, points: 1.0, comes_with_news: false }, &Levels::default());
+        }
+        let times = [0, milliseconds, milliseconds + 50];
+        times
+            .into_iter()
+            .filter(|time| {
+                counter.update(&Moment { milliseconds: *time, seconds: 0.05, ..Moment::default() }, &counting)
+            })
+            .count()
+    }
+
+    #[test]
+    fn a_sound_rests_before_it_comes_again() {
+        assert_eq!([99, 100].map(|time| sounds(true, time)), [1, 2]);
+        assert_eq!(sounds(false, 100), 1);
+    }
+
     #[test]
     fn more_experience_is_added_to_what_is_counted() {
         let levels = Levels { first: 200, growth: 75 };

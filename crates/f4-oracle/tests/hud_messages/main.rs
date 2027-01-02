@@ -14,13 +14,13 @@ use f4_core::formulas::experience::Levels;
 use f4_oracle::game::{Game, game};
 use f4_ui::hud::{
     modes::{Mode, Part},
-    notifications::{Settings, Told},
+    notifications::{Gain, Settings, Told},
     panel::Moment,
 };
 use proptest::{prelude::*, test_runner::TestRunner};
 
 use self::{
-    models::{Event, Models, any_event, any_gain},
+    models::{Comes, Event, Models, Shown, any_event, any_gain},
     world::{Given, World, set, take_sounds},
 };
 
@@ -61,8 +61,8 @@ fn set_modes(models: &Models, modes: &[Mode]) {
     }
 }
 
-/// Lets both decide for some frames after each step, and compares them after each frame.
-fn compare(game: &Game, seed: u32, steps: &[Step]) -> Result<(), TestCaseError> {
+/// Lets both decide for some frames after each step, and compares them after each frame. Gives what is shown at the end.
+fn compare(game: &Game, seed: u32, steps: &[Step]) -> Result<Shown, TestCaseError> {
     let world = World::new(Given::default());
     let (models, mut ours) = (Models::new(), models::Ours::default());
     let mut told = Told { settings: settings(game, seed), ..Told::default() };
@@ -95,20 +95,33 @@ fn compare(game: &Game, seed: u32, steps: &[Step]) -> Result<(), TestCaseError> 
             prop_assert_eq!(sounds.iter().map(ToString::to_string).collect::<Vec<_>>(), take_sounds());
         }
     }
-    Ok(())
+    Ok(ours.shown(&told))
 }
 
 fn run(steps: impl Strategy<Value = Vec<Step>>, count: u32) {
     let mut game = game();
     let _stand_ins = (world::stand_ins(&mut game), models::stand_ins(&mut game));
     let mut runner = TestRunner::new(cases(count));
-    let result = runner.run(&(0..40_u32, steps), |(seed, steps)| compare(&game, seed, &steps));
+    let result = runner.run(&(0..40_u32, steps), |(seed, steps)| compare(&game, seed, &steps).map(|_| ()));
     settings(&game, 0);
     result.unwrap_or_else(|failure| panic!("{failure}"));
 }
 
 fn wait() -> impl Strategy<Value = Step> {
     (1..60_u32, prop::sample::select(vec![0, 7, 33, 33, 120, 900])).prop_map(|(count, each)| Step::Wait(count, each))
+}
+
+/// Two quests that give just the same: after the first one, nothing goes on, as the game takes the second for the first.
+#[test]
+#[ignore = "needs the game's executable"]
+fn the_same_experience_twice_blocks_all_news() {
+    let gain = Gain { level: 1, before: 10.0, points: 5.0, comes_with_news: true };
+    let complete = |number| Step::Event(Event::QuestCompleted(number, 0, gain, Comes::Before));
+    let steps = [complete(0), complete(1), Step::Wait(200, 200)];
+    let mut game = game();
+    let _stand_ins = (world::stand_ins(&mut game), models::stand_ins(&mut game));
+    let shown = compare(&game, 0, &steps).unwrap();
+    assert_eq!(shown.headline, Some(["Completed", models::quest_name(0)].map(String::from)));
 }
 
 /// Without a HUD, messages and objectives wait, and all others take their turns.

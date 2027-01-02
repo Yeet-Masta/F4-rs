@@ -2,7 +2,7 @@
 
 mod text;
 
-use std::sync::Arc;
+use std::{cmp::Ordering, sync::Arc};
 
 use f4_core::settings::settings;
 use f4_forms::FormId;
@@ -199,7 +199,8 @@ impl Subtitles {
         if self.lines.is_empty() {
             return;
         }
-        sort(&mut self.lines, |first, second| comes_before(first, second, self.speaker));
+        let shown = self.speaker;
+        sort(&mut self.lines, &|first, second| compare(first, second, shown));
 
         let can_be_read = |heard: &&Heard| match heard.line.importance {
             Importance::Always => true,
@@ -249,48 +250,44 @@ fn name(line: &Line, people: &impl People) -> Arc<str> {
         .unwrap_or_else(|| people.shown_name(line.speaker))
 }
 
-/// Whether the first line is more important (`Some(true)`), the second one, or neither.
+/// Which of two lines comes first.
 ///
 /// Who is shown now comes before others that are as far away. Two lines of theirs both come before each other.
-fn comes_before(first: &Heard, second: &Heard, shown: Option<ReferenceKey>) -> Option<bool> {
+fn compare(first: &Heard, second: &Heard, shown: Option<ReferenceKey>) -> Ordering {
     const AS_FAR: f32 = 1e-4;
-    let (importance, other) = (first.line.importance, second.line.importance);
-    if importance != other {
-        Some(importance > other)
-    } else if (first.distance_squared - second.distance_squared).abs() > AS_FAR {
-        Some(first.distance_squared < second.distance_squared)
+    let by_importance = second.line.importance.cmp(&first.line.importance);
+    let farther = first.distance_squared - second.distance_squared;
+    if by_importance != Ordering::Equal {
+        by_importance
+    } else if farther.abs() > AS_FAR {
+        if farther < 0.0 { Ordering::Less } else { Ordering::Greater }
     } else if Some(first.line.speaker) == shown {
-        Some(true)
+        Ordering::Less
     } else if Some(second.line.speaker) == shown {
-        Some(false)
+        Ordering::Greater
     } else {
-        None
+        Ordering::Equal
     }
 }
 
 /// Sorts as the original does, which decides between lines that are equal: of two lines of one person, the same one is
-/// shown.
-fn sort<T>(items: &mut [T], mut comes_before: impl FnMut(&T, &T) -> Option<bool>) {
-    fn part<T>(items: &mut [T], comes_before: &mut impl FnMut(&T, &T) -> Option<bool>) {
-        let Some(mut right) = items.len().checked_sub(1).filter(|last| *last > 0) else { return };
-        let mut left = 0;
-        while left < right {
-            while left < right && comes_before(&items[right], &items[0]) == Some(false) {
-                right -= 1;
-            }
-            while left < right && comes_before(&items[left], &items[0]) != Some(false) {
-                left += 1;
-            }
-            if left < right {
-                items.swap(left, right);
-            }
+/// shown. Those of the standard library may panic, as [`compare`] contradicts itself.
+fn sort<T>(items: &mut [T], compare: &impl Fn(&T, &T) -> Ordering) {
+    let Some(mut right) = items.len().checked_sub(1).filter(|last| *last > 0) else { return };
+    let mut left = 0;
+    while left < right {
+        while left < right && compare(&items[right], &items[0]).is_gt() {
+            right -= 1;
         }
-        items.swap(0, right);
-        let (before, rest) = items.split_at_mut(right);
-        part(before, comes_before);
-        part(&mut rest[1..], comes_before);
+        while left < right && compare(&items[left], &items[0]).is_le() {
+            left += 1;
+        }
+        items.swap(left, right);
     }
-    part(items, &mut comes_before);
+    items.swap(0, right);
+    let (before, rest) = items.split_at_mut(right);
+    sort(before, compare);
+    sort(&mut rest[1..], compare);
 }
 
 #[cfg(test)]
@@ -308,7 +305,7 @@ mod tests {
     fn everything_is_sorted() {
         for count in 0..40_u32 {
             let mut numbers: Vec<_> = (0..count).map(|number| number * 17 % 23).collect();
-            sort(&mut numbers, |first, second| (first != second).then_some(first < second));
+            sort(&mut numbers, &Ord::cmp);
             assert!(numbers.is_sorted(), "{numbers:?}");
         }
     }
