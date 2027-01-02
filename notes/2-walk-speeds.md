@@ -75,7 +75,7 @@ The sharper tests also found a mistake of mine, see below.
 ## Decisions
 
 - **Walkers are structs, not agents.** There is no list in which parts find each other by name: what somebody needs is an argument.
-- **Sines and lengths as in the original** in `angles.rs`. The slowest speed is exactly 5, and a last bit decides whether somebody who is as slow as that still walks. 
+- **Sines and lengths as in the original** in `angles.rs`. The slowest speed is exactly 5, and a last bit decides whether somebody who is as slow as that still walks.
 - **The same function writes and reads a save** (`Saved::visit`), so the two cannot differ.
 - A number in a save that stands for no state leaves the state as it is. The original takes it over.
 
@@ -89,13 +89,12 @@ None: nothing behaves differently on purpose. Found and kept, as walks are *feel
 - `Approach` counts the time for the way from the beginning of the *turn*, and that of the turn until the end of the *way*.
 - For the first animation of a path, the *square* of a speed is compared with 5, the slowest speed.
 - `Planned::direction` and `turn` take the angles of the body off twice.
-- The pace jumps from 2 to more at the speed of running, as it then is the speed in parts of running, and 1.
 
 ## Not done
 
 - **Two rows stay `todo`**: 0x1424f4530 and 0x1424f4570 write and read which animation was chosen, by name and number. Only `PathIdleData` calls them, the state of somebody who follows a path and plays an idle. They belong to that slice.
 - Which kind of walker steers whom, in which order, and the numbers that kinds have in saves: that is the controller's.
-- `f4_gameplay::controls` has formulas of its own for the pace and the fastest turn. They give the same and could use `walk::speed`. That file is not this task's.
+- `f4_gameplay::controls` has formulas of its own for the pace and the fastest turn. They are the same by the look of them, and could use `walk::speed`. That file is not this task's.
 
 ## Not tested
 

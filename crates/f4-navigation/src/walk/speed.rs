@@ -42,7 +42,7 @@ impl Gaits {
         Self { walking, running, sprinting }
     }
 
-    /// The speed at a pace. Beyond running, it goes on rising from 0 again.
+    /// The speed at a pace. Beyond running, each whole pace adds the speed of running.
     fn at(self, pace: f32) -> f32 {
         if pace <= 1.0 {
             pace * self.walking
@@ -86,7 +86,7 @@ pub fn sprinting(speeds: &Speeds) -> f32 {
 
 /// The pace of somebody who goes forward at a speed.
 ///
-/// It jumps to 2 and more at the speed of running: for twice that speed it is 3.
+/// Who is faster than running has more than 2: for twice the speed of running it is 3.
 pub fn pace(speeds: &Speeds, speed: f32) -> f32 {
     let Gaits { walking, running, .. } = Gaits::of(speeds, Way::Forward);
     if speed <= walking {
