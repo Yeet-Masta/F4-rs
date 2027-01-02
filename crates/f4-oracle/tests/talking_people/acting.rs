@@ -131,7 +131,7 @@ fn plugins(round: u32) -> Plugins {
                 (b"SCEN", b"FNAM") if place.part == *b"ANAM" => {
                     value[0] ^= dice as u8 & 0x80;
                     value[1] ^= (dice >> 8) as u8 & 0x90;
-                    value[2] ^= (dice >> 16) as u8 & 0x73;
+                    value[2] ^= (dice >> 16) as u8 & 0x7b;
                 }
                 _ => {}
             }
@@ -286,8 +286,10 @@ impl Both<'_> {
             Actors::look(|troupe| (std::mem::take(&mut troupe.notes), troupe.people.clone(), troupe.menu));
         let mut own = std::mem::take(&mut self.troupe.notes);
         for note in &own {
-            let text = format!("{note:?}").replace(|letter: char| letter.is_ascii_digit(), "");
-            let kind = text.split(['(', ')', ',', ' ']).filter(|part| !part.is_empty()).take(2).collect::<Vec<_>>();
+            let text = format!("{note:?}");
+            // What is left out are numbers of people and forms.
+            let is_number = |part: &str| part.bytes().all(|letter| matches!(letter, b'0'..=b'9' | b'A'..=b'F' | b'-'));
+            let kind = text.split(['(', ')', ',', ' ']).filter(|part| !is_number(part)).take(2).collect::<Vec<_>>();
             *self.seen.entry(kind.join(" ")).or_insert(0) += 1;
         }
         let settled: BTreeSet<usize> = own
@@ -788,7 +790,7 @@ fn people_do_the_same_in_scenes() {
         });
     });
     println!("{seen:#?} {occasions:?}");
-    assert!(seen.len() > 50, "{}", seen.len());
+    assert!(seen.len() >= 55, "{}", seen.len());
 }
 
 /// Plays a scene to its end, or for some time.
