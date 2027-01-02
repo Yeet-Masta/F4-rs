@@ -54,17 +54,19 @@ Where the original asks whether a gamepad is connected, this asks whether the pl
 | Test | What is equal |
 |---|---|
 | `looks::the_same_changes_give_the_same_face` | 24 times 90 steps with the owner's race of humans and the one of ghouls, in all four modes: after each step all looks of both people, the finished ones, answers, and what is wanted of the game. After every sixth, the regions and everything in the movie. At the end, who the player is and who looks like whom. All 39 functions are called |
-| `level_up::both_menus_show_and_sell_the_same_perks` | 20 times 60 steps with made-up players: points, what is taken, sounds, messages, what is saved, and everything in the movie |
+| `level_up::both_menus_show_and_sell_the_same_perks` | 24 times 60 steps with made-up players: points, what is taken, sounds, messages, what is saved, and everything in the movie |
 | `special::both_menus_lead_to_the_same_player` | 30 times 50 steps: name, attributes, questions, and everything in the movie. All four questions are asked, and somebody gets through |
 | `invitation::the_chart_opens_at_the_same_times` | 224 situations: both functions |
 | `level_up::the_pictures_have_the_names_of_the_game` | Names and files of the pictures, from the game's own code |
 | `…_is_the_same_kind_of_menu` | What the three menus do to others, and where they are |
 
-For looks, 1,350 other beginnings were tried as well, and what they found is repaired.
+The steps for looks also have what random calls rarely reach: several changes while a head is made, with a point to go back to between them; a change of each kind that is taken back; two keys at once; and the camera and the build of the body.
+
+Other beginnings were tried as well: 1,350 before the steps had all of that, which found errors that are repaired, and 570 with the steps as they are now, which found none.
 
 **Where the game is not itself:** the player, perks, what is done to 3D, sounds, messages, the camera, the picture with the regions and the clock are replaced, with the same answers for both. Names come from a table, as the plugins only have numbers. In looks, `ChangeSex`, the textures of finished people, and the functions that build lists for textures are replaced, too.
 
-@PLANTED@
+**44 errors were planted**, one at a time, in all parts. In the first run, the tests against the game missed 15 of 42, and 8 of these were missed by the unit tests of `f4-ui`, too. The steps and data that were missing are there now, and each of them is found. One is found by a unit test alone: that keys do nothing while the player writes the name. The movie only begins that by a real click on the text.
 
 ## What was not tested
 
@@ -79,6 +81,7 @@ For looks, 1,350 other beginnings were tried as well, and what they found is rep
 - **Looks are plain data**, `f4_forms::person::Looks`, changed at once. What has to be drawn anew is a list, in place of flags that a task of another thread reads.
 - **What can be chosen is found once**, when the menu opens. The original looks at conditions then, too.
 - **Places that do not exist change nothing.** The original reads what is behind the last one.
+- **Kinds of parts of which a head has one** are written down in `looks::choices` a third time, as `f4-forms` and `f4-scene` keep their functions for it private. One of them should become public.
 - **Undo keeps what it has in the original**, and not the whole person: otherwise a step back would also take back what another kind of work did.
 
 ## Rows for CHANGES.md
@@ -104,6 +107,20 @@ Found and not changed:
 | A detail that is tried out is known by its place alone | It counts in all groups at this place. The movie takes it off before it shows another group |
 | `LevelUpMenu` does not know `ForceHide` | It only closes with `Hide` |
 | `ChargenCharacterUpdateEvent` has listeners | Nothing ever sends it |
+
+## Rules
+
+Checked over the whole diff: `own`, `err`, `name`, `pat`, `api`, `type`, `trait`, `conv`, `doc`, `num`, `coll`, `mem`, `closure`, `test`, `unsafe`, `lint`, `proj`, `anti`. Repaired:
+
+- `num-cast-try-from`: a strength that an `i32` cannot hold became 255 percent, and is 0 in the game.
+- A list of kinds that was written down twice in `looks`, two functions in the tests that were too long, and an `expect` of a lint that nothing set off.
+- What `Change::Finish` has to do to collision filters was not said.
+
+Left aside:
+
+- `trait-default-methods`: the three `Host`s have no defaults, as an answer that somebody forgot would be shown to the player as true.
+- `type-no-stringly`: `LooksMenu::call` and its helpers match the names of functions as texts. They are what movies call, also those of mods, and each is in one list.
+- `own-borrow-over-clone`: a `Change::Show` has all looks of a person. It comes at most ten times a second, or each frame while a region is changed.
 
 ## Ledger
 
@@ -162,3 +179,9 @@ cargo xtask mark ported "$looks::editor::Editor::take_redraws $test" 0x140cb0ac0
 cargo xtask mark ported "$looks::editor::Editor::remember $test" 0x140cb0e80 0x140cb0ef0 0x140cb11a0
 cargo xtask mark ported "$looks::editor::Editor::go_back $test" 0x140cb0ea0 0x140cb0f10 0x140cb1420
 ```
+
+## Slices that should follow
+
+1. `game` for `Movie::set_member`, with the two other things at the top of this note.
+2. The three `Host`s in the engine, with `Opening` for a new game, a barber and a surgeon.
+3. `BGSChargenUtils`, slice 35 of `2-map-rest.md`: what is left of it is `ChangeSex`, the textures of finished people, and the rows above.
