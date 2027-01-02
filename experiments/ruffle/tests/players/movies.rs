@@ -9,7 +9,7 @@ use ruffle_experiment::{
 use super::{FRAMES, errors, lone_calls, surprises};
 
 /// Movies that do not do the same in both players.
-const DIFFERENT: [(&str, &str); 14] = [
+const DIFFERENT: [(&str, &str); 13] = [
     (r"Interface\Exported\Placeholder.gfx", "scripts of an older kind, which the game does not run"),
     (r"Interface\Exported\RaceSex_menu.gfx", "scripts of an older kind, which the game does not run"),
     (r"Interface\Exported\SafeZone.gfx", "scripts of an older kind, which the game does not run"),

@@ -221,6 +221,57 @@ package {
             return widths;
         }
 
+        /** What gets the focus next, from each of some buttons and for each key. */
+        public function focusOfButtons():Array {
+            const PLACES:Array = [[10, 10, 80, 20], [110, 12, 80, 20], [210, 30, 60, 50], [10, 60, 80, 20], [120, 70, 40, 90],
+                [300, 10, 20, 200], [15, 120, 200, 15], [180, 180, 30, 30], [60, 220, 90, 20], [400, 400, 50, 50]];
+            const KEYS:Array = ["up", "down", "left", "right", "tab", "shifttab", "nothing"];
+            const manager:Class = Class(getDefinitionByName("scaleform.gfx.FocusManager"));
+            getDefinitionByName("scaleform.gfx.Extensions").enabled = true;
+            var holder:Sprite = new Sprite();
+            addChild(holder);
+            var buttons:Array = [];
+            for each (var place:Array in PLACES) {
+                var button:Sprite = new Sprite();
+                button.graphics.beginFill(0xFFFFFF);
+                button.graphics.drawRect(0, 0, place[2], place[3]);
+                button.x = place[0];
+                button.y = place[1];
+                button.name = "button" + buttons.length;
+                button.buttonMode = true;
+                // The game's player would draw a yellow frame, and stops here when that is taken away.
+                button.focusRect = false;
+                holder.addChild(button);
+                buttons.push(button);
+            }
+            // These do not count.
+            buttons[6].visible = false;
+            buttons[7].tabEnabled = false;
+            var results:Array = [];
+            for each (var isNumbered:Boolean in [false, true]) {
+                if (isNumbered) {
+                    buttons[4].tabIndex = 3;
+                    buttons[0].tabIndex = 5;
+                    buttons[8].tabIndex = 4;
+                }
+                for each (var start:Sprite in buttons) {
+                    for each (var key:String in KEYS) {
+                        for each (var isLoop:Boolean in [false, true]) {
+                            var found:Object = manager.findFocus(key, holder, isLoop, start, false, 0);
+                            results.push([[isNumbered, start.name, key, isLoop].join(" "), found == null ? null : found.name]);
+                        }
+                    }
+                }
+            }
+            stage.focus = buttons[3];
+            for each (key in KEYS) {
+                found = manager.moveFocus(key, null, false, 0);
+                results.push(["move " + key, found == null ? null : found.name, stage.focus == null ? null : stage.focus.name]);
+            }
+            removeChild(holder);
+            return results;
+        }
+
         /** Colors that a script has set, and what is left of them. */
         public function colorsBack():Array {
             var sprite:Sprite = new Sprite();

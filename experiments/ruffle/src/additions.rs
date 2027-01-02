@@ -78,15 +78,22 @@ pub fn with_injector(movie: &[u8]) -> Result<Vec<u8>, Error> {
 pub fn widget() -> Result<Vec<u8>, Error> {
     /// The thing that is the movie itself.
     const MOVIE: u16 = 0;
+    const MARK: u16 = 1;
     let classes = compile(&[
         ("hudframework/IHUDWidget.as", include_str!("../actionscript/hudframework/IHUDWidget.as")),
+        ("Mark.as", include_str!("../actionscript/Mark.as")),
         ("Widget.as", include_str!("../actionscript/Widget.as")),
     ]);
     let name = SwfStr::from_utf8_str("Widget");
     let tags = [
         Tag::FileAttributes(FileAttributes::IS_ACTION_SCRIPT_3),
         Tag::DoAbc2(DoAbc2 { flags: DoAbc2Flag::empty(), name, data: &classes }),
-        Tag::SymbolClass(vec![SymbolClassLink { id: MOVIE, class_name: name }]),
+        Tag::DefineSprite(Sprite { id: MARK, num_frames: 2, tags: vec![Tag::ShowFrame, Tag::ShowFrame] }),
+        // The class is `Mark`. Mods rely on Scaleform finding it.
+        Tag::SymbolClass(vec![
+            SymbolClassLink { id: MARK, class_name: SwfStr::from_utf8_str("mark") },
+            SymbolClassLink { id: MOVIE, class_name: name },
+        ]),
         Tag::ShowFrame,
     ];
     let header = Header {

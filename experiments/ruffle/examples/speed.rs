@@ -68,7 +68,7 @@ fn main() {
         measure(&mut both, "HUD");
         if mods.is_some() {
             for text in [
-                "| HUDFramework | LoadWidget | iHUDController.swf | 1 | 110 | 120 | 1 | 1 | 1 |",
+                "| HUDFramework | LoadWidget | Widget.swf | 1 | 110 | 120 | 1 | 1 | 1 |",
                 "| HUDFramework | GenericUpdate | 1 | 1 | 0 | 0.3 | 0 | 0 | 0 | 0 | 0 |",
             ] {
                 both.call("root1.HUDFramework.callback", &[text.into()]);

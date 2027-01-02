@@ -19,6 +19,9 @@ package {
                 case "1":
                     told.text = words.join(" ");
                     break;
+                case "3":
+                    trace("[Widget] frames of the mark: " + new Mark().totalFrames);
+                    break;
                 case "2":
                     stage.getChildAt(0)["BottomCenterGroup_mc"].CompassWidget_mc.y += Number(words[0]);
                     break;

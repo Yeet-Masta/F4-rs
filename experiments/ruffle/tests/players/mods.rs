@@ -79,6 +79,9 @@ fn mods_in_the_hud_do_the_same() {
         }
         assert!(both.take_files()[1].contains(&format!(r"Interface\{WIDGET}")));
 
+        let traces = send(&mut both, "| Widget.swf | 3 |");
+        assert!(traces.iter().any(|trace| trace == "[Widget] frames of the mark: 2"), "{traces:?}");
+
         let compass = number(&mut both, COMPASS);
         send(&mut both, "| Widget.swf | 2 | 50.5 |");
         assert_eq!(number(&mut both, COMPASS), compass + 50.5);

@@ -1,5 +1,7 @@
 //! What Scaleform does in another way than Flash, one by one. `Trials.as` does the same in both players.
 
+use std::ops::RangeInclusive;
+
 use f4_oracle::{player::Data, scaleform::MENUS};
 use ruffle_experiment::{
     both::{Both, with_scaleform},
@@ -83,5 +85,81 @@ fn colors_come_back_as_a_script_has_set_them() {
         let [game, ruffle] = call(both, "colorsBack");
         assert_eq!(game, expected);
         assert_eq!(ruffle, expected);
+    });
+}
+
+/// With a gamepad, keys go to what lies in their direction. Menus that are mods ask for this.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn the_focus_moves_to_the_same_button() {
+    let mods = Mods::trials();
+    with_scaleform(&mods.files, |scaleform| {
+        let menu = MENUS.iter().find(|menu| menu.name == "CursorMenu").unwrap();
+        let mut both = Both::open_menu(scaleform, &mods.files, menu).unwrap();
+        both.run(3);
+        let [game, ruffle] = call(&mut both, "focusOfButtons");
+        let (Data::List(game), Data::List(ruffle)) = (game, ruffle) else { panic!("the trial gives lists") };
+        // 10 buttons, 7 keys, with and without a loop and numbers of their own, and 7 keys that move the focus
+        assert_eq!(game.len(), 10 * 7 * 2 * 2 + 7);
+        for (game, ruffle) in game.iter().zip(&ruffle) {
+            assert_eq!(game, ruffle);
+        }
+        assert_eq!(game[0], Data::List(vec!["false button0 up false".into(), Data::Null]));
+        assert_eq!(game[2 * 2], Data::List(vec!["false button0 left false".into(), Data::Null]));
+        assert_eq!(game[3 * 2], Data::List(vec!["false button0 right false".into(), "button1".into()]));
+        // The game's player stops here when it closes a movie in which a key has moved the focus.
+        std::mem::forget(both);
+    });
+}
+
+/// 252 fields: three texts, each on the left, in the middle and on the right, wrapped or not, with each setting of
+/// Scaleform's `TextFieldEx` and with `autoSize`.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn text_fields_are_laid_out_as_in_scaleform() {
+    // A 20th of a pixel is the smallest step of Flash, and letters that were scaled are rounded in another place.
+    const STEP: f64 = 0.0501;
+    const HEIGHT_OF_LETTER: usize = 10;
+    const ROUNDED_HEIGHT: f64 = 0.3;
+    // Ruffle counts the space at the end of a line that is wrapped and begins on the left.
+    const WIDTHS: [usize; 2] = [5, 12];
+    const SPACE: f64 = 5.0;
+    // Height, ascent, descent and leading of a line are cut to whole pixels. That is another one if they were scaled.
+    const METRICS: RangeInclusive<usize> = 13..=16;
+    const PIXEL: f64 = 1.0;
+    with_trials(|both| {
+        let [Data::List(game), Data::List(ruffle)] = call(both, "fields") else { panic!("the trial gives lists") };
+        assert_eq!(game.len(), 3 * 3 * 2 * 14);
+        for (game, ruffle) in game.iter().zip(&ruffle) {
+            let (Data::List(game), Data::List(ruffle)) = (game, ruffle) else { panic!("each field is a list") };
+            let Data::Text(name) = &game[0] else { panic!("a field begins with its name") };
+            for (place, pair) in game.iter().zip(ruffle).enumerate() {
+                let (Data::Number(game), Data::Number(ruffle)) = pair else {
+                    assert_eq!(pair.0, pair.1, "{name}: {place}");
+                    continue;
+                };
+                let allowed = match place {
+                    HEIGHT_OF_LETTER => ROUNDED_HEIGHT,
+                    _ if WIDTHS.contains(&place) && name.starts_with("A tex left true") => SPACE,
+                    _ if METRICS.contains(&place) && name.contains("setTextAutoSize") => PIXEL,
+                    _ => STEP,
+                };
+                assert!((game - ruffle).abs() <= allowed, "{name}: {place} is {game} in the game and {ruffle} in Ruffle");
+            }
+        }
+    });
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn room_between_letters_is_in_whole_pixels() {
+    with_trials(|both| {
+        let [Data::List(game), Data::List(ruffle)] = call(both, "spacedLetters") else { panic!("the trial gives lists") };
+        // 9 widths, each as a format and as HTML
+        assert_eq!(game.len(), 2 * 9);
+        for (game, ruffle) in game.iter().zip(&ruffle) {
+            let (Data::Number(game), Data::Number(ruffle)) = (game, ruffle) else { panic!("widths are numbers") };
+            assert!((game - ruffle).abs() < 0.001, "{game} in the game and {ruffle} in Ruffle");
+        }
     });
 }
