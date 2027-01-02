@@ -18,8 +18,8 @@ The made-up records are 1,500 parts, 650 objects and their rules for names. They
 
 | Test | Compared | Time, all in release |
 |---|---|---|
-| `objects_get_the_same_parts` | All templates of all weapons, armor, people and furniture, each with 40 different conditions and settings: 190,080 assemblies with 781,865 parts. Parts with places and ranks, what they change, names, and that as many dice were thrown. For the same objects, 64,000 choices of a template | 8 s |
-| `parts_fit_and_change_the_same` | 1,397 objects with places for parts, 15 times each: seven random parts attached, taken off or switched off, whether each fits, and what is left on them | 2 s |
+| `objects_get_the_same_parts` | All templates of all weapons, armor, people and furniture, each with 40 different conditions and settings: 191,400 assemblies with 798,487 parts. Parts with places and ranks, what they change, names, and that as many dice were thrown. For the same objects, 63,800 choices of a template | 8 s |
+| `parts_fit_and_change_the_same` | 1,401 objects with places for parts, 15 times each: seven random parts attached, taken off or switched off, whether each fits, and what is left on them | 2 s |
 | `rules_for_names_merge_the_same` | 1,500 merged lists of rules | 1 s |
 
 These are the numbers with `F4_ALL_INSTANCES=1`. Without it, a fifth of them is tried, which takes half a minute in debug.
