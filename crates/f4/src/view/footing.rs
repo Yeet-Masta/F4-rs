@@ -191,6 +191,7 @@ mod tests {
     use std::{
         f32::consts::{FRAC_PI_2, PI},
         hint,
+        path::Path,
     };
 
     use f4_physics::{
@@ -198,7 +199,7 @@ mod tests {
         body::{Damping, Mass, TopSpeed},
     };
 
-    use super::*;
+    use super::{super::load::Options, *};
 
     const SPEED: f32 = 400.0;
     const PICTURE: f32 = 1.0 / 60.0;
@@ -314,11 +315,16 @@ mod tests {
         const DIRECTIONS: u8 = 24;
         const SECONDS: f32 = 10.0;
         const RAYS: u32 = 20_000;
-        let game = Game::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../private/data").as_ref()).unwrap();
+        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../private/data");
+        let nowhere = data.join("nothing");
+        let (settings, plugins) = (Some(nowhere.clone()), Some(nowhere));
+        let game = Game::load(&Options { data: Some(data), settings, plugins, language: None }).unwrap();
         for name in ["SanctuaryExt02", "Vault111Cryo"] {
             let cell = game.forms.named(f4_core::name::Name::new(name)).unwrap();
             let scene = Scene::new(&game, game.forms.cells.get(cell).unwrap()).unwrap();
-            let read = |path: &str| Nif::read(&game.files.read(&in_folder(path, r"Meshes\")).ok()?).ok().map(Rc::new);
+            let read = |path: &str| {
+                Nif::read(&game.installed.files.read(&in_folder(path, r"Meshes\")).ok()?).ok().map(Rc::new)
+            };
             let mut out = Vec::new();
             let surroundings = Surroundings::new(&mut out, &game, &scene, read).unwrap();
             println!("{name}: {}", String::from_utf8_lossy(&out).trim_end());

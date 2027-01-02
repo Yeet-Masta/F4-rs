@@ -1,6 +1,6 @@
 //! The ground outside: the game makes bodies of the owner's land, and ours have to be met at the same places.
 
-use std::{cell::RefCell, ffi::c_void, fs, ptr, sync::LazyLock};
+use std::{cell::RefCell, env, ffi::c_void, fs, ptr, sync::LazyLock};
 
 use f4_core::{maths::Transform, random::Random};
 use f4_formats::plugin::{self, Item, Items};
@@ -373,6 +373,11 @@ fn near_the_middle(cell: &LandCell, land: Land) -> Ground {
     Ground { cell: LandCell { position, ..cell.clone() }, land }
 }
 
+/// How many cells there are for each that is asked: as many as usual, or fewer if `F4_ALL_LAND` is set.
+fn one_of(usual: usize, then: usize) -> usize {
+    if env::var_os("F4_ALL_LAND").is_some() { then } else { usual }
+}
+
 /// Calls `ask` for a sample of the land, and for all with finer ground.
 fn each_ground(every: usize, mut ask: impl FnMut(&Both, &Game, &mut Random)) {
     let mut random = Random::new(every as u32);
@@ -397,7 +402,7 @@ fn each_ground(every: usize, mut ask: impl FnMut(&Both, &Game, &mut Random)) {
 #[ignore = "needs the game's executable and plugins"]
 fn rays_meet_the_same_ground() {
     let mut found = Found::default();
-    each_ground(499, |both, _, random| {
+    each_ground(one_of(499, 19), |both, _, random| {
         for _ in 0..200 {
             let target = both.any_place(random);
             let way = any_vector(random).normalize() * random.between(0.5, 60.0);
@@ -437,7 +442,7 @@ fn moving_shapes_meet_the_same_ground() {
     const WAYS: usize = if cfg!(debug_assertions) { 10 } else { 30 };
     let visitors = visitors();
     let mut found = [Found::default(); 2];
-    each_ground(499, |both, game, random| {
+    each_ground(one_of(499, 19), |both, game, random| {
         for _ in 0..WAYS {
             let target = both.any_place(random);
             let way = any_vector(random).normalize() * random.between(0.5, 20.0);
@@ -485,7 +490,7 @@ fn the_same_ground_is_near() {
     let [mut boxes, mut larger] = [0; 2];
     let visitors = visitors();
     let mut found = [Found::default(); 2];
-    each_ground(499, |both, game, random| {
+    each_ground(one_of(499, 19), |both, game, random| {
         for _ in 0..40 {
             let distance = random.between(0.0, 2.0);
             let visitor = visitors.any(game, random);
@@ -576,7 +581,7 @@ fn quarters_are_where_the_game_has_them() {
     // All that is special, and a sample of the rest.
     let is_special = |ground: &Ground| ground.cell.hidden_quarters != 0 || !ground.land.collision.is_empty();
     let (special, usual): (Vec<_>, Vec<_>) = grounds.iter().partition(|ground| is_special(ground));
-    let sample = special.into_iter().chain(usual.into_iter().step_by(97));
+    let sample = special.into_iter().chain(usual.into_iter().step_by(one_of(97, 1)));
     let holes: usize = sample.map(|ground| compare_quarters(&mut game, ground)).sum();
     println!("one falls through {holes} quarters");
     assert!(holes > 0);

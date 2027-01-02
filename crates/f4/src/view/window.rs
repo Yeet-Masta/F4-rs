@@ -12,10 +12,10 @@ use f4_render::light::Lights;
 use wgpu::{util::TextureBlitter, *};
 use winit::{
     application::ApplicationHandler,
-    dpi::{LogicalSize, PhysicalSize},
+    dpi::PhysicalSize,
     event::{DeviceEvent, DeviceId, ElementState, MouseButton, WindowEvent},
     event_loop::ActiveEventLoop,
-    window::{CursorGrabMode, Window, WindowId},
+    window::{CursorGrabMode, Fullscreen, Window, WindowAttributes, WindowId},
 };
 
 use super::{
@@ -26,6 +26,7 @@ use super::{
     footing::Footing,
     hands::Hands,
     library::Library,
+    load::WindowSettings,
     scene::Scene,
     viewpoint::Viewpoint,
 };
@@ -42,6 +43,7 @@ pub struct Walk<'a> {
     viewpoint: Viewpoint,
     clock: Clock,
     footing: Footing,
+    window: WindowSettings,
     screen: Option<Screen>,
     devices: Devices,
     hands: Hands,
@@ -60,6 +62,7 @@ pub struct Start<'a> {
     pub viewpoint: Viewpoint,
     pub clock: Clock,
     pub footing: Footing,
+    pub window: WindowSettings,
     pub devices: Devices,
     pub hands: Hands,
 }
@@ -93,6 +96,20 @@ struct Costs {
     most: Duration,
 }
 
+/// The window that the player wants.
+fn attributes(settings: &WindowSettings) -> WindowAttributes {
+    /// What is less or more is a mistake in the file. No graphics card draws larger pictures.
+    const SIZES: std::ops::RangeInclusive<i32> = 64..=16384;
+    let usual = WindowSettings::default();
+    let size = |wanted: i32, usual: i32| if SIZES.contains(&wanted) { wanted } else { usual };
+    Window::default_attributes()
+        .with_title("F4-rs")
+        .with_inner_size(PhysicalSize::new(size(settings.width, usual.width), size(settings.height, usual.height)))
+        .with_decorations(!settings.is_borderless)
+        .with_maximized(settings.is_maximized)
+        .with_fullscreen(settings.fills_screen.then_some(Fullscreen::Borderless(None)))
+}
+
 /// A window and what it shows.
 struct Screen {
     window: Arc<Window>,
@@ -102,9 +119,8 @@ struct Screen {
 }
 
 impl Screen {
-    fn new(card: &Card, events: &ActiveEventLoop) -> Result<Self> {
-        const SIZE: LogicalSize<u32> = LogicalSize::new(1280, 720);
-        let window = events.create_window(Window::default_attributes().with_title("F4-rs").with_inner_size(SIZE))?;
+    fn new(card: &Card, events: &ActiveEventLoop, settings: &WindowSettings) -> Result<Self> {
+        let window = events.create_window(attributes(settings))?;
         let window = Arc::new(window);
         let surface = card.instance.create_surface(window.clone())?;
         let PhysicalSize { width, height } = window.inner_size();
@@ -155,7 +171,7 @@ impl<'a> Walk<'a> {
         things: (&'a Things<'a>, &'a Ready<'a>),
         start: Start<'a>,
     ) -> Self {
-        let Start { scene, clouds, lights, viewpoint, clock, footing, devices, hands } = start;
+        let Start { scene, clouds, lights, viewpoint, clock, footing, window, devices, hands } = start;
         Self {
             card,
             canvas,
@@ -167,6 +183,7 @@ impl<'a> Walk<'a> {
             viewpoint,
             clock,
             footing,
+            window,
             screen: None,
             devices,
             hands,
@@ -272,7 +289,7 @@ impl<'a> Walk<'a> {
 
 impl ApplicationHandler for Walk<'_> {
     fn resumed(&mut self, events: &ActiveEventLoop) {
-        let screen = Screen::new(self.card, events).map(|screen| {
+        let screen = Screen::new(self.card, events, &self.window).map(|screen| {
             self.canvas.resize([screen.config.width, screen.config.height]);
             self.last = Instant::now();
             // Not every system asks for the first picture.
@@ -312,6 +329,18 @@ impl ApplicationHandler for Walk<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_window_is_as_the_player_wants_it() {
+        let usual = attributes(&WindowSettings::default());
+        assert_eq!(usual.inner_size, Some(PhysicalSize::new(1280, 720).into()));
+        assert!(usual.decorations && usual.fullscreen.is_none());
+        let settings =
+            WindowSettings { width: 2560, height: -3, fills_screen: true, is_borderless: true, is_maximized: true };
+        let window = attributes(&settings);
+        assert_eq!(window.inner_size, Some(PhysicalSize::new(2560, 720).into()));
+        assert!(window.maximized && !window.decorations && window.fullscreen.is_some());
+    }
 
     #[test]
     fn days_go_by_faster_than_outside() {
