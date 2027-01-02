@@ -589,7 +589,13 @@ fn changed_scripts_keep_the_same() {
             if has_lost_first(&pair, &read_machine(&bytes)) {
                 continue;
             }
-            let [theirs, ours] = pair.save().map(|data| plain::describe(&read_machine(&data)));
+            let Some(saved) = pair.try_save() else {
+                // A function of the former parent goes on. The original looks for the names of its variables in the class of
+                // the object, and cannot save anything if they are not there.
+                assert!(["no class", "another parent"].contains(&change), "{what}");
+                continue;
+            };
+            let [theirs, ours] = saved.map(|data| plain::describe(&read_machine(&data)));
             plain::compare(&ours, &theirs, &format!("the save after {what}"));
 
             let things = (0..count).map(|number| Handle::Form(FormId(form(number))));

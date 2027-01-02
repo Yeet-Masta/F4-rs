@@ -437,7 +437,9 @@ impl<'a> Pair<'a> {
     pub fn take_logs(&mut self) -> [Vec<String>; 2] {
         let ours = self.machine.take_log().into_iter().map(|report| report.text(describe).to_lowercase()).collect();
         let theirs = self.original.log().into_iter().filter(|&(severity, _)| severity > 0);
-        [ours, theirs.map(|(_, text)| text.to_lowercase()).collect()]
+        let theirs = theirs.map(|(_, text)| text.to_lowercase());
+        // The port says this once somebody calls the function.
+        [ours, theirs.filter(|text| !text.contains("could find no matching static function")).collect()]
     }
 
     /// Compares the state and the variables of an object.
@@ -463,8 +465,6 @@ impl<'a> Pair<'a> {
         ours.extend(loaded.problems.iter().map(|problem| problem.to_string().to_lowercase()));
         // The original says everything as often as it finds it, and this twice in other words.
         theirs.retain(|text| !text.starts_with("error: failed to read stack frame"));
-        // The port says this once somebody calls the function.
-        theirs.retain(|text| !text.contains("could find no matching static function"));
         // The game's own functions do not know the names of their parameters. This one is not there in the test, so that the
         // original takes that in the script, which does.
         theirs.retain(|text| !(text.contains("function utility..wait in") && text.contains(" differs from ")));
@@ -497,6 +497,11 @@ impl<'a> Pair<'a> {
 
     /// Saves both machines. Gives the bytes of the original, and then those of the port.
     pub fn save(&mut self) -> [Vec<u8>; 2] {
+        self.try_save().unwrap_or_else(|| panic!("{:?}", self.original.log()))
+    }
+
+    /// As [`save`](Self::save), but gives nothing if the original cannot save.
+    pub fn try_save(&mut self) -> Option<[Vec<u8>; 2]> {
         const SAVE: usize = 1;
         const CLEAN_UP: usize = 5;
 
@@ -504,12 +509,11 @@ impl<'a> Pair<'a> {
         let mut storage = Storage::new(Vec::new());
         let interface = self.address + SAVES;
         let is_saved = call_virtual!(interface, SAVE, &raw mut storage, handles(), false => bool);
-        assert!(is_saved, "{:?}", self.original.log());
         call_virtual!(interface, CLEAN_UP => usize);
         STANDS_STILL.set(false);
 
         let ours = self.machine.save(&self.natives, &mut self.world, &self.keeper);
-        [storage.data, write_machine(&ours)]
+        is_saved.then(|| [storage.data, write_machine(&ours)])
     }
 
     /// The original counts stopped stacks that it could not load, and then crashes when it saves with none of them left.
