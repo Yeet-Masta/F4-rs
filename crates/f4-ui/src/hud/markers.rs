@@ -590,7 +590,7 @@ impl View {
 }
 
 /// A part of a movie, in its own units to the right and down.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Area {
     /// The corner at the top left.
     pub first: [f32; 2],

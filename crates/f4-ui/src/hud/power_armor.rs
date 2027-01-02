@@ -8,7 +8,7 @@ use f4_world::{Message, MessageKind};
 
 use super::{
     DEGREES_IN_RADIAN, Make, Scene, Widget,
-    meter::percent_left,
+    meter::Amount,
     modes::{Mode, shows_cockpit},
     values::{Fact, Knows, Watch},
     widgets::LightIsOn,
@@ -99,30 +99,21 @@ settings! {
     }
 }
 
-/// An actor value, and the damage that it has taken, which is not positive.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct Worn {
-    /// How much there is now.
-    pub value: f32,
-    /// How much is missing.
-    pub damage: f32,
-}
-
 /// What the instruments show.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Gauges {
     /// Where the camera looks, in radians.
     pub heading: f32,
     /// The player's health.
-    pub health: Worn,
+    pub health: Amount,
     /// The player's action points.
-    pub action_points: Worn,
+    pub action_points: Amount,
     /// The radiation that the player has taken.
     pub radiation: f32,
     /// The player's fatigue.
     pub fatigue: f32,
     /// The battery.
-    pub battery: Worn,
+    pub battery: Amount,
     /// How many more batteries the player has.
     pub batteries: u32,
     /// The condition of helmet, torso, left and right arm, left and right leg, in percent.
@@ -233,7 +224,7 @@ impl Cockpit {
 
     fn measure<H: Host + ?Sized>(&mut self, now: u64, host: &mut H) {
         let (gauges, scales) = (host.gauges(), *host.scales());
-        let share = |worn: Worn| percent_left(worn.value, worn.damage) * 0.01;
+        let share = |amount: Amount| amount.percent_left() * 0.01;
         let battery = 1.0 / scales.full_battery;
         let mut dials = vec![
             (Dial::Compass, 1.0 - full_turns(gauges.heading) * (1.0 / 360.0)),
@@ -413,7 +404,7 @@ impl<E: hud::Host> Menu<E> for CockpitMenu<E> {
         let modes = self.modes.news(reach.engine.modes()).map(|modes| modes.cloned().unwrap_or_default());
         self.with_compass(reach, |compass, scene| {
             if let Some(modes) = modes {
-                compass.panel().set_modes(scene.reach.movie, &modes, &scene.now);
+                compass.set_modes(&modes, scene);
             }
             compass.update(scene);
         });

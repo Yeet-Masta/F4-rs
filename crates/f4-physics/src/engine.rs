@@ -54,6 +54,7 @@ mod sleep;
 pub mod solver;
 mod step;
 pub mod touches;
+pub mod walker;
 pub mod weight;
 
 use f4_core::maths::Transform;
