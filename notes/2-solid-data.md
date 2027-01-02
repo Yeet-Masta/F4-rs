@@ -95,14 +95,14 @@ Also with `F4_ALL`, `sides.rs` has compared 426,408 sides: all have the same cor
 
 ## Found in other files
 
-- All tests of `havok` together take 5 minutes in debug on 4 threads, `moving_shapes_meet_the_same_ground` and the like above all. Nothing of this slice is among them.
+- All tests of `havok` together take 5 minutes in debug on 4 threads. `shapes::moving_shapes_meet_the_same` and `what_is_near_is_the_same` alone take more than 2. This slice added none there.
 - `several_bodies_become_one_of_the_same_shape` did not start Havok, and crashed if it ran first. Repaired, in a commit of its own.
 - `notes/2-objects.md` says 366 rays at another surface for joined bodies. It is 561 at `2-train12` already, before this slice.
 - The test of the game's rays allowed shapes near capsules to be 10 mm off. Now it is 3 mm.
 
 ## Review by the rules of `rust-port`
 
-Checked: `own`, `err`, `num`, `api`, `type`, `name`, `doc`, `test`, `unsafe`, `coll`, `anti`. Repaired: a limit in `sides.rs` that no longer counted, and a comment about files without bits, of which there are none. Left aside: `test-proptest` for the corners, as every file there is has been compared.
+Checked: `own`, `err`, `num`, `api`, `type`, `name`, `doc`, `test`, `unsafe`, `coll`, `anti`. Repaired: a limit in `sides.rs` that no longer counted, and a comment about files without bits, of which there are none. Left aside: `test-proptest-properties` for the corners, as every file there is has been compared.
 
 ## Decisions, with reasons
 
