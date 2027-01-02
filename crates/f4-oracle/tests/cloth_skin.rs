@@ -3,7 +3,11 @@
 //! One test goes through all cloth of the game and its add-ons. Files do not need all code that the original has for the
 //! same operators, so the others make operators of their own.
 
-use std::{collections::BTreeSet, path::Path, sync::Arc, sync::Mutex};
+use std::{
+    collections::BTreeSet,
+    path::Path,
+    sync::{Arc, Mutex},
+};
 
 use f4_core::{maths::Transform, random::Random};
 use f4_formats::nif::{Block, Nif};

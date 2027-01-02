@@ -152,12 +152,12 @@ mod tests {
     #[test]
     fn vertices_are_between_their_bones() {
         let mut cloth = cloth();
-        let mut bones = [Affine3A::from_translation(Vec3::Z * 8.0), Affine3A::from_mat3(quarter())];
+        let mut bones = [Affine3A::from_translation(Vec3::Z * 8.0), Affine3A::from_translation(Vec3::Y)];
         let vertex = |vertex, weights| SkinVertex { vertex, position: Vec3::X, normal: Vec3::X, weights };
         let skin = Skin {
             to: SCRATCH,
             // The bones of the skin are in another order than those of the body.
-            bones: vec![(1, Affine3A::from_translation(Vec3::X)), (0, Affine3A::IDENTITY)],
+            bones: vec![(1, Affine3A::from_mat3_translation(quarter(), Vec3::X)), (0, Affine3A::IDENTITY)],
             vertices: vec![
                 vertex(2, [(0, 1.0), (0, 0.0), (0, 0.0), (0, 0.0)]),
                 vertex(0, [(0, 0.5), (1, 0.5), (0, 0.0), (0, 0.0)]),
@@ -166,8 +166,8 @@ mod tests {
         run(&mut cloth, &Operator::Skin(skin), &mut bones);
 
         let vertices = cloth.vertices(SCRATCH);
-        // The offset makes it 2 units of X, which the turn makes 2 of Y. The other bone has it at 1, 0, 8.
-        assert_eq!(vertices.positions, [Vec3::new(0.5, 1.0, 4.0), Vec3::ZERO, Vec3::Y * 2.0]);
+        // The offset turns it to Y and moves it by X, and the bone by Y. The other bone has it at 1, 0, 8.
+        assert_eq!(vertices.positions, [Vec3::new(1.0, 1.0, 4.0), Vec3::ZERO, Vec3::new(1.0, 2.0, 0.0)]);
         assert_eq!(vertices.normals, [Vec3::new(0.5, 0.5, 0.0), Vec3::ZERO, Vec3::Y]);
     }
 
