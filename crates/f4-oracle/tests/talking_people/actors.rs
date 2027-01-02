@@ -2,7 +2,7 @@
 
 use std::{
     cell::RefCell,
-    collections::{BTreeSet, HashMap},
+    collections::{BTreeSet, HashMap, VecDeque},
     ffi::c_void,
 };
 
@@ -13,7 +13,8 @@ use f4_gameplay::{
     dialogue::{Chooser, Labels, Memory, Occasion, Quests, Talk, Topics},
     scenes::{Choice, Direction, MenuCue, Turn},
 };
-use f4_oracle::records::GameForm;
+use f4_oracle::{game::Game, records::GameForm};
+use f4_save::{FormNumbers, Reader, Writer};
 
 use crate::{
     stage::{Stage, put},
@@ -86,6 +87,9 @@ struct Known {
     tried: u32,
     /// The kinds of occasions that were asked for without a label.
     occasions: BTreeSet<u32>,
+    /// The codes of forms in a save, and what is left of one that is loaded.
+    form_numbers: Option<FormNumbers>,
+    loaded: VecDeque<u8>,
     settled: Vec<usize>,
 }
 
@@ -958,6 +962,62 @@ mod stand_ins {
         send(action, scene, Turn::End);
     }
 
+    /// `BGSSaveGameBuffer::SaveFormID`.
+    pub extern "win64" fn save_form(buffer: usize, form: usize, _: u32) {
+        let id = if form == 0 { 0 } else { read(form, 0x14) };
+        let code = with(|known| {
+            let mut writer = Writer::new(known.form_numbers.get_or_insert_default());
+            writer.form(FormId(id));
+            writer.finish()
+        });
+        let (data, position): (usize, u32) = (read(buffer, 0x8), read(buffer, 0x14));
+        for (place, byte) in code.into_iter().enumerate() {
+            write(data, position as usize + place, byte);
+        }
+        write(buffer, 0x14, position + 3);
+    }
+
+    /// `BGSLoadGameBuffer::LoadDataEndian`.
+    pub extern "win64" fn load_data(_: usize, out: usize, size: u32, _: u32) {
+        with(|known| {
+            for (place, byte) in known.loaded.drain(..size as usize).enumerate() {
+                write(out, place, byte);
+            }
+        });
+    }
+
+    /// `BGSLoadGameBuffer::LoadFormID`.
+    pub extern "win64" fn load_form(_: usize, out: &mut u32) -> bool {
+        *out = with(|known| {
+            let code: Vec<u8> = known.loaded.drain(..3).collect();
+            Reader::new(&code, known.form_numbers.as_ref().unwrap(), LATEST).form().unwrap().0
+        });
+        true
+    }
+
+    /// `TESForm::GetFormByNumericID`.
+    pub extern "win64" fn form_of_number(id: u32) -> usize {
+        // While the game reads a record, there is nobody.
+        if KNOWN.with_borrow(|known| known.troupe.is_none()) {
+            return 0;
+        }
+        with(|known| {
+            let who = id.checked_sub(FIRST_PERSON).filter(|who| *who < 0x800);
+            who.map_or_else(|| known.addresses.get(&id).copied().unwrap_or(0), |who| known.address(who as usize))
+        })
+    }
+
+    /// `__RTDynamicCast`. All forms are of the kinds that they should be.
+    pub extern "win64" fn cast(form: usize, _: i32, _: usize, _: usize, _: i32) -> usize {
+        form
+    }
+
+    /// `BSInputEnableManager::GetLayerFromIDAlways`.
+    pub extern "win64" fn layer_of_number(_: usize, number: u32, out: &mut usize) {
+        assert_eq!(number, LAYER);
+        *out = KNOWN.with_borrow(|known| known.layer);
+    }
+
     // Functions in the tables of references.
 
     pub extern "win64" fn is_talking(form: usize) -> bool {
@@ -1061,6 +1121,15 @@ mod stand_ins {
 /// `Actor::SetCurrentScene`, and the seconds of a frame.
 const ENTER: usize = 0x1_40d7_2f20;
 const SECONDS: usize = 0x1_45b5_b6d0;
+
+/// The newest layout of saves.
+pub const LATEST: u8 = 68;
+
+/// The number of whoever is the player. Others have those behind it.
+pub const FIRST_PERSON: u32 = 0xff00_0800;
+
+/// The number of what forbids the player to fight.
+pub const LAYER: u32 = 77;
 
 /// The step at which a package of the first kind is over.
 const DONE_STEP: u32 = 1;
@@ -1186,6 +1255,13 @@ pub fn stand_ins() -> Vec<(usize, *const c_void)> {
         (0x1_402c_7300, stand_ins::start_radio as *const c_void),
         (0x1_402c_77e0, stand_ins::update_radio as *const c_void),
         (0x1_402c_76a0, stand_ins::end_radio as *const c_void),
+        (0x1_4015_2a00, stand_ins::nothing as *const c_void),
+        (0x1_4015_2a90, stand_ins::nothing as *const c_void),
+        (0x1_40d0_9aa0, stand_ins::save_form as *const c_void),
+        (0x1_40d0_6e20, stand_ins::load_data as *const c_void),
+        (0x1_40d0_6bc0, stand_ins::load_form as *const c_void),
+        (0x1_4015_2c90, stand_ins::form_of_number as *const c_void),
+        (0x1_41b2_0c40, stand_ins::layer_of_number as *const c_void),
         (0x1_4043_8460, stand_ins::join_player as *const c_void),
         (0x1_4008_faa0, stand_ins::note_scene as *const c_void),
         (0x1_40df_f300, stand_ins::ignores_combat as *const c_void),
@@ -1258,6 +1334,11 @@ impl Actors {
             any: empty(0x1000),
         };
         all.bodies = (0..count).map(|_| all.body(stage)).collect();
+        for (number, body) in (FIRST_PERSON..).zip(&all.bodies) {
+            for form in body.forms {
+                write(form, 0x14, number);
+            }
+        }
         all
     }
 
@@ -1361,6 +1442,7 @@ impl Actors {
         let tape = self.address_of(tape);
         write(watches, 0x24, 0x18_u8);
         write(optional, 0x1f, 1_u8);
+        write(layer, 0, LAYER);
         KNOWN.set(Known {
             troupe: Some(troupe),
             dice: Some(Random::new(seed)),
@@ -1447,6 +1529,40 @@ impl Actors {
     /// The object of an answer.
     pub fn answer(answer: Link<Answer>) -> usize {
         with(|known| known.addresses[&answer.id.0])
+    }
+
+    /// What the game saves about a scene.
+    pub fn save(game: &Game, scene: &GameForm) -> Vec<u8> {
+        const SIZE: u32 = 0x4000;
+        thread_local!(static BUFFER: [usize; 2] = [empty(0x40), empty(SIZE as usize)]);
+        let [buffer, data] = BUFFER.with(|buffer| *buffer);
+        write(buffer, 0x8, data);
+        write(buffer, 0x10, SIZE);
+        write(buffer, 0x14, 0_u32);
+        // SAFETY: the signature is that of `BGSScene::SaveGame`.
+        unsafe { game.function::<unsafe extern "win64" fn(usize, usize)>(0x1_4058_e710)(scene.address, buffer) };
+        (0..read::<u32>(buffer, 0x14) as usize).map(|place| read(data, place)).collect()
+    }
+
+    /// Lets the game forget a scene, and load it.
+    pub fn load(game: &Game, scene: &GameForm, saved: &[u8]) {
+        with(|known| known.loaded = saved.iter().copied().collect());
+        let buffer = empty(0x400);
+        // SAFETY: the signatures are those of `BGSScene::Revert` and `LoadGame`. The game calls a function through the
+        // pointer, which is put back.
+        unsafe {
+            let cast = game.global::<usize>(0x1_42c1_8050);
+            let old = cast.replace(stand_ins::cast as *const c_void as usize);
+            game.function::<unsafe extern "win64" fn(usize, usize)>(0x1_4058_ec40)(scene.address, 0);
+            game.function::<unsafe extern "win64" fn(usize, usize)>(0x1_4058_e930)(scene.address, buffer);
+            cast.write(old);
+        }
+        assert!(with(|known| known.loaded.is_empty()));
+    }
+
+    /// Does something with the codes that forms have in saves.
+    pub fn with_form_numbers<R>(action: impl FnOnce(&mut FormNumbers) -> R) -> R {
+        with(|known| action(known.form_numbers.get_or_insert_default()))
     }
 
     /// Who has a handle.

@@ -217,13 +217,9 @@ impl<W: People> Company<'_, W> {
     }
 
     /// Whether an answer begins a scene, here the one that it is said in.
-    pub(super) fn begins_anew(&self, scene: &mut Performance, place: usize, answer: Link<Answer>) -> Doing {
+    pub(super) fn begins_anew(&self, scene: &Performance, answer: Link<Answer>) -> Doing {
         let begun: Option<Link<Scene>> = self.forms.get(answer).and_then(|answer| answer.data.scene);
-        if begun != Some(scene.plan().scene) {
-            return Doing::GoesOn;
-        }
-        scene.deed(place).begins_scene_anew = true;
-        Doing::BeginsSceneAnew
+        if begun == Some(scene.plan().scene) { Doing::BeginsSceneAnew } else { Doing::GoesOn }
     }
 
     pub(super) fn start_speech(&mut self, scene: &mut Performance, place: usize, dice: &mut Random) -> Doing {
@@ -430,7 +426,7 @@ impl<W: People> Company<'_, W> {
             if !Self::has_flag(scene, place, flags::IS_ASIDE) {
                 scene.note_talk(scene.plan().actions[place].actor, target);
             }
-            self.begins_anew(scene, place, answer)
+            self.begins_anew(scene, answer)
         } else if self.is_player(who) {
             self.wait_in_menu(target)
         } else {

@@ -32,6 +32,16 @@ pub struct Persuading {
 const REPEATABLE: std::ops::RangeInclusive<u32> = 5..=7;
 
 impl Persuading {
+    /// All lines that the player has tried, and whether they worked.
+    pub(super) fn results(&self) -> impl Iterator<Item = (Link<Answer>, bool)> {
+        self.results.iter().map(|(&answer, &has_worked)| (answer, has_worked))
+    }
+
+    /// Puts other results in the place of all.
+    pub(super) fn set_results(&mut self, results: impl Iterator<Item = (Link<Answer>, bool)>) {
+        self.results = results.collect();
+    }
+
     /// Whether a line worked, if the player has tried it.
     pub fn result(&self, answer: Link<Answer>) -> Option<bool> {
         self.results.get(&answer).copied()

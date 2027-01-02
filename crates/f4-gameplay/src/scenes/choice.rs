@@ -248,7 +248,7 @@ impl<W: People> Company<'_, W> {
         scene.deed(place).player_has_spoken = true;
         scene.deed(place).said = scene.deed(place).topic;
         self.people.tell_menu(MenuCue::AllowSkipping(false));
-        self.begins_anew(scene, place, answer)
+        self.begins_anew(scene, answer)
     }
 
     /// Lets the actor answer as soon as the player has said enough.
@@ -300,7 +300,7 @@ impl<W: People> Company<'_, W> {
             self.people.tell_menu(MenuCue::StopCamera);
             self.people.tell_menu(MenuCue::StartCamera);
             scene.deed(place).has_spoken = true;
-            return self.begins_anew(scene, place, answer);
+            return self.begins_anew(scene, answer);
         }
         self.people.tell_menu(MenuCue::AllowSkipping(false));
         if !self.people.person(who).is_given {
@@ -350,7 +350,6 @@ impl<W: People> Company<'_, W> {
         }
         let deed = scene.deed(place);
         (deed.has_spoken, deed.player_has_spoken, deed.has_listened) = (false, false, false);
-        deed.begins_scene_anew = false;
         deed.choice = None;
         self.people.tell_menu(MenuCue::StopCamera);
     }

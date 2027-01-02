@@ -9,8 +9,6 @@ use super::Choice;
 pub struct Deed {
     /// Whether the actor has begun to say their line.
     pub has_spoken: bool,
-    /// Whether the line begins the scene anew that it belongs to.
-    pub begins_scene_anew: bool,
     /// Whether the player has begun to say what they chose.
     pub player_has_spoken: bool,
     /// Whether the actor has shown that they listen to the player.

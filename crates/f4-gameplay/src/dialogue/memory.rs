@@ -1,8 +1,9 @@
 //! What was said.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use f4_forms::{Forms, Link, answer::Answer, dialogue::Topic, global::Global};
+use f4_save::form::LineChanges;
 
 use super::flags::{self, IS_REFUSAL, IS_SAID_ONCE, IS_SAID_WITH_MEMBERS, REPEATS_FREELY};
 
@@ -141,6 +142,31 @@ impl Memory {
             if forms.get(*answer).is_some_and(|form| form.data.flags & IS_SAID_ONCE != 0) {
                 self.said.remove(answer);
             }
+        }
+    }
+
+    /// What a save has of an answer. All else of it is in what a save has of the player.
+    pub fn changes(&self, answer: Link<Answer>) -> LineChanges {
+        let mut changes = LineChanges::empty();
+        changes.set(LineChanges::SAID, self.is_said(answer));
+        // The save calls it marked, as that is all that one sees in a file.
+        changes.set(LineChanges::MARKED, self.is_heard(answer));
+        changes
+    }
+
+    /// All answers that a save has to have, sorted by their numbers.
+    pub fn changed(&self) -> Vec<(Link<Answer>, LineChanges)> {
+        let answers: BTreeSet<_> = self.said.union(&self.heard).map(|answer| answer.id).collect();
+        answers.into_iter().map(Link::new).map(|answer| (answer, self.changes(answer))).collect()
+    }
+
+    /// Takes over what a save has of an answer.
+    pub fn load(&mut self, answer: Link<Answer>, changes: LineChanges) {
+        if changes.contains(LineChanges::SAID) {
+            self.said.insert(answer);
+        }
+        if changes.contains(LineChanges::MARKED) {
+            self.heard.insert(answer);
         }
     }
 

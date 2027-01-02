@@ -112,65 +112,69 @@ pub struct Director<'a, C> {
 
 /// A phase of a performance.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-struct PhaseState {
-    is_active: bool,
+pub(super) struct PhaseState {
+    pub(super) is_active: bool,
     /// Whether scripts for its beginning or end were asked for.
-    asked_scripts: bool,
+    pub(super) asked_scripts: bool,
     /// Whether these are over.
-    scripts_are_over: bool,
+    pub(super) scripts_are_over: bool,
 }
 
 /// An action of a performance.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-struct ActionState {
-    is_active: bool,
-    is_complete: bool,
-    deed: Deed,
-    timer: TimerState,
+pub(super) struct ActionState {
+    pub(super) is_active: bool,
+    pub(super) is_complete: bool,
+    pub(super) deed: Deed,
+    pub(super) timer: TimerState,
     /// How long it takes until something is said again, in seconds.
-    pause: f32,
+    pub(super) pause: f32,
+    /// The scene that comes next, with its first phase.
+    pub(super) next: Option<(Link<Scene>, u16)>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-struct TimerState {
-    elapsed: f32,
-    limit: f32,
-    asked_scripts: bool,
-    scripts_are_over: bool,
+pub(super) struct TimerState {
+    pub(super) elapsed: f32,
+    pub(super) limit: f32,
+    pub(super) asked_scripts: bool,
+    pub(super) scripts_are_over: bool,
 }
 
 /// A scene while it goes on.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Performance {
     /// What is played.
-    plan: Plan,
+    pub(super) plan: Plan,
     /// The place of the phase, or nothing before it begins. It can be behind the last one.
-    phase: Option<usize>,
+    pub(super) phase: Option<usize>,
     /// The phase to go to next.
-    next_phase: Option<usize>,
-    phases: Vec<PhaseState>,
-    actions: Vec<ActionState>,
-    is_active: bool,
-    is_paused: bool,
+    pub(super) next_phase: Option<usize>,
+    pub(super) phases: Vec<PhaseState>,
+    pub(super) actions: Vec<ActionState>,
+    pub(super) is_active: bool,
+    pub(super) is_paused: bool,
     /// What paused it.
-    disturbances: Vec<Disturbance>,
+    pub(super) disturbances: Vec<Disturbance>,
     /// Whether all is done that the phase waits for.
-    actions_are_done: bool,
+    pub(super) actions_are_done: bool,
     /// Whether the scripts for its beginning or end are over.
-    scripts_are_over: bool,
+    pub(super) scripts_are_over: bool,
     /// Whether its end was told to scripts.
-    is_ending: bool,
+    pub(super) is_ending: bool,
     /// Whether it ends as soon as possible.
-    should_end: bool,
-    player_walked_away: bool,
+    pub(super) should_end: bool,
+    pub(super) player_walked_away: bool,
     /// Whether it goes on as soon as all actors can.
-    asks_actors_again: bool,
+    pub(super) asks_actors_again: bool,
     /// How long it stays at its end before it is over, in seconds.
-    lingers: Option<f32>,
+    pub(super) lingers: Option<f32>,
     /// What is sent on the radio, by the place of the action.
-    broadcasts: BTreeMap<usize, Broadcast>,
+    pub(super) broadcasts: BTreeMap<usize, Broadcast>,
     /// Whether the player could hear it on the radio.
-    was_heard: bool,
+    pub(super) was_heard: bool,
+    /// Whether it still has what its template gave it. This only matters for saves.
+    pub(super) knows_template: bool,
     /// Who spoke last, by their number in the quest. The camera looks at them.
     pub speaker: Option<u32>,
     /// To whom that was said.
@@ -200,6 +204,7 @@ impl Performance {
             lingers: None,
             broadcasts: BTreeMap::new(),
             was_heard: false,
+            knows_template: true,
             speaker: None,
             listener: None,
             turns_to_targets: false,
@@ -777,7 +782,7 @@ impl Performance {
                 return;
             }
             ActionKind::Timer(_) => (state.timer.asked_scripts, state.timer.scripts_are_over) = (false, false),
-            ActionKind::StartScenes { .. } => {}
+            ActionKind::StartScenes { .. } => state.next = None,
             ActionKind::Packages(_) => {
                 director.cast.end(self, place, director.dice);
                 // Actors keep to it until the phase is over.
@@ -849,7 +854,9 @@ impl Performance {
             }
             return;
         }
-        let Some(&NextScene { scene, first_phase, .. }) = next_scene(director, action, scenes) else { return };
+        let found = next_scene(director, action, scenes);
+        self.actions[place].next = found;
+        let Some((scene, first_phase)) = found else { return };
         if !self.is_near(director, scene) {
             return;
         }
@@ -858,6 +865,8 @@ impl Performance {
                 director.cast.forget(self, place);
             }
             self.start_in(usize::from(first_phase));
+            // A save has the scene from now on, but without the phase.
+            self.actions[place].next = Some((scene, 0));
         } else {
             self.should_end = true;
             director.events.push(Event::StartScene { scene, phase: first_phase });
@@ -930,10 +939,14 @@ impl Performance {
         self.forget_actions();
         self.broadcasts.clear();
         self.was_heard = false;
+        self.knows_template = false;
         self.plan.is_small_talk = false;
         (self.speaker, self.listener, self.turns_to_targets) = (None, None, false);
         self.asks_actors_again = false;
+        // The phase that it was about to go to is the only thing that the original keeps.
+        let next_phase = self.next_phase;
         self.stop();
+        self.next_phase = next_phase;
     }
 
     /// Forgets how far it is, so that it does not go on any more.
@@ -953,10 +966,10 @@ impl Performance {
 
     fn forget_actions(&mut self) {
         for state in &mut self.actions {
-            // Where actors look stays, and nobody takes that back.
-            let Deed { head_target, until_turn, .. } = state.deed;
-            *state =
-                ActionState { deed: Deed { head_target, until_turn, ..Deed::default() }, ..ActionState::default() };
+            // The original forgets to reset these.
+            let Deed { head_target, until_turn, has_listened, told_challenge, .. } = state.deed;
+            let deed = Deed { head_target, until_turn, has_listened, told_challenge, ..Deed::default() };
+            *state = ActionState { deed, ..ActionState::default() };
         }
     }
 }
@@ -968,19 +981,20 @@ enum Reaction {
     End,
 }
 
-/// The first of several scenes whose conditions hold for the actor, by their number in the quest of that scene.
-fn next_scene<'s, C: Cast>(
+/// The first of several scenes whose conditions hold for the actor, with its first phase, by their number in the quest of that scene.
+fn next_scene<C: Cast>(
     director: &mut Director<'_, C>,
     action: &Action,
-    scenes: &'s [NextScene],
-) -> Option<&'s NextScene> {
-    scenes.iter().find(|next| {
+    scenes: &[NextScene],
+) -> Option<(Link<Scene>, u16)> {
+    let found = scenes.iter().find(|next| {
         let Some(scene) = director.forms.get(next.scene) else { return false };
         let quest = scene.data.quest;
         let speaker = quest.and_then(|quest| director.cast.reference(quest, action.actor));
         let talk = Talk { speaker, listener: None };
         next.conditions.list.hold(|condition| director.cast.is_true(condition, talk, quest))
-    })
+    });
+    found.map(|next| (next.scene, next.first_phase))
 }
 
 /// Whether something is said again and again.

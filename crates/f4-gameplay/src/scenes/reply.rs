@@ -202,7 +202,6 @@ impl<W: People> Company<'_, W> {
             }
         }
         scene.deed(place).has_spoken = false;
-        scene.deed(place).begins_scene_anew = false;
         self.people.tell_menu(MenuCue::StopCamera);
     }
 }

@@ -11,6 +11,7 @@ use std::{
 };
 
 use f4_core::random::Random;
+use f4_formats::save::Kind;
 use f4_forms::{
     FormId, Link,
     answer::Answer,
@@ -20,15 +21,16 @@ use f4_forms::{
 use f4_gameplay::{
     dialogue::{Labels, Memory, Topics},
     scenes::{
-        Company, CompanySettings, Direction, Director, Event, Part, Performance, Persuading, Plan, SceneSettings,
+        Cast, Company, CompanySettings, Direction, Director, Event, Part, Performance, Persuading, Plan, SceneSettings,
         Scenes, SmallTalk,
     },
 };
 use f4_oracle::{game::Game, records::GameForm};
+use f4_save::{ChangedForm, Reader, Writer, scene::ChangedScene};
 use f4_world::ReferenceKey;
 
 use crate::{
-    actors::{Actors, stand_ins},
+    actors::{Actors, FIRST_PERSON, LATEST, LAYER, stand_ins},
     stage::{Plugins, Stage, World, chance, change_fields, is_running, put, read_plugins, with_stage},
     troupe::{Fact, Note, THE_PLAYER, Troupe, choice},
 };
@@ -347,6 +349,7 @@ impl Both<'_> {
             self.explain(&own, &theirs);
             panic!("{id}, frame {frame}: other dice");
         }
+        self.compare_saves(stage);
         // SAFETY: as above.
         let theirs = unsafe {
             let [is_running, until_next] = SMALL_TALK;
@@ -363,6 +366,48 @@ impl Both<'_> {
 }
 
 impl Both<'_> {
+    /// The bytes that a save has of the scene have to be the same.
+    #[track_caller]
+    fn compare_saves(&mut self, stage: &Stage) {
+        let theirs = Actors::save(&stage.game, &self.form);
+        let form = |who| FormId(FIRST_PERSON + self.troupe.place(who) as u32);
+        let progress = self.ours.save(form, |_| Some(LAYER));
+        let changed = ChangedForm::Scene(Box::new(ChangedScene { form_flags: None, progress }));
+        let ours = Actors::with_form_numbers(|numbers| {
+            let mut writer = Writer::new(numbers);
+            changed.write(&mut writer);
+            writer.finish()
+        });
+        if ours != theirs {
+            self.explain(&[], &[]);
+            let [ours, theirs] = [changed, read(&theirs)].map(|changed| format!("{changed:#?}"));
+            for (place, (ours, theirs)) in ours.lines().zip(theirs.lines()).enumerate() {
+                if ours != theirs {
+                    println!("line {place}: {}, but {}", ours.trim(), theirs.trim());
+                }
+            }
+            panic!("{}, frame {}: a save has something else", self.ours.plan().scene.id, self.troupe.frame);
+        }
+    }
+
+    /// Lets both sides load what was saved.
+    fn load(&mut self, stage: &Stage) {
+        let saved = Actors::save(&stage.game, &self.form);
+        let ChangedForm::Scene(scene) = read(&saved) else { unreachable!() };
+        let keys = self.troupe.keys.clone();
+        let find = |id: FormId| id.0.checked_sub(FIRST_PERSON).and_then(|who| keys.get(who as usize).copied());
+        self.do_both(
+            stage,
+            |ours, director| {
+                for place in 0..ours.plan().actions.len() {
+                    director.cast.forget(ours, place);
+                }
+                ours.load(&scene.progress, find);
+            },
+            |game, form| Actors::load(game, form, &saved),
+        );
+    }
+
     /// Shows what both sides did, and for whom.
     fn explain(&self, ours: &[Note], theirs: &[Note]) {
         use f4_gameplay::scenes::People;
@@ -385,6 +430,16 @@ impl Both<'_> {
             println!("{} {ours:?}\n  {theirs:?}", if ours == theirs { ' ' } else { '!' });
         }
     }
+}
+
+/// Reads what a save has of a scene.
+fn read(saved: &[u8]) -> ChangedForm {
+    Actors::with_form_numbers(|numbers| {
+        /// The number that saves have for scenes.
+        const SCENE: u8 = 36;
+        let kind = Kind::from_number(SCENE).unwrap();
+        ChangedForm::read(kind, FormId(0x800), 0, Reader::new(saved, numbers, LATEST)).unwrap()
+    })
 }
 
 /// How two sides of a scene differ, if they do.
@@ -633,6 +688,7 @@ fn interfere(both: &mut Both<'_>, stage: &Stage, seed: u32, frame: u32) {
             both.do_both(stage, |ours, _| ours.request_end(), |_, form| set_state(form, 0x10_0000));
         }
         18..24 => begin_another(both, stage, dice / 64, key),
+        24..26 => both.load(stage),
         // The two people of a small talk have met.
         10..18 if both.ours.plan().is_small_talk => {
             let theirs = |_: &Game, form: &GameForm| {
