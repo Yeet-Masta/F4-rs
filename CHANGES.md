@@ -606,6 +606,11 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | A question about bodies right after one was added | Does not find it until the next step | Finds it | Nobody, as far as known | None |
 | Many rays in one frame | Once they took long enough together (`fMaxPickTime`), those that may fail are refused | All are cast | Nobody. On a slow computer, people saw less | None |
 | Cloth that appears in a room | Is blown at by a wind that stands still, if it was the first to get that wind since the player came in | Hangs still | Clothes of people who come in later | None |
+| `iDefaultRetryCount:Pathfinding` of 0 | No path is ever found | Counts as one try | Nobody | None |
+| Somebody who follows a path while an animation moves them | The closest place of the path is searched each time a part asks, a little further each time | It is searched once in a frame | Nobody: up to 20 units per second in a correction | `others_move_people_in_the_same_way` |
+| To look ahead without going anywhere | Gives angles without an end | Looks where the body looks | Nobody | None |
+| Somebody who only ever followed a fixed path is saved, loaded and saved again | The game crashes, as a list is missing | It goes on | Who has such a save | None |
+| "Close to a door" waits in a save | Cannot be read again | Is read | Nobody: it lasts for a part of a frame | None |
 
 ## Found, and not changed yet
 
@@ -773,3 +778,5 @@ Mistakes that mods may rely on:
 - **Who fights** (`2-fighter`): lowering a gun that is before the eyes also plays the animation that ends this.
 - **Packages that the game makes** (`2-made-packages`): people watch fights only near the origin of a world. A second fighter joins with the opponent of the onlooker and not of the fighter. The crimes of an alarm come back from a save in the opposite order. People near the player who avoid something flee when they are far enough away already, and that from themselves. Guards compare angles without bringing them to the same turn, so that they may not warn who stands just beside north. Waiting for room ends at midnight.
 - **The world of a cell** (`2-cell-physics`): limp bodies in furniture should go through everything that is slow, by the original's own code, and do not, as a rule that is added later changes the same bit for all that can be moved.
+- **Going somewhere** (`2-actor-travel`): who acts in the air on a target right below them turns to their own height, read as an angle.
+- **The parts of somebody who walks** (`2-walker-parts`): a cancelled path tells that it has failed. Who turns by themselves while an animation moves them stops doing so once the player's hands or the AI take over. A script that moved somebody does not go on after loading. Who turns where they stand for about 2 seconds can give up their path only because of rounding.
