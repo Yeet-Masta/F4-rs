@@ -10,6 +10,7 @@ pub mod grudges;
 pub mod law;
 pub mod list;
 pub mod offenses;
+pub mod ownership;
 pub mod people;
 pub mod persuasion;
 pub mod reaction;

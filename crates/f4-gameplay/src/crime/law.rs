@@ -303,6 +303,43 @@ pub enum Anger {
 }
 
 impl Law {
+    /// Lets the player pretend to be somebody, or nobody any more.
+    pub fn pretend(&mut self, identity: Option<ActorKey>) {
+        self.identity = identity;
+    }
+
+    /// Ends it that the player pretends to be somebody, or only if it is this one. Says whether they did.
+    pub fn stop_pretending(&mut self, to_be: Option<ActorKey>) -> bool {
+        let is_meant = self.identity.is_some_and(|identity| to_be.is_none_or(|who| who == identity));
+        if is_meant {
+            self.identity = None;
+        }
+        is_meant
+    }
+
+    /// Whether the player, or whoever they pretend to be, is in a faction.
+    pub fn player_is_in(&self, faction: Link<Faction>, people: &impl People) -> bool {
+        people.member(self.identity.unwrap_or(people.player())).is_in(faction)
+    }
+
+    /// Somebody does what the player wants for some days, or does not any more.
+    pub fn set_favor(&mut self, who: ActorKey, reason: Option<Reason>, now: Now, rules: &Rules) {
+        let favor = reason.map(|reason| {
+            let days = match reason {
+                Reason::Bribed => rules.bribes.days,
+                Reason::Intimidated => rules.threats.days,
+            };
+            Favor::new(reason, now.date, days)
+        });
+        self.offenses.change(who, |offense| offense.favor = favor);
+    }
+
+    /// Whether somebody does what the player wants, for this reason.
+    pub fn does_favor(&self, who: ActorKey, reason: Reason, now: Now) -> bool {
+        let favor = self.offenses.get(who).and_then(|offense| offense.favor);
+        favor.is_some_and(|favor| favor.holds(reason, now.date))
+    }
+
     /// Why somebody is angry at the player, if they are.
     ///
     /// Whoever acts because of [`Anger::Theft`] has to make the player a [thief](super::offenses::Offense::is_thief).
@@ -365,8 +402,7 @@ impl Law {
     /// What the player is worth to somebody. People of whom there can be others have no opinion.
     fn liking_of_player(&self, who: ActorKey, scene: Scene<'_, impl People>) -> i32 {
         let Scene { people, rules, relationships, now, .. } = scene;
-        let favor = self.offenses.get(who).and_then(|offense| offense.favor);
-        if favor.is_some_and(|favor: Favor| favor.holds(Reason::Intimidated, now.date)) {
+        if self.does_favor(who, Reason::Intimidated, now) {
             return rules.values.friend;
         }
         if !people.condition(who).is_unique {
@@ -686,6 +722,42 @@ impl Law {
                 self.offenses.change(victim, |offense| offense.is_angry_at_player = false);
             }
             self.crimes.unlist(key);
+        }
+    }
+
+    /// Lets those forgive the player who suffered from a crime in the last seconds, as the player gives up. Gives the
+    /// crimes, the last one first, so that they can be [remembered again](Self::remember_again) if the fight goes on.
+    pub fn take_recent(&mut self, seconds: f32, scene: Scene<'_, impl People>) -> Vec<CrimeKey> {
+        let Scene { people, now, .. } = scene;
+        let recent = self.crimes.listed().filter(|(_, crime)| now.seconds - crime.time <= seconds);
+        let recent = recent.filter_map(|(key, crime)| Some((key, crime.faction, people.as_actor(crime.target?)?)));
+        let mut taken = Vec::new();
+        for (key, faction, victim) in recent.collect::<Vec<_>>() {
+            if let Some(faction) = faction {
+                self.make_peace(faction);
+            }
+            self.offenses.change(victim, |offense| {
+                offense.suffered.retain(|&other| other != key);
+                offense.is_angry_at_player = false;
+            });
+            self.crimes.unlist(key);
+            taken.insert(0, key);
+        }
+        taken
+    }
+
+    /// Remembers a crime again that was forgiven. The original adds it to the crimes against the criminal, and not to
+    /// those against the victim.
+    pub fn remember_again(&mut self, key: CrimeKey, scene: Scene<'_, impl People>) {
+        let Some(crime) = self.crimes.get(key) else { return };
+        let (faction, criminal) = (crime.faction, crime.criminal);
+        if let Some(faction) = faction {
+            self.make_enemy(faction, scene.now);
+        }
+        let player = scene.people.player();
+        self.crimes.list(key, player);
+        if criminal == Some(player) {
+            self.offenses.change(player, |offense| offense.suffer(key));
         }
     }
 

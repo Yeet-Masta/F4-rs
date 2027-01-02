@@ -1,10 +1,17 @@
 //! Who belongs to which factions, and what people think of each other because of it.
 
+pub mod friends;
 pub mod relationships;
+pub mod vendors;
 
 use std::collections::HashMap;
 
-use f4_forms::{Any, Form, FormId, FormType, Forms, Link, faction::Faction, leveled::LeveledCharacter, person::Person};
+use f4_forms::{
+    Any, Form, FormId, FormType, Forms, Link,
+    faction::Faction,
+    leveled::LeveledCharacter,
+    person::{Behavior, Person},
+};
 use f4_world::actor::{Actor, CrimeFaction};
 
 use relationships::Values;
@@ -84,7 +91,7 @@ impl Factions {
             Some(changed) => (&changed.ranks, changed.crime_faction),
             None => (&person.data.factions, person.data.crime_faction),
         };
-        Member { person: person.id, ranks, crime_faction, actor }
+        Member { person: person.id, is_commanded: false, ranks, crime_faction, actor }
     }
 
     /// Lets somebody join a faction with this rank. If they are in it, or were, they have this rank from now on.
@@ -194,6 +201,8 @@ fn set_change(actor: &mut Actor, faction: Link<Faction>, rank: i8) {
 pub struct Member<'a> {
     /// Their base.
     pub person: FormId,
+    /// Whether somebody commands them, such as after a spell. Then no faction hears of crimes against them.
+    pub is_commanded: bool,
     ranks: &'a [(Link<Faction>, i8)],
     crime_faction: Option<Link<Faction>>,
     actor: Option<&'a Actor>,
@@ -256,6 +265,9 @@ impl Member<'_> {
 
     /// The faction that hears of crimes against them, if they are still in it.
     pub fn crime_faction(&self) -> Option<Link<Faction>> {
+        if self.is_commanded {
+            return None;
+        }
         let faction = match self.actor.map_or(CrimeFaction::AsBase, |actor| actor.crime_faction) {
             CrimeFaction::AsBase => self.crime_faction?,
             CrimeFaction::Nobody => return None,
@@ -328,6 +340,43 @@ impl Member<'_> {
             }
         }
         found
+    }
+}
+
+/// One of the three distances around somebody in which others are too close. Their lengths are in
+/// [`Behavior::radii`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Radius {
+    /// Whoever is inside is warned.
+    Warn,
+    /// Whoever is inside is warned, and attacked if they stay.
+    WarnAndAttack,
+    /// Whoever is inside is attacked.
+    Attack,
+}
+
+/// Whether somebody at this distance, whose square is given, is too close: inside a radius, or the largest one.
+///
+/// It is the caller's work to know if the package of whoever it is about turns all of this off.
+pub fn is_too_close(behavior: &Behavior, radius: Option<Radius>, distance_squared: f32) -> bool {
+    let length = match radius {
+        Some(radius) => behavior.radii[radius as usize],
+        None => behavior.radii.into_iter().max().unwrap_or(0),
+    };
+    let length = u32::from(length);
+    behavior.has_radii && length != 0 && distance_squared < length.wrapping_mul(length) as f32
+}
+
+/// Whether somebody attacks somebody else who did nothing to them, by their aggression. `is_hostile` says whether
+/// the other one attacks on sight, and `leaves_player_alone` whether the other one is the player or follows them, and
+/// those who attack everybody spare them for now.
+pub fn attacks_for_nothing(aggression: i32, attitude: Attitude, is_hostile: bool, leaves_player_alone: bool) -> bool {
+    match aggression {
+        0 => attitude == Attitude::Enemy && is_hostile,
+        1 => attitude == Attitude::Enemy,
+        2 => matches!(attitude, Attitude::Enemy | Attitude::Neutral),
+        3 => !leaves_player_alone,
+        _ => false,
     }
 }
 
