@@ -72,6 +72,11 @@ impl Shared {
         problems.extend(missing.into_iter().chain(broken));
         (Self::new(fonts, words), problems)
     }
+
+    /// The texts that movies show.
+    pub fn words(&self) -> &dyn Words {
+        &*self.words
+    }
 }
 
 /// What a movie would like to have.
