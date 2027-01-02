@@ -2469,7 +2469,7 @@ address,status,rust_path,note
 0x14030cfc0,todo,,
 0x14030d040,todo,,
 0x14030d0f0,todo,,
-0x14030d110,todo,,
+0x14030d110,ported,f4_gameplay::inventory::worth::Held::shots,crates/f4-oracle/tests/inventories/worth.rs::inventories_add_up_to_the_same
 0x14030d220,todo,,
 0x14030d250,ported,f4_save::form::ChangedForm::write,crates/f4-save/src/form.rs::things_have_what_their_kind_saves
 0x14030d290,ported,f4_save::form::ChangedForm::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
@@ -2489,7 +2489,7 @@ address,status,rust_path,note
 0x14030d870,todo,,
 0x14030da10,todo,,
 0x14030dae0,dropped,,nothing in the executable refers to it
-0x14030db60,todo,,
+0x14030db60,ported,f4_gameplay::inventory::worth::Held::shots,crates/f4-oracle/tests/inventories/worth.rs::inventories_add_up_to_the_same
 0x14030dc10,todo,,
 0x14030dd50,merged,,0x14013df60
 0x14030de30,merged,,0x14013df60
@@ -6737,7 +6737,7 @@ address,status,rust_path,note
 0x1403bba90,todo,,
 0x1403bbb30,todo,,
 0x1403bc430,todo,,
-0x1403bc440,dropped,,only functions and tables that nothing uses refer to it
+0x1403bc440,ported,f4_gameplay::inventory::filling::Refilling::is_due,crates/f4-oracle/tests/inventories/worth.rs::places_are_filled_again_at_the_same_time
 0x1403bc470,dropped,,nothing in the executable refers to it
 0x1403bc4b0,dropped,,nothing in the executable refers to it
 0x1403bc4e0,ported,f4_world::cells::reset::ResetHours::is_over,crates/f4-oracle/tests/cells.rs::areas_are_reset_at_the_same_time
@@ -7893,9 +7893,9 @@ address,status,rust_path,note
 0x1403fa4a0,todo,,
 0x1403fa580,todo,,
 0x1403fa8d0,todo,,
-0x1403fa9c0,todo,,
+0x1403fa9c0,ported,f4_gameplay::inventory::moving::Inventory::pay,crates/f4-gameplay/src/inventory/moving.rs::one_cannot_pay_more_than_one_has
 0x1403faaa0,todo,,
-0x1403fac60,todo,,
+0x1403fac60,ported,f4_gameplay::inventory::filling::Inventory::remove_outfits,crates/f4-oracle/tests/inventories/things.rs::containers_are_filled_the_same
 0x1403fadc0,todo,,
 0x1403faf50,todo,,
 0x1403faf60,todo,,
@@ -7909,43 +7909,43 @@ address,status,rust_path,note
 0x1403fb410,dropped,,nothing in the executable refers to it
 0x1403fb430,todo,,
 0x1403fb460,todo,,
-0x1403fb480,todo,,
+0x1403fb480,ported,f4_gameplay::inventory::Inventory::count,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1403fb4e0,todo,,
 0x1403fb5f0,todo,,
 0x1403fb640,todo,,
 0x1403fb6f0,todo,,
 0x1403fb720,todo,,
-0x1403fb740,todo,,
+0x1403fb740,ported,f4_gameplay::inventory::moving::Inventory::next_number,crates/f4-oracle/tests/inventories/things.rs::things_move_the_same
 0x1403fb8b0,todo,,
 0x1403fb990,todo,,
 0x1403fb9f0,todo,,
 0x1403fbb00,todo,,
 0x1403fc730,todo,,
 0x1403fc750,todo,,
-0x1403fc990,todo,,
+0x1403fc990,ported,f4_gameplay::inventory::filling::Inventory::add_contents,crates/f4-oracle/tests/inventories/things.rs::containers_are_filled_the_same
 0x1403fc9f0,todo,,
 0x1403fca00,todo,,
 0x1403fcb00,todo,,
 0x1403fcbb0,todo,,
 0x1403fcc20,todo,,
 0x1403fd140,todo,,
-0x1403fd150,todo,,
+0x1403fd150,ported,f4_gameplay::inventory::filling::Inventory::add_leveled,crates/f4-oracle/tests/inventories/things.rs::containers_are_filled_the_same
 0x1403fd5a0,todo,,
 0x1403fd7c0,todo,,
 0x1403fda00,todo,,
 0x1403fdac0,todo,,
 0x1403fdb80,todo,,
 0x1403fdc40,todo,,
-0x1403fdc80,todo,,
+0x1403fdc80,ported,f4_gameplay::inventory::filling::Inventory::give_to_owners,crates/f4-oracle/tests/inventories/things.rs::containers_are_filled_the_same
 0x1403fded0,todo,,
 0x1403fdef0,todo,,
-0x1403fdf20,todo,,
+0x1403fdf20,ported,f4_gameplay::inventory::Inventory::get,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1403fdf40,todo,,
-0x1403fdf70,todo,,
+0x1403fdf70,ported,f4_gameplay::inventory::Inventory::get,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1403fdfc0,todo,,
 0x1403fe040,todo,,
 0x1403fe0e0,todo,,
-0x1403fe140,todo,,
+0x1403fe140,ported,f4_gameplay::inventory::worth::Inventory::price,crates/f4-oracle/tests/inventories/worth.rs::inventories_add_up_to_the_same
 0x1403fe230,dropped,,nothing in the executable refers to it
 0x1403fe290,dropped,,nothing in the executable refers to it
 0x1403fe2f0,todo,,
@@ -7953,7 +7953,7 @@ address,status,rust_path,note
 0x1403fe4f0,todo,,
 0x1403fe540,todo,,
 0x1403fe5f0,todo,,
-0x1403fe600,todo,,
+0x1403fe600,ported,f4_gameplay::inventory::Inventory::take_all_off,crates/f4-oracle/tests/inventories/things.rs::things_move_the_same
 0x1403fe6b0,todo,,
 0x1403fe6d0,todo,,
 0x1403fe8d0,todo,,
@@ -7964,7 +7964,7 @@ address,status,rust_path,note
 0x1403ff5c0,todo,,
 0x1403ff8a0,todo,,
 0x1403ffbd0,todo,,
-0x1403ffea0,todo,,
+0x1403ffea0,ported,f4_gameplay::inventory::worth::Inventory::count_with_label,crates/f4-oracle/tests/inventories/worth.rs::inventories_add_up_to_the_same
 0x140400050,todo,,
 0x140400080,todo,,
 0x1404002c0,todo,,
@@ -7983,14 +7983,14 @@ address,status,rust_path,note
 0x140400aa0,todo,,
 0x140400b30,dropped,,nothing in the executable refers to it
 0x140400bc0,todo,,
-0x140400c00,todo,,
+0x140400c00,ported,f4_gameplay::inventory::filling::Inventory::add_outfit,crates/f4-oracle/tests/inventories/things.rs::containers_are_filled_the_same
 0x140400fb0,todo,,
 0x140400fe0,dropped,,only functions and tables that nothing uses refer to it
 0x140401050,todo,,
 0x140401070,dropped,,nothing in the executable refers to it
 0x1404010b0,todo,,
 0x140401120,dropped,,nothing in the executable refers to it
-0x140401180,todo,,
+0x140401180,ported,f4_gameplay::inventory::filling::Inventory::has_from_list,crates/f4-oracle/tests/inventories/things.rs::containers_are_filled_the_same
 0x1404011c0,todo,,
 0x1404011e0,todo,,
 0x1404011f0,todo,,
@@ -8088,7 +8088,7 @@ address,status,rust_path,note
 0x140409cf0,todo,,
 0x140409f20,todo,,
 0x14040a190,todo,,
-0x14040a370,todo,,
+0x14040a370,ported,f4_gameplay::inventory::filling::Inventory::add_contents,crates/f4-oracle/tests/inventories/things.rs::containers_are_filled_the_same
 0x14040a430,todo,,
 0x14040a4c0,todo,,
 0x14040a860,todo,,
@@ -8261,7 +8261,7 @@ address,status,rust_path,note
 0x140416e90,dropped,,only functions and tables that nothing uses refer to it
 0x140416ed0,dropped,,nothing in the executable refers to it
 0x140416f30,dropped,,only functions and tables that nothing uses refer to it
-0x140417000,todo,,
+0x140417000,ported,f4_gameplay::inventory::filling::Inventory::add_missing,crates/f4-oracle/tests/inventories/things.rs::containers_are_filled_the_same
 0x140417320,todo,,
 0x140417420,dropped,,nothing in the executable refers to it
 0x140417470,dropped,,nothing in the executable refers to it
@@ -8271,7 +8271,7 @@ address,status,rust_path,note
 0x140417750,dropped,,only functions and tables that nothing uses refer to it
 0x1404177c0,dropped,,nothing in the executable refers to it
 0x140417960,dropped,,nothing in the executable refers to it
-0x140417af0,todo,,
+0x140417af0,ported,f4_gameplay::inventory::filling::Inventory::remove_outfits,crates/f4-oracle/tests/inventories/things.rs::containers_are_filled_the_same
 0x140417b90,dropped,,nothing in the executable refers to it
 0x140417c60,dropped,,nothing in the executable refers to it
 0x140417cd0,dropped,,nothing in the executable refers to it
@@ -8524,7 +8524,7 @@ address,status,rust_path,note
 0x1404216e0,dropped,,nothing in the executable refers to it
 0x140421760,todo,,
 0x140421870,todo,,
-0x140421930,todo,,
+0x140421930,ported,f4_gameplay::inventory::filling::Inventory::has_from_list,crates/f4-oracle/tests/inventories/things.rs::containers_are_filled_the_same
 0x1404219a0,dropped,,nothing in the executable refers to it
 0x140421a10,todo,,
 0x140421c00,dropped,,nothing in the executable refers to it
@@ -8577,7 +8577,7 @@ address,status,rust_path,note
 0x140424120,merged,,0x14022b8b0
 0x1404241e0,todo,,
 0x1404242b0,merged,,0x140357bb0
-0x140424370,todo,,
+0x140424370,ported,f4_gameplay::inventory::Inventory::take_all_off,crates/f4-oracle/tests/inventories/things.rs::things_move_the_same
 0x1404244d0,dropped,,nothing in the executable refers to it
 0x140424560,dropped,,nothing in the executable refers to it
 0x1404246e0,todo,,
@@ -8678,8 +8678,8 @@ address,status,rust_path,note
 0x140427960,dropped,,nothing in the executable refers to it
 0x140427990,dropped,,nothing in the executable refers to it
 0x1404279d0,todo,,
-0x140427d40,todo,,
-0x140427e30,todo,,
+0x140427d40,ported,f4_gameplay::inventory::worth::Held::weight,crates/f4-oracle/tests/inventories/worth.rs::inventories_add_up_to_the_same
+0x140427e30,ported,f4_gameplay::inventory::worth::Inventory::weight,crates/f4-oracle/tests/inventories/worth.rs::inventories_add_up_to_the_same
 0x140427e40,dropped,,nothing in the executable refers to it
 0x140427e60,todo,,
 0x140427f40,dropped,,nothing in the executable refers to it
@@ -8695,7 +8695,7 @@ address,status,rust_path,note
 0x1404283a0,dropped,,only functions and tables that nothing uses refer to it
 0x140428430,dropped,,nothing in the executable refers to it
 0x140428450,dropped,,nothing in the executable refers to it
-0x1404284d0,todo,,
+0x1404284d0,ported,f4_gameplay::inventory::worth::Inventory::count_with_label,crates/f4-oracle/tests/inventories/worth.rs::inventories_add_up_to_the_same
 0x140428580,dropped,,nothing in the executable refers to it
 0x1404285e0,dropped,,nothing in the executable refers to it
 0x140428640,dropped,,nothing in the executable refers to it
@@ -8758,7 +8758,7 @@ address,status,rust_path,note
 0x140429f00,dropped,,nothing in the executable refers to it
 0x140429f50,dropped,,nothing in the executable refers to it
 0x140429fb0,dropped,,nothing in the executable refers to it
-0x14042a050,todo,,
+0x14042a050,ported,f4_gameplay::inventory::worth::Held::weight,crates/f4-oracle/tests/inventories/worth.rs::inventories_add_up_to_the_same
 0x14042a080,dropped,,nothing in the executable refers to it
 0x14042a0b0,todo,,
 0x14042a0c0,dropped,,nothing in the executable refers to it
