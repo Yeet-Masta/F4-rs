@@ -180,9 +180,6 @@ fn sort_resources(mut data: Vec<u8>) -> Vec<u8> {
 fn compare_saves(original: &Original, ours: &Ours, when: &str) {
     let (theirs, saved) = (sort_resources(original.save()), sort_resources(ours.save()));
     let same = saved.iter().zip(&theirs).take_while(|(ours, theirs)| ours == theirs).count();
-    if same < saved.len().max(theirs.len()) {
-        std::fs::write("/tmp/t.bin", &theirs).unwrap();
-    }
     if same == saved.len().max(theirs.len()) {
         return;
     }
