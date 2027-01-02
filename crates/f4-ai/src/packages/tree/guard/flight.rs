@@ -3,7 +3,7 @@
 use f4_world::ReferenceKey;
 use glam::Vec3;
 
-use super::{Arrival, Deed, Doer, Fly, Given, Maneuver, Route, Stage, Turning, Way, WayId};
+use super::{Arrival, Deed, Doer, Fly, Given, Maneuver, Route, Stage, Turning, Way, WayId, distance};
 use crate::{
     life::Flight,
     packages::{
@@ -187,8 +187,8 @@ const HEIGHT: usize = 1;
 /// Whether somebody is at the center of an area, as far as its radius allows.
 fn is_at(center: &Center, person: ReferenceKey, world: &impl Surroundings) -> bool {
     if center.area.is_round() {
-        let distance = world.presence(person).map(|presence| (presence.position - center.position).length());
-        distance.is_some_and(|distance| distance <= center.area.radius(world))
+        let radius = center.area.radius(world);
+        world.presence(person).is_some_and(|presence| distance(center.position, presence.position) <= radius)
     } else {
         center.area.contains(person, world)
     }

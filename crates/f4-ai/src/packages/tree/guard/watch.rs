@@ -8,7 +8,7 @@ use f4_forms::{
 use f4_world::{ReferenceKey, time::Clock};
 
 use super::{
-    Deed, Doer, Given,
+    Deed, Doer, Given, is_in_same_space,
     suspicion::{Attention, Search, Strangers, Suspicion},
     there,
 };
@@ -244,11 +244,6 @@ fn is_anybody(target: &PackageTarget, me: ReferenceKey, world: &impl Surrounding
         | TargetChoice::Keyword(_)
         | TargetChoice::Aliases(_) => true,
     }
-}
-
-/// Whether somebody is in the same room or world as an area.
-fn is_in_same_space(area: &Area, person: ReferenceKey, world: &impl Surroundings) -> bool {
-    area.spot(world).is_some_and(|spot| world.presence(person).is_some_and(|person| person.space == spot.space))
 }
 
 /// Somebody keeps an eye on others: who comes into an area is followed and watched.

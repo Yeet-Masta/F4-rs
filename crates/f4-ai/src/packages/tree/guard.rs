@@ -20,7 +20,7 @@ use f4_core::random::Random;
 use f4_forms::{Link, cell::Cell, package::Procedure, world::World};
 use f4_navigation::{ClosedDoors, Hazard};
 use f4_world::ReferenceKey;
-use glam::Vec3;
+use glam::{Vec3, Vec3Swizzles};
 
 pub use self::avoided::Avoided;
 use self::watch::Warning;
@@ -150,7 +150,8 @@ pub enum Route {
     Fly(Fly),
 }
 
-/// A way on the ground. It begins in the direction in which somebody looks, and leads around everybody.
+/// A way on the ground. It begins in the direction in which somebody looks, and leads around everybody. If there is no
+/// better one, it may end before the goal.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Walk {
     /// Where it leads.
@@ -161,8 +162,6 @@ pub struct Walk {
     pub hazards: Vec<Hazard>,
     /// How they deal with doors.
     pub closed_doors: ClosedDoors,
-    /// Whether it may end before the goal if there is no better one.
-    pub may_end_early: bool,
     /// Whether they do not slow down at the goal.
     pub passes_goal: bool,
     /// Whether they go it as fast as they move now, whatever is usual for ways.
@@ -322,8 +321,19 @@ fn distance_squared(from: &Presence, to: &Presence, world: &impl Surroundings) -
     (!to.is_absent && share_land()).then(|| (to.position - from.position).length_squared())
 }
 
+/// How far it is from one position to another. The squares are added up in the order of the original, so that the last
+/// bit is the same.
+fn distance(from: Vec3, to: Vec3) -> f32 {
+    (to - from).xzy().length()
+}
+
 /// The reference, if it is still there.
 fn there(reference: Option<ReferenceKey>, world: &impl Surroundings) -> Option<(ReferenceKey, Presence)> {
     let reference = reference?;
     Some((reference, world.presence(reference)?))
+}
+
+/// Whether somebody is in the same room or world as an area.
+fn is_in_same_space(area: &Area, person: ReferenceKey, world: &impl Surroundings) -> bool {
+    area.spot(world).is_some_and(|spot| world.presence(person).is_some_and(|person| person.space == spot.space))
 }

@@ -5,7 +5,10 @@ use f4_navigation::{ClosedDoors, Hazard, HazardKind};
 use f4_world::ReferenceKey;
 use glam::{Vec2, Vec3};
 
-use super::{Avoided, Deed, Doer, Given, Goal, Others, Route, Stage, Walk, Way, WayId, distance_squared, there};
+use super::{
+    Avoided, Deed, Doer, Given, Goal, Others, Route, Stage, Walk, Way, WayId, distance, distance_squared,
+    is_in_same_space, there,
+};
 use crate::{
     life::Interacting,
     packages::{
@@ -227,9 +230,9 @@ impl<T> Flee<T> {
         doer.act(Deed::CountAsFleeing(counts));
         let habits = self.look_up(given, panic);
         let (world, me) = (given.finder.world, given.finder.person);
-        let goal = self.goal.filter(|goal| goal.is_valid(world) && !goal.contains(me, world));
+        let goal = self.goal.filter(|goal| goal.is_valid(world));
         if runner.closeness != Closeness::High {
-            let Some(goal) = goal else { return Outcome::Succeeded };
+            let Some(goal) = goal.filter(|goal| !goal.contains(me, world)) else { return Outcome::Succeeded };
             let outcome = self.travel(&goal, habits, doer, turn);
             // Without a way now, the one from before stays.
             self.way = doer.way().map(|way| way.id).or(self.way);
@@ -237,7 +240,8 @@ impl<T> Flee<T> {
         }
         if runner.interacting == Interacting::Yes && !runner.is_mounted {
             doer.act(Deed::GetUp);
-        } else if let Some(goal) = goal {
+        } else if let Some(goal) = goal.filter(|goal| !is_in_same_space(goal, me, world)) {
+            // Once they are in the same room or world, they run there.
             return self.travel(&goal, habits, doer, turn);
         } else if runner.interacting == Interacting::No
             && let Some(person) = given.person()
@@ -477,7 +481,6 @@ impl<T> Flee<T> {
             radius: if self.goal_radius > 0.0 { self.goal_radius } else { f32::MAX },
             hazards: self.hazards(scene),
             closed_doors: if runner.cannot_open_doors { ClosedDoors::Avoid } else { ClosedDoors::IfAllowed },
-            may_end_early: !matches!(goal, Goal::Near(_)),
             passes_goal,
             keeps_speed: is_on_their_own,
         };
@@ -503,8 +506,8 @@ impl<T> Flee<T> {
 
         self.avoided.forget(scene.habits.forgets_dead, scene.world);
         let hazard = |presence: Presence| {
-            let distance = (presence.position - scene.person.position).length() - scene.runner.body_radius;
-            let radius = distance.min(self.avoided_radius);
+            let free = distance(scene.person.position, presence.position) - scene.runner.body_radius;
+            let radius = free.min(self.avoided_radius);
             let cost = (self.avoided_radius * self.avoided_radius).max(LEAST_COST);
             (radius > 0.0).then_some(Hazard { position: presence.position, radius, cost, kind: HazardKind::Sphere })
         };
