@@ -137,7 +137,7 @@ address,status,rust_path,note
 0x1414b9e50,dropped,,nothing in the executable refers to it
 0x1414b9ea0,dropped,,nothing in the executable refers to it
 0x1414b9f20,generated,,
-0x1414b9f80,todo,,
+0x1414b9f80,dropped,,nothing that the game calls leads to it
 0x1414ba770,ported,f4_physics::engine::Engine::new,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x1414bbf50,dropped,,"only frees memory, as Rust does by itself"
 0x1414bc8c0,ported,f4_physics::engine::Engine::set_gravity,crates/f4-physics/tests/engine.rs::a_space_moves_with_the_player
@@ -3321,7 +3321,7 @@ address,status,rust_path,note
 0x141764b90,todo,,
 0x141764bd0,todo,,
 0x141764c50,todo,,
-0x141764c70,todo,,
+0x141764c70,dropped,,nothing that the game calls leads to it
 0x141764c90,dropped,,nothing in the executable refers to it
 0x141764cf0,dropped,,nothing in the executable refers to it
 0x141769dc0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
@@ -6505,11 +6505,11 @@ address,status,rust_path,note
 0x141f8c6b0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141f8c6e0,dropped,,only functions that nothing reaches refer to it
 0x141f8c740,dropped,,nothing in the executable refers to it
-0x141f8c770,todo,,
+0x141f8c770,dropped,,nothing that the game calls leads to it
 0x141f8c7b0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141f8c7e0,dropped,,only functions that nothing reaches refer to it
-0x141f8ca90,todo,,
-0x141f8caa0,todo,,
+0x141f8ca90,dropped,,nothing that the game calls leads to it
+0x141f8caa0,dropped,,nothing that the game calls leads to it
 0x141f8cad0,dropped,,nothing in the executable refers to it
 0x141f8cb50,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141f8cb90,dropped,,works on a class of Havok that no file of the game has and that the game never makes
@@ -6541,7 +6541,7 @@ address,status,rust_path,note
 0x141f8d5d0,dropped,,nothing in the executable refers to it
 0x141f8d6b0,dropped,,only functions that nothing reaches refer to it
 0x141f8d6d0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141f8d6e0,todo,,
+0x141f8d6e0,dropped,,nothing that the game calls leads to it
 0x141f8d6f0,dropped,,does nothing
 0x141f8d700,dropped,,nothing in the executable refers to it
 0x141f8d710,dropped,,nothing in the executable refers to it

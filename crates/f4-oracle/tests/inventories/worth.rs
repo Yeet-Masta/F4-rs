@@ -17,6 +17,7 @@ use f4_core::{
 use f4_formats::plugin::{self, GroupKind, Item, Items, Tag};
 use f4_forms::{
     FormId, FormType, Forms, Link,
+    added::AddedEntries,
     component::Component,
     draw::{Draw, DrawSettings, Levels},
     equipment::{Ammo, Armor, Weapon},
@@ -507,6 +508,7 @@ fn all_containers_of_the_owner_are_filled() {
     }
     let draw = Draw {
         forms: &forms,
+        added: &AddedEntries::default(),
         globals: &|global| forms.get(global).map(|global| global.data.value),
         settings: DrawSettings::default(),
         special_keyword: None,

@@ -173,6 +173,21 @@ fn what_comes_off_meets_the_others() {
 }
 
 #[test]
+fn contacts_are_found_anew_for_what_comes_back() {
+    let mut engine = engine();
+    let system = engine.add(&one(block(Motion::Dynamic)), &east(0.0));
+    let body = engine.bodies(system)[0];
+    engine.step(0.1, &mut Vec::new());
+    engine.change(body, Change::Motion(Motion::Fixed));
+    engine.hide(system);
+    engine.step(0.1, &mut Vec::new());
+    assert!(!engine.details(body).unwrap().needs_contacts);
+    engine.change(body, Change::Motion(Motion::Dynamic));
+    engine.show(system, Start::Awake);
+    assert!(engine.details(body).unwrap().needs_contacts);
+}
+
+#[test]
 fn a_held_body_gets_its_mass_back() {
     let mut engine = engine();
     let body = add(&mut engine, Motion::Dynamic, 0.0, Start::Awake);

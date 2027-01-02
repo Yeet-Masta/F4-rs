@@ -737,37 +737,37 @@ address,status,rust_path,note
 0x1426e2160,generated,,
 0x1426e2180,todo,,
 0x1426e2200,todo,,
-0x1426e23b0,todo,,
-0x1426e2870,todo,,
-0x1426e29d0,todo,,
+0x1426e23b0,ported,f4_script::machine::binding::merge::Given::merged,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1426e2870,ported,f4_script::machine::binding::merge::Given::merged,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1426e29d0,dropped,,nothing in the executable refers to it
 0x1426e2b50,dropped,,nothing in the executable refers to it
-0x1426e3080,todo,,
+0x1426e3080,ported,f4_script::machine::binding::merge::add_scripts,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x1426e3670,todo,,
 0x1426e37c0,todo,,
 0x1426e38d0,dropped,,nothing in the executable refers to it
 0x1426e39a0,todo,,
-0x1426e3bc0,todo,,
+0x1426e3bc0,ported,f4_script::machine::Machine::bind,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x1426e3c40,todo,,
-0x1426e3ca0,todo,,
-0x1426e3d10,todo,,
-0x1426e3e90,todo,,
+0x1426e3ca0,dropped,,nothing in the executable refers to it
+0x1426e3d10,dropped,,nothing in the executable refers to it
+0x1426e3e90,dropped,,nothing in the executable refers to it
 0x1426e40e0,ported,f4_forms::script::Scripts,
-0x1426e43a0,todo,,
+0x1426e43a0,dropped,,nothing in the executable refers to it
 0x1426e46e0,dropped,,nothing in the executable refers to it
 0x1426e4710,ported,f4_formats::reader::text,
-0x1426e48a0,todo,,
+0x1426e48a0,dropped,,nothing that the game calls leads to it
 0x1426e4960,ported,f4_forms::script::Object,
-0x1426e4a30,todo,,
+0x1426e4a30,dropped,,nothing that the game calls leads to it
 0x1426e4b20,ported,f4_forms::script::Script,
-0x1426e4e10,todo,,
-0x1426e4f60,todo,,
+0x1426e4e10,dropped,,nothing that the game calls leads to it
+0x1426e4f60,ported,f4_script::machine::binding::merge::Given::merged,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x1426e59a0,ported,f4_forms::script::Property,
-0x1426e5b90,todo,,
+0x1426e5b90,dropped,,nothing that the game calls leads to it
 0x1426e5db0,ported,f4_forms::script::Value,
-0x1426e60a0,todo,,
+0x1426e60a0,dropped,,nothing that the game calls leads to it
 0x1426e62a0,dropped,,nothing in the executable refers to it
-0x1426e62d0,todo,,
-0x1426e6420,todo,,
+0x1426e62d0,dropped,,nothing that the game calls leads to it
+0x1426e6420,dropped,,nothing that the game calls leads to it
 0x1426e65f0,dropped,,nothing in the executable refers to it
 0x1426e6620,dropped,,nothing in the executable refers to it
 0x1426e6650,dropped,,nothing in the executable refers to it
@@ -780,21 +780,21 @@ address,status,rust_path,note
 0x1426e6cf0,todo,,
 0x1426e6df0,dropped,,nothing in the executable refers to it
 0x1426e6e50,dropped,,nothing in the executable refers to it
-0x1426e6f00,todo,,
+0x1426e6f00,dropped,,nothing in the executable refers to it
 0x1426e6fa0,dropped,,nothing in the executable refers to it
 0x1426e7070,dropped,,nothing in the executable refers to it
-0x1426e70d0,todo,,
-0x1426e7180,todo,,
+0x1426e70d0,dropped,,nothing that the game calls leads to it
+0x1426e7180,dropped,,nothing that the game calls leads to it
 0x1426e7250,todo,,
 0x1426e73b0,todo,,
-0x1426e7510,todo,,
+0x1426e7510,dropped,,nothing in the executable refers to it
 0x1426e7570,dropped,,nothing in the executable refers to it
 0x1426e7600,dropped,,nothing in the executable refers to it
 0x1426e7670,dropped,,nothing in the executable refers to it
-0x1426e76e0,todo,,
-0x1426e77e0,todo,,
+0x1426e76e0,dropped,,nothing that the game calls leads to it
+0x1426e77e0,dropped,,nothing in the executable refers to it
 0x1426e78a0,todo,,
-0x1426e7a30,todo,,
+0x1426e7a30,dropped,,nothing that the game calls leads to it
 0x1426e7bb0,merged,,0x1413221d0
 0x1426e7c30,merged,,0x141317c50
 0x1426e7db0,todo,,
@@ -832,23 +832,23 @@ address,status,rust_path,note
 0x1426e8f10,dropped,,nothing in the executable refers to it
 0x1426e8f30,dropped,,nothing in the executable refers to it
 0x1426e8f90,dropped,,nothing in the executable refers to it
-0x1426e8fb0,todo,,
+0x1426e8fb0,dropped,,nothing in the executable refers to it
 0x1426e90f0,dropped,,nothing in the executable refers to it
 0x1426e91c0,generated,,
 0x1426e92f0,generated,,
-0x1426e93b0,todo,,
+0x1426e93b0,dropped,,nothing that the game calls leads to it
 0x1426e9420,dropped,,nothing in the executable refers to it
 0x1426e9450,dropped,,nothing in the executable refers to it
 0x1426e9520,todo,,
 0x1426e95b0,dropped,,nothing in the executable refers to it
 0x1426e9760,dropped,,nothing in the executable refers to it
 0x1426e9790,dropped,,nothing in the executable refers to it
-0x1426e97e0,todo,,
+0x1426e97e0,dropped,,nothing in the executable refers to it
 0x1426e9840,dropped,,nothing in the executable refers to it
 0x1426e9860,dropped,,nothing in the executable refers to it
 0x1426e98e0,dropped,,nothing in the executable refers to it
 0x1426e9940,dropped,,nothing in the executable refers to it
-0x1426e99a0,todo,,
+0x1426e99a0,dropped,,nothing that the game calls leads to it
 0x1426e9ad0,dropped,,nothing in the executable refers to it
 0x1426e9b30,dropped,,nothing in the executable refers to it
 0x1426e9ba0,generated,,
@@ -872,7 +872,7 @@ address,status,rust_path,note
 0x1426ea3a0,dropped,,nothing in the executable refers to it
 0x1426ea450,dropped,,nothing in the executable refers to it
 0x1426ea500,merged,,0x141302750
-0x1426ea5a0,todo,,
+0x1426ea5a0,dropped,,nothing that the game calls leads to it
 0x1426ea640,generated,,
 0x1426ea6a0,generated,,
 0x1426ea6f0,generated,,
@@ -900,7 +900,7 @@ address,status,rust_path,note
 0x1426eaa80,dropped,,nothing in the executable refers to it
 0x1426eaa90,dropped,,nothing in the executable refers to it
 0x1426eaaa0,dropped,,nothing in the executable refers to it
-0x1426eaab0,todo,,
+0x1426eaab0,dropped,,nothing in the executable refers to it
 0x1426eaac0,dropped,,nothing in the executable refers to it
 0x1426eaad0,dropped,,nothing in the executable refers to it
 0x1426eaae0,dropped,,nothing in the executable refers to it
@@ -959,24 +959,24 @@ address,status,rust_path,note
 0x1426ed160,todo,,
 0x1426ed210,todo,,
 0x1426ed2c0,ported,f4_script::machine::cleanup::Machine::free_unneeded,crates/f4-oracle/tests/script_machine/stacks.rs::unneeded_objects_go_away
-0x1426ed320,todo,,
+0x1426ed320,ported,f4_script::machine::binding::Machine::make,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x1426ed390,ported,f4_script::machine::calls::Execution::enter,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
 0x1426ed3c0,ported,f4_script::machine::calls::Execution::leave,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
-0x1426ed400,todo,,
-0x1426ed430,todo,,
-0x1426ed460,todo,,
-0x1426ed5a0,todo,,
-0x1426ed620,todo,,
+0x1426ed400,ported,f4_script::machine::binding::Machine::reset,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1426ed430,ported,f4_script::machine::binding::Machine::reset,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1426ed460,ported,f4_script::machine::binding::Machine::make,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1426ed5a0,ported,f4_script::machine::binding::Machine::begin_anew,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1426ed620,dropped,,nothing in the executable refers to it
 0x1426ed680,ported,f4_script::heap::Heap::sweep,crates/f4-oracle/tests/script_machine/stacks.rs::dropped_objects_stay_while_they_are_used
 0x1426ed720,ported,f4_script::heap::Heap::sweep,crates/f4-oracle/tests/script_machine/stacks.rs::dropped_objects_stay_while_they_are_used
-0x1426ed780,todo,,
+0x1426ed780,ported,f4_script::machine::Machine::unbind_all,crates/f4-oracle/tests/script_events/life.rs::who_listens_to_an_item_listens_to_it_elsewhere
 0x1426ed860,todo,,
 0x1426eda00,todo,,
 0x1426edab0,generated,,
 0x1426edad0,dropped,,nothing in the executable refers to it
-0x1426edae0,todo,,
+0x1426edae0,dropped,,nothing in the executable refers to it
 0x1426edb30,todo,,
-0x1426ede40,todo,,
+0x1426ede40,dropped,,nothing in the executable refers to it
 0x1426edf00,dropped,,nothing in the executable refers to it
 0x1426ee000,dropped,,nothing in the executable refers to it
 0x1426ee0e0,dropped,,nothing in the executable refers to it
@@ -1011,7 +1011,7 @@ address,status,rust_path,note
 0x1426eeca0,generated,,
 0x1426eecb0,dropped,,nothing in the executable refers to it
 0x1426eece0,dropped,,nothing in the executable refers to it
-0x1426eed30,todo,,
+0x1426eed30,dropped,,nothing in the executable refers to it
 0x1426eed80,dropped,,nothing in the executable refers to it
 0x1426eedd0,dropped,,nothing in the executable refers to it
 0x1426eee40,ported,f4_script::heap::Variable::empty,crates/f4-oracle/tests/script_machine/steps.rs::values_go_into_variables
@@ -1032,7 +1032,7 @@ address,status,rust_path,note
 0x1426efb50,todo,,
 0x1426f03e0,ported,f4_script::machine::text::Machine::text_of,crates/f4-oracle/tests/script_machine/steps.rs::one_value_makes_another
 0x1426f0740,todo,,
-0x1426f08c0,todo,,
+0x1426f08c0,ported,f4_script::machine::Machine::unbind_all,crates/f4-oracle/tests/script_events/life.rs::who_listens_to_an_item_listens_to_it_elsewhere
 0x1426f0960,generated,,
 0x1426f0ad0,todo,,
 0x1426f0cc0,ported,f4_script::heap::Heap::sweep,crates/f4-oracle/tests/script_machine/stacks.rs::dropped_objects_stay_while_they_are_used
@@ -1053,7 +1053,7 @@ address,status,rust_path,note
 0x1426f1b70,merged,,0x1413221d0
 0x1426f1bf0,dropped,,nothing in the executable refers to it
 0x1426f1c70,dropped,,nothing in the executable refers to it
-0x1426f1cf0,todo,,
+0x1426f1cf0,dropped,,nothing that the game calls leads to it
 0x1426f1d70,dropped,,nothing in the executable refers to it
 0x1426f1d90,dropped,,nothing in the executable refers to it
 0x1426f1de0,dropped,,nothing in the executable refers to it
@@ -1094,91 +1094,91 @@ address,status,rust_path,note
 0x1426f2cd0,todo,,
 0x1426f2d90,todo,,
 0x1426f2e10,todo,,
-0x1426f2e70,todo,,
+0x1426f2e70,dropped,,nothing that the game calls leads to it
 0x1426f2f60,todo,,
 0x1426f30d0,todo,,
-0x1426f3140,todo,,
-0x1426f31c0,todo,,
-0x1426f31d0,todo,,
-0x1426f3240,todo,,
+0x1426f3140,generated,,
+0x1426f31c0,dropped,,"the types of scripts are an enum here, see Type"
+0x1426f31d0,ported,f4_script::class::about::Flags::has,crates/f4-oracle/tests/script_linking/questions.rs::scripts_answer_the_same_0
+0x1426f3240,ported,f4_script::class::about::Flags::of,crates/f4-oracle/tests/script_linking/questions.rs::scripts_answer_the_same_0
 0x1426f32b0,dropped,,nothing in the executable refers to it
 0x1426f3320,dropped,,nothing in the executable refers to it
-0x1426f33d0,todo,,
-0x1426f3450,todo,,
+0x1426f33d0,ported,f4_script::class::about::About::variable,crates/f4-oracle/tests/script_linking/questions.rs::scripts_answer_the_same_0
+0x1426f3450,ported,f4_script::class::about::About::variable,crates/f4-oracle/tests/script_linking/questions.rs::scripts_answer_the_same_0
 0x1426f3620,dropped,,nothing in the executable refers to it
 0x1426f36a0,ported,f4_script::machine::Machine::find_property,crates/f4-oracle/tests/script_machine/outside.rs::properties_from_outside
 0x1426f36e0,dropped,,nothing in the executable refers to it
 0x1426f3790,dropped,,nothing in the executable refers to it
-0x1426f37e0,todo,,
-0x1426f38d0,todo,,
+0x1426f37e0,ported,f4_script::class::about::About::variable,crates/f4-oracle/tests/script_linking/questions.rs::scripts_answer_the_same_0
+0x1426f38d0,ported,f4_script::class::about::About::property,crates/f4-oracle/tests/script_linking/questions.rs::scripts_answer_the_same_0
 0x1426f3970,ported,f4_script::class::Classes::property,crates/f4-oracle/tests/script_machine/calls.rs::functions_come_from_states_and_parents
 0x1426f3a40,dropped,,nothing in the executable refers to it
-0x1426f3b30,todo,,
+0x1426f3b30,ported,f4_script::class::about::About::global,crates/f4-oracle/tests/script_linking/questions.rs::scripts_answer_the_same_0
 0x1426f3c20,ported,f4_script::class::Classes::global,crates/f4-oracle/tests/script_machine/calls.rs::functions_come_from_states_and_parents
-0x1426f3d70,todo,,
+0x1426f3d70,ported,f4_script::class::about::About::global,crates/f4-oracle/tests/script_linking/questions.rs::scripts_answer_the_same_0
 0x1426f3e50,dropped,,nothing in the executable refers to it
-0x1426f3ec0,todo,,
+0x1426f3ec0,ported,f4_script::class::about::About::method,crates/f4-oracle/tests/script_linking/questions.rs::scripts_answer_the_same_0
 0x1426f4010,ported,f4_script::class::Classes::method,crates/f4-oracle/tests/script_machine/calls.rs::functions_come_from_states_and_parents
-0x1426f41e0,todo,,
+0x1426f41e0,ported,f4_script::class::about::About::method,crates/f4-oracle/tests/script_linking/questions.rs::scripts_answer_the_same_0
 0x1426f4290,ported,f4_script::class::Classes::variables,crates/f4-oracle/tests/script_machine/steps.rs::values_go_into_variables
-0x1426f42d0,todo,,
-0x1426f43a0,todo,,
+0x1426f42d0,ported,f4_script::class::link::Linker::members,crates/f4-oracle/tests/script_machine/calls.rs::functions_come_from_states_and_parents
+0x1426f43a0,ported,f4_script::class::about::About::variable_names,crates/f4-oracle/tests/script_linking/layouts.rs::groups_and_orders_are_checked_the_same
 0x1426f4590,ported,f4_script::machine::variables::Execution::name_of,crates/f4-oracle/tests/script_machine/steps.rs::values_go_into_variables
 0x1426f45d0,ported,f4_script::machine::Machine::create,crates/f4-oracle/tests/script_machine/steps.rs::values_go_into_variables
 0x1426f4780,ported,f4_script::class::Classes::variable,crates/f4-oracle/tests/script_machine/steps.rs::values_go_into_variables
-0x1426f48c0,todo,,
+0x1426f48c0,ported,f4_script::class::layout::About::property_groups,crates/f4-oracle/tests/script_linking/layouts.rs::groups_and_orders_are_checked_the_same
 0x1426f4950,dropped,,nothing in the executable refers to it
-0x1426f4a20,todo,,
-0x1426f51d0,todo,,
-0x1426f6ab0,todo,,
-0x1426f74e0,todo,,
-0x1426f7790,todo,,
+0x1426f4a20,generated,,
+0x1426f51d0,ported,f4_script::class::link::Linker::convert,crates/f4-oracle/tests/script_linking/questions.rs::scripts_answer_the_same_0
+0x1426f6ab0,ported,f4_script::class::natives::Classes::bind,crates/f4-oracle/tests/script_linking/natives.rs::functions_of_the_game_find_their_declarations
+0x1426f74e0,ported,f4_script::class::layout::About::property_groups,crates/f4-oracle/tests/script_linking/layouts.rs::groups_and_orders_are_checked_the_same
+0x1426f7790,ported,f4_script::class::layout::add,crates/f4-oracle/tests/script_linking/layouts.rs::groups_and_orders_are_checked_the_same
 0x1426f78d0,ported,f4_script::class::Classes::variable_at,crates/f4-oracle/tests/script_machine/outside.rs::properties_from_outside
-0x1426f7970,todo,,
+0x1426f7970,dropped,,"only asks about classes that are not linked, which nothing does"
 0x1426f7a30,ported,f4_script::class::Function::has_signature_of,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
-0x1426f7b60,todo,,
+0x1426f7b60,ported,f4_script::class::layout::About::property_groups,crates/f4-oracle/tests/script_linking/layouts.rs::groups_and_orders_are_checked_the_same
 0x1426f7ce0,dropped,,nothing in the executable refers to it
 0x1426f7d00,dropped,,nothing in the executable refers to it
 0x1426f7d40,generated,,
 0x1426f7db0,dropped,,nothing in the executable refers to it
-0x1426f7e20,todo,,
+0x1426f7e20,dropped,,only a function that nothing refers to calls it
 0x1426f7e90,generated,,
-0x1426f7f90,todo,,
-0x1426f8090,todo,,
-0x1426f8120,todo,,
-0x1426f81a0,todo,,
-0x1426f8270,todo,,
+0x1426f7f90,crate,,std
+0x1426f8090,crate,,std
+0x1426f8120,crate,,std
+0x1426f81a0,crate,,std
+0x1426f8270,crate,,std
 0x1426f8330,crate,,std
 0x1426f83d0,crate,,std
 0x1426f8460,crate,,std
 0x1426f84f0,crate,,std
-0x1426f85d0,todo,,
-0x1426f87b0,todo,,
-0x1426f88e0,todo,,
+0x1426f85d0,crate,,std
+0x1426f87b0,dropped,,only a function that nothing refers to calls it
+0x1426f88e0,ported,f4_script::class::layout::add,crates/f4-oracle/tests/script_linking/layouts.rs::groups_and_orders_are_checked_the_same
 0x1426f89e0,dropped,,nothing in the executable refers to it
-0x1426f8a50,todo,,
-0x1426f8b60,todo,,
-0x1426f8c00,todo,,
-0x1426f8d20,todo,,
-0x1426f8e30,todo,,
+0x1426f8a50,ported,f4_script::class::layout::About::property_groups,crates/f4-oracle/tests/script_linking/layouts.rs::groups_and_orders_are_checked_the_same
+0x1426f8b60,dropped,,only a function that nothing refers to calls it
+0x1426f8c00,ported,f4_script::machine::Machine::create,crates/f4-oracle/tests/script_machine/steps.rs::values_go_into_variables
+0x1426f8d20,ported,f4_script::class::about::About::variable_names,crates/f4-oracle/tests/script_linking/layouts.rs::groups_and_orders_are_checked_the_same
+0x1426f8e30,ported,f4_script::class::link::Linker::members,crates/f4-oracle/tests/script_machine/calls.rs::functions_come_from_states_and_parents
 0x1426f9030,dropped,,nothing in the executable refers to it
 0x1426f90a0,dropped,,nothing in the executable refers to it
-0x1426f9110,todo,,
+0x1426f9110,ported,f4_script::class::about::Flags::has,crates/f4-oracle/tests/script_linking/questions.rs::scripts_answer_the_same_0
 0x1426f9190,dropped,,nothing in the executable refers to it
-0x1426f9210,todo,,
+0x1426f9210,crate,,std
 0x1426f9290,crate,,std
 0x1426f9450,crate,,std
 0x1426f95e0,crate,,std
 0x1426f97c0,crate,,std
-0x1426f9a50,todo,,
+0x1426f9a50,crate,,std
 0x1426f9bc0,dropped,,nothing in the executable refers to it
 0x1426f9e20,dropped,,nothing in the executable refers to it
-0x1426f9ea0,todo,,
+0x1426f9ea0,dropped,,nothing in the executable refers to it
 0x1426f9ef0,dropped,,nothing in the executable refers to it
-0x1426f9f10,todo,,
+0x1426f9f10,ported,f4_script::class::layout::Group::new,crates/f4-oracle/tests/script_linking/layouts.rs::groups_and_orders_are_checked_the_same
 0x1426f9f70,dropped,,nothing in the executable refers to it
 0x1426f9fa0,dropped,,nothing in the executable refers to it
-0x1426f9fc0,todo,,
+0x1426f9fc0,generated,,
 0x1426fa070,dropped,,nothing in the executable refers to it
 0x1426fa0a0,dropped,,nothing in the executable refers to it
 0x1426fa0e0,dropped,,nothing in the executable refers to it
@@ -1190,8 +1190,8 @@ address,status,rust_path,note
 0x1426fa3d0,dropped,,nothing in the executable refers to it
 0x1426fa430,dropped,,nothing in the executable refers to it
 0x1426fa460,dropped,,nothing in the executable refers to it
-0x1426fa6b0,todo,,
-0x1426fa6d0,todo,,
+0x1426fa6b0,dropped,,nothing in the executable refers to it
+0x1426fa6d0,ported,f4_script::class::link::Linker::members,crates/f4-oracle/tests/script_machine/calls.rs::functions_come_from_states_and_parents
 0x1426fa780,dropped,,nothing in the executable refers to it
 0x1426fa7f0,dropped,,nothing in the executable refers to it
 0x1426fa850,dropped,,nothing in the executable refers to it
@@ -1226,24 +1226,24 @@ address,status,rust_path,note
 0x1426fc4e0,dropped,,nothing in the executable refers to it
 0x1426fc530,merged,,0x1412d3c80
 0x1426fc680,merged,,0x1412d3fb0
-0x1426fc710,todo,,
-0x1426fc980,todo,,
+0x1426fc710,crate,,std
+0x1426fc980,dropped,,"steps are not packed into bits here, see Step"
 0x1426fca10,dropped,,nothing in the executable refers to it
-0x1426fcb40,todo,,
-0x1426fcb80,todo,,
-0x1426fcbc0,todo,,
+0x1426fcb40,dropped,,"the types of scripts are an enum here, see Type"
+0x1426fcb80,dropped,,"the types of scripts are an enum here, see Type"
+0x1426fcbc0,dropped,,"the types of scripts are an enum here, see Type"
 0x1426fcc00,dropped,,nothing in the executable refers to it
-0x1426fcc40,todo,,
-0x1426fcca0,todo,,
-0x1426fcd00,todo,,
-0x1426fcd60,todo,,
+0x1426fcc40,dropped,,"the types of scripts are an enum here, see Type"
+0x1426fcca0,dropped,,"the types of scripts are an enum here, see Type"
+0x1426fcd00,dropped,,"the types of scripts are an enum here, see Type"
+0x1426fcd60,dropped,,"the types of scripts are an enum here, see Type"
 0x1426fcdc0,generated,,
 0x1426fcdd0,dropped,,nothing in the executable refers to it
 0x1426fcde0,dropped,,nothing in the executable refers to it
 0x1426fcdf0,generated,,
 0x1426fce40,dropped,,nothing in the executable refers to it
 0x1426fce70,dropped,,nothing in the executable refers to it
-0x1426fcec0,todo,,
+0x1426fcec0,dropped,,an event without arguments has an empty list
 0x1426fcf30,generated,,
 0x1426fcf50,generated,,
 0x1426fcf70,generated,,
@@ -1256,58 +1256,58 @@ address,status,rust_path,note
 0x1426fd200,generated,,
 0x1426fd250,generated,,
 0x1426fd2a0,generated,,
-0x1426fd2f0,todo,,
-0x1426fd350,todo,,
-0x1426fd360,todo,,
-0x1426fd5f0,todo,,
-0x1426fd680,todo,,
-0x1426fd6a0,todo,,
-0x1426fd6e0,todo,,
-0x1426fd710,todo,,
-0x1426fd750,todo,,
-0x1426fd7c0,todo,,
-0x1426fd800,todo,,
-0x1426fdad0,todo,,
-0x1426fdc30,todo,,
-0x1426fdc50,todo,,
-0x1426fdc70,todo,,
-0x1426fdc90,todo,,
-0x1426fdd00,todo,,
-0x1426fdd20,todo,,
-0x1426fdf70,todo,,
-0x1426fe0a0,todo,,
-0x1426fe2a0,todo,,
-0x1426fe470,todo,,
-0x1426fe570,todo,,
+0x1426fd2f0,generated,,
+0x1426fd350,generated,,
+0x1426fd360,generated,,
+0x1426fd5f0,generated,,
+0x1426fd680,generated,,
+0x1426fd6a0,generated,,
+0x1426fd6e0,generated,,
+0x1426fd710,generated,,
+0x1426fd750,generated,,
+0x1426fd7c0,generated,,
+0x1426fd800,generated,,
+0x1426fdad0,crate,,std: Vec and HashMap
+0x1426fdc30,generated,,
+0x1426fdc50,generated,,
+0x1426fdc70,generated,,
+0x1426fdc90,generated,,
+0x1426fdd00,generated,,
+0x1426fdd20,generated,,
+0x1426fdf70,crate,,std: Vec and HashMap
+0x1426fe0a0,generated,,
+0x1426fe2a0,generated,,
+0x1426fe470,generated,,
+0x1426fe570,generated,,
 0x1426fe730,dropped,,nothing in the executable refers to it
-0x1426fe820,todo,,
+0x1426fe820,ported,f4_script::machine::binding::merge::Start::new,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x1426fe960,dropped,,nothing in the executable refers to it
-0x1426fea70,todo,,
-0x1426fec80,todo,,
+0x1426fea70,ported,f4_script::machine::binding::merge::Start::new,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1426fec80,ported,f4_script::machine::binding::merge::Start::new,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x1426fed80,dropped,,nothing in the executable refers to it
-0x1426fee70,todo,,
-0x1426ff040,todo,,
-0x1426ff170,todo,,
-0x1426ff240,todo,,
-0x1426ff320,todo,,
+0x1426fee70,ported,f4_script::machine::binding::merge::Given::merged,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1426ff040,generated,,
+0x1426ff170,ported,f4_script::machine::binding::merge::Start::changed,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1426ff240,ported,f4_script::machine::binding::merge::Start::changed,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1426ff320,generated,,
 0x1426ff390,dropped,,nothing in the executable refers to it
-0x1426ff4c0,todo,,
-0x1426ff5d0,todo,,
-0x1426ff600,todo,,
-0x1426ff660,todo,,
-0x1426ff680,todo,,
-0x1426ff890,todo,,
-0x1426ff8d0,todo,,
-0x1426ffca0,todo,,
+0x1426ff4c0,ported,f4_script::machine::binding::merge::Start::new,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1426ff5d0,ported,f4_script::machine::binding::merge::Given::merged,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1426ff600,ported,f4_script::machine::binding::merge::Given::merged,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1426ff660,ported,f4_script::machine::binding::merge::Given::merged,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1426ff680,ported,f4_script::machine::binding::merge::Given::merged,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1426ff890,ported,f4_script::machine::binding::merge::Given::merged,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1426ff8d0,ported,f4_script::machine::binding::merge::Given::merged,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1426ffca0,ported,f4_script::machine::binding::merge::Given::merged,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x1426ffd60,dropped,,nothing in the executable refers to it
-0x1426ffdb0,todo,,
+0x1426ffdb0,crate,,std: Vec and HashMap
 0x1426ffe90,dropped,,nothing in the executable refers to it
-0x1426ffef0,todo,,
-0x1426fffe0,todo,,
-0x142700040,todo,,
-0x142700150,todo,,
-0x1427001f0,todo,,
-0x142700560,todo,,
+0x1426ffef0,crate,,std: Vec and HashMap
+0x1426fffe0,crate,,std: Vec and HashMap
+0x142700040,ported,f4_script::machine::binding::merge::Start::new,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x142700150,crate,,std: Vec and HashMap
+0x1427001f0,crate,,std: Vec and HashMap
+0x142700560,crate,,std: Vec and HashMap
 0x142700670,dropped,,nothing in the executable refers to it
 0x142700710,dropped,,nothing in the executable refers to it
 0x142700760,dropped,,nothing in the executable refers to it
@@ -1323,8 +1323,8 @@ address,status,rust_path,note
 0x142700a20,dropped,,nothing in the executable refers to it
 0x142700a50,dropped,,nothing in the executable refers to it
 0x142700a80,dropped,,nothing in the executable refers to it
-0x142700ac0,todo,,
-0x142700b40,todo,,
+0x142700ac0,generated,,
+0x142700b40,generated,,
 0x142700c40,dropped,,nothing in the executable refers to it
 0x142700c60,dropped,,nothing in the executable refers to it
 0x142700c80,dropped,,nothing in the executable refers to it
@@ -1334,25 +1334,25 @@ address,status,rust_path,note
 0x142700db0,dropped,,nothing in the executable refers to it
 0x142700e10,dropped,,nothing in the executable refers to it
 0x142700e70,dropped,,nothing in the executable refers to it
-0x142700ed0,todo,,
-0x142700fb0,todo,,
+0x142700ed0,generated,,
+0x142700fb0,generated,,
 0x1427010b0,dropped,,nothing in the executable refers to it
 0x142701110,dropped,,nothing in the executable refers to it
 0x142701180,dropped,,nothing in the executable refers to it
-0x1427011f0,todo,,
+0x1427011f0,crate,,std: Vec and HashMap
 0x1427012b0,dropped,,nothing in the executable refers to it
-0x1427012f0,todo,,
-0x142701380,todo,,
+0x1427012f0,crate,,std: Vec and HashMap
+0x142701380,crate,,std: Vec and HashMap
 0x142701420,dropped,,nothing in the executable refers to it
-0x142701490,todo,,
-0x1427014d0,todo,,
+0x142701490,crate,,std: Vec and HashMap
+0x1427014d0,crate,,std: Vec and HashMap
 0x142701550,dropped,,nothing in the executable refers to it
-0x1427015a0,todo,,
+0x1427015a0,crate,,std: Vec and HashMap
 0x1427015f0,dropped,,nothing in the executable refers to it
 0x142701630,merged,,0x1426f2d90
 0x1427016b0,merged,,0x1426f2e10
 0x142701790,generated,,
-0x142701850,todo,,
+0x142701850,crate,,std: Vec and HashMap
 0x1427018e0,dropped,,nothing in the executable refers to it
 0x142701960,merged,,0x1426f30d0
 0x142701ac0,generated,,
@@ -1397,10 +1397,10 @@ address,status,rust_path,note
 0x142707970,dropped,,nothing in the executable refers to it
 0x142707b90,dropped,,nothing in the executable refers to it
 0x142707c20,dropped,,nothing in the executable refers to it
-0x142707d30,todo,,
+0x142707d30,dropped,,nothing in the executable refers to it
 0x142707dd0,dropped,,nothing in the executable refers to it
 0x142707e70,dropped,,nothing in the executable refers to it
-0x142707ec0,todo,,
+0x142707ec0,dropped,,nothing that the game calls leads to it
 0x142708140,dropped,,nothing in the executable refers to it
 0x142708160,dropped,,nothing in the executable refers to it
 0x1427081f0,dropped,,nothing in the executable refers to it
@@ -1436,7 +1436,7 @@ address,status,rust_path,note
 0x142709080,crate,,std
 0x142709140,generated,,
 0x142709440,generated,,
-0x1427094e0,todo,,
+0x1427094e0,dropped,,nothing that the game calls leads to it
 0x142709580,dropped,,nothing in the executable refers to it
 0x1427095e0,dropped,,nothing in the executable refers to it
 0x142709620,dropped,,nothing in the executable refers to it
@@ -1480,26 +1480,26 @@ address,status,rust_path,note
 0x14270a510,dropped,,nothing in the executable refers to it
 0x14270a5e0,dropped,,nothing in the executable refers to it
 0x14270a6b0,dropped,,nothing in the executable refers to it
-0x14270a780,todo,,
+0x14270a780,dropped,,nothing in the executable refers to it
 0x14270a8f0,todo,,
 0x14270ab20,todo,,
 0x14270ab90,dropped,,nothing in the executable refers to it
 0x14270ac20,todo,,
-0x14270b000,todo,,
+0x14270b000,dropped,,nothing in the executable refers to it
 0x14270b250,todo,,
 0x14270b440,todo,,
-0x14270b5d0,todo,,
-0x14270b730,todo,,
+0x14270b5d0,dropped,,nothing that the game calls leads to it
+0x14270b730,dropped,,nothing in the executable refers to it
 0x14270b780,dropped,,nothing in the executable refers to it
 0x14270b800,dropped,,nothing in the executable refers to it
 0x14270b850,dropped,,nothing in the executable refers to it
-0x14270b8d0,todo,,
-0x14270b940,todo,,
-0x14270b9b0,todo,,
+0x14270b8d0,dropped,,nothing that the game calls leads to it
+0x14270b940,dropped,,nothing that the game calls leads to it
+0x14270b9b0,dropped,,nothing that the game calls leads to it
 0x14270ba20,dropped,,nothing in the executable refers to it
 0x14270ba90,dropped,,nothing in the executable refers to it
 0x14270baf0,dropped,,nothing in the executable refers to it
-0x14270bb50,todo,,
+0x14270bb50,dropped,,nothing that the game calls leads to it
 0x14270bc10,todo,,
 0x14270bdb0,dropped,,nothing in the executable refers to it
 0x14270be40,dropped,,nothing in the executable refers to it
@@ -1534,29 +1534,29 @@ address,status,rust_path,note
 0x14270d040,generated,,
 0x14270d0b0,merged,,0x1412d3b30
 0x14270d200,merged,,0x1412d3f20
-0x14270d330,todo,,
-0x14270d340,todo,,
-0x14270d350,todo,,
-0x14270d360,todo,,
-0x14270d380,todo,,
-0x14270d390,todo,,
+0x14270d330,generated,f4_script::native::Natives::get,
+0x14270d340,generated,f4_script::native::Natives::get,
+0x14270d350,dropped,,"the same answer for every function of the game, as one interface had four kinds of functions"
+0x14270d360,ported,f4_script::native::Native::result,crates/f4-oracle/tests/script_natives/calls.rs::a_class_fits_the_game
+0x14270d380,ported,f4_script::native::Native::parameters,crates/f4-oracle/tests/script_natives/calls.rs::a_class_fits_the_game
+0x14270d390,ported,f4_script::native::Native::parameters,crates/f4-oracle/tests/script_natives/calls.rs::a_class_fits_the_game
 0x14270d3a0,generated,,
-0x14270d3b0,todo,,
-0x14270d3c0,todo,,
-0x14270d3d0,todo,,
-0x14270d3e0,todo,,
-0x14270d3f0,todo,,
-0x14270d400,todo,,
-0x14270d410,todo,,
-0x14270d420,todo,,
-0x14270d430,todo,,
+0x14270d3b0,dropped,,"the same answer for every function of the game, as one interface had four kinds of functions"
+0x14270d3c0,ported,f4_script::native::Native::is_method,crates/f4-oracle/tests/script_natives/calls.rs::a_class_fits_the_game
+0x14270d3d0,dropped,,"the same answer for every function of the game, as one interface had four kinds of functions"
+0x14270d3e0,dropped,,"the same answer for every function of the game, as one interface had four kinds of functions"
+0x14270d3f0,dropped,,"the same answer for every function of the game, as one interface had four kinds of functions"
+0x14270d400,dropped,,"the same answer for every function of the game, as one interface had four kinds of functions"
+0x14270d410,dropped,,"the same answer for every function of the game, as one interface had four kinds of functions"
+0x14270d420,dropped,,"the same answer for every function of the game, as one interface had four kinds of functions"
+0x14270d430,dropped,,"the same answer for every function of the game, as one interface had four kinds of functions"
 0x14270d440,ported,f4_script::machine::stack::Machine::running,crates/f4-oracle/tests/script_machine/stacks.rs::the_log_describes_stacks
 0x14270d530,ported,f4_script::machine::calls::Execution::is_immediate,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
 0x14270d540,generated,,
 0x14270d550,ported,f4_script::machine::calls::Execution::call_native,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
 0x14270d970,dropped,,nothing in the executable refers to it
-0x14270da50,todo,,
-0x14270db30,todo,,
+0x14270da50,ported,f4_script::native::NativeFunction::into_native,crates/f4-oracle/tests/script_natives/calls.rs::a_class_fits_the_game
+0x14270db30,dropped,,names for parameters that nobody sees
 0x14270dc70,generated,,
 0x14270dd00,generated,,
 0x14270dd50,generated,,
@@ -1637,7 +1637,7 @@ address,status,rust_path,note
 0x142711400,dropped,,nothing in the executable refers to it
 0x142711470,dropped,,nothing in the executable refers to it
 0x1427114f0,todo,,
-0x142711730,todo,,
+0x142711730,dropped,,nothing in the executable refers to it
 0x142711780,todo,,
 0x142711920,dropped,,nothing in the executable refers to it
 0x142711970,todo,,
@@ -1646,24 +1646,24 @@ address,status,rust_path,note
 0x142711bc0,merged,,0x142711970
 0x142711c90,merged,,0x142711a40
 0x142711d60,merged,,0x142711b10
-0x142711e10,todo,,
+0x142711e10,dropped,,nothing that the game calls leads to it
 0x142711ef0,dropped,,nothing in the executable refers to it
 0x142711fc0,merged,,0x142711e10
 0x1427120a0,dropped,,nothing in the executable refers to it
-0x142712170,todo,,
+0x142712170,dropped,,nothing in the executable refers to it
 0x1427121f0,todo,,
 0x142712310,dropped,,nothing in the executable refers to it
 0x142712380,dropped,,nothing in the executable refers to it
-0x142712410,todo,,
-0x1427124b0,todo,,
-0x142712550,todo,,
+0x142712410,dropped,,nothing that the game calls leads to it
+0x1427124b0,dropped,,nothing that the game calls leads to it
+0x142712550,dropped,,nothing that the game calls leads to it
 0x1427125f0,merged,,0x1427124b0
 0x142712690,todo,,
-0x142712790,todo,,
+0x142712790,dropped,,nothing that the game calls leads to it
 0x1427128e0,dropped,,nothing in the executable refers to it
 0x142712910,dropped,,nothing in the executable refers to it
 0x142712940,dropped,,nothing in the executable refers to it
-0x1427129b0,todo,,
+0x1427129b0,dropped,,nothing in the executable refers to it
 0x142712a80,todo,,
 0x142712b70,merged,,0x1427129b0
 0x142712c40,dropped,,nothing in the executable refers to it
@@ -1686,7 +1686,7 @@ address,status,rust_path,note
 0x142714140,todo,,
 0x1427144c0,dropped,,nothing in the executable refers to it
 0x1427144f0,dropped,,nothing in the executable refers to it
-0x142714520,todo,,
+0x142714520,dropped,,nothing in the executable refers to it
 0x142714580,dropped,,nothing in the executable refers to it
 0x1427145e0,dropped,,nothing in the executable refers to it
 0x142714640,dropped,,nothing in the executable refers to it
@@ -1743,7 +1743,7 @@ address,status,rust_path,note
 0x142715870,dropped,,nothing in the executable refers to it
 0x1427158e0,dropped,,nothing in the executable refers to it
 0x1427159f0,generated,,
-0x142715a80,todo,,
+0x142715a80,dropped,,nothing in the executable refers to it
 0x142715ab0,dropped,,nothing in the executable refers to it
 0x142715b10,dropped,,nothing in the executable refers to it
 0x142715b70,dropped,,nothing in the executable refers to it
@@ -1754,7 +1754,7 @@ address,status,rust_path,note
 0x142715f20,dropped,,nothing in the executable refers to it
 0x142715fa0,dropped,,nothing in the executable refers to it
 0x142715fe0,dropped,,nothing in the executable refers to it
-0x142716020,todo,,
+0x142716020,dropped,,nothing in the executable refers to it
 0x142716070,dropped,,nothing in the executable refers to it
 0x1427160b0,generated,,
 0x142716120,generated,,
@@ -1816,13 +1816,13 @@ address,status,rust_path,note
 0x142717260,merged,,0x1426eac30
 0x142717330,merged,,0x1426eac30
 0x142717400,merged,,0x1426eac30
-0x1427174d0,todo,,
+0x1427174d0,dropped,,nothing in the executable refers to it
 0x142717540,todo,,
 0x1427175d0,generated,,
 0x1427176b0,merged,,0x1412d3c80
 0x142717800,merged,,0x1412d3c80
 0x142717950,merged,,0x1412d3c80
-0x142717ac0,todo,,
+0x142717ac0,dropped,,nothing that the game calls leads to it
 0x142717b60,merged,,0x142717ac0
 0x142717c00,merged,,0x1412d3fb0
 0x142717c90,generated,,
@@ -1880,34 +1880,34 @@ address,status,rust_path,note
 0x142719b20,dropped,,nothing in the executable refers to it
 0x142719bb0,dropped,,nothing in the executable refers to it
 0x142719c50,dropped,,nothing in the executable refers to it
-0x142719cb0,todo,,
+0x142719cb0,dropped,,"the types of scripts are an enum here, see Type"
 0x142719cc0,dropped,,nothing in the executable refers to it
-0x142719cf0,todo,,
-0x142719d10,todo,,
+0x142719cf0,ported,f4_script::class::about::AboutStruct::member,crates/f4-oracle/tests/script_linking/questions.rs::scripts_answer_the_same_0
+0x142719d10,ported,f4_script::class::about::AboutStruct::member,crates/f4-oracle/tests/script_linking/questions.rs::scripts_answer_the_same_0
 0x142719de0,dropped,,nothing in the executable refers to it
 0x142719e90,dropped,,nothing in the executable refers to it
-0x142719f50,todo,,
+0x142719f50,ported,f4_script::class::about::AboutStruct::member,crates/f4-oracle/tests/script_linking/questions.rs::scripts_answer_the_same_0
 0x142719f80,dropped,,nothing in the executable refers to it
 0x14271a010,dropped,,nothing in the executable refers to it
 0x14271a110,dropped,,nothing in the executable refers to it
-0x14271a210,todo,,
-0x14271a260,todo,,
-0x14271a270,todo,,
-0x14271a3d0,todo,,
-0x14271a4a0,todo,,
-0x14271a500,todo,,
-0x14271a810,todo,,
+0x14271a210,ported,f4_script::class::about::AboutStruct::member_names,crates/f4-oracle/tests/script_linking/questions.rs::scripts_answer_the_same_0
+0x14271a260,ported,f4_script::class::about::AboutStruct::member_names,crates/f4-oracle/tests/script_linking/questions.rs::scripts_answer_the_same_0
+0x14271a270,ported,f4_script::machine::structs::Execution::create_struct,crates/f4-oracle/tests/script_machine/steps.rs::structs_change
+0x14271a3d0,generated,,
+0x14271a4a0,crate,,std
+0x14271a500,ported,f4_script::class::link::Linker::convert_structs,crates/f4-oracle/tests/script_linking/layouts.rs::groups_and_orders_are_checked_the_same
+0x14271a810,ported,f4_script::class::about::AboutStruct::member_names,crates/f4-oracle/tests/script_linking/questions.rs::scripts_answer_the_same_0
 0x14271a870,dropped,,nothing in the executable refers to it
-0x14271a910,todo,,
+0x14271a910,crate,,std
 0x14271a9e0,dropped,,nothing in the executable refers to it
-0x14271aa60,todo,,
-0x14271ab80,todo,,
+0x14271aa60,crate,,std
+0x14271ab80,ported,f4_script::class::about::AboutStruct::member_names,crates/f4-oracle/tests/script_linking/questions.rs::scripts_answer_the_same_0
 0x14271ac40,dropped,,nothing in the executable refers to it
 0x14271acb0,merged,,0x1426f9a50
 0x14271ae20,dropped,,nothing in the executable refers to it
-0x14271aee0,todo,,
+0x14271aee0,dropped,,nothing in the executable refers to it
 0x14271af30,dropped,,nothing in the executable refers to it
-0x14271afb0,todo,,
+0x14271afb0,generated,,
 0x14271b030,dropped,,nothing in the executable refers to it
 0x14271b060,dropped,,nothing in the executable refers to it
 0x14271b0f0,dropped,,nothing in the executable refers to it
@@ -1915,9 +1915,9 @@ address,status,rust_path,note
 0x14271b1b0,dropped,,nothing in the executable refers to it
 0x14271b220,dropped,,nothing in the executable refers to it
 0x14271b2d0,dropped,,nothing in the executable refers to it
-0x14271b310,todo,,
+0x14271b310,dropped,,nothing in the executable refers to it
 0x14271b3a0,generated,,
-0x14271b440,todo,,
+0x14271b440,dropped,,nothing in the executable refers to it
 0x14271b4a0,dropped,,nothing in the executable refers to it
 0x14271b510,generated,,
 0x14271b5c0,generated,,
@@ -1931,10 +1931,10 @@ address,status,rust_path,note
 0x14271bed0,todo,,
 0x14271c440,ported,f4_script::heap::Heap::add_record,crates/f4-oracle/tests/script_machine/steps.rs::structs_change
 0x14271c470,ported,f4_script::heap::Heap::add_record,crates/f4-oracle/tests/script_machine/steps.rs::structs_change
-0x14271c4b0,todo,,
+0x14271c4b0,dropped,,nothing in the executable refers to it
 0x14271c530,generated,,
 0x14271c590,ported,f4_script::heap::Heap::sweep,crates/f4-oracle/tests/script_machine/stacks.rs::dropped_objects_stay_while_they_are_used
-0x14271c670,todo,,
+0x14271c670,dropped,,nothing in the executable refers to it
 0x14271c6c0,todo,,
 0x14271c7a0,todo,,
 0x14271c950,ported,f4_script::report::Report::text,crates/f4-oracle/tests/script_machine/steps.rs::structs_change
@@ -1967,9 +1967,9 @@ address,status,rust_path,note
 0x14271d7d0,generated,,
 0x14271d820,generated,,
 0x14271d880,generated,,
-0x14271d990,todo,,
-0x14271da00,todo,,
-0x14271db30,todo,,
+0x14271d990,generated,,
+0x14271da00,dropped,,"files are not opened on several threads, and Surroundings::script gives them"
+0x14271db30,dropped,,"files are not opened on several threads, and Surroundings::script gives them"
 0x14271db70,ported,f4_formats::script::Script::read,
 0x14271dd40,ported,f4_formats::script::Input::name,
 0x14271dde0,ported,f4_formats::script::Script::read,
@@ -1984,31 +1984,31 @@ address,status,rust_path,note
 0x142723480,ported,f4_formats::script::Object::read,
 0x142723ad0,ported,f4_formats::script::Object::read,
 0x142723bb0,ported,f4_formats::script::Function::read,
-0x142723e00,todo,,
-0x142724640,todo,,
+0x142723e00,ported,f4_script::class::link::check_functions,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
+0x142724640,dropped,,a machine cannot be without Surroundings::script
 0x1427246a0,dropped,,nothing in the executable refers to it
 0x142724700,dropped,,nothing in the executable refers to it
-0x142724780,todo,,
+0x142724780,ported,f4_script::class::file::Inspection::header,crates/f4-oracle/tests/script_linking/files.rs::files_with_wrong_bytes
 0x1427247e0,dropped,,nothing in the executable refers to it
-0x142724850,todo,,
-0x1427248f0,todo,,
-0x142724990,todo,,
-0x142724a30,todo,,
+0x142724850,ported,f4_script::class::layout::Layout::of,crates/f4-oracle/tests/script_linking/layouts.rs::groups_and_orders_are_checked_the_same
+0x1427248f0,ported,f4_script::class::layout::Layout::of,crates/f4-oracle/tests/script_linking/layouts.rs::groups_and_orders_are_checked_the_same
+0x142724990,ported,f4_script::class::layout::Layout::of,crates/f4-oracle/tests/script_linking/layouts.rs::groups_and_orders_are_checked_the_same
+0x142724a30,ported,f4_script::class::layout::Layout::of,crates/f4-oracle/tests/script_linking/layouts.rs::groups_and_orders_are_checked_the_same
 0x142724ac0,dropped,,nothing in the executable refers to it
-0x142724b30,todo,,
-0x142724bd0,todo,,
-0x142724c70,todo,,
-0x142724d10,todo,,
+0x142724b30,ported,f4_script::class::link::check_object,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
+0x142724bd0,ported,f4_script::class::link::check_object,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
+0x142724c70,ported,f4_script::class::link::check_object,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
+0x142724d10,ported,f4_script::class::link::check_object,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
 0x142724da0,dropped,,nothing in the executable refers to it
-0x142724e10,todo,,
+0x142724e10,ported,f4_script::class::link::check_functions,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
 0x142724ea0,dropped,,nothing in the executable refers to it
-0x142724f10,todo,,
-0x142724fc0,todo,,
-0x142725070,todo,,
+0x142724f10,ported,f4_script::class::link::check_object,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
+0x142724fc0,ported,f4_script::class::link::check_object,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
+0x142725070,ported,f4_script::class::link::check_functions,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
 0x142725100,dropped,,nothing in the executable refers to it
 0x142725160,dropped,,nothing in the executable refers to it
 0x1427251c0,dropped,,nothing in the executable refers to it
-0x142725230,todo,,
+0x142725230,ported,f4_script::class::link::check_functions,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
 0x142725480,dropped,,nothing in the executable refers to it
 0x1427254f0,dropped,,nothing in the executable refers to it
 0x142725560,dropped,,nothing in the executable refers to it
@@ -2017,10 +2017,10 @@ address,status,rust_path,note
 0x1427256e0,merged,,0x142707d30
 0x142725780,merged,,0x142707d30
 0x142725820,merged,,0x142707d30
-0x1427258c0,todo,,
-0x142725980,todo,,
+0x1427258c0,dropped,,nothing that the game calls leads to it
+0x142725980,dropped,,nothing that the game calls leads to it
 0x142725a50,generated,,
-0x142725b00,todo,,
+0x142725b00,ported,f4_script::class::link::Linker::problem,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
 0x142725b90,merged,,0x142725b00
 0x142725c20,merged,,0x142725b00
 0x142725cb0,dropped,,nothing in the executable refers to it
@@ -2069,15 +2069,15 @@ address,status,rust_path,note
 0x1427274c0,dropped,,nothing in the executable refers to it
 0x142727550,dropped,,nothing in the executable refers to it
 0x1427275e0,dropped,,nothing in the executable refers to it
-0x142727610,todo,,
-0x1427276d0,todo,,
+0x142727610,crate,,std
+0x1427276d0,crate,,std
 0x142727840,merged,,0x141345fd0
 0x1427279b0,merged,,0x141345fd0
-0x142727b20,todo,,
-0x142727c90,todo,,
+0x142727b20,crate,,std
+0x142727c90,crate,,std
 0x142727e00,merged,,0x142727c90
-0x142727f70,todo,,
-0x1427280e0,todo,,
+0x142727f70,crate,,std
+0x1427280e0,crate,,std
 0x142728180,dropped,,nothing in the executable refers to it
 0x142728220,dropped,,nothing in the executable refers to it
 0x1427282c0,dropped,,nothing in the executable refers to it
@@ -2086,7 +2086,7 @@ address,status,rust_path,note
 0x142728470,dropped,,nothing in the executable refers to it
 0x142728570,dropped,,nothing in the executable refers to it
 0x1427285c0,dropped,,nothing in the executable refers to it
-0x142728610,todo,,
+0x142728610,crate,,std
 0x142728630,dropped,,nothing in the executable refers to it
 0x142728650,dropped,,nothing in the executable refers to it
 0x142728670,dropped,,nothing in the executable refers to it
@@ -2094,7 +2094,7 @@ address,status,rust_path,note
 0x1427286f0,dropped,,nothing in the executable refers to it
 0x142728750,dropped,,nothing in the executable refers to it
 0x1427287b0,dropped,,nothing in the executable refers to it
-0x142728810,todo,,
+0x142728810,crate,,std
 0x142728830,dropped,,nothing in the executable refers to it
 0x142728850,dropped,,nothing in the executable refers to it
 0x142728870,dropped,,nothing in the executable refers to it
@@ -2103,11 +2103,11 @@ address,status,rust_path,note
 0x142728950,dropped,,nothing in the executable refers to it
 0x1427289a0,dropped,,nothing in the executable refers to it
 0x142728a00,dropped,,nothing in the executable refers to it
-0x142728a60,todo,,
-0x142728b50,todo,,
-0x142728c40,todo,,
+0x142728a60,crate,,std
+0x142728b50,crate,,std
+0x142728c40,crate,,std
 0x142728d30,dropped,,nothing in the executable refers to it
-0x142728d90,todo,,
+0x142728d90,crate,,std
 0x142728e80,dropped,,nothing in the executable refers to it
 0x142728ee0,dropped,,nothing in the executable refers to it
 0x142728f40,dropped,,nothing in the executable refers to it
@@ -2126,7 +2126,7 @@ address,status,rust_path,note
 0x142729250,dropped,,nothing in the executable refers to it
 0x1427292b0,dropped,,nothing in the executable refers to it
 0x1427294c0,dropped,,nothing in the executable refers to it
-0x142729500,todo,,
+0x142729500,crate,,std
 0x142729540,dropped,,nothing in the executable refers to it
 0x142729580,dropped,,nothing in the executable refers to it
 0x1427295c0,dropped,,nothing in the executable refers to it
@@ -2164,12 +2164,12 @@ address,status,rust_path,note
 0x142729df0,dropped,,nothing in the executable refers to it
 0x142729e30,dropped,,nothing in the executable refers to it
 0x142729e70,dropped,,nothing in the executable refers to it
-0x142729eb0,todo,,
-0x142729f70,todo,,
-0x142729ff0,todo,,
+0x142729eb0,generated,,
+0x142729f70,dropped,,nothing in the executable refers to it
+0x142729ff0,generated,,
 0x14272a0e0,dropped,,nothing in the executable refers to it
 0x14272a110,dropped,,nothing in the executable refers to it
-0x14272a140,todo,,
+0x14272a140,generated,,
 0x14272a1d0,dropped,,nothing in the executable refers to it
 0x14272a220,dropped,,nothing in the executable refers to it
 0x14272a320,generated,,
@@ -2260,7 +2260,7 @@ address,status,rust_path,note
 0x14272c430,generated,,
 0x14272c480,generated,,
 0x14272c4d0,generated,,
-0x14272c530,todo,,
+0x14272c530,dropped,,nothing that the game calls leads to it
 0x14272c640,dropped,,nothing in the executable refers to it
 0x14272c670,dropped,,nothing in the executable refers to it
 0x14272c790,dropped,,nothing in the executable refers to it
@@ -2271,13 +2271,13 @@ address,status,rust_path,note
 0x14272c930,generated,,
 0x14272c9d0,dropped,,nothing in the executable refers to it
 0x14272ca10,generated,,
-0x14272cab0,todo,,
-0x14272cb80,todo,,
+0x14272cab0,ported,f4_script::class::file::Inspection::header,crates/f4-oracle/tests/script_linking/files.rs::files_with_wrong_bytes
+0x14272cb80,ported,f4_script::class::link::check_functions,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
 0x14272cc40,generated,,
-0x14272ccc0,todo,,
-0x14272cd70,todo,,
-0x14272ce20,todo,,
-0x14272ced0,todo,,
+0x14272ccc0,ported,f4_script::class::link::check_native,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
+0x14272cd70,ported,f4_script::class::link::Linker::link,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
+0x14272ce20,ported,f4_script::class::link::check_native,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
+0x14272ced0,ported,f4_script::class::link::check_functions,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
 0x14272cf80,generated,,
 0x14272d000,generated,,
 0x14272d080,generated,,
@@ -2285,13 +2285,13 @@ address,status,rust_path,note
 0x14272d180,generated,,
 0x14272d200,generated,,
 0x14272d280,generated,,
-0x14272d300,todo,,
-0x14272d3b0,todo,,
+0x14272d300,ported,f4_script::class::link::Linker::link_script,crates/f4-oracle/tests/script_linking/files.rs::files_with_wrong_bytes
+0x14272d3b0,ported,f4_script::class::file::Inspection::header,crates/f4-oracle/tests/script_linking/files.rs::files_with_wrong_bytes
 0x14272d460,generated,,
-0x14272d4e0,todo,,
-0x14272d5a0,todo,,
+0x14272d4e0,ported,f4_script::class::link::check_functions,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
+0x14272d5a0,ported,f4_script::class::file::Inspection::header,crates/f4-oracle/tests/script_linking/files.rs::files_with_wrong_bytes
 0x14272d650,generated,,
-0x14272d6d0,todo,,
+0x14272d6d0,dropped,,a machine cannot be without Surroundings::script
 0x14272d780,generated,,
 0x14272d800,generated,,
 0x14272d880,generated,,
@@ -2364,11 +2364,11 @@ address,status,rust_path,note
 0x14272f810,merged,,0x1412d3fb0
 0x14272f8a0,merged,,0x1412d3fb0
 0x14272f930,merged,,0x1412d3fb0
-0x14272ff20,todo,,
-0x142730110,todo,,
-0x142730220,todo,,
-0x142730330,todo,,
-0x142730630,todo,,
+0x14272ff20,generated,,
+0x142730110,generated,,
+0x142730220,generated,,
+0x142730330,generated,,
+0x142730630,dropped,,"only files of version 3.9 are read, as no compiler for the game writes others"
 0x142730650,dropped,,nothing in the executable refers to it
 0x142730670,todo,,
 0x1427307e0,todo,,
@@ -2398,7 +2398,7 @@ address,status,rust_path,note
 0x142733050,todo,,
 0x142733100,todo,,
 0x142733220,todo,,
-0x1427333b0,todo,,
+0x1427333b0,ported,f4_script::machine::binding::Machine::begin_init,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x142733410,todo,,
 0x1427334b0,ported,f4_script::heap::Heap::add_record,crates/f4-oracle/tests/script_machine/steps.rs::structs_change
 0x142733670,todo,,
@@ -2408,18 +2408,18 @@ address,status,rust_path,note
 0x142733b30,todo,,
 0x142733eb0,todo,,
 0x142734060,todo,,
-0x142734110,todo,,
-0x142734530,todo,,
+0x142734110,ported,f4_script::machine::binding::Machine::move_scripts,crates/f4-oracle/tests/script_events/life.rs::who_listens_to_an_item_listens_to_it_elsewhere
+0x142734530,ported,f4_script::machine::binding::Machine::reset,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x142734770,ported,f4_script::machine::cast::Machine::cast_object,crates/f4-oracle/tests/script_machine/calls.rs::casts_find_other_scripts_on_the_thing
 0x142734970,ported,f4_script::machine::schedule::Machine::set_property,crates/f4-oracle/tests/script_machine/outside.rs::properties_from_outside
 0x142735000,ported,f4_script::machine::schedule::Machine::property,crates/f4-oracle/tests/script_machine/outside.rs::properties_from_outside
 0x142735430,todo,,
 0x142735570,todo,,
-0x142735650,todo,,
-0x142735830,todo,,
-0x142735af0,todo,,
-0x142735cb0,todo,,
-0x142735d50,todo,,
+0x142735650,ported,f4_script::machine::events::Machine::listen,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x142735830,ported,f4_script::machine::events::Machine::listen,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x142735af0,ported,f4_script::machine::events::listeners::Listeners::remove_from_events,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x142735cb0,ported,f4_script::machine::events::listeners::Listeners::remove_from_all_events,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x142735d50,ported,f4_script::machine::events::Machine::send_to_some,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x142736470,ported,f4_script::machine::schedule::Machine::run,crates/f4-oracle/tests/script_machine/stacks.rs::empty_functions_end_at_once
 0x142736840,ported,f4_script::machine::schedule::Machine::run,crates/f4-oracle/tests/script_machine/stacks.rs::empty_functions_end_at_once
 0x1427369a0,todo,,
@@ -2437,15 +2437,15 @@ address,status,rust_path,note
 0x142737650,todo,,
 0x1427376a0,todo,,
 0x1427376f0,todo,,
-0x142737720,todo,,
-0x1427378a0,todo,,
+0x142737720,ported,f4_script::machine::binding::Machine::can_be_on,crates/f4-oracle/tests/script_events/life.rs::what_cannot_be_there_is_in_the_log
+0x1427378a0,ported,f4_script::machine::Machine::bind,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x142737a00,todo,,
 0x1427381f0,ported,f4_script::machine::Machine::unbind_all,crates/f4-script/src/machine/tests.rs::what_is_gone_has_no_scripts
 0x142738330,todo,,
 0x1427385c0,ported,f4_script::machine::Machine::unbind_all,crates/f4-script/src/machine/tests.rs::what_is_gone_has_no_scripts
 0x1427388f0,ported,f4_script::machine::Machine::unbind,crates/f4-oracle/tests/script_machine/stacks.rs::dropped_objects_stay_while_they_are_used
 0x142739080,ported,f4_script::machine::Machine::create,crates/f4-oracle/tests/script_machine/steps.rs::values_go_into_variables
-0x142739230,todo,,
+0x142739230,ported,f4_script::machine::binding::fill::Machine::set_values,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x142739d70,todo,,
 0x14273a3f0,todo,,
 0x14273b1d0,todo,,
@@ -2490,7 +2490,7 @@ address,status,rust_path,note
 0x14273faf0,dropped,,"scripts of this machine run on one thread in the frame, so there are no jobs for them"
 0x14273fbe0,todo,,
 0x14273fc70,todo,,
-0x14273fd10,todo,,
+0x14273fd10,ported,f4_script::machine::binding::Machine::do_resets,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x142740040,ported,f4_script::machine::schedule::Machine::do_errands,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
 0x142740330,ported,f4_script::machine::schedule::Machine::try_again,crates/f4-oracle/tests/script_machine/stacks.rs::any_crowd_does_the_same
 0x142740d60,ported,f4_script::heap::Heap::sweep,crates/f4-script/src/heap.rs::what_cannot_be_reached_goes_away
@@ -2500,7 +2500,7 @@ address,status,rust_path,note
 0x142741600,ported,f4_script::heap::Heap::sweep,crates/f4-oracle/tests/script_machine/stacks.rs::dropped_objects_stay_while_they_are_used
 0x142741790,dropped,,nothing in the executable refers to it
 0x142741810,ported,f4_script::class::link::Classes::link,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
-0x142741940,todo,,
+0x142741940,ported,f4_script::machine::binding::Machine::begin_anew,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x142741a90,todo,,
 0x142741bc0,todo,,
 0x142741d00,ported,f4_script::machine::calls::Execution::suspend,crates/f4-oracle/tests/script_machine/stacks.rs::any_crowd_does_the_same
@@ -2509,8 +2509,8 @@ address,status,rust_path,note
 0x1427422c0,ported,f4_script::machine::schedule::Machine::add_stack,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
 0x1427425b0,dropped,,nothing in the executable refers to it
 0x142742610,ported,f4_script::machine::calls::Execution::finish,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
-0x142742800,todo,,
-0x142742870,todo,,
+0x142742800,dropped,,nothing in the executable refers to it
+0x142742870,ported,f4_script::machine::binding::Machine::begin_init,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x142742db0,todo,,
 0x142742f40,ported,f4_script::machine::arrays::Execution::create_array,crates/f4-oracle/tests/script_machine/steps.rs::arrays_change
 0x142743070,todo,,
@@ -2551,7 +2551,7 @@ address,status,rust_path,note
 0x14274b7a0,todo,,
 0x14274baa0,todo,,
 0x14274bcc0,dropped,,"scripts of this machine run on one thread in the frame, so there are no jobs for them"
-0x14274bd30,todo,,
+0x14274bd30,dropped,,nothing in the executable refers to it
 0x14274bdd0,dropped,,nothing in the executable refers to it
 0x14274be20,todo,,
 0x14274bf20,dropped,,nothing in the executable refers to it
@@ -2579,7 +2579,7 @@ address,status,rust_path,note
 0x14274cd50,ported,f4_script::report::Report::text,crates/f4-oracle/tests/script_machine/calls.rs::calls_that_do_not_work_say_so
 0x14274ce20,dropped,,nothing in the executable refers to it
 0x14274ce90,todo,,
-0x14274cf60,todo,,
+0x14274cf60,dropped,,nothing in the executable refers to it
 0x14274cfd0,todo,,
 0x14274d090,dropped,,nothing in the executable refers to it
 0x14274d110,todo,,
@@ -2603,7 +2603,7 @@ address,status,rust_path,note
 0x14274e000,dropped,,nothing in the executable refers to it
 0x14274e060,dropped,,nothing in the executable refers to it
 0x14274e100,todo,,
-0x14274e200,todo,,
+0x14274e200,dropped,,nothing in the executable refers to it
 0x14274e3d0,todo,,
 0x14274e530,dropped,,nothing in the executable refers to it
 0x14274e590,generated,,
@@ -2620,29 +2620,29 @@ address,status,rust_path,note
 0x14274f120,merged,,0x1412d9230
 0x14274f210,todo,,
 0x14274f310,merged,,0x1412f5070
-0x14274f400,todo,,
+0x14274f400,dropped,,nothing in the executable refers to it
 0x14274f460,todo,,
 0x14274f5c0,dropped,,nothing in the executable refers to it
 0x14274f620,todo,,
-0x14274fad0,todo,,
+0x14274fad0,dropped,,nothing in the executable refers to it
 0x14274fb70,generated,,
 0x14274fbd0,todo,,
 0x14274fd60,dropped,,nothing in the executable refers to it
 0x14274fdb0,todo,,
-0x14274ff00,todo,,
-0x14274ffe0,todo,,
+0x14274ff00,dropped,,nothing that the game calls leads to it
+0x14274ffe0,dropped,,nothing in the executable refers to it
 0x142750030,dropped,,nothing in the executable refers to it
 0x142750080,dropped,,nothing in the executable refers to it
 0x1427500d0,dropped,,nothing in the executable refers to it
 0x142750130,dropped,,nothing in the executable refers to it
-0x1427501a0,todo,,
-0x142750250,todo,,
+0x1427501a0,dropped,,nothing that the game calls leads to it
+0x142750250,dropped,,nothing in the executable refers to it
 0x1427503b0,dropped,,nothing in the executable refers to it
 0x142750420,dropped,,nothing in the executable refers to it
 0x142750490,dropped,,nothing in the executable refers to it
 0x142750500,dropped,,nothing in the executable refers to it
-0x142750570,todo,,
-0x1427505f0,todo,,
+0x142750570,dropped,,nothing in the executable refers to it
+0x1427505f0,dropped,,nothing that the game calls leads to it
 0x142750690,dropped,,nothing in the executable refers to it
 0x142750790,dropped,,nothing in the executable refers to it
 0x142750840,dropped,,nothing in the executable refers to it
@@ -2653,7 +2653,7 @@ address,status,rust_path,note
 0x142750bd0,dropped,,nothing in the executable refers to it
 0x142750c40,dropped,,nothing in the executable refers to it
 0x142750cb0,dropped,,nothing in the executable refers to it
-0x142750d10,todo,,
+0x142750d10,dropped,,nothing in the executable refers to it
 0x142750d80,dropped,,nothing in the executable refers to it
 0x142750e00,todo,,
 0x142750f50,dropped,,nothing in the executable refers to it
@@ -2673,19 +2673,19 @@ address,status,rust_path,note
 0x142751900,todo,,
 0x1427519f0,todo,,
 0x142751ad0,dropped,,nothing in the executable refers to it
-0x142751b70,todo,,
-0x142751c10,todo,,
+0x142751b70,dropped,,nothing that the game calls leads to it
+0x142751c10,dropped,,nothing that the game calls leads to it
 0x142751cc0,crate,,std
-0x142751db0,todo,,
-0x142751e30,todo,,
+0x142751db0,dropped,,nothing that the game calls leads to it
+0x142751e30,dropped,,nothing that the game calls leads to it
 0x142751ed0,todo,,
-0x142751fa0,todo,,
-0x142752040,todo,,
+0x142751fa0,dropped,,nothing that the game calls leads to it
+0x142752040,dropped,,nothing that the game calls leads to it
 0x1427520c0,todo,,
-0x1427521b0,todo,,
-0x142752250,todo,,
-0x1427522f0,todo,,
-0x142752390,todo,,
+0x1427521b0,dropped,,nothing that the game calls leads to it
+0x142752250,dropped,,nothing that the game calls leads to it
+0x1427522f0,dropped,,nothing that the game calls leads to it
+0x142752390,dropped,,nothing that the game calls leads to it
 0x142752430,dropped,,nothing in the executable refers to it
 0x1427524b0,generated,,
 0x142752540,dropped,,nothing in the executable refers to it
@@ -2698,7 +2698,7 @@ address,status,rust_path,note
 0x142752880,generated,,
 0x142752920,dropped,,nothing in the executable refers to it
 0x142752990,todo,,
-0x142752d10,todo,,
+0x142752d10,dropped,,nothing that the game calls leads to it
 0x142752e50,dropped,,nothing in the executable refers to it
 0x142752ef0,dropped,,nothing in the executable refers to it
 0x142752f50,dropped,,nothing in the executable refers to it
@@ -2806,7 +2806,7 @@ address,status,rust_path,note
 0x142757960,dropped,,nothing in the executable refers to it
 0x1427579f0,dropped,,nothing in the executable refers to it
 0x142757a80,dropped,,nothing in the executable refers to it
-0x142757b10,todo,,
+0x142757b10,dropped,,nothing that the game calls leads to it
 0x142757cc0,dropped,,nothing in the executable refers to it
 0x142757cf0,crate,,std
 0x142757d20,dropped,,nothing in the executable refers to it
@@ -2829,7 +2829,7 @@ address,status,rust_path,note
 0x142758510,dropped,,nothing in the executable refers to it
 0x142758530,dropped,,nothing in the executable refers to it
 0x1427586e0,dropped,,nothing in the executable refers to it
-0x142758720,todo,,
+0x142758720,dropped,,nothing in the executable refers to it
 0x142758760,dropped,,nothing in the executable refers to it
 0x142758910,todo,,
 0x142758b60,dropped,,nothing in the executable refers to it
@@ -2909,7 +2909,7 @@ address,status,rust_path,note
 0x14275ab80,dropped,,nothing in the executable refers to it
 0x14275abb0,dropped,,nothing in the executable refers to it
 0x14275abe0,generated,,
-0x14275ac60,todo,,
+0x14275ac60,dropped,,nothing in the executable refers to it
 0x14275acd0,dropped,,nothing in the executable refers to it
 0x14275ad00,dropped,,nothing in the executable refers to it
 0x14275ae30,todo,,
@@ -3009,7 +3009,7 @@ address,status,rust_path,note
 0x14275d3b0,generated,,
 0x14275d430,generated,,
 0x14275d4a0,dropped,,nothing in the executable refers to it
-0x14275d4f0,todo,,
+0x14275d4f0,dropped,,nothing in the executable refers to it
 0x14275d530,dropped,,nothing in the executable refers to it
 0x14275d550,dropped,,nothing in the executable refers to it
 0x14275d580,generated,,
@@ -3025,7 +3025,7 @@ address,status,rust_path,note
 0x14275df30,dropped,,nothing in the executable refers to it
 0x14275df50,dropped,,nothing in the executable refers to it
 0x14275dfa0,todo,,
-0x14275e1b0,todo,,
+0x14275e1b0,dropped,,nothing in the executable refers to it
 0x14275e1d0,dropped,,nothing in the executable refers to it
 0x14275e200,dropped,,nothing in the executable refers to it
 0x14275e2d0,dropped,,nothing in the executable refers to it
@@ -3047,8 +3047,8 @@ address,status,rust_path,note
 0x14275edc0,dropped,,nothing in the executable refers to it
 0x14275ee40,dropped,,nothing in the executable refers to it
 0x14275ee90,todo,,
-0x14275f150,todo,,
-0x14275f220,todo,,
+0x14275f150,dropped,,nothing that the game calls leads to it
+0x14275f220,dropped,,nothing that the game calls leads to it
 0x14275f2f0,dropped,,nothing in the executable refers to it
 0x14275f310,dropped,,nothing in the executable refers to it
 0x14275f340,todo,,
@@ -3177,7 +3177,7 @@ address,status,rust_path,note
 0x142762e00,crate,,std
 0x142762ed0,generated,,
 0x142762f80,generated,,
-0x142763000,todo,,
+0x142763000,dropped,,nothing in the executable refers to it
 0x142763070,generated,,
 0x142763120,todo,,
 0x1427632d0,crate,,std
@@ -3211,9 +3211,9 @@ address,status,rust_path,note
 0x142764080,crate,,std
 0x142764120,generated,,
 0x1427641a0,generated,,
-0x1427641f0,todo,,
+0x1427641f0,dropped,,nothing in the executable refers to it
 0x142764230,generated,,
-0x1427642b0,todo,,
+0x1427642b0,dropped,,nothing in the executable refers to it
 0x1427643e0,crate,,std
 0x1427644b0,crate,,std
 0x1427644c0,crate,,std
@@ -3363,7 +3363,7 @@ address,status,rust_path,note
 0x142768420,dropped,,nothing in the executable refers to it
 0x142768430,dropped,,nothing in the executable refers to it
 0x142768440,dropped,,nothing in the executable refers to it
-0x142768450,todo,,
+0x142768450,dropped,,nothing in the executable refers to it
 0x142768460,dropped,,nothing in the executable refers to it
 0x142768470,dropped,,nothing in the executable refers to it
 0x142768480,dropped,,nothing in the executable refers to it
@@ -3396,7 +3396,7 @@ address,status,rust_path,note
 0x142768630,dropped,,nothing in the executable refers to it
 0x142768640,dropped,,nothing in the executable refers to it
 0x142768650,dropped,,nothing in the executable refers to it
-0x142768660,todo,,
+0x142768660,dropped,,nothing in the executable refers to it
 0x142768670,dropped,,nothing in the executable refers to it
 0x142768680,dropped,,nothing in the executable refers to it
 0x142768690,dropped,,nothing in the executable refers to it
@@ -3404,7 +3404,7 @@ address,status,rust_path,note
 0x1427686b0,dropped,,nothing in the executable refers to it
 0x1427686c0,dropped,,nothing in the executable refers to it
 0x1427686d0,dropped,,nothing in the executable refers to it
-0x1427686e0,todo,,
+0x1427686e0,dropped,,nothing in the executable refers to it
 0x1427686f0,dropped,,nothing in the executable refers to it
 0x142768700,dropped,,nothing in the executable refers to it
 0x142768710,dropped,,nothing in the executable refers to it
@@ -3466,7 +3466,7 @@ address,status,rust_path,note
 0x142769c90,dropped,,nothing in the executable refers to it
 0x142769cc0,dropped,,nothing in the executable refers to it
 0x142769cf0,dropped,,nothing in the executable refers to it
-0x142769d20,todo,,
+0x142769d20,dropped,,nothing that the game calls leads to it
 0x142769e20,dropped,,nothing in the executable refers to it
 0x142769e80,generated,,
 0x142769f90,dropped,,nothing in the executable refers to it
@@ -3540,44 +3540,44 @@ address,status,rust_path,note
 0x14276d080,dropped,,nothing in the executable refers to it
 0x14276d3d0,generated,,
 0x14276d540,generated,,
-0x14276d6b0,todo,,
-0x14276d6c0,todo,,
-0x14276d6d0,todo,,
-0x14276d6e0,todo,,
-0x14276d700,todo,,
-0x14276d710,todo,,
+0x14276d6b0,dropped,,"there is one type for all kinds of functions, with its fields"
+0x14276d6c0,dropped,,"there is one type for all kinds of functions, with its fields"
+0x14276d6d0,dropped,,"there is one type for all kinds of functions, with its fields"
+0x14276d6e0,dropped,,"there is one type for all kinds of functions, with its fields"
+0x14276d700,dropped,,"there is one type for all kinds of functions, with its fields"
+0x14276d710,dropped,,"there is one type for all kinds of functions, with its fields"
 0x14276d790,generated,,
-0x14276d7a0,todo,,
-0x14276d7b0,todo,,
-0x14276d7c0,todo,,
-0x14276d7d0,todo,,
-0x14276d7e0,todo,,
-0x14276d7f0,todo,,
-0x14276d850,todo,,
+0x14276d7a0,dropped,,"there is one type for all kinds of functions, with its fields"
+0x14276d7b0,dropped,,"there is one type for all kinds of functions, with its fields"
+0x14276d7c0,dropped,,"there is one type for all kinds of functions, with its fields"
+0x14276d7d0,dropped,,"there is one type for all kinds of functions, with its fields"
+0x14276d7e0,dropped,,"there is one type for all kinds of functions, with its fields"
+0x14276d7f0,dropped,,"there is one type for all kinds of functions, with its fields"
+0x14276d850,dropped,,"there is one type for all kinds of functions, with its fields"
 0x14276d860,ported,f4_script::machine::calls::Execution::begin,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
-0x14276da30,todo,,
-0x14276da40,todo,,
-0x14276da50,todo,,
+0x14276da30,dropped,,"there is one type for all kinds of functions, with its fields"
+0x14276da40,dropped,,"there is one type for all kinds of functions, with its fields"
+0x14276da50,dropped,,"there is one type for all kinds of functions, with its fields"
 0x14276dab0,ported,f4_script::machine::calls::Execution::is_immediate,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
 0x14276dac0,generated,,
-0x14276dad0,todo,,
-0x14276dae0,todo,,
-0x14276daf0,todo,,
-0x14276db00,todo,,
-0x14276db20,todo,,
-0x14276db30,todo,,
+0x14276dad0,dropped,,"there is one type for all kinds of functions, with its fields"
+0x14276dae0,dropped,,"there is one type for all kinds of functions, with its fields"
+0x14276daf0,dropped,,"there is one type for all kinds of functions, with its fields"
+0x14276db00,dropped,,"there is one type for all kinds of functions, with its fields"
+0x14276db20,dropped,,"there is one type for all kinds of functions, with its fields"
+0x14276db30,dropped,,"there is one type for all kinds of functions, with its fields"
 0x14276dbe0,generated,,
-0x14276dbf0,todo,,
-0x14276dc00,todo,,
-0x14276dc10,todo,,
-0x14276dc20,todo,,
-0x14276dc30,todo,,
-0x14276dc40,todo,,
-0x14276dca0,todo,,
+0x14276dbf0,dropped,,"there is one type for all kinds of functions, with its fields"
+0x14276dc00,dropped,,"there is one type for all kinds of functions, with its fields"
+0x14276dc10,dropped,,"there is one type for all kinds of functions, with its fields"
+0x14276dc20,dropped,,"there is one type for all kinds of functions, with its fields"
+0x14276dc30,dropped,,"there is one type for all kinds of functions, with its fields"
+0x14276dc40,dropped,,"there is one type for all kinds of functions, with its fields"
+0x14276dca0,dropped,,"there is one type for all kinds of functions, with its fields"
 0x14276dcb0,ported,f4_script::machine::calls::Execution::begin,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
-0x14276de90,todo,,
-0x14276dea0,todo,,
-0x14276deb0,todo,,
+0x14276de90,dropped,,"there is one type for all kinds of functions, with its fields"
+0x14276dea0,dropped,,"there is one type for all kinds of functions, with its fields"
+0x14276deb0,dropped,,"there is one type for all kinds of functions, with its fields"
 0x14276df40,ported,f4_script::machine::calls::Execution::is_immediate,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
 0x14276df50,generated,,
 0x14276df60,dropped,,nothing in the executable refers to it
@@ -3586,7 +3586,7 @@ address,status,rust_path,note
 0x14276e050,dropped,,nothing in the executable refers to it
 0x14276e080,generated,,
 0x14276e0f0,generated,,
-0x14276e160,todo,,
+0x14276e160,ported,f4_script::machine::calls::Execution::prepare,crates/f4-oracle/tests/script_machine/calls.rs::functions_come_from_states_and_parents
 0x14276e230,generated,,
 0x14276e2a0,todo,,
 0x14276e320,todo,,
@@ -4250,51 +4250,51 @@ address,status,rust_path,note
 0x14278a940,dropped,,nothing in the executable refers to it
 0x14278a970,dropped,,nothing in the executable refers to it
 0x14278a990,generated,,
-0x14278aa00,todo,,
+0x14278aa00,generated,,
 0x14278aaa0,dropped,,nothing in the executable refers to it
-0x14278abd0,todo,,
-0x14278aca0,todo,,
-0x14278ad40,todo,,
-0x14278ae70,todo,,
+0x14278abd0,generated,,
+0x14278aca0,generated,,
+0x14278ad40,generated,,
+0x14278ae70,ported,f4_script::class::link::Linker::convert_function,crates/f4-oracle/tests/script_machine/steps.rs::variables_with_the_same_name
 0x14278b1b0,todo,,
-0x14278b4e0,todo,,
+0x14278b4e0,ported,f4_script::class::code::steps,crates/f4-oracle/tests/script_machine/random.rs::steps_in_any_order_do_the_same
 0x14278bca0,todo,,
-0x14278bed0,todo,,
-0x14278bfd0,todo,,
+0x14278bed0,ported,f4_script::class::code::steps,crates/f4-oracle/tests/script_machine/random.rs::steps_in_any_order_do_the_same
+0x14278bfd0,dropped,,nothing in the executable refers to it
 0x14278c000,dropped,,nothing in the executable refers to it
 0x14278c050,ported,f4_formats::script::code::Instruction::read,
-0x14278c800,todo,,
+0x14278c800,dropped,,"steps are not packed into bits here, see Step"
 0x14278c8f0,dropped,,nothing in the executable refers to it
 0x14278c950,dropped,,nothing in the executable refers to it
 0x14278c9a0,dropped,,nothing in the executable refers to it
-0x14278c9c0,todo,,
-0x14278cab0,todo,,
+0x14278c9c0,dropped,,"steps are not packed into bits here, see Step"
+0x14278cab0,generated,,
 0x14278cc90,dropped,,nothing in the executable refers to it
 0x14278ccf0,dropped,,nothing in the executable refers to it
 0x14278cd80,dropped,,nothing in the executable refers to it
 0x14278cde0,dropped,,nothing in the executable refers to it
-0x14278ce80,todo,,
-0x14278cf40,todo,,
+0x14278ce80,ported,f4_script::class::link::check_functions,crates/f4-oracle/tests/script_linking/files.rs::files_with_wrong_bytes
+0x14278cf40,ported,f4_script::class::link::Linker::convert_function,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
 0x14278d630,todo,,
 0x14278dc00,todo,,
 0x14278dd80,todo,,
 0x14278e260,ported,f4_formats::script::Function::read,
-0x14278eb00,todo,,
-0x14278ec10,todo,,
-0x14278ed20,todo,,
-0x14278edf0,todo,,
-0x14278f290,todo,,
-0x14278f2d0,todo,,
+0x14278eb00,generated,,
+0x14278ec10,generated,,
+0x14278ed20,generated,,
+0x14278edf0,generated,,
+0x14278f290,dropped,,"steps are not packed into bits here, see Step"
+0x14278f2d0,dropped,,"steps are not packed into bits here, see Step"
 0x14278f3c0,todo,,
 0x14278f470,todo,,
-0x14278f530,todo,,
-0x14278f5e0,todo,,
+0x14278f530,dropped,,"steps are not packed into bits here, see Step"
+0x14278f5e0,dropped,,"steps are not packed into bits here, see Step"
 0x14278f5f0,todo,,
 0x14278f680,todo,,
 0x14278f780,todo,,
 0x14278f8e0,todo,,
 0x14278f8f0,todo,,
-0x14278f9b0,todo,,
+0x14278f9b0,ported,f4_script::class::link::Linker::convert_function,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
 0x14278fa80,todo,,
 0x14278fb40,todo,,
 0x14278fbf0,dropped,,nothing in the executable refers to it
@@ -4302,19 +4302,19 @@ address,status,rust_path,note
 0x14278fcc0,dropped,,nothing in the executable refers to it
 0x14278fd30,dropped,,nothing in the executable refers to it
 0x14278fda0,dropped,,nothing in the executable refers to it
-0x14278fe20,todo,,
-0x14278fec0,todo,,
+0x14278fe20,ported,f4_script::class::link::Linker::convert_function,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
+0x14278fec0,dropped,,nothing that the game calls leads to it
 0x142790020,dropped,,nothing in the executable refers to it
-0x142790060,todo,,
-0x142790130,todo,,
-0x1427902a0,todo,,
-0x142790380,todo,,
-0x142790410,todo,,
-0x142790500,todo,,
+0x142790060,generated,,
+0x142790130,generated,,
+0x1427902a0,generated,,
+0x142790380,dropped,,nothing in the executable refers to it
+0x142790410,dropped,,nothing in the executable refers to it
+0x142790500,dropped,,nothing in the executable refers to it
 0x1427905a0,merged,,0x142707d30
-0x142790640,todo,,
+0x142790640,generated,,
 0x1427907a0,generated,,
-0x142790890,todo,,
+0x142790890,generated,,
 0x142790960,dropped,,nothing in the executable refers to it
 0x1427909f0,dropped,,nothing in the executable refers to it
 0x142790a70,dropped,,nothing in the executable refers to it
@@ -4325,7 +4325,7 @@ address,status,rust_path,note
 0x142790d20,dropped,,nothing in the executable refers to it
 0x142790db0,dropped,,nothing in the executable refers to it
 0x142790e30,merged,,0x142725b00
-0x142790ec0,todo,,
+0x142790ec0,crate,,std
 0x142791030,dropped,,nothing in the executable refers to it
 0x142791140,dropped,,nothing in the executable refers to it
 0x1427911c0,dropped,,nothing in the executable refers to it
@@ -4344,7 +4344,7 @@ address,status,rust_path,note
 0x1427915a0,dropped,,nothing in the executable refers to it
 0x1427915e0,dropped,,nothing in the executable refers to it
 0x142791670,dropped,,nothing in the executable refers to it
-0x142791720,todo,,
+0x142791720,dropped,,"there is one type for all kinds of functions, with its fields"
 0x1427917c0,dropped,,nothing in the executable refers to it
 0x142791860,dropped,,nothing in the executable refers to it
 0x142791890,dropped,,nothing in the executable refers to it
@@ -4367,10 +4367,10 @@ address,status,rust_path,note
 0x142791d70,dropped,,nothing in the executable refers to it
 0x142791d90,dropped,,nothing in the executable refers to it
 0x142791dd0,generated,,
-0x142791e50,todo,,
+0x142791e50,generated,,
 0x142791f10,dropped,,nothing in the executable refers to it
 0x142791f60,dropped,,nothing in the executable refers to it
-0x1427920b0,todo,,
+0x1427920b0,dropped,,nothing in the executable refers to it
 0x142792140,dropped,,nothing in the executable refers to it
 0x142792190,dropped,,nothing in the executable refers to it
 0x1427921e0,dropped,,nothing in the executable refers to it
@@ -4408,13 +4408,13 @@ address,status,rust_path,note
 0x142792fa0,generated,,
 0x142793030,generated,,
 0x1427930b0,generated,,
-0x142793130,todo,,
-0x1427931f0,todo,,
-0x1427932b0,todo,,
+0x142793130,ported,f4_script::class::file::Inspection::instruction,crates/f4-oracle/tests/script_linking/files.rs::instructions_with_wrong_arguments
+0x1427931f0,ported,f4_script::class::file::Inspection::instruction,crates/f4-oracle/tests/script_linking/files.rs::instructions_with_wrong_arguments
+0x1427932b0,dropped,,"only files of version 3.9 are read, as no compiler for the game writes others"
 0x142793360,generated,,
-0x1427933e0,todo,,
+0x1427933e0,ported,f4_script::class::file::Inspection::instruction,crates/f4-oracle/tests/script_linking/files.rs::files_with_wrong_bytes
 0x142793490,generated,,
-0x142793510,todo,,
+0x142793510,ported,f4_script::class::file::Inspection::instruction,crates/f4-oracle/tests/script_linking/files.rs::instructions_with_wrong_arguments
 0x1427935c0,generated,,
 0x142793610,dropped,,nothing in the executable refers to it
 0x142793630,dropped,,nothing in the executable refers to it
@@ -4424,19 +4424,19 @@ address,status,rust_path,note
 0x142793690,generated,,
 0x1427936a0,dropped,,nothing in the executable refers to it
 0x1427936e0,dropped,,nothing in the executable refers to it
-0x142793810,todo,,
+0x142793810,crate,,std
 0x1427938e0,todo,,
-0x142793990,todo,,
+0x142793990,crate,,std
 0x142793b20,merged,,0x1412d3f20
-0x142793bc0,todo,,
-0x142793f90,todo,,
-0x142793fb0,todo,,
-0x1427940a0,todo,,
-0x1427940b0,todo,,
-0x142794100,todo,,
-0x1427941c0,todo,,
+0x142793bc0,dropped,,nothing in the executable refers to it
+0x142793f90,dropped,,names and types of variables are a list here
+0x142793fb0,dropped,,names and types of variables are a list here
+0x1427940a0,dropped,,names and types of variables are a list here
+0x1427940b0,dropped,,names and types of variables are a list here
+0x142794100,dropped,,names and types of variables are a list here
+0x1427941c0,ported,f4_script::class::link::Linker::convert_function,crates/f4-oracle/tests/script_machine/steps.rs::variables_with_the_same_name
 0x142794390,generated,,
-0x1427943f0,todo,,
+0x1427943f0,ported,f4_script::class::link::Linker::convert_function,crates/f4-oracle/tests/script_machine/steps.rs::variables_with_the_same_name
 0x142794560,generated,,
 0x142794650,dropped,,nothing in the executable refers to it
 0x1427946e0,dropped,,nothing in the executable refers to it
@@ -4445,47 +4445,47 @@ address,status,rust_path,note
 0x142794af0,todo,,
 0x142794f50,generated,,
 0x142794fc0,generated,,
-0x142795030,todo,,
-0x142795220,todo,,
-0x142795360,todo,,
-0x1427953f0,todo,,
+0x142795030,ported,f4_script::machine::events::listeners::Listeners::add_to_events,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x142795220,ported,f4_script::machine::events::listeners::Listeners::remove_from_events,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x142795360,ported,f4_script::machine::events::listeners::Listeners::remove_from_all_events,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1427953f0,ported,f4_script::machine::events::Machine::tell,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x142795620,todo,,
 0x1427956d0,todo,,
 0x142795800,todo,,
 0x142795f70,todo,,
-0x142796040,todo,,
+0x142796040,ported,f4_script::machine::events::listeners::Listeners::remove_from_all_events,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x1427960c0,dropped,,nothing in the executable refers to it
 0x142796100,todo,,
-0x1427962a0,todo,,
-0x142796430,todo,,
-0x1427966f0,todo,,
+0x1427962a0,ported,f4_script::machine::events::Machine::owner_of_event,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x142796430,ported,f4_script::machine::events::Machine::tell,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1427966f0,ported,f4_script::machine::events::Machine::tell,crates/f4-oracle/tests/script_events/life.rs::many_listen_to_one
 0x142796910,todo,,
 0x142796a40,todo,,
 0x142796b60,todo,,
 0x142796d90,dropped,,nothing in the executable refers to it
 0x142796de0,dropped,,nothing in the executable refers to it
 0x142796e30,merged,,0x1412f4e70
-0x142796f30,todo,,
+0x142796f30,crate,,std: Vec and HashMap
 0x1427970f0,dropped,,nothing in the executable refers to it
 0x1427971b0,dropped,,nothing in the executable refers to it
-0x142797250,todo,,
+0x142797250,crate,,std: Vec and HashMap
 0x142797310,dropped,,nothing in the executable refers to it
-0x1427973b0,todo,,
+0x1427973b0,dropped,,nothing that the game calls leads to it
 0x142797450,dropped,,nothing in the executable refers to it
 0x1427974f0,dropped,,nothing in the executable refers to it
 0x142797590,dropped,,nothing in the executable refers to it
 0x142797630,merged,,0x141316bd0
-0x1427976e0,todo,,
+0x1427976e0,dropped,,nothing that the game calls leads to it
 0x142797780,dropped,,nothing in the executable refers to it
 0x1427977f0,merged,,0x1412fb240
 0x142797870,merged,,0x141317c50
 0x1427979f0,dropped,,nothing in the executable refers to it
 0x142797a90,merged,,0x142707ec0
-0x142797bb0,todo,,
+0x142797bb0,crate,,std: Vec and HashMap
 0x142797bd0,dropped,,nothing in the executable refers to it
 0x142797bf0,dropped,,nothing in the executable refers to it
 0x142797c10,dropped,,nothing in the executable refers to it
-0x142797c30,todo,,
+0x142797c30,crate,,std: Vec and HashMap
 0x142797d10,dropped,,nothing in the executable refers to it
 0x142797d50,dropped,,nothing in the executable refers to it
 0x142797e50,dropped,,nothing in the executable refers to it
@@ -4523,11 +4523,11 @@ address,status,rust_path,note
 0x1427990d0,generated,,
 0x1427990e0,dropped,,nothing in the executable refers to it
 0x142799130,dropped,,nothing in the executable refers to it
-0x142799190,todo,,
-0x142799310,todo,,
+0x142799190,generated,,
+0x142799310,generated,,
 0x1427993c0,ported,f4_script::class::link::Linker::find_type,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
-0x142799a90,todo,,
-0x142799b50,todo,,
+0x142799a90,dropped,,"files are not opened on several threads, and Surroundings::script gives them"
+0x142799b50,dropped,,"files are not opened on several threads, and Surroundings::script gives them"
 0x142799b60,ported,f4_script::class::link::Classes::link,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
 0x14279a000,ported,f4_script::class::link::Linker::link,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
 0x14279a590,ported,f4_script::class::link::Linker::link_parent,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
@@ -4535,7 +4535,7 @@ address,status,rust_path,note
 0x14279abf0,ported,f4_script::class::link::Linker::convert_properties,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
 0x14279acf0,ported,f4_script::class::link::Linker::convert_functions,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
 0x14279adf0,ported,f4_script::class::link::Linker::convert_functions,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
-0x14279b1b0,todo,,
+0x14279b1b0,ported,f4_script::class::layout::Layout::groups,crates/f4-oracle/tests/script_linking/layouts.rs::groups_and_orders_are_checked_the_same
 0x14279b4e0,ported,f4_script::class::link::Linker::convert_function,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
 0x14279b610,ported,f4_script::class::link::Linker::convert_structs,crates/f4-oracle/tests/script_machine/steps.rs::structs_change
 0x14279b790,ported,f4_script::class::link::Linker::convert_variable,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
@@ -4550,61 +4550,61 @@ address,status,rust_path,note
 0x14279c4d0,dropped,,nothing in the executable refers to it
 0x14279c4f0,dropped,,nothing in the executable refers to it
 0x14279c530,dropped,,nothing in the executable refers to it
-0x14279c550,todo,,
+0x14279c550,dropped,,a machine cannot be without Surroundings::script
 0x14279c5f0,dropped,,nothing in the executable refers to it
 0x14279c650,ported,f4_script::report::Report::text,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
 0x14279c6f0,ported,f4_script::report::Report::text,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
-0x14279c7a0,todo,,
+0x14279c7a0,ported,f4_script::class::link::Linker::convert_variables,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
 0x14279cb20,dropped,,nothing in the executable refers to it
 0x14279cb60,generated,,
 0x14279cbd0,ported,f4_script::report::Report::text,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
 0x14279cc70,ported,f4_script::report::Report::text,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
-0x14279cd10,todo,,
+0x14279cd10,ported,f4_script::class::link::Linker::convert_property,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
 0x14279d350,ported,f4_script::report::Report::text,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
 0x14279d3f0,ported,f4_script::report::Report::text,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
 0x14279d4b0,ported,f4_script::report::Report::text,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
-0x14279d570,todo,,
-0x14279d610,todo,,
+0x14279d570,dropped,,cannot happen: the property or state comes from the same list
+0x14279d610,ported,f4_script::class::link::Linker::convert_functions,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
 0x14279d7d0,ported,f4_script::report::Report::text,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
 0x14279d870,ported,f4_script::report::Report::text,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
-0x14279d910,todo,,
+0x14279d910,dropped,,cannot happen: the property or state comes from the same list
 0x14279d9c0,dropped,,nothing in the executable refers to it
 0x14279db20,ported,f4_script::report::Report::text,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
 0x14279dbd0,dropped,,nothing in the executable refers to it
-0x14279dc20,todo,,
-0x14279df40,todo,,
-0x14279e010,todo,,
-0x14279e110,todo,,
-0x14279e1b0,todo,,
-0x14279e250,todo,,
-0x14279e3c0,todo,,
-0x14279e660,todo,,
-0x14279e940,todo,,
-0x14279ebe0,todo,,
+0x14279dc20,ported,f4_script::class::layout::Layout::groups,crates/f4-oracle/tests/script_linking/layouts.rs::groups_and_orders_are_checked_the_same
+0x14279df40,ported,f4_script::class::layout::Layout::groups,crates/f4-oracle/tests/script_linking/layouts.rs::groups_and_orders_are_checked_the_same
+0x14279e010,ported,f4_script::class::layout::Layout::groups,crates/f4-oracle/tests/script_linking/layouts.rs::groups_and_orders_are_checked_the_same
+0x14279e110,ported,f4_script::class::layout::Layout::groups,crates/f4-oracle/tests/script_linking/layouts.rs::groups_and_orders_are_checked_the_same
+0x14279e1b0,ported,f4_script::class::layout::Layout::groups,crates/f4-oracle/tests/script_linking/layouts.rs::groups_and_orders_are_checked_the_same
+0x14279e250,ported,f4_script::class::layout::Layout::groups,crates/f4-oracle/tests/script_linking/layouts.rs::groups_and_orders_are_checked_the_same
+0x14279e3c0,ported,f4_script::class::link::Linker::convert_structs,crates/f4-oracle/tests/script_linking/layouts.rs::groups_and_orders_are_checked_the_same
+0x14279e660,ported,f4_script::class::link::Linker::convert_structs,crates/f4-oracle/tests/script_linking/layouts.rs::groups_and_orders_are_checked_the_same
+0x14279e940,ported,f4_script::class::link::Linker::convert_structs,crates/f4-oracle/tests/script_linking/layouts.rs::groups_and_orders_are_checked_the_same
+0x14279ebe0,ported,f4_script::class::link::Linker::convert_structs,crates/f4-oracle/tests/script_linking/layouts.rs::groups_and_orders_are_checked_the_same
 0x14279ed70,dropped,,nothing in the executable refers to it
 0x14279edf0,ported,f4_script::report::Report::text,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
-0x14279ee90,todo,,
+0x14279ee90,ported,f4_script::class::link::Linker::convert_structs,crates/f4-oracle/tests/script_linking/layouts.rs::groups_and_orders_are_checked_the_same
 0x14279ef20,ported,f4_script::report::Report::text,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
-0x14279efb0,todo,,
+0x14279efb0,dropped,,cannot happen: a start that is a variable is refused before
 0x14279f040,ported,f4_script::report::Report::text,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
-0x14279f0d0,todo,,
-0x14279f2d0,todo,,
+0x14279f0d0,ported,f4_script::class::link::Linker::check,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
+0x14279f2d0,ported,f4_script::class::link::Linker::check_properties,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
 0x14279f820,ported,f4_script::report::Report::text,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
 0x14279f8c0,ported,f4_script::report::Report::text,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
-0x14279f960,todo,,
+0x14279f960,ported,f4_script::class::link::Linker::check_parent,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
 0x14279fa50,ported,f4_script::report::Report::text,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
-0x14279fb20,todo,,
+0x14279fb20,ported,f4_script::class::link::Linker::check_states,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
 0x14279fc00,ported,f4_script::report::Report::text,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
-0x14279fcd0,todo,,
-0x14279fd80,todo,,
-0x14279fe30,todo,,
-0x14279fee0,todo,,
+0x14279fcd0,dropped,,"cannot happen: what is twice in a state is refused before, and functions of the game come later"
+0x14279fd80,dropped,,"cannot happen: what is twice in a state is refused before, and functions of the game come later"
+0x14279fe30,dropped,,"cannot happen: what is twice in a state is refused before, and functions of the game come later"
+0x14279fee0,dropped,,"cannot happen: what is twice in a state is refused before, and functions of the game come later"
 0x1427a0160,dropped,,nothing in the executable refers to it
 0x1427a0210,dropped,,nothing in the executable refers to it
 0x1427a02b0,dropped,,nothing in the executable refers to it
 0x1427a0360,dropped,,nothing in the executable refers to it
-0x1427a04a0,todo,,
-0x1427a05a0,todo,,
+0x1427a04a0,dropped,,variables stay in the order of the file
+0x1427a05a0,dropped,,variables stay in the order of the file
 0x1427a06f0,crate,,std
 0x1427a07a0,dropped,,nothing in the executable refers to it
 0x1427a0830,dropped,,nothing in the executable refers to it
@@ -4622,12 +4622,12 @@ address,status,rust_path,note
 0x1427a1320,crate,,std
 0x1427a13c0,crate,,std
 0x1427a1460,crate,,std
-0x1427a1510,todo,,
-0x1427a1630,todo,,
-0x1427a1790,todo,,
+0x1427a1510,ported,f4_script::class::link::Linker::check_properties,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
+0x1427a1630,ported,f4_script::class::link::Linker::check_states,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
+0x1427a1790,ported,f4_script::class::link::Linker::check_parent,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
 0x1427a1930,dropped,,nothing in the executable refers to it
 0x1427a1950,dropped,,nothing in the executable refers to it
-0x1427a1970,todo,,
+0x1427a1970,ported,f4_script::class::link::Linker::check_states,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
 0x1427a1b00,dropped,,nothing in the executable refers to it
 0x1427a1b70,crate,,std
 0x1427a1c00,crate,,std
@@ -4772,8 +4772,8 @@ address,status,rust_path,note
 0x1427a5c70,dropped,,nothing in the executable refers to it
 0x1427a5cb0,dropped,,nothing in the executable refers to it
 0x1427a5df0,dropped,,nothing in the executable refers to it
-0x1427a5e60,todo,,
-0x1427a61d0,todo,,
+0x1427a5e60,generated,,
+0x1427a61d0,generated,,
 0x1427a6560,dropped,,nothing in the executable refers to it
 0x1427a6660,dropped,,nothing in the executable refers to it
 0x1427a66e0,dropped,,nothing in the executable refers to it
@@ -4976,25 +4976,25 @@ address,status,rust_path,note
 0x1427ac600,dropped,,nothing in the executable refers to it
 0x1427ac650,dropped,,nothing in the executable refers to it
 0x1427ac6a0,dropped,,nothing in the executable refers to it
-0x1427ac7e0,todo,,
-0x1427ac870,todo,,
+0x1427ac7e0,generated,,
+0x1427ac870,generated,,
 0x1427ac9f0,generated,,
-0x1427acaa0,todo,,
-0x1427acab0,todo,,
-0x1427acac0,todo,,
-0x1427acad0,todo,,
-0x1427acaf0,todo,,
-0x1427acb00,todo,,
+0x1427acaa0,dropped,,"there is one type for all kinds of functions, with its fields"
+0x1427acab0,dropped,,"there is one type for all kinds of functions, with its fields"
+0x1427acac0,dropped,,"there is one type for all kinds of functions, with its fields"
+0x1427acad0,dropped,,"there is one type for all kinds of functions, with its fields"
+0x1427acaf0,dropped,,"there is one type for all kinds of functions, with its fields"
+0x1427acb00,dropped,,"there is one type for all kinds of functions, with its fields"
 0x1427acb10,generated,,
-0x1427acb40,todo,,
-0x1427acb50,todo,,
+0x1427acb40,dropped,,"there is one type for all kinds of functions, with its fields"
+0x1427acb50,dropped,,"there is one type for all kinds of functions, with its fields"
 0x1427acb60,ported,f4_script::machine::schedule::does_nothing,crates/f4-oracle/tests/script_machine/stacks.rs::empty_functions_end_at_once
-0x1427acb70,todo,,
-0x1427acb80,todo,,
-0x1427acb90,todo,,
+0x1427acb70,dropped,,"there is one type for all kinds of functions, with its fields"
+0x1427acb80,dropped,,"there is one type for all kinds of functions, with its fields"
+0x1427acb90,dropped,,"there is one type for all kinds of functions, with its fields"
 0x1427acba0,ported,f4_script::machine::calls::Execution::push,crates/f4-oracle/tests/script_machine/stacks.rs::any_crowd_does_the_same
 0x1427accb0,ported,f4_script::machine::calls::Execution::begin,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
-0x1427acd00,todo,,
+0x1427acd00,dropped,,"there is one type for all kinds of functions, with its fields"
 0x1427acd10,ported,f4_script::machine::stack::Machine::running,crates/f4-oracle/tests/script_machine/stacks.rs::the_log_describes_stacks
 0x1427acd80,ported,f4_script::machine::stack::Machine::running,crates/f4-oracle/tests/script_machine/stacks.rs::the_log_describes_stacks
 0x1427ace70,ported,f4_script::machine::calls::Execution::is_immediate,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
