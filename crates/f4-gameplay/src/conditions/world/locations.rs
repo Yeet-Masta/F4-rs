@@ -125,8 +125,7 @@ fn about_cells<W: Places>(id: u16) -> Option<Function<W>> {
         280 => Function::<W>::whether_asked("IsCellOwner", |world, question| {
             form(question, 0).and_then(|cell| world.owner_of_cell(cell)) == form(question, 1)
         })
-        .with(two(Form, Form))
-        .without_subject(),
+        .with(two(Form, Form)),
         300 => Function::<W>::whether_asked("IsInInterior", |world, question| {
             question.subject.and_then(|whose| cell_of(world, whose)).is_some_and(|cell| world.is_interior(cell))
         }),

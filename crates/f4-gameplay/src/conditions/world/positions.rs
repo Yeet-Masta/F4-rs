@@ -38,6 +38,9 @@ pub trait Positions: Objects {
     /// Whether somebody saw somebody else when they looked last. They look again soon.
     fn looks_for(&mut self, observer: ActorKey, target: ActorKey) -> bool;
 
+    /// How far the player is from where the radio station of something sends, in game units.
+    fn distance_to_transmitter(&self, station: ReferenceKey) -> f32;
+
     /// How high the water is where something is.
     fn water_height(&self, reference: ReferenceKey) -> f32;
 
@@ -137,6 +140,9 @@ fn about_distances<W: Positions>(id: u16) -> Option<Function<W>> {
             is_near(world, question, NEAR, number(question, 1) as f32)
         })
         .with(two(Reference, Number)),
+        799 => Function::<W>::asked("GetTransmitterDistance", |world, question| {
+            question.subject.map_or(f32::MAX, |station| world.distance_to_transmitter(station))
+        }),
         802 => Function::<W>::whether_asked("GetWithinActivateDistance", |world, question| {
             is_near(world, question, NEAR, world.activation_distance())
         })

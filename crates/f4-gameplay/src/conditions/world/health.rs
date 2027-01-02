@@ -106,7 +106,7 @@ pub(super) fn function<W: Health>(id: u16) -> Option<Function<W>> {
         .with(one(Number)),
         641 => Function::<W>::whether("IsUnique", W::is_unique),
         645 => Function::<W>::whether("GetIsInjured", W::is_injured),
-        814 => Function::<W>::whether("GetReanimating", W::is_reanimating),
+        814 => Function::<W>::whether("GetReanimating", W::is_reanimating).without_subject(),
         _ => return None,
     })
 }

@@ -18,8 +18,11 @@ pub trait Scripts: Player {
     /// Whether something has a script, or one that is based on it.
     fn has_script(&self, holder: Holder, script: &str) -> bool;
 
-    /// What is in a variable of a script that something has, if the script has such a variable. The name of a property
-    /// is not that of its variable, which begins with `::`.
+    /// Whether a script has a variable with this name. The name of a property is not that of its variable, which begins
+    /// with `::`.
+    fn has_variable(&self, script: &str, variable: &str) -> bool;
+
+    /// What is in a variable of a script that something has. Nothing if it does not have the script.
     fn variable(&self, holder: Holder, script: &str, variable: &str) -> Option<Value>;
 
     /// The scripts that a form has and that conditions may look into, as their flag `Conditional` says. In the order
@@ -71,7 +74,8 @@ pub(super) fn function<W: Scripts>(id: u16) -> Option<Function<W>> {
         660 => Function::<W>::asked("GetVMScriptVariable", |world, question| {
             variable_of_reference(world, question).unwrap_or(0.0)
         })
-        .with(two(Text, Text)),
+        .with(two(Text, Text))
+        .without_subject(),
         _ => return None,
     })
 }
@@ -86,10 +90,20 @@ fn as_number(value: &Value) -> f32 {
     }
 }
 
+/// What is in a variable, as a number, if the script has one with this name.
+///
+/// As in the original, 0 is also the answer if only the script is missing. Whoever looks further does not do it then:
+/// of something in two aliases, the script of the second one is not found.
+fn look_into(world: &impl Scripts, holder: Holder, script: &str, variable: &str) -> Option<f32> {
+    world
+        .has_variable(script, variable)
+        .then(|| world.variable(holder, script, variable).as_ref().map_or(0.0, as_number))
+}
+
 /// What is in a variable of the first script of a form that has one with this name.
 fn variable_of_form(world: &impl Scripts, whose: Link<Any>, variable: &str) -> Option<f32> {
     let scripts = world.conditional_scripts(whose);
-    scripts.iter().find_map(|script| world.variable(Holder::Form(whose), script, variable)).as_ref().map(as_number)
+    scripts.iter().find_map(|script| look_into(world, Holder::Form(whose), script, variable))
 }
 
 fn variable_of_reference(world: &impl Scripts, question: &Question<'_>) -> Option<f32> {
@@ -99,7 +113,7 @@ fn variable_of_reference(world: &impl Scripts, question: &Question<'_>) -> Optio
         if variable.is_empty() {
             world.has_script(holder, script).then_some(0.0)
         } else {
-            world.variable(holder, script, variable).as_ref().map(as_number)
+            look_into(world, holder, script, variable)
         }
     })
 }
