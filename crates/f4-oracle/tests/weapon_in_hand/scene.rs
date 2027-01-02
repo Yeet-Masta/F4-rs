@@ -301,7 +301,7 @@ impl Person {
 }
 
 /// The model that others see. There is none for the player's own eyes, so that everything is shown once.
-extern "win64" fn model(_actor: usize, is_for_own_eyes: bool) -> *const usize {
+pub extern "win64" fn model(_actor: usize, is_for_own_eyes: bool) -> *const usize {
     static MODEL: std::sync::LazyLock<[usize; 2]> = std::sync::LazyLock::new(|| {
         let mut model = Object::new(0x1000);
         model.set(0, 1_000_000_u32);
