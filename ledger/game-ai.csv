@@ -7251,8 +7251,8 @@ address,status,rust_path,note
 0x140d6d820,todo,,
 0x140d6d930,dropped,,nothing in the executable refers to it
 0x140d6d980,dropped,,nothing in the executable refers to it
-0x140d6d9d0,todo,,
-0x140d6da00,todo,,
+0x140d6d9d0,dropped,,nobody registers for events of what somebody puts on: what others have to hear is the list f4_gameplay::equipment::Dressing::deeds
+0x140d6da00,dropped,,nobody registers for events of what somebody puts on: what others have to hear is the list f4_gameplay::equipment::Dressing::deeds
 0x140d6da30,dropped,,f4_ai::life::Deed::Tell with News::Killed goes to whoever implements f4_ai::life::Others
 0x140d6da60,dropped,,f4_ai::life::Deed::Tell with News::Killed goes to whoever implements f4_ai::life::Others
 0x140d6da90,todo,,
@@ -7261,8 +7261,8 @@ address,status,rust_path,note
 0x140d6db20,todo,,
 0x140d6db50,dropped,,nothing in the executable refers to it
 0x140d6db80,dropped,,nothing in the executable refers to it
-0x140d6dbb0,todo,,
-0x140d6dbe0,todo,,
+0x140d6dbb0,dropped,,nobody registers for events of what somebody puts on: what others have to hear is the list f4_gameplay::equipment::Dressing::deeds
+0x140d6dbe0,dropped,,nobody registers for events of what somebody puts on: what others have to hear is the list f4_gameplay::equipment::Dressing::deeds
 0x140d6dc10,dropped,,nothing in the executable refers to it
 0x140d6dc40,dropped,,nothing in the executable refers to it
 0x140d6dc70,todo,,
@@ -7307,7 +7307,7 @@ address,status,rust_path,note
 0x140d70800,ported,f4_ai::movement::body::place::orientation,crates/f4-oracle/tests/body_speeds/going.rs::bodies_get_to_the_same_places
 0x140d70870,todo,,
 0x140d709c0,todo,,
-0x140d70ab0,todo,,
+0x140d70ab0,ported,f4_gameplay::equipment::Noise::sound,crates/f4-oracle/tests/equipment/figures.rs::things_sound_the_same
 0x140d70af0,todo,,
 0x140d70ba0,ported,f4_ai::conversation::greeting::Talks::talk_with_player,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
 0x140d71160,ported,f4_ai::conversation::greeting::Talks::speak_as_sent,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
@@ -7593,7 +7593,7 @@ address,status,rust_path,note
 0x140d87060,ported,f4_ai::movement::speed::pace::Urge::speed,crates/f4-oracle/tests/body_speeds/paces.rs::people_want_to_be_as_fast
 0x140d871c0,dropped,,nothing in the executable refers to it
 0x140d871f0,todo,,
-0x140d87240,todo,,
+0x140d87240,ported,f4_gameplay::equipment::figures::is_overloaded,crates/f4-gameplay/src/equipment/tests.rs::whole_numbers_decide_who_carries_too_much
 0x140d872f0,ported,f4_ai::movement::speed::pace::Paces::animated,crates/f4-oracle/tests/body_speeds/paces.rs::people_want_to_be_as_fast
 0x140d87570,ported,f4_ai::movement::speed::pace::Quickness::of,crates/f4-oracle/tests/body_speeds/paces.rs::races_are_as_quick
 0x140d875a0,ported,f4_ai::movement::speed::pace::Quickness::of,crates/f4-oracle/tests/body_speeds/paces.rs::races_are_as_quick
@@ -7622,7 +7622,7 @@ address,status,rust_path,note
 0x140d896e0,ported,f4_ai::movement::body::height::eye_level,crates/f4-oracle/tests/body_speeds/heights.rs::people_are_as_high
 0x140d89730,ported,f4_ai::movement::body::eyes::head_heading,crates/f4-oracle/tests/body_speeds/eyes.rs::eyes_point_in_the_same_direction
 0x140d898a0,ported,f4_ai::movement::body::eyes::head_direction,crates/f4-oracle/tests/body_speeds/eyes.rs::eyes_point_in_the_same_direction
-0x140d89a10,todo,,
+0x140d89a10,ported,f4_gameplay::equipment::figures::reach_unarmed,crates/f4-oracle/tests/equipment/figures.rs::what_is_worn_does_the_same
 0x140d89a70,ported,f4_ai::movement::body::eyes::Look::of_person,crates/f4-oracle/tests/body_speeds/eyes.rs::eyes_point_in_the_same_direction
 0x140d89ba0,ported,f4_ai::movement::speed::Hold::freedom,crates/f4-oracle/tests/body_speeds/speeds.rs::people_of_all_races_are_as_fast
 0x140d89c60,ported,f4_ai::movement::speed::Hold::freedom,crates/f4-oracle/tests/body_speeds/speeds.rs::people_of_all_races_are_as_fast
@@ -7638,7 +7638,7 @@ address,status,rust_path,note
 0x140d8a130,ported,f4_ai::life::actor::ActorLife::set_reanimated,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140d8a160,ported,f4_gameplay::wounds::down::Hurt::is_limp,crates/f4-oracle/tests/wounds/falls.rs::people_fall_and_get_up_the_same
 0x140d8a1f0,todo,,
-0x140d8a290,todo,,
+0x140d8a290,ported,f4_gameplay::equipment::figures::Clothing::impression,crates/f4-oracle/tests/equipment/figures.rs::what_is_worn_does_the_same
 0x140d8a370,todo,,
 0x140d8a3b0,todo,,
 0x140d8a610,ported,f4_ai::packages::choose::commands::Command,untested: whether they do a command is whether it has a package
@@ -7664,27 +7664,27 @@ address,status,rust_path,note
 0x140d8dd00,dropped,,"Only joins making the hit of a trap and being hit, which have rows of their own"
 0x140d8dd60,todo,,
 0x140d8de20,todo,,
-0x140d8e180,todo,,
+0x140d8e180,ported,f4_gameplay::equipment::choosing::first_food,crates/f4-oracle/tests/equipment/choices.rs::people_choose_the_same
 0x140d8e220,todo,,
 0x140d8e250,todo,,
 0x140d8e270,todo,,
-0x140d8e290,todo,,
-0x140d8e370,todo,,
-0x140d8e400,todo,,
-0x140d8e540,todo,,
-0x140d8e5c0,todo,,
+0x140d8e290,ported,f4_gameplay::equipment::choosing::Dressing::take_best_weapon,crates/f4-oracle/tests/equipment/choices.rs::people_choose_the_same
+0x140d8e370,ported,f4_gameplay::equipment::taking_off::Dressing::take_each_off,crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off
+0x140d8e400,ported,f4_gameplay::equipment::choosing::Dressing::wear_again,crates/f4-oracle/tests/equipment/choices.rs::people_choose_the_same
+0x140d8e540,ported,f4_gameplay::equipment::figures::Protection::desirability,crates/f4-oracle/tests/equipment/figures.rs::what_is_worn_does_the_same
+0x140d8e5c0,ported,f4_gameplay::equipment::taking_off::Dressing::take_all_off,crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off
 0x140d8e7d0,todo,,
-0x140d8e930,todo,,
+0x140d8e930,ported,f4_gameplay::equipment::figures::weight_for,crates/f4-oracle/tests/equipment/figures.rs::what_is_worn_does_the_same
 0x140d8ea40,todo,,
 0x140d8ea70,todo,,
 0x140d8eb40,todo,,
-0x140d8eb70,todo,,
-0x140d8edd0,todo,,
-0x140d8ee10,todo,,
+0x140d8eb70,ported,f4_gameplay::equipment::rules::can_use_weapon,crates/f4-oracle/tests/equipment/choices.rs::people_choose_the_same
+0x140d8edd0,dropped,,only forgets a sum that the original keeps; f4_gameplay::equipment::figures::Protection works it out when it is asked
+0x140d8ee10,ported,f4_gameplay::equipment::letting_go::Dressing::drop,crates/f4-oracle/tests/equipment/leaving.rs::the_same_changes_when_things_leave
 0x140d8f620,todo,,
 0x140d8fbb0,todo,,
-0x140d8fc20,todo,,
-0x140d8fd20,todo,,
+0x140d8fc20,ported,f4_gameplay::equipment::letting_go::Dressing::can_be_disarmed,crates/f4-oracle/tests/equipment/leaving.rs::the_same_changes_when_things_leave
+0x140d8fd20,ported,f4_gameplay::equipment::letting_go::Dressing::disarm,crates/f4-oracle/tests/equipment/leaving.rs::the_same_changes_when_things_leave
 0x140d90010,todo,,
 0x140d90410,todo,,
 0x140d904b0,todo,,
@@ -7734,8 +7734,8 @@ address,status,rust_path,note
 0x140d96fc0,ported,f4_ai::life::fading::Visibility::appear,crates/f4-oracle/tests/life/fading.rs::people_fade_the_same
 0x140d96ff0,ported,f4_ai::life::fading::Visibility::vanish,crates/f4-oracle/tests/life/fading.rs::people_fade_the_same
 0x140d97020,dropped,,nothing in the executable refers to it
-0x140d97050,todo,,
-0x140d97160,todo,,
+0x140d97050,ported,f4_gameplay::equipment::figures::Protection::of_worn,crates/f4-oracle/tests/equipment/figures.rs::what_is_worn_does_the_same
+0x140d97160,ported,f4_gameplay::equipment::figures::Protection::of_piece,crates/f4-oracle/tests/equipment/figures.rs::what_is_worn_does_the_same
 0x140d971b0,dropped,,nothing in the executable refers to it
 0x140d97220,todo,,
 0x140d972a0,todo,,
@@ -7840,9 +7840,9 @@ address,status,rust_path,note
 0x140da42e0,ported,f4_gameplay::factions::Member::cares_about_crimes,crates/f4-oracle/tests/factions.rs::people_are_in_the_same_factions
 0x140da4320,dropped,,f4_world::references::Reference::base is it
 0x140da4330,todo,,
-0x140da4360,todo,,
-0x140da4430,todo,,
-0x140da4540,todo,,
+0x140da4360,ported,f4_gameplay::equipment::putting_on::Dressing::has_to_wait,crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off
+0x140da4430,ported,f4_gameplay::equipment::putting_on::Dressing::wait_to_put_on,crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off
+0x140da4540,ported,f4_gameplay::equipment::queue::Gear::wait,crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off
 0x140da45c0,todo,,
 0x140da4600,ported,f4_gameplay::factions::Factions::join,crates/f4-oracle/tests/factions.rs::people_are_in_the_same_factions
 0x140da46c0,ported,f4_gameplay::factions::Member::is_in,crates/f4-oracle/tests/factions.rs::people_are_in_the_same_factions
@@ -7973,7 +7973,7 @@ address,status,rust_path,note
 0x140dadd30,dropped,,"makes or frees what only hands orders on to the controller, or frees the controller; values are freed by themselves here"
 0x140dadd70,dropped,,only passes the call on
 0x140dadd80,dropped,,only passes the call on
-0x140dadd90,todo,,
+0x140dadd90,ported,f4_gameplay::equipment::letting_go::Dressing::lose,crates/f4-oracle/tests/equipment/leaving.rs::the_same_changes_when_things_leave
 0x140dadf50,ported,f4_ai::looking::tracking::Tracking::turn_off,crates/f4-oracle/tests/head_tracking.rs::heads_follow_the_same_targets
 0x140dadfb0,todo,,
 0x140dae080,todo,,
@@ -8175,12 +8175,12 @@ address,status,rust_path,note
 0x140db9930,todo,,
 0x140db9ce0,ported,f4_gameplay::wounds::limbs::cripple,crates/f4-oracle/tests/wounds/limbs_off.rs::broken_limbs_have_the_same_effects
 0x140dba000,todo,,
-0x140dba020,todo,,
+0x140dba020,ported,f4_gameplay::equipment::choosing::Dressing::obey_script,crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off
 0x140dba280,todo,,
 0x140dba630,ported,f4_ai::packages::choose::daily::missed,crates/f4-oracle/tests/package_choice.rs::made_up_schedules_are_missed_alike
 0x140dba8b0,todo,,
 0x140dba950,generated,,
-0x140dba9e0,todo,,
+0x140dba9e0,ported,f4_gameplay::equipment::choosing::Dressing::wear_usual,crates/f4-oracle/tests/equipment/choices.rs::people_choose_the_same
 0x140dbb0d0,todo,,
 0x140dbb280,todo,,
 0x140dbb370,ported,f4_ai::conversation::can_speak,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
@@ -8213,12 +8213,12 @@ address,status,rust_path,note
 0x140dbe530,todo,,
 0x140dbe7b0,todo,,
 0x140dbe9a0,todo,,
-0x140dbea80,todo,,
-0x140dbf900,todo,,
+0x140dbea80,ported,f4_gameplay::equipment::putting_on::Dressing::wear,crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off
+0x140dbf900,ported,f4_gameplay::equipment::taking_off::Dressing::stop_wearing,crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off
 0x140dc0050,todo,,
-0x140dc0310,todo,,
-0x140dc0530,todo,,
-0x140dc0ea0,todo,,
+0x140dc0310,ported,f4_gameplay::equipment::choosing::Dressing::wear_outfit,crates/f4-oracle/tests/equipment/choices.rs::people_choose_the_same
+0x140dc0530,ported,f4_gameplay::equipment::putting_on::Dressing::add_worn,crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off
+0x140dc0ea0,ported,f4_gameplay::equipment::taking_off::Dressing::remove_worn,crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off
 0x140dc1280,todo,,
 0x140dc12d0,todo,,
 0x140dc1320,ported,f4_ai::extra::LastTurn::time_since,crates/f4-oracle/tests/plugin_world/life.rs::the_same_time_went_by
@@ -8268,7 +8268,7 @@ address,status,rust_path,note
 0x140dc3cd0,ported,f4_ai::movement::speed::Hindrances::change,crates/f4-oracle/tests/body_speeds/speeds.rs::people_of_all_races_are_as_fast
 0x140dc3e90,ported,f4_gameplay::factions::Member::factions,crates/f4-oracle/tests/factions.rs::people_are_in_the_same_factions
 0x140dc3ef0,todo,,
-0x140dc3f20,todo,,
+0x140dc3f20,ported,f4_gameplay::equipment::figures::weight_worn,crates/f4-oracle/tests/equipment/figures.rs::what_is_worn_does_the_same
 0x140dc4040,dropped,,nothing in the executable refers to it
 0x140dc4080,todo,,
 0x140dc40a0,todo,,
@@ -8319,11 +8319,11 @@ address,status,rust_path,note
 0x140dc5e00,dropped,,nothing in the executable refers to it
 0x140dc5e40,dropped,,nothing in the executable refers to it
 0x140dc5e80,ported,f4_ai::movement::body::fall::Support::wanted,crates/f4-oracle/tests/body_speeds/falls.rs::people_fall_at_the_same_time
-0x140dc5f30,todo,,
-0x140dc5fd0,todo,,
+0x140dc5f30,dropped,,nobody registers for events of what somebody puts on: what others have to hear is the list f4_gameplay::equipment::Dressing::deeds
+0x140dc5fd0,dropped,,nobody registers for events of what somebody puts on: what others have to hear is the list f4_gameplay::equipment::Dressing::deeds
 0x140dc6010,dropped,,f4_ai::life::Deed::Tell with News::Killed goes to whoever implements f4_ai::life::Others
 0x140dc60b0,dropped,,nothing in the executable refers to it
-0x140dc60e0,todo,,
+0x140dc60e0,dropped,,nobody registers for events of what somebody puts on: what others have to hear is the list f4_gameplay::equipment::Dressing::deeds
 0x140dc6180,dropped,,nothing in the executable refers to it
 0x140dc61c0,todo,,
 0x140dc6260,dropped,,nothing in the executable refers to it
@@ -8359,8 +8359,8 @@ address,status,rust_path,note
 0x140dc71e0,dropped,,nothing that the game calls leads to it
 0x140dc7230,dropped,,nothing in the executable refers to it
 0x140dc72b0,todo,,
-0x140dc7390,todo,,
-0x140dc74e0,todo,,
+0x140dc7390,merged,,0x140d8fc20
+0x140dc74e0,merged,,0x140d8fd20
 0x140dc76e0,dropped,,nothing in the executable refers to it
 0x140dc77b0,dropped,,nothing in the executable refers to it
 0x140dc7830,dropped,,nothing in the executable refers to it
@@ -8564,7 +8564,7 @@ address,status,rust_path,note
 0x140dd1b30,dropped,,nothing in the executable refers to it
 0x140dd1bb0,todo,,
 0x140dd1c50,dropped,,nothing in the executable refers to it
-0x140dd1cc0,todo,,
+0x140dd1cc0,merged,,0x140dba9e0
 0x140dd1dc0,dropped,,nothing in the executable refers to it
 0x140dd1ea0,dropped,,nothing in the executable refers to it
 0x140dd1f20,dropped,,nothing in the executable refers to it
@@ -8574,8 +8574,8 @@ address,status,rust_path,note
 0x140dd21c0,dropped,,nothing in the executable refers to it
 0x140dd21e0,dropped,,nothing that the game calls leads to it
 0x140dd2280,dropped,,nothing that the game calls leads to it
-0x140dd22f0,todo,,
-0x140dd2380,todo,,
+0x140dd22f0,merged,,0x140dadd90
+0x140dd2380,merged,,0x140dba020
 0x140dd2440,dropped,,nothing in the executable refers to it
 0x140dd2490,dropped,,nothing in the executable refers to it
 0x140dd2510,todo,,
@@ -8590,7 +8590,7 @@ address,status,rust_path,note
 0x140dd2a80,dropped,,nothing in the executable refers to it
 0x140dd2b00,dropped,,nothing in the executable refers to it
 0x140dd2b80,dropped,,nothing in the executable refers to it
-0x140dd2c20,todo,,
+0x140dd2c20,merged,,0x140d8e5c0
 0x140dd2d50,dropped,,nothing in the executable refers to it
 0x140dd2e00,dropped,,nothing in the executable refers to it
 0x140dd2e80,dropped,,nothing in the executable refers to it
@@ -8631,7 +8631,7 @@ address,status,rust_path,note
 0x140dd4290,dropped,,nothing that the game calls leads to it
 0x140dd4330,dropped,,nothing in the executable refers to it
 0x140dd4380,todo,,
-0x140dd4410,todo,,
+0x140dd4410,merged,,0x140d8e180
 0x140dd44c0,dropped,,nothing in the executable refers to it
 0x140dd4510,todo,,
 0x140dd45d0,dropped,,nothing in the executable refers to it
@@ -8679,12 +8679,12 @@ address,status,rust_path,note
 0x140dd61d0,dropped,,nothing in the executable refers to it
 0x140dd6240,ported,f4_ai::combat::actor::status::witnesses,crates/f4-oracle/tests/fighters/status.rs::the_same_people_learn_of_a_death
 0x140dd6380,merged,,0x14070e340
-0x140dd6410,todo,,
+0x140dd6410,merged,,0x140d8e180
 0x140dd6500,dropped,,nothing that the game calls leads to it
 0x140dd6600,merged,,0x14070e340
 0x140dd6690,dropped,,nothing that the game calls leads to it
 0x140dd6770,todo,,
-0x140dd6830,todo,,
+0x140dd6830,merged,,0x140dc0310
 0x140dd68d0,dropped,,nothing in the executable refers to it
 0x140dd6960,todo,,
 0x140dd6a30,merged,,0x140dd6960
@@ -8710,7 +8710,7 @@ address,status,rust_path,note
 0x140dd7b00,todo,,
 0x140dd7c00,todo,,
 0x140dd7ce0,dropped,,nothing in the executable refers to it
-0x140dd7d30,todo,,
+0x140dd7d30,merged,,0x140d8fc20
 0x140dd7e20,todo,,
 0x140dd7f00,dropped,,nothing in the executable refers to it
 0x140dd7fb0,todo,,
@@ -8718,7 +8718,7 @@ address,status,rust_path,note
 0x140dd8150,dropped,,nothing in the executable refers to it
 0x140dd8200,todo,,
 0x140dd82f0,todo,,
-0x140dd83e0,todo,,
+0x140dd83e0,merged,,0x140d97050
 0x140dd8490,merged,,0x1409da020
 0x140dd8540,merged,,0x1409da020
 0x140dd85f0,dropped,,nothing in the executable refers to it
@@ -8769,7 +8769,7 @@ address,status,rust_path,note
 0x140dd9750,ported,f4_ai::lists::effects::EffectLists::uncover_for,crates/f4-oracle/tests/levels/effects.rs::the_same_effects_end
 0x140dd97d0,todo,,
 0x140dd9880,ported,f4_gameplay::inventory::trade::will_trade,crates/f4-oracle/tests/inventories/worth.rs::merchants_trade_the_same
-0x140dd9930,todo,,
+0x140dd9930,ported,f4_gameplay::equipment::putting_on::Dressing::change_values,crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off
 0x140dd99f0,merged,,0x140dd9930
 0x140dd9ab0,dropped,,nothing in the executable refers to it
 0x140dd9b00,ported,f4_scene::limbs::fate::Odds::broken_limbs,crates/f4-oracle/tests/limbs/breaking.rs::the_same_limbs_break
@@ -8864,7 +8864,7 @@ address,status,rust_path,note
 0x140dde5d0,todo,,
 0x140dde6a0,todo,,
 0x140dde780,todo,,
-0x140dde860,todo,,
+0x140dde860,merged,,0x140d8e370
 0x140dde9b0,dropped,,nothing in the executable refers to it
 0x140ddea40,dropped,,a table of what an actor does with each kind of message; whoever gets a `Message` matches the enum here
 0x140ddeb90,dropped,,a table of what an actor does with each kind of message; whoever gets a `Message` matches the enum here
@@ -8965,7 +8965,7 @@ address,status,rust_path,note
 0x140de1bc0,dropped,,nothing in the executable refers to it
 0x140de1be0,dropped,,nothing in the executable refers to it
 0x140de1c00,dropped,,nothing in the executable refers to it
-0x140de1c10,todo,,
+0x140de1c10,merged,,0x140d97050
 0x140de1ca0,dropped,,nothing in the executable refers to it
 0x140de1d30,dropped,,nothing in the executable refers to it
 0x140de1d70,dropped,,nothing in the executable refers to it
@@ -9073,14 +9073,14 @@ address,status,rust_path,note
 0x140de5a70,dropped,,nothing in the executable refers to it
 0x140de5ad0,dropped,,nothing in the executable refers to it
 0x140de5b00,ported,f4_ai::packages::choose::daily::Candidates::missable,crates/f4-oracle/tests/package_choice.rs::moments_and_missed_days_have_the_same_packages
-0x140de5c60,todo,,
+0x140de5c60,merged,,0x140dc3f20
 0x140de5d50,dropped,,nothing in the executable refers to it
 0x140de5d70,dropped,,nothing in the executable refers to it
 0x140de5e40,dropped,,nothing in the executable refers to it
 0x140de5e60,todo,,
 0x140de5e90,todo,,
-0x140de5eb0,todo,,
-0x140de5f50,todo,,
+0x140de5eb0,merged,,0x140dc0310
+0x140de5f50,merged,,0x140dc0310
 0x140de5f60,dropped,,nothing in the executable refers to it
 0x140de60a0,dropped,,nothing in the executable refers to it
 0x140de61a0,dropped,,nothing in the executable refers to it
@@ -9089,7 +9089,7 @@ address,status,rust_path,note
 0x140de6310,dropped,,nothing in the executable refers to it
 0x140de6340,dropped,,nothing in the executable refers to it
 0x140de63a0,dropped,,nothing in the executable refers to it
-0x140de6400,todo,,
+0x140de6400,merged,,0x140d8a290
 0x140de64e0,dropped,,nothing that the game calls leads to it
 0x140de6550,todo,,
 0x140de65a0,ported,f4_gameplay::wounds::struck::Thing::touch,crates/f4-oracle/tests/wounds/bleeding.rs::things_hurt_the_same
@@ -9417,7 +9417,7 @@ address,status,rust_path,note
 0x140def0f0,merged,,0x140deed30
 0x140def140,todo,,
 0x140def180,merged,,0x140def140
-0x140def1c0,todo,,
+0x140def1c0,merged,,0x140d97050
 0x140def220,dropped,,a table of what an actor does with each kind of message; whoever gets a `Message` matches the enum here
 0x140def2e0,dropped,,nothing in the executable refers to it
 0x140def4f0,dropped,,nothing in the executable refers to it
@@ -9637,7 +9637,7 @@ address,status,rust_path,note
 0x140df3fe0,todo,,
 0x140df3ff0,dropped,,nothing in the executable refers to it
 0x140df4000,todo,,
-0x140df4010,todo,,
+0x140df4010,merged,,0x140d97050
 0x140df4090,ported,f4_core::maths::direction,
 0x140df4140,dropped,,nothing in the executable refers to it
 0x140df4150,merged,,0x140026ac0
@@ -9825,7 +9825,7 @@ address,status,rust_path,note
 0x140dfd310,todo,,
 0x140dfd890,todo,,
 0x140dfde80,todo,,
-0x140dfdf90,todo,,
+0x140dfdf90,ported,f4_gameplay::equipment::putting_on::Dressing::load_from_inventory,crates/f4-oracle/tests/equipment/leaving.rs::the_same_changes_when_things_leave
 0x140dfe140,dropped,,"a cached answer, which is worked out when somebody asks: `actor::status::speaks_for`"
 0x140dfe180,ported,f4_ai::combat::actor::status::fights_only_combatants,crates/f4-oracle/tests/fighters/status.rs::combatants_are_found_the_same
 0x140dfe2c0,ported,f4_ai::combat::actor::status::speaks_for,crates/f4-oracle/tests/fighters/status.rs::combatants_are_found_the_same
@@ -9856,7 +9856,7 @@ address,status,rust_path,note
 0x140dffc20,todo,,
 0x140dffd00,todo,,
 0x140dffd20,todo,,
-0x140dffd80,todo,,
+0x140dffd80,ported,f4_gameplay::equipment::choosing::unarmed,crates/f4-oracle/tests/equipment/figures.rs::what_is_worn_does_the_same
 0x140dffdd0,todo,,
 0x140dfff60,ported,f4_ai::combat::actor::hands::Hands::shooter,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
 0x140e00030,todo,,
@@ -10431,24 +10431,24 @@ address,status,rust_path,note
 0x140e1ba00,dropped,,nothing in the executable refers to it
 0x140e1ba50,todo,,
 0x140e1bb80,todo,,
-0x140e1bcd0,todo,,
+0x140e1bcd0,ported,f4_gameplay::equipment::putting_on::Dressing::put_on,crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off
 0x140e1bf80,todo,,
 0x140e1c040,todo,,
-0x140e1c0b0,todo,,
+0x140e1c0b0,ported,f4_gameplay::equipment::taking_off::Dressing::take_off,crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off
 0x140e1c270,todo,,
 0x140e1c330,todo,,
-0x140e1c390,todo,,
+0x140e1c390,ported,f4_gameplay::equipment::taking_off::Dressing::empty,crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off
 0x140e1c5e0,dropped,,nothing in the executable refers to it
 0x140e1c650,todo,,
-0x140e1c690,todo,,
-0x140e1c750,todo,,
+0x140e1c690,ported,f4_gameplay::equipment::taking_off::Dressing::take_off_where,crates/f4-oracle/tests/equipment/choices.rs::people_choose_the_same
+0x140e1c750,ported,f4_gameplay::equipment::taking_off::Dressing::toggle,crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off
 0x140e1cbc0,dropped,,nothing in the executable refers to it
-0x140e1cc90,todo,,
-0x140e1cd00,todo,,
-0x140e1cee0,todo,,
-0x140e1d070,todo,,
+0x140e1cc90,ported,f4_gameplay::equipment::putting_on::Dressing::is_being_replaced,crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off
+0x140e1cd00,ported,f4_gameplay::equipment::rules::Dressing::obstacle,crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off
+0x140e1cee0,ported,f4_gameplay::equipment::putting_on::Dressing::wanted_slot,crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off
+0x140e1d070,ported,f4_gameplay::equipment::taking_off::Dressing::slot_in_use,crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off
 0x140e1d100,todo,,
-0x140e1d250,todo,,
+0x140e1d250,ported,f4_gameplay::equipment::putting_on::Dressing::hold_again,crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off
 0x140e1d370,merged,,0x1409e2290
 0x140e1d3a0,dropped,,nothing in the executable refers to it
 0x140e1d410,dropped,,nothing in the executable refers to it
@@ -10456,8 +10456,8 @@ address,status,rust_path,note
 0x140e1d4d0,dropped,,nothing in the executable refers to it
 0x140e1d580,dropped,,nothing in the executable refers to it
 0x140e1d5f0,dropped,,nothing in the executable refers to it
-0x140e1d6d0,todo,,
-0x140e1d780,todo,,
+0x140e1d6d0,merged,,0x140e1bcd0
+0x140e1d780,merged,,0x140e1c0b0
 0x140e1d850,dropped,,nothing in the executable refers to it
 0x140e1d8b0,dropped,,nothing in the executable refers to it
 0x140e1d930,merged,,0x140008400
@@ -10489,10 +10489,10 @@ address,status,rust_path,note
 0x140e1e2e0,dropped,,nothing in the executable refers to it
 0x140e1e350,dropped,,nothing in the executable refers to it
 0x140e1e530,todo,,
-0x140e1eb50,todo,,
+0x140e1eb50,ported,f4_gameplay::equipment::putting_on::Dressing::replace,crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off
 0x140e1f180,dropped,,nothing in the executable refers to it
 0x140e1f200,dropped,,nothing in the executable refers to it
-0x140e1f260,todo,,
+0x140e1f260,merged,,0x140e1d070
 0x140e1f2d0,todo,,
 0x140e1f3a0,dropped,,nothing in the executable refers to it
 0x140e1f420,dropped,,nothing in the executable refers to it
@@ -10502,14 +10502,14 @@ address,status,rust_path,note
 0x140e1f5e0,dropped,,nothing in the executable refers to it
 0x140e1f690,dropped,,nothing in the executable refers to it
 0x140e1f740,dropped,,nothing in the executable refers to it
-0x140e1f7d0,todo,,
+0x140e1f7d0,merged,,0x140e1bcd0
 0x140e1f890,dropped,,nothing in the executable refers to it
 0x140e1f8e0,merged,,0x1406a5190
-0x140e1f9b0,todo,,
+0x140e1f9b0,ported,f4_gameplay::equipment::putting_on::Dressing::is_hurt,crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off
 0x140e1fab0,merged,,0x140e1f9b0
 0x140e1fbb0,dropped,,nothing that the game calls leads to it
-0x140e1fc90,todo,,
-0x140e1fd50,todo,,
+0x140e1fc90,merged,,0x140d8e370
+0x140e1fd50,merged,,0x140e1d070
 0x140e1fde0,merged,,0x1409da020
 0x140e1fe90,dropped,,nothing in the executable refers to it
 0x140e1ff20,dropped,,nothing in the executable refers to it
@@ -10518,10 +10518,10 @@ address,status,rust_path,note
 0x140e1ffd0,dropped,,nothing in the executable refers to it
 0x140e20000,merged,,0x140007810
 0x140e20060,todo,,
-0x140e203a0,todo,,
+0x140e203a0,ported,f4_gameplay::equipment::taking_off::Dressing::take_off,crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off
 0x140e206e0,dropped,,nothing in the executable refers to it
 0x140e20700,dropped,,nothing in the executable refers to it
-0x140e20840,todo,,
+0x140e20840,merged,,0x140e1c690
 0x140e20a60,merged,,0x1409e4380
 0x140e20ea0,dropped,,nothing in the executable refers to it
 0x140e20ef0,dropped,,nothing in the executable refers to it
@@ -10790,13 +10790,13 @@ address,status,rust_path,note
 0x140e2bcb0,ported,f4_ai::packages::choose::interruptions::Errands::resume,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e2bf20,ported,f4_ai::life::harm::ActorLife::harm,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140e2bf50,dropped,,"sums of values are not remembered, they are added up each time"
-0x140e2bf70,todo,,
-0x140e2c100,todo,,
-0x140e2c220,todo,,
-0x140e2c3e0,todo,,
-0x140e2c630,todo,,
-0x140e2c880,todo,,
-0x140e2ca00,todo,,
+0x140e2bf70,ported,f4_gameplay::equipment::Gear::in_slot,crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off
+0x140e2c100,ported,f4_gameplay::equipment::Gear::at,crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off
+0x140e2c220,ported,f4_gameplay::equipment::Gear::in_slot,crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off
+0x140e2c3e0,ported,f4_gameplay::equipment::putting_on::Dressing::use_in,crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off
+0x140e2c630,ported,f4_gameplay::equipment::taking_off::Dressing::stop_using,crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off
+0x140e2c880,ported,f4_gameplay::equipment::taking_off::Dressing::stop_using_all,crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off
+0x140e2ca00,ported,f4_gameplay::equipment::taking_off::Dressing::tell_of_weapons,crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off
 0x140e2cbe0,dropped,,nothing in the executable refers to it
 0x140e2cc60,dropped,,"whether a flag is set, which is a field of Offense"
 0x140e2cc70,ported,f4_gameplay::crime::offenses::Offenses::change,crates/f4-oracle/tests/factions.rs::pickpockets_are_treated_alike
@@ -11739,12 +11739,12 @@ address,status,rust_path,note
 0x140e70580,todo,,
 0x140e705d0,todo,,
 0x140e70850,todo,,
-0x140e708a0,todo,,
-0x140e70a60,todo,,
+0x140e708a0,ported,f4_gameplay::equipment::queue::Dressing::do_waiting,crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off
+0x140e70a60,ported,f4_gameplay::equipment::queue::Dressing::put_on_waiting,crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off
 0x140e70ba0,todo,,
-0x140e70bc0,todo,,
-0x140e70d50,todo,,
-0x140e70e40,todo,,
+0x140e70bc0,ported,f4_gameplay::equipment::queue::Gear::wait,crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off
+0x140e70d50,ported,f4_gameplay::equipment::queue::Gear::forget,crates/f4-oracle/tests/equipment/choices.rs::people_choose_the_same
+0x140e70e40,dropped,,empties a list that is the public field f4_gameplay::equipment::Gear::waiting
 0x140e70ef0,todo,,
 0x140e70f50,todo,,
 0x140e70f80,todo,,
@@ -11975,9 +11975,9 @@ address,status,rust_path,note
 0x140e799f0,ported,f4_ai::perks::Perks::at,crates/f4-oracle/tests/actor_values/perks.rs::people_have_their_perks
 0x140e79a30,ported,f4_ai::perks::Perks::apply_all_again,crates/f4-oracle/tests/actor_values/perks.rs::people_have_their_perks
 0x140e79a80,generated,,
-0x140e79aa0,todo,,
+0x140e79aa0,dropped,,nobody registers for events of what somebody puts on: what others have to hear is the list f4_gameplay::equipment::Dressing::deeds
 0x140e79ac0,dropped,,nothing in the executable refers to it
-0x140e79ae0,todo,,
+0x140e79ae0,dropped,,nobody registers for events of what somebody puts on: what others have to hear is the list f4_gameplay::equipment::Dressing::deeds
 0x140e79b00,dropped,,nothing in the executable refers to it
 0x140e79b20,todo,,
 0x140e79b40,ported,f4_ai::life::actor::ActorLife::hold_death,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
@@ -12008,8 +12008,8 @@ address,status,rust_path,note
 0x140e7a900,ported,f4_ai::packages::choose::interruptions::Errands::fight,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e7aa10,todo,,
 0x140e7ac10,todo,,
-0x140e7ace0,todo,,
-0x140e7ad00,todo,,
+0x140e7ace0,dropped,,the lock of a list that only one owner changes here
+0x140e7ad00,dropped,,gives a list that is the public field f4_gameplay::equipment::Gear::in_use
 0x140e7ad20,todo,,
 0x140e7b970,todo,,
 0x140e7b990,todo,,
@@ -12304,9 +12304,9 @@ address,status,rust_path,note
 0x140e8f250,todo,,
 0x140e8f300,todo,,
 0x140e8f480,todo,,
-0x140e8f4d0,todo,,
-0x140e8f4f0,todo,,
-0x140e8f510,todo,,
+0x140e8f4d0,ported,f4_gameplay::equipment::footsteps::StepEvents::is_step,crates/f4-oracle/tests/equipment/figures.rs::the_same_events_are_steps
+0x140e8f4f0,ported,f4_gameplay::equipment::footsteps::StepEvents::is_step_in_air,crates/f4-oracle/tests/equipment/figures.rs::the_same_events_are_steps
+0x140e8f510,ported,f4_gameplay::equipment::footsteps::StepEvents::find,crates/f4-oracle/tests/equipment/figures.rs::the_same_events_are_steps
 0x140e8f950,dropped,,nothing in the executable refers to it
 0x140e8f9b0,dropped,,nothing that the game calls leads to it
 0x140e8fa30,dropped,,nothing in the executable refers to it
@@ -12660,7 +12660,7 @@ address,status,rust_path,note
 0x140e9ea70,todo,,
 0x140e9eb70,ported,f4_gameplay::progress::chart::Progress::take_perk,crates/f4-oracle/tests/progress.rs::deeds_and_choices_lead_to_the_same_player
 0x140e9ec40,todo,,
-0x140e9eca0,todo,,
+0x140e9eca0,ported,f4_gameplay::equipment::letting_go::Dressing::player_drops,crates/f4-oracle/tests/equipment/leaving.rs::the_same_changes_when_things_leave
 0x140e9f180,todo,,
 0x140e9f220,todo,,
 0x140e9f370,dropped,,nothing in the executable refers to it
@@ -12931,7 +12931,7 @@ address,status,rust_path,note
 0x140eb8df0,ported,f4_gameplay::extra::SafeToSave::allows,crates/f4-oracle/tests/plugin_world/life.rs::the_player_may_save_and_is_warned_the_same
 0x140eb8e40,todo,,
 0x140eb8e60,todo,,
-0x140eb8e80,todo,,
+0x140eb8e80,ported,f4_gameplay::equipment::putting_on::Dressing::add_worn,crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off
 0x140eb8f40,todo,,
 0x140eb8f80,todo,,
 0x140eb8ff0,todo,,

@@ -146,7 +146,7 @@ impl Inventory {
     }
 
     /// Adds the clothes of an outfit that are not there yet.
-    fn add_outfit(&mut self, holder: &Holder, outfit: FormId, pieces: &Outfit, exchange: &mut Exchange<'_>) {
+    pub(crate) fn add_outfit(&mut self, holder: &Holder, outfit: FormId, pieces: &Outfit, exchange: &mut Exchange<'_>) {
         for piece in pieces.items.iter().flatten() {
             let deliveries = match exchange.forms.type_of(piece.id) {
                 Some(LeveledItem::TAG) => exchange.draw(piece.id, holder.level, 1, None),
