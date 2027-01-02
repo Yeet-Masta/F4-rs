@@ -1,6 +1,6 @@
 # 2-inventory: what people and containers have
 
-Needs `2-weapons-made`, which was not in `main` and whose pull request still said `WIP:` when this was written. Its branch is merged into this one: `Particulars::assembly` is its `Assembly`, and `Dice` its `Assembler`.
+Needs `2-weapons-made` (pull request 46), which was not in `main` when this was written. Its branch is merged into this one: `Particulars::assembly` is its `Assembly`, and `Dice` its `Assembler`.
 
 Dependencies: none that is new to the workspace. `f4-gameplay` uses `bitflags` and `f4-core` now, and `f4-oracle` uses `f4-gameplay` in tests. So `Cargo.lock` and the `Cargo.toml` of both changed, which the brief does not name.
 
