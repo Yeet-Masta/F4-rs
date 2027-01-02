@@ -151,7 +151,7 @@ impl Assembly {
         let Some(point) = point_of(part, forms) else { return false };
         let is_free_on = |labels| points(labels, forms).any(|label| label == point);
         part.target.is_none_or(|target| target == object.tag)
-            && labels(&part.associations, KeywordKind::ModAssociation, forms).all(|label| keywords.contains(&label))
+            && labels(&part.needed_labels, KeywordKind::ModAssociation, forms).all(|label| keywords.contains(&label))
             && (is_free_on(object.attach_points)
                 || self
                     .known_parts(forms)
@@ -179,6 +179,13 @@ impl Assembly {
         if let Some(place) = self.parts.iter().position(|attached| attached.part == part && attached.index == index) {
             self.parts.remove(place);
         }
+    }
+
+    /// Takes off the first of these parts, at whatever place it is, and says whether there was one. Parts that were on it
+    /// stay as well.
+    pub fn detach_anywhere(&mut self, part: Link<Part>) -> bool {
+        let place = self.parts.iter().position(|attached| attached.part == part);
+        place.map(|place| self.parts.remove(place)).is_some()
     }
 
     /// Takes off all parts that have no place, and gives their number.

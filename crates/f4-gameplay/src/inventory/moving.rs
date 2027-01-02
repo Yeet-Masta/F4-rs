@@ -499,6 +499,9 @@ impl Exchange<'_> {
     /// Gives a new thing its parts, if its form has templates, and says whether it has some now.
     fn assemble(&mut self, object: FormId, conditions: Option<&Conditions>, particulars: &mut Particulars) -> bool {
         particulars.assembly = self.supply.assemble(object, conditions);
+        if let Some(assembly) = &particulars.assembly {
+            particulars.item.name_after_parts(object, assembly, self.forms);
+        }
         particulars.assembly.is_some()
     }
 

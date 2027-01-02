@@ -57,7 +57,7 @@ pub struct Equipment {
     pub attach_points: Vec<Option<Link<Keyword>>>,
     /// Kinds of damage besides the usual one, and how much of each it does or stops. None is there twice.
     pub damage_types: Vec<(Link<DamageType>, u32)>,
-    /// Actor values that it changes.
+    /// Actor values that it changes. The game takes them as whole numbers here, although they are read with a point.
     pub properties: Properties,
 }
 
