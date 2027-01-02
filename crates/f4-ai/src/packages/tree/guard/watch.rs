@@ -213,7 +213,18 @@ impl Guard {
 
     /// Whether what they guard is one of these forms: the thing, what it is one of, or the cell of a place without a
     /// thing. The game asks this for the condition `GetIsWarningAbout`.
-    pub fn guards_any(&self, forms: &[Link<Any>], world: &impl Surroundings) -> bool {
+    pub fn guards_any(&mut self, given: &Given<'_, impl Strangers>, forms: &[Link<Any>]) -> bool {
+        self.look_up_thing(given);
+        self.is_around_any(forms, given.finder.world)
+    }
+
+    /// The same for who guards areas.
+    pub fn guards_any_in_areas(&mut self, given: &Given<'_, impl Strangers>, forms: &[Link<Any>]) -> bool {
+        self.look_up_areas(given);
+        self.is_around_any(forms, given.finder.world)
+    }
+
+    fn is_around_any(&self, forms: &[Link<Any>], world: &impl Surroundings) -> bool {
         let Some(area) = self.guarded_area else { return false };
         if let Some((thing, presence)) = there(area.reference(), world) {
             let is_it = |form: &Link<Any>| Some(form.id) == world.id(thing) || Some(*form) == presence.base;

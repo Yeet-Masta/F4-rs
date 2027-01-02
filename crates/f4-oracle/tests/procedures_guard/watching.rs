@@ -117,15 +117,32 @@ struct Seen {
     listed: usize,
 }
 
+/// Whether the game can look up the areas without a crash, after ours did.
+///
+/// To guard around somebody who is gone crashes it, as it makes copies of the area. Ours has an area where nobody is,
+/// and looks for another one in the next frame. If both places are the same area, the game gives it back twice when
+/// that is gone, so this takes one of them away.
+fn can_game_look_up(guard: &Guard, guards_areas: bool, was_valid: bool, state: Object, model: &Model) -> bool {
+    let guarded = guard.guarded_area.and_then(|area| area.reference());
+    if !guards_areas && guarded.is_some_and(|guarded| model.thing(guarded).is_none()) {
+        return false;
+    }
+    if !was_valid && read::<Object>(state, 0x20) == read::<Object>(state, 0x10) {
+        write(state, 0x20, 0_usize);
+    }
+    true
+}
+
 fn guards_the_same(game: &Game, seed: u32, seen: &mut Seen) {
     const NEW: usize = 0x1_406e_2420;
     const STOP: usize = 0x1_406e_2850;
-    const FITS_LIST: usize = 0x1_406e_2c20;
-    /// The table of functions and the function for a frame: to guard a thing, and to guard areas.
-    const KINDS: [[usize; 2]; 2] = [[0x1_42cf_57b8 - 0x60, 0x1_406e_1da0], [0x1_42cf_5a18 - 0x60, 0x1_406e_2190]];
+    /// The table of functions, the function for a frame, and whether what they guard is in a list: to guard a thing,
+    /// and to guard areas.
+    const KINDS: [[usize; 3]; 2] =
+        [[0x1_42cf_57b8 - 0x60, 0x1_406e_1da0, 0x1_406e_1e30], [0x1_42cf_5a18 - 0x60, 0x1_406e_2190, 0x1_406e_2220]];
     let mut random = Random::new(seed);
     let guards_areas = seed % 2 == 0;
-    let [class, process] = KINDS[usize::from(guards_areas)];
+    let [class, process, is_listed] = KINDS[usize::from(guards_areas)];
     let nearness = game.settings::<Nearness>(0);
     let vigilance = game.settings::<Vigilance>(if seed % 4 == 0 { seed } else { 0 });
     let mut model = Model::new(&mut random);
@@ -169,34 +186,7 @@ fn guards_the_same(game: &Game, seed: u32, seen: &mut Seen) {
         let given = Given { procedure: &procedure, inputs: &mut our, finder: &finder };
         let sentry =
             Sentry { closeness: CLOSENESS[model.level as usize], is_scene_busy: model.is_scene_busy, clock: now() };
-        let before = guard.guarded_area;
-        let mut watcher = Ours::new(&model, None, 0, 0.0);
-        let our_outcome = if guards_areas {
-            guard.go_on_in_areas(&given, &sentry, &vigilance, forms(), &mut watcher)
-        } else {
-            guard.go_on(&given, &sentry, &vigilance, forms(), &mut watcher)
-        };
-        // To guard around somebody who is gone crashes the game, as it makes copies of the area. Ours has an area where
-        // nobody is, and looks for another one in the next frame.
-        let guarded = guard.guarded_area.and_then(|area| area.reference());
-        if !guards_areas && guarded.is_some_and(|guarded| model.thing(guarded).is_none()) {
-            return;
-        }
-        // If both places are the same area, the game gives it back twice when that is gone, and can crash.
-        if !before.is_some_and(|area| area.is_valid(&model))
-            && read::<Object>(state, 0x20) == read::<Object>(state, 0x10)
-        {
-            write(state, 0x20, 0_usize);
-        }
-        let (outcome, events) = their.run(game, &model, process);
-        let what = format!("seed {seed}, frame {frame}, {inputs:?}\n{model:?}");
-        assert_eq!(watcher.events, events, "{what}");
-        assert_eq!(our_outcome, outcome, "{what}");
-        assert_eq!(our_areas(&guard, &model), their_areas(state), "{what}");
-        seen.warnings += events.iter().filter(|event| matches!(event, Event::Warned(..))).count();
-        seen.suspicions += usize::from(matches!(inputs[1], Input::Target(_)) && events.len() > 2);
-
-        // Whether what they guard is in a list of any forms.
+        // Whether what they guard is in a list of any forms, which can be asked before the first frame.
         let place = one_of(&mut random, &[2, THING, 7]);
         let listed = [
             things().objects[place],
@@ -207,9 +197,44 @@ fn guards_the_same(game: &Game, seed: u32, seen: &mut Seen) {
         let list = room(0x10);
         set_list(list, listed);
         let links: Vec<_> = listed.iter().map(|&form| Link::new(FormId(read(form, 0x14)))).collect();
-        let is_listed = call!(game, FITS_LIST, fn(Object, Object, Object) -> bool, state, their.context(), list);
-        assert_eq!(guard.guards_any(&links, &model), is_listed, "{links:?} {what}");
-        seen.listed += usize::from(is_listed);
+        let what = format!("seed {seed}, frame {frame}, {links:?}, {inputs:?}\n{model:?}");
+        let asks = |guard: &mut Guard, seen: &mut Seen| {
+            let is_valid = guard.guarded_area.is_some_and(|area| area.is_valid(&model));
+            let ours =
+                if guards_areas { guard.guards_any_in_areas(&given, &links) } else { guard.guards_any(&given, &links) };
+            if !can_game_look_up(guard, guards_areas, is_valid, state, &model) {
+                return false;
+            }
+            let (procedure, context) = (their.procedure(), their.context());
+            let theirs = call!(game, is_listed, fn(Object, Object, Object) -> bool, procedure, context, list);
+            assert_eq!(ours, theirs, "{what}");
+            assert_eq!(our_areas(guard, &model), their_areas(state), "{what}");
+            seen.listed += usize::from(theirs);
+            true
+        };
+        let asks_first = chance(&mut random, 4);
+        if asks_first && !asks(&mut guard, seen) {
+            return;
+        }
+        let is_valid = guard.guarded_area.is_some_and(|area| area.is_valid(&model));
+        let mut watcher = Ours::new(&model, None, 0, 0.0);
+        let our_outcome = if guards_areas {
+            guard.go_on_in_areas(&given, &sentry, &vigilance, forms(), &mut watcher)
+        } else {
+            guard.go_on(&given, &sentry, &vigilance, forms(), &mut watcher)
+        };
+        if !can_game_look_up(&guard, guards_areas, is_valid, state, &model) {
+            return;
+        }
+        let (outcome, events) = their.run(game, &model, process);
+        assert_eq!(watcher.events, events, "{what}");
+        assert_eq!(our_outcome, outcome, "{what}");
+        assert_eq!(our_areas(&guard, &model), their_areas(state), "{what}");
+        seen.warnings += events.iter().filter(|event| matches!(event, Event::Warned(..))).count();
+        seen.suspicions += usize::from(matches!(inputs[1], Input::Target(_)) && events.len() > 2);
+        if !asks_first && !asks(&mut guard, seen) {
+            return;
+        }
     }
     let mut doer = Ours::new(&model, None, 0, 0.0);
     guard.stop(&mut doer);

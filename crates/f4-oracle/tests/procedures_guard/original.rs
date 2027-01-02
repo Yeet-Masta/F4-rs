@@ -981,6 +981,10 @@ impl Theirs {
         write(list, 0x20, read::<Object>(list, 0x20) - 0x30);
     }
 
+    pub fn procedure(&self) -> Object {
+        self.procedure
+    }
+
     pub fn context(&self) -> Object {
         self.context
     }
