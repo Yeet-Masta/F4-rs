@@ -390,6 +390,8 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Magic that has a price, but nothing that it is paid from, when a fighter chooses | Takes the price from whatever somebody chose before, and crashes if there is nothing | Is free | Nobody: the game has no such magic | None: there is nothing to compare |
 | A save of a fighter who holds magic that does not exist any more, after a mod is gone | The game crashes | Is written | Who removes a mod in the middle of a fight | None: there is nothing to compare |
 | Bullets and weapons in the save of a fight that do not exist any more | Keeps empty places for them until somebody looks at their things again | Leaves them out | Nobody | `both_choose_the_same_at_the_same_moment` in `crates/f4-oracle/tests/combat_weapons/whole.rs` |
+| The order of radio stations, as the Pip-Boy's movie gets them | That of a hash table | That in which they were found | Nobody, if the movie sorts them, which was not looked up | `stations_are_listed_the_same` gives the game our order |
+| The journal has more than `iMaxQuestObjectives` objectives | The Pip-Boy is told of the quest that is first afterwards, and takes that one out | It should be told of the one that is gone: `News::Dropped` | Who has 3,000 objectives | None, as it is up to who sends the news |
 
 ## Found, and not changed yet
 
@@ -461,6 +463,8 @@ What these are meant to do is not certain, and no file of the owner has them, so
 | Scenes and talk: scripts hear twice of the end of a line that was said by order and interrupted, and once per response that a line begins; a scene asks whether it can go on without somebody who is not there, and not without the thing that talks; when a package is done, the first active package action of its actor ends, which can be another one; a scene that was forgotten still goes to the phase that was about to come; a line with a challenge can take longer than a day until it can be tried again | Scripts of mods may rely on it, and it changes what players see |
 | Whoever fights forgets what they can throw when a save is loaded, as it has no bullets and counts as broken, and finds it again once something in their inventory changes. A fix is one line, `Item::is_whole` | Enemies throw fewer grenades after loading, and would throw more |
 | A weapon to throw that has bullets in its record is never used by fighters | Mods only: the game has none |
+| Small quests in the Pip-Boy: when one gets or loses its markers, all objectives in its entry lead to where that one does, until something becomes of the objective; if one is taken out of the journal, the whole entry for small quests goes until the next news of one | "Show on map" can lead to another place, and would not |
+| The dial of the radio moves by `fRadioStationChaseSpeed` in each frame, whatever time that took; it never arrives at a station beyond the end of the scale; and who switches the radio off, on and off again at the page lets the player reach for the dial when it goes off | It changes what players see |
 
 ## Kept for good
 

@@ -9635,15 +9635,15 @@ address,status,rust_path,note
 0x140b84b20,todo,,
 0x140b84c90,dropped,,nothing in the executable refers to it
 0x140b84ce0,dropped,,nothing in the executable refers to it
-0x140b84d30,todo,,
-0x140b84d60,todo,,
+0x140b84d30,generated,f4_ui::pipboy::log::LogPage,
+0x140b84d60,ported,f4_ui::pipboy::log::LogPage::write,crates/f4-oracle/tests/pipboy_quests/log.rs::the_same_numbers_are_listed
 0x140b853c0,dropped,,nothing in the executable refers to it
 0x140b85440,merged,,0x1409f8a10
 0x140b854d0,dropped,,nothing in the executable refers to it
 0x140b854f0,merged,,0x1409edf00
 0x140b85540,dropped,,nothing in the executable refers to it
 0x140b85590,merged,,0x1409ede60
-0x140b85640,todo,,
+0x140b85640,generated,,
 0x140b856d0,merged,,0x1409fc280
 0x140b85760,merged,,0x1409fc280
 0x140b85840,dropped,,nothing in the executable refers to it
@@ -9956,14 +9956,14 @@ address,status,rust_path,note
 0x140b993d0,generated,,
 0x140b994a0,dropped,,nothing in the executable refers to it
 0x140b994f0,dropped,,nothing in the executable refers to it
-0x140b99540,todo,,
-0x140b99570,todo,,
-0x140b99680,todo,,
-0x140b99880,todo,,
+0x140b99540,generated,f4_ui::pipboy::quests::page::QuestsPage,
+0x140b99570,ported,f4_ui::pipboy::quests::page::QuestsPage::write,crates/f4-oracle/tests/pipboy_quests/quests.rs::made_up_quests_are_listed_the_same
+0x140b99680,ported,f4_ui::pipboy::quests::page::QuestsPage::write_objectives,crates/f4-oracle/tests/pipboy_quests/quests.rs::made_up_quests_are_listed_the_same
+0x140b99880,ported,f4_ui::pipboy::quests::page::toggle,crates/f4-oracle/tests/pipboy_quests/quests.rs::the_same_quests_are_followed
 0x140b99990,dropped,,nothing in the executable refers to it
 0x140b999c0,merged,,0x1409fb6c0
-0x140b99a10,todo,,
-0x140b9a210,todo,,
+0x140b99a10,ported,f4_ui::pipboy::quests::page::QuestsPage::write,crates/f4-oracle/tests/pipboy_quests/quests.rs::made_up_quests_are_listed_the_same
+0x140b9a210,ported,f4_ui::pipboy::quests::page::QuestsPage::write_objectives,crates/f4-oracle/tests/pipboy_quests/quests.rs::made_up_quests_are_listed_the_same
 0x140b9a8a0,dropped,,nothing in the executable refers to it
 0x140b9a920,dropped,,nothing in the executable refers to it
 0x140b9a9b0,dropped,,nothing in the executable refers to it
@@ -9973,16 +9973,16 @@ address,status,rust_path,note
 0x140b9aaf0,dropped,,nothing in the executable refers to it
 0x140b9ac10,dropped,,nothing in the executable refers to it
 0x140b9ac50,dropped,,nothing in the executable refers to it
-0x140b9acc0,todo,,
+0x140b9acc0,ported,f4_ui::pipboy::quests::page::QuestsPage::write_objectives,crates/f4-oracle/tests/pipboy_quests/quests.rs::made_up_quests_are_listed_the_same
 0x140b9aea0,merged,,0x140b8acf0
 0x140b9af30,dropped,,nothing in the executable refers to it
 0x140b9afc0,dropped,,nothing in the executable refers to it
 0x140b9afe0,generated,,
 0x140b9b0b0,dropped,,nothing in the executable refers to it
 0x140b9b100,dropped,,nothing in the executable refers to it
-0x140b9b150,todo,,
-0x140b9b180,todo,,
-0x140b9b250,todo,,
+0x140b9b150,generated,f4_ui::pipboy::radio::RadioPage,
+0x140b9b180,ported,f4_ui::pipboy::radio::RadioPage::write,crates/f4-oracle/tests/pipboy_quests/radio.rs::stations_are_listed_the_same
+0x140b9b250,ported,f4_ui::pipboy::radio::RadioPage::reach_for_dial,crates/f4-oracle/tests/pipboy_quests/radio.rs::the_dial_moves_the_same
 0x140b9b390,dropped,,nothing in the executable refers to it
 0x140b9b660,dropped,,nothing in the executable refers to it
 0x140b9b6e0,dropped,,nothing in the executable refers to it
@@ -9999,7 +9999,7 @@ address,status,rust_path,note
 0x140b9bae0,merged,,0x1409edf00
 0x140b9bb10,dropped,,nothing in the executable refers to it
 0x140b9bb30,merged,,0x1409edf00
-0x140b9bb60,todo,,
+0x140b9bb60,ported,f4_ui::pipboy::radio::RadioPage::write,crates/f4-oracle/tests/pipboy_quests/radio.rs::stations_are_listed_the_same
 0x140b9bf90,merged,,0x140b8acf0
 0x140b9c020,generated,,
 0x140b9c0e0,dropped,,nothing in the executable refers to it
@@ -10065,9 +10065,9 @@ address,status,rust_path,note
 0x140ba02c0,generated,,
 0x140ba0380,dropped,,nothing in the executable refers to it
 0x140ba03d0,dropped,,nothing in the executable refers to it
-0x140ba0420,todo,,
-0x140ba0450,todo,,
-0x140ba0570,todo,,
+0x140ba0420,generated,f4_ui::pipboy::workshops::WorkshopsPage,
+0x140ba0450,ported,f4_ui::pipboy::workshops::WorkshopsPage::write,crates/f4-oracle/tests/pipboy_quests/workshops.rs::settlements_have_the_same
+0x140ba0570,ported,f4_ui::pipboy::workshops::WorkshopsPage::write,crates/f4-oracle/tests/pipboy_quests/workshops.rs::settlements_have_the_same
 0x140ba0e40,dropped,,nothing in the executable refers to it
 0x140ba0ec0,dropped,,nothing in the executable refers to it
 0x140ba0f50,dropped,,nothing in the executable refers to it
@@ -12351,13 +12351,13 @@ address,status,rust_path,note
 0x140c1d260,merged,,0x140a02c50
 0x140c1d400,merged,,0x140a02c50
 0x140c1d5a0,merged,,0x140a02c50
-0x140c1d900,todo,,
-0x140c1db40,todo,,
-0x140c1dbb0,todo,,
-0x140c1dd90,todo,,
-0x140c1de30,todo,,
-0x140c1de50,todo,,
-0x140c1dee0,todo,,
+0x140c1d900,ported,f4_ui::pipboy::log::Log::fill,crates/f4-oracle/tests/pipboy_quests/log.rs::the_same_numbers_are_listed
+0x140c1db40,generated,f4_ui::pipboy::log::Log,
+0x140c1dbb0,ported,f4_ui::pipboy::log::Log::fill,crates/f4-oracle/tests/pipboy_quests/log.rs::the_same_numbers_are_listed
+0x140c1dd90,ported,f4_ui::pipboy::log::Log::clear,crates/f4-oracle/tests/pipboy_quests/log.rs::the_same_numbers_are_listed
+0x140c1de30,dropped,,"whoever has the game gives the news, so nobody has to be told to listen"
+0x140c1de50,ported,f4_ui::pipboy::log::Log::update,crates/f4-oracle/tests/pipboy_quests/log.rs::the_same_numbers_are_listed
+0x140c1dee0,ported,f4_ui::pipboy::log::Log::update,crates/f4-oracle/tests/pipboy_quests/log.rs::the_same_numbers_are_listed
 0x140c1dfd0,dropped,,nothing in the executable refers to it
 0x140c1e050,dropped,,nothing in the executable refers to it
 0x140c1e0e0,dropped,,nothing in the executable refers to it
@@ -12365,7 +12365,7 @@ address,status,rust_path,note
 0x140c1e1b0,merged,,0x140a24760
 0x140c1e1d0,merged,,0x1409edf00
 0x140c1e200,dropped,,nothing in the executable refers to it
-0x140c1e270,todo,,
+0x140c1e270,generated,,
 0x140c1e3e0,dropped,,nothing in the executable refers to it
 0x140c1e520,dropped,,nothing in the executable refers to it
 0x140c1e550,dropped,,nothing in the executable refers to it
@@ -12881,25 +12881,25 @@ address,status,rust_path,note
 0x140c34f20,generated,f4_ui::pipboy::perks::Perks,
 0x140c35000,dropped,,nothing in the executable refers to it
 0x140c35050,dropped,,nothing in the executable refers to it
-0x140c350a0,todo,,
-0x140c35120,todo,,
-0x140c35300,todo,,
-0x140c353a0,todo,,
-0x140c353f0,todo,,
-0x140c35420,todo,,
-0x140c35640,todo,,
-0x140c35950,todo,,
-0x140c35e90,todo,,
-0x140c36480,todo,,
-0x140c36590,todo,,
-0x140c36730,todo,,
+0x140c350a0,generated,f4_ui::pipboy::quests::source::Quests,
+0x140c35120,ported,f4_ui::pipboy::quests::source::Quests::fill,crates/f4-oracle/tests/pipboy_quests/quests.rs::made_up_quests_are_listed_the_same
+0x140c35300,ported,f4_ui::pipboy::quests::source::Quests::clear,crates/f4-oracle/tests/pipboy_quests/quests.rs::made_up_quests_are_listed_the_same
+0x140c353a0,dropped,,"whoever has the game gives the news, so nobody has to be told to listen"
+0x140c353f0,ported,f4_ui::pipboy::quests::page::toggle,crates/f4-oracle/tests/pipboy_quests/quests.rs::the_same_quests_are_followed
+0x140c35420,ported,f4_ui::pipboy::quests::source::Quests::update,crates/f4-oracle/tests/pipboy_quests/quests.rs::made_up_quests_are_listed_the_same
+0x140c35640,ported,f4_ui::pipboy::quests::source::Quests::update,crates/f4-oracle/tests/pipboy_quests/quests.rs::made_up_quests_are_listed_the_same
+0x140c35950,ported,f4_ui::pipboy::quests::source::Quests::add,crates/f4-oracle/tests/pipboy_quests/quests.rs::made_up_quests_are_listed_the_same
+0x140c35e90,ported,f4_ui::pipboy::quests::source::Quests::add,crates/f4-oracle/tests/pipboy_quests/quests.rs::made_up_quests_are_listed_the_same
+0x140c36480,ported,f4_ui::pipboy::quests::source::Quests::add,crates/f4-oracle/tests/pipboy_quests/quests.rs::made_up_quests_are_listed_the_same
+0x140c36590,ported,f4_ui::pipboy::quests::source::Quests::place,crates/f4-oracle/tests/pipboy_quests/quests.rs::made_up_quests_are_listed_the_same
+0x140c36730,ported,f4_ui::pipboy::quests::source::Listed::task,crates/f4-oracle/tests/pipboy_quests/quests.rs::made_up_quests_are_listed_the_same
 0x140c368f0,dropped,,nothing in the executable refers to it
-0x140c36990,todo,,
-0x140c36ba0,todo,,
-0x140c36de0,todo,,
-0x140c37140,todo,,
-0x140c37790,todo,,
-0x140c37cc0,todo,,
+0x140c36990,ported,f4_ui::pipboy::quests::source::Quests::update,crates/f4-oracle/tests/pipboy_quests/quests.rs::made_up_quests_are_listed_the_same
+0x140c36ba0,ported,f4_ui::pipboy::quests::source::Quests::take,crates/f4-oracle/tests/pipboy_quests/quests.rs::made_up_quests_are_listed_the_same
+0x140c36de0,ported,f4_ui::pipboy::quests::source::Quests::remove,crates/f4-oracle/tests/pipboy_quests/quests.rs::made_up_quests_are_listed_the_same
+0x140c37140,ported,f4_ui::pipboy::quests::source::Listed::add,crates/f4-oracle/tests/pipboy_quests/quests.rs::made_up_quests_are_listed_the_same
+0x140c37790,ported,f4_ui::pipboy::quests::source::Task::fill,crates/f4-oracle/tests/pipboy_quests/quests.rs::made_up_quests_are_listed_the_same
+0x140c37cc0,ported,f4_ui::pipboy::quests::source::Task::update,crates/f4-oracle/tests/pipboy_quests/quests.rs::made_up_quests_are_listed_the_same
 0x140c38180,dropped,,nothing in the executable refers to it
 0x140c381f0,dropped,,nothing in the executable refers to it
 0x140c38220,merged,,0x1409fb6c0
@@ -12919,12 +12919,12 @@ address,status,rust_path,note
 0x140c389b0,merged,,0x140c156a0
 0x140c38a70,dropped,,nothing in the executable refers to it
 0x140c38ad0,dropped,,nothing in the executable refers to it
-0x140c38b30,todo,,
-0x140c38e40,todo,,
+0x140c38b30,ported,f4_ui::pipboy::quests::source::Quests::update,crates/f4-oracle/tests/pipboy_quests/quests.rs::made_up_quests_are_listed_the_same
+0x140c38e40,generated,,
 0x140c38fa0,dropped,,nothing that the game calls leads to it
 0x140c39080,generated,,
 0x140c39220,generated,,
-0x140c392c0,todo,,
+0x140c392c0,ported,f4_ui::pipboy::quests::source::target,crates/f4-oracle/tests/pipboy_quests/quests.rs::made_up_quests_are_listed_the_same
 0x140c39490,dropped,,nothing in the executable refers to it
 0x140c394c0,dropped,,nothing in the executable refers to it
 0x140c394f0,dropped,,nothing in the executable refers to it
@@ -12935,7 +12935,7 @@ address,status,rust_path,note
 0x140c39810,dropped,,nothing in the executable refers to it
 0x140c39850,merged,,0x1409f2740
 0x140c39970,dropped,,nothing in the executable refers to it
-0x140c39a60,todo,,"needs the reference that stands for a target on the map, the task 2-pipboy-map"
+0x140c39a60,ported,f4_ui::pipboy::quests::source::target,crates/f4-oracle/tests/pipboy_quests/quests.rs::objectives_lead_to_the_same
 0x140c39be4,generated,,
 0x140c39bf0,generated,,
 0x140c39c00,dropped,,nothing in the executable refers to it
@@ -12953,8 +12953,8 @@ address,status,rust_path,note
 0x140c3a290,generated,,
 0x140c3a340,generated,,
 0x140c3a390,dropped,,nothing in the executable refers to it
-0x140c3a3b0,todo,,
-0x140c3a3c0,todo,,"needs the reference that stands for a target on the map, the task 2-pipboy-map"
+0x140c3a3b0,generated,,
+0x140c3a3c0,ported,f4_ui::pipboy::quests::source::target,crates/f4-oracle/tests/pipboy_quests/quests.rs::objectives_lead_to_the_same
 0x140c3a3d0,dropped,,nothing in the executable refers to it
 0x140c3a460,dropped,,nothing in the executable refers to it
 0x140c3a4e0,dropped,,nothing in the executable refers to it
@@ -12977,7 +12977,7 @@ address,status,rust_path,note
 0x140c3a950,dropped,,nothing in the executable refers to it
 0x140c3a9a0,dropped,,nothing in the executable refers to it
 0x140c3a9e0,dropped,,nothing in the executable refers to it
-0x140c3aa30,todo,,
+0x140c3aa30,dropped,,"only the app on a phone, which is left out, gets this"
 0x140c3aa70,merged,,0x140c1c370
 0x140c3aad0,generated,,
 0x140c3ac70,generated,,
@@ -13077,9 +13077,9 @@ address,status,rust_path,note
 0x140c3f000,merged,,0x140a02c50
 0x140c3f210,dropped,,nothing in the executable refers to it
 0x140c3f260,dropped,,nothing in the executable refers to it
-0x140c3f2b0,todo,,
-0x140c3f2c0,todo,,
-0x140c3f4b0,todo,,
+0x140c3f2b0,generated,f4_ui::pipboy::radio::Tuner,
+0x140c3f2c0,ported,f4_ui::pipboy::radio::Settings::set,crates/f4-oracle/tests/pipboy_quests/radio.rs::the_dial_moves_the_same
+0x140c3f4b0,ported,f4_ui::pipboy::radio::Tuner::update,crates/f4-oracle/tests/pipboy_quests/radio.rs::the_dial_moves_the_same
 0x140c3f550,dropped,,nothing in the executable refers to it
 0x140c3f5d0,dropped,,nothing in the executable refers to it
 0x140c3f660,dropped,,nothing in the executable refers to it
@@ -13279,17 +13279,17 @@ address,status,rust_path,note
 0x140c47c30,generated,,
 0x140c47cf0,dropped,,nothing in the executable refers to it
 0x140c47d40,dropped,,nothing in the executable refers to it
-0x140c47d90,todo,,
-0x140c47e50,todo,,
-0x140c48730,todo,,
-0x140c48880,todo,,
-0x140c48950,todo,,
-0x140c48c50,todo,,
-0x140c48ed0,todo,,
+0x140c47d90,generated,f4_ui::pipboy::workshops::Workshops,
+0x140c47e50,ported,f4_ui::pipboy::workshops::Workshops::fill,crates/f4-oracle/tests/pipboy_quests/workshops.rs::settlements_have_the_same
+0x140c48730,ported,f4_ui::pipboy::workshops::Workshops::clear,crates/f4-oracle/tests/pipboy_quests/workshops.rs::settlements_have_the_same
+0x140c48880,dropped,,"whoever has the game gives the news, so nobody has to be told to listen"
+0x140c48950,ported,f4_ui::pipboy::workshops::Workshops::update,crates/f4-oracle/tests/pipboy_quests/workshops.rs::settlements_have_the_same
+0x140c48c50,ported,f4_ui::pipboy::workshops::Workshops::update,crates/f4-oracle/tests/pipboy_quests/workshops.rs::settlements_have_the_same
+0x140c48ed0,ported,f4_ui::pipboy::workshops::Listed::rate,crates/f4-oracle/tests/pipboy_quests/workshops.rs::settlements_have_the_same
 0x140c492b0,dropped,,nothing in the executable refers to it
 0x140c49320,dropped,,nothing in the executable refers to it
-0x140c49390,todo,,
-0x140c49550,todo,,
+0x140c49390,ported,f4_ui::pipboy::workshops::Listed::new,crates/f4-oracle/tests/pipboy_quests/workshops.rs::settlements_have_the_same
+0x140c49550,ported,f4_ui::pipboy::workshops::rating,crates/f4-oracle/tests/pipboy_quests/workshops.rs::settlements_have_the_same
 0x140c496b0,dropped,,nothing in the executable refers to it
 0x140c49730,dropped,,nothing in the executable refers to it
 0x140c497b0,dropped,,nothing in the executable refers to it
@@ -13341,17 +13341,17 @@ address,status,rust_path,note
 0x140c4b670,generated,,
 0x140c4b790,dropped,,nothing in the executable refers to it
 0x140c4b7c0,merged,,0x1409fb6c0
-0x140c4b7f0,todo,,
-0x140c4b800,todo,,
-0x140c4b840,todo,,
-0x140c4b8a0,todo,,
-0x140c4b900,todo,,
-0x140c4ba10,todo,,
-0x140c4ba30,todo,,
-0x140c4ba80,todo,,
-0x140c4bb20,todo,,
-0x140c4bd50,todo,,
-0x140c4bee0,todo,,
+0x140c4b7f0,dropped,,does nothing
+0x140c4b800,ported,f4_ui::pipboy::quests::source::is_listed,crates/f4-oracle/tests/pipboy_quests/quests.rs::made_up_quests_are_listed_the_same
+0x140c4b840,ported,f4_ui::pipboy::quests::page::toggle,crates/f4-oracle/tests/pipboy_quests/quests.rs::the_same_quests_are_followed
+0x140c4b8a0,generated,f4_ui::pipboy::radio::Radio,
+0x140c4b900,ported,f4_ui::pipboy::radio::Radio::fill,crates/f4-oracle/tests/pipboy_quests/radio.rs::stations_are_listed_the_same
+0x140c4ba10,ported,f4_ui::pipboy::data::Tree::clear,crates/f4-oracle/tests/pipboy_quests/radio.rs::stations_are_listed_the_same
+0x140c4ba30,dropped,,"whoever has the game gives the news, so nobody has to be told to listen"
+0x140c4ba80,dropped,,"only the app on a phone, which is left out, gets this"
+0x140c4bb20,ported,f4_ui::pipboy::radio::Radio::update,crates/f4-oracle/tests/pipboy_quests/radio.rs::stations_are_listed_the_same
+0x140c4bd50,ported,f4_ui::pipboy::radio::Radio::update,crates/f4-oracle/tests/pipboy_quests/radio.rs::stations_are_listed_the_same
+0x140c4bee0,ported,f4_ui::pipboy::radio::add,crates/f4-oracle/tests/pipboy_quests/radio.rs::stations_are_listed_the_same
 0x140c4c080,dropped,,nothing in the executable refers to it
 0x140c4c0a0,dropped,,nothing in the executable refers to it
 0x140c4c140,dropped,,nothing in the executable refers to it
