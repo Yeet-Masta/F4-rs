@@ -9,7 +9,9 @@ use std::{
 use f4_core::settings::Source;
 use f4_platform::settings::current::Value as Setting;
 
-use super::world::text_at;
+use f4_ui::{Calls, Movie, Value};
+
+use super::{player::Running, world::text_at};
 
 /// A save of the made-up game.
 #[derive(Clone, Debug, PartialEq)]
@@ -128,6 +130,46 @@ pub fn world<R>(read: impl FnOnce(&World) -> R) -> R {
 
 pub fn change_world(change: impl FnOnce(&mut World)) {
     WORLD.with_borrow_mut(change);
+}
+
+/// Something that a player does with a mouse, or a movie with a function of the game.
+#[derive(Clone, Debug)]
+pub enum Hand {
+    /// Chooses the line of a list that has this number for what it does.
+    Entry { list: &'static str, index: u32 },
+    /// Chooses a line of a list. Lines behind the last one begin again at the first.
+    Line { list: &'static str, line: u32 },
+    /// Calls a function of the game.
+    Call(&'static str, Vec<Value>),
+}
+
+impl Hand {
+    /// Does it in a movie, which others answer.
+    pub fn act(&self, movie: &mut Running, game: &mut dyn Calls) {
+        const MENU: &str = "root1.Menu_mc";
+        let find = |movie: &mut Running, path: &str| movie.variable(&format!("{MENU}.{path}")).object().cloned();
+        match self {
+            Self::Entry { list, .. } | Self::Line { list, .. } => {
+                let Some(list) = find(movie, list) else { return };
+                let entries = movie.member(&list, "entryList").object().cloned();
+                let entries = entries.map(|entries| movie.elements(&entries)).unwrap_or_default();
+                let chosen = match self {
+                    Self::Entry { index, .. } => entries.iter().position(|entry| {
+                        entry.object().is_some_and(|entry| movie.member(entry, "index").unsigned() == *index)
+                    }),
+                    Self::Line { line, .. } => (*line as usize).checked_rem(entries.len()),
+                    Self::Call(..) => None,
+                };
+                if let Some(chosen) = chosen {
+                    movie.answering(game, |movie| movie.set_member(&list, "selectedIndex", (chosen as u32).into()));
+                }
+            }
+            Self::Call(function, arguments) => {
+                let code = find(movie, "BGSCodeObj").expect("the movie has the functions of the game");
+                movie.invoke(&code, function, arguments, game);
+            }
+        }
+    }
 }
 
 /// The settings of the game, by kind and name, with where their values are.

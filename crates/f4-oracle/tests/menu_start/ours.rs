@@ -35,12 +35,17 @@ use f4_ui::{
 use f4_world::{Message, MessageKind, Payload};
 
 use super::{
-    border::{self, TOPICS, all_settings, change_world, say, world},
+    border::{self, Hand, TOPICS, all_settings, change_world, say, world},
     player::{Running, original},
 };
 
 /// How large the screen is in all tests.
 pub const SCREEN: Screen = Screen { size: [1280, 720], drawn: [1.0; 2], letterbox: None };
+
+thread_local! {
+    /// What the movie gets in place of the next input.
+    static HAND: RefCell<Option<Hand>> = const { RefCell::new(None) };
+}
 
 /// A movie that the test can look at while the stack has it.
 struct Shared(Rc<RefCell<Running>>);
@@ -161,6 +166,9 @@ impl Movie for Shared {
     }
     fn input(&mut self, input: Input, game: &mut dyn Calls) {
         let mut movie = self.0.borrow_mut();
+        if let Some(hand) = HAND.take() {
+            return hand.act(&mut movie, &mut Listening(game));
+        }
         let address = movie.address();
         movie.answering(&mut Listening(game), |_| hand_input(address, input));
     }
@@ -676,6 +684,13 @@ impl Ours {
     pub fn input(&mut self, input: Input) {
         self.stack.input(input, &mut self.engine);
         self.process();
+    }
+
+    /// Lets somebody do something in the movie itself.
+    pub fn hand(&mut self, hand: &Hand) {
+        HAND.set(Some(hand.clone()));
+        self.input(Input::Key { code: 0, is_down: true });
+        HAND.take();
     }
 
     pub fn act(&mut self, name: &str, value: f32, held: f32) {

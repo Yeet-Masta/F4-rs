@@ -3,11 +3,11 @@
 use f4_core::{name::Name, random::Random};
 use f4_oracle::{game::game, scaleform::Files};
 use f4_platform::settings::current::Value as Setting;
-use f4_ui::{menus::pause, movie::Input};
+use f4_ui::{Movie, Value, menus::pause, movie::Input};
 use f4_world::{Message, MessageKind, Payload};
 
 use super::{
-    border::{self, NOW, PREFERENCES, Save, World, change_world, heard, set_setting, world},
+    border::{self, Hand, NOW, PREFERENCES, Save, World, change_world, heard, set_setting, world},
     ours::{Engine, Ours},
     theirs::{self, PAUSE, Theirs},
     view,
@@ -22,8 +22,12 @@ pub enum Step {
     Frames(u32),
     /// A key for the movie, by the number that Flash has for it.
     Key(u32),
+    /// Something that happens in the movie itself.
+    Hand(Hand),
     /// Something that the player does, by its name.
     Act(&'static str),
+    /// The player goes back until the movie shows its first page.
+    ToMainPage,
     /// The player answers the last question.
     Answer(u32),
     /// The world changes, and the menu has to look at it again.
@@ -87,15 +91,121 @@ pub fn vary_settings(random: &mut Random) {
         let value = match border::setting(name) {
             Setting::Bool(_) => Setting::Bool(random.below(2) == 0),
             Setting::Integer(_) => Setting::Integer(random.below(256) as i32),
-            Setting::Unsigned(_) => Setting::Unsigned(random.below(4)),
+            Setting::Unsigned(_) => Setting::Unsigned(random.below(3)),
             Setting::Float(_) if name.starts_with("fAutosave") => {
                 Setting::Float([5.0, 10.0, 15.0, 30.0, 45.0, 60.0, 7.0][random.below(7) as usize])
             }
+            Setting::Float(_) if name.contains("Color") => Setting::Float(random.unit()),
             Setting::Float(value) => Setting::Float(value * random.between(0.2, 3.0)),
             other => panic!("{other:?}"),
         };
         set_setting(name, &value);
     }
+}
+
+/// The lists of the movie.
+pub mod list {
+    pub const MAIN: &str = "MainPanel_mc.List_mc";
+    pub const SAVES: &str = "SaveLoadHolder_mc.Panel_mc.List_mc";
+    pub const PAGES: &str = "SettingsPanel_mc.SettingsList_mc";
+    pub const OPTIONS: &str = "OptionsPanel_mc.Fader_mc.List_mc";
+    pub const HELP: &str = "HelpPanel_mc.HelpList_mc";
+    pub const CHARACTERS: &str = "CharacterSelectList_mc.List_mc";
+}
+
+/// The numbers of the entries in the main list.
+mod entries {
+    pub const QUICK_SAVE: u32 = 2;
+    pub const SAVE: u32 = 3;
+    pub const LOAD: u32 = 4;
+    pub const HELP: u32 = 7;
+    pub const SETTINGS: u32 = 8;
+    pub const QUIT: u32 = 10;
+}
+
+/// Chooses a line, as with a mouse, and then takes it.
+pub fn take(hand: Hand) -> [Step; 3] {
+    const ENTER: u32 = 13;
+    [Step::Hand(hand), Step::Key(ENTER), Step::Frames(3)]
+}
+
+/// Chooses what has this number in the main list.
+pub fn entry(index: u32) -> [Step; 3] {
+    take(Hand::Entry { list: list::MAIN, index })
+}
+
+/// Changes of settings, as the lines of the lists send them.
+pub fn any_changes(random: &mut Random) -> Vec<Step> {
+    let change = |_| {
+        let number = if random.below(8) == 0 { 0x1000 + random.below(2) } else { random.below(28) };
+        // The lists always send numbers of this kind, and the game takes no others.
+        let value = match random.below(3) {
+            0 => random.unit().into(),
+            1 => random.below(8).into(),
+            _ => random.below(2).into(),
+        };
+        let change = Hand::Call("onSettingsValueChange", vec![number.into(), Value::Number(value)]);
+        // After a color the movie says so.
+        let color = match number {
+            21..24 => Some("onHUDColorUpdate"),
+            24..27 => Some("onPipboyColorUpdate"),
+            _ => None,
+        };
+        [Some(change), color.map(|function| Hand::Call(function, Vec::new()))]
+    };
+    (0..8).flat_map(change).flatten().map(Step::Hand).collect()
+}
+
+/// Steps that lead to something that a player who does anything at all seldom reaches.
+fn any_tour(random: &mut Random) -> Vec<Step> {
+    let mut steps: Vec<Step> = vec![Step::ToMainPage];
+    let line = |list, random: &mut Random| Hand::Line { list, line: random.below(50) };
+    let agrees = |random: &mut Random| if random.below(3) == 0 { Step::Act("Cancel") } else { Step::Act("Accept") };
+    match random.below(8) {
+        0..3 => {
+            steps.extend(entry(entries::SETTINGS));
+            steps.extend(take(Hand::Line { list: list::PAGES, line: random.below(3) }));
+            for _ in 0..4 {
+                steps.push(Step::Hand(line(list::OPTIONS, random)));
+                steps.push(Step::Key([37, 39, 13][random.below(3) as usize]));
+            }
+            steps.extend(any_changes(random));
+            if random.below(3) == 0 {
+                steps.extend([Step::Act("YButton"), Step::Frames(20), agrees(random), Step::Frames(20)]);
+            }
+            steps.extend([Step::ToMainPage, Step::Frames(45), Step::Answer(random.below(2))]);
+        }
+        kind @ 3..6 => {
+            steps.extend(entry(if kind == 3 { entries::SAVE } else { entries::LOAD }));
+            steps.push(Step::Frames(40));
+            if random.below(3) == 0 {
+                steps.extend([Step::Act("YButton"), Step::Frames(5)]);
+                steps.extend(take(line(list::CHARACTERS, random)));
+                steps.push(Step::Frames(20));
+            }
+            for _ in 0..3 {
+                steps.push(Step::Hand(line(list::SAVES, random)));
+                steps.push(Step::Frames(25));
+            }
+            if random.below(2) == 0 {
+                steps.extend([Step::Act("XButton"), Step::Frames(4), agrees(random), Step::Frames(20)]);
+                steps.push(Step::Hand(line(list::SAVES, random)));
+            }
+            steps.extend([Step::Act("Accept"), Step::Frames(4), agrees(random), Step::Frames(4)]);
+            steps.extend([Step::Answer(random.below(2)), Step::Frames(4)]);
+        }
+        6 => {
+            steps.extend(entry(entries::HELP));
+            for _ in 0..3 {
+                steps.push(Step::Hand(line(list::HELP, random)));
+            }
+        }
+        _ => {
+            steps.extend(entry(if random.below(4) == 0 { entries::QUICK_SAVE } else { entries::QUIT }));
+            steps.extend([agrees(random), Step::Frames(20), Step::Answer(random.below(2)), Step::Frames(4)]);
+        }
+    }
+    steps
 }
 
 fn any_step(random: &mut Random) -> Step {
@@ -161,7 +271,9 @@ impl Pair {
         ours(&mut self.ours);
         let by_us = heard();
         assert_eq!(in_order(by_us), in_order(by_game.clone()), "{what:?} after {:#?}", self.before());
-        self.heard.push(format!("{what:?}"));
+        if self.heard.last().is_none_or(|last| *last != format!("{what:?}")) {
+            self.heard.push(format!("{what:?}"));
+        }
         self.heard.extend(by_game);
         assert_eq!(world(|world| format!("{world:?}")), format!("{their_world:?}"), "{what:?}");
         assert_eq!(NOW.get(), their_time);
@@ -242,6 +354,7 @@ impl Pair {
                     }
                 }
             }
+            Step::Hand(hand) => self.both(step, |theirs| theirs.hand(hand), |ours| ours.hand(hand)),
             Step::Act(action) => {
                 for (value, held) in [(1.0, 0.0), (0.0, 0.1)] {
                     self.both(
@@ -257,6 +370,19 @@ impl Pair {
                     );
                     if !self.ours.is_open() {
                         return;
+                    }
+                }
+            }
+            Step::ToMainPage => {
+                const MOST_PAGES: u32 = 5;
+                for _ in 0..MOST_PAGES {
+                    let state = self.theirs.with_movie(|movie| movie.variable("root1.Menu_mc.currentState"));
+                    if &*state.text() == "MAIN_STATE" {
+                        break;
+                    }
+                    self.step(&Step::Act("Cancel"));
+                    if !self.ours.is_open() {
+                        break;
                     }
                 }
             }
@@ -346,21 +472,24 @@ fn players_do_the_same_in_both() {
         let world = any_world(&mut random);
         with_pair(world, seed, |pair| {
             pair.frames(2);
-            for _ in 0..60 {
-                let step = any_step(&mut random);
-                pair.step(&step);
-                if !pair.ours.is_open() {
-                    break;
+            for _ in 0..3 {
+                let some = (0..12).map(|_| any_step(&mut random)).collect();
+                for step in [any_tour(&mut random), some].into_iter().flatten() {
+                    pair.step(&step);
+                    if !pair.ours.is_open() {
+                        return;
+                    }
                 }
             }
+        });
+    }
+}
+
+impl Drop for Pair { fn drop(&mut self) { let pair=self;
             for l in &pair.heard {
                 if l.starts_with("call") || l.starts_with("request") || l.starts_with("quest") {
                     eprintln!("COV {}", l.split('(').next().unwrap())
                 }
             }
-            for l in &pair.texts {
-                eprintln!("TXT {l}")
-            }
-        });
-    }
+}
 }

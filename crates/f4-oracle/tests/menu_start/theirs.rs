@@ -12,13 +12,13 @@ use f4_platform::settings::current::Value as Setting;
 use f4_ui::{
     Value,
     hud::colors::Palette,
-    movie::Input,
+    movie::{Input, Nobody},
     objects::color::{Color, GameColors},
 };
 use f4_world::MessageKind;
 
 use super::{
-    border::{self, NOW, Save, TOPICS, change_world, say, world},
+    border::{self, Hand, NOW, Save, TOPICS, change_world, say, world},
     ours::{self, ADD_ONS, LEFT_OUT, SCREEN, WITH_CHARACTER},
     player::{Replaced, Running, original},
     world::{Address, Given, World as Globals, call, get, memory, name, set, text, text_at},
@@ -1032,18 +1032,30 @@ impl Theirs {
     }
 
     pub fn input(&mut self, input: Input) {
-        // The menu is asked as the game does it: it only hands on an event if it wants any.
+        if self.takes_input() {
+            let movie = get(self.menu, 0x40);
+            ours::hand_input(movie, input);
+        }
+        self.process();
+    }
+
+    /// Lets somebody do something in the movie itself.
+    pub fn hand(&mut self, hand: &Hand) {
+        if self.takes_input() {
+            self.with_movie(|movie| hand.act(movie, &mut Nobody));
+        }
+        self.process();
+    }
+
+    /// Asks the menu as the game does it: it only hands on an event if it wants any.
+    fn takes_input(&self) -> bool {
         let ignores = self.with_movie(|movie| {
             let root = f4_ui::Movie::variable(movie, f4_ui::menus::pause::ROOT);
             let root = root.object().expect("the movie has the menu").clone();
             f4_ui::Movie::member(movie, &root, "shouldIgnoreInput") == Value::Bool(true)
         });
         let is_first_picture = self.kind.is_main && !world(|world| world.has_begun);
-        if !ignores && !is_first_picture {
-            let movie = get(self.menu, 0x40);
-            ours::hand_input(movie, input);
-        }
-        self.process();
+        !ignores && !is_first_picture
     }
 
     /// Gives the menu something that the player does.

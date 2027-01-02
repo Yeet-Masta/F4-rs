@@ -491,7 +491,7 @@ impl SettingsPages {
             Page::Audio => return show_volumes(list, host, movie),
         };
         let state = State::read(host);
-        let difficulty = self.difficulty(host);
+        let difficulty = if page == Page::Gameplay { self.difficulty(host) } else { host.difficulty() };
         for (index, entry) in entries.iter().enumerate() {
             let Value::Object(line) = movie.member(list, &index.to_string()) else { continue };
             // The movie throws out lines without a number.
