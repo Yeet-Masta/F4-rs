@@ -64,7 +64,17 @@ So it costs up to ten more images, and about 3 ms of the processor where it cost
 | `drawing`: `lamps_throw_shadows`, `far_lamps_use_smaller_images`, `the_sun_throws_shadows` | As before |
 | Without the game | `far_lamps_with_shadows_are_gone` (moved to `light/reach.rs`), `lamps_behind_the_camera_cost_nothing`, `only_lamps_that_flicker_change` |
 
-PLANTED
+### Planted errors
+
+25, one at a time, with the tests without the game, `lights`, `lamps`, and those of `drawing` for lamps, shadows, clear things, effects and water. 24 are found.
+
+- **Reach:** the old end of 3,000 in what is chosen, and in the shader; lamps behind the camera.
+- **Images for lamps:** a cone that leaves out what it sees, halves swapped, halves without what reaches over their border, and a sphere that moves with the scale of the lamp.
+- **Clear things, effects and water:** all lamps, one too few on clear things and on effects, and one or none on water.
+- **Sharper shadows:** light that is added or replaced and not multiplied, light from all sides too early or not at all, no shadows of lamps for these people, only the first person, and five numbers of the shader and the box.
+- **Flicker** that is not shown.
+- **Missed at first:** effects with one lamp, as the nearest of four is then right as well. Now the test also draws with one lamp less.
+- **Missed, without effect:** five lamps on effects, as the shader has room for four.
 
 ## Decisions
 
