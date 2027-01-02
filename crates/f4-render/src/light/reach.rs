@@ -3,6 +3,8 @@
 //! Solid things get the light of every lamp, pixel by pixel. Clear ones, effects and water are drawn with a few lamps
 //! that are chosen for the whole thing.
 
+use std::f32::consts::TAU;
+
 use f4_core::maths::{Plane, Side, Sphere, Transform};
 use glam::{Mat4, Vec3};
 
@@ -26,14 +28,24 @@ impl Lamp {
     pub fn bound(&self) -> Sphere {
         match self.shape {
             LampShape::Cone { .. } => {
-                let middle = self.radius * 0.5;
-                let center = self.position + self.rotation.x_axis * middle * self.scale;
-                Sphere { center, radius: middle.hypot(self.frustum().top * CONE_WIDTH * self.radius) }
+                let Sphere { center, radius } = around_cone(self.frustum().top.abs() * CONE_WIDTH, self.radius);
+                Sphere { center: self.position + self.rotation * center * self.scale, radius }
             }
             LampShape::Ball | LampShape::HalfBall | LampShape::Box { .. } => {
                 Sphere { center: self.position, radius: self.radius }
             }
         }
+    }
+
+    /// How many pixels the images for its shadows have on each side, of `most`. `from` is where the camera is: far away,
+    /// it needs fewer.
+    pub fn shadow_image_size(&self, from: Vec3, most: u32) -> u32 {
+        /// As in the game's `flocalShadowMapHalveEveryXUnit`.
+        const HALF_AFTER: f32 = 750.0;
+        const LEAST: u32 = 128;
+        let Sphere { center, radius } = self.bound();
+        let halvings = ((center.distance(from) - radius) / HALF_AFTER).max(0.0);
+        ((most as f32 / 2_f32.powf(halvings)) as u32).min(most).max(LEAST)
     }
 
     /// Whether its light reaches a thing with this sphere around it. Only its radius counts, not its shape.
@@ -83,6 +95,24 @@ pub fn lamps_on<'a>(lamps: impl IntoIterator<Item = &'a Lamp>, thing: Sphere, mo
     }
     near.truncate(most);
     near
+}
+
+/// The sphere around a cone that begins at 0 and goes along the x axis. `width` is its radius at a distance of 1.
+///
+/// The cone of the original has 15 sides, and it leaves the last two corners of the far end out. So the sphere is a
+/// little beside the middle.
+fn around_cone(width: f32, length: f32) -> Sphere {
+    const SIDES: u8 = 15;
+    const LEFT_OUT: usize = 2;
+    let corner = |side: u8, x: f32, radius: f32| {
+        let (sine, cosine) = (f32::from(side) * (TAU / f32::from(SIDES))).sin_cos();
+        Vec3::new(x, cosine * radius, sine * radius)
+    };
+    let near = (1..=SIDES).map(|side| corner(side, 0.0, width));
+    let far = (1..=SIDES).map(|side| corner(side, length, width * length));
+    let middles = [Vec3::ZERO, Vec3::X * length];
+    let corners: Vec<_> = middles.into_iter().chain(near).chain(far).collect();
+    Sphere::around(&corners[..corners.len() - LEFT_OUT])
 }
 
 /// What a camera sees: from its own place to the corners of the farthest picture.
@@ -202,6 +232,23 @@ mod tests {
         };
         assert!(through.is_in_view(&camera()));
         assert!(!Lamp { position: Vec3::new(-50.0, 200.0, 0.0), ..through }.is_in_view(&camera()));
+    }
+
+    #[test]
+    fn spheres_around_cones_hold_nearly_all_of_them() {
+        // Half of it is as wide as it is long, without the factor for its flat sides.
+        let Sphere { center, radius } = around_cone(1.0, 100.0);
+        assert_eq!(center.x, 50.0);
+        assert!((-3.3..-3.1).contains(&center.y) && (0.0..0.01).contains(&center.z.abs()), "{center}");
+        assert!((111.0..115.0).contains(&radius), "{radius}");
+    }
+
+    #[test]
+    fn far_lamps_need_smaller_images() {
+        let lamp = Lamp { shadow: SHADOW, ..lamp(0.0) };
+        for (distance, size) in [(0.0, 2048), (100.0, 2048), (850.0, 1024), (1600.0, 512), (9e3, 128)] {
+            assert_eq!(lamp.shadow_image_size(Vec3::Y * distance, 2048), size, "{distance}");
+        }
     }
 
     #[test]

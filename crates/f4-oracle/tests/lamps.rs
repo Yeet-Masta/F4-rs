@@ -21,7 +21,7 @@ use f4_forms::{
 use f4_oracle::{
     data,
     game::{self, Game},
-    shading::Memory,
+    shading::{Memory, nothing},
 };
 use f4_render::{
     View,
@@ -46,6 +46,8 @@ use proptest::prelude::*;
 
 /// The game's `BSShaderManager::St`, which begins with the scene that is drawn.
 const SCENE: usize = 0x1_4672_1b70;
+/// How many pixels the images for shadows have without settings files.
+const IMAGE_SIZE: u32 = 2048;
 /// What counts the users of an object, so that the game never destroys ours.
 const USERS: usize = 8;
 const MANY: u32 = 1000;
@@ -276,6 +278,8 @@ fn our_lamps_on(lamps: &[Lamp], thing: Sphere, most: usize) -> Vec<usize> {
 /// A camera of the game. `frustum` has its sides as ours has them.
 fn game_camera(game: &Game, place: &Transform, frustum: &Frustum) -> Box<Memory> {
     let mut camera = construct(game, 0x1_41ba_c3f0);
+    // Otherwise it sees nothing nearer than a part of 10,000 of how far it sees.
+    camera.set(0x180, 1e9_f32);
     camera.set_transform(0x30, place);
     camera.set_transform(0x70, place);
     let Frustum { left, right, top, bottom, near, far, orthographic } = *frustum;
@@ -294,7 +298,7 @@ fn game_camera(game: &Game, place: &Transform, frustum: &Frustum) -> Box<Memory>
 fn original_view(game: &Game, lamp: &Lamp, place: &Transform, frustum: &Frustum) -> (bool, Option<u32>) {
     const HIDDEN: u32 = 0xff;
     const IMAGES: usize = 0x198;
-    const IMAGE_SIZE: usize = 0xf0;
+    const NEXT: usize = 0xf0;
     let mut scene = GameScene::new(game, &[*lamp]);
     let camera = game_camera(game, place, frustum);
     let GameLamp { light, drawn } = &mut scene.lamps[0];
@@ -324,7 +328,7 @@ fn original_view(game: &Game, lamp: &Lamp, place: &Transform, frustum: &Frustum)
     let list = Memory::new();
     let mut images = Memory::new();
     for (number, camera) in of_lamp.iter().enumerate() {
-        images.set(number * IMAGE_SIZE + 0x40, [camera.address(), list.address()]);
+        images.set(number * NEXT + 0x40, [camera.address(), list.address()]);
     }
     drawn.set(0x172, true);
     drawn.set(0x177, !shadow.never_fades);
@@ -349,7 +353,7 @@ fn original_view(game: &Game, lamp: &Lamp, place: &Transform, frustum: &Frustum)
         let update: unsafe extern "win64" fn(*mut Memory, *const Memory) -> bool = game.function(update);
         update(&raw mut **drawn, &raw const *camera)
     };
-    let sizes = [0, 1].map(|number| images.get::<[u32; 4]>(number * IMAGE_SIZE + 0xd0));
+    let sizes = [0, 1].map(|number| images.get::<[u32; 4]>(number * NEXT + 0xd0));
     let [_, size, same, _] = sizes[0];
     assert_eq!(size, same);
     if count == 2 {
@@ -358,13 +362,48 @@ fn original_view(game: &Game, lamp: &Lamp, place: &Transform, frustum: &Frustum)
     (is_seen, Some(size))
 }
 
+/// The sphere around the shape that the game makes for a cone, where no lamp has moved it.
+fn original_cone(game: &mut Game, angle: f32, radius: f32) -> Sphere {
+    /// What gives triangles to the graphics card, and makes the object for them.
+    const SEND_TRIANGLES: usize = 0x1_41d2_6960;
+    /// What makes the look of the shape, and what sets its flags. No test needs them.
+    const LOOK: [usize; 2] = [0x1_427c_aac0, 0x1_427b_c3e0];
+    static METHODS: [extern "win64" fn() -> usize; 128] = [nothing; 128];
+    extern "win64" fn new_shape() -> usize {
+        // The game keeps it.
+        let shape = Box::leak(Memory::new());
+        shape.set(0, METHODS.as_ptr());
+        shape.address()
+    }
+    unsafe extern "win64" fn new_look(look: *mut usize) -> *mut usize {
+        // SAFETY: the game gives the memory for it.
+        unsafe { look.write(METHODS.as_ptr() as usize) };
+        look
+    }
+    type Generate = unsafe extern "win64" fn(f32, f32, f32, u32, *const [f32; 4], bool) -> *const Memory;
+    // As `ShadowSceneNode::AddLight` computes them.
+    let side = (angle * 0.5).max(1_f32.to_radians()).min(160_f32.to_radians()).tan();
+    let width = (side * side * 2.0).sqrt() * 1.22077;
+    // SAFETY: the signature of `BSShaderUtil::GenerateCone`, and nobody draws the result.
+    let sphere = unsafe {
+        game.replace(LOOK[0], new_look as *const c_void);
+        game.replace(LOOK[1], nothing as *const c_void);
+        game.with_replaced(SEND_TRIANGLES, new_shape as *const c_void, |game| {
+            let cone = game.function::<Generate>(0x1_4281_ef00)(width, width * radius, radius, 18, &[1.0; 4], false);
+            ptr::from_ref(&*cone).cast::<u8>().add(0x120).cast::<[f32; 4]>().read()
+        })
+    };
+    let [x, y, z, radius] = sphere;
+    Sphere { center: Vec3::new(x, y, z), radius }
+}
+
 /// Gives the game the values that a renderer without settings files has, in a cell.
 fn prepare_shadows(game: &Game) {
-    const IMAGE_SIZE: usize = 0x1_4673_33d0;
+    const MOST_PIXELS: usize = 0x1_4673_33d0;
     const DISTANCE_SQUARED: usize = 0x1_4673_33d8;
     // SAFETY: the types of the globals, and the signature of `BSShaderManager::SetInterior`.
     unsafe {
-        game.global::<u32>(IMAGE_SIZE).write(2048);
+        game.global::<u32>(MOST_PIXELS).write(IMAGE_SIZE);
         for is_room in [true, false] {
             game.global::<f32>(DISTANCE_SQUARED).write(0.0);
             game.function::<unsafe extern "win64" fn(bool)>(0x1_427d_6100)(is_room);
@@ -486,8 +525,9 @@ proptest! {
         let (is_seen, size) = original_view(&game, &lamp, &place, &frustum);
         prop_assert_eq!(lamp.is_in_view(&View::new(&place, &frustum)), is_seen);
         if let Some(size) = size {
+            let ours = lamp.shadow_image_size(position, IMAGE_SIZE);
             // It is cut off after a power, whose last bit differs.
-            prop_assert!(lamp.shadow_size(position).abs_diff(size) <= 1, "{} and {size}", lamp.shadow_size(position));
+            prop_assert!(ours.abs_diff(size) <= 1, "{ours} and {size}");
         }
     }
 
@@ -685,6 +725,42 @@ fn compare_rooms(game: &Game, count: usize, is_ring: bool, steps: &[(usize, u8)]
     Ok(())
 }
 
+/// How far away a lamp with shadows is there. Its radius counts a little.
+#[test]
+#[ignore = "needs the game's executable"]
+fn lamps_with_shadows_end_at_the_same_distance() {
+    let game = game();
+    prepare_shadows(&game);
+    let frustum =
+        Frustum { left: -1.0, right: 1.0, top: 1.0, bottom: -1.0, near: 5.0, far: 300_000.0, orthographic: false };
+    let shadow = Some(Shadow { near: 1.0, bias: 1.0, never_fades: false });
+    for shape in [LampShape::Ball, LampShape::HalfBall, LampShape::Cone { angle: 0.5, power: 1.0 }] {
+        let lamp = Lamp { shape, shadow, radius: 800.0, ..Lamp::default() };
+        let Sphere { center, radius } = lamp.bound();
+        // With more than this distance, the square of it without that of the radius is too much.
+        let end = SHADOW_DISTANCE.hypot(radius) - center.x;
+        for (distance, expected) in [(end - 0.5, true), (end + 0.5, false)] {
+            let lamp = Lamp { position: Vec3::X * distance, ..lamp };
+            assert_eq!(original_view(&game, &lamp, &Transform::IDENTITY, &frustum).0, expected, "{lamp:?}");
+            assert_eq!(lamp.is_in_view(&View::new(&Transform::IDENTITY, &frustum)), expected, "{lamp:?}");
+        }
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn spheres_around_cones_are_the_same() {
+    let mut game = game();
+    for (angle, radius) in [(0.5_f32, 100.0), (1.0, 512.0), (90.0, 300.0), (150.0, 800.0), (200.0, 64.0), (350.0, 10.0)]
+    {
+        let angle = angle.to_radians();
+        let original = original_cone(&mut game, angle, radius);
+        let ours = Lamp { shape: LampShape::Cone { angle, power: 1.0 }, radius, ..Lamp::default() }.bound();
+        assert!(ours.center.abs_diff_eq(original.center, original.radius * 1e-5), "{ours:?} and {original:?}");
+        assert!((ours.radius - original.radius).abs() < original.radius * 1e-5, "{ours:?} and {original:?}");
+    }
+}
+
 /// Things are added to the game's list and to ours, in and out of talks.
 #[test]
 #[ignore = "needs the game's executable"]
@@ -813,7 +889,10 @@ fn rooms_of_the_owner_are_lit_alike() {
             }
             let (is_seen, size) = original_view(&game, lamp, &place, &frustum);
             assert_eq!(lamp.is_in_view(&view), is_seen, "{}: {lamp:?}", room.id);
-            assert!(size.is_none_or(|size| lamp.shadow_size(place.translation).abs_diff(size) <= 1), "{lamp:?}");
+            assert!(
+                size.is_none_or(|size| lamp.shadow_image_size(place.translation, IMAGE_SIZE).abs_diff(size) <= 1),
+                "{lamp:?}"
+            );
             seen += usize::from(is_seen);
             with_shadow += usize::from(size.is_some());
         }
