@@ -21,9 +21,11 @@ pub mod placing;
 pub mod references;
 pub mod saved;
 pub mod scale;
+pub mod seen;
 pub mod tags;
 pub mod time;
 pub mod weather;
+pub mod world;
 
 pub use extra::Extra;
 pub use message::{Message, MessageKind, Payload};

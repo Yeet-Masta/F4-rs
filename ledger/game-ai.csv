@@ -7974,7 +7974,7 @@ address,status,rust_path,note
 0x140dadd70,todo,,
 0x140dadd80,todo,,
 0x140dadd90,todo,,
-0x140dadf50,todo,,
+0x140dadf50,ported,f4_ai::looking::tracking::Tracking::turn_off,crates/f4-oracle/tests/head_tracking.rs::heads_follow_the_same_targets
 0x140dadfb0,todo,,
 0x140dae080,todo,,
 0x140dae240,todo,,
@@ -8040,7 +8040,7 @@ address,status,rust_path,note
 0x140db04b0,dropped,,nothing in the executable refers to it
 0x140db04d0,dropped,,nothing in the executable refers to it
 0x140db04f0,dropped,,nothing in the executable refers to it
-0x140db05a0,todo,,
+0x140db05a0,ported,f4_ai::looking::tracking::path::PathSettings::place_on_path,crates/f4-oracle/tests/head_tracking.rs::heads_follow_the_same_targets
 0x140db0710,todo,,
 0x140db07b0,todo,,
 0x140db0910,dropped,,nothing in the executable refers to it
@@ -8223,7 +8223,7 @@ address,status,rust_path,note
 0x140dc12d0,todo,,
 0x140dc1320,dropped,,nothing in the executable refers to it
 0x140dc1460,ported,f4_ai::looking::candidates::HeadTracking::worth,crates/f4-oracle/tests/faces_move/judging.rs::the_same_one_is_worth_most
-0x140dc15f0,todo,,
+0x140dc15f0,ported,f4_ai::looking::tracking::Tracking::track,crates/f4-oracle/tests/head_tracking.rs::heads_follow_the_same_targets
 0x140dc2180,ported,f4_ai::looking::candidates::best_target,crates/f4-oracle/tests/faces_move/judging.rs::the_same_one_is_worth_most
 0x140dc2420,ported,f4_ai::looking::candidates::HeadTracking::reach,crates/f4-oracle/tests/faces_move/judging.rs::the_same_heads_turn
 0x140dc24e0,todo,,
@@ -11101,9 +11101,9 @@ address,status,rust_path,note
 0x140e3c5b0,ported,f4_ai::looking::attention::HeadDelay::place,untested: it reads a field that the test reads as well
 0x140e3c5d0,ported,f4_ai::looking::attention::HeadDelay::place,untested: it reads a field that the test reads as well
 0x140e3c5f0,ported,f4_ai::looking::attention::HeadDelay::stop,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
-0x140e3c660,todo,,
-0x140e3c6b0,todo,,
-0x140e3c710,todo,,
+0x140e3c660,ported,f4_ai::looking::tracking::Tracking::turn_head,crates/f4-oracle/tests/head_tracking.rs::heads_follow_the_same_targets
+0x140e3c6b0,ported,f4_ai::looking::tracking::Tracking::track,crates/f4-oracle/tests/head_tracking.rs::heads_follow_the_same_targets
+0x140e3c710,ported,f4_ai::looking::tracking::Tracking::needs_body,crates/f4-oracle/tests/head_tracking.rs::heads_follow_the_same_targets
 0x140e3c730,dropped,,nothing in the executable refers to it
 0x140e3c750,dropped,,nothing in the executable refers to it
 0x140e3c770,todo,,
@@ -11153,8 +11153,8 @@ address,status,rust_path,note
 0x140e438f0,todo,,
 0x140e43a10,todo,,
 0x140e43b10,todo,,
-0x140e43eb0,todo,,
-0x140e43ed0,todo,,
+0x140e43eb0,ported,f4_ai::looking::tracking::Tracking::wanted_target,crates/f4-oracle/tests/head_tracking.rs::heads_follow_the_same_targets
+0x140e43ed0,ported,f4_ai::looking::tracking::Tracking::wanted_target,crates/f4-oracle/tests/head_tracking.rs::heads_follow_the_same_targets
 0x140e43ef0,todo,,
 0x140e43f10,todo,,
 0x140e43f30,todo,,
@@ -11226,9 +11226,9 @@ address,status,rust_path,note
 0x140e461d0,todo,,
 0x140e461f0,todo,,
 0x140e46270,todo,,
-0x140e462f0,todo,,
-0x140e46320,todo,,
-0x140e46340,todo,,
+0x140e462f0,ported,f4_ai::looking::tracking::Tracking::body_target,crates/f4-oracle/tests/head_tracking.rs::heads_follow_the_same_targets
+0x140e46320,ported,f4_ai::looking::tracking::Tracking::set_body_target,crates/f4-oracle/tests/head_tracking.rs::heads_follow_the_same_targets
+0x140e46340,ported,f4_ai::looking::tracking::Tracking::forget_body_target,crates/f4-oracle/tests/head_tracking.rs::heads_follow_the_same_targets
 0x140e46370,ported,f4_ai::detection::knowledge::Detection::find,crates/f4-oracle/tests/detection/knowledge.rs::frames
 0x140e46390,ported,f4_ai::detection::knowledge::Detection::know,crates/f4-oracle/tests/detection/knowledge.rs::frames
 0x140e465d0,ported,f4_ai::detection::knowledge::Detection::look_around,crates/f4-oracle/tests/detection/others.rs::attraction
@@ -12728,7 +12728,7 @@ address,status,rust_path,note
 0x140ea3fe0,todo,,
 0x140ea4040,todo,,
 0x140ea41a0,todo,,
-0x140ea4240,todo,,
+0x140ea4240,ported,f4_gameplay::quests::journal::Quests::show_objective,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x140ea4a70,todo,,
 0x140ea4b10,todo,,
 0x140ea4cf0,todo,,

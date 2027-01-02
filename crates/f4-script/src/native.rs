@@ -53,12 +53,14 @@ use crate::{
 pub struct Call<'a> {
     stack: StackId,
     complaints: &'a mut Vec<Complaint>,
+    /// The result for a script that does not have to wait after all.
+    answer: Option<Value>,
 }
 
 impl<'a> Call<'a> {
     /// A call by a script. Whatever is wrong is added to `complaints`.
     pub fn new(stack: StackId, complaints: &'a mut Vec<Complaint>) -> Self {
-        Self { stack, complaints }
+        Self { stack, complaints, answer: None }
     }
 
     /// The script that called.
@@ -71,9 +73,35 @@ impl<'a> Call<'a> {
         Waiting::new(self.stack)
     }
 
+    /// As [`waiting`](Self::waiting), for a function that takes time but has nothing to wait for: the script goes on with
+    /// `result` as soon as the function returns.
+    pub fn done<T: Answer>(&mut self, result: T) -> Waiting<T> {
+        self.answer = Some(result.into_value());
+        self.waiting()
+    }
+
+    /// What [`done`](Self::done) was given.
+    pub(crate) fn into_answer(self) -> Option<Value> {
+        self.answer
+    }
+
     /// Writes into the log of scripts that something is wrong. The function goes on.
     pub fn complain(&mut self, severity: Severity, text: impl Into<String>) {
-        self.complaints.push(Complaint { stack: self.stack, severity, text: text.into() });
+        self.write(severity, Trace::Stack, text.into());
+    }
+
+    /// Writes a text into the log of scripts as it is, without saying how bad it is or which functions run.
+    pub fn say(&mut self, text: impl Into<String>) {
+        self.write(Severity::Info, Trace::Nothing, text.into());
+    }
+
+    /// As [`say`](Self::say), and then what the function that called does, with its variables.
+    pub fn say_with_caller(&mut self, text: impl Into<String>) {
+        self.write(Severity::Info, Trace::Caller, text.into());
+    }
+
+    fn write(&mut self, severity: Severity, trace: Trace, text: String) {
+        self.complaints.push(Complaint { stack: self.stack, severity, text, trace });
     }
 }
 
@@ -86,6 +114,19 @@ pub struct Complaint {
     pub severity: Severity,
     /// What is wrong.
     pub text: String,
+    /// What the log says about the functions that run.
+    pub trace: Trace,
+}
+
+/// What the log says about the functions that run, besides a text.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Trace {
+    /// All of them, and how bad it is.
+    Stack,
+    /// Only the one that called the game, with its variables.
+    Caller,
+    /// Nothing.
+    Nothing,
 }
 
 /// How bad something is for a script.

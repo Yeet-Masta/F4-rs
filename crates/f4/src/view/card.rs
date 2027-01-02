@@ -2,6 +2,10 @@
 
 use std::{
     pin::pin,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
     task::{Poll, Waker},
 };
 
@@ -41,27 +45,76 @@ pub struct Picture {
     pub pixels: Vec<[u8; 3]>,
 }
 
-impl Picture {
-    /// Runs commands and gets an image that they have made.
-    pub fn read(device: &Device, queue: &Queue, mut commands: CommandEncoder, image: &Texture) -> Result<Self> {
-        const PIXEL: u32 = 4;
-        let row = (image.width() * PIXEL).next_multiple_of(COPY_BYTES_PER_ROW_ALIGNMENT);
+/// An image on its way back from the graphics card.
+pub struct Copied {
+    buffer: Buffer,
+    size: [u32; 2],
+    /// How many bytes a row has.
+    row: u32,
+    /// Becomes true when it is there. Nobody has asked for it yet without this.
+    has_arrived: Option<Arc<AtomicBool>>,
+}
+
+impl Copied {
+    /// Lets commands copy an image that they have made.
+    pub fn new(device: &Device, commands: &mut CommandEncoder, image: &Texture) -> Self {
+        let size = [image.width(), image.height()];
+        let row = (size[0] * Picture::PIXEL).next_multiple_of(COPY_BYTES_PER_ROW_ALIGNMENT);
         let buffer = device.create_buffer(&BufferDescriptor {
             label: None,
-            size: u64::from(row * image.height()),
+            size: u64::from(row * size[1]),
             usage: BufferUsages::MAP_READ | BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
         let layout = TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row), rows_per_image: None };
         let to = TexelCopyBufferInfo { buffer: &buffer, layout };
         commands.copy_texture_to_buffer(image.as_image_copy(), to, image.size());
-        queue.submit([commands.finish()]);
-        buffer.slice(..).map_async(MapMode::Read, |_| {});
+        Self { buffer, size, row, has_arrived: None }
+    }
+
+    /// The picture, if it is there already. The commands have to be on the graphics card by now.
+    pub fn take(&mut self, device: &Device) -> Result<Option<Picture>> {
+        let has_arrived = self.ask();
+        device.poll(PollType::Poll)?;
+        has_arrived.load(Ordering::Acquire).then(|| self.read()).transpose()
+    }
+
+    /// Waits for the picture. The commands have to be on the graphics card by now.
+    pub fn wait(mut self, device: &Device) -> Result<Picture> {
+        self.ask();
         device.poll(PollType::wait_indefinitely())?;
-        let data = buffer.slice(..).get_mapped_range()?;
-        let rows = data.chunks_exact(row as usize).map(|pixels| &pixels[..(image.width() * PIXEL) as usize]);
+        self.read()
+    }
+
+    fn ask(&mut self) -> Arc<AtomicBool> {
+        let has_arrived = self.has_arrived.get_or_insert_with(|| {
+            let here = Arc::new(AtomicBool::new(false));
+            let arrived = Arc::clone(&here);
+            // Whether it worked shows when it is read.
+            self.buffer.slice(..).map_async(MapMode::Read, move |_| arrived.store(true, Ordering::Release));
+            here
+        });
+        Arc::clone(has_arrived)
+    }
+
+    fn read(&self) -> Result<Picture> {
+        let data = self.buffer.slice(..).get_mapped_range()?;
+        let [width, _] = self.size;
+        let rows = data.chunks_exact(self.row as usize).map(|pixels| &pixels[..(width * Picture::PIXEL) as usize]);
         let pixels = rows.flat_map(|row| row.as_chunks().0.iter().map(|&[red, green, blue, _]| [red, green, blue]));
-        Ok(Self { size: [image.width(), image.height()], pixels: pixels.collect() })
+        Ok(Picture { size: self.size, pixels: pixels.collect() })
+    }
+}
+
+impl Picture {
+    /// How many bytes a pixel has on the graphics card.
+    const PIXEL: u32 = 4;
+
+    /// Runs commands and gets an image that they have made.
+    pub fn read(device: &Device, queue: &Queue, mut commands: CommandEncoder, image: &Texture) -> Result<Self> {
+        let copied = Copied::new(device, &mut commands, image);
+        queue.submit([commands.finish()]);
+        copied.wait(device)
     }
 
     /// The contents of a `.bmp` file with 24 bits for each pixel.

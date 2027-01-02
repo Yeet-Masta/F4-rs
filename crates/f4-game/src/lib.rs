@@ -3,7 +3,17 @@
 #![forbid(unsafe_code)]
 #![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
+pub mod calendar;
+mod doors;
 pub mod game;
+pub mod hands;
+pub mod picture;
 pub mod stage;
+pub mod viewpoint;
 
-pub use self::{game::Game, stage::Stage};
+pub use self::{
+    game::Game,
+    picture::{Picture, Screen},
+    stage::Stage,
+    viewpoint::Viewpoint,
+};

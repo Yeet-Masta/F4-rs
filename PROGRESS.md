@@ -305,6 +305,28 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Dialogue and scenes** (`2-dialogue`), **settlements** (`2-settlements`: power, food, water, happiness, rules for building), **crime** (`2-ai-crime`: factions, owners, witnesses, bounties) and **who appears** (`2-who-appears`: levels, health, looks and legendary enemies) in `f4_gameplay` and `f4_forms`: the rules, compared with the game. Nothing calls them yet.
 - **Places** (`2-places`): locations, areas with enemies and regions of all 62,394 cells.
 - **What nothing reaches** (`2-unreachable`): 3,911 more functions that the program cannot reach are closed.
+- **Crafting** (`2-crafting`): what one can make, what it costs, which junk is taken apart for it, and parts of weapons and armor at workbenches.
+- **Menus** (`2-ui-stack`, `2-ui-objects`): `f4_ui` keeps the menus that are open in their order, tells their movies what happens, translates their text, colors them, and shows the bar of buttons. No Flash player is behind it yet.
+- **The radio** (`2-radio`): which stations one hears where, how well, and what they play.
+- **Conditions about people** (`2-conditions-people`): the 250 of 479 functions of conditions that ask about somebody.
+- **Everything that flies** (`2-projectiles`): bullets, arrows, missiles, grenades, mines, flames, beams and cones.
+- **Behavior graphs** (`2-behavior-graph`), **clips and speeds** (`2-clips`): `f4_animation` runs all graphs of the owner as the game does, still without bones, and knows which file is for whom and how fast it walks.
+- **The camera** (`2-camera`): in first and third person, in dialogue, in furniture, and for V.A.T.S.
+- **Using things** (`2-ref-actions`): doors, containers, locks, terminals, furniture, levers, and what things say when one looks at them.
+- **Saves into the world and back** (`2-save-load`): references, people, cells, the player's place and inventories of the four saves.
+- **The rest of races, and what perks do** (`2-races`).
+- **The running game** (`2-wire`): `f4 walk` runs `f4_game::Game::frame`, cells come and go with the player, and E goes through doors. `notes/2-wire.md` lists what has a caller and what has none yet.
+- **Meshes that move by themselves** (`2-node-animations`): doors, machines, lamps and signs. `f4 view` shows them as they are before anybody used them.
+- **Cloth** (`2-cloth`): what belongs to hair and clothes is read and hangs on the bones. The solver and the skin are the next slices.
+- **Whole paths** (`2-path-builder`): through doors, over several cells, around hazards, and as curves.
+- **Quests** (`2-quests`): beginning, stages, objectives, aliases, the journal, and the stories that start quests, compared with the game. Nobody does in the world yet what they ask for.
+- **Worlds** (`2-worlds`): what a world takes from its parent, its map, and which parts of the local map one has seen.
+- **Heads that follow somebody** (`2-head-tracking`): whom people look at, and how eyes, head and body turn.
+- **Scripts in a frame** (`2-script-frame`): when scripts run, what is put off for them, their logs, and the functions of `Debug`. The running game does not call it yet.
+- **Lamps** (`2-lamps`): which lamps light what, how bright a place is, flickering, and sharper shadows of the sun for people. What draws the picture does not use it yet.
+- **Solid shapes** (`2-solids`): solids around points, blocks, and how heavy and how hard to turn any shape is.
+- **Inputs of packages** (`2-ai-package-data`): what a package gives its procedures, the packages that the game makes itself, and both in saves.
+- **Timers and registrations** (`2-script-timers`): what scripts ask to be told later: timers, who sees whom, distances, hits, items, menus. The running game does not call it yet.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting

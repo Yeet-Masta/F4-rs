@@ -1,15 +1,16 @@
-//! The place from which one sees a cell.
+//! Where the player's eyes are and where they look.
+//!
+//! Until there is a body that walks, the eyes move by themselves and go through everything.
 
 use std::fmt;
 
-use f4_core::maths::{Frustum, Transform};
 use f4_gameplay::controls::{Facing, Settings};
-use f4_render::View;
-use glam::{Mat3, Vec2, Vec3};
+use glam::{Vec2, Vec3};
 
 /// A place and the direction in which one looks from there.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Viewpoint {
+    /// Where the eyes are.
     pub place: Vec3,
     /// The angle from north, clockwise.
     pub heading: f32,
@@ -18,20 +19,12 @@ pub struct Viewpoint {
 }
 
 impl Viewpoint {
-    /// What one sees from there in a picture of a size. It shows 80 degrees from side to side if it is not wider than usual.
-    pub fn camera(&self, [width, height]: [u32; 2]) -> View {
-        /// Half the width of the picture at a distance of 1.
-        const HALF: f32 = 0.839_1;
-        const NEAR: f32 = 5.0;
-        /// Everything of a world that there are blocks for.
-        const FAR: f32 = 353_840.0;
-        let [forward, right] = self.ways();
-        let rotation = Mat3::from_cols(forward, right.cross(forward), right);
-        let top = HALF * height as f32 / width as f32;
-        View::new(
-            &Transform { rotation, translation: self.place, scale: 1.0 },
-            &Frustum { left: -HALF, right: HALF, top, bottom: -top, near: NEAR, far: FAR, orthographic: false },
-        )
+    /// How far the eyes of somebody who stands are above the ground, about.
+    pub const HEIGHT: f32 = 120.0;
+
+    /// The eyes of somebody who stands at a place and is turned like this, in radians around each axis.
+    pub fn standing(place: Vec3, angle: Vec3) -> Self {
+        Self { place: place + Vec3::Z * Self::HEIGHT, heading: angle.z, pitch: 0.0 }
     }
 
     /// Turns it to the right and up by these angles, but not further than a person in the game can look.
@@ -51,8 +44,8 @@ impl Viewpoint {
         self.place += way * length;
     }
 
-    /// What is ahead and what is to the right.
-    fn ways(&self) -> [Vec3; 2] {
+    /// The directions ahead and to the right, which are at a right angle and have the length 1.
+    pub fn ways(&self) -> [Vec3; 2] {
         let Self { heading, pitch, .. } = self;
         let forward = Vec3::new(heading.sin() * pitch.cos(), heading.cos() * pitch.cos(), -pitch.sin());
         [forward, Vec3::new(heading.cos(), -heading.sin(), 0.0)]
@@ -75,22 +68,6 @@ mod tests {
 
     fn viewpoint(heading: f32, pitch: f32) -> Viewpoint {
         Viewpoint { place: PLACE, heading: heading.to_radians(), pitch: pitch.to_radians() }
-    }
-
-    #[test]
-    fn camera_looks_where_it_should() {
-        let seen = |heading, pitch, direction: Vec3| {
-            let view = viewpoint(heading, pitch).camera([1280, 720]);
-            let point = view.combined() * (direction * 50.0).extend(1.0);
-            assert!(point.w > 0.0, "it is behind the camera");
-            [point.x / point.w, point.y / point.w].map(|value| (value * 1000.0).round() / 1000.0 + 0.0)
-        };
-        assert_eq!(seen(0.0, 0.0, Vec3::Y), [0.0; 2]);
-        assert_eq!(seen(90.0, 0.0, Vec3::X), [0.0; 2]);
-        assert_eq!(seen(0.0, 90.0, -Vec3::Z), [0.0; 2]);
-        // What is east is on the right when one looks north, and what is above is above.
-        let [x, y] = seen(0.0, 0.0, Vec3::new(0.2, 1.0, 0.1));
-        assert!(x > 0.0 && y > 0.0, "{x} {y}");
     }
 
     #[test]

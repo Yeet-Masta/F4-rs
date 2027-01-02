@@ -172,6 +172,59 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | A faction's anger that ends while the list of crimes is gone through | The crime that it works on can be freed, and it goes on with that | Anger ends first, and then the list is gone through | The same | None |
 | Theft of a horse | Its weight is whatever was in memory, which decides whether an owner hears it | Weighs nothing | Nobody, as far as known | None |
 | Friends of an owner with a level below friend | Are counted in memory of something else | Are not counted | Nobody | None |
+| A recipe asks for a rank of a perk whose ranks all need the same level | Never ends | The perk counts as the lowest rank | Nobody: it hung | `ranks_count_from_the_perk_with_the_lowest_level` in `crates/f4-gameplay/src/crafting` |
+| A weapon or armor is in several lists of things that are taken apart | It depends on a hash table which list counts | The first one does. For the official plugins, that is the same | Mods with such lists | `scrap_is_the_same` in `crates/f4-oracle/tests/crafting.rs` |
+| A menu whose movie is missing | Works with a menu without a movie | The menu does not open | Who has a broken mod | `new` in `crates/f4-ui/src/stack.rs` |
+| A key that the player may not use now, while a menu is open | The movie and the menu get it under the name `DISABLED` | They get nothing. A menu that wants it gets it under its own name | Nobody, as far as known | `a_movie_is_asked_before_its_menu_what_a_key_does` in `crates/f4-ui/src/stack.rs` |
+| Repeaters that repeat each other in a circle | Never ends | Each is added once | Mods that build such a circle | `a_circle_of_repeaters_ends` in `crates/f4-gameplay/src/radio/tests.rs` |
+| A radio action without anybody who speaks, while music of it is left | Reads at address 0 | Is over | Broken mods | None |
+| Repeaters of a station that is taken away | One can be left over, as the list is changed while it is gone through | All go | A station that is still found | `a_repeater_is_heard_where_its_source_is_not` in `crates/f4-gameplay/src/radio/tests.rs` |
+| Who joins or leaves a faction, if the same is asked twice in a row (`GetInFaction`), and the same for `GetIsPlayableRace` | Gives the last answer again, for ever, until another person or faction is asked about | Looks each time | Nobody, or whoever waits for a condition that only then becomes true | `who_joins_a_faction_is_in_it_at_once` in `crates/f4-oracle/tests/conditions_people/asking.rs` |
+| `IsCurrentFurnitureRef` and `IsLastIdlePlayed` about somebody who does nothing, as they are too far away | Crashes | They have no furniture, and played no idle | Nobody, unless a mod asks | None, as the original crashes |
+| A parameter for an actor that is something else, such as a chest | Takes its bytes for those of an actor | Is nobody | Nobody, unless a mod has one | None, as the original does something else each time |
+| `MovementIdleMatches` with a speed or a direction that does not exist | Compares with what is left in memory | Is false | Nobody: the 432 conditions of the owner's plugins have none | None, for the same reason |
+| `SpellHasKeyword` for a source that does not exist | Reads what is behind the four spells of an actor | Is false | Nobody, unless a mod has one | None, for the same reason |
+| Camera paths that name each other in a circle as the one before | Never ends | Stops after as many steps as there are paths | Broken mods only | None |
+| A dialogue without any path that fits, if the plugins have no path to fall back on | Crashes | Shows no shot | Broken mods only | None |
+| A scene asks for a shot without a target before anybody has spoken | Crashes | The shot has no target | Scenes of mods | None |
+| A dialogue of which no shot can be shown | Looks for one for ever | Tries each once | Broken mods only | None |
+| A direction without samples (`AnimationSpeedInfo`) | Reads in front of a list | Counts as no animation | Broken files only | None |
+| An event without a name in an old text file | Crash | An empty name | Broken files only | None |
+| Counts that are higher than what the file has | Reads on, with zeros or what was there | An error | Broken files only | `damaged_files_are_errors` in `crates/f4-animation/src/speeds.rs` |
+| Contours in each other without an end | The stack overflows | An error after 32 | Broken files only | `damaged_files_are_errors` in `crates/f4-animation/src/speeds.rs` |
+| A role above 4 in `SRAF` | Writes behind a list | `Role::from_number` gives none | Broken mods only | `records_have_five_roles` in `crates/f4-animation/src/library/races.rs` |
+| More than 255 events of an animation | The number is cut to a byte, so some are not found | All are found. | Nobody: the most in the owner's files is 88 | None against the game |
+| Things that use each other in a circle | Crashes | Stops after 64 | Mods that do so work | `levers_that_use_each_other_come_to_an_end` in `crates/f4-gameplay/src/activate/tests.rs` |
+| Names of containers with an owner that are longer than 259 letters together | Ends the program | Shows them whole | Nobody, as far as known | None: the original ends |
+| The leveled list that an item comes from, once the load order changed | Is saved with its plain number, and is another list or none | Moves with its plugin | Who changes the load order: containers are filled again as they should | `leveled_lists_move_with_their_plugins` in `crates/f4-world/src/saved/tests.rs` |
+| A weather, region or climate whose plugin is gone | Is forgotten when the game is loaded | Stays in the save until the weather changes | Nobody | None |
+| A slot for equipment that is made of itself | Never ends | Is left out | Mods with such a slot | `a_slot_made_of_itself_ends` in `crates/f4-forms/src/body/slots.rs` |
+| A path with several starts where the last one is beside the navigation meshes, and an earlier one was close to one | Reads through a description that is not there, and crashes | The path begins with a straight piece, if gaps are allowed | Mods that give actors such starts | `without_start` in `crates/f4-oracle/tests/paths/builder.rs` counts them |
+| Meshes with three or more animations at once, of which only the strongest counts | Still counts one that has stopped, and then nothing changes any more | Only counts those that run | Nobody: no file has it | None against the game |
+| Something that follows a closed way whose upper side may flip | Makes a rotation of axes that are not at right angles | The same axes, but another rotation of them | Nobody: no file has it | None |
+| The local map outdoors, once 248 of the 256 points of a square were seen | The square goes dark again but for what one sees now, as the points are forgotten and nothing asks for the mark that all was seen | It stays bright | Who explores all of a square | `a_square_stays_bright_once_enough_of_it_was_seen` in `crates/f4-world/src/seen.rs` |
+| The local map in rooms, near the eastern or northern end of a section of 4,096 units | What is beyond counts as seen only once one goes there | It counts as in all other directions | Who looks at the map near such a line, which nobody sees in the room | `one_sees_beyond_all_ends_of_a_section` in `crates/f4-world/src/seen.rs` |
+| How far a place is from a square of land to its west | Less than 0, from the wrong end | The distance | Nobody: the original only looks at a few more cells | `a_cell_knows_what_is_hidden_and_how_far_it_is` in `crates/f4-world/src/world/tests.rs` |
+| Worlds that are parents of each other | Never ends | Ends after as many steps as there are worlds | Nobody: the game hangs | None |
+| Two quests have an alias for somebody who is not loaded, or for something that is only made when the first one is loaded, and one of them ends or is loaded first | The other alias loses them: both share one stand-in, which the first quest destroys | The other alias keeps them | Quests that take over an alias of another quest while that one begins | None: the test keeps such quests apart, see `Groups::share_what_is_made` in `crates/f4-oracle/tests/quests/lives.rs` |
+| A script changes an alias while its quest is being loaded, and something is to be made for it, or there for another alias | It is made where the alias is when all is loaded, or not at all if the alias is empty by then. Another alias that it was added to has something that never comes into the world | It is made where the alias was when the quest began | Scripts that change an alias within a moment after the quest began | None: the test leaves such aliases alone while a quest is loaded |
+| An alias for several gets something that is made for another alias | It begins with an entry for nobody, and the thing stands at the end. Nobody gets what the alias gives | It stands where it was added | Mods. No quest of the owner has this | None: the made-up quests leave it out |
+| Many quests can begin with one event | The search stops when the time for the frame is over, and goes on in the next one | The search for one event is done at once | Nobody, if it is fast | None |
+| An entry of the log with many functions | Cut off after 1,023 letters, with `<truncated stack>` | Whole | Who reads the log | None: the tests allow it |
+| Something that has to be tried again while 512 new things were put off | Is forgotten, and its script waits for ever | Is kept | Nobody, unless a mod puts off hundreds of things in each frame | None |
+| `bEnableProfiling:Papyrus` | Writes files with the times of scripts | Does nothing | Who measures scripts | None |
+| Logs in letters that are not English | In the code page of Windows | In UTF-8 | Who reads such a log | None |
+| Blocks that are made at run time and are 1 to 20 mm thick, such as a very thin trigger | Two corners can become one, and now and then a part of the plate is missing | All corners stay | Who walks through such a trigger and is not noticed | None: `blocks_are_made_the_same` leaves them out |
+| How heavy stretched shapes are if their file does not say it | As heavy as a block around them, up to ten times too much | As heavy as the shape | Who pushes one of the 13 stretched things that can move | None |
+| How hard flat shapes with more than three corners are to turn | 1.5 times harder for each triangle, but not for its way around the middle | 1.5 times harder for all of it | Nobody: the flat ones in the files stand still | `flat_shapes_weigh_as_much_but_turn_harder` in `crates/f4-oracle/tests/solids.rs` |
+| How heavy flat shapes with four corners are | 2 kg, whatever their size | By their size, as all others | Nobody, as above | `flat_shapes_weigh_as_much_but_turn_harder`, the same file |
+| Triangles that lie diagonally and are thick | Their middle and how hard they are to turn are partly those of a block | Their own | Nobody, as above | None |
+| A package to tell somebody to leave | Leaves one of four inputs to chance: whatever was in memory says where the other one has to be for it to end | There is none | Nobody, or people who stop or never stop to follow | None: `the_game_makes_the_same_packages` leaves it out |
+| A place that is about another input, which is not there or is no target | Crashes | Is nowhere | Nobody, unless a mod has one | None, as the original crashes |
+| A save with an input of a type that there is not | Crashes | Is an error | Nobody | None, as the original crashes |
+| A place that is nowhere in the record | Is written into each save, though everybody has the same one for it | Is not written | Nobody | `made_up_packages_give_the_same_inputs` in `crates/f4-oracle/tests/package_inputs.rs` |
+| Order of scripts that are told of the same hit, effect, radiation, hint, menu or animation | That of a hash table of addresses, another one in each run | That in which they asked | Scripts that depend on chance | None: `scripts_are_told_the_same` compares them without their order |
+| A timer that is left over when a script was forgotten, because the one that took the place of a cancelled one is not looked at | Tells the old script, which is not there any more | Finds its script by thing and class when it ends. If the thing has got a new script of the same class, that one is told | Scripts that are taken off and put on again while a timer runs | None |
 
 ## Found, and not changed yet
 
@@ -186,7 +239,6 @@ What these are meant to do is not certain, and no file of the owner has them, so
 | The box around a group of fighters in which they prefer to walk (`OrientedBox::grow`): its middle moves away from the attacker who is to be inside, and along the axes of the world instead of its own | It decides how people fight. To be tried side by side once they do |
 | Packages near markers and furniture: the original looks at who comes, and not at what they come to, so that 100 units are near enough instead of 25 (`Finder::is_near`) | It decides where people stop |
 | People who sell things "where their package began" are never there outdoors, as the original looks for a cell and the note has a world (`Finder::is_person_at`) | Shops outdoors may then be open at other hours |
-| The leveled list that an item comes from (extra data 0x2e): a save has its plain number, which is another form once the load order changed | Whoever loads references has to convert it with `SavedPlugins` |
 | Grass of the kinds "both sides, and above" and "below at most": the height above the water does not matter to the original | 35 sorts of grass have them, and a change would take away grass |
 | Eyes never get tired: they would only at places which they never reach with the game's settings. They also dart up and down by the distance for the sides, and the other way around | It decides how people look. To be seen once people do |
 | The eyes of a tilted head are a little off, as directions of the head are taken for some of the world | The same |
@@ -212,6 +264,19 @@ What these are meant to do is not certain, and no file of the owner has them, so
 | The worst and not the best friend in a faction decides what one may take, a bribe ends with the month, and "all that was ever owed" counts old bounties again. More is in `notes/2-ai-crime.md` | It decides who attacks the player |
 | The echo of a sound cuts off only the upper half of a wave that is too loud | It can hardly be heard |
 | Hair without groups stays as it is under a hat that only covers the top, and strengths of paint above 100 % begin at 0 again | It decides how people look |
+| After something was made once at a workbench, the dearest junk is used first until the menu is opened again. Before that, it is the cheapest | It decides what players lose. `the_dearest_junk_goes_first_after_something_was_chosen` in `crates/f4-gameplay/src/crafting/bench.rs` |
+| If a recipe takes some junk as it is and also a component that is in it, too little is used, or all of that junk counts as taken apart | One recipe of the owner is like that |
+| A menu that has to go down far after a change of its depth is at a wrong place for some frames, and what menus send after 16 rounds of messages is lost | Nobody was seen to notice |
+| What is shot at a point and does not fall points too far up or down (`Projectile::point_at`), and what falls points too low after going up (`Projectile::fall`) | Missiles that go after a target may miss for it |
+| Cones push all that they meet with their whole force, and raise too little dust and water | It decides how strong shouts are |
+| The power of a spell that flies counts twice, so that half the power is a quarter of the damage | Magic that is charged would get stronger |
+| People whom a cone reaches in a straight line get its spell but no hit of the weapon, and those behind something get the hit | It may be meant for cones with spells only |
+| Idles that are chosen from a whole folder are never recognized as done before, so somebody can do the same thing twice in a row | It decides how people look |
+| While nobody listens, the program of a radio station rushes on, so who turns on a radio seldom hears its beginning | It decides what one hears |
+| A body that physics moved over the border of its cell, without anything else noting that, is back where the plugin has it when the game is loaded | There is one in the four saves. `places_that_cannot_be_are_not_believed` in `crates/f4-world/src/saved/tests.rs` |
+| Something that a script brought or hid, although it is only there with something else, follows the other thing when the game is loaded | A quest could count on it. There are 8 in the four saves |
+| `SameFaction` is true if the first one is in any faction which the other one has not left, `IsCurrentSpell` takes the spell for the source and the source for the spell, and more in `notes/2-conditions-people.md` | Scripts and records of mods may count on it. The plugins of the owner ask none of them |
+| A text exactly at the end of an animation of a mesh is never passed on, and while an animation comes in little by little, all its texts are passed on at once | A sound or a script there comes never, or too early |
 
 ## Kept for good
 
@@ -220,4 +285,13 @@ Mistakes that mods may rely on:
 - What `*` and `?` match in patterns (`f4_core::wildcard`), and which paths count as being in a folder (`in_folder`).
 - What stays of a record if a later plugin replaces it without saying it: the decal of an impact, the message of a key, how somebody looks from far away, and the sliders, body textures and hair colors of a race. Each `FormType::again` says what. A mod can look right only because of that.
 - What is not a number equals every number in conditions (`Comparison::holds`).
+- Clear things and effects that more lamps reach than they can be drawn with keep the lamps that reach them least, if they are smaller than 150 units.
+- A clear thing in the passage between two rooms does not get the light of a lamp that only reaches the room that comes first.
+- A save loses some of what packages have: the keyword of a place that is linked by one, and that the target became another one if only its subject differs.
+- Cancelling all timers of a script can leave some, and a timer that is cancelled can make others late.
+- If two scripts wait for the same walk, the first one waits for ever.
+- Those who wait for a stage of a quest with two parts of the same number wait for ever.
+- If `PlayerMoveToAndWait` gets the name of a place that does not exist, the script waits until the player comes into another cell for some other reason.
+- A world takes the height of its water from where its land comes from, and the kind of water from elsewhere. What the worlds of the game look like follows from it.
+- If a repeater of a radio station is found before its source, scripts are told that the source is not heard (`OnPipboyRadioDetection`).
 - An entry of a leveled list is missing one percent more often than it says. The chance of the whole list is exact. So are other odds of loot and of templates, which `notes/1-templates.md` lists.

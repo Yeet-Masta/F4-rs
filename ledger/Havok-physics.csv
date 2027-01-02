@@ -693,7 +693,7 @@ address,status,rust_path,note
 0x1414d9560,todo,,
 0x1414d95d0,todo,,
 0x1414d9640,todo,,
-0x1414d9650,todo,,
+0x1414d9650,ported,f4_physics::mass::Mass::of,crates/f4-oracle/tests/solids.rs::shapes_of_files_weigh_the_same
 0x1414d96a0,todo,,
 0x1414d96b0,dropped,,does nothing
 0x1414d96c0,generated,,
@@ -952,7 +952,7 @@ address,status,rust_path,note
 0x14151e720,todo,,
 0x14151e860,dropped,,nothing in the executable refers to it
 0x14151e9b0,todo,,
-0x14151e9c0,todo,,
+0x14151e9c0,ported,f4_physics::mass::Matter::plate,crates/f4-oracle/tests/solids.rs::shapes_of_any_points_weigh_the_same
 0x14151ea40,todo,,
 0x14151ea90,todo,,
 0x14151eb70,dropped,,nothing in the executable refers to it
@@ -1594,7 +1594,7 @@ address,status,rust_path,note
 0x141578260,todo,,
 0x141578360,todo,,
 0x1415783a0,todo,,
-0x1415783b0,todo,,
+0x1415783b0,ported,f4_physics::mass::Mass::of,crates/f4-oracle/tests/solids.rs::shapes_of_files_weigh_the_same
 0x141578420,todo,,
 0x141578640,dropped,,nothing in the executable refers to it
 0x141578690,dropped,,nothing in the executable refers to it
@@ -2298,11 +2298,11 @@ address,status,rust_path,note
 0x14164cd70,dropped,,nothing in the executable refers to it
 0x14164cec0,dropped,,nothing in the executable refers to it
 0x14164d000,dropped,,nothing in the executable refers to it
-0x14164d0f0,todo,,
-0x14164d170,todo,,
+0x14164d0f0,ported,f4_physics::hull::Shape::block_in,crates/f4-oracle/tests/solids.rs::blocks_are_made_the_same
+0x14164d170,ported,f4_physics::hull::Shape::block_in,crates/f4-oracle/tests/solids.rs::blocks_are_made_the_same
 0x14164dac0,dropped,,only functions that nothing reaches refer to it
-0x14164de00,todo,,
-0x14164de40,todo,,
+0x14164de00,ported,f4_physics::hull::Shape::block_in,crates/f4-oracle/tests/solids.rs::blocks_are_made_the_same
+0x14164de40,ported,f4_physics::hull::Shape::block_in,crates/f4-oracle/tests/solids.rs::blocks_are_made_the_same
 0x14164e260,dropped,,only functions that nothing reaches refer to it
 0x14164e760,todo,,
 0x14164e7a0,dropped,,nothing in the executable refers to it
@@ -2318,7 +2318,7 @@ address,status,rust_path,note
 0x14164f9a0,ported,f4_physics::question::Line::ask_solid,crates/f4-oracle/tests/havok/shapes.rs::rays_meet_the_same
 0x141650e10,todo,,
 0x141650fd0,todo,,
-0x1416511d0,todo,,
+0x1416511d0,ported,f4_physics::mass::Mass::of,crates/f4-oracle/tests/solids.rs::shapes_of_files_weigh_the_same
 0x141651250,todo,,
 0x141651280,dropped,,nothing in the executable refers to it
 0x141651370,dropped,,only functions that nothing reaches refer to it
@@ -2342,7 +2342,7 @@ address,status,rust_path,note
 0x141655cd0,todo,,
 0x141655e00,dropped,,does nothing
 0x141655e10,todo,,
-0x141655e70,todo,,
+0x141655e70,ported,f4_physics::hull::Shape::block_in,crates/f4-oracle/tests/solids.rs::blocks_are_made_the_same
 0x141656ce0,todo,,
 0x141656e30,todo,,
 0x141656f30,todo,,
@@ -2370,7 +2370,7 @@ address,status,rust_path,note
 0x1416586a0,todo,,
 0x1416586b0,todo,,
 0x1416588c0,todo,,
-0x141658a90,todo,,
+0x141658a90,ported,f4_physics::mass::Mass::of,crates/f4-oracle/tests/solids.rs::shapes_of_files_weigh_the_same
 0x141658b00,todo,,
 0x141658f90,todo,,
 0x141659430,dropped,,nothing in the executable refers to it
@@ -2394,7 +2394,7 @@ address,status,rust_path,note
 0x14165a330,todo,,
 0x14165a6c0,todo,,
 0x14165a6e0,todo,,
-0x14165a860,todo,,
+0x14165a860,ported,f4_physics::mass::Mass::of,crates/f4-oracle/tests/solids.rs::shapes_of_files_weigh_the_same
 0x14165abd0,todo,,
 0x14165ae70,dropped,,does nothing
 0x14165ae80,todo,,
@@ -2907,7 +2907,7 @@ address,status,rust_path,note
 0x1416e24c0,todo,,
 0x1416e24e0,todo,,
 0x1416e26a0,todo,,
-0x1416e28a0,todo,,
+0x1416e28a0,ported,f4_physics::mass::Mass::of,"untested: the game takes a block for a stretched shape, and ours is exact"
 0x1416e2a40,todo,,
 0x1416e2a70,todo,,
 0x1416e2ad0,todo,,
@@ -4058,16 +4058,16 @@ address,status,rust_path,note
 0x1417b9ef0,dropped,,nothing in the executable refers to it
 0x1417b9f20,dropped,,nothing in the executable refers to it
 0x1417b9f40,dropped,,nothing in the executable refers to it
-0x1417b9f80,todo,,
-0x1417ba080,todo,,
-0x1417ba120,todo,,
-0x1417ba220,todo,,
-0x1417ba360,todo,,
-0x1417ba540,todo,,
-0x1417baa50,todo,,
+0x1417b9f80,ported,f4_physics::mass::Matter::block,crates/f4-oracle/tests/solids.rs::shapes_of_files_weigh_the_same
+0x1417ba080,ported,f4_physics::mass::Matter::ball,crates/f4-oracle/tests/solids.rs::shapes_of_any_points_weigh_the_same
+0x1417ba120,ported,f4_physics::mass::Matter::capsule,crates/f4-oracle/tests/solids.rs::shapes_of_any_points_weigh_the_same
+0x1417ba220,ported,f4_physics::mass::Matter::plate,crates/f4-oracle/tests/solids.rs::shapes_of_any_points_weigh_the_same
+0x1417ba360,ported,f4_physics::mass::Matter::polygon,crates/f4-oracle/tests/solids.rs::flat_shapes_weigh_as_much_but_turn_harder
+0x1417ba540,ported,f4_physics::mass::Matter::polygon,crates/f4-oracle/tests/solids.rs::flat_shapes_weigh_as_much_but_turn_harder
+0x1417baa50,ported,f4_physics::mass::Matter::solid,crates/f4-oracle/tests/solids.rs::shapes_of_any_points_weigh_the_same
 0x1417badf0,dropped,,nothing in the executable refers to it
-0x1417bae20,todo,,
-0x1417bb1e0,todo,,
+0x1417bae20,dropped,,"makes triangles of a shape to show them, which nothing in the game asks for"
+0x1417bb1e0,dropped,,"makes triangles of a shape to show them, which nothing in the game asks for"
 0x1417bb470,todo,,
 0x1417bb6c0,todo,,
 0x1417bbb00,dropped,,only functions that nothing reaches refer to it
