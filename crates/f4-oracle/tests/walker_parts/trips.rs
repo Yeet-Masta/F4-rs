@@ -334,13 +334,7 @@ impl<'g> Original<'g> {
             (5, it::arrive as *const c_void),
             (6, it::end as *const c_void),
         ]);
-        let second = object(&[
-            (2, nothing),
-            (3, it::judge as *const c_void),
-            (4, nothing),
-            (5, nothing),
-            (6, nothing),
-        ]);
+        let second = object(&[(2, nothing), (3, it::judge as *const c_void), (4, nothing), (5, nothing), (6, nothing)]);
         put(first, 0x20, 0u32);
         put(second, 0x20, 1u32);
         let list = memory(16);
@@ -422,14 +416,7 @@ fn act(
             ours.take(wanted, number, crowd);
             original.act(crowd, |game, stage| {
                 let (request, path) = (request(&wanted), path(number, false, 5));
-                call!(
-                    game,
-                    0x1_424f_fb50,
-                    (Address, *const Address, *const Address),
-                    orders(stage),
-                    &path,
-                    &request
-                );
+                call!(game, 0x1_424f_fb50, (Address, *const Address, *const Address), orders(stage), &path, &request);
             })
         }
         3 if choices.one_in(3) => {

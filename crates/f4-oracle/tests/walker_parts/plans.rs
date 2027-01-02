@@ -16,8 +16,7 @@ use glam::Vec3;
 
 use super::{
     original::{
-        Address, Choices, answer, begin, bits, call, get, is_complete, memory, object, part, put, registry,
-        state_with,
+        Address, Choices, answer, begin, bits, call, get, is_complete, memory, object, part, put, registry, state_with,
     },
     people::{self, Person, StandIns, names},
     theirs,
@@ -198,9 +197,8 @@ impl<'g> Original<'g> {
 fn plan_bits(plan: &Plan) -> Vec<[u32; 3]> {
     let limits = plan.limits;
     let ahead = |ahead: Option<Ahead>| {
-        let ahead = ahead.map_or((Vec3::MAX, 0.0), |it| {
-            (Vec3::new(it.distance, it.speed, 0.0), f32::from(u8::from(it.is_soft)))
-        });
+        let ahead = ahead
+            .map_or((Vec3::MAX, 0.0), |it| (Vec3::new(it.distance, it.speed, 0.0), f32::from(u8::from(it.is_soft))));
         [ahead.0, Vec3::splat(ahead.1)].map(bits)
     };
     let vectors = [
@@ -215,7 +213,11 @@ fn plan_bits(plan: &Plan) -> Vec<[u32; 3]> {
 
 fn any_proposal(choices: &mut Choices) -> Proposal {
     let weight = |choices: &mut Choices| choices.one_of(&[0.0, 0.1, 0.5, 0.5, 1.0]);
-    let ahead = |choices: &mut Choices, is_soft| Ahead { distance: choices.between(0.0, 900.0), speed: choices.speed(), is_soft };
+    let ahead = |choices: &mut Choices, is_soft| Ahead {
+        distance: choices.between(0.0, 900.0),
+        speed: choices.speed(),
+        is_soft,
+    };
     let going = (!choices.one_in(3)).then(|| Weighted {
         weight: weight(choices),
         value: Going {
@@ -305,5 +307,4 @@ fn plans_are_made_in_the_same_way() {
     }
     println!("{turned} among others, {blocked} blocked, {paused} paused");
     assert!(turned > 10_000 && blocked > 2_000 && paused > 3_000);
-
 }

@@ -3,7 +3,7 @@
 use std::{cell::Cell, collections::BTreeMap, ffi::c_void};
 
 use f4_ai::movement::controller::{
-    modes::{Drive, Mode, Modes, Now},
+    modes::{Drive, Modes, Now},
     parts::{OldPart, Part, Stage},
     sets::Set,
 };
@@ -111,11 +111,8 @@ impl Pair<'_> {
                 None
             }
             2..=4 => {
-                let (drive, place) = [
-                    (Drive::Animation, 1),
-                    (Drive::Themselves, 2),
-                    (Drive::AnimationButTurning, 3),
-                ][what as usize - 2];
+                let (drive, place) =
+                    [(Drive::Animation, 1), (Drive::Themselves, 2), (Drive::AnimationButTurning, 3)][what as usize - 2];
                 self.original.motion(place);
                 self.ours.drive(drive, now)
             }
