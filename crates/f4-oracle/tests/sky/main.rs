@@ -3,7 +3,9 @@
 mod calendar;
 mod course;
 mod records;
+mod regions;
 mod seen;
+mod sounds;
 
 use std::ffi::c_void;
 

@@ -81,10 +81,18 @@ pub struct Strike {
 /// When it thunders.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Lightning {
-    /// From when on each of the sounds of thunder can begin again, in milliseconds.
-    waiting: Vec<(Link<Sound>, u64)>,
+    thunders: Vec<Thunder>,
     /// When there was a lightning.
     last: Option<u64>,
+}
+
+/// A sound of thunder that a weather has. Two weathers can have the same one.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Thunder {
+    weather: Link<Weather>,
+    sound: Link<Sound>,
+    /// From when on it can begin again, in milliseconds.
+    next: u64,
 }
 
 impl Lightning {
@@ -99,45 +107,42 @@ impl Lightning {
     ) -> Vec<Strike> {
         /// How many milliseconds are between two tries.
         const PAUSE: u64 = 30;
-        let weathers = course.records(forms);
-        let sounds_of = |weather: &Weather| {
-            weather
-                .sounds
-                .iter()
-                .filter(|sound| sound.kind == THUNDER)
-                .filter_map(|sound| sound.sound)
-                .collect::<Vec<_>>()
-        };
-        let sounds = weathers.map(|weather| weather.map(sounds_of).unwrap_or_default());
-        let count = sounds.iter().map(Vec::len).sum::<usize>() as u32;
-        self.waiting.retain(|(sound, _)| sounds.iter().flatten().any(|theirs| theirs == sound));
-        let volumes = {
-            let [weather, before] = weathers;
-            let start = weather.map_or(0.0, |weather| beginning(weather.numbers.thunder[0]));
-            let end = before.map_or(0.0, |before| ending(before.numbers.thunder[1]));
-            volumes(course.progress, start, end)
-        };
+        self.follow(course, forms);
+        let count = self.thunders.len() as u32;
+        let [weather, before] = course.records(forms);
+        let start = weather.map_or(0.0, |weather| beginning(weather.numbers.thunder[0]));
+        let end = before.map_or(0.0, |before| ending(before.numbers.thunder[1]));
+        let volumes = volumes(course.progress, start, end);
         let mut strikes = Vec::new();
-        for ((weather, sounds), volume) in weathers.into_iter().zip(&sounds).zip(volumes) {
-            let Some(weather) = weather else { continue };
+        for Thunder { weather: of, sound, next } in &mut self.thunders {
+            let is_new = Some(*of) == course.weather;
+            let (Some(own), volume) = (if is_new { (weather, volumes[0]) } else { (before, volumes[1]) }) else {
+                continue;
+            };
             // The original divides by 0 if there is no number. Then it never thunders here.
-            let odds = count * u32::from(weather.numbers.thunder_frequency);
-            for &sound in sounds.iter().filter(|&&sound| odds > 0 && !is_playing(sound)) {
-                let next = match self.waiting.iter_mut().find(|(waiting, _)| *waiting == sound) {
-                    Some((_, next)) => next,
-                    None => &mut self.waiting.push_mut((sound, 0)).1,
-                };
-                if now <= *next {
-                    continue;
-                }
-                *next = now + PAUSE;
-                if dice.below(u32::MAX).is_multiple_of(odds) && volume != 0.0 {
-                    strikes.push(Strike { sound, volume, spell: weathers[0].and_then(|now| hit(now, volume)) });
-                    self.last = Some(now);
-                }
+            let odds = count * u32::from(own.numbers.thunder_frequency);
+            if odds == 0 || is_playing(*sound) || now <= *next {
+                continue;
+            }
+            *next = now + PAUSE;
+            if dice.below(u32::MAX).is_multiple_of(odds) && volume != 0.0 {
+                strikes.push(Strike { sound: *sound, volume, spell: weather.and_then(|weather| hit(weather, volume)) });
+                self.last = Some(now);
             }
         }
         strikes
+    }
+
+    /// Has the thunders of the weathers that there are now, those of the new one first.
+    fn follow(&mut self, course: &Course, forms: &Forms) {
+        let old = std::mem::take(&mut self.thunders);
+        for weather in [course.weather, course.before].into_iter().flatten() {
+            let sounds = forms.get(weather).map_or(&[][..], |form| &form.data.sounds);
+            for sound in sounds.iter().filter(|sound| sound.kind == THUNDER).filter_map(|sound| sound.sound) {
+                let known = old.iter().find(|thunder| (thunder.weather, thunder.sound) == (weather, sound));
+                self.thunders.push(known.copied().unwrap_or(Thunder { weather, sound, next: 0 }));
+            }
+        }
     }
 
     /// How bright the flash of the last lightning still is, from 0 to 1.

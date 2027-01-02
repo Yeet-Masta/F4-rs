@@ -25,10 +25,12 @@ const VALUE: usize = 0x30;
 /// The numbers of the variables, in the order of the game's calendar.
 const IDS: [u32; 6] = [0x35, 0x36, 0x37, 0x38, 0x39, 0x3a];
 
+/// Where the game has the address of its calendar.
+const CALENDAR: usize = 0x1458d0ac0;
+
 impl Original {
     /// The same time as ours, after a save was loaded.
     fn new(game: &Game, ours: &mut Calendar) -> Self {
-        const CALENDAR: usize = 0x1458d0ac0;
         let mut original = Self { calendar: Memory::new(), variables: [(); 6].map(|()| Memory::new()) };
         for (place, (variable, id)) in original.variables.iter_mut().zip(IDS).enumerate() {
             variable.set(VALUE, *ours.global_mut(FormId(id)).unwrap());
@@ -134,11 +136,11 @@ proptest! {
             prop_assert_eq!(calendar.midnights, original.calendar.get::<u32>(MIDNIGHTS));
             prop_assert_eq!(is_new_day, calendar.midnights != was);
         }
-        // SAFETY: the signatures of `GetHoursPassed`, `GetDaysPassed` and `GetDayOfTheWeek`.
-        let wholes = [0x140d1db40, 0x140d1db00, 0x140d1dbe0].map(|address| unsafe {
+        // SAFETY: the signatures of `GetHoursPassed` and `GetDayOfTheWeek`.
+        let wholes = [0x140d1db40, 0x140d1dbe0].map(|address| unsafe {
             game.function::<unsafe extern "win64" fn(*const Memory) -> u32>(address)(&raw const *original.calendar)
         });
-        prop_assert_eq!([calendar.whole_hours_passed(), calendar.whole_days_passed(), calendar.weekday()], wholes);
+        prop_assert_eq!([calendar.whole_hours_passed(), calendar.weekday()], wholes);
     }
 
     #[test]

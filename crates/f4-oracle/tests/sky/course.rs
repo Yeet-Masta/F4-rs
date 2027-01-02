@@ -41,11 +41,9 @@ const SEEN: u32 = 2;
 struct Original {
     sky: Box<Memory>,
     /// The cell that the player is in, if it is a room.
-    world: Box<Memory>,
+    world: &'static mut Memory,
     /// The state of regions, whose field is that of the region outside.
-    regions: Box<Memory>,
-    _saves: Box<Memory>,
-    _plugins: Box<Memory>,
+    regions: &'static mut Memory,
 }
 
 /// The region of the weather, in the state of regions.
@@ -74,11 +72,11 @@ impl Original {
         const WORLD: usize = 0x145aa4288;
         const REGIONS: usize = 0x1458d3300;
         const PLUGINS: usize = 0x1458cf080;
-        let [sky, world, regions, saves, plugins] = [(); 5].map(|()| Memory::new());
-        // SAFETY: the signatures of both functions, and places for addresses of objects that live as long as the test uses
-        // the game. What does nothing sets the look of the picture, ends effects and sounds that are not there, and asks for spells of the player.
+        // The game keeps the addresses of all but the sky, so these stay.
+        let [world, regions, saves, plugins] = [(); 4].map(|()| Box::leak(Memory::new()));
+        // SAFETY: the signatures of both functions, and places for addresses of objects that stay. What does nothing sets the look of the picture, ends effects and sounds that are not there, and asks for spells of the player.
         unsafe {
-            for (place, object) in [(SAVES, &saves), (WORLD, &world), (REGIONS, &regions), (PLUGINS, &plugins)] {
+            for (place, object) in [(SAVES, &*saves), (WORLD, &*world), (REGIONS, &*regions), (PLUGINS, &*plugins)] {
                 game.global::<usize>(place).write(object.address());
             }
             game.replace(0x140d1dae0, hour_now as *const c_void);
@@ -87,7 +85,7 @@ impl Original {
                 game.replace(address, nothing as *const c_void);
             }
         }
-        let mut original = Self { sky, world, regions, _saves: saves, _plugins: plugins };
+        let mut original = Self { sky: Memory::new(), world, regions };
         // As its constructor has it.
         original.sky.set(WIND, [0.0_f32, 1.0, 0.2]);
         original.sky.set(PROGRESS, 1.0_f32);

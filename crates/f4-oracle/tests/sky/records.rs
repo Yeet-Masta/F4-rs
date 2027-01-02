@@ -15,13 +15,23 @@ use f4_forms::{
     sky::Climate,
     weather::Weather,
 };
-use f4_oracle::{data, game::Game, records::GameForm, shading::nothing};
+use f4_oracle::{
+    data,
+    game::Game,
+    records::GameForm,
+    shading::{Memory, nothing},
+};
 
 /// What the weather needs, with the same numbers in both.
 pub struct Records {
     pub forms: Forms,
     pub originals: HashMap<FormId, GameForm>,
+    /// Stand-ins for the sounds of weathers, which only have a number.
+    sounds: HashMap<FormId, Box<Memory>>,
 }
+
+/// Where a form has its number.
+const NUMBER: usize = 0x14;
 
 /// The types of records that are read. Weathers come before what has a list of them.
 const TAGS: [Tag; 7] =
@@ -30,6 +40,7 @@ const TAGS: [Tag; 7] =
 /// Where a weather of the game has its links.
 const PRECIPITATION: usize = 0xfb8;
 const IMAGE_SPACES: usize = 0xdf8;
+const SOUNDS: usize = 0xdc8;
 
 impl Records {
     /// Reads the game and two add-ons.
@@ -50,7 +61,7 @@ impl Records {
             game.replace(0x140152c90, find_form as *const c_void);
             game.replace(0x142936c62, same_object as *const c_void);
         }
-        let mut records = Self { forms: Forms::default(), originals: HashMap::new() };
+        let mut records = Self { forms: Forms::default(), originals: HashMap::new(), sounds: HashMap::new() };
         for plugin in order.plugins() {
             let contents = &contents[PLUGINS.iter().position(|name| *name == plugin.name).unwrap()];
             records.forms.load(plugin, contents, None).unwrap();
@@ -107,10 +118,19 @@ impl Records {
     }
 
     /// Does what the game does with a weather after all plugins are read: it turns the numbers of forms into addresses.
-    fn link(&self, id: FormId, plugin: &Plugin) {
+    fn link(&mut self, id: FormId, plugin: &Plugin) {
         let form = self.address(id);
-        // SAFETY: the numbers of forms are in these fields.
+        // SAFETY: the numbers of forms are in these fields, and sounds are in a list whose items begin with such a number.
         unsafe {
+            let mut list = (form + SOUNDS) as *const [*mut usize; 2];
+            while !list.is_null() {
+                let [sound, next] = *list;
+                if !sound.is_null() && *sound != 0 {
+                    let id = plugin.form_id(*sound as u32);
+                    *sound = self.sounds.entry(id).or_insert_with(|| numbered(id)).address();
+                }
+                list = next.cast();
+            }
             let link = |place: *mut usize| {
                 if *place != 0 {
                     *place = self.address(plugin.form_id(*place as u32));
@@ -120,6 +140,13 @@ impl Records {
             (0..8).for_each(|time| link((form + IMAGE_SPACES + time * 8) as *mut usize));
         }
     }
+}
+
+/// A form of the game that only has its number.
+fn numbered(id: FormId) -> Box<Memory> {
+    let mut form = Memory::new();
+    form.set(NUMBER, id.0);
+    form
 }
 
 /// A plugin without the groups of other types, as reading all of it takes long.
