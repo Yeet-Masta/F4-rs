@@ -34,6 +34,38 @@ pub struct Tables<'a> {
     spanish: Cow<'a, str>,
 }
 
+impl Default for Tables<'_> {
+    /// A few keys for walking and looking, for whoever has no `Fallout4.exe`.
+    fn default() -> Self {
+        /// The action, its key, its button of the mouse and of the gamepad, which of them can be changed, and its group.
+        const CONTROLS: &str = "\
+Forward\t0x57\t0xff\t0xff\t1\t1\t0\t0x1
+Back\t0x53\t0xff\t0xff\t1\t1\t0\t0x1
+StrafeLeft\t0x41\t0xff\t0xff\t1\t1\t0\t0x1
+StrafeRight\t0x44\t0xff\t0xff\t1\t1\t0\t0x1
+Move\t0xff\t0xff\t0xb\t0\t0\t0\t0x1
+Look\t0xff\t0xa00\t0xc\t0\t0\t0\t0x2
+PrimaryAttack\t0xff\t0x0\t0xa\t1\t1\t1\t0x40
+SecondaryAttack\t0xff\t0x1\t0x9\t1\t1\t1\t0x40
+Jump\t0x20\t0xff\t0x8000\t1\t1\t1\t0x401
+Sprint\t0xa0\t0xff\t0x40\t1\t1\t1\t0x1
+Sneak\t0xa2\t0xff\t0x80\t1\t1\t1\t0x81
+Pause\t0x1b\t0xff\t0x10\t1\t1\t1\t0x8
+";
+        let none = Cow::Borrowed("");
+        Self {
+            controls: CONTROLS.into(),
+            keyboard: none.clone(),
+            mouse: none.clone(),
+            gamepad: none.clone(),
+            german: none.clone(),
+            french: none.clone(),
+            italian: none.clone(),
+            spanish: none,
+        }
+    }
+}
+
 impl<'a> Tables<'a> {
     /// Finds them in the bytes of `Fallout4.exe`. Each is known by how it begins.
     ///

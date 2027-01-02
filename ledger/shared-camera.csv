@@ -17,7 +17,7 @@ address,status,rust_path,note
 0x140824790,dropped,,Does nothing
 0x1408247a0,dropped,,Does nothing
 0x1408247b0,dropped,,Does nothing
-0x1408247c0,merged,,0x1401f93e0
+0x1408247c0,merged,,0x1409e0660
 0x140825120,merged,,0x1414c2f30
 0x140825140,merged,,0x1414c2f50
 0x140825160,merged,,0x1414c2f70
@@ -27,7 +27,7 @@ address,status,rust_path,note
 0x1408251e0,merged,,0x1414c2ff0
 0x140825200,merged,,0x1414c3010
 0x140825220,merged,,0x1414c3030
-0x140825460,merged,,0x140061c00
+0x140825460,merged,,0x1409e1300
 0x1408257a0,merged,,0x1401fa3c0
 0x140825810,todo,,
 0x1408263f0,dropped,,nothing in the executable refers to it
@@ -37,32 +37,32 @@ address,status,rust_path,note
 0x1408268f0,dropped,,nothing in the executable refers to it
 0x140826970,dropped,,nothing in the executable refers to it
 0x140826a00,dropped,,nothing in the executable refers to it
-0x140826a20,todo,,
+0x140826a20,dropped,,nothing in the executable refers to it
 0x140826a70,dropped,,nothing in the executable refers to it
-0x140826ac0,todo,,
+0x140826ac0,dropped,,nothing in the executable refers to it
 0x140826b60,dropped,,nothing in the executable refers to it
 0x140826ba0,dropped,,nothing in the executable refers to it
-0x140826be0,todo,,
+0x140826be0,dropped,,nothing in the executable refers to it
 0x140826c10,dropped,,nothing in the executable refers to it
 0x140826cf0,dropped,,nothing in the executable refers to it
 0x140826dd0,merged,,0x1414c5a30
-0x140826e20,merged,,0x1414c5a80
-0x140826e70,merged,,0x1414c5ad0
-0x140826ec0,merged,,0x1414c5b20
-0x140826f10,merged,,0x14022e320
+0x140826e20,merged,,0x140826dd0
+0x140826e70,merged,,0x140826dd0
+0x140826ec0,merged,,0x140826dd0
+0x140826f10,merged,,0x140826dd0
 0x140826f60,merged,,0x14022e910
 0x1408270e0,merged,,0x14022ea90
 0x140827260,merged,,0x14022ec10
-0x1408273e0,merged,,0x14022ed90
-0x140827560,merged,,0x14022ef10
-0x1408276e0,merged,,0x14022f090
+0x1408273e0,merged,,0x1408270e0
+0x140827560,merged,,0x140827260
+0x1408276e0,merged,,0x140827260
 0x140827860,merged,,0x1414c66e0
 0x1408279e0,merged,,0x14022f390
 0x140827b60,merged,,0x14022fcb0
-0x140827d80,merged,,0x14022fed0
-0x140827fa0,merged,,0x1402300f0
-0x1408281c0,merged,,0x140230310
-0x1408283e0,merged,,0x140230530
+0x140827d80,merged,,0x140827b60
+0x140827fa0,merged,,0x140827b60
+0x1408281c0,merged,,0x140827b60
+0x1408283e0,merged,,0x140827b60
 0x140828600,merged,,0x1414c78c0
 0x1408288d0,merged,,0x1414c7b90
 0x140828c00,merged,,0x1414c7ec0
@@ -90,8 +90,8 @@ address,status,rust_path,note
 0x14082c280,ported,f4_gameplay::camera::staged::Search::answer,crates/f4-oracle/tests/cameras/staged.rs::shots_of_vats
 0x14082c4b0,ported,f4_gameplay::camera::staged::Search::look,crates/f4-oracle/tests/cameras/staged.rs::shots_of_vats
 0x14082ca70,ported,f4_gameplay::camera::spring::Spring::follow,crates/f4-oracle/tests/cameras/views.rs::from_behind_with_all_that_one_does
-0x14082cc90,merged,,0x1414d0780
-0x14082ce30,merged,,0x140250370
+0x14082cc90,dropped,,nothing in the executable refers to it
+0x14082ce30,dropped,,nothing in the executable refers to it
 0x14082d090,dropped,,nothing in the executable refers to it
 0x14082d460,dropped,,nothing in the executable refers to it
 0x14082d780,dropped,,nothing in the executable refers to it
@@ -109,9 +109,9 @@ address,status,rust_path,note
 0x14082e080,dropped,,nothing in the executable refers to it
 0x14082e100,dropped,,nothing in the executable refers to it
 0x14082e190,dropped,,nothing in the executable refers to it
-0x14082e1b0,todo,,
+0x14082e1b0,dropped,,nothing in the executable refers to it
 0x14082e220,dropped,,nothing in the executable refers to it
-0x14082e270,todo,,
+0x14082e270,dropped,,nothing in the executable refers to it
 0x14082e300,todo,,
 0x14082e420,generated,,
 0x14082e4b0,dropped,,nothing in the executable refers to it
@@ -130,8 +130,8 @@ address,status,rust_path,note
 0x14082eb30,dropped,,nothing in the executable refers to it
 0x14082eba0,dropped,,nothing in the executable refers to it
 0x14082ec30,ported,f4_gameplay::camera::views::Transition::part,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
-0x14082eca0,todo,,
-0x14082ef50,todo,,
+0x14082eca0,dropped,,nothing in the executable refers to it
+0x14082ef50,dropped,,nothing in the executable refers to it
 0x14082eff0,dropped,,nothing in the executable refers to it
 0x142a6cbd0,generated,,
 0x142a6cbf0,generated,,
@@ -160,7 +160,7 @@ address,status,rust_path,note
 0x142a6d0c0,dropped,,nothing in the executable refers to it
 0x142a6d0d0,generated,,
 0x142a6d0e0,generated,f4_core::settings::Settings,
-0x142bc2bc0,generated,,
+0x142bc2bc0,dropped,,nothing in the executable refers to it
 0x142bc2c60,generated,f4_core::settings::Settings,
 0x142bc2ca0,generated,f4_core::settings::Settings,
 0x142bc2ce0,generated,f4_core::settings::Settings,

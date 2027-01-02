@@ -27,7 +27,7 @@ What comes from outside, as plain data or a small trait:
 | Player and mount: place, angles, eye height, seat, weapon, speed | `Followed`, `Doing`, `Drawn`, `Seat`, `Mount` |
 | Mouse, stick, buttons | `Frame::look`, `FreeInput`, `Press` |
 | Bones of the body and of the arms | `Bones`, `Arms` |
-| Physics | trait `Walls`. `Solid` has it on top of `f4_physics::Physics` and the trait `Bystanders` (to whom a body belongs) |
+| Physics | trait `Walls`. `Solid` has it on top of `f4_physics::Physics` and the trait `Bystanders` (to whom a body belongs, and whether a triangle was met from behind) |
 | People, their parts, the picture on the screen | trait `Scenery` |
 | Voices, conditions, recorded movements of cameras (NIF) | trait `Surroundings` of `dialogue` |
 | Effects on others: show arms, fade somebody, turn, stop the dialogue | a list of `Effect` and `Cue` |
@@ -60,7 +60,7 @@ PLANTED
 ## Not tested
 
 - **The running game.** Nobody has looked through this camera.
-- **Real physics.** The tests answer "what is in the way" on both sides with the same made-up walls. Which bodies count is proven (`IsValidCollision`); what `Solid` asks of `f4_physics`, and `Near::is_close`, are only tested by hand. Whether a triangle is seen from behind is told from its normal, so physics must not turn normals towards the ray.
+- **Real physics.** The tests answer "what is in the way" on both sides with the same made-up walls. Which bodies count is proven (`IsValidCollision`); what `Solid` asks of `f4_physics`, and `Near::is_close`, are only tested by hand. Physics does not say whether a triangle was met from behind, which the camera passes: `Bystanders::is_back` has to. If `f4_physics::Hit` told it, that function could go.
 - `Walls::is_way_free` passes over whoever owns the body. The original goes by the group for collisions.
 - Answers of the 20 balls come in the next frame here. In the game they come when its threads are done.
 - Real bones, animations and recorded cameras. They were made up.

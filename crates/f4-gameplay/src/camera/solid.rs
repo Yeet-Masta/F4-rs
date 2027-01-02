@@ -1,7 +1,7 @@
 //! What the camera can run into, as [physics](f4_physics) knows it.
 
 use f4_core::{maths::direction, settings::settings};
-use f4_physics::{BodyKey, Filter, Physics, Pose, Ray, Shape, Sought, Sweep as Cast};
+use f4_physics::{BodyKey, Filter, Hit, Physics, Pose, Ray, Shape, Sought, Sweep as Cast};
 use f4_world::ReferenceKey;
 use glam::{Quat, Vec3};
 
@@ -51,6 +51,10 @@ pub struct Owner {
 pub trait Bystanders {
     /// Whose body this is. Ground has no owner.
     fn owner(&self, body: BodyKey) -> Option<Owner>;
+
+    /// Whether a triangle was met from behind, so that its own normal, by the order of its corners, points away from
+    /// that of the hit. Physics does not know: to it, triangles have two sides that are alike.
+    fn is_back(&self, hit: &Hit) -> bool;
 
     /// Whether a ball touches the form with which the one whom the camera follows walks.
     fn touches_followed(&self, center: Vec3, radius: f32) -> bool;
@@ -158,17 +162,17 @@ impl Solid<'_> {
         Sought { filter: Filter { layer: CAMERA, group: GROUP, ..Filter::default() }, layers }
     }
 
-    /// What a ball meets on its way, with the part of the way until there, the nearest first.
+    /// What a ball meets on its way, with how far away it is, the nearest first.
     fn cast(&self, from: Vec3, to: Vec3, radius: f32, sought: Sought) -> Vec<(f32, Met)> {
         let way = to - from;
         let length = way.length();
-        let shape = Shape::Sphere { radius };
+        let shape = Shape::Sphere { center: Vec3::ZERO, radius };
         let pose = Pose { position: from, rotation: Quat::IDENTITY };
         let mut hits = Vec::new();
         self.physics.sweep_all(&Cast { shape: &shape, from: pose, to, sought }, &mut hits);
         let met = hits.into_iter().filter_map(|hit| {
             let layer = self.physics.body(hit.body)?.filter.layer;
-            let is_back = hit.triangle.is_some() && hit.normal.dot(way) > 0.0;
+            let is_back = hit.triangle.is_some() && self.bystanders.is_back(&hit);
             let owner = self.bystanders.owner(hit.body);
             Some((hit.distance.min(length), Met { layer, point: hit.point, is_back, owner }))
         });

@@ -10,6 +10,8 @@ exceptions = [
     { allow = ["Zlib"], crate = "zlib-rs" },
     { allow = ["Zlib"], crate = "foldhash" },
     { allow = ["Zlib"], crate = "slotmap" },
+    { allow = ["ISC"], crate = "inotify" },
+    { allow = ["ISC"], crate = "inotify-sys" },
     { allow = ["ISC"], crate = "libloading" },
 ]
 

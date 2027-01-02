@@ -1,13 +1,11 @@
 //! The place from which one sees a cell.
 
-use std::{
-    f32::consts::{FRAC_PI_2, TAU},
-    fmt,
-};
+use std::fmt;
 
 use f4_core::maths::{Frustum, Transform};
+use f4_gameplay::controls::{Facing, Settings};
 use f4_render::View;
-use glam::{Mat3, Vec3};
+use glam::{Mat3, Vec2, Vec3};
 
 /// A place and the direction in which one looks from there.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -35,16 +33,20 @@ impl Viewpoint {
         )
     }
 
-    /// Turns it to the right and down, but not further than straight down or up.
-    pub fn turn(&mut self, right: f32, down: f32) {
-        self.heading = (self.heading + right).rem_euclid(TAU);
-        self.pitch = (self.pitch + down).clamp(-FRAC_PI_2, FRAC_PI_2);
+    /// Turns it to the right and up by these angles, but not further than a person in the game can look.
+    pub fn turn(&mut self, by: Vec2, settings: &Settings) {
+        /// How far people can turn their heads up and down, in degrees, before settings.
+        const STEEPEST: f32 = 90.0;
+        let mut facing = Facing { heading: self.heading, pitch: self.pitch };
+        facing.turn(by, STEEPEST, settings);
+        Facing { heading: self.heading, pitch: self.pitch } = facing;
     }
 
-    /// Moves it forward, to the right and up, as far as `way` is long.
+    /// Moves it forward, to the right and up, at most as far as `length`. A way that is shorter than 1, as from a stick
+    /// that is only moved a little, goes less far.
     pub fn walk(&mut self, [ahead, side, up]: [f32; 3], length: f32) {
         let [forward, right] = self.ways();
-        let way = (forward * ahead + right * side + Vec3::Z * up).normalize_or_zero();
+        let way = (forward * ahead + right * side + Vec3::Z * up).clamp_length_max(1.0);
         self.place += way * length;
     }
 
@@ -108,9 +110,11 @@ mod tests {
     #[test]
     fn viewpoints_turn_around_but_not_over() {
         let mut turned = viewpoint(350.0, 80.0);
-        turned.turn(20_f32.to_radians(), 20_f32.to_radians());
-        assert!((turned.heading - 10_f32.to_radians()).abs() < 1e-5 && turned.pitch == FRAC_PI_2, "{turned:?}");
-        turned.turn(0.0, -4.0);
-        assert_eq!(turned.pitch, -FRAC_PI_2);
+        let settings = Settings::default();
+        turned.turn(Vec2::new(20_f32.to_radians(), -20_f32.to_radians()), &settings);
+        assert!((turned.heading - 10_f32.to_radians()).abs() < 1e-5, "{turned:?}");
+        assert_eq!(turned.pitch, 80_f32.to_radians());
+        turned.turn(Vec2::new(0.0, 4.0), &settings);
+        assert_eq!(turned.pitch, -80_f32.to_radians());
     }
 }
