@@ -4623,9 +4623,9 @@ address,status,rust_path,note
 0x1428d91c0,generated,,
 0x1428d9200,generated,,
 0x1428d9280,todo,,
-0x1428d9510,todo,,
-0x1428d95a0,todo,,
-0x1428d9650,todo,,
+0x1428d9510,generated,,
+0x1428d95a0,ported,f4_render::shadow_pass::ShadowPass::draw_focus,crates/f4-oracle/tests/drawing/drawn_lamps.rs::sharper_shadows_are_where_the_others_are
+0x1428d9650,ported,f4_render::shadow_pass::ShadowPass::draw_focus,crates/f4-oracle/tests/drawing/drawn_lamps.rs::sharper_shadows_are_sharper
 0x1428d96a0,todo,,
 0x1428d9820,ported,f4_render::light::focus::Focus::new,crates/f4-oracle/tests/lamps.rs::the_sun_has_the_same_sharper_shadows
 0x1428d9e40,ported,f4_render::light::reach::Lamp::is_in_view,crates/f4-oracle/tests/lamps.rs::cameras_see_the_same_lamps
