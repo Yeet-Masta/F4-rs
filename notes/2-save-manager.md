@@ -23,11 +23,11 @@
 
 ## Proof
 
-14 tests in `crates/f4-oracle/tests/save_manager.rs`, all ignored, as they need the executable or saves. 27 more in the two crates need nothing.
+14 tests in `crates/f4-oracle/tests/save_manager.rs`, all ignored, as they need the executable or saves. 34 more in the two crates need nothing.
 
 - **C1, a whole game:** sessions of up to 40 deeds (save in each way, save over, delete, load, mods come and go, survival, another name, open the list) leave the same files with the same names, numbers and backups, and the same save to load after death. 250 sessions each time. 5,000 were run once.
 - **C1, names:** 5,000 new names, and 20,000 names that are almost right.
-- **C1, lists:** 400 folders: the order, whose saves they are, the characters with their names, and the last quicksave.
+- **C1, lists:** 600 folders: the order, whose saves they are, the characters with their names, the last quicksave, and which autosave the next one replaces.
 - **C1, requests:** 3,000 runs of up to 30 frames: the same actions in the same frames.
 - **C1, obstacles:** each of the 18 alone, in every way in which the game sees it.
 - **C1, questions:** 72 combinations, with the text.
@@ -37,7 +37,7 @@
 
 What is replaced: functions of Windows, the object for an open file, the contents of a save, and who asks the player. The header of made-up files is not read by the game there. `saves.rs` does that.
 
-PLANTED
+**Planted errors:** 35, each in a place of its own. 34 were found at once. The missed one, which of two autosaves with the same number is replaced, has a test on both sides now, which finds it. Three are found only by the tests without the game: a `-` in front of an identity, empty files, and the words of the history.
 
 ## For whoever joins this with the game
 
