@@ -140,10 +140,11 @@ impl<K, N, C> Default for Effects<K, N, C> {
 }
 
 impl<K: Copy + PartialEq, N: Copy + PartialEq, C: Copy + PartialEq> Effects<K, N, C> {
-    /// Adds an effect on somebody in a cell. Of several glows on one person, only the last one is seen.
+    /// Adds an effect on somebody in a cell. Of several glows on one person, only the last one is seen. As in the
+    /// original, one that still waits for its textures is not covered, and takes the place of the last one once it begins.
     pub fn add(&mut self, number: Number, effect: Effect<K, N>, cell: Option<C>, people: &impl People<K>) {
         for cover in covered(&mut self.sticking, &effect, people) {
-            cover.glow.cover();
+            cover.cover();
         }
         self.sticking.push(Entry { number, cell, effect });
     }
@@ -288,6 +289,6 @@ fn uncover<K: Copy + PartialEq, N: Copy + PartialEq, C>(
     people: &impl People<K>,
 ) {
     for cover in covered(entries, gone, people) {
-        cover.glow.uncover(people.shader(cover.shader));
+        cover.uncover(people.shader(cover.shader));
     }
 }

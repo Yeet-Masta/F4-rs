@@ -136,7 +136,7 @@ mod function {
 }
 
 /// Compares all answers of a controller. People are their addresses.
-fn compare(game: &Game, theirs: usize, ours: &Lead<usize>, about: FormId) {
+pub fn compare(game: &Game, theirs: usize, ours: &Lead<usize>, about: FormId) {
     use function::*;
     assert_eq!(ask::<usize>(game, theirs, ART), their(ours.art), "{about}");
     assert_eq!(ask::<usize>(game, theirs, SHADER), their(ours.shader), "{about}");

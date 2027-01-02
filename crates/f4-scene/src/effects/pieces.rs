@@ -3,7 +3,6 @@
 //! How many there can be and how they fade is in [`debris`](crate::temporary::debris).
 
 use f4_core::maths::Transform;
-use f4_formats::nif::{Block, Link, Nif};
 use glam::Vec3;
 
 /// A piece at the moment when it comes off.
@@ -17,21 +16,37 @@ pub struct Loose {
     pub turning: Vec3,
 }
 
-/// The node of a mesh whose collision lets it fall, or the root if that is all there is.
-///
-/// The root of most meshes only says how they fade, so its first child counts. Without a collision on either, it is the
-/// second child.
-pub fn falling_part(mesh: &Nif) -> Option<Link> {
-    let &root = mesh.roots.first()?;
-    let children = mesh.get(root).and_then(Block::node).map(|node| node.children.as_slice()).unwrap_or_default();
-    let child = |place: usize| children.get(place).copied().filter(|&child| mesh.get(child).is_some());
-    let has_collision = |link| {
-        let collision = mesh.get(link).and_then(Block::placed).map(|placed| placed.collision);
-        collision.is_some_and(|collision| mesh.get(collision).is_some())
-    };
-    if has_collision(root) {
-        return Some(root);
+/// What the model of a piece consists of.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Model<'a> {
+    /// Whether its root is there so that it can fade, and has the real root below it.
+    pub fades: bool,
+    /// Whether its root has a collision.
+    pub has_collision: bool,
+    /// Whether each child of its root has a collision. Children can be missing.
+    pub children: &'a [Option<bool>],
+}
+
+/// The part of a model whose collision lets it fall.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Part {
+    /// Its root.
+    Root,
+    /// The child of its root with this place.
+    Child(usize),
+}
+
+impl Model<'_> {
+    /// Which part falls, and takes the rest along. Nothing if the part is missing.
+    pub fn falling_part(&self) -> Option<Part> {
+        let has_child = |place: usize| self.children.get(place).is_some_and(Option::is_some);
+        if self.fades {
+            return has_child(0).then_some(Part::Child(0));
+        }
+        if self.has_collision || !has_child(0) {
+            return Some(Part::Root);
+        }
+        let second_falls = self.children[0] == Some(false) && has_child(1);
+        Some(Part::Child(usize::from(second_falls)))
     }
-    let Some(first) = child(0) else { return Some(root) };
-    if has_collision(first) { Some(first) } else { child(1).or(Some(first)) }
 }

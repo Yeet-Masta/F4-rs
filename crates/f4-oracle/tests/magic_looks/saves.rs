@@ -9,12 +9,15 @@ use std::{
 
 use f4_core::random::Random;
 use f4_formats::save::Save;
-use f4_forms::FormId;
+use f4_forms::{FormId, Link, shader::EffectShader};
 use f4_oracle::{game::Game, shading::Memory};
 use f4_save::{FormNumbers, Part, Reader, Text, Writer};
-use f4_scene::effects::saved::{
-    Animation, Block, Decal, DecalLook, Falling, File, Glow, Ground, Life, Model, OwnLead, SavedEffect, SavedEffects,
-    SavedLead, SkinDecal, Sticking, Summoning,
+use f4_scene::effects::{
+    Effects, Names, Number, People, cover,
+    saved::{
+        Animation, Block, Decal, DecalLook, Falling, File, Glow, Ground, Life, Model, OwnLead, SavedEffect,
+        SavedEffects, SavedLead, SkinDecal, Sticking, Summoning,
+    },
 };
 use glam::{Mat3, Quat};
 
@@ -53,8 +56,56 @@ fn effects_of_saves_are_read_and_written_again() {
             }
         }
         decals += effects.decals.len();
+        assert_eq!(taken_over(&effects.sticking), effects.sticking);
     }
     println!("{models} models, {glows} glows, {decals} decals");
+}
+
+/// Everybody has the number of their form.
+struct Everybody;
+
+impl Names<FormId> for Everybody {
+    fn number(&self, who: FormId) -> FormId {
+        who
+    }
+
+    fn find(&self, number: FormId) -> Option<FormId> {
+        (number != FormId(0)).then_some(number)
+    }
+}
+
+/// Glows without anything.
+struct Plain(EffectShader);
+
+impl People<FormId> for Plain {
+    fn can_have_several(&self, _: FormId) -> bool {
+        false
+    }
+
+    fn shader(&self, _: Link<EffectShader>) -> &EffectShader {
+        &self.0
+    }
+}
+
+/// What is saved again of effects that were taken over from a save.
+fn taken_over(saved: &[SavedEffect]) -> Vec<SavedEffect> {
+    let mut effects = Effects::<FormId, usize, u8>::default();
+    for effect in saved {
+        effects.load(effect, None, &Everybody, &Plain(EffectShader::default()));
+    }
+    let animation = |number: Number| {
+        let model = saved.iter().find(|effect| effect.life().number == number.0).unwrap();
+        let SavedEffect::Model(model) = model else { panic!("{model:?} has no animations") };
+        model.animation.clone()
+    };
+    let mut again = effects.save(&Everybody, animation);
+    for effect in &mut again {
+        if let SavedEffect::Glow(glow) = effect {
+            // Its textures are not loaded, and all of these were.
+            glow.flags |= (cover::Flags::LOADED | cover::Flags::STARTED).bits();
+        }
+    }
+    again
 }
 
 /// An effect of each kind, with values that are all different. Nobody and no mesh is there.

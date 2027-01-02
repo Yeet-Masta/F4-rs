@@ -19,7 +19,7 @@ bitflags! {
         const THIRD_PERSON = 1;
         /// It is on a model that a menu shows.
         const IN_MENU = 1 << 1;
-        /// The shapes of its target have changed, so they all need it again.
+        /// The shapes of its target have changed, or had another glow, so they all need it again.
         const RESTARTS = 1 << 2;
         /// Its textures are loaded. A save does not say so.
         const LOADED = 1 << 3;
@@ -222,6 +222,22 @@ impl<K: Copy + PartialEq, N: Copy + PartialEq> Cover<K, N> {
     /// Whether it cannot be seen together with another one, as both are on the same target.
     pub(super) fn is_covered_by(&self, other: &Self) -> bool {
         !other.flags.contains(Flags::ON_WEAPON) && self.target == other.target
+    }
+
+    /// Another one covers it, if it has begun.
+    pub(super) fn cover(&mut self) {
+        if self.flags.contains(Flags::STARTED) {
+            self.glow.cover();
+        }
+    }
+
+    /// One that has covered it is gone. If it was the last one, its shapes need this one again.
+    pub(super) fn uncover(&mut self, shader: &EffectShader) {
+        let was_covered = self.glow.times().covered_by > 0;
+        self.glow.uncover(shader);
+        if was_covered && self.glow.times().covered_by == 0 {
+            self.flags |= Flags::RESTARTS;
+        }
     }
 
     /// Its lead is over, so it fades.

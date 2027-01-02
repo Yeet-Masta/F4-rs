@@ -2,6 +2,8 @@
 
 #[path = "magic_looks/leads.rs"]
 mod leads;
+#[path = "magic_looks/others.rs"]
+mod others;
 #[path = "magic_looks/places.rs"]
 mod places;
 #[path = "magic_looks/saves.rs"]
