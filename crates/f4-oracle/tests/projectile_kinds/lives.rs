@@ -348,8 +348,8 @@ impl<'a> Life<'a> {
             put(reference, at::ANGLE, [random.between(-1.4, 1.4), 0.0, random.angle()]);
             put(reference, more::ID, FIRST_REFERENCE + index as u32);
         }
-        let shooter = Some(0).filter(|_| random.below(3) > 0);
-        let target = Some(1).filter(|_| random.below(3) == 0 && class.motion != Record::GRENADE);
+        let shooter = (random.below(3) > 0).then_some(0);
+        let target = (random.below(3) == 0 && class.motion != Record::GRENADE).then_some(1);
         let address = |index: Option<usize>| index.map_or(0, |index| references[index]);
 
         let data = launch_data(form.address, origin, angles, address(shooter), address(target));
