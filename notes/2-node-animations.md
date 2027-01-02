@@ -36,15 +36,22 @@ No new dependency, and no other task was needed.
 | `meshes_move_as_in_the_game` | The owner's files as they are |
 | `meshes_with_rare_things_move_as_in_the_game` | The same files, changed in memory: rotations with curves and steps, tension, all flags of ways, priorities, other speeds, and mixing that only takes the strongest |
 
-ALL_RUNS
+**Over all files** (`F4_ALL_MESHES=1`, debug):
+
+| Test | Meshes | With sequences | Sounds | Ends | Times of emitters | Numbers that are the same to the last bit | Nearly |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| The files as they are | 2,867 | 1,133 | 14,149 | 4,380 | 52,159 | 73,823,451 | 582,383 |
+| With rare things | 2,867 | 1,133 | 13,924 | 4,345 | not counted in this run | 73,858,891 | 546,943 |
 
 Sounds and ends are compared with the game's `PlaySequenceSounds`, for which each text got a name of its own. What time it is for emitters is compared with the controller in the game.
 
 What is not the same to the last bit differs by less than 2 in 100,000. These are rotations, whose sines and products are not in the same order, and sums of mixed values. An alpha threshold can differ by 1, as it is cut off to a whole number.
 
-The daily run takes one mesh of eight and all doors of vaults, which have most of the ways: RUN_TIME. `F4_ALL_MESHES=1` takes all.
+The daily run takes one mesh of eight, all doors of vaults, which have most of the ways, and the nuclear explosion of the start, whose rotations have tension: 366 meshes in 29 seconds in debug, for both tests together. `F4_ALL_MESHES=1` takes all.
 
-PLANTED
+**Planted errors:** 21, in the clock, the keys, mixing, sequences, ways, and who changes what. 14 were found at first. Five were missed and each has a test now that finds it: continuity the wrong way around (the daily run had no such rotation), a text exactly where a sequence starts again, a sequence exactly at its end, progress beyond the end of a way, and a threshold that is rounded. The last two change nothing: one only looks at a key whose value is known already, and the other at the order in which sequences take their turn.
+
+Other tests that use what has moved, in debug: `particles` (2 tests, 181 s beside other builds), and `layers` with those of effects (6 tests). They pass.
 
 ## Found, and not changed
 
