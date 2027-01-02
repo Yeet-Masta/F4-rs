@@ -49,7 +49,12 @@ It needs the profiles `exe`, `plugins` and, for the words and the English texts 
 
 ### Planted errors
 
-PLANTED
+72 in all, in every module. In the end the tests catch 71.
+
+- Four were missed at first and showed gaps in the tests, which are closed: a terminal that is linked twice, the border of the chance to find a key, half a second for the sound of the hard drive, and keys that the player may not use now.
+- One changes nothing: whether the original asks again if somebody saw the player when the lock opens, after they were caught. The menu closes before that.
+
+The comparison also found mistakes of the first version: the pick could be moved while the lock was turned, the order of some sounds, a holotape's entry where there is no place for one, and an entry for a text without a text.
 
 ## What was not tested
 
