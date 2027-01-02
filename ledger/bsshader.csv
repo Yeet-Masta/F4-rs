@@ -1736,23 +1736,23 @@ address,status,rust_path,note
 0x142817e90,dropped,,nothing in the executable refers to it
 0x142817f50,generated,,
 0x142818210,dropped,,nothing in the executable refers to it
-0x142818510,todo,,
+0x142818510,dropped,,"whoever makes the scene loads the textures of flares, and f4_render::finish_pass::flares::Sprite has them ready"
 0x142818560,dropped,,nothing in the executable refers to it
-0x1428185f0,todo,,
-0x1428189b0,todo,,
-0x142818b80,todo,,
-0x1428192e0,todo,,
-0x142819450,todo,,
+0x1428185f0,ported,f4_render::finish_pass::flares::FlarePass::new,crates/f4-oracle/tests/corners/pictures.rs::flares_fade_behind_things
+0x1428189b0,ported,f4_render::finish_pass::flares::FlarePass::draw,crates/f4-oracle/tests/corners/pictures.rs::flares_fade_behind_things
+0x142818b80,ported,f4_render::finish_pass::flares::Row::arrange,crates/f4-oracle/tests/corners/flares.rs::lights_are_looked_for
+0x1428192e0,ported,f4_render::finish_pass::flares::FlarePass::draw,crates/f4-oracle/tests/corners/pictures.rs::flares_fade_behind_things
+0x142819450,generated,,
 0x142819510,dropped,,nothing in the executable refers to it
-0x142819560,todo,,
-0x142819b10,todo,,
-0x142819de0,todo,,
-0x142819f40,todo,,
-0x14281a010,todo,,
-0x14281a100,todo,,
-0x14281a180,todo,,
-0x14281a490,todo,,
-0x14281a4a0,todo,,
+0x142819560,ported,f4_render::finish_pass::flares::FlareLight::shown,crates/f4-oracle/tests/corners/flares.rs::sprites_look_the_same
+0x142819b10,ported,f4_render::finish_pass::flares::sprite,crates/f4-oracle/tests/corners/flares.rs::sprites_look_the_same
+0x142819de0,ported,f4_render::finish_pass::flares::FlarePass::draw,crates/f4-oracle/tests/corners/pictures.rs::flares_fade_behind_things
+0x142819f40,ported,f4_render::finish_pass::flares::FlarePass::new,crates/f4-oracle/tests/corners/pictures.rs::flares_fade_behind_things
+0x14281a010,dropped,,"each pipeline of wgpu has its own state, so nothing has to be put back"
+0x14281a100,ported,f4_render::finish_pass::flares::FlarePass::new,crates/f4-oracle/tests/corners/pictures.rs::flares_fade_behind_things
+0x14281a180,ported,f4_render::finish_pass::flares::FlarePass::draw,crates/f4-oracle/tests/corners/pictures.rs::flares_fade_behind_things
+0x14281a490,dropped,,does nothing
+0x14281a4a0,dropped,,does nothing
 0x14281a4b0,dropped,,nothing in the executable refers to it
 0x14281a4c0,dropped,,nothing in the executable refers to it
 0x14281a550,dropped,,nothing in the executable refers to it
@@ -1761,7 +1761,7 @@ address,status,rust_path,note
 0x14281a650,generated,,
 0x14281a6e0,generated,,
 0x14281a740,dropped,,"nothing in the executable calls it: macros are for compiling a shader from source, and the game reads compiled ones"
-0x14281a770,todo,,
+0x14281a770,dropped,,"whoever makes the scene loads the textures of flares, and f4_render::finish_pass::flares::Sprite has them ready"
 0x14281a880,todo,,
 0x14281a8c0,dropped,,nothing in the executable refers to it
 0x14281a8f0,todo,,
@@ -2124,14 +2124,14 @@ address,status,rust_path,note
 0x14282bff0,todo,,
 0x14282c0c0,todo,,
 0x14282c1d0,dropped,,nothing in the executable refers to it
-0x14282c200,todo,,
-0x14282c290,todo,,
-0x14282c2f0,todo,,
-0x14282c3e0,todo,,
-0x14282c420,todo,,
-0x14282c460,todo,,
-0x14282c4a0,todo,,
-0x14282c4d0,todo,,
+0x14282c200,dropped,,"the numbers for a shader are an array that a function gives back, and f4_render::resources::Constants puts them where it wants them"
+0x14282c290,generated,,
+0x14282c2f0,dropped,,"the numbers for a shader are an array that a function gives back, and f4_render::resources::Constants puts them where it wants them"
+0x14282c3e0,dropped,,"the numbers for a shader are an array that a function gives back, and f4_render::resources::Constants puts them where it wants them"
+0x14282c420,dropped,,"the numbers for a shader are an array that a function gives back, and f4_render::resources::Constants puts them where it wants them"
+0x14282c460,dropped,,"the numbers for a shader are an array that a function gives back, and f4_render::resources::Constants puts them where it wants them"
+0x14282c4a0,dropped,,"the numbers for a shader are an array that a function gives back, and f4_render::resources::Constants puts them where it wants them"
+0x14282c4d0,dropped,,"the numbers for a shader are an array that a function gives back, and f4_render::resources::Constants puts them where it wants them"
 0x14282c4e0,dropped,,nothing in the executable refers to it
 0x14282c530,dropped,,nothing in the executable refers to it
 0x14282c580,dropped,,nothing in the executable refers to it
@@ -2142,7 +2142,7 @@ address,status,rust_path,note
 0x14282c8d0,generated,,
 0x14282c940,generated,,
 0x14282c9b0,generated,,
-0x14282ca00,todo,,
+0x14282ca00,generated,,
 0x14282cab0,dropped,,nothing in the executable refers to it
 0x14282cb60,merged,,0x141b95850
 0x14282cc00,todo,,
@@ -2316,20 +2316,20 @@ address,status,rust_path,note
 0x142833a00,dropped,,nothing in the executable refers to it
 0x142833a10,dropped,,nothing in the executable refers to it
 0x142833a20,dropped,,nothing in the executable refers to it
-0x142833a40,todo,,
-0x142833a80,todo,,
-0x142833b20,todo,,
-0x142833f00,todo,,
-0x142834060,todo,,
-0x142834070,todo,,
-0x1428340f0,todo,,
-0x142834180,todo,,
+0x142833a40,generated,,
+0x142833a80,generated,,
+0x142833b20,ported,f4_render::finish_pass::screens::ScreenEffects::new,crates/f4-oracle/tests/corners/overlays.rs::targets_glow
+0x142833f00,ported,f4_render::finish_pass::screens::targets,crates/f4-oracle/tests/corners/screens.rs::targets_have_the_same_look
+0x142834060,dropped,,does nothing
+0x142834070,ported,f4_render::finish_pass::screens::targets,crates/f4-oracle/tests/corners/screens.rs::targets_have_the_same_look
+0x1428340f0,ported,f4_render::finish_pass::screens::targets,crates/f4-oracle/tests/corners/screens.rs::targets_have_the_same_look
+0x142834180,ported,f4_render::finish_pass::screens::targets,crates/f4-oracle/tests/corners/screens.rs::targets_have_the_same_look
 0x142834190,dropped,,nothing in the executable refers to it
 0x1428341a0,dropped,,nothing in the executable refers to it
 0x142834230,merged,,0x141d010e0
 0x142834250,merged,,0x140032b70
 0x142834280,generated,,
-0x1428343b0,todo,,
+0x1428343b0,dropped,,does nothing
 0x1428343c0,todo,,
 0x142834450,todo,,
 0x142834550,dropped,,nothing in the executable refers to it
@@ -2845,15 +2845,15 @@ address,status,rust_path,note
 0x14284c410,dropped,,nothing that the game calls leads to it
 0x14284c4e0,dropped,,nothing in the executable refers to it
 0x14284c530,merged,,0x141c11b10
-0x14284c680,todo,,
-0x14284c700,todo,,
-0x14284c8d0,todo,,
-0x14284cb20,todo,,
-0x14284cb60,todo,,
-0x14284cc30,todo,,
-0x14284cd30,todo,,
-0x14284cf90,todo,,
-0x14284d0d0,todo,,
+0x14284c680,ported,f4_render::finish_pass::screens::look::Look::default,crates/f4-oracle/tests/corners/screens.rs::looks_begin_the_same
+0x14284c700,ported,f4_render::finish_pass::screens::look::Look::plus,crates/f4-oracle/tests/corners/screens.rs::looks_mix_the_same
+0x14284c8d0,ported,f4_render::finish_pass::screens::look::Look::toward,crates/f4-oracle/tests/corners/screens.rs::looks_mix_the_same
+0x14284cb20,ported,f4_render::finish_pass::screens::look::Mix::new,crates/f4-oracle/tests/corners/screens.rs::effects_change_looks_the_same
+0x14284cb60,ported,f4_render::finish_pass::screens::look::Mix::new,crates/f4-oracle/tests/corners/screens.rs::effects_change_looks_the_same
+0x14284cc30,ported,f4_render::finish_pass::screens::look::Mix::finish,crates/f4-oracle/tests/corners/screens.rs::effects_change_looks_the_same
+0x14284cd30,ported,f4_render::finish_pass::screens::look::Mix::scale,crates/f4-oracle/tests/corners/screens.rs::effects_change_looks_the_same
+0x14284cf90,ported,f4_render::finish_pass::screens::look::Mix::add,crates/f4-oracle/tests/corners/screens.rs::effects_change_looks_the_same
+0x14284d0d0,ported,f4_render::finish_pass::screens::look::Mix::add_vignette,crates/f4-oracle/tests/corners/screens.rs::effects_change_looks_the_same
 0x14284d120,dropped,,nothing in the executable refers to it
 0x14284d140,dropped,,nothing in the executable refers to it
 0x14284d180,todo,,
@@ -3223,28 +3223,28 @@ address,status,rust_path,note
 0x142869d80,todo,,
 0x142869e60,dropped,,nothing in the executable refers to it
 0x142869ec0,todo,,
-0x142869ef0,todo,,
-0x142869f20,todo,,
-0x142869f90,todo,,
-0x14286a720,todo,,
-0x14286ab50,todo,,
+0x142869ef0,dropped,,"another way to dark corners, which only DrawWorld::ImagespaceAO draws, and nothing calls that. The command ToggleAO only turns its switch"
+0x142869f20,dropped,,"another way to dark corners, which only DrawWorld::ImagespaceAO draws, and nothing calls that. The command ToggleAO only turns its switch"
+0x142869f90,dropped,,"another way to dark corners, which only DrawWorld::ImagespaceAO draws, and nothing calls that. The command ToggleAO only turns its switch"
+0x14286a720,dropped,,"another way to dark corners, which only DrawWorld::ImagespaceAO draws, and nothing calls that. The command ToggleAO only turns its switch"
+0x14286ab50,dropped,,"another way to dark corners, which only DrawWorld::ImagespaceAO draws, and nothing calls that. The command ToggleAO only turns its switch"
 0x14286aba0,dropped,,nothing in the executable refers to it
-0x14286ac00,todo,,
+0x14286ac00,dropped,,"another way to dark corners, which only DrawWorld::ImagespaceAO draws, and nothing calls that. The command ToggleAO only turns its switch"
 0x14286aee0,dropped,,nothing in the executable refers to it
 0x14286af70,dropped,,nothing in the executable refers to it
 0x14286af90,merged,,0x140032b70
 0x14286afc0,generated,,
-0x14286b020,todo,,
-0x14286b0f0,todo,,
-0x14286b320,todo,,
-0x14286c140,todo,,
-0x14286c540,todo,,
-0x14286c570,todo,,
-0x14286c600,todo,,
+0x14286b020,ported,f4_render::finish_pass::corners::CornerPass::new,crates/f4-oracle/tests/corners/pictures.rs::corners_look_as_computed
+0x14286b0f0,generated,,
+0x14286b320,ported,f4_render::finish_pass::corners::CornerPass::new,crates/f4-oracle/tests/corners/pictures.rs::corners_look_as_computed
+0x14286c140,ported,f4_render::finish_pass::corners::corners,crates/f4-oracle/tests/corners/main.rs::corners_are_as_dark
+0x14286c540,ported,f4_render::finish_pass::corners::CornerPass::draw,crates/f4-oracle/tests/corners/pictures.rs::corners_look_as_computed
+0x14286c570,ported,f4_render::finish_pass::corners::CornerPass::draw,crates/f4-oracle/tests/corners/pictures.rs::corners_look_as_computed
+0x14286c600,ported,f4_render::finish_pass::corners::CornerPass::draw,crates/f4-oracle/tests/corners/main.rs::corners_take_the_same_steps
 0x14286c920,dropped,,nothing in the executable refers to it
 0x14286ceb0,todo,,
 0x14286d3b0,todo,,
-0x14286d8a0,todo,,
+0x14286d8a0,dropped,,"only says whether steps may run beside drawing, which wgpu decides"
 0x14286d8b0,dropped,,nothing in the executable refers to it
 0x14286d8d0,generated,,
 0x14286d950,dropped,,nothing in the executable refers to it
@@ -3691,11 +3691,11 @@ address,status,rust_path,note
 0x142890030,dropped,,nothing in the executable refers to it
 0x142890070,todo,,
 0x142890080,todo,,
-0x142890090,todo,,
-0x1428900d0,todo,,
-0x1428901d0,todo,,
-0x1428906b0,todo,,
-0x142890a80,todo,,
+0x142890090,generated,,
+0x1428900d0,generated,,
+0x1428901d0,ported,f4_render::finish_pass::screens::ScreenEffects::new,crates/f4-oracle/tests/corners/overlays.rs::chosen_parts_glow
+0x1428906b0,ported,f4_render::finish_pass::screens::parts,crates/f4-oracle/tests/corners/screens.rs::chosen_parts_glow_the_same
+0x142890a80,dropped,,does nothing
 0x142890a90,dropped,,nothing in the executable refers to it
 0x142890aa0,dropped,,nothing in the executable refers to it
 0x142890b30,dropped,,nothing in the executable refers to it
@@ -3848,11 +3848,11 @@ address,status,rust_path,note
 0x142895bd0,generated,,
 0x142895c60,generated,,
 0x142895cf0,generated,,
-0x142895e70,todo,,
-0x142895eb0,todo,,
-0x142895fe0,todo,,
-0x142896320,todo,,
-0x1428964b0,todo,,
+0x142895e70,generated,,
+0x142895eb0,generated,,
+0x142895fe0,ported,f4_render::finish_pass::screens::ScreenEffects::new,crates/f4-oracle/tests/corners/overlays.rs::pip_boys_have_lines
+0x142896320,ported,f4_render::finish_pass::screens::pip_boy,crates/f4-oracle/tests/corners/screens.rs::pip_boys_have_the_same_screen
+0x1428964b0,dropped,,does nothing
 0x1428964c0,merged,,0x1416fd600
 0x1428964d0,merged,,0x14067bc20
 0x142896560,dropped,,nothing in the executable refers to it
@@ -4008,11 +4008,11 @@ address,status,rust_path,note
 0x1428a0c30,merged,,0x141d010e0
 0x1428a0c50,merged,,0x140032b70
 0x1428a0c80,generated,,
-0x1428a0de0,todo,,
-0x1428a0e10,todo,,
-0x1428a0e80,todo,,
-0x1428a0ff0,todo,,
-0x1428a1060,todo,,
+0x1428a0de0,generated,,
+0x1428a0e10,generated,,
+0x1428a0e80,ported,f4_render::finish_pass::FinishPass::new,crates/f4-oracle/tests/corners/overlays.rs::pictures_fade_to_a_color
+0x1428a0ff0,ported,f4_render::finish_pass::FinishPass::draw,crates/f4-oracle/tests/corners/screens.rs::colors_cover_the_same
+0x1428a1060,dropped,,does nothing
 0x1428a1070,generated,,
 0x1428a1180,dropped,,nothing that the game calls leads to it
 0x1428a1200,dropped,,nothing in the executable refers to it
@@ -4373,25 +4373,25 @@ address,status,rust_path,note
 0x1428c8110,generated,,
 0x1428c8120,dropped,,nothing in the executable refers to it
 0x1428c8140,dropped,,nothing in the executable refers to it
-0x1428c8150,todo,,
-0x1428c8290,todo,,
-0x1428c83d0,todo,,
-0x1428c8490,todo,,
-0x1428c8520,todo,,
-0x1428c8920,todo,,
-0x1428c8980,todo,,
-0x1428c8b00,todo,,
-0x1428c8b10,todo,,
-0x1428c8b30,todo,,
-0x1428c8d90,todo,,
-0x1428c8fb0,todo,,
-0x1428c8fd0,todo,,
+0x1428c8150,ported,f4_render::screen_pass::ScreenPass::new,crates/f4-oracle/tests/corners/overlays.rs::targets_glow
+0x1428c8290,generated,,
+0x1428c83d0,ported,f4_render::screen_pass::ScreenPass::draw,crates/f4-oracle/tests/corners/overlays.rs::targets_glow
+0x1428c8490,dropped,,"each pipeline of wgpu has its own state and resources, so nothing has to be put back"
+0x1428c8520,ported,f4_render::screen_pass::ScreenPass::draw,crates/f4-oracle/tests/corners/overlays.rs::targets_glow
+0x1428c8920,dropped,,"each pipeline of wgpu has its own state and resources, so nothing has to be put back"
+0x1428c8980,ported,f4_render::finish_pass::corners::Computation::run,crates/f4-oracle/tests/corners/pictures.rs::corners_look_as_computed
+0x1428c8b00,dropped,,"f4_formats::shader::read_shaders reads all shaders at once, and they stay"
+0x1428c8b10,dropped,,a name for tools of the developers
+0x1428c8b30,ported,f4_render::screen_pass::ScreenPass::draw,crates/f4-oracle/tests/corners/overlays.rs::targets_glow
+0x1428c8d90,ported,f4_render::finish_pass::corners::Computation::run,crates/f4-oracle/tests/corners/pictures.rs::corners_look_as_computed
+0x1428c8fb0,dropped,,"f4_formats::shader::read_shaders reads all shaders at once, and they stay"
+0x1428c8fd0,dropped,,"f4_formats::shader::read_shaders reads all shaders at once, and they stay"
 0x1428c8ff0,dropped,,"nothing in the executable calls it: macros are for compiling a shader from source, and the game reads compiled ones"
 0x1428c9000,todo,,
 0x1428c900c,generated,,
 0x1428c9020,generated,,
 0x1428c9080,dropped,,nothing in the executable refers to it
-0x1428c9120,todo,,
+0x1428c9120,crate,,wgpu
 0x1428c9200,todo,,
 0x1428c92e0,generated,,
 0x1428c9390,dropped,,nothing in the executable refers to it
@@ -4448,50 +4448,50 @@ address,status,rust_path,note
 0x1428cd270,dropped,,nothing in the executable refers to it
 0x1428cd280,todo,,
 0x1428cd910,generated,,
-0x1428cd920,todo,,
-0x1428cd940,todo,,
+0x1428cd920,crate,,wgpu
+0x1428cd940,crate,,wgpu
 0x1428cd960,dropped,,nothing in the executable refers to it
-0x1428cd980,todo,,
-0x1428cd9a0,todo,,
-0x1428cda50,todo,,
-0x1428cda60,todo,,
+0x1428cd980,crate,,wgpu
+0x1428cd9a0,crate,,wgpu
+0x1428cda50,crate,,wgpu
+0x1428cda60,crate,,wgpu
 0x1428cda70,dropped,,nothing in the executable refers to it
 0x1428cda80,dropped,,nothing in the executable refers to it
-0x1428cda90,todo,,
-0x1428cdab0,todo,,
-0x1428cdac0,todo,,
-0x1428cdad0,todo,,
-0x1428cdbd0,todo,,
-0x1428cdcb0,todo,,
-0x1428cdd90,todo,,
-0x1428cded0,todo,,
+0x1428cda90,crate,,wgpu
+0x1428cdab0,crate,,wgpu
+0x1428cdac0,crate,,wgpu
+0x1428cdad0,crate,,wgpu
+0x1428cdbd0,crate,,wgpu
+0x1428cdcb0,crate,,wgpu
+0x1428cdd90,crate,,wgpu
+0x1428cded0,crate,,wgpu
 0x1428cdf00,dropped,,nothing in the executable refers to it
 0x1428cdf10,dropped,,nothing in the executable refers to it
 0x1428cdf20,dropped,,nothing in the executable refers to it
 0x1428cdf30,dropped,,nothing in the executable refers to it
-0x1428cdfb0,todo,,
+0x1428cdfb0,crate,,wgpu
 0x1428ce030,dropped,,nothing in the executable refers to it
-0x1428ce0b0,todo,,
-0x1428ce190,todo,,
-0x1428ce3a0,todo,,
-0x1428ce4d0,todo,,
-0x1428ce4e0,todo,,
-0x1428ce5d0,todo,,
-0x1428ce670,todo,,
-0x1428ce7e0,todo,,
-0x1428ce830,todo,,
-0x1428ce990,todo,,
-0x1428ceaf0,todo,,
+0x1428ce0b0,dropped,,"each pass is a type of its own here, whose draw names the images that its steps read and write"
+0x1428ce190,generated,,
+0x1428ce3a0,dropped,,"each pass is a type of its own here, whose draw names the images that its steps read and write"
+0x1428ce4d0,dropped,,does nothing
+0x1428ce4e0,crate,,wgpu
+0x1428ce5d0,crate,,wgpu
+0x1428ce670,dropped,,"each pass is a type of its own here, whose draw names the images that its steps read and write"
+0x1428ce7e0,dropped,,"each pass is a type of its own here, whose draw names the images that its steps read and write"
+0x1428ce830,dropped,,"each pass is a type of its own here, whose draw names the images that its steps read and write"
+0x1428ce990,dropped,,"each pass is a type of its own here, whose draw names the images that its steps read and write"
+0x1428ceaf0,dropped,,"each pass is a type of its own here, whose draw names the images that its steps read and write"
 0x1428cec60,dropped,,nothing in the executable refers to it
-0x1428cedd0,todo,,
-0x1428cee80,todo,,
-0x1428cef40,todo,,
-0x1428cf010,todo,,
-0x1428cf0e0,todo,,
+0x1428cedd0,dropped,,"each pass is a type of its own here, whose draw names the images that its steps read and write"
+0x1428cee80,dropped,,"each pass is a type of its own here, whose draw names the images that its steps read and write"
+0x1428cef40,dropped,,"each pass is a type of its own here, whose draw names the images that its steps read and write"
+0x1428cf010,dropped,,"each pass is a type of its own here, whose draw names the images that its steps read and write"
+0x1428cf0e0,dropped,,"each pass is a type of its own here, whose draw names the images that its steps read and write"
 0x1428cf1d0,dropped,,nothing in the executable refers to it
-0x1428cf2d0,todo,,
+0x1428cf2d0,dropped,,"each pass is a type of its own here, whose draw names the images that its steps read and write"
 0x1428cf340,dropped,,nothing in the executable refers to it
-0x1428cf3b0,todo,,
+0x1428cf3b0,dropped,,"each pass is a type of its own here, whose draw names the images that its steps read and write"
 0x1428cf600,dropped,,nothing in the executable refers to it
 0x1428cf650,dropped,,nothing in the executable refers to it
 0x1428cf6a0,dropped,,nothing in the executable refers to it
@@ -4558,41 +4558,41 @@ address,status,rust_path,note
 0x1428d4ab0,todo,,
 0x1428d4d70,generated,,
 0x1428d4dd0,todo,,
-0x1428d4e00,todo,,
-0x1428d4e30,todo,,
-0x1428d4ea0,todo,,
-0x1428d4fe0,todo,,
+0x1428d4e00,dropped,,"its shader for corners says no place for them, so Direct3D 11 draws nothing with it. Maps of the surroundings have another shader"
+0x1428d4e30,dropped,,"its shader for corners says no place for them, so Direct3D 11 draws nothing with it. Maps of the surroundings have another shader"
+0x1428d4ea0,dropped,,"its shader for corners says no place for them, so Direct3D 11 draws nothing with it. Maps of the surroundings have another shader"
+0x1428d4fe0,dropped,,"its shader for corners says no place for them, so Direct3D 11 draws nothing with it. Maps of the surroundings have another shader"
 0x1428d5050,generated,,
-0x1428d50b0,todo,,
-0x1428d50c0,todo,,
-0x1428d5270,todo,,
-0x1428d5360,todo,,
-0x1428d5590,todo,,
-0x1428d5870,todo,,
-0x1428d59b0,todo,,
+0x1428d50b0,dropped,,"its shader for corners says no place for them, so Direct3D 11 draws nothing with it. Maps of the surroundings have another shader"
+0x1428d50c0,dropped,,"its shaders for corners say no place for them, so Direct3D 11 draws nothing with it, and nothing ever sets its numbers, which stay 0"
+0x1428d5270,dropped,,"its shaders for corners say no place for them, so Direct3D 11 draws nothing with it, and nothing ever sets its numbers, which stay 0"
+0x1428d5360,dropped,,"its shaders for corners say no place for them, so Direct3D 11 draws nothing with it, and nothing ever sets its numbers, which stay 0"
+0x1428d5590,dropped,,"its shaders for corners say no place for them, so Direct3D 11 draws nothing with it, and nothing ever sets its numbers, which stay 0"
+0x1428d5870,dropped,,"its shaders for corners say no place for them, so Direct3D 11 draws nothing with it, and nothing ever sets its numbers, which stay 0"
+0x1428d59b0,dropped,,"its shaders for corners say no place for them, so Direct3D 11 draws nothing with it, and nothing ever sets its numbers, which stay 0"
 0x1428d59d0,dropped,,nothing in the executable refers to it
 0x1428d5d30,dropped,,nothing in the executable refers to it
 0x1428d6320,dropped,,nothing in the executable refers to it
 0x1428d6360,dropped,,nothing in the executable refers to it
 0x1428d6430,generated,,
-0x1428d6490,todo,,
+0x1428d6490,dropped,,"its shaders for corners say no place for them, so Direct3D 11 draws nothing with it, and nothing ever sets its numbers, which stay 0"
 0x1428d64a0,dropped,,nothing in the executable refers to it
-0x1428d64b0,todo,,
+0x1428d64b0,dropped,,"its shaders for corners say no place for them, so Direct3D 11 draws nothing with it, and nothing ever sets its numbers, which stay 0"
 0x1428d64c0,dropped,,nothing in the executable refers to it
 0x1428d6500,dropped,,nothing in the executable refers to it
 0x1428d6570,dropped,,nothing in the executable refers to it
 0x1428d65c0,dropped,,nothing in the executable refers to it
-0x1428d65d0,todo,,
-0x1428d65e0,todo,,
-0x1428d6810,todo,,
-0x1428d68c0,todo,,
-0x1428d6a30,todo,,
-0x1428d6bc0,todo,,
-0x1428d6e60,todo,,
-0x1428d6ff0,todo,,
-0x1428d7370,todo,,
-0x1428d75e0,todo,,
-0x1428d7660,todo,,
+0x1428d65d0,dropped,,does nothing
+0x1428d65e0,ported,f4_render::finish_pass::screens::glass::GlassPass::new,crates/f4-oracle/tests/corners/overlays.rs::menus_lie_on_glass
+0x1428d6810,generated,,
+0x1428d68c0,ported,f4_render::finish_pass::screens::glass::GlassPass::new,crates/f4-oracle/tests/corners/overlays.rs::menus_lie_on_glass
+0x1428d6a30,ported,f4_render::finish_pass::screens::glass::GlassPass::new,crates/f4-oracle/tests/corners/overlays.rs::menus_lie_on_glass
+0x1428d6bc0,ported,f4_render::finish_pass::screens::glass::GlassPass::draw,crates/f4-oracle/tests/corners/overlays.rs::menus_lie_on_glass
+0x1428d6e60,ported,f4_render::finish_pass::screens::glass::shrink,crates/f4-oracle/tests/corners/screens.rs::glass_is_blurred_the_same
+0x1428d6ff0,ported,f4_render::finish_pass::screens::glass::shapes,crates/f4-oracle/tests/corners/screens.rs::glass_is_in_the_same_places
+0x1428d7370,ported,f4_render::finish_pass::screens::glass::GlassPass::lay_over,crates/f4-oracle/tests/corners/overlays.rs::menus_lie_on_glass
+0x1428d75e0,dropped,,"each pipeline of wgpu has its own state, so nothing has to be put back"
+0x1428d7660,ported,f4_render::finish_pass::screens::glass::GlassPass::lay_over,crates/f4-oracle/tests/corners/overlays.rs::menus_lie_on_glass
 0x1428d77c0,dropped,,nothing in the executable refers to it
 0x1428d7850,dropped,,nothing in the executable refers to it
 0x1428d7870,merged,,0x140032b70
@@ -5228,7 +5228,7 @@ address,status,rust_path,note
 0x142b4fc20,generated,,
 0x142b4fc40,generated,,
 0x142b4fc60,generated,,
-0x142b4fc80,todo,,
+0x142b4fc80,generated,,
 0x142b4fcc0,generated,f4_core::settings::Settings,
 0x142b4fd30,generated,f4_core::settings::Settings,
 0x142b4fda0,generated,f4_core::settings::Settings,

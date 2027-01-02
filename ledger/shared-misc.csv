@@ -2850,7 +2850,7 @@ address,status,rust_path,note
 0x1401e0850,dropped,,nothing in the executable refers to it
 0x1401e09a0,todo,,
 0x1401e0c00,dropped,,nothing in the executable refers to it
-0x1401e0c80,todo,,
+0x1401e0c80,dropped,,"the numbers for a shader are an array that a function gives back, and f4_render::resources::Constants puts them where it wants them"
 0x1401e0e00,todo,,
 0x1401e0e10,todo,,
 0x1401e0e20,dropped,,nothing in the executable refers to it
