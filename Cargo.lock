@@ -608,12 +608,14 @@ name = "f4-gameplay"
 version = "0.0.0"
 dependencies = [
  "bitflags 2.13.3",
+ "f4-ai",
  "f4-core",
  "f4-formats",
  "f4-forms",
  "f4-physics",
  "f4-script",
  "f4-world",
+ "glam",
 ]
 
 [[package]]
