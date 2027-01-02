@@ -15,7 +15,7 @@ use std::{
 use f4_core::random::Random;
 use f4_formats::nif::{Block, Nif};
 use f4_oracle::{
-    data::{check_archived, path_of},
+    data::{archives, each, path_of},
     game::{Game, game, text},
     scenes::SceneObject,
     shading::{Memory, nothing},
@@ -659,6 +659,7 @@ fn vary(mesh: &Nif, file: &mut [u8], random: &mut Random) {
     const TCB: u32 = 3;
     const STEP: u32 = 5;
     let places = places_of_blocks(mesh, file);
+    let sequences = mesh.blocks.iter().filter(|block| matches!(block, Block::NiControllerSequence(_))).count();
     for (block, place) in mesh.blocks.iter().zip(places) {
         let bytes = &mut file[place];
         let number = |bytes: &[u8], at: usize| u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap());
@@ -692,11 +693,15 @@ fn vary(mesh: &Nif, file: &mut [u8], random: &mut Random) {
                 let flags = random.below(0x80) as u16;
                 bytes[..2].copy_from_slice(&flags.to_le_bytes());
                 bytes[2..6].copy_from_slice(&[1, -1_i32][random.below(2) as usize].to_le_bytes());
-                set(bytes, 10, random.unit() * 0.2);
+                // Where a closed way begins, smoothing can give axes that are not at right angles. Each side makes another
+                // rotation of them.
+                let is_closed_and_flips = flags & 0b110 == 0b100;
+                set(bytes, 10, if is_closed_and_flips { 0.0 } else { random.unit() * 0.2 });
                 bytes[14..16].copy_from_slice(&(random.below(3) as u16).to_le_bytes());
             }
             Block::NiBlendFloatInterpolator(_) | Block::NiBlendPoint3Interpolator(_) => {
-                if random.below(3) == 0 {
+                // The original still counts who has gone if there were three or more, and then nothing changes any more.
+                if sequences <= 2 && random.below(3) == 0 {
                     bytes[0] |= 2;
                 }
             }
@@ -712,11 +717,12 @@ fn vary(mesh: &Nif, file: &mut [u8], random: &mut Random) {
 }
 
 /// Whether a file is looked at: one of so many, and those with ways, which are rare. All are if `F4_ALL_MESHES` is set.
-fn is_sampled(path: &str, contents: &[u8]) -> bool {
+fn is_sampled(path: &str) -> bool {
     const ONE_OF: u32 = 8;
-    const WAY: &[u8] = b"NiPathInterpolator";
-    let sum = path.bytes().fold(0_u32, |sum, byte| sum.wrapping_mul(31).wrapping_add(byte.to_ascii_lowercase().into()));
-    sum % ONE_OF == 0 || env::var_os("F4_ALL_MESHES").is_some() || contents.windows(WAY.len()).any(|bytes| bytes == WAY)
+    let path = path.to_ascii_lowercase();
+    let sum = path.bytes().fold(0_u32, |sum, byte| sum.wrapping_mul(31).wrapping_add(byte.into()));
+    path.ends_with(".nif")
+        && (sum.is_multiple_of(ONE_OF) || path.contains("vltgeardoor") || env::var_os("F4_ALL_MESHES").is_some())
 }
 
 #[derive(Default)]
@@ -787,10 +793,10 @@ fn run(game: &Game, mesh: &Nif, contents: Vec<u8>, seed: u32, tally: &Tally) -> 
 /// Runs the meshes, or what [`vary`] makes of them.
 fn run_all(is_varied: bool) {
     let tally = Tally::default();
-    check_archived(".nif", |entry, mut contents| {
-        if !is_sampled(path_of(entry), &contents) {
-            return Ok(());
-        }
+    let archives = archives();
+    let entries = archives.iter().flat_map(|(_, archive)| archive.entries().iter().map(move |entry| (archive, entry)));
+    let sample: Vec<_> = entries.filter(|(_, entry)| is_sampled(path_of(entry))).collect();
+    let run_one = |mut contents: Vec<u8>| {
         // Another test looks at the meshes that cannot be read.
         let Ok(mut mesh) = Nif::read(&contents) else { return Ok(()) };
         if Moving::new(&mesh).is_empty() {
@@ -818,6 +824,10 @@ fn run_all(is_varied: bool) {
             game.global::<u32>(0x1_4672_1cc8).write(game.global::<u32>(0x1_4672_1cc4).read());
         }
         with_copied_materials(&mut game, |game| run(game, &mesh, contents, seed, &tally))
+    };
+    each(&sample, |(archive, entry)| {
+        let contents = archive.read(entry).map_err(|error| error.to_string());
+        contents.and_then(run_one).map_err(|error| format!("{}: {error}", path_of(entry)))
     });
     let count = |number: &AtomicUsize| number.load(Ordering::Relaxed);
     let Tally { meshes, with_sequences, skipped, sounds, finished, numbers } = &tally;

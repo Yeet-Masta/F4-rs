@@ -205,49 +205,61 @@ struct Place<'a, T> {
     part: f32,
 }
 
-/// Where a time is among keys. Before the first key it can be less than 0. The last key goes on forever.
+/// Where a time is among keys. Before the first key, the part is less than 0. After the last one it means nothing, but the
+/// original goes on with it in some places.
 ///
 /// The cursor says where to begin with the search, and then where the time is.
 fn place<'a, T>(keys: &'a [Key<T>], time: f32, cursor: &mut usize) -> Option<Place<'a, T>> {
     if keys.get(*cursor).is_none_or(|key| time < key.time) {
         *cursor = 0;
     }
+    let start = *cursor;
     while keys.get(*cursor + 1).is_some_and(|next| time > next.time) {
         *cursor += 1;
     }
     let before = keys.get(*cursor)?;
-    let Some(after) = keys.get(*cursor + 1) else { return Some(Place { before, after: before, part: 1.0 }) };
+    let Some(after) = keys.get(*cursor + 1) else {
+        // There is no next time, and the original takes 0 for it if it was here the last time as well.
+        let is_new = *cursor != start || before.time == 0.0;
+        let part = if is_new { 1.0 } else { (time - before.time) / -before.time };
+        return Some(Place { before, after: before, part });
+    };
     let duration = after.time - before.time;
     Some(Place { before, after, part: if duration == 0.0 { 1.0 } else { (time - before.time) / duration } })
 }
 
 /// What can have values between two others.
 pub trait Value: Copy + Default + Add<Output = Self> + Sub<Output = Self> + Mul<f32, Output = Self> {
-    /// The value after the last key.
-    fn after(last: &Key<Self>) -> Self {
+    /// The value after the last key. What `part` is there, [`place`] says.
+    fn after(last: &Key<Self>, part: f32) -> Self;
+}
+
+impl Value for f32 {
+    fn after(last: &Key<Self>, _: f32) -> Self {
         last.value
     }
 }
 
-impl Value for f32 {}
-
 impl Value for Vec3 {
-    /// The original has a mistake here: on a curve, it goes on by the direction of the last key. So positions and colors
-    /// jump when they come to the end.
-    fn after(last: &Key<Self>) -> Self {
-        last.value + last.tangents.map_or(Self::ZERO, |[_, out]| out)
+    /// The original has a mistake here: on a curve, positions and colors go on in the direction of the last key. If a
+    /// sequence is longer than its keys, they jump there, and then they move on slowly to the other side.
+    fn after(last: &Key<Self>, part: f32) -> Self {
+        last.tangents.map_or(last.value, |[_, out]| out * part + last.value)
     }
 }
 
 /// The value of keys at a time, or 0 if there are none.
 pub fn value<T: Value>(keys: &Keys<T>, time: f32) -> T {
-    between(keys.curve, place(&keys.keys, time, &mut 0))
+    match place(&keys.keys, time, &mut 0) {
+        Some(place) if ptr::eq(place.before, place.after) => place.before.value,
+        place => between(keys.curve, place),
+    }
 }
 
 fn between<T: Value>(kind: Curve, place: Option<Place<T>>) -> T {
     let Some(Place { before, after, part }) = place else { return T::default() };
     match kind {
-        _ if ptr::eq(before, after) => T::after(before),
+        _ if ptr::eq(before, after) => T::after(before, part),
         Curve::Step if part < 1.0 => before.value,
         Curve::Step => after.value,
         Curve::Linear => before.value * (1.0 - part) + after.value * part,
@@ -335,19 +347,24 @@ mod tests {
     }
 
     #[test]
-    fn places_jump_at_the_end_of_a_curve() {
+    fn places_go_on_after_the_end_of_a_curve() {
         // No direction at the start, and two to the right at the end.
         fn key<T: Value>(time: f32, value: T, out: T) -> Key<T> {
             Key { time, value, tangents: Some([T::default(), out]), tcb: None }
         }
-        let places = Keys {
+        let places = &Keys {
             curve: Curve::Bezier,
             keys: vec![key(0.0, Vec3::ZERO, Vec3::ZERO), key(1.0, Vec3::Y, Vec3::X * 2.0)],
         };
-        assert_eq!([1.0, 1.5].map(|time| value(&places, time)), [Vec3::Y, Vec3::new(2.0, 1.0, 0.0)]);
+        let mut track = Track::new(places).unwrap();
+        let found = [1.0, 1.25, 1.25, 1.5, 1.0].map(|time| track.at(Some(time)));
+        assert_eq!(found, [0.0, 2.0, -0.5, -1.0, 0.0].map(|x| Vec3::new(x, 1.0, 0.0)));
+        // Who only asks once does not get that.
+        assert_eq!(value(places, 1.5), Vec3::Y);
         // Numbers do not.
-        let numbers = Keys { curve: Curve::Bezier, keys: vec![key(0.0, 0.0, 0.0), key(1.0, 1.0, 2.0)] };
-        assert_eq!([1.0, 1.5].map(|time| value(&numbers, time)), [1.0, 1.0]);
+        let numbers = &Keys { curve: Curve::Bezier, keys: vec![key(0.0, 0.0, 0.0), key(1.0, 1.0, 2.0)] };
+        let mut track = Track::new(numbers).unwrap();
+        assert_eq!([1.0, 1.25, 1.5].map(|time| track.at(Some(time))), [1.0; 3]);
     }
 
     #[test]

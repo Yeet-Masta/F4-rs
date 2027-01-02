@@ -231,13 +231,12 @@ impl Path {
 
     /// How something is turned that goes along the way.
     fn rotation(&self, stretch: usize, part: f32) -> Mat3 {
-        let Frame { forward, inward, curvature } = self.smooth_frame(stretch, part);
-        let (mut x, mut y, mut z) = if self.has(ALLOWS_FLIPS) {
-            (forward, -inward, -forward.cross(inward))
-        } else {
-            let side = direction(Vec3::Z.cross(forward));
-            (forward, side, forward.cross(side))
-        };
+        let flips = self.has(ALLOWS_FLIPS);
+        let frame = if flips { self.smooth_frame(stretch, part) } else { self.frame(stretch, part) };
+        let Frame { forward, inward, curvature } = frame;
+        // Its left side.
+        let side = if flips { -inward } else { direction(Vec3::Z.cross(forward)) };
+        let (mut x, mut y, mut z) = (forward, side, forward.cross(side));
         if self.has(LOOKS_BACK) {
             (x, y) = (-x, -y);
         }
@@ -251,12 +250,12 @@ impl Path {
             return rotation;
         }
         let bend = if curvature < self.sharpest { (curvature / self.sharpest).atan() * (2.0 * FRAC_2_PI) } else { 1.0 };
-        rotation * Mat3::from_axis_angle(forward, -self.bank * bend)
+        Mat3::from_axis_angle(forward, -self.bank * bend) * rotation
     }
 
     /// How much the way bends at most.
     fn sharpest_curve(&self) -> f32 {
-        const SAMPLES: u8 = 10;
+        const SAMPLES: u8 = 20;
         let places = (0..self.last()).flat_map(|stretch| (0..=SAMPLES).map(move |sample| (stretch, sample)));
         let curvature = |(stretch, sample)| {
             let part = f32::from(sample) / f32::from(SAMPLES);
