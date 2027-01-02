@@ -3421,7 +3421,7 @@ address,status,rust_path,note
 0x1406dfaf0,dropped,,nothing in the executable refers to it
 0x1406dfb30,dropped,,nothing in the executable refers to it
 0x1406dfb70,dropped,,nothing in the executable refers to it
-0x1406dfc10,todo,,
+0x1406dfc10,ported,f4_ai::combat::group::together::Fights::against,crates/f4-oracle/tests/combat_groups/parts.rs::groups_and_people_by_what_they_do
 0x1406dfce0,dropped,,nothing in the executable refers to it
 0x1406dfd30,dropped,,nothing in the executable refers to it
 0x1406dfd80,dropped,,nothing in the executable refers to it
