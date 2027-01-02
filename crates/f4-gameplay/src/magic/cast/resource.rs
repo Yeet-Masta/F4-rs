@@ -150,8 +150,9 @@ impl<S: Scene> AtWork<'_, S> {
         (person, hand): (ActorKey, Hand),
         magic: FormId,
     ) -> Result<bool, Option<Obstacle>> {
+        let goes_on = self.channel.next_hit != 0.0;
         for (place, effect) in item.effects.iter().enumerate() {
-            if let Some(obstacle) = self.scene.obstacle(person, magic, place) {
+            if let Some(obstacle) = self.scene.obstacle(person, magic, place, goes_on) {
                 return Err(Some(obstacle));
             }
             let data = &effect.base.data;

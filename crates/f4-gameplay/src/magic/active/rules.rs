@@ -19,7 +19,7 @@ use f4_forms::{
 use f4_world::ReferenceKey;
 
 use super::{ActiveEffect, ActiveEffects, Affected, World};
-use crate::magic::{Costs, Effect, MagicItem, Source, made::MadeMagic};
+use crate::magic::{Costs, Effect, MagicItem, Source, effects, made::MadeMagic};
 
 settings! {
     /// Settings that only effects at work need.
@@ -60,6 +60,8 @@ pub struct Tuning {
     pub dual_casting: DualCasting,
     /// How much ingredients do that somebody eats.
     pub ingredients: Ingredients,
+    /// What only some kinds of effects need.
+    pub effects: effects::Tuning,
     /// The rest.
     pub limits: Limits,
 }

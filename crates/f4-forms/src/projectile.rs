@@ -3,9 +3,12 @@
 use f4_formats::plugin::Tag;
 
 use crate::{
-    Any, FormType, Link,
+    Any, FormType, Forms, Link,
     destructible::Destructible,
+    equipment::Weapon,
     explosion::Explosion,
+    light::Light,
+    material::TextureSet,
     model::{Model, ModelFiles},
     physics::CollisionLayer,
     record::Field,
@@ -185,6 +188,24 @@ impl FormType for Projectile {
                 self.sound_level = if level > COUNT { SoundLevel::Normal } else { SoundLevel::from(level) };
             }
             _ => self.model.read(field),
+        }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        for light in [&mut self.light, &mut self.muzzle_light] {
+            forms.only(light, &[Light::TAG]);
+        }
+        for sound in [&mut self.sound, &mut self.countdown_sound, &mut self.deactivation_sound] {
+            forms.link_sound(sound);
+        }
+        forms.only(&mut self.weapon, &[Weapon::TAG]);
+        forms.only(&mut self.decal, &[TextureSet::TAG]);
+        self.destructible.iter_mut().for_each(|it| it.link(forms));
+        if self.flags & Self::EXPLODES == 0 {
+            self.explosion = None;
+        }
+        if !matches!(self.flags & Self::MOTION, Self::MISSILE | Self::GRENADE | Self::CONE | Self::ARROW) {
+            self.radius = 0.0;
         }
     }
 }

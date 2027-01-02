@@ -17,7 +17,7 @@ address,status,rust_path,note
 0x14065cff0,ported,f4_core::formulas::following::Following::start,
 0x14065d010,ported,f4_core::formulas::following::Following::match_speed,
 0x14065d030,ported,f4_core::formulas::following::Following::walk,
-0x14065d050,todo,,
+0x14065d050,ported,f4_ai::packages::tree::walk::follow::distance::behind_others,crates/f4-oracle/tests/procedures_walk/follow.rs::people_follow_in_the_same_way
 0x14065d360,ported,f4_core::formulas::stealing::Pickpocketing::chance,
 0x14065d510,ported,f4_core::formulas::activities::Wandering::pause,
 0x14065d550,dropped,,nothing in the executable refers to it

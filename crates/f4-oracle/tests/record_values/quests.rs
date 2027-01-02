@@ -12,7 +12,7 @@ use f4_forms::{
 use f4_oracle::{game::game, records::GameForm};
 
 use crate::{
-    Special, compare, compare_one,
+    Special, compare_one, compare_records,
     conditions::{conditions, same_conditions},
     field,
     furnishings::same_contents,
@@ -348,7 +348,7 @@ fn quests_mean_the_same() {
     }
     let texts =
         [b"FULL", b"FLTR", b"NAM2", b"CNAM", b"NNAM", b"SNAM", b"ALID", b"CTDA", b"CIS1", b"CIS2", b"KSIZ", b"COCT"];
-    compare::<Quest>(&texts, &[], false, same_quest);
+    compare_records::<Quest>(&texts, &[], false, same_quest);
 
     for (version, fields) in unusual_quests() {
         compare_one(version, &fields, same_quest);

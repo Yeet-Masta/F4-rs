@@ -3,17 +3,19 @@
 use f4_formats::plugin::Tag;
 
 use crate::{
-    Any, FormType, Link,
+    Any, FormType, Forms, Link,
     actor_value::ActorValue,
     combat::EquipSlot,
     condition::Conditions,
     destructible::Destructible,
     effect::{ArtObject, ReferenceEffect},
     explosion::Explosion,
+    finish::OBJECTS,
     image::ImageModifier,
     impact::ImpactSet,
     item::{ItemSounds, Worth},
     keyword::Keywords,
+    light::Light,
     list::FormList,
     model::SwappedModel,
     perk::Perk,
@@ -214,6 +216,10 @@ impl MagicEffect {
     pub const HAS_NO_MAGNITUDE: u32 = 1 << 10;
     /// The flag of an effect whose area does not count.
     pub const HAS_NO_AREA: u32 = 1 << 11;
+    /// The flag of an effect that makes a weapon for a time. The game finds that out from the archetype.
+    pub const IS_BOUND_WEAPON: u32 = 1 << 18;
+    /// The flag of an effect whose projectile stays as a wall. The game finds that out when all plugins are read.
+    pub const IS_WALL: u32 = 1 << 25;
 
     /// Before this version of the editor's format, actor values had numbers of their own, which the port does not read.
     const LEAST: u16 = 0x4e;
@@ -297,6 +303,23 @@ impl FormType for MagicEffect {
             _ => {}
         }
     }
+
+    fn link(&mut self, forms: &Forms) {
+        self.keywords.link(forms);
+        forms.link_sounds(&mut self.sounds);
+        self.counters.retain(|&effect| forms.has(effect));
+        forms.only(&mut self.menu_object, &OBJECTS);
+        forms.only(&mut self.light, &[Light::TAG]);
+        let projectile = self.projectile.and_then(|projectile| forms.get(projectile));
+        let is_wall = projectile.is_some_and(|projectile| projectile.data.flags & Projectile::BARRIER != 0);
+        self.flags &= !(Self::IS_WALL | Self::IS_BOUND_WEAPON);
+        if is_wall {
+            self.flags |= Self::IS_WALL;
+        }
+        if self.archetype == Some(Archetype::BoundWeapon) {
+            self.flags |= Self::IS_BOUND_WEAPON;
+        }
+    }
 }
 
 /// What all kinds of magic have.
@@ -330,6 +353,22 @@ pub struct AppliedEffect {
 }
 
 impl Magic {
+    /// Puts right what only shows when all plugins are read.
+    pub(crate) fn link(&mut self, forms: &Forms) {
+        self.keywords.link(forms);
+        let mut known: Vec<AppliedEffect> = Vec::new();
+        for effect in self.effects.drain(..) {
+            if forms.has(effect.effect) {
+                known.push(effect);
+            } else if let Some(last) = known.last_mut() {
+                // The original does not leave out the conditions of the effect. They count for the one before it, which
+                // can even be that of another record. Here, they are lost then.
+                last.conditions.0.extend(effect.conditions.0);
+            }
+        }
+        self.effects = known;
+    }
+
     /// The most effects that the original has room for.
     const MOST_EFFECTS: usize = 0xff;
     /// Before this version of the editor's format, `EFIT` had another order, which the port does not read.
@@ -439,6 +478,11 @@ impl FormType for Spell {
             _ => self.magic.read(field),
         }
     }
+
+    fn link(&mut self, forms: &Forms) {
+        self.magic.link(forms);
+        forms.only(&mut self.menu_object, &OBJECTS);
+    }
 }
 
 /// Magic that belongs to an object.
@@ -501,6 +545,10 @@ impl FormType for Enchantment {
             }
             _ => self.magic.read(field),
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        self.magic.link(forms);
     }
 }
 
@@ -587,6 +635,14 @@ impl FormType for Ingestible {
             }
         }
     }
+
+    fn link(&mut self, forms: &Forms) {
+        self.magic.link(forms);
+        self.destructible.iter_mut().for_each(|it| it.link(forms));
+        self.sounds.link(forms);
+        forms.link_sound(&mut self.crafting_sound);
+        forms.link_sound(&mut self.use_sound);
+    }
 }
 
 /// Something for a drug or a poison. The game has only one, which is not used.
@@ -647,5 +703,11 @@ impl FormType for Ingredient {
                 }
             }
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        self.magic.link(forms);
+        self.destructible.iter_mut().for_each(|it| it.link(forms));
+        self.sounds.link(forms);
     }
 }

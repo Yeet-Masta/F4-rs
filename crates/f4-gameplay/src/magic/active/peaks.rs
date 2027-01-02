@@ -25,10 +25,7 @@ impl ActiveEffects {
 
     /// The one behind an effect in its row.
     fn next_in_row(&self, key: EffectKey) -> Option<EffectKey> {
-        match &self.effects.get(key)?.work {
-            Work::Values(work) => work.next_in_row(),
-            Work::Other => None,
-        }
+        self.effects.get(key)?.work.values()?.next_in_row()
     }
 
     /// All that stand behind an effect in its row.

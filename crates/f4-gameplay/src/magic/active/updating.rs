@@ -2,15 +2,12 @@
 
 use f4_ai::values::Known;
 use f4_forms::{
-    FormId, Link,
-    magic::{Casting, Delivery, SpellKind},
+    FormId,
+    magic::{Archetype, Casting, Delivery, SpellKind},
 };
 use f4_world::{ActorKey, events::Event};
 
-use super::values::is_about_a_value;
-use super::{
-    ActiveEffect, Affected, Between, Condition, Conduct, Death, EffectKey, Marks, Notice, ValueWork, Work, World,
-};
+use super::{ActiveEffect, Affected, Between, Condition, Conduct, Death, EffectKey, Marks, Notice, Work, World};
 use crate::magic::{Effect, EffectFlags, MagicItem, Traits};
 
 impl<'a, W: World> Affected<'a, W> {
@@ -20,15 +17,17 @@ impl<'a, W: World> Affected<'a, W> {
     /// get it only when [something hits them](Affected::hit).
     pub fn update(&mut self, seconds: f32) {
         self.effects.waiting = Some(Vec::new());
-        let mut removed = Vec::new();
+        self.effects.leaving = Some(Vec::new());
+        let mut over = Vec::new();
         for key in self.effects.keys() {
             self.update_one(key, seconds);
             let gone = Marks::REMOVED;
             if self.effects.get(key).is_some_and(|active| active.marks & (gone | Marks::MOVES) == gone) {
-                removed.push(key);
+                over.push(key);
             }
         }
-        for key in removed {
+        // Those that other effects ended go first.
+        for key in self.effects.leaving.take().unwrap_or_default().into_iter().chain(over) {
             self.remove(key);
         }
         for waiting in self.effects.waiting.take().unwrap_or_default().into_iter().rev() {
@@ -174,7 +173,7 @@ impl<'a, W: World> Affected<'a, W> {
         if active.marks.contains(Marks::DISPELLED) {
             return;
         }
-        let outlives = Conduct::of(&effect.base.data).contains(Conduct::OUTLIVES_TARGET);
+        let outlives = Conduct::of(&effect.base.data).contains(Conduct::OUTLIVES_TARGET) || self.outlives_death(key);
         let is_over = self.has_expired(active, effect)
             || !outlives
                 && self.world.actor(active.target).is_some_and(|target| self.world.is_dead(target, Death::Real));
@@ -211,14 +210,17 @@ impl<'a, W: World> Affected<'a, W> {
     }
 
     /// Whether the time of an effect is over.
-    pub(super) fn has_expired(&self, active: &ActiveEffect, effect: &Effect<'_>) -> bool {
+    pub(in crate::magic) fn has_expired(&self, active: &ActiveEffect, effect: &Effect<'_>) -> bool {
         let is_held_magic = effect.base.data.casting == Some(Casting::WhileHeld);
-        if is_held_magic && !active.marks.contains(Marks::HELD) && active.duration == 0.0 {
+        let has_no_duration = active.duration == 0.0 || active.duration.is_nan();
+        if is_held_magic && !active.marks.contains(Marks::HELD) && has_no_duration {
             // Held magic hits again and again. It ends if it does not for a while.
             return active.elapsed >= self.rules.tuning.limits.seconds_after_hold;
         }
+        // With a duration that is undefined, it is over as well.
+        let has_time_left = active.duration > active.elapsed;
         !active.marks.intersects(Marks::ENDLESS | Marks::WORN)
-            && (effect.flags().contains(EffectFlags::NO_DURATION) || active.elapsed >= active.duration)
+            && (effect.flags().contains(EffectFlags::NO_DURATION) || !has_time_left)
     }
 
     /// Whether the target is close enough to the caster for an effect that is held. Without an area, this is only for
@@ -234,7 +236,13 @@ impl<'a, W: World> Affected<'a, W> {
     }
 
     /// Asks the conditions of an effect, either now or if it is time for that again.
-    pub(super) fn ask_conditions(&mut self, key: EffectKey, seconds: f32, now: bool) {
+    pub(in crate::magic) fn ask_conditions(&mut self, key: EffectKey, seconds: f32, now: bool) {
+        if self.is_kept_from_working(key) {
+            if let Some(active) = self.effects.get_mut(key) {
+                active.condition = Condition::Fails;
+            }
+            return;
+        }
         let Some(active) = self.effects.get(key) else { return };
         if active.condition == Condition::None && !now {
             return;
@@ -275,7 +283,7 @@ impl<'a, W: World> Affected<'a, W> {
     }
 
     /// Turns an effect on or off, after its conditions were asked.
-    pub(super) fn turn_by_conditions(&mut self, key: EffectKey) {
+    pub(in crate::magic) fn turn_by_conditions(&mut self, key: EffectKey) {
         let Some(active) = self.effects.get(key) else { return };
         if let Work::Values(work) = &active.work
             && work.is_in_row()
@@ -290,6 +298,7 @@ impl<'a, W: World> Affected<'a, W> {
             } else if !was_active && holds {
                 self.unmark(key, Marks::QUIET);
             }
+            self.hide_disguise(key, was_active);
         }
     }
 
@@ -337,6 +346,7 @@ impl<'a, W: World> Affected<'a, W> {
 
     /// Puts an effect into the list.
     pub(super) fn insert(&mut self, key: EffectKey) {
+        self.join_deed(key);
         self.join(key);
         self.effects.sort_in(key, self.rules);
         self.notice(key, Notice::Added);
@@ -350,10 +360,7 @@ impl<'a, W: World> Affected<'a, W> {
         let Some((item, effect)) = rules.parts(active) else { return };
         let value = match &active.work {
             Work::Values(work) => work.value,
-            Work::Other if effect.base.data.archetype.is_some_and(is_about_a_value) => {
-                effect.value.map(|value| Link::new(value.id))
-            }
-            Work::Other => None,
+            Work::Deed(_) => None,
         };
         if matches!(&active.work, Work::Values(work) if work.is_in_row()) {
             self.join_row(key);
@@ -404,75 +411,84 @@ impl<'a, W: World> Affected<'a, W> {
         if gives_back {
             self.finish_work(key);
         }
+        self.leave_deed(key);
         self.effects.effects.remove(key);
     }
 
     fn start_work(&mut self, key: EffectKey) {
         match self.effects.get_mut(key) {
-            Some(active) if active.work == Work::Other => self.world.start(active),
-            Some(_) => self.start_values(key),
+            Some(ActiveEffect { work: Work::Deed(_), .. }) => self.start_deed(key),
+            Some(_) => self.start_valued(key),
             None => {}
         }
     }
 
     fn work(&mut self, key: EffectKey, seconds: f32) {
         match self.effects.get_mut(key) {
-            Some(active) if active.work == Work::Other => self.world.go_on(active, seconds),
-            Some(_) => {
-                self.go_on_with_values(key, seconds);
-                self.teach(key, seconds);
-            }
+            Some(ActiveEffect { work: Work::Deed(_), .. }) => self.go_on_with_deed(key, seconds),
+            Some(_) => self.go_on_valued(key, seconds),
             None => {}
         }
     }
 
     fn finish_work(&mut self, key: EffectKey) {
         match self.effects.get_mut(key) {
-            Some(active) if active.work == Work::Other => self.world.finish(active),
-            Some(_) => self.finish_values(key),
+            Some(ActiveEffect { work: Work::Deed(_), .. }) => self.finish_deed(key),
+            Some(_) => self.finish_valued(key),
             None => {}
         }
     }
 
-    /// The caster learns from an effect that changes values, as much as it really changed them.
-    fn teach(&mut self, key: EffectKey, seconds: f32) {
+    /// The caster learns from an effect. If it changes a value, they learn as much as it really changed.
+    pub(in crate::magic) fn teach(&mut self, key: EffectKey, seconds: f32) {
         let Some(active) = self.effects.get(key) else { return };
         let rules = self.rules;
-        let (Some((item, effect)), Some(caster), Work::Values(work)) =
-            (rules.parts(active), active.caster, &active.work)
-        else {
-            return;
-        };
+        let (Some((item, effect)), Some(caster)) = (rules.parts(active), active.caster) else { return };
         let is_held = item.casting() == Some(Casting::WhileHeld);
         let teaches = effect.nature().is_some_and(|nature| nature.traits.contains(Traits::TEACHES_ITS_OWN_WAY))
             && if is_held { self.world.is_casting(caster, active.magic) } else { !self.has(key, Marks::TAUGHT) };
         let Some(lesson) = teaches.then(|| item.skill_use(&rules.tuning.costs, Some(effect))).flatten() else {
             return;
         };
-        if !lesson.in_its_own_way || !self.is_of_use(active, work) {
+        if !lesson.in_its_own_way || !self.is_of_use(active, effect.base.data.archetype) {
             return;
         }
         let time = if is_held { seconds } else { 1.0 };
-        let goes_on = self.goes_on_with_values(key);
-        let wanted = active.strength(effect) * if goes_on { seconds } else { 1.0 };
-        let part_done = if work.last_change == 0.0 {
-            0.0
-        } else if wanted == 0.0 {
-            1.0
-        } else {
-            (work.last_change / wanted).abs().clamp(0.0, 1.0)
-        };
+        let part_done = self.part_done(key, effect, seconds);
         let magic = active.magic;
         self.world.learn(caster, lesson.skill, lesson.amount * time * part_done, Some(magic));
         self.mark(key, Marks::TAUGHT);
     }
 
-    /// Whether one learns from changing this value now. What protects somebody teaches nothing outside of a fight.
-    fn is_of_use(&self, active: &ActiveEffect, work: &ValueWork) -> bool {
+    /// How much of what an effect wants to change it really changed. Those that change no value do all of it.
+    fn part_done(&self, key: EffectKey, effect: &Effect<'_>, seconds: f32) -> f32 {
+        let Some(active) = self.effects.get(key) else { return 1.0 };
+        let Some(work) = active.work.values() else { return 1.0 };
+        let goes_on = self.goes_on_with_values(key);
+        let wanted = active.strength(effect) * if goes_on { seconds } else { 1.0 };
+        // What is undefined counts as nothing, and so does one infinite number as a part of another.
+        let is_nothing = |amount: f32| amount == 0.0 || amount.is_nan();
+        if is_nothing(work.last_change) {
+            0.0
+        } else if is_nothing(wanted) {
+            1.0
+        } else {
+            let part = (work.last_change / wanted).abs();
+            if part.is_nan() { 0.0 } else { part.min(1.0) }
+        }
+    }
+
+    /// Whether one learns from an effect now. What protects somebody teaches nothing outside of a fight, and the player
+    /// learns nothing from finding themselves.
+    fn is_of_use(&self, active: &ActiveEffect, archetype: Option<Archetype>) -> bool {
         /// The value that lets somebody breathe under water.
         const WATER_BREATHING: FormId = FormId(0x2f6);
 
-        let (Some(target), Some(value)) = (self.world.actor(active.target), work.value) else { return true };
+        let target = self.world.actor(active.target);
+        let Some(work) = active.work.values() else {
+            return archetype != Some(Archetype::DetectLife) || target.is_none() || target != self.world.player();
+        };
+        let (Some(target), Some(value)) = (target, work.value) else { return true };
         if [Known::WardPower.link(), Known::DamageResistance.link()].contains(&value) {
             self.world.is_fighting(target)
         } else if value.id == WATER_BREATHING {
@@ -491,17 +507,17 @@ impl<'a, W: World> Affected<'a, W> {
         self.world.tell(Event::EffectChanged { caster, target, number, is_active });
     }
 
-    pub(super) fn notice(&mut self, key: EffectKey, notice: Notice) {
+    pub(in crate::magic) fn notice(&mut self, key: EffectKey, notice: Notice) {
         if let Some(active) = self.effects.get(key) {
             self.world.notice(self.whose, (key, active), notice);
         }
     }
 
-    pub(super) fn has(&self, key: EffectKey, marks: Marks) -> bool {
+    pub(in crate::magic) fn has(&self, key: EffectKey, marks: Marks) -> bool {
         self.effects.get(key).is_some_and(|active| active.marks.contains(marks))
     }
 
-    pub(super) fn mark(&mut self, key: EffectKey, marks: Marks) {
+    pub(in crate::magic) fn mark(&mut self, key: EffectKey, marks: Marks) {
         if let Some(active) = self.effects.get_mut(key) {
             active.marks |= marks;
         }

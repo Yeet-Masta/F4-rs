@@ -12,7 +12,7 @@ use f4_platform::files::in_folder;
 use crate::{
     Special, compare, compare_one,
     conditions::{conditions, same_conditions},
-    field, raw, raw_all,
+    field, linked, raw, raw_all,
     sounds::hash,
 };
 
@@ -45,7 +45,10 @@ fn same_music_track(ours: &Form<MusicTrack>, theirs: &GameForm) {
             MusicTrackKind::Palette { layers, duration, fade_out } => {
                 for (place, layer) in layers.iter().enumerate() {
                     let layer: Vec<_> = layer.iter().map(|track| raw(Some(*track))).collect();
-                    assert_eq!(layer, theirs.array::<u64>(0x18 + place * 0x18));
+                    // The original takes any other form for music, too.
+                    let mut theirs = theirs.array::<u64>(0x18 + place * 0x18);
+                    theirs.retain(|&track| !linked::is_linked() || track <= u32::MAX.into());
+                    assert_eq!(layer, theirs);
                 }
                 assert_eq!([duration.to_bits(), fade_out.to_bits()], theirs.get::<[u32; 2]>(0x6c));
             }
