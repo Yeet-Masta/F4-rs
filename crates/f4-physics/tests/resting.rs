@@ -8,7 +8,8 @@ use f4_physics::{
     SystemKey, Velocity,
     body::{Damping, Mass, TopSpeed},
     engine::{
-        Space,
+        Space, Weighing,
+        grid::Box16,
         rules::{Belt, Heft, Rules, Soft, Strongest},
         solver::{Hold, Movers, Pace},
     },
@@ -77,6 +78,12 @@ fn place(engine: &Engine, body: BodyKey) -> Vec3 {
 
 fn rests(engine: &Engine, body: BodyKey) -> bool {
     engine.details(body).unwrap().is_resting()
+}
+
+/// The boxes of a body in the next step and in the last one.
+fn boxes(engine: &Engine, body: BodyKey) -> (Box16, Box16) {
+    let body = engine.details(body).unwrap();
+    (body.bounds, body.last_bounds)
 }
 
 fn fast(velocity: Vec3) -> Change {
@@ -242,6 +249,37 @@ fn what_should_rest_does_at_once_if_it_may() {
     assert_eq!((place(&engine, flies).z, engine.motion(flies).unwrap().velocity), (height, Vec3::ZERO));
 }
 
+#[test]
+fn bodies_are_told_in_the_order_in_which_they_were_added() {
+    let mut engine = engine();
+    engine.set_gravity(Vec3::ZERO);
+    let [one, part, other] = [(0.0, 0), (0.0, 2), (3.0, 0)].map(|(x, layer)| add_block(&mut engine, x, layer).1);
+    engine.attach(one, &[part], Weighing::Anew);
+    steps(&mut engine, 3);
+    for body in [other, part] {
+        engine.change(body, Change::Sleep);
+    }
+    steps(&mut engine, 1);
+    assert_eq!(engine.rested(), [one, part, other]);
+}
+
+#[test]
+fn what_rests_takes_no_room_where_it_would_have_gone() {
+    let mut engine = engine();
+    engine.set_gravity(Vec3::ZERO);
+    let (_, flies) = add_block(&mut engine, 0.0, 9);
+    engine.change(flies, fast(Vec3::X * 60.0));
+    steps(&mut engine, 2);
+    // Its box reaches as far as it can come in the next step, which is a meter.
+    let (bounds, last_bounds) = boxes(&engine, flies);
+    assert_ne!(bounds, last_bounds);
+    engine.change(flies, Change::Sleep);
+    steps(&mut engine, 1);
+    assert!(rests(&engine, flies));
+    let (bounds, last_bounds) = boxes(&engine, flies);
+    assert_eq!(bounds, last_bounds);
+}
+
 /// Lets a block lie on a floor whose surface has rules, and returns it.
 fn on_surface(rules: Rules) -> (Engine, BodyKey, BodyKey) {
     let mut engine = engine();
@@ -269,6 +307,18 @@ fn a_belt_takes_along_what_lies_on_it() {
     engine.set_rules(floor, 0, belt(1.0));
     steps(&mut engine, 60);
     assert!(!rests(&engine, lies) && engine.motion(lies).unwrap().velocity.x > 0.9);
+}
+
+#[test]
+fn a_belt_lets_go_of_what_comes_to_its_end() {
+    let (mut engine, _, lies) =
+        on_surface(Rules { belt: Some(Belt::Straight { velocity: Vec3::X * 2.0 }), ..Rules::default() });
+    let start = Pose { position: Vec3::new(8.0, 0.0, 0.5) * METER, rotation: Quat::IDENTITY };
+    engine.change(lies, Change::Pose(start));
+    steps(&mut engine, 120);
+    // What lies on it is found anew on the way. So it tips over the end, and does not go on as if the floor did.
+    let motion = engine.motion(lies).unwrap();
+    assert!(motion.center.z < 0.0 && motion.axes.y > 0.1, "{} {}", motion.center, motion.axes);
 }
 
 #[test]

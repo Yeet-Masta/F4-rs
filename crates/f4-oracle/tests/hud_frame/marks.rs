@@ -61,7 +61,7 @@ impl Default for Sights {
 static ANSWERS: Mutex<Option<Sights>> = Mutex::new(None);
 
 fn answer<R>(read: impl FnOnce(&Sights) -> R) -> R {
-    read(&lock(&ANSWERS).as_ref().expect("somebody set the answers"))
+    read(lock(&ANSWERS).as_ref().expect("somebody set the answers"))
 }
 
 /// `TESObjectCELL::GetNorthRotation`
