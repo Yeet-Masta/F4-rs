@@ -4114,7 +4114,7 @@ address,status,rust_path,note
 0x1417bf8c0,dropped,,nothing in the executable refers to it
 0x1417bfbe0,dropped,,nothing in the executable refers to it
 0x1417bfd10,dropped,,nothing in the executable refers to it
-0x1417bfe30,todo,,
+0x1417bfe30,ported,f4_physics::engine::joint::Held::widen_limits,crates/f4-oracle/tests/ragdolls/ease.rs::joints_that_are_bent_too_far_give_way_as_in_the_game
 0x1417c05a0,dropped,,only functions that nothing reaches refer to it
 0x1417c0720,dropped,,nothing in the executable refers to it
 0x1417c0820,dropped,,nothing in the executable refers to it
@@ -4189,26 +4189,26 @@ address,status,rust_path,note
 0x141870000,dropped,,only functions that nothing reaches refer to it
 0x141870610,dropped,,only functions that nothing reaches refer to it
 0x141870d40,dropped,,nothing in the executable refers to it
-0x141884450,todo,,
-0x141884710,todo,,
-0x141884740,todo,,
+0x141884450,ported,f4_physics::engine::drive::ease::Engine::ease_joints,crates/f4-oracle/tests/ragdolls/ease.rs::joints_that_are_bent_too_far_give_way_as_in_the_game
+0x141884710,ported,f4_physics::engine::drive::ease::Engine::ease_joints,crates/f4-oracle/tests/ragdolls/ease.rs::joints_that_are_bent_too_far_give_way_as_in_the_game
+0x141884740,ported,f4_physics::engine::drive::ease::Engine::ease_joints,crates/f4-oracle/tests/ragdolls/ease.rs::joints_that_are_bent_too_far_give_way_as_in_the_game
 0x141884770,dropped,,nothing in the executable refers to it
-0x141884780,todo,,
-0x141884950,todo,,
-0x141884a70,todo,,
-0x141884bc0,todo,,
-0x141884cc0,todo,,
+0x141884780,ported,f4_physics::engine::drive::ease::Engine::narrow_limits,crates/f4-oracle/tests/ragdolls/ease.rs::joints_that_are_bent_too_far_give_way_as_in_the_game
+0x141884950,ported,f4_physics::engine::drive::ease::Engine::ease_joints,crates/f4-oracle/tests/ragdolls/ease.rs::joints_that_are_bent_too_far_give_way_as_in_the_game
+0x141884a70,ported,f4_physics::engine::drive::ease::Held::restore_limits,crates/f4-oracle/tests/ragdolls/ease.rs::joints_that_are_bent_too_far_give_way_as_in_the_game
+0x141884bc0,ported,f4_physics::engine::drive::ease::Engine::ease_joints,crates/f4-oracle/tests/ragdolls/ease.rs::joints_that_are_bent_too_far_give_way_as_in_the_game
+0x141884cc0,ported,f4_physics::engine::drive::ease::Held::restore_limits,crates/f4-oracle/tests/ragdolls/ease.rs::joints_that_are_bent_too_far_give_way_as_in_the_game
 0x141884e60,dropped,,nothing in the executable refers to it
 0x141884eb0,dropped,,nothing in the executable refers to it
-0x141884f10,todo,,
+0x141884f10,dropped,,crate std
 0x141884fe0,dropped,,nothing in the executable refers to it
 0x141885030,dropped,,nothing in the executable refers to it
 0x141885080,generated,,
 0x141885120,generated,,
 0x141885180,dropped,,nothing in the executable refers to it
 0x1418851f0,dropped,,nothing in the executable refers to it
-0x141885260,todo,,
-0x141885270,todo,,
+0x141885260,dropped,,"joints have their limits in the group of their system, so no list of bodies has to follow what is removed"
+0x141885270,dropped,,"joints have their limits in the group of their system, so no list of bodies has to follow what is removed"
 0x1418916b0,generated,,
 0x1418916d0,generated,,
 0x1418916e0,generated,,
@@ -4727,7 +4727,7 @@ address,status,rust_path,note
 0x14192a880,dropped,,nothing in the executable refers to it
 0x14192aa60,dropped,,nothing in the executable refers to it
 0x14192aca0,dropped,,nothing in the executable refers to it
-0x14192ad30,ported,f4_physics::engine::joint::Held::switch_motors,crates/f4-oracle/tests/joints/made.rs::hinges_turn_by_themselves_as_in_the_game
+0x14192ad30,ported,f4_physics::engine::joint::Held::set_pull,crates/f4-oracle/tests/joints/made.rs::hinges_turn_by_themselves_as_in_the_game
 0x14192ad70,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
 0x14192ad80,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
 0x14192ae20,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
@@ -4907,7 +4907,7 @@ address,status,rust_path,note
 0x1419302d0,todo,,
 0x1419302e0,dropped,,nothing in the executable refers to it
 0x141930300,todo,,
-0x141930310,ported,f4_physics::engine::joint::Held::switch_motors,crates/f4-oracle/tests/joints/made.rs::limbs_move_by_themselves_as_in_the_game
+0x141930310,ported,f4_physics::engine::joint::Held::set_pull,crates/f4-oracle/tests/joints/made.rs::limbs_move_by_themselves_as_in_the_game
 0x141930370,dropped,,nothing in the executable refers to it
 0x141930390,todo,,
 0x1419303b0,dropped,,nothing in the executable refers to it

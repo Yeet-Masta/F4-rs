@@ -14,6 +14,7 @@ use super::{
     family::{Family, Source},
     names::{LocalEvent, LocalVariable, Names},
     node::*,
+    ragdoll::{self, Finding, RagdollModifier},
     variables,
 };
 use crate::{animation::Animation, members::Members};
@@ -340,7 +341,9 @@ impl Reader<'_> {
         let kind = self.kind(members, number, &mut bindings)?;
         let class = object.class_name();
         let own = self.bindings(members, |path| {
-            member(class, path).or_else(|| aim::Setting::find(class, path).map(Member::OfBones))
+            member(class, path)
+                .or_else(|| aim::Setting::find(class, path).map(Member::OfBones))
+                .or_else(|| ragdoll::Setting::find(class, path).map(Member::OfRagdoll))
         })?;
         // The bindings of a node come before those of its parts.
         bindings.splice(0..0, own);
@@ -684,7 +687,8 @@ impl Reader<'_> {
         }
         let finds_pose = if members.0.is_a("hkbPoseMatchingGenerator") {
             let (play, find) = ("startPlayingEventId", "startMatchingEventId");
-            Some(FindsPose { play: self.event(members, play)?, find: self.event(members, find)? })
+            let (play, find) = (self.event(members, play)?, self.event(members, find)?);
+            Some(FindsPose { play, find, finding: Finding::read(members)? })
         } else {
             None
         };
@@ -856,6 +860,7 @@ impl Reader<'_> {
         let sent = match class {
             "BSLookAtModifier" => self.signal(members, "targetOutOfLimitEvent")?,
             "BSPassByTargetTriggerModifier" => self.signal(members, "triggerEvent")?,
+            "BSRagdollContactListenerModifier" => self.signal(members, "contactEvent")?,
             _ => Signal::default(),
         };
         if class == "hkbJigglerModifier" {
@@ -868,8 +873,16 @@ impl Reader<'_> {
             Some(Value::Struct(event)) => self.event(Members(event), "id"),
             _ => self.event(members, name),
         };
-        let bones = BoneModifier::read(members, event, sent)?;
-        Ok(bones.map_or(Modifier::Ragdoll, Modifier::Bones))
+        if let Some(bones) = BoneModifier::read(members, event, sent.clone())? {
+            return Ok(Modifier::Bones(bones));
+        }
+        let weights = if class == "hkbPoweredRagdollControlsModifier" {
+            self.mask(members, "boneWeights")?
+        } else {
+            Mask::default()
+        };
+        let ragdoll = RagdollModifier::read(members, weights, sent)?;
+        ragdoll.map(Modifier::Ragdoll).ok_or_else(|| members.invalid("a modifier of an unknown class"))
     }
 
     fn ranges(&mut self, members: Members) -> Result<Arc<[Range]>> {

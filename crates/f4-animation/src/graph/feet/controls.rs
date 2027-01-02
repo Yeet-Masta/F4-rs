@@ -1,9 +1,14 @@
 //! What a graph says about feet and hands.
 
+use std::sync::Arc;
+
 use f4_formats::Result;
 
 use crate::{
-    graph::variables::{Slot, limit},
+    graph::{
+        ragdoll::{RagdollControls, RagdollMix},
+        variables::{Slot, limit},
+    },
     members::Members,
 };
 
@@ -15,6 +20,7 @@ pub const MOST_HANDS: usize = 4;
 pub struct Controls {
     pub feet: Option<(f32, FootControls)>,
     pub hands: [Option<(f32, HandControls)>; MOST_HANDS],
+    pub ragdoll: Option<Arc<RagdollControls>>,
 }
 
 /// Something that plays, with its weight.
@@ -207,8 +213,9 @@ impl Controls {
     /// What comes of several that play at once. If one `fills_up` after the other, each only gets what is left.
     pub fn mix<'a>(parts: impl Iterator<Item = Part<'a>>, fills_up: bool) -> Self {
         let mut mixed = Self::default();
-        let mut room = [1.0_f32; MOST_HANDS + 1];
+        let mut room = [1.0_f32; MOST_HANDS + 1 + RagdollMix::KINDS];
         let mut total = 0.0;
+        let mut ragdoll: Option<RagdollMix> = None;
         for Part(controls, mut weight) in parts {
             // What is left for one hand is the most that the next one can get, and then the feet, as in the original.
             let mut share = |place: usize| {
@@ -234,7 +241,11 @@ impl Controls {
                 }
                 total += share;
             }
+            if let Some(controls) = &controls.ragdoll {
+                ragdoll.get_or_insert_default().add(controls, &mut |kind| share(MOST_HANDS + 1 + kind));
+            }
         }
+        mixed.ragdoll = ragdoll.map(|ragdoll| ragdoll.finish().into());
         if let Some((_, feet)) = &mut mixed.feet
             && total != 0.0
         {
@@ -255,6 +266,11 @@ impl Controls {
         }
         scaled(&mut self.feet, scale);
         self.hands.iter_mut().for_each(|hand| scaled(hand, scale));
+        if let Some(ragdoll) = &mut self.ragdoll
+            && scale != 1.0
+        {
+            Arc::make_mut(ragdoll).scale(scale);
+        }
         self
     }
 }

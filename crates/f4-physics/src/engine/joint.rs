@@ -29,19 +29,20 @@ mod rod;
 mod row;
 mod three;
 
-use glam::Quat;
+use std::f32::consts::FRAC_PI_2;
 
-use self::{
-    motor::Pull,
-    parts::{Part, Ties},
-};
+pub(super) use self::motor::Pull;
+use self::parts::{Part, Ties};
 use super::{
     Engine, Group,
     body::Place,
     motion::Motion,
     solver::{self, End, Mover, Movers, Pace},
 };
-use crate::{BodyKey, Drive, METER, SystemKey, body::Joint};
+use crate::{
+    BodyKey, METER,
+    body::{Joint, Lean, Limit},
+};
 
 /// A joint with the bodies that it holds.
 #[derive(Clone, Debug, PartialEq)]
@@ -52,8 +53,12 @@ pub struct Held {
     pub joint: Joint,
     /// Whether it holds them at all. One that broke does not.
     pub is_on: bool,
+    /// Its limits as they were before they were [widened](Engine::ease_joints) for a while.
+    pub(super) own_limits: Option<([Limit; 3], [Option<Lean>; 2])>,
     /// Which joint of the world it is, counted from the first that was ever made.
     age: u64,
+    /// Where its motors pull, if somebody wants that.
+    pull: Option<Pull>,
     memory: Memory,
 }
 
@@ -87,7 +92,7 @@ struct Job {
 impl Held {
     /// A joint that has not held anything yet.
     pub(super) fn new(bodies: (BodyKey, Option<BodyKey>), joint: Joint, age: u64) -> Self {
-        Self { bodies, joint, is_on: true, age, memory: Memory::default() }
+        Self { bodies, joint, is_on: true, own_limits: None, age, pull: None, memory: Memory::default() }
     }
 
     /// Whether it holds a body.
@@ -95,13 +100,47 @@ impl Held {
         self.bodies.0 == body || self.bodies.1 == Some(body)
     }
 
-    /// Lets go of what its motors were behind and of how far it slipped, as the original does each time that it gives
-    /// motors something to do.
-    pub(super) fn switch_motors(&mut self) {
-        if self.joint.motor.is_some() {
+    /// Lets its motors pull somewhere, or not at all.
+    ///
+    /// It lets go of what they were behind and of how far it slipped, as the original does each time that it gives motors
+    /// something to do.
+    pub(super) fn set_pull(&mut self, pull: Option<Pull>) {
+        let pull = pull.filter(|pull| pull.strength > 0.0);
+        let last = std::mem::replace(&mut self.pull, pull);
+        if self.joint.motor.is_some() && (last.is_some() || pull.is_some()) {
             self.memory.slipped = [0.0; 3];
             self.memory.motors.iter_mut().for_each(|motor| motor.behind = 0.0);
         }
+    }
+
+    /// Lets limits that are narrower than how the bodies are turned now allow that, and a little more.
+    pub(super) fn widen_limits(&mut self, places: [Place; 2]) {
+        /// How much more, in radians.
+        const MORE: f32 = 0.01;
+
+        let own = (self.joint.turn, self.joint.lean);
+        let angles = parts::Angles::new(&self.joint, places);
+        for (limit, angle) in self.joint.turn.iter_mut().zip(angles.turn) {
+            if let Limit::Between(least, most) = limit {
+                if angle >= 0.0 {
+                    *most = most.max(angle + MORE);
+                } else {
+                    *least = least.min(angle - MORE);
+                }
+            }
+        }
+        // The second pair stands at a right angle when nothing is bent, and only the side to which it leans counts.
+        for (lean, (angle, is_at_right_angle)) in
+            self.joint.lean.iter_mut().zip(angles.lean.into_iter().zip([false, true]))
+        {
+            let Some(Lean { angles: (least, most), .. }) = lean else { continue };
+            if is_at_right_angle && angle <= FRAC_PI_2 {
+                *least = least.min(angle - MORE).max(0.0);
+            } else {
+                *most = most.max(angle + MORE);
+            }
+        }
+        self.own_limits = Some(own);
     }
 
     /// How hard its parts may push in a step together before it breaks, as kilograms times meters a second.
@@ -161,14 +200,13 @@ impl Engine {
     pub(super) fn prepare_joints(&mut self, movers: &Movers, ends: &[End], pace: &Pace) -> Jobs {
         let mut groups = std::mem::take(&mut self.groups);
         let mut jobs = Vec::new();
-        for (system, Group { joints, drive }) in &mut groups {
+        for Group { joints, .. } in groups.values_mut() {
             for held in joints.iter_mut().filter(|held| held.is_on) {
                 let Some(motions) = self.motions_of(held) else { continue };
                 let places = motions.map(|motion| movers.place_of(motion));
                 let ties = Ties::new(&held.joint, self.places_of(held), places.map(|place| ends[place]));
-                let drive = drive.as_ref().filter(|drive| drive.strength > 0.0 && held.joint.motor.is_some());
-                let pull = drive.and_then(|drive| self.pull(system, held, drive));
-                let parts = parts::all(&held.joint, &mut held.memory, &ties, pull.as_ref(), pace);
+                let pull = held.pull.as_ref().filter(|_| held.joint.motor.is_some());
+                let parts = parts::all(&held.joint, &mut held.memory, &ties, pull, pace);
                 let turn = solver::turn_of(motions.map(|motion| motion.map(|motion| motion.cell)));
                 jobs.push((turn, Job { age: held.age, parts, movers: places }));
             }
@@ -191,17 +229,9 @@ impl Engine {
     }
 
     /// Where both bodies of a joint are. The world is at the origin.
-    fn places_of(&self, held: &Held) -> [Place; 2] {
+    pub(super) fn places_of(&self, held: &Held) -> [Place; 2] {
         let place = |body: Option<BodyKey>| self.bodies.get(body?).map(|body| body.place);
         [Some(held.bodies.0), held.bodies.1].map(|body| place(body).unwrap_or(Place::ORIGIN))
-    }
-
-    /// Where the motors of a joint pull its bodies, if the pose of their system names them.
-    fn pull(&self, system: SystemKey, held: &Held, drive: &Drive) -> Option<Pull> {
-        let members = self.world.bodies(system);
-        let turned = |body: BodyKey| drive.rotations.get(members.iter().position(|member| *member == body)?).copied();
-        let second = held.bodies.1.map_or(Some(Quat::IDENTITY), turned)?;
-        Some(Pull { apart: second.conjugate() * turned(held.bodies.0)?, strength: drive.strength })
     }
 
     /// Writes down what each joint did, and lets those break that had to hold too much.
