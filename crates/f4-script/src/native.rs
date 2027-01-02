@@ -44,8 +44,8 @@ use std::{collections::HashMap, fmt, marker::PhantomData};
 use f4_core::name::Name;
 
 use crate::{
-    Handle, Request, StackId, Value,
-    value::{Answer, Argument, Class, Object, ValueType},
+    Request, StackId, Surroundings, Value,
+    value::{Answer, Argument, Class, Reading, Receiver, Scripted, ValueType},
 };
 
 /// What a function of the game knows about the script that called it.
@@ -157,8 +157,8 @@ pub enum Outcome {
 /// Why a function of the game could not be called. The script goes on with nothing in the place of the result.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum CallError {
-    /// A method needs something that the script is on.
-    #[error("no native object bound to the script object")]
+    /// A method needs something that the script is on, which is of the right kind and still there.
+    #[error("no native object bound to the script object, or object is of incorrect type")]
     NoObject,
     /// An argument has another type than the function wants.
     #[error("argument {0} has the wrong type")]
@@ -216,13 +216,18 @@ impl<T: Answer> Returned for Option<Waiting<T>> {
     }
 }
 
-type Body<E> = dyn Fn(&mut Call<'_>, &mut E, Option<Handle>, Vec<Value>) -> Result<Outcome, CallError> + Send + Sync;
+/// What the function needs to read its arguments, before it gets the game for itself.
+type World<E> = fn(&E) -> &dyn Surroundings;
+
+type Body<E> =
+    dyn Fn(&mut Call<'_>, &mut E, World<E>, Option<Scripted>, Vec<Value>) -> Result<Outcome, CallError> + Send + Sync;
 
 /// A function of the game, as the machine sees it.
 pub struct Native<E> {
     parameters: Vec<ValueType>,
+    readings: Vec<Reading>,
     result: ValueType,
-    is_method: bool,
+    receiver: Option<Reading>,
     is_latent: bool,
     is_immediate: bool,
     body: Box<Body<E>>,
@@ -234,6 +239,16 @@ impl<E> Native<E> {
         &self.parameters
     }
 
+    /// How it reads each of them.
+    pub fn readings(&self) -> &[Reading] {
+        &self.readings
+    }
+
+    /// How it reads the script that it is called on. Nothing means that it is global.
+    pub fn receiver(&self) -> Option<Reading> {
+        self.receiver
+    }
+
     /// The type of what it gives.
     pub fn result(&self) -> &ValueType {
         &self.result
@@ -241,7 +256,7 @@ impl<E> Native<E> {
 
     /// Whether it is called on something. Otherwise it is global.
     pub fn is_method(&self) -> bool {
-        self.is_method
+        self.receiver.is_some()
     }
 
     /// Whether scripts have to wait for it.
@@ -254,7 +269,7 @@ impl<E> Native<E> {
         self.is_immediate
     }
 
-    /// Calls it, with what the script is on for a method.
+    /// Calls it, for a method on a script.
     ///
     /// # Errors
     ///
@@ -263,14 +278,17 @@ impl<E> Native<E> {
         &self,
         call: &mut Call<'_>,
         engine: &mut E,
-        target: Option<Handle>,
+        script: Option<Scripted>,
         arguments: Vec<Value>,
-    ) -> Result<Outcome, CallError> {
+    ) -> Result<Outcome, CallError>
+    where
+        E: Surroundings,
+    {
         let (wanted, given) = (self.parameters.len(), arguments.len());
         if wanted != given {
             return Err(CallError::Count { wanted, given });
         }
-        (self.body)(call, engine, target, arguments)
+        (self.body)(call, engine, |engine| engine, script, arguments)
     }
 }
 
@@ -278,8 +296,9 @@ impl<E> fmt::Debug for Native<E> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Native")
             .field("parameters", &self.parameters)
+            .field("readings", &self.readings)
             .field("result", &self.result)
-            .field("is_method", &self.is_method)
+            .field("receiver", &self.receiver)
             .field("is_latent", &self.is_latent)
             .field("is_immediate", &self.is_immediate)
             .finish_non_exhaustive()
@@ -328,7 +347,8 @@ impl<E, K: Class> ClassNatives<'_, E, K> {
         self.add(name, function.into_native())
     }
 
-    /// Adds a function that is called on something: `fn(&mut Call, &mut E, Object<K>, arguments...)`.
+    /// Adds a function that is called on something: `fn(&mut Call, &mut E, Object<K>, arguments...)`, or with another
+    /// [`Receiver`] in the place of the object.
     pub fn method<S>(&mut self, name: &str, method: impl NativeMethod<E, K, S>) -> &mut Self {
         self.add(name, method.into_native())
     }
@@ -359,20 +379,23 @@ pub trait NativeFunction<E, S>: Send + Sync + 'static {
     fn into_native(self) -> Native<E>;
 }
 
-/// Like [`NativeFunction`], but with the [`Object`] first that it is called on.
+/// Like [`NativeFunction`], but with the [`Receiver`] first that it is called on.
 pub trait NativeMethod<E, K, S>: Send + Sync + 'static {
     /// What the machine calls.
     fn into_native(self) -> Native<E>;
 }
 
 /// Takes the next argument. Their number was checked before.
-fn take<A: Argument>(arguments: &mut impl Iterator<Item = (usize, Value)>) -> Result<A, CallError> {
+fn take<A: Argument>(
+    arguments: &mut impl Iterator<Item = (usize, Value)>,
+    world: &dyn Surroundings,
+) -> Result<A, CallError> {
     let (place, value) = arguments.next().unwrap_or_default();
-    A::from_value(value).ok_or(CallError::Argument(place))
+    A::from_value(value, world).ok_or(CallError::Argument(place))
 }
 
 macro_rules! native_functions {
-    ($($argument:ident)*) => {
+    ($($argument:ident $value:ident)*) => {
         impl<E, F, R, $($argument,)*> NativeFunction<E, fn($($argument,)*) -> R> for F
         where
             F: Fn(&mut Call<'_>, &mut E, $($argument,)*) -> R + Send + Sync + 'static,
@@ -382,35 +405,41 @@ macro_rules! native_functions {
             fn into_native(self) -> Native<E> {
                 Native {
                     parameters: vec![$($argument::value_type(),)*],
+                    readings: vec![$($argument::READING,)*],
                     result: R::value_type(),
-                    is_method: false,
+                    receiver: None,
                     is_latent: R::IS_LATENT,
                     is_immediate: false,
-                    body: Box::new(move |call, engine, _, arguments| {
-                        let mut _arguments = arguments.into_iter().enumerate();
-                        self(call, engine, $(take::<$argument>(&mut _arguments)?,)*).outcome()
+                    body: Box::new(move |call, engine, world, _, arguments| {
+                        let (_world, mut _arguments) = (world(engine), arguments.into_iter().enumerate());
+                        $(let $value = take::<$argument>(&mut _arguments, _world)?;)*
+                        self(call, engine, $($value,)*).outcome()
                     }),
                 }
             }
         }
 
-        impl<E, K, F, R, $($argument,)*> NativeMethod<E, K, fn($($argument,)*) -> R> for F
+        impl<E, K, F, T, R, $($argument,)*> NativeMethod<E, K, fn(T, $($argument,)*) -> R> for F
         where
-            F: Fn(&mut Call<'_>, &mut E, Object<K>, $($argument,)*) -> R + Send + Sync + 'static,
+            F: Fn(&mut Call<'_>, &mut E, T, $($argument,)*) -> R + Send + Sync + 'static,
+            T: Receiver<K>,
             R: Returned,
             $($argument: Argument,)*
         {
             fn into_native(self) -> Native<E> {
                 Native {
                     parameters: vec![$($argument::value_type(),)*],
+                    readings: vec![$($argument::READING,)*],
                     result: R::value_type(),
-                    is_method: true,
+                    receiver: Some(T::READING),
                     is_latent: R::IS_LATENT,
                     is_immediate: false,
-                    body: Box::new(move |call, engine, target, arguments| {
-                        let target = Object::new(target.ok_or(CallError::NoObject)?);
-                        let mut _arguments = arguments.into_iter().enumerate();
-                        self(call, engine, target, $(take::<$argument>(&mut _arguments)?,)*).outcome()
+                    body: Box::new(move |call, engine, world, script, arguments| {
+                        let (world, mut _arguments) = (world(engine), arguments.into_iter().enumerate());
+                        let receiver = script.and_then(|script| T::from_script(script, world));
+                        let receiver = receiver.ok_or(CallError::NoObject)?;
+                        $(let $value = take::<$argument>(&mut _arguments, world)?;)*
+                        self(call, engine, receiver, $($value,)*).outcome()
                     }),
                 }
             }
@@ -418,14 +447,14 @@ macro_rules! native_functions {
     };
 }
 native_functions!();
-native_functions!(A1);
-native_functions!(A1 A2);
-native_functions!(A1 A2 A3);
-native_functions!(A1 A2 A3 A4);
-native_functions!(A1 A2 A3 A4 A5);
-native_functions!(A1 A2 A3 A4 A5 A6);
-native_functions!(A1 A2 A3 A4 A5 A6 A7);
-native_functions!(A1 A2 A3 A4 A5 A6 A7 A8);
-native_functions!(A1 A2 A3 A4 A5 A6 A7 A8 A9);
-native_functions!(A1 A2 A3 A4 A5 A6 A7 A8 A9 A10);
-native_functions!(A1 A2 A3 A4 A5 A6 A7 A8 A9 A10 A11);
+native_functions!(A1 a1);
+native_functions!(A1 a1 A2 a2);
+native_functions!(A1 a1 A2 a2 A3 a3);
+native_functions!(A1 a1 A2 a2 A3 a3 A4 a4);
+native_functions!(A1 a1 A2 a2 A3 a3 A4 a4 A5 a5);
+native_functions!(A1 a1 A2 a2 A3 a3 A4 a4 A5 a5 A6 a6);
+native_functions!(A1 a1 A2 a2 A3 a3 A4 a4 A5 a5 A6 a6 A7 a7);
+native_functions!(A1 a1 A2 a2 A3 a3 A4 a4 A5 a5 A6 a6 A7 a7 A8 a8);
+native_functions!(A1 a1 A2 a2 A3 a3 A4 a4 A5 a5 A6 a6 A7 a7 A8 a8 A9 a9);
+native_functions!(A1 a1 A2 a2 A3 a3 A4 a4 A5 a5 A6 a6 A7 a7 A8 a8 A9 a9 A10 a10);
+native_functions!(A1 a1 A2 a2 A3 a3 A4 a4 A5 a5 A6 a6 A7 a7 A8 a8 A9 a9 A10 a10 A11 a11);

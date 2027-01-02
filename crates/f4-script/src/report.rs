@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use f4_core::name::Name;
 
+pub use crate::machine::{BindProblem, Place, Refusal, Skip};
 use crate::{Handle, LinkProblem, StackId, class::Comparison, native::Severity};
 
 /// An entry of the log.
@@ -11,6 +12,8 @@ use crate::{Handle, LinkProblem, StackId, class::Comparison, native::Severity};
 pub enum Report {
     /// A class cannot be used, or not all of it.
     Link(LinkProblem),
+    /// The scripts of a form are not as it says.
+    Bind(BindProblem),
     /// Something went wrong while a script ran. It went on after that.
     Run {
         /// How bad it is.
@@ -73,6 +76,7 @@ impl Report {
     pub fn text(&self, describe: impl Fn(Option<Handle>) -> String) -> String {
         let (severity, problem, calls) = match self {
             Self::Link(problem) => return problem.to_string(),
+            Self::Bind(problem) => return problem.text(describe),
             Self::Gone(stack) => {
                 return format!(
                     "error: Received a latent return for stack {stack}, but stack is no longer running - ignoring."

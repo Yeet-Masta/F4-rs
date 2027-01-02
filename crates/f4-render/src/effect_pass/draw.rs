@@ -211,7 +211,14 @@ impl<'a> EffectPass<'a> {
         let drawing = Drawing { pipeline, groups };
         let stage = if mode.blend == BlendMode::Off { Stage::OnSurface } else { Stage::Mixed };
         Ok(if is_on_surface {
-            Prepared::OnSurface(Object { depth: None, drawing, mesh, stage, bound: seen_bound(mesh, pose) })
+            Prepared::OnSurface(Object {
+                depth: None,
+                drawing,
+                mesh,
+                patches: Vec::new(),
+                stage,
+                bound: seen_bound(mesh, pose),
+            })
         } else {
             Prepared::Over(Layer { drawing, mesh, distance })
         })

@@ -13665,7 +13665,7 @@ address,status,rust_path,note
 0x14228a650,todo,,
 0x14228a670,todo,,
 0x14228a680,dropped,,nothing in the executable refers to it
-0x14228a690,todo,,
+0x14228a690,dropped,,nothing that the game calls leads to it
 0x14228a6d0,todo,,
 0x14228a7b0,todo,,
 0x14228a800,todo,,

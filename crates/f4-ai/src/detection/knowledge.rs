@@ -536,7 +536,7 @@ impl SavedKnowledge {
         let flag = |is_set, flag| if is_set { flag } else { 0 };
         let flags = flag(self.is_over, Self::OVER) | flag(self.is_heard, Self::HEARD);
         writer.bytes(flags.to_le_bytes());
-        self.due.unwrap_or(TimeStamp::NEVER).save(writer, clock);
+        writer.bytes(self.due.unwrap_or(TimeStamp::NEVER).saved(clock).to_le_bytes());
         writer.bytes([u8::from(self.awareness.is_some())]);
         if let Some(awareness) = &self.awareness {
             awareness.save(writer, clock);
@@ -552,7 +552,7 @@ impl SavedKnowledge {
         let observer = reader.form()?;
         let target = reader.form()?;
         let flags: u32 = reader.read()?;
-        let due = TimeStamp::load(reader, clock)?;
+        let due = TimeStamp::from_saved(reader.read()?, clock);
         let is_known = reader.read::<u8>()? != 0;
         Ok(Self {
             observer,

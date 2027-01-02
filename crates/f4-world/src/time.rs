@@ -14,9 +14,6 @@
 //! **Saves** have neither the clock nor its time. Timers and stamps are saved by how far they are from now, so they go
 //! on where they were, whatever the clock says in the game that loads them.
 
-use f4_formats::Result;
-use f4_save::{Reader, Writer};
-
 /// Seconds of play since the program started.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Clock {
@@ -62,20 +59,15 @@ impl TimeStamp {
         if self.seconds < other.seconds { other } else { self }
     }
 
-    /// Writes how far it is from now.
-    pub fn save(self, writer: &mut Writer<'_>, clock: Clock) {
-        let seconds = if self.is_moment() { self.seconds - clock.seconds } else { self.seconds };
-        writer.bytes(seconds.to_le_bytes());
+    /// What saves have for it: how far it is from now.
+    pub fn saved(self, clock: Clock) -> f32 {
+        if self.is_moment() { self.seconds - clock.seconds } else { self.seconds }
     }
 
-    /// Reads what [`save`](Self::save) wrote.
-    ///
-    /// # Errors
-    ///
-    /// If there is not enough data left.
-    pub fn load(reader: &mut Reader<'_>, clock: Clock) -> Result<Self> {
-        let saved = Self { seconds: reader.read()? };
-        Ok(if saved.is_moment() { Self::from_now(saved.seconds, clock) } else { saved })
+    /// The moment that [`saved`](Self::saved) gave.
+    pub fn from_saved(seconds: f32, clock: Clock) -> Self {
+        let saved = Self { seconds };
+        if saved.is_moment() { Self::from_now(seconds, clock) } else { saved }
     }
 
     /// Whether it is on the clock, and not [`NEVER`](Self::NEVER) or its opposite.
@@ -130,19 +122,14 @@ impl Timer {
         if self.length + self.start.seconds > other.length + other.start.seconds { other } else { self }
     }
 
-    /// Writes how long ago it was started, and its length.
-    pub fn save(self, writer: &mut Writer<'_>, clock: Clock) {
-        self.start.save(writer, clock);
-        writer.bytes(self.length.to_le_bytes());
+    /// What saves have for it: how far its start is from now, and its length.
+    pub fn saved(self, clock: Clock) -> [f32; 2] {
+        [self.start.saved(clock), self.length]
     }
 
-    /// Reads what [`save`](Self::save) wrote.
-    ///
-    /// # Errors
-    ///
-    /// If there is not enough data left.
-    pub fn load(reader: &mut Reader<'_>, clock: Clock) -> Result<Self> {
-        Ok(Self { start: TimeStamp::load(reader, clock)?, length: reader.read()? })
+    /// The timer that [`saved`](Self::saved) gave.
+    pub fn from_saved([start, length]: [f32; 2], clock: Clock) -> Self {
+        Self { start: TimeStamp::from_saved(start, clock), length }
     }
 }
 
@@ -154,8 +141,6 @@ impl Default for Timer {
 
 #[cfg(test)]
 mod tests {
-    use f4_save::{FormNumbers, Reader, Writer};
-
     use super::{Clock, TimeStamp, Timer};
 
     fn at(seconds: f32) -> Clock {
@@ -187,18 +172,13 @@ mod tests {
 
     #[test]
     fn saves_count_from_now() {
-        let mut numbers = FormNumbers::default();
-        let mut writer = Writer::new(&mut numbers);
-        Timer::start(8.0, at(100.0)).save(&mut writer, at(103.0));
-        TimeStamp::NEVER.save(&mut writer, at(103.0));
-        let data = writer.finish();
-        // Started 3 seconds ago, 8 seconds long, and the smallest number.
-        assert_eq!(data, [0, 0, 0x40, 0xc0, 0, 0, 0, 0x41, 0xff, 0xff, 0x7f, 0xff]);
+        let timer = Timer::start(8.0, at(100.0)).saved(at(103.0));
+        assert_eq!((timer, TimeStamp::NEVER.saved(at(103.0))), ([-3.0, 8.0], f32::MIN));
 
-        let mut reader = Reader::new(&data, &numbers, 0);
-        let timer = Timer::load(&mut reader, at(50.0)).unwrap();
+        let timer = Timer::from_saved(timer, at(50.0));
         assert!(!timer.is_over(at(54.5)) && timer.is_over(at(55.0)));
-        assert_eq!(TimeStamp::load(&mut reader, at(50.0)).unwrap(), TimeStamp::NEVER);
-        assert!(TimeStamp::load(&mut reader, at(50.0)).is_err());
+        // The smallest and the largest number are no moments.
+        assert_eq!(TimeStamp::from_saved(f32::MIN, at(50.0)), TimeStamp::NEVER);
+        assert_eq!(TimeStamp::from_saved(f32::MAX, at(50.0)).saved(at(1.0)), f32::MAX);
     }
 }
