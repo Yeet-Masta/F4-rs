@@ -18,7 +18,7 @@ use f4_ui::{
         power_armor,
     },
     menu::{Behavior, Depth, Surface},
-    names::Named,
+    names::{GameMenu, Named},
 };
 use f4_world::{Message, MessageKind, Payload};
 
@@ -127,6 +127,60 @@ fn others_send_the_same_orders() {
     compare(|| call!(0x1_40ae_2a40, (),), &[Order::ShowHit]);
     let place = c"Diamond City";
     compare(|| call!(0x1_40ae_2ac0, (*const c_char), place.as_ptr()), &[Order::ShowLocation("Diamond City".into())]);
+}
+
+/// The sneaking player's meter: the kind of the message, its flag, its text and its number.
+static STEALTH: Mutex<Option<(String, bool, String, f32)>> = Mutex::new(None);
+
+/// `GenerateHUDMessage` with a number that need not be whole.
+///
+/// # Safety
+///
+/// As for the others.
+unsafe extern "win64" fn send_stealth(kind: *const usize, flag: bool, text_of: *const c_char, number: f32) {
+    // SAFETY: as above.
+    let kind = text(unsafe { *kind });
+    *lock(&STEALTH) = Some((kind, flag, text_at(text_of), number));
+}
+
+/// `UIMessageQueue::AddMessage`
+///
+/// # Safety
+///
+/// As above.
+unsafe extern "win64" fn add_message(_: Address, menu: *const usize, kind: u32) {
+    // SAFETY: as above.
+    lock(&SENT).push((text(unsafe { *menu }), false, String::new(), kind));
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn stealth_and_the_hud_itself_are_told_the_same() {
+    let mut game = game();
+    // SAFETY: the signatures of the functions.
+    let _replaced = unsafe {
+        Replaced::new(
+            &mut game,
+            [
+                (0x1_40ae_2da0, send_number as *const c_void),
+                (0x1_40ae_2fe0, send_stealth as *const _),
+                (0x1_4204_cb90, add_message as *const _),
+            ],
+        )
+    };
+    lock(&SENT).clear();
+    call!(0x1_40ae_2a80, (*const c_char, f32, bool), c"HIDDEN".as_ptr(), 37.5, true);
+    let stealth = ("HDT_SHOW_STEALTH_METER".to_owned(), true, "HIDDEN".to_owned(), 37.5);
+    assert_eq!(lock(&STEALTH).take(), Some(stealth));
+    call!(0x1_40ae_2aa0, (),);
+    assert_eq!(lock(&SENT).drain(..).next(), Some(("HDT_HIDE_STEALTH_METER".to_owned(), false, String::new(), 0)));
+
+    // `ShowHUD` and `CloseHUD`, with the game's numbers for these kinds.
+    call!(0x1_40ae_1f10, (),);
+    call!(0x1_40ae_1f80, (),);
+    let sent = [1, 3].map(|kind| (GameMenu::Hud.text().to_owned(), false, String::new(), kind));
+    assert_eq!(*lock(&SENT), sent);
+    lock(&SENT).clear();
 }
 
 #[test]

@@ -33,6 +33,9 @@ struct Original {
     make_sink: usize,
     drop_sink: usize,
     copy: usize,
+    /// Where a sink says that there is news, if the function above cannot take that back. Nobody asks it to for this
+    /// type, and the compiler left it out.
+    news: Option<usize>,
 }
 
 const AMMUNITION: Original = Original {
@@ -45,6 +48,7 @@ const AMMUNITION: Original = Original {
     make_sink: 0x1_40a1_2410,
     drop_sink: 0x1_40a1_3b20,
     copy: 0x1_40a1_5e60,
+    news: None,
 };
 const EXPERIENCE: Original = Original {
     make_source: 0x1_40a6_b440,
@@ -56,6 +60,47 @@ const EXPERIENCE: Original = Original {
     make_sink: 0x1_40a2_f210,
     drop_sink: 0x1_40a2_f6f0,
     copy: 0x1_40a2_fc40,
+    news: None,
+};
+
+/// `CurrentRadiationSourceCount`
+const SOURCES: Original = Original {
+    make_source: 0x1_40aa_d2a0,
+    drop_source: 0x1_40aa_daf0,
+    tell: Some(0x1_40ab_0930),
+    update: 0x1_40ab_0b00,
+    clear: 0x1_40aa_ecd0,
+    forget: None,
+    make_sink: 0x1_4128_23c0,
+    drop_sink: 0x1_4128_3350,
+    copy: 0x1_4128_4cb0,
+    news: None,
+};
+/// `ConditionBoyEvent`
+const CONDITION: Original = Original {
+    make_source: 0x1_40a5_6b40,
+    drop_source: 0x1_40a5_95e0,
+    tell: Some(0x1_40a6_2750),
+    update: 0x1_40a6_28e0,
+    clear: 0x1_40a5_c8e0,
+    forget: None,
+    make_sink: 0x1_40b3_6400,
+    drop_sink: 0x1_40b3_6670,
+    copy: 0x1_40b3_7130,
+    news: None,
+};
+/// `FaderMenuDisplayState`
+const FADER: Original = Original {
+    make_source: 0x1_4126_e260,
+    drop_source: 0x1_4126_e3e0,
+    tell: None,
+    update: 0x1_4126_ef30,
+    clear: 0x1_4126_e780,
+    forget: Some(0x1_4126_e7e0),
+    make_sink: 0x1_40a5_67d0,
+    drop_sink: 0x1_40a5_9450,
+    copy: 0x1_40a5_ca50,
+    news: Some(0x1c),
 };
 
 /// What `CopyEventData` answers.
@@ -141,6 +186,9 @@ fn compare<T: Copy + Debug + PartialEq + 'static>(
                     /// Take back that there is news, but not the value.
                     const SEEN: u32 = 1;
                     call!(original.copy, (Address, Address, u32) -> Address, *sink, theirs, SEEN);
+                    if let Some(news) = original.news {
+                        set(*sink, news, false);
+                    }
                     // The bool for news is behind that for the value, at the next place for a whole number.
                     let after = size_of::<T>();
                     let (is_known, is_news): (bool, bool) = (get(theirs, after), get(theirs, after + 4));
@@ -192,6 +240,9 @@ fn everybody_learns_of_the_same_news() {
         unused: [0; 2],
     });
     compare(&EXPERIENCE, experience);
+    compare(&SOURCES, 0..3_u32);
+    compare(&CONDITION, prop::array::uniform2(0..3_u32));
+    compare(&FADER, prop::array::uniform4(prop::sample::select(vec![0.0, 1.0_f32])));
 }
 
 const EVENTS: [Event; 9] = [
@@ -274,6 +325,25 @@ fn the_same_is_said_about_saves() {
         Ok(())
     });
     result.unwrap_or_else(|failure| panic!("{failure}"));
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn the_fader_has_the_same_color() {
+    let mut game = game();
+    let _stand_ins = stand_ins(&mut game);
+    let model = Model::new();
+    for color in [None, Some([0.0, 0.25, 0.5, 1.0_f32])] {
+        let mut fact = Fact::default();
+        if let Some(color) = color {
+            fact.tell(color);
+            set(model.model, 0x60, color);
+        }
+        set(model.model, 0x70, color.is_some());
+        let mut theirs = [7.0_f32; 4];
+        let is_known = call!(0x1_40a5_10c0, (Address, *mut [f32; 4]) -> bool, model.model, &mut theirs);
+        assert_eq!(fact.get(), is_known.then_some(&theirs));
+    }
 }
 
 /// What the box said that was opened last.
