@@ -338,6 +338,7 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **The Pip-Boy's frame** (`2-ui-pipboy`): the tree of values that its movie shows, pages and tabs, raising and turning the arm, and the functions that the movie calls. Its pages (status, items, data, radio, map) come next.
 - **Hacking, terminals and locks** (`2-hacking`): both menus and the game of words, without the models that they show.
 - **The frame of combat** (`2-combat-frame`): what one fighter and all fights keep in mind, when a fight begins and ends, what is said and the music. Groups, aims, weapons and areas come next, and make fighters of actors.
+- **Idles and furniture** (`2-idles`): which idle somebody plays, where one gets in and out of furniture, and when animations of things end. Which clip a graph plays after an event is not read yet (`AnimTextData`).
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting

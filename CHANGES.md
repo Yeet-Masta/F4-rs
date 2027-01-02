@@ -275,6 +275,7 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Somebody stops listening while an event of a fight is told | Is told all the same if others listen too, also if they are gone by then | Is not told | Nobody, unless the game crashes | `who_leaves_is_told_no_longer` in `crates/f4-ai/src/combat/events.rs` |
 | A save has a thing of a class in a fight that there is not | Crashes | Loading gives an error | Who loads a save of another program or a broken one | `things_are_written_once` in `crates/f4-oracle/tests/combat_frame/objects.rs` |
 | A line about a dead friend | Has no timer, and the game crashes if it is set for that line alone | Nothing has to wait | Nobody, as the game never does it | None: there is nothing to compare |
+| Idles that follow each other in a circle, or are below themselves | Never ends, or crashes | They stay where they are, and one of them is below nothing | Mods that do so work | `circles_come_to_an_end` in `crates/f4-animation/src/idles/tests.rs` |
 
 ## Found, and not changed yet
 
@@ -354,6 +355,8 @@ Mistakes that mods may rely on:
 - In the Pip-Boy, the mouse turns the arm faster the longer one plays, as it is multiplied with the time since the program began; and `fPipboyRotateSpeed` is divided by itself, so the setting does nothing.
 - `fLockpickBrokenPicksMult` is never used, as the sweet spot of a lock is chosen once, before a pick can break.
 - Only the newest of the chosen words for hacking decides whether the next one goes with them, so boards have words that share no letter with most others.
+- The last step of a sequence of idles can be lost if it names one that was not there yet; an idle stays the first one for an action, also if a later plugin puts it somewhere else; and deleted idles count among what somebody could do.
+- Where a tilted animation of furniture ends, the turn about the y axis comes out the wrong way around, and the size of somebody counts twice where they leave furniture without a free exit.
 - If `PlayerMoveToAndWait` gets the name of a place that does not exist, the script waits until the player comes into another cell for some other reason.
 - A world takes the height of its water from where its land comes from, and the kind of water from elsewhere. What the worlds of the game look like follows from it.
 - If a repeater of a radio station is found before its source, scripts are told that the source is not heard (`OnPipboyRadioDetection`).
