@@ -8,8 +8,8 @@ const SENTENCES: [(&str, &str); 17] = [
     ("OutputArchiveProfile", "Archive profiling is not enabled"),
     ("SetTriLinearThreshold", "This function not supported"),
     ("SetMaxAniso", "Depth of field is not currently configurable."),
-    ("SetGraphicMemoryHysteresis", "Command for Durango platform"),
-    ("AllocateGraphicMemory", "Command for Durango platform"),
+    ("SetGraphicMemoryHysteresis", NO_XBOX),
+    ("AllocateGraphicMemory", NO_XBOX),
     ("ToggleMTR", "Multi-threaded Rendering is OFF"),
     ("ToggleMTRDeferredLights", "Multi-threaded Deferred Lights Rendering is OFF"),
     ("SetNumMTRJobs", "Multi-threaded Rendering is disabled."),
@@ -22,6 +22,7 @@ const SENTENCES: [(&str, &str); 17] = [
 ];
 
 const NO_CONTEXTS: &str = "OutputMemContexts is no longer supported.  Use Sherlock or OutputMemStats for context info.";
+const NO_XBOX: &str = "\tCommand for Durango platform";
 const NO_ESRAM: &str = "This command is only available when ESRAM is activated.";
 const INVALID: &str = "Invalid command";
 
