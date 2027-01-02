@@ -650,6 +650,8 @@ fn objects_and_lists_are_the_same() {
                 let parent = Clip::at(movie, "root1.RightMeters_mc").unwrap();
                 let before = all_shown(movie).len();
                 let child = parent.attach(movie, class, "New_mc", &mut Nobody).expect("the movie has the class");
+                // What is shown cannot be replaced by a variable of its name.
+                movie.set_member(parent.object(), "New_mc", 7.into());
                 let found = Clip::at(movie, "root1.RightMeters_mc.New_mc").unwrap();
                 assert_eq!(found.object(), child.object(), "{class}");
                 let with_child = all_shown(movie).len();

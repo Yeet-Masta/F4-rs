@@ -1,6 +1,113 @@
 # 2-flash-movie: menus talk with the game through Ruffle (M8.2, slice 2)
 
-Work in progress. `f4-flash` needs the patch below in our Ruffle, and does not compile without it.
+**This branch does not compile until the patch at the end of this note is in our Ruffle**, and `rev` in our `Cargo.toml` names the commit that has it. So CI is red until then. Everything below was run with the patch.
+
+**To do for the orchestrator:**
+
+1. Push the patch to `scaleform`. It was made on `7cad8d97` and also applies to `1e71e6486`, the newest commit.
+   `sed -n '/^```diff$/,/^```$/p' notes/2-flash-movie.md | sed '1d;$d' | git am`
+2. Put the new commit as `rev` for `asc` and `ruffle_core` in `Cargo.toml` (and for `ruffle_render_wgpu`, if `2-flash-draw` is in), and in the experiment. Then `cargo update -p ruffle_core`.
+3. If it is `1e71e6486` or later, take out what `notes/2-flash-crate.md` says under its patches 1 and 2, unless `2-flash-draw` has done so.
+
+**New package:** `chrono`, which Ruffle has already and whose types its `LocaleBackend` has. `deny.toml` has the exception for RUSTSEC-2026-0543 with the reason, as `notes/2-flash-crate.md` asked. `cargo deny` is not on this machine and was not run.
+
+**Begins at** `claude/2-train13`. `claude/2-flash-files` is merged into it, as texts have no width without its fonts. That task was still running then: take its newest state.
+
+## Result
+
+`Flash` has `Movie` and `Stage` of `f4-ui`, and answers go to whatever has `Calls`. Menus can run on it as they are.
+
+| File | What it does |
+|---|---|
+| `flash.rs` | `Movie` and `Stage` for `Flash`, time, `answering`, `set_date`, `take_messages` |
+| `objects.rs` | `Objects`: what the game has of a movie, by number. `Inside`: a movie in the middle of a call, which the game gets in `Calls::call`. `Answering`: the game, as Ruffle calls it |
+| `values.rs` | Values in both directions |
+| `input.rs` | Keys by their numbers in Flash, the mouse, the wheel, letters, and what keys do in a text field |
+| `clock.rs` | `Date`: the computer's time, or one that somebody sets and that goes on with the movie |
+| `errors.rs` | `Message`: errors of scripts, `trace`, and warnings of the player |
+
+In Ruffle, the new module `host` does the work, as `ruffle_core` keeps its ActionScript to itself. Nothing is asked through ActionScript of ours any more.
+
+## For other slices
+
+- **`Flash::advance(seconds)` is gone.** It is `Movie::advance(seconds, game)` now, with `&mut Nobody` where no game is. Branches that still have the old one need this and `use f4_ui::Movie`. I changed the calls in `flash.rs`, `flash_files.rs` and `small_movie.rs` of the tests.
+- **Opening:** `Flash::open_with`, then answer requests and call `advance(0.0, …)` until `frame()` gives something. Then `f4_ui::movie::screen::begin` and the rest of its order. The first frame comes with the first `advance` that has all files. Time begins with it.
+- **Answer requests also after `invoke` and `input`**, and not only once in a frame. The game's player has a file at once. If ours gets it a frame later, animations in it are a frame behind.
+- **Errors:** whoever holds the movies calls `take_messages` in each frame and logs them with the name of the menu. Without that, 256 are kept for each movie.
+- **Values whose setter calls the game** (`ButtonText` of a button) need `Flash::answering`, as `Movie::set_member` has no game in it. Alone, the call is lost and becomes an error that says so. None of the 46 menus and conversations here does that. If a menu needs it, `f4_ui::Movie` should get a function for it, as `&mut dyn Movie` has none.
+- **`2-flash-draw`:** `set_background_alpha` gives Ruffle a background that is multiplied already, and `Flash::size` and `top` are where the movie is.
+- **Sticks:** no movie of the game or of Automatron has `GamePadAnalogEvent` or a name like it. `movie::Input` needs nothing for them.
+
+## Proof
+
+`crates/f4-oracle/tests/flash_movie/`, C1, 23 tests, profiles `exe`, `base` and `dlc` (for Automatron, which is one of the 46). Every test does the same with the game's own player and with ours.
+
+| Test | What is equal |
+|---|---|
+| `menus_do_the_same_when_they_are_opened` | The 46 menus after a second: all that is shown, calls to the game with what they carry, and the number of errors |
+| `every_tab_of_the_pipboy_…`, `a_container_saves_and_a_message_…` | The conversations of the experiment, with a game that fills menus and answers in the middle of calls |
+| `clicks_on_texts_…`, `keys_and_names_of_actions_…` | What the game hears after a click on each text, 12 keys and 14 actions, in 38 menus. Holotapes are left out, as they roll dice |
+| `a_typed_command_…`, `the_wheel_…` | The console: letters, Backspace, Delete, Left, Right, Home, End, Enter, and scrolling |
+| `the_bar_shows_the_same_buttons` | `MenuBar` and `ButtonBar` of `2-ui-objects`: 30 series of up to 24 steps |
+| `things_change_…`, `clips_go_to_…`, `new_things…` in `objects_and_lists_…` | `Clip`, `Colored`, `find`, `items`, `push`, `clear` of `2-ui-objects` on the HUD |
+| `movies_are_on_the_same_part_of_the_screen` | `Stage`: 200 screens with all four ways to fit |
+| `paths_lead_…`, `values_come_back_…`, `places_that_are_no_numbers_…`, `what_has_no_size_…`, `calls_go_back_and_forth_…` | The small functions, one by one |
+
+**The tests of `2-ui-objects` themselves could not run with our player as they are:** they are written for one player, and that file is not mine. Here our functions run on both players instead. That they do what the game does on the game's player is what those tests show. What is not repeated is `colored_areas` and `shaded_areas` beyond one thing at a time.
+
+Ten tests in `f4-flash` need no game, for CI: every number of a key, the mouse in a movie that is moved and scaled, the date, messages, calls within calls, a call without a game, how long objects stay, the background, and how a movie fits.
+
+@PLANTED@
+
+**Run:** @RUN@
+
+## What the comparison found
+
+Repaired in the patch:
+
+| Scaleform | Ruffle before |
+|---|---|
+| Labels of frames are found in any capitals | Only as they are written |
+| What is scaled to no width or no height takes no room in what it is in | It takes the other size. The meters of the HUD are such things |
+| An infinite scale changes nothing. `Clip::scale_for_height` makes one for what has no height | It is kept |
+
+Still different, and left out of the tests with the reason beside each:
+
+- **Meters do not blink in the game's player in tests.** `MeterBarInternal_mc` of the HUD stays at `Start` after `gotoAndPlay`, also by `play`, and in ours it goes on. Other clips go on in both. `hud::meter` wants it to blink, so ours is probably what one sees in the game, which I could not check. **Whoever has the real game beside it should look.**
+- A letter that a font does not have is a box for Scaleform, and has no width in ours.
+- `x` and `y` that are infinite become 0 for Scaleform, and the largest number in ours.
+- What is in something without a size has another place seen from there (`getBounds`).
+- Places are in whole 20ths of a pixel, and transparency in 256 steps. Sizes of thin lines that are scaled differ by up to 5 percent.
+
+## Decisions
+
+- **The game is lent to the player**, for as long as `invoke`, `input` or `advance` run (`HostSlot::lend`). Ruffle only holds what lives as long as it does, and `Calls` does not. Safe Rust has no way to do this, so the one `unsafe` block for it is in our Ruffle, beside the two that do the same there. The other ways were an `unsafe` module in `f4-flash`, or the crate `scoped-tls-hkt`. Both need a line in DECISIONS.md or HANDOFF.md, which is not mine to add, and neither would give access to objects.
+- **An object's number is its address in the movie**, which it has as long as anybody has the object. What only `Objects` has is let go with each `advance`.
+- **An object of another movie is `undefined`**, and no panic.
+- **Paths are read as Scaleform reads them** (`GetASVariableAtPath`): `root`, `_root`, `_level0` and `stage` in front, the name of a class as a whole, children by name after variables, and `null` for what would be within something that is no object.
+- **`Date` is the computer's time**, as in the game, and not the movie's. `getTimer` and timers go with the movie.
+- **The other Enter is Enter** (13) for movies, as in Windows.
+
+## Not tested
+
+- On Windows nothing, as CI cannot compile this yet.
+- Menus that are closed and opened again in the same player, and many menus at once.
+- Movies of mods, beyond what the experiment shows with the same Ruffle.
+- Keys with Shift or Ctrl in text fields: they select and copy nothing. Whether the game does was not looked up.
+- `Date` was compared with arithmetic and not with the game's player, which has no clock in `f4-oracle`.
+- Ruffle's own 4,909 tests were not run with the patch.
+- The workspace's tests without the game in release, see "Run".
+
+## For other files
+
+- CHANGES.md: no rows. No `mark` commands: the rows of Scaleform are `dropped` as a whole with the player.
+- DECISIONS.md: "The game is lent to Ruffle for each call (`ruffle_core::host`). Movies are worked with by objects, and nothing goes through ActionScript of ours any more."
+- PROGRESS.md: slice 2 of M8.2 is done.
+
+## Slices that should follow
+
+1. A `Player` of `f4_ui::stack` with this, in `f4-game`, which answers requests, logs messages, and holds all movies. Then the first real menu can open.
+2. The differences above, with the blinking meters first.
 
 ## Patch for our Ruffle
 

@@ -390,12 +390,20 @@ mod tests {
     /// Writes down some numbers of each event that it gets.
     struct Listening {
         wanted: &'static [&'static str],
+        kinds: Vec<String>,
         heard: Vec<Vec<f32>>,
+    }
+
+    impl Listening {
+        fn to(wanted: &'static [&'static str]) -> Self {
+            Self { wanted, kinds: Vec::new(), heard: Vec::new() }
+        }
     }
 
     impl Calls for Listening {
         fn call(&mut self, movie: &mut dyn Movie, _: &str, arguments: &[Value]) -> Value {
             let event = arguments[0].object().unwrap();
+            self.kinds.push(movie.member(event, "type").text().to_string());
             self.heard.push(self.wanted.iter().map(|name| movie.member(event, name).number()).collect());
             Value::Undefined
         }
@@ -414,7 +422,7 @@ mod tests {
         let mut movie = empty();
         let stage = object(movie.variable("stage"));
         listen(&mut movie, &stage, &["keyDown"]);
-        let mut game = Listening { wanted: &["keyCode"], heard: Vec::new() };
+        let mut game = Listening::to(&["keyCode"]);
         let ranges = [
             8..=9,
             13..=13,
@@ -443,16 +451,18 @@ mod tests {
     fn the_mouse_is_where_the_movie_has_it() {
         let mut movie = empty();
         let stage = object(movie.variable("stage"));
-        listen(&mut movie, &stage, &["mouseMove", "mouseDown", "rightMouseDown", "middleMouseDown", "mouseWheel"]);
+        let events = ["mouseMove", "mouseDown", "rightMouseDown", "middleMouseDown", "mouseWheel"];
+        listen(&mut movie, &stage, &events);
         // The movie is twice as large as it was made, and begins 50 pixels further down.
         movie.set_view(&View { top: 50, size: [640, 400], safe: Rect::default() });
-        let mut game = Listening { wanted: &["stageX", "stageY", "delta"], heard: Vec::new() };
+        let mut game = Listening::to(&["stageX", "stageY", "delta"]);
         movie.input(Input::MouseMoved([100.0, 90.0]), &mut game);
         for button in 0..3 {
             movie.input(Input::MouseButton { button, is_down: true }, &mut game);
             movie.input(Input::MouseButton { button, is_down: false }, &mut game);
         }
         movie.input(Input::Wheel(-2.0), &mut game);
+        assert_eq!(game.kinds, events);
         let place = vec![50.0, 20.0, 0.0];
         assert_eq!(game.heard, [place.clone(), place.clone(), place.clone(), place, vec![50.0, 20.0, -2.0]]);
     }
@@ -497,7 +507,7 @@ mod tests {
         assert!(matches!(&messages[..], [Message::Error(text)] if text.contains("heard")), "{messages:?}");
 
         movie.set_member(&stage, "focus", Value::Null);
-        let mut game = Listening { wanted: &[], heard: Vec::new() };
+        let mut game = Listening::to(&[]);
         movie.answering(&mut game, |movie| movie.set_member(&stage, "focus", field));
         assert_eq!((game.heard.len(), movie.take_messages()), (1, vec![]));
     }
@@ -568,6 +578,8 @@ mod tests {
     #[test]
     fn the_part_that_is_seen_depends_on_how_it_fits() {
         let mut movie = empty();
+        let stage = object(movie.variable("stage"));
+        listen(&mut movie, &stage, &["mouseMove"]);
         movie.set_view(&View { top: 0, size: [641, 300], safe: Rect::default() });
         for (fit, [left, top, right, bottom]) in [
             (Fit::AsMade, [-160.0, -50.0, 481.0, 250.0]),
@@ -580,6 +592,11 @@ mod tests {
             for (ours, expected) in [(our_left, left), (our_top, top), (our_right, right), (our_bottom, bottom)] {
                 assert!((ours - expected).abs() < 1e-3, "{fit:?}: {ours} {expected}");
             }
+            // The player itself has the corner there as well, but for a part of a pixel.
+            let mut game = Listening::to(&["stageX", "stageY"]);
+            movie.input(Input::MouseMoved([0.0; 2]), &mut game);
+            let [x, y] = game.heard[0][..] else { panic!("{:?}", game.heard) };
+            assert!((x - left).abs() <= 0.5 && (y - top).abs() <= 0.5, "{fit:?}: {x} {y}");
         }
     }
 }
