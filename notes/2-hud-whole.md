@@ -161,7 +161,7 @@ The row of `2-hud-messages` about a movie that says that another file than the V
 
 ## Ledger
 
-Four rows are new: `GetEffectHPGain` 0x1412c1530, `GetPlayerHPGain` 0x1412c1680, `UpdateHUDModels` 0x140a51b60, `UpdateCompassModel` 0x140a51c40. 63 have another path or test, as casts and types were joined. Marked with one list, `cargo xtask mark -`, with lines such as:
+Four rows are new: `GetEffectHPGain` 0x1412c1530, `GetPlayerHPGain` 0x1412c1680, `UpdateHUDModels` 0x140a51b60, `UpdateCompassModel` 0x140a51c40. 71 have another path or test, as casts and types were joined. Marked with one list, `cargo xtask mark -`, with lines such as:
 
 ```text
 ported	f4_ui::hud::facts::Facts::update crates/f4-oracle/tests/hud_frame/whole.rs::the_same_is_found_out_first	0x140a51b60
