@@ -106,6 +106,8 @@ The table was measured here. The two times of scenes are from `2-combined`.
 ## Not tested, not known
 
 - **No graphics card, no window.** Drivers can be slow where llvmpipe is not.
+- **Rules of the skill:** checked were `own`, `err`, `name`, `api`, `type`, `mem`, `conc`, `perf`, `test`, `doc` and `anti`. Left aside: `own-mutex-interior`, which wants no locks in shipped code, as threads that make cells ready and the picture borrow at the same time; and `api-avoid-statics` for `Made`, which only counts for tests, by thread, so that tests do not disturb each other.
+- **A test that has nothing to do with this fails now and then** in release if others run beside it: `the_ground_of_cells_carries_the_player_until_they_fly` in `crates/f4-game/src/game/tests.rs`, 4 of 15 times here with all tests of `f4-game`, and never in 40 times alone. Nothing that `f4-game` uses was changed. Likely the player runs faster than another thread makes the ground ready; that was not looked into.
 - Inside, `wgpu` still makes a buffer for each time that something is written: one or a few for each picture now.
 - Pages are never given back. They are as large as the most that was there at once: 40 MB for 25 cells at `RedRocketExt`.
 - The dark corners, and cutting a limb, still make buffers of their own. The viewer does not draw the first yet, and the second happens once.
