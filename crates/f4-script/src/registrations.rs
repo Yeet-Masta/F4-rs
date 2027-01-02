@@ -44,7 +44,7 @@ pub use self::{
     nature::{FilterKind, Nature},
     sight::{Eyes, Look, Nodes, Sight, Sights},
     violence::{Hit, HitFilter, Hits, MagicEffectFilter, MagicEffects, Radiation, Wanted},
-    wait::{QuestOutcome, Waits},
+    wait::{QuestOutcome, Waits, quest_shutdown},
 };
 use crate::{Event, Handle, Request, Scripted, Value, timers::Timers};
 

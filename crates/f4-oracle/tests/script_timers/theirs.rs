@@ -16,7 +16,7 @@ use f4_script::{Handle, Value};
 
 use super::{
     original::{self, Original, Variable, get, make_text, memory},
-    world::{self, ALIASES, FACTS, LISTS, THINGS, facts, form, type_of},
+    world::{self, ALIASES, FACTS, LISTS, QUESTS, THINGS, facts, form, type_of},
 };
 
 /// What a script is told, or that it goes on.
@@ -30,6 +30,8 @@ pub enum Told {
     All { target: Option<Handle>, name: String, arguments: Vec<Value>, and_related: bool, wanted: Vec<usize> },
     /// An event only for those who are related to a thing.
     Related(Option<Handle>, String, Vec<Value>),
+    /// All that the scripts on a thing have asked for ends.
+    Forgotten(Option<Handle>),
 }
 
 thread_local! {
@@ -367,6 +369,11 @@ extern "win64" fn tell_related(_: usize, target: u64, name: *const usize, functi
     note(Told::Related(Handle::from_bits(target), original::text(name), arguments(function)));
 }
 
+/// Stands in for `GameVM::UnregisterForAllEvents` of a thing.
+extern "win64" fn forget_thing(_: usize, thing: u64) {
+    note(Told::Forgotten(Handle::from_bits(thing)));
+}
+
 /// What the test changes in the game. It is put back at the end, as other tests need it.
 struct Before(Vec<(usize, [u8; Self::SIZE])>);
 
@@ -447,8 +454,7 @@ impl<'a> Theirs<'a> {
             (0x1_405d_71e0, set_stage as _),
             (0x1_4137_4fb0, tell_everybody as _),
             (0x1_4137_5060, tell_related as _),
-            // `GameVM::UnregisterForAllEvents` of a thing, which the end of a quest calls.
-            (0x1_4137_2be0, zero as _),
+            (0x1_4137_2be0, forget_thing as _),
             // `BSSoundHandle::SetCompletionCallback`.
             (0x1_41ac_8850, one as _),
             // Joining the three sources of events about quests.
@@ -641,6 +647,14 @@ fn make_world(collection: usize) {
         write(made, 0x40, class);
         made
     });
+    for (quest, aliases) in [(QUESTS[0], &aliases[..2]), (QUESTS[1], &aliases[2..])] {
+        let list = memory(0x20);
+        for (place, &alias) in aliases.iter().enumerate() {
+            write(list, place * 8, alias);
+        }
+        write(forms[&quest], 0x70, list);
+        write(forms[&quest], 0x80, aliases.len() as u32);
+    }
     FORMS.set(forms);
     ALIAS_OBJECTS.set(aliases.to_vec());
 }
@@ -1124,7 +1138,7 @@ pub fn plain(mut told: Vec<Told>) -> Vec<Told> {
         let (name, arguments) = match told {
             Told::Event(_, name, arguments) | Told::Related(_, name, arguments) => (name, arguments),
             Told::All { name, arguments, .. } => (name, arguments),
-            Told::Return(..) => continue,
+            Told::Return(..) | Told::Forgotten(_) => continue,
         };
         name.make_ascii_lowercase();
         for argument in arguments {

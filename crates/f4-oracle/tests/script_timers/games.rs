@@ -9,7 +9,7 @@ use f4_script::{
     Carried, Event, Handle, Related, Request, StackId, Waiting,
     registrations::{
         Hit, HitFilter, ItemEvent, ItemHappening, Listener, MagicEffectFilter, Nodes, PlayerEvent, QuestOutcome,
-        Registrations, Side, Sight, Wanted,
+        Registrations, Side, Sight, Wanted, quest_shutdown,
     },
     timers::Moment,
 };
@@ -21,7 +21,7 @@ use proptest::{
 use super::{
     steps::{self, Step},
     theirs::{Theirs, Told, listeners, plain},
-    world::{FACTS, Facts, World, facts},
+    world::{ALIASES, FACTS, Facts, QUESTS, World, facts},
 };
 
 /// The port, with what the test has to remember.
@@ -75,8 +75,8 @@ fn waiting<T>(stack: u32) -> Waiting<T> {
     Waiting::new(StackId(stack))
 }
 
-/// What the original tells for the events of an item.
-fn of_items(ours: &Ours, events: Vec<ItemEvent>, base: Option<FormId>, reference: Option<FormId>) -> Vec<Told> {
+/// What the original tells for events that are for all scripts on a thing.
+fn told_to_all(ours: &Ours, events: Vec<ItemEvent>, base: Option<FormId>, reference: Option<FormId>) -> Vec<Told> {
     let tell = |ItemEvent { event, is_filtered }: ItemEvent| {
         let wants = |listener: &Listener| {
             let Listener { handle, class } = *listener;
@@ -128,7 +128,7 @@ fn has_no_order(step: &Step) -> bool {
     )
 }
 
-/// Does a step on both sides. Gives what the port tells for events of items, which do not go through its requests.
+/// Does a step on both sides. Gives what the port tells besides its requests: events for all scripts on a thing.
 fn act(step: &Step, ours: &mut Ours, theirs: &Theirs<'_>) -> Vec<Told> {
     use Step::*;
 
@@ -370,28 +370,28 @@ fn act(step: &Step, ours: &mut Ours, theirs: &Theirs<'_>) -> Vec<Told> {
             theirs.move_items(base, count, bits(reference), number, bits(from), bits(to));
             let number = Some(number).filter(|&number| number != 0);
             let what = ItemHappening::Moved { base: Some(base), count, reference, number, from, to };
-            return of_items(ours, what.events(related), Some(base), reference);
+            return told_to_all(ours, what.events(related), Some(base), reference);
         }
         Equip { actor, base, reference, number, is_equipped } => {
             let reference = reference.filter(|&form| is_there(form));
             theirs.equip(actor, base, reference.map_or(0, |form| form.0), number, is_equipped);
             let number = Some(number).filter(|&number| number != 0);
             let what = ItemHappening::Equipped { actor, base: Some(base), reference, number, is_equipped };
-            return of_items(ours, what.events(related), Some(base), reference);
+            return told_to_all(ours, what.events(related), Some(base), reference);
         }
         Play { reference, player, number } => {
             const OWNER: FormId = FormId(0x14);
             theirs.play(reference, player, OWNER.0, number);
             let item = Some(Carried { owner: OWNER, item: number }).filter(|_| number != 0);
             let what = ItemHappening::HolotapePlayed { reference, item, player };
-            return of_items(ours, what.events(related), None, None);
+            return told_to_all(ours, what.events(related), None, None);
         }
         Speak { player, reference, number, value } => {
             const OWNER: FormId = FormId(0x14);
             theirs.speak(player, reference, OWNER.0, number, "Won", value);
             let item = Some(Carried { owner: OWNER, item: number }).filter(|_| number != 0);
             let what = ItemHappening::HolotapeSpoke { player, reference, item, text: "Won", number: value };
-            return of_items(ours, what.events(related), None, None);
+            return told_to_all(ours, what.events(related), None, None);
         }
 
         RegisterAnimation { is_wanted, listener, sender, what } => {
@@ -467,6 +467,14 @@ fn act(step: &Step, ours: &mut Ours, theirs: &Theirs<'_>) -> Vec<Told> {
                 },
                 &mut ours.requests,
             );
+            if !has_started {
+                let aliases = if quest == QUESTS[0] { &ALIASES[..2] } else { &ALIASES[2..] };
+                let things = [&[Handle::Form(quest)], aliases].concat();
+                let events = quest_shutdown(things[0], aliases, related).into_iter();
+                let events = events.map(|event| ItemEvent { event, is_filtered: false }).collect();
+                let forgotten = things.into_iter().map(|thing| Told::Forgotten(Some(thing)));
+                return told_to_all(ours, events, None, None).into_iter().chain(forgotten).collect();
+            }
         }
         WaitForStage(quest, stage) => {
             let stack = ours.stack();
@@ -565,13 +573,9 @@ fn play(steps: &[Step], theirs: &mut Theirs<'_>, counts: &mut Counts) -> Result<
     let mut ours = Ours::new();
     theirs.set_time(ours.now.played, ours.now.with_menus, ours.now.days, false);
     for (number, step) in steps.iter().enumerate() {
-        let of_items = act(step, &mut ours, theirs);
-        let mut told = plain([ours.told(), of_items].concat());
+        let besides = act(step, &mut ours, theirs);
+        let mut told = plain([besides, ours.told()].concat());
         let mut expected = plain(theirs.told());
-        if matches!(step, Step::EndQuestWait { .. }) {
-            // That the quest is over is not told by what waits for it.
-            expected.retain(|told| !matches!(told, Told::All { .. }));
-        }
         if has_no_order(step) {
             for told in [&mut told, &mut expected] {
                 told.sort_by_key(|told| format!("{told:?}"));
@@ -581,6 +585,7 @@ fn play(steps: &[Step], theirs: &mut Theirs<'_>, counts: &mut Counts) -> Result<
         for told in told {
             let name = match told {
                 Told::Event(_, name, _) | Told::Related(_, name, _) | Told::All { name, .. } => name,
+                Told::Forgotten(_) => continue,
                 Told::Return(_, value) => format!("goes on with {value:?}"),
             };
             *counts.entry(name).or_default() += 1;
@@ -590,10 +595,11 @@ fn play(steps: &[Step], theirs: &mut Theirs<'_>, counts: &mut Counts) -> Result<
 }
 
 /// All that scripts can be told in these games, as [`Counts`] has it.
-const KINDS: [&str; 30] = [
+const KINDS: [&str; 32] = [
     "goes on with Bool(false)",
     "goes on with Bool(true)",
     "goes on with None",
+    "onaliasshutdown",
     "onanimationevent",
     "onanimationeventunregistered",
     "oncontainerchanged",
@@ -617,6 +623,7 @@ const KINDS: [&str; 30] = [
     "onplayerteleport",
     "onplayerwaitstart",
     "onplayerwaitstop",
+    "onquestshutdown",
     "onradiationdamage",
     "ontimer",
     "ontimergametime",
@@ -628,7 +635,7 @@ const KINDS: [&str; 30] = [
 fn scripts_are_told_the_same() {
     const STEPS: usize = 1800;
 
-    let games = env::var("F4_GAMES").map_or(100, |games| games.parse().unwrap());
+    let games = env::var("F4_GAMES").map_or(300, |games| games.parse().unwrap());
     let mut game = game();
     let theirs = RefCell::new(Theirs::new(&mut game));
     let counts = RefCell::new(Counts::new());

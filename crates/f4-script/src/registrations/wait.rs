@@ -2,9 +2,10 @@
 
 use std::{collections::HashMap, hash::Hash, mem};
 
+use f4_core::name::Name;
 use f4_forms::FormId;
 
-use crate::{Request, StackId, Waiting};
+use crate::{Event, Handle, Related, Request, StackId, Waiting};
 
 /// Scripts that wait for the end of a walk, a sound, a quest's beginning or a stage of a quest. All get a `bool`.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -48,6 +49,16 @@ pub enum QuestOutcome {
     Stopped,
     /// It cannot begin.
     Failed,
+}
+
+/// What is told when a quest stops, before anybody who [waited](Waits::end_quest_wait) for it goes on: the scripts of the
+/// quest first, and then those of its aliases. `related` gives those who are told of all that happens to a thing.
+///
+/// After that, all that these scripts have asked for [ends](super::Registrations::forget).
+pub fn quest_shutdown(quest: Handle, aliases: &[Handle], related: impl Fn(Handle) -> Vec<Related>) -> Vec<Event> {
+    let tell = |target, name| Event { also: related(target), ..Event::new(target, Name::new(name), Vec::new()) };
+    let of_aliases = aliases.iter().map(|&alias| tell(alias, "OnAliasShutdown"));
+    std::iter::once(tell(quest, "OnQuestShutdown")).chain(of_aliases).collect()
 }
 
 impl Waits {
