@@ -12,5 +12,7 @@ pub mod guard;
 pub mod keep_away;
 pub mod pursue;
 pub mod steps;
+#[cfg(test)]
+mod tests;
 pub mod warn;
 pub mod watch_fight;
