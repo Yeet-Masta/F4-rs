@@ -89,7 +89,7 @@ impl Route {
     /// Finds the points, from the first one, and begins there.
     ///
     /// `repeats` says whether the patrol goes on forever. Without it, a ring ends where it began. If `near` is given, it is
-    /// the space of the person, who wants to [start near](Self::start_in) where they are. If the first point is not there,
+    /// the space of the person, who wants to start near where they are. If the first point is not there,
     /// those from before stay.
     pub fn begin(&mut self, first: ReferenceKey, repeats: bool, near: Option<Option<Space>>, posts: &mut impl Posts) {
         (self.is_forward, self.current, self.ring_start) = (true, 0, 0);

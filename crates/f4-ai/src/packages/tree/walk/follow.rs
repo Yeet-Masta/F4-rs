@@ -3,12 +3,12 @@
 //! These are the procedures `Follow`, `FollowTo` and `Pursue`. [`Follow::go_on`] does a frame of them. Close to the player,
 //! a frame goes like this:
 //!
-//! 1. What ends it: the leader is gone or dead, somebody has arrived, or the leader leaves ([`near`]).
+//! 1. What ends it: the leader is gone or dead, somebody has arrived, or the leader leaves (`near`).
 //! 2. How far away the leader is, and how close is close enough ([`distance`]).
 //! 3. Whether the last way is still good, or companions have to be put beside the player
 //!    ([`warp`](super::warp)).
-//! 4. A new way: to the leader, or along with a leader whom they accompany ([`beside`]). The player follows no way that one
-//!    could go along, so a new way is made ready while somebody is still on the old one ([`ahead`]).
+//! 4. A new way: to the leader, or along with a leader whom they accompany (`beside`). The player follows no way that one
+//!    could go along, so a new way is made ready while somebody is still on the old one (`ahead`).
 //! 5. How fast they go ([`pace`]).
 
 mod ahead;

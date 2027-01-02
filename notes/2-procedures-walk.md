@@ -64,6 +64,8 @@ Actors, movement and ways come in through traits. Each says exactly what its pro
 - **Saves (C1).** The game reads our bytes, has the same in memory and writes the same bytes, then both go on. Escort also with three older versions.
 - **Appearing (C1).** Where somebody is, and whether they ride, fly or sit at once.
 
+Numbers are compared with a tolerance of a thousandth, and of 0.05 units above 2π. Both sides add up in another order, and for places on very large circles the last bit alone is 0.008 units. Random numbers and flags are the same.
+
 **Planted errors.** 64, one at a time. 61 were found, each by the test of its module:
 
 | Where | Found | By |
