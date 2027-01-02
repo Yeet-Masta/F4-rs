@@ -1461,9 +1461,9 @@ address,status,rust_path,note
 0x140a1be10,ported,f4_ui::hud::compass::Compass::show_markers,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a1c8e0,ported,f4_ui::hud::compass::Compass::show_markers,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a1c990,ported,f4_ui::hud::compass::Compass::new,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
-0x140a1cad0,ported,f4_ui::hud::compass::Compass::is_allowed,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a1cad0,ported,f4_ui::hud::compass::Compass::make_room,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a1cba0,ported,f4_ui::objects::color::Colored::recolor,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
-0x140a1cbe0,ported,f4_ui::hud::compass::Compass::is_allowed,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a1cbe0,ported,f4_ui::hud::compass::Compass::make_room,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a1cc50,ported,f4_ui::hud::compass::Compass::in_cockpit,crates/f4-oracle/tests/hud_frame/movie.rs::the_compass_of_the_cockpit_shows_the_same
 0x140a1cd10,dropped,,nothing in the executable refers to it
 0x140a1cd90,dropped,,nothing in the executable refers to it
@@ -6603,7 +6603,7 @@ address,status,rust_path,note
 0x140ad4b10,merged,,0x140a02c50
 0x140ad5170,ported,f4_ui::hud::subtitles::text::SubtitleText::new,crates/f4-oracle/tests/hud_frame/movie.rs::news_come_at_the_same_times
 0x140ad5450,ported,f4_ui::hud::subtitles::text::SubtitleText::update,crates/f4-oracle/tests/hud_frame/movie.rs::news_come_at_the_same_times
-0x140ad5aa0,ported,f4_ui::hud::subtitles::text::SubtitleText::keep_own_colors,crates/f4-oracle/tests/hud_frame/movie.rs::news_come_at_the_same_times
+0x140ad5aa0,ported,f4_ui::hud::subtitles::text::SubtitleText::recolor,crates/f4-oracle/tests/hud_frame/movie.rs::news_come_at_the_same_times
 0x140ad5b30,ported,f4_ui::hud::subtitles::text::Original::of,crates/f4-oracle/tests/hud_frame/movie.rs::news_come_at_the_same_times
 0x140ad5be0,dropped,,nothing in the executable refers to it
 0x140ad5c60,dropped,,nothing in the executable refers to it
@@ -6739,10 +6739,10 @@ address,status,rust_path,note
 0x140adafd0,dropped,,nothing in the executable refers to it
 0x140adb050,ported,f4_ui::hud::meters::target::Person::needs_player,crates/f4-oracle/tests/hud_meters/target.rs::the_same_enemy_is_shown
 0x140adb180,ported,f4_ui::hud::meters::target::Person::needs_player,crates/f4-oracle/tests/hud_meters/target.rs::the_same_enemy_is_shown
-0x140adb250,ported,f4_ui::hud::meters::target::looked_at,crates/f4-oracle/tests/hud_meters/target.rs::the_same_enemy_is_shown
-0x140adb300,ported,f4_ui::hud::meters::target::best,crates/f4-oracle/tests/hud_meters/target.rs::the_same_enemy_is_shown
+0x140adb250,ported,f4_ui::hud::meters::target::Targets::looked_at,crates/f4-oracle/tests/hud_meters/target.rs::the_same_enemy_is_shown
+0x140adb300,ported,f4_ui::hud::meters::target::Targets::best,crates/f4-oracle/tests/hud_meters/target.rs::the_same_enemy_is_shown
 0x140adb480,dropped,,nothing in the executable refers to it
-0x140adb4f0,ported,f4_ui::hud::meters::target::best,crates/f4-oracle/tests/hud_meters/target.rs::the_same_enemy_is_shown
+0x140adb4f0,ported,f4_ui::hud::meters::target::Targets::best,crates/f4-oracle/tests/hud_meters/target.rs::the_same_enemy_is_shown
 0x140adb5c0,ported,f4_ui::hud::meters::target::Chooser::update,crates/f4-oracle/tests/hud_meters/target.rs::the_same_enemy_is_shown
 0x140adb660,dropped,,nothing in the executable refers to it
 0x140adb6a0,dropped,,nothing in the executable refers to it
@@ -6811,7 +6811,7 @@ address,status,rust_path,note
 0x140ade420,dropped,,nothing in the executable refers to it
 0x140ade460,dropped,,nothing in the executable refers to it
 0x140ade4d0,ported,f4_ui::hud::meters::target::Chooser::update,crates/f4-oracle/tests/hud_meters/target.rs::the_same_enemy_is_shown
-0x140ade540,ported,f4_ui::hud::meters::target::existing_aim,crates/f4-oracle/tests/hud_meters/target.rs::the_same_enemy_is_shown
+0x140ade540,ported,f4_ui::hud::meters::target::Targets::existing_aim,crates/f4-oracle/tests/hud_meters/target.rs::the_same_enemy_is_shown
 0x140ade680,dropped,,nothing in the executable refers to it
 0x140ade6f0,dropped,,nothing in the executable refers to it
 0x140ade730,dropped,,nothing in the executable refers to it
@@ -6823,7 +6823,7 @@ address,status,rust_path,note
 0x140adeaf0,merged,,0x140ac67a0
 0x140adebe0,dropped,,nothing in the executable refers to it
 0x140adec60,ported,f4_ui::hud::meters::target::People::person,crates/f4-oracle/tests/hud_meters/target.rs::the_same_enemy_is_shown
-0x140aded30,ported,f4_ui::hud::meters::target::looked_at,crates/f4-oracle/tests/hud_meters/target.rs::the_same_enemy_is_shown
+0x140aded30,ported,f4_ui::hud::meters::target::Targets::looked_at,crates/f4-oracle/tests/hud_meters/target.rs::the_same_enemy_is_shown
 0x140adee20,dropped,,nothing in the executable refers to it
 0x140adee80,dropped,,nothing in the executable refers to it
 0x140adeec0,ported,f4_ui::hud::meters::target::Chooser::update,crates/f4-oracle/tests/hud_meters/target.rs::the_same_enemy_is_shown
