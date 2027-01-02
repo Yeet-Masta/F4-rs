@@ -4,7 +4,7 @@ No new dependency. Begun at `claude/2-train15`, with `main` merged in afterwards
 
 ## Result
 
-The estimates of roots were not the reason: with exact roots put into the game's code for looking (28 places with `rsqrtps`), the same kinds of steps differ. The original takes the sign of numbers that are 0 but for rounding, and goes another way for each. Without that, both agree to about 1e-6 until such a sign comes up, and then jump apart in one step.
+The estimates of roots were not the reason: with exact roots put into the game's code for looking (32 places with `rsqrtps`, by a trap that did the root instead), the same kinds of steps differ. The original takes the sign of numbers that are 0 but for rounding, and goes another way for each. Without that, both agree to about 1e-6 until such a sign comes up, and then jump apart in one step.
 
 | Number that decides | Where in the original | What its sign changes | Seeds |
 |---|---|---|---|
@@ -30,14 +30,14 @@ C1, release, `exe base plugins dlc`, `F4_BONE_RUNS=40`:
 | `other_settings_…` | `hkbTwistModifier` | 2,560 | 0 |
 | | `BSLookAtModifier` | 1,360 | 1 |
 | | `BSDirectAtModifier` | 880 | 0 |
-| `heads_look_…` | `BSLookAtModifier` | 1,518 | 2 |
+| `heads_look_…` | `BSLookAtModifier` | 1,520 | 2 |
 | `captured_poses_…` | both | 1,920 | 0 |
 
 25 of about 363,000 steps of looking needed a `Nudge`. Each test alone with its usual one run passes, and so do all 12 of `graph_bones` together. `graph_poses` ran with `F4_GRAPH_RUNS=12`.
 
 ### The three that still differ
 
-They all have the same cause. The original takes it that a bone has arrived if it is less than 0.004363 radians from its goal, by the arc cosine of two directions. It then begins anew with its gain, or stops turning the bones if all have arrived. At that angle one last digit of the cosine is 0.000014 radians, so that one side arrives a step sooner:
+They all have the same cause. The original takes it that a bone has arrived if it is less than 0.004363 radians from its goal, by the arc cosine of two directions. It then begins anew with its gain, or stops turning the bones if all have arrived. At that angle one last digit of the cosine is 0.000014 radians. Here they are two to seven of these apart, so that one side arrives a step sooner:
 
 | Seed | Who | Bone | Ours | The game |
 |---|---|---:|---:|---:|
@@ -53,7 +53,17 @@ With 40 runs, two runs of `hkbTwistModifier` differed too (2573183629 robot, 359
 
 ### Planted errors
 
-PLANTS
+Eleven, in ours unless it says otherwise, with one run each or as given. Eight were found by the tests with the game:
+
+- level counts from 0.02 on, and not from 0.0001
+- upside down as soon as the axis is below 0 (5 runs: 42 of 230 differ)
+- the limit for looking down asks the pitch
+- a bone has arrived from 0.0050 on
+- the pitch of a bone that is upside down is not turned round
+- a cone that is 1 % wider, and a bone that takes 1 % more of a cone
+- the game without the rules (11 of 84 differ)
+
+Missed there: a cone that is 0.3 % wider and a heading that is 0.2 % too large, which are both below the tolerance, and a heading near 0 that is kept (5 runs). The last is found by a unit test. Three unit tests for the two rules are new.
 
 ## What was not tested
 

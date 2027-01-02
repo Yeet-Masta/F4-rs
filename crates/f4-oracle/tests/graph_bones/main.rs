@@ -627,7 +627,7 @@ impl Default for Plan<'_> {
 
 /// Runs modifiers of a class alone. `change` changes something more about each.
 fn compare_modifiers(plan: &Plan, mut change: impl FnMut(&mut Edited, &Packfile, Object, &mut Random)) -> Happened {
-    const SHOWN: usize = 99;
+    const SHOWN: usize = 5;
     let game = &mut *game();
     game.behaviors();
     game.leave_bones_alone();
@@ -662,11 +662,6 @@ fn compare_modifiers(plan: &Plan, mut change: impl FnMut(&mut Edited, &Packfile,
         for (number, modifier) in of_class(plan.class).into_iter().take(plan.most_in_a_file).enumerate() {
             for round in 0..runs() * plan.rounds {
                 let seed = seed_of(path, number, round);
-                if let Ok(shard) = env::var("F4_SHARD")
-                    && seed % 4 != shard.parse::<u32>().unwrap()
-                {
-                    continue;
-                }
                 let mut random = Random::new(seed);
                 let before = before.as_ref().map(|all| all[(number + round as usize) % all.len()]);
                 let scene = Scene { modifier, before, clip: clips[random.below(clips.len() as u32) as usize] };
@@ -693,11 +688,9 @@ fn compare_modifiers(plan: &Plan, mut change: impl FnMut(&mut Edited, &Packfile,
     println!("{}: {happened:?}", plan.class);
     let count = problems.len();
     problems.truncate(SHOWN);
-    if env::var("F4_SHOWN").is_ok() {
-        println!("{count} differ of {}:\n{}", happened.modifiers, problems.join("\n\n"));
-        return happened;
-    }
     assert!(count == 0, "{count} of {} differ:\n{}", happened.modifiers, problems.join("\n\n"));
+    // So rare are steps that an error in the last digits decides. More of them would hide something else.
+    assert!(happened.nudged <= 1 + happened.steps / 1000, "{happened:?}");
     happened
 }
 
