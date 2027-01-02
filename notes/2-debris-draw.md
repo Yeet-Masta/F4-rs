@@ -66,7 +66,7 @@ What the caller has to check stays as in `notes/2-debris.md`: frames of 0.043 s 
 | `models_look_as_the_game_reads_them` | C1, B | The game loads the 19 models itself: features, gloss, wetness and the numbers for shaders are those of `Part::paint` |
 | `debris_has_shaders_for_its_colors_and_none_for_shadows` | C1, B | Which shaders `DebrisInstanceGroup::GetRenderPasses` asks for, and what the package has |
 | `numbers_of_surfaces_lead_to_the_same_materials` | C1 | `GetMaterialFromID` for all 156 materials, and for 1,002 numbers that are mostly nobody's |
-| `hits_meet_the_same_materials` | C1, B | Rays at the owner's meshes: `Projectile::GetMaterialAtImpact` with the game's shapes, and our world with ours. ALL_RAYS |
+| `hits_meet_the_same_materials` | C1, B | Rays at the owner's meshes: `Projectile::GetMaterialAtImpact` with the game's shapes, and our world with ours. With `F4_ALL_DEBRIS` from 0 to 19, all of `Fallout4 - Meshes.ba2` in release: 265802 hits with the same material, 101 with another one, and 75 at another point, which the test leaves out. That those 101 are at edges was not looked at one by one |
 | `what_one_sees_is_where_the_solver_has_it` | B | Corners that are drawn are those that the solver fills with balls, for all 19 |
 | `pieces_look_like_as_many_single_things` | `llvmpipe` | All six images of 1, 60 and 500 pieces are those of as many things that are drawn one by one with other shaders of the game |
 | `a_thousand_pieces_of_five_models_are_five_calls_without_new_buffers` | `llvmpipe` | Five calls, and no buffer and no group made in four pictures in which all pieces move. All 19 models have shaders |
