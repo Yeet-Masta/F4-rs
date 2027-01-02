@@ -17,6 +17,7 @@ pub mod menu;
 pub mod mounted;
 pub mod seated;
 pub mod shake;
+pub mod shot;
 pub mod spring;
 pub mod third_person;
 pub mod vanity;

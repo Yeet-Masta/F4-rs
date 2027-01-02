@@ -7,6 +7,8 @@
 //! Rotations come from `glam`, which the game's own approximations differ from in the last digits. What is fed back
 //! from frame to frame keeps that from growing, except where somebody looks straight up or down.
 
+mod shots;
+
 use std::{
     ffi::c_void,
     ptr,
@@ -651,44 +653,45 @@ fn prepared() -> MutexGuard<'static, Game> {
 
 /// Settings that are not the defaults, except for `seed` 0, but have the same signs or are 0. With others, there is no
 /// number that the results could be. Nor are there any with which the camera is farther from its goal in each frame.
-fn made_up_settings(game: &Game, seed: u32) -> CameraSettings {
-    fn group<T: Settings>(game: &Game, seed: u32, is_stable: impl Fn(&T) -> bool) -> T {
-        let signs = |group: &mut T| {
-            let mut signs = Vec::new();
-            group.visit(&mut |_, _, value| {
-                signs.push(match value {
-                    Value::Float(&mut value) if value != 0.0 => Some(value > 0.0),
-                    Value::Integer(&mut value) if value != 0 => Some(value > 0),
-                    _ => None,
-                });
+fn made_up<T: Settings>(game: &Game, seed: u32, is_stable: impl Fn(&T) -> bool) -> T {
+    let signs = |group: &mut T| {
+        let mut signs = Vec::new();
+        group.visit(&mut |_, _, value| {
+            signs.push(match value {
+                Value::Float(&mut value) if value != 0.0 => Some(value > 0.0),
+                Value::Integer(&mut value) if value != 0 => Some(value > 0),
+                _ => None,
             });
-            signs
-        };
-        let usual = signs(&mut T::default());
-        for attempt in 0.. {
-            let mut group: T = game.settings(seed.wrapping_mul(1 << 20) + if seed == 0 { 0 } else { attempt });
-            let signs = signs(&mut group);
-            if usual.iter().zip(signs).all(|(usual, sign)| usual.is_none() || sign.is_none() || *usual == sign)
-                && is_stable(&group)
-            {
-                return group;
-            }
+        });
+        signs
+    };
+    let usual = signs(&mut T::default());
+    for attempt in 0.. {
+        let mut group: T = game.settings(seed.wrapping_mul(1 << 20) + if seed == 0 { 0 } else { attempt });
+        let signs = signs(&mut group);
+        if usual.iter().zip(signs).all(|(usual, sign)| usual.is_none() || sign.is_none() || *usual == sign)
+            && is_stable(&group)
+        {
+            return group;
         }
-        unreachable!("there are enough seeds")
     }
+    unreachable!("there are enough seeds")
+}
+
+fn made_up_settings(game: &Game, seed: u32) -> CameraSettings {
     CameraSettings {
-        widths: group(game, seed, |_| true),
-        first_person: group(game, seed, |it: &FirstPersonSettings| it.step_rest <= 1.0 && it.side_rest <= 1.0),
-        third_person: group(game, seed, |it: &ThirdPersonSettings| it.recovery <= 1.0),
-        walls: group(game, seed, |_| true),
-        shake: group(game, seed, |_| true),
-        seated: group(game, seed, |_| true),
-        mounted: group(game, seed, |_| true),
-        bleedout: group(game, seed, |_| true),
-        vanity: group(game, seed, |_| true),
-        menu: group(game, seed, |_| true),
-        free: group(game, seed, |_| true),
-        changes: group(game, seed, |_| true),
+        widths: made_up(game, seed, |_| true),
+        first_person: made_up(game, seed, |it: &FirstPersonSettings| it.step_rest <= 1.0 && it.side_rest <= 1.0),
+        third_person: made_up(game, seed, |it: &ThirdPersonSettings| it.recovery <= 1.0),
+        walls: made_up(game, seed, |_| true),
+        shake: made_up(game, seed, |_| true),
+        seated: made_up(game, seed, |_| true),
+        mounted: made_up(game, seed, |_| true),
+        bleedout: made_up(game, seed, |_| true),
+        vanity: made_up(game, seed, |_| true),
+        menu: made_up(game, seed, |_| true),
+        free: made_up(game, seed, |_| true),
+        changes: made_up(game, seed, |_| true),
     }
 }
 
