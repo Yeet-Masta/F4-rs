@@ -33,7 +33,7 @@ For a glow: `glow::Look` takes `fill`, `fill_scale`, `edge`, `texture_offset` an
 
 ## Proof
 
-`crates/f4-oracle/tests/drawing/marks.rs` and the two files beside it: 12 tests that need the game or its files, in 3 seconds together in debug. `f4_render` has 5 new tests without the game, and `f4` has 5.
+`crates/f4-oracle/tests/drawing/marks.rs` and the folder `crates/f4-oracle/tests/marks`: 12 tests that need the game or its files, in 3 seconds together in debug. `f4_render` has 5 new tests without the game, and `f4` has 5.
 
 | Test | Oracle | What it shows |
 |---|---|---|
@@ -97,13 +97,13 @@ For a glow: `glow::Look` takes `fill`, `fill_scale`, `edge`, `texture_offset` an
 These are done: 10 functions are ported and 19 dropped.
 
 ```bash
-cargo xtask mark ported "f4_render::mark_pass::boxes::placement crates/f4-oracle/tests/drawing/marks/game.rs::shaders_learn_where_marks_are" 0x1428598a0
-cargo xtask mark ported "f4_render::mark_pass::boxes::pixel_geometry crates/f4-oracle/tests/drawing/marks/game.rs::shaders_learn_how_marks_look" 0x142877750
-cargo xtask mark ported "f4_render::mark_pass::boxes::light_from_lamps crates/f4-oracle/tests/drawing/marks/game.rs::shadows_in_rooms_are_those_of_the_closest_lamp" 0x1428518b0
+cargo xtask mark ported "f4_render::mark_pass::boxes::placement crates/f4-oracle/tests/marks/shaders.rs::shaders_learn_where_marks_are" 0x1428598a0
+cargo xtask mark ported "f4_render::mark_pass::boxes::pixel_geometry crates/f4-oracle/tests/marks/shaders.rs::shaders_learn_how_marks_look" 0x142877750
+cargo xtask mark ported "f4_render::mark_pass::boxes::light_from_lamps crates/f4-oracle/tests/marks/shaders.rs::shadows_in_rooms_are_those_of_the_closest_lamp" 0x1428518b0
 cargo xtask mark ported "f4_render::mark_pass::boxes::MarkPass::draw crates/f4-oracle/tests/drawing/marks.rs::marks_fall_on_what_is_in_their_box" 0x142851bd0 0x142852590 0x1428527c0 0x142857f70
 cargo xtask mark ported "f4_render::mark_pass::boxes::MarkPass::new crates/f4-oracle/tests/drawing/marks.rs::marks_fall_on_what_is_in_their_box" 0x142860300
 cargo xtask mark ported "f4_render::mark_pass::boxes::MarkPass::draw crates/f4-oracle/tests/drawing/marks.rs::marks_stay_on_what_moves" 0x140182c10
-cargo xtask mark ported "f4_render::mark_pass::glow::pixel_geometry crates/f4-oracle/tests/drawing/marks/game.rs::glows_match" 0x142887f70
+cargo xtask mark ported "f4_render::mark_pass::glow::pixel_geometry crates/f4-oracle/tests/marks/shaders.rs::glows_match" 0x142887f70
 cargo xtask mark dropped "marks are drawn in the order in which they came" 0x1428517f0 0x142857ec0
 cargo xtask mark dropped "textures are on the graphics card before a mark is drawn" 0x142852520
 cargo xtask mark dropped "the numbers of things in the stencil are given anew for each picture" 0x140183ac0 0x140183b50 0x1427cf860

@@ -1,7 +1,4 @@
-//! Marks of hits, and glows: what the game tells its shaders, and pictures with computed colors.
-
-mod game;
-mod skin;
+//! Pictures of marks of hits, and of glows, with computed colors.
 
 use f4_core::maths::Transform;
 use f4_formats::{

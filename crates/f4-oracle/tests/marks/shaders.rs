@@ -9,7 +9,7 @@ use std::{
     },
 };
 
-use f4_core::maths::{Sphere, Transform};
+use f4_core::maths::{Frustum, Sphere, Transform};
 use f4_formats::{material::Blend, shader::Shader};
 use f4_oracle::{
     game::{Game, game},
@@ -27,7 +27,9 @@ use f4_render::{
 use glam::{Mat3, Quat, Vec2, Vec3, Vec4};
 use proptest::prelude::*;
 
-use crate::view_from;
+/// What a camera sees. The numbers for glows do not depend on it.
+const FRUSTUM: Frustum =
+    Frustum { left: -0.5, right: 0.5, top: 0.5, bottom: -0.5, near: 1.0, far: 1000.0, orthographic: false };
 
 /// Where a thread has what it tells the graphics card next, and where that is in the object.
 const STATE: usize = 0x1b70;
@@ -264,7 +266,8 @@ proptest! {
     #[test]
     #[ignore = "needs the game's executable"]
     fn glows_match(glow in any_glow(), surface in any_surface(), place in any_place(), turn in rotation(), from_thing in vector(1e3)) {
-        let view = view_from(&Transform { rotation: turn, translation: place.translation + from_thing, scale: 1.0 });
+        let camera = Transform { rotation: turn, translation: place.translation + from_thing, scale: 1.0 };
+        let view = View::new(&camera, &FRUSTUM);
         let mut game = game();
         let ours = glow::technique(&glow, &surface);
         prop_assert_eq!(ours, original_technique(&mut game, &glow, &surface), "{:#x}", ours);

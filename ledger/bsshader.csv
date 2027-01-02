@@ -2888,7 +2888,7 @@ address,status,rust_path,note
 0x142851760,dropped,,nothing in the executable refers to it
 0x1428517c0,dropped,,nothing in the executable refers to it
 0x1428517f0,dropped,,marks are drawn in the order in which they came
-0x1428518b0,ported,f4_render::mark_pass::boxes::light_from_lamps,crates/f4-oracle/tests/drawing/marks/game.rs::shadows_in_rooms_are_those_of_the_closest_lamp
+0x1428518b0,ported,f4_render::mark_pass::boxes::light_from_lamps,crates/f4-oracle/tests/marks/shaders.rs::shadows_in_rooms_are_those_of_the_closest_lamp
 0x142851bd0,ported,f4_render::mark_pass::boxes::MarkPass::draw,crates/f4-oracle/tests/drawing/marks.rs::marks_fall_on_what_is_in_their_box
 0x142852520,dropped,,textures are on the graphics card before a mark is drawn
 0x142852590,ported,f4_render::mark_pass::boxes::MarkPass::draw,crates/f4-oracle/tests/drawing/marks.rs::marks_fall_on_what_is_in_their_box
@@ -3019,7 +3019,7 @@ address,status,rust_path,note
 0x142859560,dropped,,nothing in the executable refers to it
 0x1428595e0,dropped,,nothing in the executable refers to it
 0x142859790,todo,,
-0x1428598a0,ported,f4_render::mark_pass::boxes::placement,crates/f4-oracle/tests/drawing/marks/game.rs::shaders_learn_where_marks_are
+0x1428598a0,ported,f4_render::mark_pass::boxes::placement,crates/f4-oracle/tests/marks/shaders.rs::shaders_learn_where_marks_are
 0x142859aa0,dropped,,nothing in the executable refers to it
 0x142859ae0,todo,,
 0x142859b60,todo,,
@@ -3389,7 +3389,7 @@ address,status,rust_path,note
 0x142877080,todo,,
 0x142877090,todo,,
 0x1428770a0,todo,,
-0x142877750,ported,f4_render::mark_pass::boxes::pixel_geometry,crates/f4-oracle/tests/drawing/marks/game.rs::shaders_learn_how_marks_look
+0x142877750,ported,f4_render::mark_pass::boxes::pixel_geometry,crates/f4-oracle/tests/marks/shaders.rs::shaders_learn_how_marks_look
 0x142878120,todo,,
 0x1428781b0,dropped,,nothing in the executable refers to it
 0x1428781c0,todo,,
@@ -3596,7 +3596,7 @@ address,status,rust_path,note
 0x1428865a0,todo,,
 0x142886600,todo,,
 0x142887ca0,todo,,
-0x142887f70,ported,f4_render::mark_pass::glow::pixel_geometry,crates/f4-oracle/tests/drawing/marks/game.rs::glows_match
+0x142887f70,ported,f4_render::mark_pass::glow::pixel_geometry,crates/f4-oracle/tests/marks/shaders.rs::glows_match
 0x1428887a0,todo,,
 0x142888af0,todo,,
 0x142888b10,dropped,,nothing in the executable refers to it
