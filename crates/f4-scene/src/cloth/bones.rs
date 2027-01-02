@@ -21,6 +21,8 @@ use super::{Body, Frame, Limits};
 #[derive(Clone, Debug)]
 pub struct Bones {
     skeleton: Arc<Skeleton>,
+    /// For each bone, whether its place is taken from the body: operators ask for it, or a bone of the cloth hangs on it.
+    needs: Vec<bool>,
     /// The topmost bone that the body has.
     root: Option<usize>,
     /// Where each bone is in the space of that one, if nothing moves them.
@@ -29,7 +31,7 @@ pub struct Bones {
     chain: Vec<ChainBone>,
     /// Where the cloth has all bones.
     pub matrices: Vec<Affine3A>,
-    /// Where the body has the bones at the end of this frame. Only for those that operators ask for.
+    /// Where the body has the bones at the end of this frame.
     targets: Vec<Pose>,
     /// Where the cloth had them at the end of the last one.
     last: Vec<Pose>,
@@ -86,8 +88,14 @@ impl Bones {
             Some(root) => in_model.iter().map(|bone| between(&in_model[root], bone)).collect(),
             None => vec![REST; count],
         };
+        let chain = chain(&skeleton, fabric, body, &rest, &in_model);
+        let mut needs = fabric.needs.clone();
+        for above in chain.iter().filter(|chained| chained.own.is_none()) {
+            needs[above.bone] = true;
+        }
         let mut bones = Self {
-            chain: chain(&skeleton, fabric, body, &rest, &in_model),
+            chain,
+            needs,
             skeleton,
             root,
             from_root,
@@ -172,7 +180,7 @@ impl Bones {
     /// Takes the cloth and what is known about the bones to another place.
     fn teleport(&mut self, cloth: &mut Cloth, way: &Pose, only_needed: bool) {
         cloth.teleport(way);
-        for (last, needed) in self.last.iter_mut().zip(&cloth.fabric().needs) {
+        for (last, needed) in self.last.iter_mut().zip(&self.needs) {
             if *needed || !only_needed {
                 *last = after(way, last);
             }
@@ -226,8 +234,7 @@ impl Bones {
         }
         let whole = self.frame.rest[0] + self.frame.length;
         let part = self.steps as f32 * self.frame.step / whole;
-        let needed = cloth.fabric().needs.iter().enumerate().filter(|(_, needed)| **needed);
-        for (bone, _) in needed {
+        for (bone, _) in self.needs.iter().enumerate().filter(|(_, needed)| **needed) {
             let target = self.targets[bone];
             let place = if self.is_first_frame { target } else { blend(&self.last[bone], &target, part) };
             self.matrices[bone] = matrix(&place);
@@ -256,7 +263,7 @@ impl Bones {
         let time = self.frame.rest[0] + self.frame.length;
         let longest_way = METER * limits.fastest_bone * time;
         for bone in 0..self.targets.len() {
-            if !cloth.fabric().needs[bone] {
+            if !self.needs[bone] {
                 continue;
             }
             let found = self.in_world(bone, body).map(|found| pose(&found));
@@ -275,11 +282,11 @@ impl Bones {
     }
 
     /// Ends a step. After the last one of a frame, the cloth's own bones are at their new places.
-    pub fn end_step(&mut self, cloth: &Cloth, body: &Body) {
+    pub fn end_step(&mut self, body: &Body) {
         if self.steps == self.frame.steps {
             self.move_own(body);
             for (bone, last) in self.last.iter_mut().enumerate() {
-                if cloth.fabric().needs[bone] {
+                if self.needs[bone] {
                     *last = pose_of(&self.matrices[bone]);
                 }
             }

@@ -159,20 +159,27 @@ impl Worn {
                 self.bones.begin_frame(Frame { rest: [0.0; 2], length, steps, ..*frame });
             }
             for _ in 0..steps {
-                self.step(body, limits, &mut |operator, cloth, bones| run(operator, cloth, bones, seconds));
+                self.step(body, limits, seconds, &mut run);
             }
         }
     }
 
-    fn step(&mut self, body: &Body, limits: &Limits, run: &mut impl FnMut(&Operator, &mut Cloth, &mut [Affine3A])) {
+    fn step(
+        &mut self,
+        body: &Body,
+        limits: &Limits,
+        seconds: f32,
+        run: &mut impl FnMut(&Operator, &mut Cloth, &mut [Affine3A], f32),
+    ) {
         if !limits.can_follow {
             self.cloth.set_mode(Mode::Falling);
         }
         let starts_to_fall = limits.can_follow && self.cloth.fabric().following.is_some() && self.change_mode();
         self.bones.begin_step(&mut self.cloth, body, limits, starts_to_fall);
-        self.cloth.step(&mut self.bones.matrices, run);
+        self.cloth
+            .step(&mut self.bones.matrices, seconds, |operator, cloth, bones| run(operator, cloth, bones, seconds));
         if self.cloth.is_finite() {
-            self.bones.end_step(&self.cloth, body);
+            self.bones.end_step(body);
         } else {
             // It was torn to pieces, and follows the bones from now on.
             self.wanted = Mode::Following;

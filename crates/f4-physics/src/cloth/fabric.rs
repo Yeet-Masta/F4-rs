@@ -353,7 +353,7 @@ impl Rule {
         }
         match self {
             // These must have their way at the end of a step, and only then.
-            Self::Ranges { .. } => f32::from(part + 1 == parts),
+            Self::Ranges { .. } | Self::Planes(_) => f32::from(part + 1 == parts),
             _ => (parts as f32 * slowdown).powf(EXPONENT),
         }
     }

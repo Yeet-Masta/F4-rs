@@ -168,6 +168,16 @@ unsafe fn field<T: Copy>(object: usize, offset: usize) -> T {
     unsafe { ptr::with_exposed_provenance::<T>(object + offset).read() }
 }
 
+/// Changes the field of an object at a distance from its start.
+///
+/// # Safety
+///
+/// The object must have one of this type there, which nothing else uses meanwhile.
+unsafe fn put<T>(object: usize, offset: usize, value: T) {
+    // SAFETY: the caller vouches for it.
+    unsafe { ptr::with_exposed_provenance_mut::<T>(object + offset).write(value) };
+}
+
 /// The items of a `hkArray` in an object.
 ///
 /// # Safety
@@ -242,21 +252,25 @@ impl<'a> Havok<'a> {
         ClothFile { havok: self, address }
     }
 
-    /// Lets there be a wind for each new cloth to take. It does not blow.
-    fn prepare_wind(self) {
+    /// Lets there be a wind for each new cloth to take, which does not blow, and keeps the game from printing that some
+    /// cloth passes no movement on.
+    fn prepare_cloth(self) {
         static ONCE: Once = Once::new();
         const WINDS: usize = 0x1_4654_2cb8;
         const COUNT: usize = 0x1_4654_2bec;
+        const ERRORS: usize = 0x1_45b0_3130;
+        const DID_NOT_SET_CARRIER: usize = 0x763_ab3b;
         ONCE.call_once(|| {
             let wind: &'static _ = Box::leak(Memory::new());
             let winds: &'static _ = Box::leak(Box::new([wind.address()]));
             let direction = Vector::from(Vec3::X);
-            // SAFETY: the signature of the constructor of `hclBSClothParameterizedWindAction`, and where the game has the
-            // list of all winds.
+            // SAFETY: the signatures of the constructor of `hclBSClothParameterizedWindAction` and of
+            // `hkDefaultError::setEnabled`, and where the game has the list of all winds and its only `hkDefaultError`.
             unsafe {
                 call(0x1_41dd_6e70, [wind.address(), (&raw const direction).expose_provenance(), 0, 0]);
                 self.game.global::<*const usize>(WINDS).write(winds.as_ptr());
                 self.game.global::<u32>(COUNT).write(1);
+                call(0x1_4199_7240, [self.game.global::<usize>(ERRORS).read(), DID_NOT_SET_CARRIER, 0, 0]);
             }
         });
     }
@@ -277,7 +291,7 @@ impl<'a> ClothFile<'a> {
         const BLOWS: usize = 0x58;
         const ACTIONS: usize = 0x50;
 
-        self.havok.prepare_wind();
+        self.havok.prepare_cloth();
         let mut transform = Memory::new();
         transform.set_transform(0, place);
         // SAFETY: the signature of `CreateInstance`, and the list of cloths in the object, which is a `BSTArray`.
@@ -291,7 +305,7 @@ impl<'a> ClothFile<'a> {
             // SAFETY: each has a list of what acts on it, which is only the wind.
             for wind in unsafe { list::<usize>(cloth, ACTIONS) } {
                 // SAFETY: a flag in such an action.
-                unsafe { ptr::with_exposed_provenance_mut::<bool>(wind + BLOWS).write(false) };
+                unsafe { put(wind, BLOWS, false) };
             }
         }
         cloths.into_iter().map(|address| Cloth::new(self.havok, address)).collect()
@@ -310,6 +324,8 @@ impl<'a> Cloth<'a> {
     const SIMULATED: usize = 0x20;
     const BUFFERS: usize = 0x30;
     const BONES: usize = 0x40;
+    /// The kind of `hclVolumeConstraintMx`.
+    const VOLUME: u32 = 0x11;
 
     fn new(havok: Havok<'a>, address: usize) -> Self {
         let world: &'static Memory = Box::leak(Memory::new());
@@ -396,20 +412,23 @@ impl<'a> Cloth<'a> {
         }
     }
 
-    /// Gives what it cannot go through a speed.
+    /// Puts what it cannot go through elsewhere.
     ///
     /// # Panics
     ///
     /// If there are not as many.
-    pub fn set_collider_speeds(&mut self, speeds: &[(Vec3, Vec3)]) {
+    pub fn set_colliders(&mut self, colliders: &[Collider]) {
         const COLLIDERS: usize = 0xd0;
         // SAFETY: it has a list of `hclCollidable`.
-        let colliders = unsafe { list::<usize>(self.simulated(), COLLIDERS) };
-        assert_eq!(colliders.len(), speeds.len());
-        for (address, &(velocity, spin)) in iter::zip(colliders, speeds) {
-            let speeds = [velocity, spin].map(Vector::from);
-            // SAFETY: they have both speeds one after the other.
-            unsafe { ptr::with_exposed_provenance_mut::<[Vector; 2]>(address + 0x60).write(speeds) };
+        let places = unsafe { list::<usize>(self.simulated(), COLLIDERS) };
+        assert_eq!(places.len(), colliders.len(), "as many colliders as before");
+        for (address, collider) in iter::zip(places, colliders) {
+            let speeds = [collider.velocity, collider.spin].map(Vector::from);
+            // SAFETY: they have a `hkTransformf`, and both speeds after it.
+            unsafe {
+                put(address, 0x20, Place::new(&collider.place));
+                put(address, 0x60, speeds);
+            };
         }
     }
 
@@ -419,10 +438,76 @@ impl<'a> Cloth<'a> {
         unsafe { field::<Place>(self.simulated(), 0x120) }.into()
     }
 
+    /// Says where that bone was.
+    pub fn set_carrier(&mut self, place: &Transform) {
+        // SAFETY: as above.
+        unsafe { put(self.simulated(), 0x120, Place::new(place)) };
+    }
+
+    /// Which kind each of its rules has, a `hclConstraintSet::Type`, in the order of the file.
+    pub fn rule_kinds(&self) -> Vec<u32> {
+        // SAFETY: the simulated part has its data here, which has a list of rules, and each of them a number.
+        unsafe {
+            let data: usize = field(self.simulated(), 0x10);
+            list::<usize>(data, 0xb8).into_iter().map(|rule| field(rule, 0x18)).collect()
+        }
+    }
+
+    /// The addresses of what it remembers about volumes, each after the number of the rule.
+    fn volumes(&self) -> Vec<(usize, usize)> {
+        /// A `hclSimClothInstance::ConstraintInstanceData`.
+        #[derive(Clone, Copy)]
+        #[repr(C)]
+        struct Remembered {
+            rule: i32,
+            data: usize,
+        }
+        let kinds = self.rule_kinds();
+        // SAFETY: the simulated part has a list of them.
+        let all = unsafe { list::<Remembered>(self.simulated(), 0xb0) }.into_iter();
+        let all = all.map(|found| (usize::try_from(found.rule).expect("the number of a rule"), found.data));
+        all.filter(|&(rule, _)| kinds[rule] == Self::VOLUME).collect()
+    }
+
+    /// Where the pieces with a volume are and how they were turned at last, each after the number of the rule.
+    pub fn volume_frames(&self) -> Vec<(usize, Transform, Mat3)> {
+        let volumes = self.volumes().into_iter();
+        // SAFETY: a `hclVolumeConstraintInstanceData` has a `hkTransformf` and a `hkMatrix3f`.
+        let volumes = volumes.map(|(rule, data)| unsafe {
+            let [x, y, z] = field::<[Vector; 3]>(data, 0x50);
+            (rule, field::<Place>(data, 0x10).into(), Mat3::from_cols(x.into(), y.into(), z.into()))
+        });
+        volumes.collect()
+    }
+
+    /// Changes them. The numbers of the rules have to be the same.
+    pub fn set_volume_frames(&mut self, frames: &[(usize, Transform, Mat3)]) {
+        for ((rule, data), (of, place, turn)) in iter::zip(self.volumes(), frames) {
+            assert_eq!(rule, *of, "the frame of another rule");
+            let turn = [turn.x_axis, turn.y_axis, turn.z_axis].map(Vector::from);
+            // SAFETY: as above.
+            unsafe {
+                put(data, 0x10, Place::new(place));
+                put(data, 0x50, turn);
+            }
+        }
+    }
+
     /// Which kind of stiffness its links have, and the two factors for it.
     pub fn stiffness(&self) -> (i32, [f32; 2]) {
         // SAFETY: the simulated part has these fields.
         unsafe { (field(self.simulated(), 0x1cc), field(self.simulated(), 0x1d0)) }
+    }
+
+    /// Says how many times slower than usual time passes, with `hclConstraintStiffnessModelUtil::setStiffnessModel`. The
+    /// game does it in each frame.
+    pub fn set_slowdown(&mut self, slowdown: f32) {
+        const SLOW_MOTION: i32 = 2;
+        // SAFETY: the signature of the function.
+        unsafe {
+            let set: unsafe extern "win64" fn(usize, i32, f32, f32) = self.havok.game.function(0x1_41dd_9cd0);
+            set(self.address, SLOW_MOTION, slowdown, 1.0);
+        }
     }
 
     /// How much stiffness is left to a rule of a kind in a part of a step, with
@@ -493,17 +578,19 @@ impl<'a> Cloth<'a> {
         }
     }
 
-    /// Changes a matrix that operators read or write.
+    /// Changes a matrix that operators read or write, and the one for normals with it.
     ///
     /// # Panics
     ///
     /// If there is no such bone.
     pub fn set_matrix(&mut self, bone: usize, matrix: Mat4) {
-        // SAFETY: the set has a list of them here.
-        let matrices = unsafe { field::<Array<[Vector; 4]>>(self.bone_set(), 0x10) };
-        assert!(bone < usize::try_from(matrices.count).expect("a count"), "no bone {bone}");
-        // SAFETY: just checked that it is in the list, and only this cloth uses it.
-        unsafe { matrices.items.cast_mut().add(bone).write(matrix.to_cols_array_2d().map(Vector)) };
+        for (offset, matrix) in [(0x10, matrix), (0x20, matrix.inverse().transpose())] {
+            // SAFETY: the set has a list of them here.
+            let matrices = unsafe { field::<Array<[Vector; 4]>>(self.bone_set(), offset) };
+            assert!(bone < usize::try_from(matrices.count).expect("a count"), "no bone {bone}");
+            // SAFETY: just checked that it is in the list, and only this cloth uses it.
+            unsafe { matrices.items.cast_mut().add(bone).write(matrix.to_cols_array_2d().map(Vector)) };
+        }
     }
 
     /// Says how large some bones are, which makes cloth below them larger, with `BSClothUtils::ScaleSkinBones`.
@@ -597,6 +684,49 @@ impl<'a> Cloth<'a> {
         }
     }
 
+    /// Lets it fall, or only follow the bones. Takes effect in the next step, if that is done by [`Self::solve`].
+    pub fn set_goal(&mut self, falls: bool) {
+        // SAFETY: `eTargetLodLevel` of the set.
+        unsafe { put(self.bone_set(), 0x194, i32::from(falls)) };
+    }
+
+    /// Says whether it is to hang still when it is seen first.
+    pub fn set_settles(&mut self, settles: bool) {
+        // SAFETY: `bSettleOnTransitionToSim` of the set.
+        unsafe { put(self.bone_set(), 0x1b7, settles) };
+    }
+
+    /// Lets it start anew, which `BSClothExtraData::SetWorld` does when it gets to another world: in the state in which
+    /// it follows the bones, if it can.
+    pub fn restart(&mut self) {
+        let [following, falling] = self.bones().states;
+        self.set_state(if let (Some(state), Some(_)) = (following, falling) { state } else { 0 });
+        self.forget();
+        // SAFETY: `TransitionToSimulateStage` of the set.
+        unsafe { put(self.bone_set(), 0x1a0, -1) };
+    }
+
+    /// The middle of the space in which it falls.
+    pub fn origin(&self) -> Vec3 {
+        // SAFETY: `SimulationOffset` of the set.
+        unsafe { field::<Vector>(self.bone_set(), 0x170) }.into()
+    }
+
+    /// Does what `bhkWorld::InitializeClothJobs` does at the start of a frame when somebody is far from that middle:
+    /// moves it to them.
+    pub fn recenter(&mut self) {
+        const FAR: f32 = 30_000.0;
+        let bones = self.bones();
+        let root =
+            bones.root.and_then(|root| bones.nodes[root].as_ref()).map_or(Vec3::ZERO, |root| root.world.translation);
+        let from = Placement { translation: root - self.origin(), ..Placement::IDENTITY };
+        if from.translation.length_squared() > FAR * FAR {
+            self.teleport(&from, &Placement::IDENTITY);
+            // SAFETY: as above.
+            unsafe { put(self.bone_set(), 0x170, Vector::from(root)) };
+        }
+    }
+
     /// Makes the next frame its first, with `BSTransformSet::ResetPrediction`.
     pub fn forget(&mut self) {
         // SAFETY: the signature of the function.
@@ -606,7 +736,7 @@ impl<'a> Cloth<'a> {
     /// Lets the next step be the first in which it falls, before which colliders are put in their places.
     pub fn begin_to_fall(&mut self) {
         // SAFETY: `bFirstStepInSimulate` of the set.
-        unsafe { ptr::with_exposed_provenance_mut::<bool>(self.bone_set() + 0x1b6).write(true) };
+        unsafe { put(self.bone_set(), 0x1b6, true) };
     }
 
     /// The numbers of the operators of its state, in their order.
@@ -628,8 +758,44 @@ impl<'a> Cloth<'a> {
         self.end_step(seconds);
     }
 
+    /// A step as the game does it in a job, with `BSClothJobs::SolveClothJob`, which also goes on from one state to the
+    /// next. `settings` are the length of a step as it is without slow motion, and how many steps cloth gets that is to
+    /// hang still.
+    pub fn solve(&mut self, seconds: f32, settings: (f32, u32)) {
+        /// A `ClothJobData`.
+        #[repr(C, align(16))]
+        struct Job {
+            head: [usize; 2],
+            execution: Execution,
+            rest: [u32; 2],
+        }
+        const _: () = assert!(size_of::<Job>() == 0x40);
+        const JOBS: usize = 0x1_4385_1fa0;
+        const STEP: usize = 0x1_4654_2c1c;
+        const STEPS_TO_SETTLE: usize = 0x1_4385_1fb8;
+
+        self.prepare_scratch();
+        let mut job = Job { head: [0; 2], execution: self.execution(seconds), rest: [0; 2] };
+        let game = self.havok.game;
+        // SAFETY: the signature of the function, which gets the number of a job in the list of all jobs. The list, the
+        // length of a step and the number of steps are at these addresses, and tests with the game run one by one.
+        unsafe {
+            game.global::<*mut Job>(JOBS).write(&raw mut job);
+            game.global::<f32>(STEP).write(settings.0);
+            game.global::<u32>(STEPS_TO_SETTLE).write(settings.1);
+            call(0x1_41d7_32b0, [0; 4]);
+            game.global::<*mut Job>(JOBS).write(ptr::null_mut());
+        }
+    }
+
     /// The first part of a step: takes the bones of the scene, with `hclClothInstance::_preExecuteCloth`.
     pub fn begin_step(&mut self, seconds: f32) {
+        self.prepare_scratch();
+        self.execute(0x1_41dd_cd00, seconds);
+    }
+
+    /// Gives memory to the buffers that exist only during a step.
+    fn prepare_scratch(&mut self) {
         let world = self.world.address();
         // SAFETY: the signatures of `hclWorld::calcStepBufferSize` and `allocateBuffers`. With a single cloth in the
         // world, the latter shares the memory out to the buffers of that cloth, until the next step.
@@ -638,7 +804,6 @@ impl<'a> Cloth<'a> {
             self.scratch = vec![Line([0; 128]); size.div_ceil(128) + 1];
             call(0x1_41dd_0400, [world, self.scratch.as_mut_ptr().expose_provenance(), 1, 0]);
         }
-        self.execute(0x1_41dd_cd00, seconds);
     }
 
     /// Runs the operator with a number, with `hclOperatorDispatcher::_dispatchCpu`. Only between the first and the last
@@ -668,6 +833,19 @@ impl<'a> Cloth<'a> {
         let mut execution = self.execution(seconds);
         // SAFETY: both functions that are called this way have this signature.
         unsafe { call(address, [self.address, (&raw mut execution).expose_provenance(), 0, 0]) };
+    }
+
+    /// The buffers that exist only during a step.
+    pub fn scratch_buffers(&self) -> Vec<usize> {
+        const DEFINITIONS: usize = 0x28;
+        /// The kind of a `hclScratchBufferDefinition`.
+        const SCRATCH: u32 = 6;
+        // SAFETY: the data of a cloth has a list of `hclBufferDefinition`, which have a name and a kind.
+        let kinds: Vec<u32> = unsafe {
+            let data: usize = field(self.address, 0x10);
+            list::<usize>(data, DEFINITIONS).into_iter().map(|buffer| field(buffer, 0x18)).collect()
+        };
+        kinds.iter().enumerate().filter(|(_, kind)| **kind == SCRATCH).map(|(number, _)| number).collect()
     }
 
     /// The vertices in one of its buffers. Only between the first and the last part of a step.

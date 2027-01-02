@@ -41,6 +41,8 @@ pub struct Cloth {
     pub frames: Vec<VolumeFrame>,
     /// How many times slower than usual time passes, or 1.
     pub slowdown: f32,
+    /// How long each [part](Operator::Simulate) of a step was when it fell last, in seconds.
+    part: Option<f32>,
     scratch: Vec<Vertices>,
     mode: Mode,
 }
@@ -101,6 +103,7 @@ impl Cloth {
             carried_from: Affine3A::IDENTITY,
             frames: vec![VolumeFrame { place: Affine3A::IDENTITY, turn: Mat3A::IDENTITY }; fabric.rules.len()],
             slowdown: 1.0,
+            part: None,
             scratch: fabric.scratch.iter().map(|&count| Vertices::new(count)).collect(),
             mode: Mode::Falling,
             fabric,
@@ -202,16 +205,40 @@ impl Cloth {
         self.set_mode(Mode::Falling);
     }
 
-    /// Goes through the operators of a step in their order. `run` gets each one, with the cloth and the bones that it may
-    /// change.
-    pub fn step(&mut self, bones: &mut [Affine3A], mut run: impl FnMut(&Operator, &mut Self, &mut [Affine3A])) {
+    /// Goes through the operators of a step in their order. `seconds` is how long the step is. `run` gets each operator,
+    /// with the cloth and the bones that it may change.
+    pub fn step(
+        &mut self,
+        bones: &mut [Affine3A],
+        seconds: f32,
+        mut run: impl FnMut(&Operator, &mut Self, &mut [Affine3A]),
+    ) {
         let fabric = Arc::clone(&self.fabric);
         let order = match (self.mode, &fabric.following) {
             (Mode::Following, Some(following)) => following,
             _ => &fabric.falling,
         };
-        for &number in order {
-            run(&fabric.operators[number], self, bones);
+        let operators = || order.iter().map(|&number| &fabric.operators[number]);
+        for operator in operators() {
+            if let Operator::Simulate { parts, .. } = operator {
+                self.change_part(seconds / (self.slowdown * *parts as f32), bones);
+            }
+        }
+        for operator in operators() {
+            run(operator, self, bones);
+        }
+    }
+
+    /// Says how long the parts of this step are. Particles keep their speed, which is the way that they went in a part.
+    fn change_part(&mut self, part: f32, bones: &[Affine3A]) {
+        match self.part.replace(part) {
+            None => self.start_to_carry(bones),
+            Some(last) if last != part => {
+                for (previous, position) in self.previous.iter_mut().zip(&self.particles.positions) {
+                    *previous = previous.lerp(*position, 1.0 - part / last);
+                }
+            }
+            Some(_) => {}
         }
     }
 }
