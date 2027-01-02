@@ -107,7 +107,7 @@ fn object_lines(
     lines.push(format!("{class}:"));
     if wanted.is_none() {
         // The timers of a script are not listed, as nobody can ask for them yet.
-        lines.push(format!("\tScript state: {state}"));
+        lines.push(format!("\tScript state = \"{state}\""));
     }
     if properties.is_empty() && wanted.is_none() {
         lines.push("\tNo auto properties".to_owned());

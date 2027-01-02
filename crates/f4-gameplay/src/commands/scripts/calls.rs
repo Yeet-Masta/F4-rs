@@ -2,7 +2,7 @@
 
 use f4_core::name::Name;
 use f4_script::{
-    Handle, Run,
+    Handle, Run, Value, ValueType,
     console::{Call, World as _},
 };
 
@@ -20,7 +20,7 @@ struct Found {
     /// The class of the script on the thing, or the one that a global function belongs to.
     class: Name,
     /// What it takes.
-    parameters: Vec<f4_script::ValueType>,
+    parameters: Vec<ValueType>,
 }
 
 /// `CallFunction`: runs a function of a script on a reference.
@@ -88,22 +88,22 @@ fn run(game: &mut Running<'_>, call: &Call<'_>, target: Option<Handle>, place: u
         Err(line) => return refuse(game, &line),
     };
     let (mut arguments, mut problems) = (Vec::with_capacity(found.parameters.len()), Vec::new());
+    let mut is_called = true;
     for (index, kind) in found.parameters.iter().enumerate() {
-        match words::value(scripts, text(call, place + 1 + index), kind, &scope) {
-            Ok(value) => arguments.push(value),
-            Err(problem) => {
-                problems.push(format!("Function {function} parameter {} failed conversion - {problem}", index + 1));
-            }
-        }
+        let value = words::value(scripts, text(call, place + 1 + index), kind, &scope);
+        // As in the original, only the last argument decides whether the function runs. It gets nothing for the others
+        // that are wrong.
+        is_called = value.is_ok();
+        arguments.push(value.unwrap_or_else(|problem| {
+            problems.push(format!("Function {function} parameter {} failed conversion - {problem}", index + 1));
+            Value::None
+        }));
     }
-    if problems.is_empty() {
-        if !scripts.run(Run { target, class: found.class, function, arguments, ticket: None }) {
-            game.print(&format!("Failed calling function {function} for unknown reasons"));
-        }
-        return Some(Outcome::Done);
+    if is_called && !scripts.run(Run { target, class: found.class, function, arguments, ticket: None }) {
+        problems.push(format!("Failed calling function {function} for unknown reasons"));
     }
     game.lines.extend(problems);
-    Some(Outcome::Failed)
+    Some(is_called.into())
 }
 
 /// Finds a function of a script on something, by the name of the script or among all of them.

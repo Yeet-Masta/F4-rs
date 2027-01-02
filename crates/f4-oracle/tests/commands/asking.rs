@@ -31,6 +31,11 @@ pub fn all(game: &Game) -> Vec<Asked> {
 }
 
 impl Asked {
+    /// The command with this name, whatever it does.
+    pub fn named(game: &Game, name: &str) -> Self {
+        Self::read(game, COMMANDS.named(name).unwrap_or_else(|| panic!("no {name}")))
+    }
+
     fn read(game: &Game, command: &'static Command) -> Self {
         /// Where the tables are, and the number of the first command in each.
         const TABLES: [(u16, usize); 2] = [(0x1000, 0x1_436f_6dd0), (0x100, 0x1_4370_6dc0)];
@@ -191,9 +196,11 @@ unsafe extern "win64" fn read_arguments(
     h: *mut u8,
     i: *mut u8,
     j: *mut u8,
+    k: *mut u8,
+    l: *mut u8,
 ) -> bool {
     GIVEN.with_borrow(|given| {
-        for (bytes, room) in given.iter().zip([a, b, c, d, e, f, g, h, i, j]) {
+        for (bytes, room) in given.iter().zip([a, b, c, d, e, f, g, h, i, j, k, l]) {
             // SAFETY: a command has a place for each of its parameters, with room for what its kind needs.
             unsafe { room.copy_from_nonoverlapping(bytes.as_ptr(), bytes.len()) };
         }

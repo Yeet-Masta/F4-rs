@@ -175,7 +175,8 @@ pub fn carry_out(game: &mut Running<'_>, call: &Call<'_>) -> Option<f32> {
 /// Changes a property of the first script on something that has one with this name. `place` is where the name stands
 /// among the arguments, and the value is behind it.
 ///
-/// Properties that are things of the game, lists or structs stay as they are.
+/// As in the original, those that a script has from its parent do not count, and those that are things of the game, lists
+/// or structs stay as they are.
 fn set_property(game: &mut Running<'_>, call: &Call<'_>, handle: Handle, place: usize) -> Option<()> {
     /// From here on, a name is not looked at. The variables of older scripts ended like this.
     const ENDING: &str = "_var";
@@ -187,11 +188,9 @@ fn set_property(game: &mut Running<'_>, call: &Call<'_>, handle: Handle, place: 
     }
     let name = Name::new(name.split(ENDING).next().unwrap_or_default());
     for object in scripts.machine().objects_on(handle).to_vec() {
-        let Some(class) = scripts.machine().class_of(object) else { continue };
-        let family = family(scripts, class);
         let machine = scripts.machine();
-        let mut properties = family.into_iter().filter_map(|class| machine.about(class)?.property(name));
-        let Some(kind) = properties.next().map(|property| property.kind) else { continue };
+        let property = machine.class_of(object).and_then(|class| machine.about(class)?.property(name));
+        let Some(kind) = property.map(|property| property.kind) else { continue };
         let value = match kind {
             ValueType::Text => Value::Text(value.into()),
             ValueType::Integer => Value::Integer(words::whole_number(value)),
