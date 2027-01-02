@@ -12,6 +12,7 @@ mod combat_targets {
     mod original;
     mod places;
     mod rings;
+    mod search;
     mod selectors;
     #[path = "../detection/stage.rs"]
     #[expect(dead_code, reason = "this needs less of it than detection")]

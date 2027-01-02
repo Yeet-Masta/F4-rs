@@ -19,9 +19,9 @@ const PEOPLE: u32 = 7;
 const TARGETS: u32 = 2;
 
 /// `CombatTargetLocationAngle`.
-type Numbers = [f32; 4];
+pub type Numbers = [f32; 4];
 
-fn numbers(angle: &Angle) -> Numbers {
+pub fn numbers(angle: &Angle) -> Numbers {
     // Only saves have the start and the end.
     let stand = Stand { owner: None, target: None, angle: *angle, offset: Vec3::ZERO };
     let data = written(|writer| stand.save(&Names { gone: vec![] }, writer));
@@ -30,13 +30,13 @@ fn numbers(angle: &Angle) -> Numbers {
 }
 
 /// `CombatTargetMap`, and the places that the game has made.
-struct Original {
+pub struct Original {
     map: Object,
-    stands: HashMap<StandKey, usize>,
+    pub stands: HashMap<StandKey, usize>,
 }
 
 impl Original {
-    fn new(game: &Game) -> Self {
+    pub fn new(game: &Game) -> Self {
         let map = Object::new(0x40);
         // SAFETY: its constructor, which also notes where the map is.
         unsafe { game.function::<unsafe extern "win64" fn(usize)>(0x1_4109_52d0)(map.address()) };
@@ -63,7 +63,7 @@ impl Original {
         unsafe { game.function::<CanTake>(0x1_4109_54b0)(self.map.address(), target, &who, angle) }
     }
 
-    fn take(&mut self, game: &Game, target: u32, who: u32, angle: &Numbers, offset: Vec3) -> usize {
+    pub fn take(&mut self, game: &Game, target: u32, who: u32, angle: &Numbers, offset: Vec3) -> usize {
         type Take = unsafe extern "win64" fn(usize, u32, &u32, &Numbers, &[f32; 3]) -> usize;
         // SAFETY: `ReserveTarget`.
         unsafe { game.function::<Take>(0x1_4109_5580)(self.map.address(), target, &who, angle, &offset.to_array()) }
@@ -75,7 +75,7 @@ impl Original {
         unsafe { game.function::<unsafe extern "win64" fn(usize, usize)>(0x1_4109_5750)(self.map.address(), stand) };
     }
 
-    fn angle_of(&self, game: &Game, target: u32, who: u32) -> Option<Numbers> {
+    pub fn angle_of(&self, game: &Game, target: u32, who: u32) -> Option<Numbers> {
         type AngleOf = unsafe extern "win64" fn(usize, u32, &u32, &mut Numbers) -> bool;
         let mut angle = [0.0; 4];
         // SAFETY: `GetReservedAngle`.
@@ -105,7 +105,7 @@ impl Original {
     }
 }
 
-fn all_bits(angles: impl IntoIterator<Item = Numbers>) -> Vec<Vec<u32>> {
+pub fn all_bits(angles: impl IntoIterator<Item = Numbers>) -> Vec<Vec<u32>> {
     angles.into_iter().map(bits).collect()
 }
 

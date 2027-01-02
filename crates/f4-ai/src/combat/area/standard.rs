@@ -97,7 +97,9 @@ impl Standard {
         let ball = Sphere { center, radius: radius * if facts.is_flying { settings.flying_mult } else { 1.0 } };
         let shape = Some(Solid::Ball(ball).into());
         let is_changed = bounds.shape != shape;
-        bounds.shape = shape;
+        if is_changed {
+            bounds.shape = shape;
+        }
         is_changed
     }
 }

@@ -389,6 +389,11 @@ impl Circle {
             return None;
         }
         let line = Segment::between(place.center, aim);
+        // As in the original, which divides by 0 here: one cannot go to the right at all, however far away somebody is
+        // who shoots straight up or down.
+        if line.vector().truncate().length_squared() == 0.0 {
+            return Some((Side::Right, -self.radius_angle));
+        }
         let reach = half_width + self.outer;
         if line.map_distance_squared_to(self.target) >= reach * reach {
             return None;
