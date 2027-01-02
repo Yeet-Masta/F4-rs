@@ -8,7 +8,7 @@ use f4_physics::{
     Joint, METER, Pose,
     body::{Lean, Limit, Motor},
 };
-use glam::Quat;
+use glam::{Quat, Vec3};
 
 use super::{
     NONE,
@@ -48,6 +48,7 @@ fn fixed(frames: [Pose; 2]) -> Joint {
         stiffness: 1.0,
         friction: 0.0,
         motor: None,
+        pull: None,
         strength: None,
     }
 }
@@ -79,13 +80,20 @@ fn kind(data: Fields) -> Result<Joint> {
 fn hinge(atoms: Fields) -> Result<Joint> {
     let limit = atoms.link("angLimit")?;
     let friction = atoms.link("angFriction")?;
+    let own_motor = atoms.link("angMotor")?;
+    let frames = frames(atoms)?;
     let mut joint = Joint {
         stiffness: limit.real("angularLimitsTauFactor")?,
         friction: when_enabled(friction, "maxFrictionTorque")? * TORQUE,
-        motor: motor(atoms.link("angMotor")?.optional_link("motor")?, TORQUE)?,
-        ..fixed(frames(atoms)?)
+        motor: motor(own_motor.optional_link("motor")?, TORQUE)?,
+        ..fixed(frames)
     };
     *axis(&mut joint.turn, limit, "limitAxis")? = angles(limit)?;
+    if own_motor.flag("isEnabled")? {
+        let around = Vec3::AXES.get(own_motor.number("motorAxis")?).copied();
+        let around = around.ok_or_else(|| invalid(&own_motor.0, "there are only three axes"))?;
+        joint.pull = Some(pull(Quat::from_axis_angle(around, own_motor.real("targetAngle")?), &frames));
+    }
     Ok(joint)
 }
 
@@ -94,7 +102,9 @@ fn limb(atoms: Fields) -> Result<Joint> {
     let [twist, cone, planes] = ["twistLimit", "coneLimit", "planesLimit"].map(|name| atoms.link(name));
     let (twist, friction) = (twist?, atoms.link("angFriction")?);
     // There is one for each axis, and all are the same.
-    let motors = atoms.link("ragdollMotors")?.list("motors")?;
+    let own_motors = atoms.link("ragdollMotors")?;
+    let motors = own_motors.list("motors")?;
+    let frames = frames(atoms)?;
     let first = motors.get(0).and_then(|motor| motor.as_object()).map(Fields);
     let mut joint = Joint {
         turn: [Limit::Free; 3],
@@ -102,13 +112,20 @@ fn limb(atoms: Fields) -> Result<Joint> {
         stiffness: twist.real("angularLimitsTauFactor")?,
         friction: when_enabled(friction, "maxFrictionTorque")? * TORQUE,
         motor: motor(first, TORQUE)?,
-        ..fixed(frames(atoms)?)
+        ..fixed(frames)
     };
+    if own_motors.flag("isEnabled")? {
+        // This is how the frame of the first body should be turned in the second body.
+        let [first, _] = frames.map(|frame| frame.rotation);
+        joint.pull = Some(Quat::from_mat3(&own_motors.axes("target_bRca")?) * first.conjugate());
+    }
     *axis(&mut joint.turn, twist, "twistAxis")? = angles(twist)?;
     Ok(joint)
 }
 
 /// A drawer, or something else that slides along one axis.
+///
+/// Some files switch its motor on, but none has one.
 fn slider(atoms: Fields) -> Result<Joint> {
     let limit = atoms.link("linLimit")?;
     let mut joint = Joint {
@@ -119,6 +136,11 @@ fn slider(atoms: Fields) -> Result<Joint> {
     let range = (limit.real("min")? * METER, limit.real("max")? * METER);
     *axis(&mut joint.slide, limit, "axisIndex")? = Limit::Between(range.0, range.1);
     Ok(joint)
+}
+
+/// How the first body is turned, seen from the second one, if the first frame is turned by `turn` against the second one.
+fn pull(turn: Quat, frames: &[Pose; 2]) -> Quat {
+    frames[1].rotation * turn * frames[0].rotation.conjugate()
 }
 
 /// The places of a joint in both of its bodies.

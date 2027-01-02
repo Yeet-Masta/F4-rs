@@ -79,17 +79,19 @@ pub const ANGLE_STEPS: f32 = 510.0 / PI;
 impl Solid {
     /// A shape that is one solid piece, in another size. There is none for others.
     pub fn new(shape: &Shape, scale: f32) -> Option<Self> {
-        let size = scale / METER;
+        // Divided, as most numbers then are what they were in meters, and not one digit more or less.
+        let size = |length: f32| length / METER * scale;
+        let place = |point: Vec3| point / METER * scale;
         match shape {
             Shape::Sphere { center, radius } => {
-                Some(Self { points: vec![*center * size], radius: radius * size, sides: Vec::new(), kind: Kind::Ball })
+                Some(Self { points: vec![place(*center)], radius: size(*radius), sides: Vec::new(), kind: Kind::Ball })
             }
-            Shape::Capsule { ends, radius } => Some(Self::capsule(ends.map(|end| end * size), radius * size)),
+            Shape::Capsule { ends, radius } => Some(Self::capsule(ends.map(place), size(*radius))),
             Shape::Convex { points, sides, corners, radius } => {
-                let points: Vec<_> = points.iter().map(|point| *point * size).collect();
-                let planes: Vec<_> = sides.iter().map(|side| (side.normal, side.distance * size)).collect();
+                let points: Vec<_> = points.iter().map(|&point| place(point)).collect();
+                let planes: Vec<_> = sides.iter().map(|side| (side.normal, size(side.distance))).collect();
                 let sides = known_sides(&points, &planes, corners).unwrap_or_else(|| with_corners(&points, &planes));
-                Some(Self { points, radius: radius * size, sides, kind: Kind::Edged })
+                Some(Self { points, radius: size(*radius), sides, kind: Kind::Edged })
             }
             Shape::Mesh(_) | Shape::Heights(_) | Shape::Compound(_) => None,
         }
@@ -97,8 +99,6 @@ impl Solid {
 
     /// Everything that is near a line: a very thin block around it, with almost all of the radius.
     fn capsule(ends: [Vec3; 2], radius: f32) -> Self {
-        /// How thick the block is, compared with the radius.
-        const THICKNESS: f32 = 0.01;
         /// The original does not work the angles of these sides out.
         const SPREAD: u8 = 4;
         /// The corners of each side, by the numbers of the corners. A bit that is set stands for the low end of an axis.
@@ -116,7 +116,7 @@ impl Solid {
         let along = way.try_normalize().unwrap_or(Vec3::X);
         let axes = Mat3::from_cols(along, across(along).0, across(along).1);
         let middle = (ends[0] + ends[1]) * 0.5;
-        let thickness = radius * THICKNESS;
+        let thickness = radius * CAPSULE_THICKNESS;
         let half_size = Vec3::new(length * 0.5 + thickness, thickness, thickness);
         let corner = |index: u16| {
             let sign = |axis: u16| if index >> axis & 1 == 0 { 1.0 } else { -1.0 };
@@ -128,7 +128,7 @@ impl Solid {
         };
         Self {
             points: (0..8).map(corner).collect(),
-            radius: radius - thickness,
+            radius: rim_of_capsule(radius),
             sides: SIDES.map(side).to_vec(),
             kind: Kind::Capsule,
         }
@@ -384,18 +384,18 @@ impl Polygon {
         polygon
     }
 
-    /// The same somewhere else.
-    #[must_use]
-    pub fn at(&self, place: &Place) -> Self {
-        let normal = place.rotation * self.normal;
-        let corners = self.corners().iter().map(|&corner| place.point(corner));
-        Self::new(normal, self.distance + normal.dot(place.position), corners)
-    }
-
     /// Its corners, counterclockwise if one looks at it from outside.
     pub fn corners(&self) -> &[Vec3] {
         &self.corners[..self.count]
     }
+}
+
+/// How thick the block inside of a capsule is, compared with its radius.
+const CAPSULE_THICKNESS: f32 = 0.01;
+
+/// How far a capsule reaches beyond the block inside of it. For another capsule, this is all of its radius.
+pub fn rim_of_capsule(radius: f32) -> f32 {
+    radius - radius * CAPSULE_THICKNESS
 }
 
 /// Two directions that are at right angles to another one and to each other.
@@ -561,6 +561,17 @@ mod tests {
             found.sides.into_iter().map(|side| Corners { corners: side.corners, spread: 9 }).collect();
         corners[0].corners = first.to_vec();
         Solid::new(&Shape::Convex { points, sides, corners, radius }, 1.0).expect("it is solid")
+    }
+
+    #[test]
+    fn most_lengths_keep_their_last_digit() {
+        let lengths = (1..=1000).map(|step| step as f32 * 0.001_37);
+        let comes_back = |&length: &f32| {
+            let block = Solid::new(&Shape::block(Vec3::splat(length * METER)), 1.0).expect("it is solid");
+            block.points[0] == Vec3::splat(-length) || block.points[7] == Vec3::splat(length)
+        };
+        // Times 1 / METER, it would be 8 of 10.
+        assert!(lengths.filter(comes_back).count() > 900);
     }
 
     #[test]

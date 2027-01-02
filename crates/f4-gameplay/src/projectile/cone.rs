@@ -27,11 +27,6 @@ settings! {
 impl Projectile {
     /// Lets a cone fly on and get wider.
     pub(super) fn widen(&mut self, moment: &mut Moment<'_>) {
-        if let Kind::Cone(cone) = &mut self.kind
-            && self.design.fade_time > 0.0
-        {
-            cone.opacity = ((self.design.lifetime - self.age) / self.design.fade_time).clamp(0.0, 1.0);
-        }
         if !self.has_range_left() {
             self.end(moment.events);
         }
@@ -131,9 +126,9 @@ impl Projectile {
         /// How long the last step before the end counts, in seconds.
         const LAST_STEP: f32 = 0.0333;
 
-        let Kind::Cone(cone) = &self.kind else { return true };
+        let Kind::Cone(_) = &self.kind else { return true };
         let is_on_its_way = self.state.contains(State::IS_LINE)
-            && cone.opacity > 0.0
+            && self.opacity > 0.0
             && self.range - (self.speed() * LAST_STEP).abs() >= self.distance;
         !self.state.contains(State::SETTLED) && !is_on_its_way
     }

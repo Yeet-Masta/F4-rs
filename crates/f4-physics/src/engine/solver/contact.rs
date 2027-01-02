@@ -12,6 +12,7 @@ use super::{
 use crate::engine::{
     contact::{Contact, Grip, Mark, Point, PointMemory},
     packed::cut,
+    rules::{Pact, Soft, Strongest},
 };
 
 /// What the solver remembers of a contact from step to step, besides its [points](PointMemory).
@@ -41,6 +42,10 @@ pub struct Prepared {
     /// Whether a push may be taken back in a later round, and even more than that. Then both do not come apart in this
     /// step. That is not so if they have just bounced.
     sticks: bool,
+    /// See [`Pact::lightness`].
+    lightness: Option<[f32; 2]>,
+    strongest: Option<Strongest>,
+    has_belt: bool,
 }
 
 /// A point of a contact.
@@ -60,6 +65,9 @@ pub struct Solved {
     pub impulses: [f32; 4],
     /// See [`Slide::held`].
     pub held: f32,
+    /// How hard all points would have been pushed in the last round if at least one was pushed harder than it
+    /// [may be](Strongest).
+    pub exceeded: Option<f32>,
 }
 
 /// A contact as it was found, and what a step has for all of them.
@@ -71,12 +79,21 @@ pub struct Task<'a> {
     pub marks: [Option<Mark>; 4],
     /// How their surfaces act on each other.
     pub grip: Grip,
+    /// What else they do, if anything.
+    pub pact: Option<&'a Pact>,
     /// What moves both bodies.
     pub ends: [End; 2],
     /// How strong gravity is.
     pub weight: f32,
     /// The rounds of the step.
     pub pace: &'a Pace,
+}
+
+impl Task<'_> {
+    /// What both surfaces do, if one of them is a belt.
+    fn belts(&self) -> Option<&Pact> {
+        self.pact.filter(|pact| pact.has_belt())
+    }
 }
 
 /// How fast what is deep may come out, in meters a second.
@@ -91,8 +108,15 @@ impl Memory {
     /// moved much. `points` is what is remembered of its points.
     pub fn prepare(&mut self, task: &Task, points: &mut [PointMemory], is_kept: bool) -> Box<Prepared> {
         let impulse = sum_of_impulses(points);
-        match self.prepared.take() {
-            Some(mut prepared) if is_kept && prepared.count == points.len() => {
+        let previous = self.prepared.take();
+        let is_kept = is_kept && previous.as_ref().is_some_and(|prepared| prepared.count == points.len());
+        if let Some(soft) = task.pact.and_then(|pact| pact.soft).filter(|_| !is_kept) {
+            for (memory, point) in points.iter_mut().zip(task.contact.points()) {
+                memory.offset = sunk(memory.offset, point.distance, &soft, task.pace);
+            }
+        }
+        match previous {
+            Some(mut prepared) if is_kept => {
                 prepared.go_on(task, points, impulse, &mut self.slide);
                 prepared
             }
@@ -139,9 +163,31 @@ impl Prepared {
         };
         let center = leading(ends).center;
         let height = points.first().map_or(0.0, |first| (first.position - center).dot(normal));
-        let mut prepared = Self { normal, plane, height, points: rows, count: points.len(), friction, sticks: true };
+        let mut prepared = Self {
+            normal,
+            plane,
+            height,
+            points: rows,
+            count: points.len(),
+            friction,
+            sticks: true,
+            lightness: task.pact.and_then(|pact| pact.lightness),
+            strongest: task.pact.and_then(|pact| pact.strongest),
+            has_belt: false,
+        };
         if grip.bounce != 0.0 {
             prepared.bounce(task, known);
+        }
+        if let Some(soft) = task.pact.and_then(|pact| pact.soft) {
+            for row in &mut prepared.points {
+                row.mass *= soft.damping;
+                if row.wanted > 0.0 {
+                    row.wanted *= soft.part_out();
+                }
+            }
+        }
+        if let Some(belts) = task.belts() {
+            prepared.pull(belts, points, &mut known.slide, pace);
         }
         prepared
     }
@@ -157,7 +203,8 @@ impl Prepared {
         let Some(returns) = known.bounce.update(task.marks, &speeds[..self.count], task.weight, task.pace) else {
             return;
         };
-        let give = first.inverse_mass + second.inverse_mass;
+        let [light, other] = self.lightness.unwrap_or([1.0; 2]);
+        let give = first.inverse_mass * light + second.inverse_mass * other;
         for (row, speed) in self.points.iter_mut().zip(returns) {
             if let Some(speed) = speed {
                 // What is hit off its center goes back with less.
@@ -190,6 +237,34 @@ impl Prepared {
             let patch = Patch { normal: self.normal, points: &points[..count], impulse, friction: grip.friction };
             self.friction = Some(Friction::new(&patch, ends, slide, pace));
         }
+        if let Some(soft) = task.pact.and_then(|pact| pact.soft) {
+            for (row, memory) in self.points.iter_mut().zip(memory) {
+                let distance = -row.wanted * pace.room_of_speed;
+                let offset = sunk(memory.offset, distance + memory.offset, &soft, pace);
+                row.wanted = -pace.push_back * (distance - (offset - memory.offset));
+                memory.offset = offset;
+            }
+        }
+        if let Some(belts) = task.belts() {
+            let (points, count) = self.points_now(ends, pace);
+            self.pull(belts, &points[..count], slide, pace);
+        }
+    }
+
+    /// Lets belts pull both along.
+    fn pull(&mut self, belts: &Pact, points: &[Point], slide: &mut Slide, pace: &Pace) {
+        self.has_belt = true;
+        let middle = points.iter().map(|point| point.position).sum::<Vec3>() * (points.len() as f32).recip();
+        let drag = belts.drag(middle, self.normal);
+        slide.pull(&drag, self.normal, pace);
+        if let Some(friction) = &mut self.friction {
+            friction.pull(&drag, self.normal, slide.held, pace);
+        }
+    }
+
+    /// Whether a belt pulls at it.
+    pub fn has_belt(&self) -> bool {
+        self.has_belt
     }
 
     /// Where its points are by now. They move and turn with the second body, or with the first one if the second never
@@ -218,19 +293,36 @@ impl Prepared {
     }
 
     /// Pushes both apart where they come together, and then slows them down along the surface.
-    pub fn solve(&self, movers: &mut [Mover; 2], is_last: bool, solved: &mut Solved) {
+    pub fn solve(&self, movers: &mut [Mover; 2], round: usize, pace: &Pace, solved: &mut Solved) {
+        let real = *movers;
+        if let Some(lightness) = self.lightness {
+            for (mover, lightness) in movers.iter_mut().zip(lightness.map(cut)) {
+                mover.inverse_mass *= lightness;
+                mover.inverse_inertia *= lightness;
+            }
+        }
+        let (mut is_exceeded, mut sum) = (false, 0.0);
         for (row, impulse) in self.points.iter().zip(&mut solved.impulses).take(self.count) {
             let missing = row.wanted - speed_apart(movers, self.normal, &row.arms);
             if impulse.max(missing) <= 0.0 {
                 continue;
             }
             let least = if self.sticks { -*impulse } else { 0.0 };
-            let more = (row.mass * missing).max(least);
+            let mut more = (row.mass * missing).max(least);
+            sum += more;
+            if let Some(Strongest { impulse, left }) = self.strongest.filter(|strongest| more > strongest.impulse) {
+                is_exceeded = true;
+                more = impulse * left;
+            }
             *impulse += more;
             push(movers, more, self.normal, &row.arms);
         }
         if let Some(friction) = &self.friction {
-            friction.solve(movers, is_last, &mut solved.held);
+            friction.solve(movers, round, pace, &mut solved.held);
+        }
+        solved.exceeded = is_exceeded.then_some(sum);
+        for (mover, real) in movers.iter_mut().zip(real) {
+            (mover.inverse_mass, mover.inverse_inertia) = (real.inverse_mass, real.inverse_inertia);
         }
     }
 }
@@ -265,6 +357,11 @@ fn room_left(distance: f32, speed: f32, memory: &mut PointMemory, is_new_side: b
     memory.last
 }
 
+/// How much of the depth of a point in something soft is not seen, so that it comes out slowly.
+fn sunk(offset: f32, distance: f32, soft: &Soft, pace: &Pace) -> f32 {
+    offset.min(0.0).min(distance + soft.way_out * pace.seconds)
+}
+
 /// How hard all points were pushed together.
 fn sum_of_impulses(points: &[PointMemory]) -> f32 {
     match points {
@@ -288,9 +385,12 @@ mod tests {
             count: 1,
             friction: None,
             sticks: true,
+            lightness: None,
+            strongest: None,
+            has_belt: false,
         };
         let mut memory = Memory::default();
-        memory.keep(Box::new(prepared), &Solved { impulses: [1.0, 0.0, 0.0, 0.0], held: 0.7 });
+        memory.keep(Box::new(prepared), &Solved { impulses: [1.0, 0.0, 0.0, 0.0], held: 0.7, exceeded: None });
         // The original keeps the upper 16 of the 32 bits: 0.7 is 0x3f333333.
         assert_eq!((memory.slide.held, memory.pushed), (f32::from_bits(0x3f33_0000), true));
     }

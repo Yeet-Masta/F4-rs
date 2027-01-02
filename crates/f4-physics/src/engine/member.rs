@@ -8,10 +8,13 @@ use super::{
     Engine, Group, MotionKey, Mover, Start, Waking,
     body::{Activity, Body, Place},
     grid::Box16,
+    joint::Held,
     motion::Motion,
+    packed::PackedRotation,
     properties::Properties,
     quality::Quality,
     reach::{self, TOLERANCE},
+    rotation,
     weight::Weight,
 };
 use crate::{
@@ -40,7 +43,7 @@ impl Engine {
         }
         for (&body, description) in bodies.iter().zip(&system.bodies) {
             let pose = description.pose;
-            let rotation = place.rotation * Mat3::from_quat(pose.rotation);
+            let rotation = place.rotation * rotation::matrix(pose.rotation);
             let place = Place { rotation, position: place.point(pose.position) / METER };
             self.put(body, place, Waking::All);
         }
@@ -52,9 +55,19 @@ impl Engine {
             let frames = joint.frames.map(|frame| Pose { position: frame.position * place.scale, ..frame });
             let joint = Joint { frames, ..*joint };
             // A joint whose bodies do not exist holds nothing.
-            second.is_none_or(|second| second.is_some()).then_some((*bodies.get(first)?, second.flatten(), joint))
+            second.is_none_or(|second| second.is_some()).then_some(((*bodies.get(first)?, second.flatten()), joint))
         };
-        self.groups.insert(key, Group { joints: system.joints.iter().filter_map(keys).collect(), drive: None });
+        let joints = system.joints.iter().enumerate().filter_map(|(place, joint)| Some((place, keys(joint)?)));
+        let joints = joints.zip(self.joints_made..);
+        let joints: Vec<_> =
+            joints.map(|((place, (bodies, joint)), age)| Held::new(bodies, joint, place, age)).collect();
+        self.joints_made += joints.len() as u64;
+        for held in &joints {
+            if let (first, Some(second)) = held.bodies {
+                self.tie([first, second]);
+            }
+        }
+        self.groups.insert(key, Group { joints, drive: None });
         key
     }
 
@@ -76,6 +89,10 @@ impl Engine {
             body.quality = Quality::Moving;
         }
         self.hold_together(key, motion);
+        // What was worked out from the motion has lost some digits on the way through the world.
+        if let Some(body) = self.bodies.get_mut(key) {
+            body.axes = PackedRotation::new(weight.axes);
+        }
     }
 
     /// Makes a motion for something with a weight in a body, without giving it to the body.
@@ -239,6 +256,7 @@ impl Engine {
         for &key in &bodies {
             self.let_go(key);
             self.bodies.remove(key);
+            self.rulebook.forget(key);
             self.todo_for(key).is_gone = true;
         }
         self.world.take_out(system);
@@ -246,6 +264,8 @@ impl Engine {
         self.triggers.retain(|body| self.bodies.contains_key(*body));
         self.woken.retain(|body| self.bodies.contains_key(*body));
         self.tired.retain(|body| self.bodies.contains_key(*body));
+        self.roused.retain(|body| self.bodies.contains_key(*body));
+        self.rested.retain(|body| self.bodies.contains_key(*body));
     }
 
     /// Takes the bodies of a system out of the world, but keeps them, so that they can [come back](Self::show).
@@ -276,11 +296,11 @@ impl Engine {
         let mut found = vec![body];
         let mut next = 0;
         while let Some(&body) = found.get(next) {
-            for (first, second, _) in &group.joints {
+            for &Held { bodies: (first, second), .. } in &group.joints {
                 let Some(second) = second else { continue };
-                let other = if *first == body { second } else { first };
-                if (*first == body || *second == body) && !found.contains(other) {
-                    found.push(*other);
+                let other = if first == body { second } else { first };
+                if (first == body || second == body) && !found.contains(&other) {
+                    found.push(other);
                 }
             }
             next += 1;
@@ -583,6 +603,14 @@ impl Engine {
         }
     }
 
+    /// Takes a motion and all its bodies from those that are awake.
+    pub(super) fn stop_motion(&mut self, key: MotionKey) {
+        for body in self.motions.get(key).map(|motion| motion.bodies.clone()).unwrap_or_default() {
+            self.stop_one(body);
+        }
+        self.still(key);
+    }
+
     /// Lets the solver move a motion.
     fn start(&mut self, key: MotionKey) {
         let Some(motion) = self.motions.get_mut(key).filter(|motion| motion.place.is_none()) else { return };
@@ -703,4 +731,45 @@ fn weight(body: &description::Body, scale: f32) -> Weight {
         None => Mass::of(&body.shape).map_or(known, |mass| Weight::from(mass).weighing(known.kilograms)),
     };
     weight.scaled(scale)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use glam::Quat;
+
+    use super::*;
+    use crate::{
+        Filter, Layers, Physics, Shape,
+        body::{Damping, TopSpeed},
+        engine::Space,
+    };
+
+    /// The least that is off to one side is cut off to a whole step to that side, so the last digits have to stay.
+    #[test]
+    fn axes_are_packed_as_they_are_described() {
+        let axes = Quat::from_xyzw(-1e-9, 1e-9, -1e-9, 1.0);
+        let mut engine = Engine::new(Layers { collides: [0; 64], triggers: 0 }, Space::EXTERIOR);
+        for turn in 0..50 {
+            let rotation = Quat::from_scaled_axis(Vec3::new(0.3, 0.7, -0.2) * turn as f32);
+            let body = description::Body {
+                pose: Pose { rotation, ..Pose::default() },
+                shape: Arc::new(Shape::block(Vec3::ONE * METER)),
+                materials: Vec::new(),
+                motion: Mover::Dynamic,
+                mass: Mass { kilograms: 1.0, center: Vec3::ZERO, inertia: Some(Vec3::ONE), axes },
+                shape_mass: None,
+                damping: Damping::default(),
+                top_speed: TopSpeed::default(),
+                filter: Filter::default(),
+                is_trigger: false,
+                reports_hits: false,
+                starts_held: false,
+            };
+            let system = engine.add(&System { bodies: vec![body], joints: Vec::new() }, &Transform::IDENTITY);
+            let body = Physics::bodies(&engine, system)[0];
+            assert_eq!(engine.bodies[body].axes, PackedRotation::new(axes), "{rotation}");
+        }
+    }
 }

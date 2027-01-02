@@ -4,7 +4,7 @@ pub mod extra;
 
 use f4_formats::plugin::Tag;
 
-use crate::{FormType, Link, condition::Conditions, image::ImageModifier, model::Model, record::Field};
+use crate::{FormType, Forms, Link, condition::Conditions, image::ImageModifier, model::Model, record::Field};
 
 /// One movement of the camera.
 #[derive(Clone, Debug, PartialEq)]
@@ -149,6 +149,10 @@ impl FormType for CameraPath {
             }
             _ => self.conditions.read(field),
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        self.shots.retain(|&shot| forms.has(shot));
     }
 }
 

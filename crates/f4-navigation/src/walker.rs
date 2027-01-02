@@ -76,7 +76,7 @@ pub struct Walker {
 
 impl Walker {
     /// Whether it takes only ways for large actors.
-    pub(crate) fn is_large(&self, settings: &PathSettings) -> bool {
+    pub fn is_large(&self, settings: &PathSettings) -> bool {
         self.moves.contains(Moves::LARGE) || self.radius >= settings.large_radius
     }
 }

@@ -321,7 +321,7 @@ impl solver::Hold for Extra {
         for contact in &mut self.0 {
             let places = contact.places.map(|place| place.map_or(0, |(cell, place)| movers.place_in(cell, place)));
             let mut pair = movers.pair(places);
-            contact.solve(pace, round + 1 == pace.rounds, &mut pair);
+            contact.solve(round, pace, &mut pair);
             movers.set_pair(places, pair);
         }
     }
@@ -346,7 +346,7 @@ impl Contact {
         }
     }
 
-    fn solve(&mut self, pace: &Pace, is_last: bool, movers: &mut [Mover; 2]) {
+    fn solve(&mut self, round: usize, pace: &Pace, movers: &mut [Mover; 2]) {
         let normal = self.normal;
         if self.prepared.is_none() {
             self.prepared = Some(self.prepare(pace));
@@ -357,7 +357,7 @@ impl Contact {
         prepared.impulse += more;
         push(movers, more, normal, &prepared.arms);
         if let Some(friction) = &prepared.friction {
-            friction.solve(movers, is_last, &mut 0.0);
+            friction.solve(movers, round, pace, &mut 0.0);
         }
     }
 }

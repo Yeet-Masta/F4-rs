@@ -2,7 +2,9 @@
 
 use f4_formats::plugin::Tag;
 
-use crate::{Any, FormType, Link, record::Field};
+use crate::{
+    Any, FormType, Forms, Link, faction::Faction, person::Person, record::Field, world_location::WorldLocation,
+};
 
 /// Areas whose enemies fit the level of the player.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -18,7 +20,7 @@ pub struct EncounterZone {
     /// Bits that say how it works. What they mean is not known yet.
     pub flags: u8,
     /// The highest level of the enemies. 0 if there is none.
-    pub highest_level: i8,
+    pub highest_level: u8,
 }
 
 impl FormType for EncounterZone {
@@ -37,5 +39,10 @@ impl FormType for EncounterZone {
                 self.highest_level = 0;
             }
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        forms.only(&mut self.owner, &[Person::TAG, Faction::TAG]);
+        forms.only(&mut self.location, &[WorldLocation::TAG]);
     }
 }

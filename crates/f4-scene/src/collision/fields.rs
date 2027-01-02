@@ -53,6 +53,14 @@ impl<'a> Fields<'a> {
         self.member(name, |value| if let Value::Quaternion(rotation) = value { Some(unit(rotation)) } else { None })
     }
 
+    /// A rotation that is there as its three axes.
+    pub fn axes(self, name: &str) -> Result<Mat3> {
+        self.member(name, |value| {
+            let Value::Matrix3(axes) = value else { return None };
+            Some(Mat3::from_cols(axes[0].truncate(), axes[1].truncate(), axes[2].truncate()))
+        })
+    }
+
     /// A place and a rotation, whose place is in units of the game then.
     pub fn place(self, name: &str) -> Result<Transform> {
         self.member(name, |value| {

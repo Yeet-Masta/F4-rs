@@ -3,6 +3,7 @@
 use glam::Vec3;
 
 use super::{
+    nearest::{self, Nearest},
     overlap::{Overlap, Picked},
     solid::{ANGLE_STEPS, Face, Kind, Solid},
 };
@@ -11,6 +12,7 @@ use crate::{
     engine::{
         body::{Drift, Place},
         motion::Motion,
+        packed::PackedDirection,
         solver::Memory,
     },
 };
@@ -54,7 +56,9 @@ pub struct Touch {
     /// How they touch, if they do.
     pub surface: Option<Surface>,
     /// Where they were the nearest when somebody looked.
-    start: distance::Start,
+    start: nearest::Start,
+    /// The same if they were in each other.
+    inside: distance::Start,
 }
 
 /// How two pieces touch each other.
@@ -65,7 +69,7 @@ pub struct Surface {
     /// The corner of the first one that was the nearest to a triangle inside of a surface, if there are four points.
     start: Option<u8>,
     /// From the second to the first, in the world.
-    normal: Vec3,
+    normal: PackedDirection,
     /// By how much both together may still turn until the sides are looked for anew, in steps of [`Drift::turned`].
     turn: u8,
     /// The same for taking the contact as it is.
@@ -162,6 +166,13 @@ impl Contact {
         Self { normal, points, count, nearest, plate: None, is_new: true, is_new_side: true }
     }
 
+    /// A contact of two capsules.
+    pub(super) fn of_capsules(normal: Vec3, points: impl Iterator<Item = Point>, is_new: bool) -> Self {
+        let mut all = [Point::default(); Overlap::MOST];
+        let count = points.zip(&mut all).map(|(point, place)| *place = point).count();
+        Self { is_new, is_new_side: is_new, ..Self::new(normal, all, count) }
+    }
+
     /// The points.
     pub fn points(&self) -> &[Point] {
         &self.points[..self.count]
@@ -174,6 +185,11 @@ impl Contact {
 }
 
 impl Touch {
+    /// A touch of which all is known.
+    pub(super) fn of(surface: Surface) -> Self {
+        Self { surface: Some(surface), ..Self::default() }
+    }
+
     /// Looks where two pieces touch, and remembers it. What is left from the last step saves work.
     pub fn update(&mut self, first: &Piece, second: &Piece, search: &Search) -> Option<Contact> {
         let is_round = [first, second].iter().any(|piece| piece.solid.kind == Kind::Ball);
@@ -184,8 +200,9 @@ impl Touch {
             let turned = u16::from(first.drift.turned) + u16::from(second.drift.turned);
             surface.turn = u16::from(surface.turn).saturating_sub(turned) as u8;
             if surface.turn > 0 {
-                let normal = surface.normal;
-                if let Some(contact) = surface.overlap(first, second, faces, normal, None) {
+                let normal = surface.normal.get();
+                let in_first = first.place.rotation.transpose() * normal;
+                if let Some(contact) = surface.overlap(first, second, faces, [normal, in_first], None) {
                     return Some(contact);
                 }
             }
@@ -197,12 +214,11 @@ impl Touch {
         let normal = first.place.rotation * closest.normal;
         let is_new = self.surface.is_none();
         let surface = self.surface.get_or_insert_with(|| Surface::new(normal));
-        surface.normal = normal;
+        surface.normal = PackedDirection::new(normal);
         if !is_round {
             let nearest = surface.find_faces(first, second, &closest, known);
-            if let Some(mut contact) =
-                surface.overlap(first, second, nearest.0, normal, Some((nearest.1, closest.distance)))
-            {
+            let (normals, looked_for) = ([normal, closest.normal], Some((nearest.1, closest.distance)));
+            if let Some(mut contact) = surface.overlap(first, second, nearest.0, normals, looked_for) {
                 contact.is_new = is_new;
                 contact.is_new_side |= is_new;
                 surface.contact = contact;
@@ -212,33 +228,43 @@ impl Touch {
             surface.faces = None;
             surface.turn = 0;
         }
-        let contact = surface.single(first, second, &closest, is_new);
+        let contact = surface.single(first, second, normal, &closest, is_new);
         Some(contact)
     }
 
     /// Finds the nearest points, unless the pieces are too far apart to touch in the next step.
     fn look(&mut self, first: &Piece, second: &Piece, search: &Search) -> Option<Closest> {
         let relative = second.place.seen_from(&first.place);
-        let moved: Vec<_> = second.solid.points.iter().map(|&point| relative.point(point)).collect();
-        let closest = distance::between(&first.solid.points, &moved, &mut self.start);
-        let (normal, distance) = (-closest.normal, closest.distance);
         let radii = first.solid.radius + second.solid.radius;
         let way = f32::from(first.drift.reach) + f32::from(second.drift.reach);
         let limit = Drift::meters(way) + radii;
+        let pieces = [&first.solid.points[..], &second.solid.points[..]];
+        let (normal, on_first, distance) = match nearest::search(pieces, &relative, limit, &mut self.start) {
+            Nearest::Apart { normal, point, distance } => (normal, point, distance),
+            Nearest::TooFar(distance) => {
+                self.slack = Drift::steps(distance - limit);
+                return None;
+            }
+            Nearest::Inside => {
+                let moved: Vec<_> = second.solid.points.iter().map(|&point| relative.point(point)).collect();
+                let closest = distance::between(&first.solid.points, &moved, &mut self.inside);
+                (-closest.normal, closest.point, closest.distance)
+            }
+        };
         if distance >= limit {
             self.slack = Drift::steps(distance - limit);
             return None;
         }
         self.slack = 0;
         if search.linear_only && distance > search.tolerance + radii {
-            let point = first.place.point(closest.point);
+            let point = first.place.point(on_first);
             let velocity = |piece: &Piece| piece.motion.map_or(Vec3::ZERO, |motion| motion.velocity_at(point));
             let approach = (velocity(second) - velocity(first)).dot(first.place.rotation * normal);
             if distance > (approach * search.seconds).max(0.0) + search.tolerance + radii {
                 return None;
             }
         }
-        Some(Closest { normal, point: closest.point, distance })
+        Some(Closest { normal, point: on_first, distance })
     }
 
     /// Whether the contact of the last step can stay as it is, and if so, that contact.
@@ -298,7 +324,7 @@ impl Surface {
         Self {
             faces: None,
             start: None,
-            normal,
+            normal: PackedDirection::new(normal),
             turn: 0,
             kept_turn: 0,
             kept_way: 0,
@@ -309,6 +335,17 @@ impl Surface {
             memory: Memory::default(),
             contact,
         }
+    }
+
+    /// Takes the points of two capsules, each with its mark and what the solver remembers of it.
+    pub(super) fn set_ends(&mut self, contact: Contact, points: &[(u8, PointMemory)]) {
+        for (place, &(mark, memory)) in points.iter().enumerate().take(Overlap::MOST) {
+            self.corners[place] = mark;
+            self.points[place] = memory;
+        }
+        self.normal = PackedDirection::new(contact.normal);
+        self.count = contact.count;
+        self.contact = contact;
     }
 
     /// The side of the first one that touches.
@@ -391,19 +428,18 @@ impl Surface {
     /// Works out the contact from two sides that lie over each other. There is none if they do not, or if other sides may
     /// be nearer.
     ///
-    /// `looked_for` is the nearest point and its distance, if the sides were looked for in this step.
+    /// `normals` points from the second to the first, in the world and in the first one. `looked_for` is the nearest point
+    /// and its distance, if the sides were looked for in this step.
     fn overlap(
         &mut self,
         first: &Piece,
         second: &Piece,
         faces: [Face; 2],
-        normal: Vec3,
+        [normal, normal_in_first]: [Vec3; 2],
         looked_for: Option<(Vec3, f32)>,
     ) -> Option<Contact> {
-        let to_first = first.place.rotation.transpose();
-        let normal_in_first = (to_first * normal).normalize();
         let [one, other] = [first.solid.polygon(faces[0]), second.solid.polygon(faces[1])];
-        let overlap = Overlap::new(&one, &other.at(&second.place.seen_from(&first.place)), normal_in_first);
+        let overlap = Overlap::new(&one, &other, &second.place.seen_from(&first.place), normal_in_first);
 
         let has_other_faces = self.faces != Some(faces);
         let mut offsets = None;
@@ -532,14 +568,14 @@ impl Surface {
     }
 
     /// A contact in one point, for what is round or only touches with an edge.
-    fn single(&mut self, first: &Piece, second: &Piece, closest: &Closest, is_new: bool) -> Contact {
+    fn single(&mut self, first: &Piece, second: &Piece, normal: Vec3, closest: &Closest, is_new: bool) -> Contact {
         let radii = first.solid.radius + second.solid.radius;
         let on_second = closest.point - closest.normal * (closest.distance - second.solid.radius);
         let position = first.place.point(on_second);
         let point = Point { position, distance: closest.distance - radii };
         self.count = self.count.max(1);
         self.contact = Contact {
-            normal: self.normal,
+            normal,
             points: [point; Overlap::MOST],
             count: 1,
             nearest: (position, closest.distance),
@@ -552,6 +588,11 @@ impl Surface {
 }
 
 impl Piece<'_> {
+    /// Where the front of a triangle points to. Only what comes from there touches it. Nothing else has a front.
+    pub fn front(&self) -> Option<Vec3> {
+        self.plate().map(|plate| plate.normal)
+    }
+
     /// What a triangle is like in the world.
     fn plate(&self) -> Option<Plate> {
         let Kind::Plate = self.solid.kind else { return None };

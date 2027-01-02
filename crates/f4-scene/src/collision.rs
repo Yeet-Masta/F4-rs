@@ -129,7 +129,7 @@ fn mass(motion: Fields, pose: Pose) -> Result<Mass> {
     let body = Transform { rotation: Mat3::from_quat(pose.rotation), translation: pose.position, scale: 1.0 };
     let held = Mass {
         center: body.inverse().point(motion.vector("centerOfMassWorld")? * METER),
-        axes: pose.rotation.inverse() * motion.rotation("orientation")?,
+        axes: Mass::axes_in(pose.rotation, motion.rotation("orientation")?),
         ..Mass::default()
     };
     if inverse <= 0.0 {
@@ -142,8 +142,19 @@ fn mass(motion: Fields, pose: Pose) -> Result<Mass> {
 }
 
 /// A rotation that is one, also if a file has some that are not quite.
+///
+/// If only the last digits are off, they stay, as they can decide how bodies lie on each other.
 fn unit(rotation: Quat) -> Quat {
-    if rotation.length_squared() > 0.0 { rotation.normalize() } else { Quat::IDENTITY }
+    const ROUNDING: f32 = 1e-6;
+
+    let squared = rotation.length_squared();
+    if (squared - 1.0).abs() < ROUNDING {
+        rotation
+    } else if squared > 0.0 {
+        rotation.normalize()
+    } else {
+        Quat::IDENTITY
+    }
 }
 
 #[cfg(test)]

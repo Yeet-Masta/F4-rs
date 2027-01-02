@@ -17,7 +17,7 @@ use crate::{
     conditions::{conditions, same_conditions},
     field,
     labels::make_labels,
-    map_entries,
+    linked, map_entries,
     models::{same_path, same_swapped_model},
     navigation::register_cells_and_doors,
     parts::same_object,
@@ -43,7 +43,12 @@ fn same_loading_screen(ours: &Form<LoadingScreen>, theirs: &GameForm) {
 }
 
 fn same_collection(ours: &Form<StaticCollection>, theirs: &GameForm) {
-    let ours = &ours.data;
+    let id = ours.id;
+    let mut ours = ours.data.clone();
+    if linked::is_linked() {
+        // The plugin of the test has no name.
+        ours.model.model.path = Some(StaticCollection::file("", id));
+    }
     same_swapped_model(&ours.model, theirs, 0x68);
     // SAFETY: the places and types are those of the original's classes.
     let theirs: BTreeMap<u64, Vec<[u32; 7]>> = unsafe {

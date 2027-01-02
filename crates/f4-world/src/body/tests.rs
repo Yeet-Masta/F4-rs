@@ -48,6 +48,7 @@ fn joint(first: usize, second: usize) -> Joint {
         stiffness: 1.0,
         friction: 0.0,
         motor: None,
+        pull: None,
         strength: None,
     }
 }

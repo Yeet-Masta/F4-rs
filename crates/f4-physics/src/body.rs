@@ -6,6 +6,7 @@ use glam::{Quat, Vec3};
 
 use crate::{
     METER,
+    engine::rotation::inverse_product,
     shape::{Bounds, Material, Shape},
 };
 
@@ -93,6 +94,16 @@ pub struct Mass {
     pub axes: Quat,
 }
 
+impl Mass {
+    /// How axes are turned in a body if both rotations are those in the world.
+    ///
+    /// Engines may keep the result with few digits and cut the others off. A difference in the last digit of these two
+    /// rotations then becomes a much larger one, so they should come as they are in the file.
+    pub fn axes_in(body: Quat, axes: Quat) -> Quat {
+        inverse_product(body, axes)
+    }
+}
+
 /// Which part of its speed a body loses each second by itself.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Damping {
@@ -155,9 +166,14 @@ pub struct Joint {
     /// How hard it rubs against being turned, as the highest torque, or against sliding, as the highest force. 0 for
     /// not at all.
     pub friction: f32,
-    /// What can move it by itself. It does nothing before somebody [drives](crate::Physics::drive) it.
+    /// What can move it by itself. It does nothing before somebody [drives](crate::Physics::drive) it, unless there is a
+    /// [pull](Self::pull).
     pub motor: Option<Motor>,
-    /// How hard one must pull to break it. Most cannot break.
+    /// Where its motor pulls from the beginning, until somebody drives the joint or switches all motors off: how the
+    /// first body should be turned, seen from the second one.
+    pub pull: Option<Quat>,
+    /// How much it can hold in a single step before it breaks: an impulse, in kilograms times units a second. A force that
+    /// lasts for a step of 1/60 second counts for a sixtieth of it. Most cannot break.
     pub strength: Option<f32>,
 }
 

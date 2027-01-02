@@ -6,10 +6,11 @@ mod extra_ranks;
 use f4_formats::plugin::Tag;
 
 use crate::{
-    Any, FormType, Link,
+    Any, FormType, Forms, Link,
+    cell::Cell,
     condition::Conditions,
     list::{FormList, Outfit},
-    location::Location,
+    location::{Location, Place},
     record::Field,
 };
 
@@ -227,6 +228,13 @@ impl FormType for Faction {
                 }
             }
             _ => {}
+        }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        self.reactions.retain(|reaction| reaction.to.is_some_and(|other| forms.exists(other)));
+        if let Some(Location { place: Place::Cell(cell), .. }) = &mut self.vendor.location {
+            forms.only(cell, &[Cell::TAG]);
         }
     }
 }

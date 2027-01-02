@@ -176,7 +176,9 @@ pub fn world(game: &Game) -> World<'_> {
         functions[INJECT] = inject as Inject as usize;
         *solver = Box::leak(functions).as_ptr();
     }
-    World { game, memory }
+    let mut world = World { game, memory };
+    world.open_backs();
+    world
 }
 
 /// Lets a game go on as it does, but without a solver. `action` gets it.

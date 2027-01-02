@@ -7,6 +7,7 @@ mod find;
 pub mod flags;
 pub mod made;
 mod marker;
+pub mod number;
 pub mod parts;
 mod sounds;
 pub mod sources;
@@ -26,6 +27,7 @@ use f4_formats::{
 };
 
 use crate::{
+    Forms,
     record::{Field, Origin},
     script::Scripts,
     sound::SoundTags,
@@ -147,6 +149,11 @@ pub trait FormType: Clone + Default {
 
     /// Puts right what the fields of a record left wrong.
     fn finish(&mut self, _record_flags: u32) {}
+
+    /// Puts right what only shows when all plugins are read, such as lists with forms that do not exist.
+    ///
+    /// `forms` has no contents of the forms of this type meanwhile, and all others.
+    fn link(&mut self, _: &Forms) {}
 }
 
 /// A form of one type.
@@ -227,6 +234,16 @@ impl<T: FormType> Form<T> {
         }
         self.data.finish(record.flags);
         Ok((self, unread))
+    }
+
+    /// Puts right what only shows when all plugins are read.
+    pub(crate) fn link(&mut self, forms: &Forms) {
+        self.data.link(forms);
+        let count = self.templates.len();
+        for template in &mut self.templates {
+            template.parent = template.parent.filter(|&parent| usize::from(parent) < count);
+        }
+        template::take_levels_of_parents(&mut self.templates);
     }
 
     fn read_common(&mut self, field: &mut Field<'_>) {

@@ -10,6 +10,7 @@ use super::{
     packed::{PackedRotation, cut},
     properties::Properties,
     quality::Quality,
+    rotation,
     weight::Weight,
 };
 use crate::{
@@ -96,9 +97,12 @@ pub struct Drift {
 }
 
 impl Place {
+    /// Where the world itself is.
+    pub const ORIGIN: Self = Self { rotation: Mat3::IDENTITY, position: Vec3::ZERO };
+
     /// Turns a pose in units of the game into a place.
     pub fn new(pose: Pose) -> Self {
-        Self { rotation: Mat3::from_quat(pose.rotation), position: pose.position / METER }
+        Self { rotation: rotation::matrix(pose.rotation), position: pose.position / METER }
     }
 
     /// The same place in units of the game.
@@ -207,8 +211,8 @@ impl Body {
     /// Takes the center and the axes of a motion, seen from here.
     pub fn follow(&mut self, motion: &Motion) {
         self.follow_center(motion);
-        let rotation = Quat::from_mat3(&self.place.rotation);
-        self.axes = PackedRotation::new(rotation.conjugate() * motion.axes);
+        let own = rotation::from_matrix(&self.place.rotation);
+        self.axes = PackedRotation::new(rotation::inverse_product(own, motion.axes));
     }
 
     /// The same for the center only.
@@ -225,7 +229,7 @@ impl Body {
 
     /// Where it is if its motion has a center and axes.
     pub fn place_at(&self, center: Vec3, axes: Quat) -> Place {
-        let rotation = Mat3::from_quat(axes * self.axes.get().conjugate());
+        let rotation = rotation::matrix(rotation::product_with_inverse(axes, self.axes.get()));
         Place { rotation, position: center - rotation * self.center }
     }
 }

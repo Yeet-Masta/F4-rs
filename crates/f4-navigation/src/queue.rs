@@ -10,7 +10,7 @@ use std::{
 /// The original sorts them into twenty buckets by their estimate. Only the last of these changes the order: what is in
 /// there is [late](Self::push_late), and has to wait for all others.
 #[derive(Debug, Default)]
-pub(crate) struct Queue {
+pub struct Queue {
     heap: BinaryHeap<Entry>,
     /// The entry of each node that counts. Older ones are still in the heap.
     current: Vec<Option<u32>>,
@@ -70,8 +70,15 @@ impl PartialOrd for Entry {
 
 impl Queue {
     /// Adds a node. If it is there already, it gets another place.
-    pub(crate) fn push(&mut self, node: usize, estimate: f32) {
+    pub fn push(&mut self, node: usize, estimate: f32) {
         self.add(node, estimate, false);
+    }
+
+    /// Takes a node out, if it is there.
+    pub fn remove(&mut self, node: usize) {
+        if let Some(entry) = self.current.get_mut(node) {
+            *entry = None;
+        }
     }
 
     /// Adds a node that comes after all that are not late.
@@ -88,7 +95,8 @@ impl Queue {
         self.next += 1;
     }
 
-    pub(crate) fn pop(&mut self) -> Option<usize> {
+    /// Takes the next node.
+    pub fn pop(&mut self) -> Option<usize> {
         while let Some(Entry { node, number, .. }) = self.heap.pop() {
             if self.current[node] == Some(number) {
                 self.current[node] = None;
@@ -112,6 +120,8 @@ mod tests {
         queue.push(4, 2.5);
         queue.push_late(5, 0.1);
         queue.push_late(6, 0.0);
+        queue.push(7, 0.1);
+        queue.remove(7);
         let order: Vec<_> = std::iter::from_fn(|| queue.pop()).collect();
         assert_eq!(order, [3, 1, 2, 4, 0, 6, 5]);
     }

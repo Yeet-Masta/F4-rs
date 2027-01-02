@@ -13,6 +13,7 @@ use crate::{
     actor_values::same_properties,
     compare, field,
     labels::{make_labels, same_keywords},
+    linked::number_of,
     models::{same_destructible, same_swapped_model},
     parts::same_object,
     raw, raw_all, read, shown, text,
@@ -33,7 +34,7 @@ pub fn same_contents(ours: &Contents, address: usize) {
                 let item = GameForm { address };
                 let owner = GameForm { address: item.get(0x10) };
                 let owner = (owner.address != 0).then(|| (owner.get(0), owner.get::<u32>(8), owner.get::<u32>(0x10)));
-                (item.get::<u64>(8), item.get::<i32>(0), owner)
+                (number_of(item.get(8)), item.get::<i32>(0), owner)
             })
             .collect();
         let owner = |item: &ContainedItem| {

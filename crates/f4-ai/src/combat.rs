@@ -16,4 +16,5 @@ pub mod state;
 pub mod target;
 pub mod threat;
 pub mod tree;
+pub mod ways;
 pub mod weapons;

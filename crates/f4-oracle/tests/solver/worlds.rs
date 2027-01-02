@@ -1,7 +1,10 @@
 //! Both worlds with their own solvers.
 
 use f4_oracle::{game::Game, shading::Memory};
-use f4_physics::{BodyKey, engine::contact::Found};
+use f4_physics::{
+    BodyKey, Engine, Layers, METER,
+    engine::{Space, contact::Found},
+};
 use glam::{Quat, Vec3};
 
 use crate::{
@@ -10,14 +13,12 @@ use crate::{
     theirs,
 };
 
-/// A world of the game for one thread, as it is but for two things: nothing comes to rest, and contacts are found in all
-/// layers.
+/// A world of the game for one thread, as it is, but that contacts are found in all layers.
 fn world(game: &Game) -> World<'_> {
     const ALLOCATOR: usize = 0x30;
     const IS_MULTITHREADED: usize = 0x50;
     const GRAVITY: usize = 0x60;
     const BROAD_PHASE: usize = 0xa0;
-    const COMES_TO_REST: usize = 0xdc;
     const PERSISTENT_ALLOCATOR: usize = 0x1_4654_2bf8;
 
     let gravity = game.havok().gravity();
@@ -27,7 +28,6 @@ fn world(game: &Game) -> World<'_> {
         game.function::<unsafe extern "win64" fn(*mut Memory)>(0x1_416a_3c70)(&raw mut *settings);
         settings.set(ALLOCATOR, *game.global::<usize>(PERSISTENT_ALLOCATOR));
         settings.set(IS_MULTITHREADED, false);
-        settings.set(COMES_TO_REST, false);
         settings.set(GRAVITY, vector(gravity));
         let layers = Box::leak(Memory::new());
         game.function::<unsafe extern "win64" fn(*mut Memory)>(0x1_41dc_daf0)(layers);
@@ -35,13 +35,18 @@ fn world(game: &Game) -> World<'_> {
         let create: unsafe extern "win64" fn(*mut Memory, *const Memory) = game.function(0x1_414b_a770);
         create(&raw mut *memory, &raw const *settings);
     }
-    World { game, memory }
+    let mut world = World { game, memory };
+    world.open_backs();
+    world
 }
 
 /// Two empty worlds, of which each has its own solver.
 pub fn both(game: &Game) -> Both<'_> {
     let mut both = Both::new(game);
     both.theirs = world(game);
+    // With one thread, the game has a single cell.
+    let space = Space { size: 2000.0 * METER, ..Space::EXTERIOR };
+    both.ours = Engine::with_one_cell(Layers { collides: [u64::MAX; 64], triggers: 0 }, space);
     both
 }
 
@@ -95,9 +100,14 @@ pub fn step(both: &mut Both) -> Vec<Found> {
 pub fn follow(both: &mut Both) {
     let Both { ours, theirs, .. } = both;
     ours.go(|motion| {
-        let theirs = theirs.motion(theirs.body(number(motion.bodies[0])).motion);
+        let key = theirs.body(number(motion.bodies[0])).motion;
+        let [steps, sights] = theirs.rest_of(key);
+        (motion.rest.steps, motion.rest.sights) = (steps, (sights != u8::MAX).then_some(sights));
+        let theirs = theirs.motion(key);
         motion.center = theirs.center.vector();
-        motion.axes = theirs.axes.rotation();
+        // Of two that mean the same rotation, both worlds may have begun with another one.
+        let axes = theirs.axes.rotation();
+        motion.axes = if axes.dot(motion.axes) < 0.0 { -axes } else { axes };
         motion.velocity = theirs.velocity.vector();
         motion.spin = theirs.spin.vector();
         motion.last_velocity = theirs.last_velocity.vector();
@@ -153,7 +163,11 @@ pub fn remembered(world: &World) -> (Vec<([u32; 2], Remembered)>, Vec<Remembered
         let count = (lines[3][2].to_bits() >> 24) as usize;
         Remembered { count, impulses, offsets, last, held: half(lines[2][0].to_bits() as u16) }
     };
-    let touches = |lines: &[[f32; 4]]| lines.len() > WITHOUT_CONTACT && lines[0][2].to_bits() & 0xff == SOLID;
+    /// What is behind a triangle touches it, but does not get to the solver.
+    const IS_BEHIND: u32 = 0x200;
+    let touches = |lines: &[[f32; 4]]| {
+        lines.len() > WITHOUT_CONTACT && lines[0][2].to_bits() & 0xff == SOLID && lines[2][1].to_bits() & IS_BEHIND == 0
+    };
     let (mut solids, mut pieces) = (Vec::new(), Vec::new());
     each_memory(world, PAIRS, |bodies, lines| {
         if touches(lines) {

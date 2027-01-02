@@ -10,7 +10,10 @@ use f4_forms::projectile::Projectile as Record;
 use f4_world::ReferenceKey;
 use glam::{Mat3, Vec3};
 
-use super::{Beam, Charge, Cone, Design, Flames, Kind, Moment, OnHit, Projectile, State, Target};
+use super::{
+    Beam, Charge, Cone, Design, Event, FiredWith, Flames, Flight, Kind, Moment, OnHit, Pinned, Projectile, Start,
+    State, Target,
+};
 
 /// Everything that is known when one projectile leaves a weapon or a hand.
 ///
@@ -53,6 +56,10 @@ pub struct Shot {
     pub tracer: Tracer,
     /// Whether it was in the world from the start, such as a mine that the plugins placed.
     pub is_placed: bool,
+    /// What fires it.
+    pub fired_with: FiredWith,
+    /// The thing that is shot, if one can pick it up again. It is kept aside until then.
+    pub cargo: Option<ReferenceKey>,
 }
 
 /// A spell that flies.
@@ -120,6 +127,8 @@ impl Default for Shot {
             state: State::empty(),
             tracer: Tracer::default(),
             is_placed: false,
+            fired_with: FiredWith::default(),
+            cargo: None,
         }
     }
 }
@@ -181,6 +190,7 @@ impl Projectile {
             pitch: shot.pitch,
             velocity: Vec3::ZERO,
             direction: Vec3::ZERO,
+            reach: 1.0,
             step: 0.0,
             distance: 0.0,
             range: design.range,
@@ -197,21 +207,65 @@ impl Projectile {
             },
             timer: None,
             blink: 0.0,
+            opacity: 1.0,
             impacts: Vec::new(),
             hold: Transform::IDENTITY,
+            pinned: Pinned::default(),
+            cargo: shot.cargo,
+            fired_with: shot.fired_with,
             state: shot.state,
         };
         projectile.state.set(State::TRACER, shot.leaves_trace(&design, moment.random));
+        projectile.state.set(State::HAS_NO_MODEL, projectile.has_no_model());
+        projectile.enter_physics(moment);
+        moment.events.push(Event::Started(Start {
+            flashes: design.is(Record::HAS_MUZZLE_LIGHT) && projectile.shooter.is_some(),
+            is_shown: !projectile.state.contains(State::HAS_NO_MODEL),
+        }));
         projectile.prepare(shot, moment);
+        if projectile.makes_sound() {
+            moment.events.push(Event::Sounded);
+        }
         projectile.reset_velocity();
         Some(projectile)
     }
 
-    /// Does what each kind does in its first instant.
-    fn prepare(&mut self, shot: &Shot, moment: &mut Moment<'_>) {
+    /// Whether one does not see it: what is in a pocket, beams without a trace, and cones that hit at once.
+    fn has_no_model(&self) -> bool {
+        match self.kind {
+            Kind::Grenade { .. } => self.state.contains(State::PLANTED),
+            Kind::Beam(_) => !self.state.contains(State::TRACER),
+            Kind::Cone(_) => self.design.is(Record::HITS_AT_ONCE),
+            Kind::Missile(_) | Kind::Arrow(_) | Kind::Flames(_) | Kind::Barrier { .. } => false,
+        }
+    }
+
+    /// Whether the record's sound goes along with it. One only hears that of beams and flames if their line
+    /// [goes by](Event::PassedBy).
+    pub(super) fn makes_sound(&self) -> bool {
+        matches!(self.kind, Kind::Missile(_) | Kind::Arrow(_) | Kind::Grenade { .. })
+    }
+
+    /// Lets the time run until it explodes, unless it waits for somebody to come near.
+    pub(super) fn start_timer(&mut self) {
         if !self.design.is(Record::HAS_OTHER_TRIGGER) || self.design.explosion_distance <= 0.0 {
             self.timer = Some(self.design.explosion_time);
         }
+    }
+
+    /// Hides the trail of an arrow that is fast enough to have one, until it is away from the bow.
+    pub(super) fn hide_trail(&mut self, flight: &Flight) {
+        if let Kind::Arrow(_) = self.kind
+            && !self.state.contains(State::SETTLED)
+            && self.speed() >= flight.trail_speed
+        {
+            self.state |= State::HIDES_TRAIL;
+        }
+    }
+
+    /// Does what each kind does in its first instant.
+    fn prepare(&mut self, shot: &Shot, moment: &mut Moment<'_>) {
+        self.start_timer();
         if self.state.contains(State::PLANTED) {
             self.timer = Some(moment.rules.mines.pocket_time);
         }
@@ -224,8 +278,7 @@ impl Projectile {
                 if let (Kind::Arrow(_), Some(bow_speed)) = (&self.kind, shot.bow_speed) {
                     self.weapon_factor = moment.rules.bow.speed_from_bow(bow_speed);
                 }
-                let is_fast = self.speed() >= moment.rules.flight.trail_speed;
-                self.state.set(State::HIDES_TRAIL, matches!(self.kind, Kind::Arrow(_)) && is_fast);
+                self.hide_trail(&moment.rules.flight);
             }
             Kind::Grenade { .. } => {
                 if let Some(surface) = shot.spell.and_then(|spell| spell.surface)
@@ -234,7 +287,7 @@ impl Projectile {
                     self.lie_on(&surface);
                 }
                 let explodes_by_hit = self.design.is(Record::EXPLODES) && !self.design.is(Record::HAS_OTHER_TRIGGER);
-                self.state |= State::ENDS_WITH_EXPLOSION;
+                self.state |= State::ENDS_WITH_EXPLOSION | State::IS_MOVED_BY_PHYSICS;
                 self.state.set(State::EXPLODES_AT_HIT, explodes_by_hit);
                 if !self.state.contains(State::PLANTED) {
                     self.throw(moment);
@@ -248,6 +301,7 @@ impl Projectile {
                     first_power: shot.power / f32::from(shot.pellets.max(1)),
                     ..Beam::default()
                 });
+                self.note_stance(moment);
             }
             Kind::Cone(_) => {
                 self.state |= State::IS_SILENT;
@@ -343,7 +397,6 @@ impl Kind {
                     widening,
                     first_radius: design.radius,
                     radius: design.radius,
-                    opacity: 1.0,
                     ..Cone::default()
                 })
             }

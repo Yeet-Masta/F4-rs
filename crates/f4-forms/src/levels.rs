@@ -90,8 +90,7 @@ impl EncounterZone {
         } else {
             least
         };
-        // The field is a number without a sign.
-        match self.highest_level.cast_unsigned() {
+        match self.highest_level {
             0 => level,
             highest => level.min(highest.into()),
         }
@@ -216,7 +215,7 @@ mod tests {
         let settings = LevelSettings::default();
         let zone = EncounterZone { least_level: 20, highest_level: 30, ..EncounterZone::default() };
         assert_eq!([1, 20, 30, 99].map(|player| zone.level_for(player, &settings)), [20, 20, 26, 30]);
-        let zone = EncounterZone { flags: EncounterZone::FITS_WEAK_PLAYER, highest_level: -56, ..zone };
+        let zone = EncounterZone { flags: EncounterZone::FITS_WEAK_PLAYER, highest_level: 200, ..zone };
         assert_eq!([1, 30, 1000].map(|player| zone.level_for(player, &settings)), [1, 26, 200]);
     }
 

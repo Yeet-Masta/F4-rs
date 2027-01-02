@@ -50,7 +50,7 @@ pub(crate) fn is_same_space(first: Place, second: Place) -> bool {
 pub(crate) const CELL_WIDTH: f32 = 4096.0;
 
 /// The place around a position that is in the same space as another place.
-pub(crate) fn place_around(position: Vec3, space: Place) -> Place {
+pub fn place_around(position: Vec3, space: Place) -> Place {
     match space {
         Place::World { world, .. } => {
             let [x, y] = [position.x, position.y].map(|side| (side / CELL_WIDTH).floor() as i16);
@@ -239,7 +239,7 @@ impl Map {
     }
 
     /// The loaded meshes that come close to a position: those of the cells around it, and their neighbors.
-    pub(crate) fn meshes_near(&self, meshes: &Meshes, position: Vec3, place: Place, distance: f32) -> Vec<MeshKey> {
+    pub fn meshes_near(&self, meshes: &Meshes, position: Vec3, place: Place, distance: f32) -> Vec<MeshKey> {
         let [min, max] = [position - distance, position + distance];
         let overlap = |axis: usize, from: f32, to: f32| to > min[axis] && from < max[axis];
         let places = match place {

@@ -13,7 +13,7 @@ use f4_forms::{
 use f4_oracle::{game::game, records::GameForm};
 
 use crate::{
-    Special, compare, compare_one,
+    Special, compare_one, compare_records,
     conditions::{conditions, same_conditions},
     dialogue::keep_letters_of_occasions,
     field,
@@ -428,7 +428,7 @@ fn packages_mean_the_same() {
         game().function::<unsafe extern "win64" fn()>(REGISTER_CLASSES)();
     }
     let texts = [b"ANAM", b"PNAM", b"BNAM", b"PKCU", b"PRCB", b"CITC", b"CTDA", b"CIS1", b"CIS2", b"IDLC"];
-    compare::<Package>(&texts, &[], false, same_package);
+    compare_records::<Package>(&texts, &[], false, same_package);
     for (version, data) in unusual_packages() {
         compare_one(version, &data, same_package);
     }

@@ -150,7 +150,7 @@ impl List {
 ///
 /// Players see where it goes among those that compare the same. That is as in the original, and not as in the standard
 /// library.
-fn place_for(entries: &[Entry], compare: impl Fn(&Entry) -> Ordering) -> usize {
+pub(crate) fn place_for(entries: &[Entry], compare: impl Fn(&Entry) -> Ordering) -> usize {
     let mut places = 0..entries.len();
     while !places.is_empty() {
         let middle = places.start + (places.len() - 1) / 2;

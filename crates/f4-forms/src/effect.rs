@@ -3,8 +3,9 @@
 use f4_formats::plugin::Tag;
 
 use crate::{
-    Any, FormType, Link,
+    Any, FormType, Forms, Link,
     keyword::Keywords,
+    light::Light,
     material::TextureSet,
     model::{ModelFiles, SwappedModel},
     record::Field,
@@ -100,6 +101,11 @@ impl FormType for AddonNode {
             }
             _ => self.model.read(field),
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        forms.link_sound(&mut self.sound);
+        forms.only(&mut self.light, &[Light::TAG]);
     }
 }
 

@@ -42,6 +42,8 @@ struct Differences {
     slid: usize,
     /// Contacts that were taken over from the step before.
     kept: usize,
+    /// Contacts with two points or more that are the same in both worlds.
+    along_lines: usize,
 }
 
 fn is_capsule(sample: &Sample) -> bool {
@@ -60,8 +62,6 @@ fn on_surface(shape: &Shape, random: &mut Random) -> Vec3 {
 }
 
 /// Two worlds with the same bodies in the same places, which move in any way.
-///
-/// The original looks for the contacts of two capsules in another way, which is not ported. So there is one at most.
 fn any_worlds<'a>(game: &'a Game, scene: &Scene<'a>, random: &mut Random) -> Both<'a> {
     /// How far from each other bodies start at most along each axis, in meters.
     const SPREAD: f32 = 0.7;
@@ -73,15 +73,9 @@ fn any_worlds<'a>(game: &'a Game, scene: &Scene<'a>, random: &mut Random) -> Bot
         // What the bodies are thrown at is in the middle, so that all are in the same cell.
         both.add(floor, Pose { position: rotation * -on_surface(&floor.ours.bodies[0].shape, random), rotation });
     }
-    let mut has_capsule = false;
     let first = usize::from(!scene.floors.is_empty());
-    let mut count = 0;
-    while count < scene.count {
+    for _ in 0..scene.count {
         let sample = &scene.movers[random.below(scene.movers.len() as u32) as usize];
-        if is_capsule(sample) && std::mem::replace(&mut has_capsule, true) {
-            continue;
-        }
-        count += 1;
         let position = any_vector(random) * SPREAD * METER;
         both.add(sample, Pose { position, rotation: any_turn(random) });
     }
@@ -171,6 +165,7 @@ impl Differences {
                 continue;
             }
             self.same += 1;
+            self.along_lines += usize::from(ours.len() > 1);
             again.push((
                 found,
                 std::array::from_fn(|place| PointMemory {
@@ -195,7 +190,7 @@ impl Differences {
     /// bodies are in each other becomes 144 times as much speed, so that a hundredth of a millimeter is a millimeter a
     /// second. Now and then that decides whether something bounces, or which of several points holds it.
     fn check(mut self) {
-        let Self { touching, free, held, same, others, pushes, slid, kept } = &mut self;
+        let Self { touching, free, held, same, others, pushes, slid, kept, .. } = &mut self;
         println!("{same} contacts are the same, {others} are not; {pushes} pushed, {slid} slid, {kept} were kept");
         println!("free bodies differ by at most {free:?}");
         let parts = [0.5, 0.9, 0.98];
@@ -204,7 +199,7 @@ impl Differences {
         let held = parts.map(|part| below(held, part));
         println!("friction held {held:?}");
 
-        assert!(*same > *others, "most contacts are others");
+        assert!(*same > *others * 3, "too many contacts are others");
         assert!(touching[0].len() > 300 && *pushes > 300 && *slid > 100, "nothing happened");
         assert!(free[0] < 1e-4 && free[1] < 1e-3 && free[2] < 1e-5, "{free:?}");
         assert!(velocity[0] < 1e-6 && velocity[1] < 2e-4 && velocity[2] < 1e-3, "{velocity:?}");
@@ -244,6 +239,18 @@ fn compounds_hit_meshes_as_in_the_game() {
     let game = game();
     let [floors, movers] = [Kind::Mesh, Kind::Compound].map(|kind| samples(&game, 29, kind));
     compare(&game, &Scene { floors: &floors, movers: &movers, count: 4 }).check();
+}
+
+#[test]
+#[ignore = "needs the game's executable and its archives"]
+fn capsules_push_each_other_as_in_the_game() {
+    let game = game();
+    let mut movers = samples(&game, 5, Kind::Solid);
+    movers.retain(is_capsule);
+    let differences = compare(&game, &Scene { floors: &[], movers: &movers, count: 24 });
+    println!("{} of them touch along a line", differences.along_lines);
+    assert!(differences.along_lines > 20);
+    differences.check();
 }
 
 /// Without a contact, the original has one order of additions, and no fast division matters.

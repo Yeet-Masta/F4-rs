@@ -5,7 +5,7 @@ mod usual;
 
 use f4_formats::plugin::Tag;
 
-use crate::{FormType, Link, record::Field};
+use crate::{FormType, Forms, Link, record::Field};
 
 /// A label. Its form's name says what it is for.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -80,6 +80,11 @@ impl KeywordKind {
 pub struct Keywords(pub Vec<Link<Keyword>>);
 
 impl Keywords {
+    /// Leaves out labels that do not exist.
+    pub(crate) fn link(&mut self, forms: &Forms) {
+        self.0.retain(|&label| forms.has(label));
+    }
+
     /// Takes what a field says if it is about labels.
     pub fn read(&mut self, field: &mut Field<'_>) {
         match &field.tag.0 {
