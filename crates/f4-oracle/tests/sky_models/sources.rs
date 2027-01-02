@@ -252,7 +252,7 @@ impl Placed {
         if belongs {
             // SAFETY: the signature of `SetIsSkyObject`, and a form with the functions that it calls.
             unsafe {
-                game.function::<unsafe extern "win64" fn(*mut Memory, bool)>(0x1403468d0)(&raw mut *object, true)
+                game.function::<unsafe extern "win64" fn(*mut Memory, bool)>(0x1403468d0)(&raw mut *object, true);
             };
         }
         let source = source.map(|kind| {
@@ -405,6 +405,132 @@ fn color_of_models(game: &Game, sky: &mut Memory) -> Vec3 {
     sky.get(SKY_MODELS)
 }
 
+/// A kind of lamp with its source, and what stands for one in the game.
+struct Lamp {
+    id: FormId,
+    source: Option<FormId>,
+    lit: Option<LitFromOutside>,
+    thing: Box<Memory>,
+    /// The light that it makes.
+    made: Box<Memory>,
+}
+
+/// The owner's sources with their forms in the game.
+struct Sample<'a> {
+    records: &'a Records,
+    lights: &'a HashMap<FormId, GameForm>,
+    /// What gives its color to parts of things.
+    sources: Vec<LightSource>,
+    lamps: Vec<Lamp>,
+}
+
+impl<'a> Sample<'a> {
+    /// All pairs of a thing and its source, and some lamps that have none.
+    fn new(
+        all: impl IntoIterator<Item = (FormId, FormId)>,
+        records: &'a Records,
+        lights: &'a HashMap<FormId, GameForm>,
+        functions: &Functions,
+    ) -> Self {
+        let (forms, mut sources, mut lamps) = (&records.forms, Vec::new(), Vec::new());
+        let models = SkyModels::new(forms);
+        let lit = |object, source: Option<FormId>| {
+            LitFromOutside::new(Link::new(object), true, source.map(Link::new), &models, forms)
+        };
+        for (object, source) in all {
+            match lit(object, Some(source)) {
+                Some(LitFromOutside::Parts(source)) => sources.push(source),
+                Some(LitFromOutside::Lamp(_)) => lamps.push((object, Some(source))),
+                lit => panic!("{object} has {source}, which gives {lit:?}"),
+            }
+        }
+        // Lamps without a source take that of the player, and those with something else keep their color.
+        let no_light = forms.weathers.iter().next().unwrap().id;
+        let others: Vec<_> = lamps.iter().map(|&(lamp, _)| lamp).step_by(20).collect();
+        lamps.extend(others.iter().flat_map(|&lamp| [(lamp, None), (lamp, Some(no_light))]));
+        sources.sort_by_key(|&source| id(source).0);
+        sources.dedup();
+        println!("{} sources of things, {} kinds of lamps", sources.len(), lamps.len());
+        assert!(sources.len() > 50 && lamps.len() > 100);
+
+        let mut sample = Self { records, lights, sources, lamps: Vec::new() };
+        for (id, source) in lamps {
+            let (mut thing, made) = (thing(sample.address(id), functions), Memory::new());
+            thing.set(SOURCE, source.map_or(0, |source| sample.address(source)));
+            thing.set(LAMP, made.address());
+            sample.lamps.push(Lamp { id, source, lit: lit(id, source), thing, made });
+        }
+        sample
+    }
+
+    /// The address of a form of the game.
+    fn address(&self, id: FormId) -> usize {
+        self.lights.get(&id).map_or_else(|| self.records.address(id), |light| light.address)
+    }
+
+    /// The tables of a cell that has all of them. The game finds the lamps by the numbers in theirs.
+    fn tables(&self) -> [Vec<(u32, usize)>; 2] {
+        let sources = self.sources.iter().map(|&source| self.address(id(source)));
+        let lamps = self.lamps.iter().map(|lamp| lamp.thing.address());
+        [(1..).zip(sources).collect(), (1..).zip(lamps).collect()]
+    }
+
+    /// Compares the colors that the game has just given to all sources.
+    fn compare_sources(&self, sky: &Sky<'_>, weathers: &RegionWeathers, of_regions: &mut Differences) {
+        let forms = &self.records.forms;
+        for &source in &self.sources {
+            let field = match source {
+                LightSource::Region(_) => REGION_COLOR,
+                LightSource::Light(_) => LIGHT_COLOR,
+            };
+            // SAFETY: regions and lights of the game have their color there.
+            let theirs = unsafe { *((self.address(id(source)) + field) as *const Vec3) };
+            let ours = sky.light_of(source, weathers, forms).unwrap();
+            assert!(ours.abs_diff_eq(theirs, 1e-4), "{source:?}: {ours} {theirs} {sky:?}");
+            if let LightSource::Region(region) = source {
+                let weather = &forms.get(weathers.weather(region)).unwrap().data;
+                of_regions.add(&Sky { weather, change: None, ..*sky }, ours);
+            }
+        }
+    }
+
+    /// Compares the light that all lamps make now.
+    fn compare_lamps(&self, sky: &Sky<'_>, weathers: &RegionWeathers, outside: Option<Link<Region>>) {
+        let forms = &self.records.forms;
+        for Lamp { id, source, lit, made, .. } in &self.lamps {
+            let color = lit.map_or(Vec3::ONE, |lit| sky.light_from_outside(lit, outside, weathers, forms).unwrap());
+            let [red, green, blue, _] = forms.lights.get(*id).unwrap().data.color;
+            let ours = color * Vec3::new(red.into(), green.into(), blue.into()) / 255.0;
+            let theirs: Vec3 = made.get(LAMP_COLOR);
+            assert!(ours.abs_diff_eq(theirs, 1e-4), "{id} {source:?}: {ours} {theirs}");
+        }
+    }
+}
+
+fn id(source: LightSource) -> FormId {
+    match source {
+        LightSource::Region(region) => region.id,
+        LightSource::Light(light) => light.id,
+    }
+}
+
+/// Lets all regions of the game follow the weather, and compares which one each has then.
+fn compare_regions(game: &Game, records: &Records, weather: FormId, ours: &RegionWeathers) {
+    const USUAL: FormId = FormId(0x15e);
+    for region in records.forms.regions.iter() {
+        // SAFETY: the signature of `TESRegion::SetCurrentWeather`, and where a region has its weather.
+        let theirs = unsafe {
+            let address = records.address(region.id);
+            game.function::<unsafe extern "win64" fn(usize, usize)>(0x14028b790)(address, records.address(weather));
+            *((address + REGION_WEATHER) as *const usize)
+        };
+        let ours = ours.weather(Link::new(region.id)).id;
+        // Those without any get the usual one as soon as somebody asks for its color.
+        let theirs = if theirs == 0 { Some(USUAL) } else { records.id(theirs) };
+        assert_eq!(Some(ours), theirs, "{}", region.id);
+    }
+}
+
 #[test]
 #[ignore = "needs the game's executable and plugins"]
 fn sources_of_the_owner_have_the_same_color() {
@@ -419,131 +545,50 @@ fn sources_of_the_owner_have_the_same_color() {
     let wanted: Vec<_> = all.keys().flat_map(|&(object, source)| [object, source]).collect();
     let lights = read_lights(&game, &mut records, &plugins, &wanted);
     replace(&mut game);
-    let (records, forms) = (&records, &records.forms);
-    let models = SkyModels::new(forms);
-
-    let (mut sources, mut lamps) = (Vec::new(), Vec::new());
-    for &(object, source) in all.keys() {
-        match LitFromOutside::new(Link::new(object), true, Some(Link::new(source)), &models, forms) {
-            Some(LitFromOutside::Parts(source)) => sources.push(source),
-            Some(lit @ LitFromOutside::Lamp(_)) => lamps.push((object, Some(source), Some(lit))),
-            lit => panic!("{object} has {source}, which gives {lit:?}"),
-        }
-    }
-    // Lamps without a source take that of the player, and those with something else keep their color.
-    let no_light = forms.weathers.iter().next().unwrap().id;
-    let others: Vec<_> = lamps.iter().map(|&(lamp, ..)| lamp).step_by(20).collect();
-    for lamp in others {
-        for source in [None, Some(no_light)] {
-            lamps.push((
-                lamp,
-                source,
-                LitFromOutside::new(Link::new(lamp), true, source.map(Link::new), &models, forms),
-            ));
-        }
-    }
-    sources.sort_by_key(|source| match *source {
-        LightSource::Region(region) => region.id.0,
-        LightSource::Light(light) => light.id.0,
-    });
-    sources.dedup();
-    println!("{} sources of things, {} kinds of lamps", sources.len(), lamps.len());
-    assert!(sources.len() > 50 && lamps.len() > 100);
-
-    let address = |id: FormId| lights.get(&id).map_or_else(|| records.address(id), |light| light.address);
-    let id = |source: LightSource| match source {
-        LightSource::Region(region) => region.id,
-        LightSource::Light(light) => light.id,
-    };
-    let (functions, mut player) = (functions(), Memory::new());
-    let mut things: Vec<_> = lamps
-        .iter()
-        .map(|&(lamp, source, _)| {
-            let mut lamp = thing(address(lamp), &functions);
-            lamp.set(SOURCE, source.map_or(0, address));
-            lamp
-        })
-        .collect();
-    let made: Vec<_> = things.iter().map(|_| Memory::new()).collect();
-    for (lamp, made) in things.iter_mut().zip(&made) {
-        lamp.set(LAMP, made.address());
-    }
-    THINGS.set(things.iter().enumerate().map(|(place, lamp)| (place as u32 + 1, lamp.address())).collect());
-    let tables = [
-        sources.iter().enumerate().map(|(place, &source)| (place as u32 + 1, address(id(source)))).collect::<Vec<_>>(),
-        things.iter().enumerate().map(|(place, lamp)| (place as u32 + 1, lamp.address())).collect(),
-    ];
+    let (records, forms, functions) = (&records, &records.forms, functions());
+    let sample = Sample::new(all.into_keys(), records, &lights, &functions);
+    let [sources, lamps] = sample.tables();
+    THINGS.set(lamps.iter().copied().collect());
 
     let flashes: FlashSettings = game.settings(0);
     let regions = Records::ids(forms.regions.iter());
     let value = |global: Link<Global>| Some(forms.get(global)?.data.value);
-    let mut random = Random::new(3);
+    let (mut random, mut dice) = (Random::new(3), game.random(77));
     let mut weathers = RegionWeathers::default();
-    let mut dice = game.random(77);
     let [mut of_regions, mut of_models] = [(); 2].map(|()| Differences::default());
-    let world = Memory::new();
-    // SAFETY: a place for the address of an object that stays until the test is over.
-    unsafe { game.global::<usize>(WORLD).write(world.address()) };
+    let [mut player, world] = [(); 2].map(|()| Memory::new());
+    // SAFETY: places for the addresses of objects that stay until the test is over.
+    unsafe {
+        game.global::<usize>(REGIONS).write(player.address());
+        game.global::<usize>(WORLD).write(world.address());
+    }
     for _ in 0..MOMENTS {
         let (sky, mut original) = moment(records, &flashes, &mut random);
         let weather = forms.weathers.iter().find(|weather| std::ptr::eq(&weather.data, sky.weather)).unwrap().id;
         weathers.follow(Link::new(weather), forms, &value, &mut dice);
-        for region in forms.regions.iter() {
-            // SAFETY: the signature of `TESRegion::SetCurrentWeather`, and where a region has its weather.
-            let theirs = unsafe {
-                let address = records.address(region.id);
-                let set: unsafe extern "win64" fn(usize, usize) = game.function(0x14028b790);
-                set(address, records.address(weather));
-                *((address + REGION_WEATHER) as *const usize)
-            };
-            let ours = weathers.weather(Link::new(region.id));
-            // Those without any get the usual one as soon as somebody asks for its color.
-            let is_same = if theirs == 0 { ours.id == FormId(0x15e) } else { records.id(theirs) == Some(ours.id) };
-            assert!(is_same, "{} has {}", region.id, ours.id);
-        }
+        compare_regions(&game, records, weather, &weathers);
         // SAFETY: the signature of `BSRandom::Float0To1`.
         let next = unsafe { game.function::<unsafe extern "win64" fn() -> f32>(0x141b12ec0)() };
         assert_eq!(dice.unit(), next, "another number of random numbers");
 
         let outside = (random.below(4) != 0).then(|| regions[random.below(regions.len() as u32) as usize]);
         player.set(OUTSIDE_REGION, outside.map_or(0, |region| records.address(region)));
-        // SAFETY: places for addresses of objects that stay until the next moment.
-        unsafe {
-            game.global::<usize>(SKY).write(original.address());
-            game.global::<usize>(REGIONS).write(player.address());
-        }
-        update(&game, [&tables[0], &tables[1]]);
+        // SAFETY: a place for the address of the sky, which stays until the next moment.
+        unsafe { game.global::<usize>(SKY).write(original.address()) };
+        update(&game, [&sources, &lamps]);
+        sample.compare_sources(&sky, &weathers, &mut of_regions);
+        sample.compare_lamps(&sky, &weathers, outside.map(Link::new));
 
         let theirs = color_of_models(&game, &mut original);
         let ours = sky.light_from_outside(LitFromOutside::SkyModel, None, &weathers, forms).unwrap();
         assert!(ours.abs_diff_eq(theirs, 1e-4), "{ours} {theirs} {sky:?}");
         of_models.add(&sky, ours);
-        for &source in &sources {
-            let place =
-                address(id(source)) + if matches!(source, LightSource::Light(_)) { LIGHT_COLOR } else { REGION_COLOR };
-            // SAFETY: the game has just written it there.
-            let theirs = unsafe { *(place as *const Vec3) };
-            let ours = sky.light_of(source, &weathers, forms).unwrap();
-            assert!(ours.abs_diff_eq(theirs, 1e-4), "{source:?}: {ours} {theirs} {sky:?}");
-            if let LightSource::Region(region) = source {
-                let weather = &forms.get(weathers.weather(region)).unwrap().data;
-                of_regions.add(&Sky { weather, change: None, ..sky }, ours);
-            }
-        }
-        for (&(lamp, source, lit), made) in lamps.iter().zip(&made) {
-            let outside = outside.map(Link::<Region>::new);
-            let color = lit.map_or(Vec3::ONE, |lit| sky.light_from_outside(lit, outside, &weathers, forms).unwrap());
-            let [red, green, blue, _] = forms.lights.get(lamp).unwrap().data.color;
-            let ours = color * Vec3::new(red.into(), green.into(), blue.into()) / 255.0;
-            let theirs: Vec3 = made.get(LAMP_COLOR);
-            assert!(ours.abs_diff_eq(theirs, 1e-4), "{lamp} {source:?}: {ours} {theirs}");
-        }
     }
     // SAFETY: as above. Other tests need none of these.
     unsafe {
-        game.global::<usize>(WORLD).write(0);
-        game.global::<usize>(SKY).write(0);
-        game.global::<usize>(REGIONS).write(0);
+        for place in [SKY, REGIONS, WORLD] {
+            game.global::<usize>(place).write(0);
+        }
     }
     THINGS.take();
     of_regions.check(SkyColor::EffectLighting);

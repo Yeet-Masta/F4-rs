@@ -86,15 +86,24 @@ The brief says 329 clouds in the Commonwealth; I count 325 in `Fallout4.esm`, of
 |---|---|---|
 | `clouds_are_as_solid` (C1) | `AddSkyStaticReference`, `RemoveSkyStaticReference`, `UpdateSkyStaticReferences`, `UpdateSkyStaticReference`, `SetIsSkyObject` | 4,000 moments with the owner's weathers, up to six models each: how solid, to the bit, and which are hidden; that the list loses what is gone. Also with the bit for weathers that are the same as in the last frame, and with any of the two bits that it then goes by |
 | `the_same_things_are_lit_from_outside` (C1) | `CheckUsesExternalEmittance`, `AddEmittanceRef` | Which color and which table each of 32 combinations of thing, source and parts gets |
-| `sources_of_the_owner_have_the_same_color` (B and C1) | `TESRegion::SetCurrentWeather`, `UpdateManagedNodes` | 300 moments: the weather of all regions, with the same random numbers, and the colors of all 160 sources and 219 pairs of lamp and source that three plugins use. Within 0.0001 as all colors of the sky |
+| `sources_of_the_owner_have_the_same_color` (B and C1) | `TESRegion::SetCurrentWeather`, `UpdateManagedNodes`, `UpdateColors` | 300 moments: the color of the sky's models, the weather of all regions, with the same random numbers, and the colors of all 160 sources and 219 pairs of lamp and source that three plugins use. Within 0.0001 as all colors of the sky |
 | `lights_have_their_color` (C1) | `TESObjectLIGH::Load` | The color of each 20th light |
 | `all_sources_of_the_owner_give_light` (B) | | All 28,163 references of the seven official plugins |
 
-The second test of colors counts how often another of nine kinds of colors would have given something else: for each kind in at least 3,978 of 5,400 cases. So it can tell them apart, which the brief asked for.
+That test also counts how often another of nine kinds of colors would have given something else: for a region in at least 3,978 of 5,400 cases, and for models of the sky in at least 271 of 300. So it can tell them apart, which the brief asked for.
 
 Four tests run without the game.
 
-PLANTED
+### Planted errors
+
+29, one at a time. 28 were found at once:
+
+- **Models:** two other limits for what is hidden, a place without one coordinate, the height in place of one, gone ones that stay, everything belongs to the sky, only the weather now, fading from the other end.
+- **Colors:** two other colors of the weather, the weather of the sky in place of the region's, mixed with the one before, no lightning while the weather changes, no lightning at all, the strength for light from all sides, the lightning color of the region's weather.
+- **Regions:** they always choose, they always follow, another usual weather.
+- **Who is lit:** black for lamps without a region, no region of the player, always that of the player, lamps that need a part, lamps that name something without light, lamps without a source or a part, things without a part, a source that wins over the sky, a light taken for a region.
+
+**Missed at first:** the color of clouds far away in place of `SkyStatics`, as no test asked `light_from_outside` for a model of the sky. This is just what the brief warned of. Now `sources_of_the_owner_have_the_same_color` compares it with `Sky::UpdateColors`, and finds it.
 
 ## Not tested
 
@@ -118,7 +127,26 @@ PLANTED
 
 ## Ledger
 
-LEDGER
+17 functions with `cargo xtask mark -`, which got these lines:
+
+```text
+ported	f4_scene::sky::models::SkyModels::add crates/f4-oracle/tests/sky_models/clouds.rs::clouds_are_as_solid	0x140655d40
+ported	f4_scene::sky::models::SkyModels::remove crates/f4-oracle/tests/sky_models/clouds.rs::clouds_are_as_solid	0x140655e10
+ported	f4_scene::sky::models::SkyModels::seen crates/f4-oracle/tests/sky_models/clouds.rs::clouds_are_as_solid	0x140655ec0
+ported	f4_scene::sky::objects::Sky::object_alpha crates/f4-oracle/tests/sky_models/clouds.rs::clouds_are_as_solid	0x140657200
+ported	f4_scene::sky::models::SkyModels::new crates/f4-oracle/tests/sky_models/clouds.rs::clouds_are_as_solid	0x1403468d0
+ported	f4_scene::sky::models::SkyModels::contains crates/f4-oracle/tests/sky_models/sources.rs::the_same_things_are_lit_from_outside	0x1403468f0 0x1404116f0
+ported	f4_scene::sky::emittance::LitFromOutside::new crates/f4-oracle/tests/sky_models/sources.rs::the_same_things_are_lit_from_outside	0x1403e1ae0 0x140480e80
+ported	f4_scene::sky::emittance::Sky::light_from_outside crates/f4-oracle/tests/sky_models/sources.rs::sources_of_the_owner_have_the_same_color	0x1403ae880
+ported	f4_scene::sky::emittance::Sky::light_of crates/f4-oracle/tests/sky_models/sources.rs::sources_of_the_owner_have_the_same_color	0x1406535b0
+ported	f4_scene::sky::emittance::RegionWeathers::offer crates/f4-oracle/tests/sky_models/sources.rs::sources_of_the_owner_have_the_same_color	0x14028b790
+dropped	no cell keeps lists of what is lit from outside: who draws asks for each thing. SkyModels::remove does the rest	0x1403e1d70
+dropped	gives out a field	0x140480f10 0x1400905d0
+dropped	keeps a light for far clouds that nothing reads	0x142811510
+ported	f4_scene::sky::models::SkyModels::new untested: the loop over a weather's list, which ends in SetIsSkyObject	0x14048e270
+```
+
+`FindEmittanceProperty`, `SetExternalEmittanceRecurse` with its functor, `ReplaceEmitColor`, and the two that go through all cells for it (`GridCellArray::UpdateManagedNodes`) stay `todo`: that is what the view has to do.
 
 ## Slices that should follow
 
