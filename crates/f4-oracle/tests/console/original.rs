@@ -60,8 +60,8 @@ struct State {
     lines: Vec<String>,
     /// The functions of commands that are replaced, by where the table has them.
     code: BTreeMap<usize, usize>,
-    /// What a condition was asked last: about which reference, and with what.
-    question: Option<(u32, [usize; 2])>,
+    /// What a condition was asked last.
+    question: Option<Question>,
 }
 
 fn state() -> MutexGuard<'static, State> {
@@ -435,10 +435,9 @@ struct Variable {
 fn items<'a, T>(mut node: *const Node<T>) -> Vec<&'a T> {
     let mut items = Vec::new();
     // SAFETY: the list is the game's, and ends with a null pointer.
-    while let Some(Node { item, next }) = unsafe { node.as_ref() }
-        && let Some(item) = unsafe { item.as_ref() }
-    {
-        items.push(item);
+    while let Some(Node { item, next }) = unsafe { node.as_ref() } {
+        // SAFETY: as above. An empty list has one node without an item.
+        items.extend(unsafe { item.as_ref() });
         node = *next;
     }
     items
@@ -663,6 +662,14 @@ impl Original {
     }
 }
 
+/// What a command asks the function for conditions.
+pub struct Question {
+    /// The number of the reference that it is about.
+    pub about: u32,
+    /// Its parameters, as the command passes them.
+    pub parameters: [usize; 2],
+}
+
 /// What the function of a condition answers in the test.
 pub const ANSWER: f32 = 12.25;
 
@@ -670,7 +677,7 @@ pub const ANSWER: f32 = 12.25;
 unsafe extern "win64" fn answer(scope: *const usize, first: usize, second: usize, result: *mut f32) -> bool {
     // SAFETY: the game passes what the condition is about, and a place for the answer.
     unsafe {
-        state().question = Some((number(*scope), [first, second]));
+        state().question = Some(Question { about: number(*scope), parameters: [first, second] });
         result.write(ANSWER);
     }
     true
@@ -678,8 +685,8 @@ unsafe extern "win64" fn answer(scope: *const usize, first: usize, second: usize
 
 impl Original {
     /// Runs a text in which a command does what it does in the game, but for the function that conditions have for the
-    /// same question. Gives back what that is asked: the reference, and the parameters as the command passes them.
-    pub fn question(&mut self, command: u16, text: &str) -> Option<(Option<(u32, [usize; 2])>, Log)> {
+    /// same question. Gives back what that is asked.
+    pub fn question(&mut self, command: u16, text: &str) -> Option<(Option<Question>, Log)> {
         /// Where the table has the function for conditions.
         const CONDITION: usize = 0x40;
 
@@ -698,19 +705,13 @@ impl Original {
         let address = self.script(text);
         self.begin(World::new());
         let mut compiler = 0_u64;
+        let run = |game: &Game| {
+            let compiler = &raw mut compiler;
+            call!(game, COMPILE_AND_RUN, fn(usize, *mut u64, c_int, usize) -> bool, address, compiler, 1, 0)
+        };
         // SAFETY: as above.
         unsafe {
-            self.game.with_replaced(condition, answer as *const c_void, |game| {
-                call!(
-                    game,
-                    COMPILE_AND_RUN,
-                    fn(usize, *mut u64, c_int, usize) -> bool,
-                    address,
-                    &raw mut compiler,
-                    1,
-                    0
-                )
-            });
+            self.game.with_replaced(condition, answer as *const c_void, run);
             function.write(stand_in);
         }
         let log = self.finish();

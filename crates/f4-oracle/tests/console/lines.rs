@@ -278,7 +278,7 @@ impl<'a> Lines<'a> {
                 4 => lines.push(format!("show {}", self.one_of(&["a", "b", "TestGLOB", "q", "1.5"]))),
                 5 => lines.push("r.getdistance testrefr".to_owned()),
                 6 if self.once_in(4) => {
-                    lines.push(self.one_of(&["return", "ref late", "", ";", "While_DEPRECATED"]).to_owned())
+                    lines.push(self.one_of(&["return", "ref late", "", ";", "While_DEPRECATED"]).to_owned());
                 }
                 _ => lines.push(self.command_line()),
             }

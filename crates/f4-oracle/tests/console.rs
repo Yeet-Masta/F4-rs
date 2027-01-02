@@ -227,17 +227,18 @@ fn questions_reach_the_function_for_conditions() {
         let Some(((_, about, Some(arguments)), text)) = good else { continue };
         let Some((question, log)) = original.question(command.id.0, &text) else { continue };
         let name = &*command.name;
-        let Some((their_subject, parameters)) = question else {
+        let Some(question) = question else {
             failing.push(name);
             continue;
         };
-        assert!(their_subject == about || their_subject == 0 && !command.needs_reference, "{text}");
+        assert!(question.about == about || question.about == 0 && !command.needs_reference, "{text}");
         assert_eq!(log.globals[&world::TEST_GLOBAL], original::ANSWER, "{text}");
         // The game passes whatever it has for parameters that there are not.
-        if arguments.iter().zip(parameters).all(|(ours, theirs)| same(ours, theirs)) {
+        if arguments.iter().zip(question.parameters).all(|(ours, theirs)| same(ours, theirs)) {
             asked += 1;
             println!("same: {} {:#x}", name, command.id.0);
-        } else if matches!(arguments[..], [Argument::Whole(number)] if parameters[0] == (number as usize) << 16) {
+        } else if matches!(arguments[..], [Argument::Whole(number)] if question.parameters[0] == (number as usize) << 16)
+        {
             shifting.push(name);
         } else {
             losing.push(name);
