@@ -75,7 +75,7 @@ impl Projectile {
         if hits == 0 && is_line && self.state.contains(State::WAS_IN_WATER) {
             end = way.length();
             self.direction = way.normalize_or_zero();
-            self.reach = end;
+            self.reach = 1.0;
             self.step = end;
         }
         if end != 0.0 {

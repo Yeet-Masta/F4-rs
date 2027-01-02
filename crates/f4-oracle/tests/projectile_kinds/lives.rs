@@ -182,7 +182,7 @@ fn saved_by_game(game: &Game, class: &Class, projectile: usize) -> (Flight, Flig
 /// The bytes that the original writes, without those that all references share.
 fn bytes_of_game(game: &Game, projectile: usize) -> Vec<u8> {
     const CONSTRUCT: usize = 0x140d09300;
-    let bytes = vec![0_u8; 0x2000];
+    let bytes = vec![0_u8; 0x10000];
     let mut buffer = Memory::new();
     // SAFETY: the constructor fills an object that is large enough, and `SaveGame` has this signature. There is more
     // room than is needed, so the game does not look for more.
@@ -765,7 +765,7 @@ fn form(game: &Game, tag: &[u8; 4], id: FormId) -> usize {
 }
 
 /// How often each record flies, more in release.
-const ROUNDS: u32 = if cfg!(debug_assertions) { 3 } else { 30 };
+const ROUNDS: u32 = if cfg!(debug_assertions) { 25 } else { 250 };
 /// For how many frames each is followed at most.
 const FRAMES: u32 = 300;
 
