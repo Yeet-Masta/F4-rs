@@ -1,8 +1,8 @@
 //! JSON as the game reads and writes it, which is not quite what the standard says.
 //!
 //! Materials, segments of meshes (`.ssf`), scales of bones (`.sclp`) and the shapes of faces and bodies may be JSON.
-//! The original reads them with an old version of `JsonCpp`. Files of mods were only ever tried with that, so this takes what it
-//! takes, and refuses what it refuses. What `serde_json` would refuse:
+//! The original reads them with an old version of `JsonCpp`. Files of mods were only ever tried with that, so this
+//! takes what it takes, and refuses what it refuses. What `serde_json` would refuse:
 //!
 //! - comments, `// …` and `/* … */`, though not everywhere: none between a name and its colon, and none in an
 //!   empty list;

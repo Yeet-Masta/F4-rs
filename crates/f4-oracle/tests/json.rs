@@ -2,7 +2,10 @@
 
 use std::{
     ffi::{CStr, CString, c_char, c_int, c_void},
-    sync::MutexGuard,
+    sync::{
+        MutexGuard,
+        atomic::{AtomicUsize, Ordering},
+    },
 };
 
 use f4_formats::{
@@ -122,7 +125,8 @@ impl GameString {
         if self.room < SHORTEST_ELSEWHERE {
             return self.start[..self.length].to_vec();
         }
-        let [address, _]: [usize; 2] = words(self.start);
+        let (address, _) = self.start.split_first_chunk().unwrap();
+        let address = usize::from_le_bytes(*address);
         // SAFETY: a text with this much room has its letters there, and the game's `operator delete` frees them.
         unsafe {
             let bytes = std::slice::from_raw_parts(address as *const u8, self.length).to_vec();
@@ -130,10 +134,6 @@ impl GameString {
             bytes
         }
     }
-}
-
-fn words(bytes: [u8; 16]) -> [usize; 2] {
-    std::array::from_fn(|half| usize::from_le_bytes(std::array::from_fn(|index| bytes[half * 8 + index])))
 }
 
 /// `sscanf` with `%lf`, the only format that is used here. Like Microsoft's, it takes an exponent without digits.
@@ -207,8 +207,9 @@ fn compare(json: &mut Json, text: &str) -> Result<bool, String> {
             let theirs = theirs.map(|text| String::from_utf8(text).unwrap());
             let differs = ours.iter().zip(&theirs).find_map(|(ours, theirs)| {
                 let at = ours.bytes().zip(theirs.bytes()).position(|(ours, theirs)| ours != theirs)?;
-                let [ours, theirs] =
-                    [ours, theirs].map(|text| text[at.saturating_sub(40)..].chars().take(80).collect::<String>());
+                let [ours, theirs] = [ours, theirs].map(|text| {
+                    text[text.floor_char_boundary(at.saturating_sub(40))..].chars().take(80).collect::<String>()
+                });
                 Some(format!("{ours:?} here, {theirs:?} there"))
             });
             if ours == theirs { Ok(true) } else { Err(format!("{text:?}: {differs:?}")) }
@@ -322,10 +323,21 @@ proptest! {
         prop_assert_eq!(Some(ours), theirs);
     }
 
-    /// Control characters too, which the game cannot write here.
+    /// Letters of all kinds, control characters too, which the game cannot write here.
     #[test]
     #[ignore = "needs the game's executable"]
-    fn texts_have_the_same_letters(letters in vec("[\u{1}-\u{1f}a\u{7f}é]|\\\\u00[01][1-9a-f]", 0..8)) {
+    fn texts_have_the_same_letters(
+        letters in vec(
+            prop_oneof![
+                "[\u{1}-\u{1f}a\u{7f}é]",
+                r#"\\["\\/bfnrt]"#,
+                r"\\u[01][0-9a-f]{2}[1-9a-f]",
+                r"\\u[2-9a-cef][0-9A-F]{3}",
+                r"\\ud[89ab][0-9a-f]{2}\\u[0-9a-f]{4}",
+            ],
+            0..8,
+        ),
+    ) {
         let text = format!("\"{}\"", letters.concat());
         let ours = parse(&text).unwrap();
         // SAFETY: the signature of `asCString`, whose result belongs to the value and ends with a zero.
@@ -424,14 +436,13 @@ fn lists_of_all_lengths_are_written_the_same() {
     }
 }
 
-/// Files with these ends that begin as JSON does, as the game gives them to its reader.
+/// Compares files with this end that begin as JSON does, and counts those that can be read.
 fn check_files(extension: &str) -> usize {
-    let count = std::sync::atomic::AtomicUsize::new(0);
+    let count = AtomicUsize::new(0);
     check_archived(extension, |_, contents| {
         let contents = text(&contents);
-        if contents.trim_start().starts_with(['{', '[']) {
-            compare(&mut Json::new(), &contents).and_then(|is_read| is_read.then_some(()).ok_or("refused".into()))?;
-            count.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if contents.trim_start().starts_with(['{', '[']) && compare(&mut Json::new(), &contents)? {
+            count.fetch_add(1, Ordering::Relaxed);
         }
         Ok(())
     });
@@ -445,12 +456,13 @@ fn materials_are_the_same() {
     assert!(count >= 5, "only {count}");
 }
 
+/// The least numbers are those of `Fallout4 - Meshes.ba2`. Of the texts, 34 are for shapes of faces and bodies, and five
+/// others begin with `[` but are lists of names, which neither reads.
 #[test]
 #[ignore = "needs the game's files"]
 fn files_beside_meshes_are_the_same() {
-    for (extension, least) in [(".ssf", 713), (".sclp", 68), (".txt", 1)] {
+    for (extension, least) in [(".ssf", 496), (".sclp", 54), (".txt", 34)] {
         let count = check_files(extension);
-        println!("{count} files {extension}");
         assert!(count >= least, "only {count} {extension}");
     }
 }
