@@ -100,30 +100,80 @@ impl Found {
 
 #[cfg(test)]
 mod tests {
+    use std::{f32::consts::FRAC_PI_2, sync::Arc};
+
     use f4_core::name::Name;
     use f4_formats::nif::object::{HavokSystem, IntegerData, Node, Object, Placed};
+    use f4_physics::{
+        Filter, Motion, Shape,
+        body::{Damping, Mass, TopSpeed},
+    };
+    use glam::{Mat3, Vec3};
 
     use super::*;
 
+    fn node(transform: Transform, collision: Link, children: Vec<Link>) -> Block {
+        let object = Object { name: Name::new(""), extra_data: Vec::new(), controller: Link::default() };
+        Block::NiNode(Box::new(Node { placed: Placed { object, flags: 0, transform, collision }, children }))
+    }
+
+    /// Names the first body of a system.
+    fn collision(system: usize) -> Block {
+        let system = Link(Some(system));
+        Block::BhkNPCollisionObject(Box::new(Collision { target: Link::default(), flags: 0, system, body: 0 }))
+    }
+
+    /// A system that cannot be read.
+    fn broken() -> Block {
+        Block::BhkPhysicsSystem(Box::new(HavokSystem { data: Vec::new() }))
+    }
+
     #[test]
     fn meshes_without_the_flag_have_no_bodies() {
-        let object = Object { name: Name::new(""), extra_data: Vec::new(), controller: Link::default() };
-        let collision = Link(Some(1));
-        let placed = Placed { object, flags: 0, transform: Transform::IDENTITY, collision };
-        let collision = Collision { target: Link::default(), flags: 0, system: Link(Some(2)), body: 0 };
         let flags = |value| Block::BSXFlags(Box::new(IntegerData { name: Name::new(""), value }));
         // No system can be read from nothing, so it is an error to look at it.
         let mut mesh = Nif {
-            blocks: vec![
-                Block::NiNode(Box::new(Node { placed, children: Vec::new() })),
-                Block::BhkNPCollisionObject(Box::new(collision)),
-                Block::BhkPhysicsSystem(Box::new(HavokSystem { data: Vec::new() })),
-                flags(1),
-            ],
+            blocks: vec![node(Transform::IDENTITY, Link(Some(1)), Vec::new()), collision(2), broken(), flags(1)],
             roots: vec![Link(Some(0))],
         };
         assert_eq!(of_mesh(&mesh).unwrap(), System::default());
         mesh.blocks[3] = flags(2);
         assert!(of_mesh(&mesh).is_err());
+    }
+
+    #[test]
+    fn bodies_are_where_all_nodes_above_them_put_them() {
+        // The outer one turns what is east to the north.
+        let rotation = Mat3::from_rotation_z(FRAC_PI_2);
+        let outer = Transform { rotation, translation: Vec3::new(100.0, 0.0, 0.0), scale: 2.0 };
+        let inner = Transform { translation: Vec3::new(10.0, 0.0, 5.0), ..Transform::IDENTITY };
+        let mesh = Nif {
+            blocks: vec![
+                node(outer, Link::default(), vec![Link(Some(1))]),
+                node(inner, Link(Some(2)), Vec::new()),
+                collision(3),
+                broken(),
+            ],
+            roots: vec![Link(Some(0))],
+        };
+        let body = Body {
+            shape: Arc::new(Shape::Sphere { center: Vec3::ZERO, radius: 1.0 }),
+            materials: Vec::new(),
+            // Where the file has it, which does not count.
+            pose: Pose { position: Vec3::splat(7000.0), rotation: Quat::from_rotation_x(1.0) },
+            motion: Motion::Fixed,
+            mass: Mass::default(),
+            damping: Damping::default(),
+            top_speed: TopSpeed::default(),
+            filter: Filter::default(),
+            is_trigger: false,
+        };
+        let system = System { bodies: vec![body], joints: Vec::new() };
+        let mut found = Found { systems: HashMap::from([(3, system)]), ..Found::default() };
+        found.visit(&mesh, mesh.roots[0], &Transform::IDENTITY).unwrap();
+
+        let [body] = &found.join().bodies[..] else { panic!("there is one body") };
+        assert!(body.pose.position.abs_diff_eq(Vec3::new(100.0, 20.0, 10.0), 1e-4), "{:?}", body.pose);
+        assert!((body.pose.rotation * Vec3::X).abs_diff_eq(Vec3::Y, 1e-5), "{:?}", body.pose);
     }
 }

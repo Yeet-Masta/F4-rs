@@ -6,7 +6,8 @@ use f4_physics::Layers;
 /// How many layers the game can have.
 const COUNT: u32 = 64;
 
-/// The layers that the plugins have. Those that none has collide with all.
+/// The layers that the plugins have. Those that none has collide with all, which only matters without the main plugin:
+/// that one has all layers of the game.
 ///
 /// If two have the same number, the first one counts. But a layer is a trigger if any of them says so.
 pub fn layers(forms: &Forms) -> Layers {

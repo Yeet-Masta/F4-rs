@@ -363,6 +363,12 @@ fn each_piece(ours: &[Answer], theirs: &[Answer], mut each: impl FnMut(Option<&A
     }
 }
 
+/// Land in another place, as the world of the test ends some hundred meters from its middle.
+fn near_the_middle(cell: &LandCell, land: Land) -> Ground {
+    let position = cell.position.map(|place| place.rem_euclid(5) - 2);
+    Ground { cell: LandCell { position, ..cell.clone() }, land }
+}
+
 /// Calls `ask` for a sample of the land, and for all with finer ground.
 fn each_ground(every: usize, mut ask: impl FnMut(&Both, &Game, &mut Random)) {
     let mut random = Random::new(every as u32);
@@ -374,9 +380,7 @@ fn each_ground(every: usize, mut ask: impl FnMut(&Both, &Game, &mut Random)) {
     let sample = grounds.iter().filter(|ground| ground.cell.hidden_quarters >> 4 == 0).step_by(every);
     let mut count = [0; 2];
     for Ground { cell, land } in finer.chain(sample) {
-        // The world of the test ends some hundred meters from its middle.
-        let position = cell.position.map(|place| place.rem_euclid(5) - 2);
-        let ground = &Ground { cell: LandCell { position, ..cell.clone() }, land: land.clone() };
+        let ground = &near_the_middle(cell, land.clone());
         let collision = original(&mut game, ground);
         count[usize::from(ground.land.collision.is_empty())] += 1;
         ask(&Both::new(&game, ground, collision), &game, &mut random);
@@ -531,39 +535,99 @@ fn visitors() -> Visitors {
     visitors
 }
 
-/// Every cell of the plugin: where the quarters are, which of them one falls through, and their numbers.
+/// Checks where the quarters of a cell are, and their numbers. Returns how many one falls through.
+fn compare_quarters(game: &mut Game, ground: &Ground) -> usize {
+    let theirs = original(game, ground);
+    let system = collision::ground(&ground.cell, &ground.land, HEIGHT, surface).unwrap();
+    // The game keeps a place for quarters without a shape.
+    let bodies: Vec<_> = theirs.places().into_iter().zip(theirs.shapes()).zip(theirs.filters()).collect();
+    let there: Vec<_> = bodies.iter().filter(|((_, shape), _)| !shape.0.is_null()).collect();
+    let holes = bodies.len() - there.len();
+    assert_eq!(system.bodies.len(), there.len(), "{:?}", ground.cell);
+    for (ours, ((place, shape), filter)) in system.bodies.iter().zip(there) {
+        let Shape::Heights(heights) = &*ours.shape else { panic!("no ground") };
+        let squares = shape.squares();
+        assert_eq!([heights.width, heights.heights.len() as u32], [squares.columns + 1, squares.points()]);
+        // Theirs begins at the north-western corner.
+        let north_west = ours.pose.position + Vec3::Y * heights.spacing.y * squares.rows as f32;
+        assert!(north_west.abs_diff_eq(*place * METER, 0.05), "{north_west} {place}");
+        assert_eq!(original::bits(ours.filter), *filter);
+    }
+    // Only the friction that slows what slides has a place in ours. The one that holds is a setting of the game.
+    let [_, slows, bounce] = theirs.material();
+    let materials = system.bodies.iter().flat_map(|body| &body.materials);
+    materials.for_each(|own| assert!((own.friction - slows).abs() < 1e-3 && (own.bounce - bounce).abs() < 2e-3));
+    holes
+}
+
+/// Where the quarters of every cell of the plugin are, which of them one falls through, and their numbers.
 #[test]
 #[ignore = "needs the game's executable and plugins"]
 fn quarters_are_where_the_game_has_them() {
     let mut game = game();
     game.havok();
     let grounds = grounds();
-    let mut holes = 0;
     // All that is special, and a sample of the rest.
     let is_special = |ground: &Ground| ground.cell.hidden_quarters != 0 || !ground.land.collision.is_empty();
     let (special, usual): (Vec<_>, Vec<_>) = grounds.iter().partition(|ground| is_special(ground));
-    for ground in special.into_iter().chain(usual.into_iter().step_by(97)) {
-        let theirs = original(&mut game, ground);
-        let system = collision::ground(&ground.cell, &ground.land, HEIGHT, surface).unwrap();
-        // The game keeps a place for quarters without a shape.
-        let bodies: Vec<_> = theirs.places().into_iter().zip(theirs.shapes()).zip(theirs.filters()).collect();
-        let there: Vec<_> = bodies.iter().filter(|((_, shape), _)| !shape.0.is_null()).collect();
-        holes += bodies.len() - there.len();
-        assert_eq!(system.bodies.len(), there.len(), "{:?}", ground.cell);
-        for (ours, ((place, shape), filter)) in system.bodies.iter().zip(there) {
-            let Shape::Heights(heights) = &*ours.shape else { panic!("no ground") };
-            let squares = shape.squares();
-            assert_eq!([heights.width, heights.heights.len() as u32], [squares.columns + 1, squares.points()]);
-            // Theirs begins at the north-western corner.
-            let north_west = ours.pose.position + Vec3::Y * heights.spacing.y * squares.rows as f32;
-            assert!(north_west.abs_diff_eq(*place * METER, 0.05), "{north_west} {place}");
-            assert_eq!(original::bits(ours.filter), *filter);
-        }
-        // Only the friction that slows what slides has a place in ours. The one that holds is a setting of the game.
-        let [_, slows, bounce] = theirs.material();
-        let materials = system.bodies.iter().flat_map(|body| &body.materials);
-        materials.for_each(|own| assert!((own.friction - slows).abs() < 1e-3 && (own.bounce - bounce).abs() < 2e-3));
-    }
+    let sample = special.into_iter().chain(usual.into_iter().step_by(97));
+    let holes: usize = sample.map(|ground| compare_quarters(&mut game, ground)).sum();
     println!("one falls through {holes} quarters");
     assert!(holes > 0);
+}
+
+/// Every way to hide quarters. No plugin of the game hides one that one does not fall through.
+#[test]
+#[ignore = "needs the game's executable and plugins"]
+fn hidden_quarters_carry_as_in_the_game() {
+    let mut game = game();
+    game.havok();
+    let grounds = grounds();
+    for is_finer in [false, true] {
+        let Ground { cell, land } = grounds.iter().find(|ground| ground.land.collision.is_empty() != is_finer).unwrap();
+        // Without any quarter, the game makes nothing that one could compare.
+        let holes = (0..u8::MAX).map(|hidden_quarters| {
+            let cell = LandCell { hidden_quarters, ..cell.clone() };
+            compare_quarters(&mut game, &Ground { cell, land: land.clone() })
+        });
+        // Of each quarter's two bits, both are set in one of four cases. Finer ground does not look at them.
+        // The one number that is left out has all four holes.
+        assert_eq!(holes.sum::<usize>(), if is_finer { 0 } else { 256 - 4 });
+    }
+}
+
+/// Made-up amounts, as layers that are equally strong, or as strong as all else, are rare in the plugin.
+#[test]
+#[ignore = "needs the game's executable and plugins"]
+fn equally_strong_ground_is_the_same() {
+    const AMOUNTS: [u8; 6] = [0, 1, 85, 127, 128, 255];
+    let mut random = Random::new(5);
+    let mut game = game();
+    game.havok();
+    original::set_layers(&game, &layers());
+    let mut grounds = grounds();
+    grounds.retain(|ground| ground.cell.hidden_quarters == 0 && ground.land.collision.is_empty());
+    let layers_of = |ground: &Ground| ground.land.quarters.iter().flat_map(|quarter| &quarter.layers).flatten().count();
+    grounds.retain(|ground| layers_of(ground) > 12);
+    assert!(grounds.len() > 20);
+    let mut count = 0;
+    for Ground { cell, land } in grounds.iter().take(20) {
+        let mut land = land.clone();
+        for layer in land.quarters.iter_mut().flat_map(|quarter| &mut quarter.layers).flatten() {
+            layer.amounts.fill_with(|| AMOUNTS[random.below(AMOUNTS.len() as u32) as usize]);
+        }
+        let ground = &near_the_middle(cell, land);
+        let collision = original(&mut game, ground);
+        let both = Both::new(&game, ground, collision);
+        for _ in 0..500 {
+            let place = both.any_place(&mut random);
+            let (from, to) = (place + Vec3::Z * 2.0, place - Vec3::Z * 2.0);
+            let theirs = both.their_answers(&both.theirs.ray(from, to));
+            let mut ours = Vec::new();
+            both.ours.ray_all(&Ray { from: from * METER, to: to * METER, sought: Sought::default() }, &mut ours);
+            let ours = both.our_answers(&ours, (to - from).length() * METER);
+            each_piece(&ours, &theirs, |own, their| count += u32::from(own.is_some() && their.is_some()));
+        }
+    }
+    assert!(count > 9000, "{count}");
 }

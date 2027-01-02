@@ -1,6 +1,6 @@
 //! What collides with what, against the game's own filter.
 
-use std::{collections::HashMap, fs, sync::Arc};
+use std::{collections::HashMap, fs, sync::Arc, time::SystemTime};
 
 use f4_core::{maths::Transform, random::Random};
 use f4_formats::plugin;
@@ -10,7 +10,11 @@ use f4_forms::{
     landscape::GroundTexture,
     load_order::{Found, LoadOrder},
 };
-use f4_oracle::{data, game::game, shading::Memory};
+use f4_oracle::{
+    data,
+    game::{Game, game},
+    shading::Memory,
+};
 use f4_physics::{Body, Filter, Layers, Motion, Pose, Shape, Sought, System, World, body};
 use f4_scene::collision;
 use glam::Vec3;
@@ -95,22 +99,78 @@ fn forms() -> Forms {
     forms
 }
 
-#[test]
-#[ignore = "needs the game's executable and plugins"]
-fn plugins_say_what_collides() {
-    let forms = forms();
-    let game = game();
-    game.havok();
-    original::reset_layers(&game);
+/// The layers that we and the game make of these forms.
+fn both_layers(game: &Game, forms: &Forms) -> [Layers; 2] {
+    original::reset_layers(game);
     let places: HashMap<_, _> = forms.collision_layers.iter().zip(0..).map(|(form, place)| (form.id, place)).collect();
     let records = forms.collision_layers.iter().map(|form| {
         let others = form.data.collides_with.iter().flatten().filter_map(|other| places.get(&other.id).copied());
         (form.data.index, form.data.flags, others.collect())
     });
     let records: Vec<_> = records.collect();
-    assert!(records.len() > 50, "{}", records.len());
-    let theirs = original::take_layers(&game, &records);
-    let ours = collision::layers(&forms);
+    [collision::layers(forms), original::take_layers(game, &records)]
+}
+
+/// The forms of a plugin with these collision layers: the number, the flags, and the places of others in this list.
+fn forms_of(layers: &[(u32, u32, Vec<u32>)]) -> Forms {
+    const FIRST: u32 = 0x800;
+    let record = |tag: &str, id: u32, fields: &[(&str, &[u8])]| {
+        let length = |contents: &[u8]| (contents.len() as u16).to_le_bytes();
+        let fields: Vec<_> =
+            fields.iter().map(|(tag, contents)| [tag.as_bytes(), &length(contents), contents].concat()).collect();
+        let data = fields.concat();
+        let head = [data.len() as u32, 0, id, 0, 131].map(u32::to_le_bytes);
+        [tag.as_bytes(), head.as_flattened(), &data].concat()
+    };
+    let mut contents = record("TES4", 0, &[("HEDR", &[0; 12])]);
+    for ((index, flags, others), id) in layers.iter().zip(FIRST..) {
+        let others: Vec<u8> = others.iter().flat_map(|other| (FIRST + other).to_le_bytes()).collect();
+        let fields: [(&str, &[u8]); 3] =
+            [("BNAM", &index.to_le_bytes()), ("GNAM", &flags.to_le_bytes()), ("CNAM", &others)];
+        contents.extend(record("COLL", id, &fields));
+    }
+    let (header, _) = plugin::read(&contents).unwrap();
+    let found = Found { name: "Fallout4.esm".into(), written: SystemTime::UNIX_EPOCH, header };
+    let order = LoadOrder::new(vec![found], &[], "").unwrap();
+    let mut forms = Forms::default();
+    forms.load(&order.plugins()[0], &contents, None).unwrap();
+    forms
+}
+
+/// Made-up layers, of which many have the same number. No plugin of the game has such.
+#[test]
+#[ignore = "needs the game's executable"]
+fn layers_with_the_same_number_are_the_same() {
+    const COUNT: u32 = 60;
+    let mut random = Random::new(3);
+    let game = game();
+    game.havok();
+    for _ in 0..50 {
+        let layers = (0..COUNT).map(|_| {
+            let others = (0..random.below(12)).map(|_| random.below(COUNT)).collect();
+            (random.below(64), random.below(4), others)
+        });
+        let layers: Vec<_> = layers.collect();
+        let forms = forms_of(&layers);
+        assert_eq!(forms.collision_layers.iter().len(), layers.len());
+        let [ours, theirs] = both_layers(&game, &forms);
+        // The game has answers of its own for layers without a record. The main plugin has one for each of those.
+        for (index, _, _) in layers {
+            let index = index as usize;
+            assert_eq!(ours.collides[index], theirs.collides[index], "{index}");
+        }
+        assert_eq!(ours.triggers, theirs.triggers);
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable and plugins"]
+fn plugins_say_what_collides() {
+    let forms = forms();
+    let game = game();
+    game.havok();
+    assert!(forms.collision_layers.iter().len() > 50);
+    let [ours, theirs] = both_layers(&game, &forms);
     for (layer, (ours, theirs)) in ours.collides.iter().zip(theirs.collides).enumerate() {
         assert_eq!(*ours, theirs, "{layer}: {ours:#x} {theirs:#x}");
     }
