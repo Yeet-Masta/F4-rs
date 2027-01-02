@@ -70,7 +70,7 @@ fn value() -> impl Strategy<Value = Link<ActorValue>> {
 
 fn act() -> impl Strategy<Value = Act> {
     // Whole numbers meet limits exactly, and the tiny ones are about as small as what the game ignores.
-    let whole = || (-20i8..20).prop_map(|tens| f32::from(tens) * 10.0);
+    let whole = || (-20i8..20, select(vec![1.0, 10.0])).prop_map(|(number, step)| f32::from(number) * step);
     let tiny = || select(vec![0.0001f32, 0.00005, -0.00005, 1.0, -1.0]);
     let amount = || prop_oneof![4 => -200.0f32..200.0, 4 => whole(), 1 => tiny(), 2 => number(), 1 => Just(0.0f32)];
     let layer = select(vec![Layer::Permanent, Layer::Temporary, Layer::Damage, Layer::Damage]);
@@ -159,10 +159,6 @@ impl Infos {
 
     pub fn by_number(&self, number: usize) -> Option<usize> {
         self.0.iter().find(|(link, _)| link.id.0 as usize == number).map(|(_, address)| *address)
-    }
-
-    pub fn has(&self, value: Link<ActorValue>) -> bool {
-        self.by_number(value.id.0 as usize).is_some()
     }
 
     pub fn all(&self) -> impl Iterator<Item = Link<ActorValue>> {
