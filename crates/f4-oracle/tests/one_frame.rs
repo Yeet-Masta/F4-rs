@@ -870,7 +870,7 @@ fn jobs_wait_only_for_what_is_before_the_signal() {
 /// How many of the kinds of work that the game puts off are tried here.
 const COUNT: usize = 120;
 
-/// Functions of `TaskQueueInterface` that put work off, one for each kind of work. Left out are 16 that look at more
+/// Functions of `TaskQueueInterface` that put work off, one for each kind of work. Left out are 18 that look at more
 /// of what they get than an empty object has, or that have no function of their own.
 const PUT_OFF: [usize; COUNT] = [
     0x1_40d5_8300,
