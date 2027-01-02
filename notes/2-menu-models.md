@@ -47,7 +47,7 @@ Slice 26 of `2-map-interface.md`. No new package. The branch began at `claude/2-
 
 | Tests | What is equal |
 |---|---|
-| `stages` (12) | The game sets up each stage with its own functions. Name, depth, flags, effect, background, size, opacity, brightness, files, triangles, lights and cameras are the same numbers as ours, also with made-up settings. Points behind pixels, the order of stages, where cones are aimed |
+| `stages` (11) | The game sets up each stage with its own functions. Name, depth, flags, effect, background, size, opacity, brightness, files, triangles, lights and cameras are the same numbers as ours, also with made-up settings. Points behind pixels, the order of stages, where cones are aimed |
 | `showcase` (4) | The game's own manager and ours get the same things, and then the same random moves of mouse, stick and wheel. Place, turn and size are equal after each step. Every `TRNS` of the owner is shown once |
 | `meshes` (2) | The sphere around the owner's meshes as the game measures it, at random places, and weapons without their sheath |
 | `choice` (2) | Which file the game asks for, for the owner's records, and what stands for magic and books |
