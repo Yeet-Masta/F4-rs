@@ -3,7 +3,10 @@
 use f4_core::{formulas::following::Following, settings::settings};
 
 use super::distance::Zones;
-use crate::life::Movement;
+use crate::{
+    life::Movement,
+    packages::tree::walk::{running, walking},
+};
 
 settings! {
     /// How much faster or slower than their leader people can be.
@@ -31,7 +34,7 @@ pub(super) fn gait(
 ) -> Movement {
     let walk_zone = settings.walk(zones.outset());
     if zones.squared < walk_zone * walk_zone {
-        return from.difference(Movement::RUNS) | Movement::WALKS;
+        return walking(from);
     }
     if !can_run {
         return from;
@@ -39,11 +42,7 @@ pub(super) fn gait(
     let match_zone = settings.match_speed(zones.outset());
     let is_far = zones.squared > match_zone * match_zone;
     let sneaks_fast = leader.sneaks && !leader.movement.contains(Movement::WALKS);
-    if sneaks_fast || is_far || (leader.is_player && from.contains(Movement::SWIMS)) {
-        from.difference(Movement::WALKS) | Movement::RUNS
-    } else {
-        from
-    }
+    if sneaks_fast || is_far || (leader.is_player && from.contains(Movement::SWIMS)) { running(from) } else { from }
 }
 
 /// How the leader goes.

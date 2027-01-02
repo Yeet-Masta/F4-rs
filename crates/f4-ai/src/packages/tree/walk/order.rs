@@ -65,6 +65,23 @@ pub struct Order {
     pub starts_moving: bool,
     /// Whom they do not avoid on the way.
     pub ignores: Option<ReferenceKey>,
+    /// Whether they stay on roads and paths where they can.
+    pub prefers_roads: bool,
+    /// Whether they wait on the way if the player does.
+    pub waits_for_player: bool,
+    /// Whether they can be put somewhere else if they get stuck again and again.
+    pub may_warp: bool,
+    /// The curves in which they go, if they do not go straight.
+    pub curves: Option<Curves>,
+}
+
+/// How somebody goes in curves.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Curves {
+    /// How wide the curves are, at least and at most.
+    pub width: [f32; 2],
+    /// How long they are, at least and at most.
+    pub length: [f32; 2],
 }
 
 /// Where somebody looks at the end of a way.
@@ -90,6 +107,10 @@ impl Order {
             start_heading: None,
             starts_moving: false,
             ignores: None,
+            prefers_roads: true,
+            waits_for_player: false,
+            may_warp: true,
+            curves: None,
         }
     }
 

@@ -29,7 +29,7 @@ use f4_world::ReferenceKey;
 use glam::Vec3;
 
 use crate::{
-    HOLDERS,
+    HOLDERS, escort,
     events::{self, asked, did},
     handle, handle_of, key, made_up_world,
     memory::{Address, get, object, put},
@@ -70,7 +70,7 @@ pub const STAND_INS: &[(usize, *const c_void)] = &[
 ];
 
 /// Where a way has a flag here that says whether it leads anywhere.
-const IS_VALID: usize = 0xac;
+pub const IS_VALID: usize = 0xac;
 
 thread_local! {
     /// The time for warnings has come, and whether a way was tried for long enough.
@@ -213,6 +213,10 @@ unsafe extern "win64" fn integer(least: i32, most: i32) -> i32 {
 unsafe extern "win64" fn prepare(_: Address, request: *const Address, _: Address, _: bool) -> bool {
     // SAFETY: the game passes a request.
     let request = unsafe { *request };
+    if escort::IS_MEASURING.get() {
+        escort::measure(request);
+        return true;
+    }
     did("prepare", ways::numbers(&ways::read(request)));
     PREPARED.set(request);
     true
@@ -225,6 +229,9 @@ fn answer() -> Option<bool> {
 
 /// Stands for `BSActorPathingMessageQueue::TryPop`.
 unsafe extern "win64" fn take_answer(_: Address, message: Address) -> bool {
+    if escort::IS_MEASURING.get() {
+        return escort::take_measured(message);
+    }
     let Some(is_valid) = answer() else { return false };
     let request = PREPARED.get();
     put(request, 8, get::<u32>(request, 8) + 1);
@@ -732,7 +739,7 @@ fn people_follow_in_the_same_way() {
             kind.give_inputs(&theirs, &inputs, targets.as_deref());
 
             if random.below(25) == 0 {
-                us.send_away();
+                us.send_away(false);
             }
             let on_way = any_on_way(random, &us.ways);
             us.ways.on_way = on_way;

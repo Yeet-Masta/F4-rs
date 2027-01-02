@@ -136,7 +136,7 @@ impl Follow {
             None if person.pace() > 1.0 => settings.least_delay,
             None => (settings.most_delay - settings.least_delay) * random.unit() + settings.least_delay,
         };
-        self.delay = Some(delay).filter(|_| !bumps);
+        self.delay = (!bumps).then_some(delay);
         sets_out || bumps
     }
 }

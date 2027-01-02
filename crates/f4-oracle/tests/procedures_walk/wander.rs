@@ -214,7 +214,7 @@ fn people_wander_in_the_same_way() {
             theirs.set_number(3, inputs.least_distance);
 
             if random.below(15) == 0 {
-                us.send_away();
+                us.send_away(false);
             }
             let on_way = any_on_way(random, &us.ways);
             // What a search has found stays found.

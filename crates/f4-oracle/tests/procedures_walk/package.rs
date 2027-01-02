@@ -3,7 +3,7 @@
 use std::{cell::RefCell, ffi::c_void};
 
 use f4_ai::packages::{
-    places::{Area, Kind, Presence, Space, Spot, Surroundings},
+    places::{Area, Kind, Nearness, Presence, Space, Spot, Surroundings},
     tree::Outcome,
 };
 use f4_forms::{FormId, Link, cell::Cell, keyword::Keyword, quest::Quest, world::World};
@@ -71,7 +71,7 @@ impl Theirs {
         Self { procedure, context, shared }
     }
 
-    fn set_input(&self, place: usize, input: Address) {
+    pub fn set_input(&self, place: usize, input: Address) {
         put(get(self.procedure, 8), place * 8, input);
     }
 
@@ -140,11 +140,15 @@ pub fn build_area(area: &Area) -> Address {
     let functions = class(&[
         (0x18, contains as _),
         (0x28, contains as _),
+        (0x30, heading as _),
         (0x38, position as _),
         (0x40, cell as _),
         (0x48, world as _),
         (0x50, outer_radius as _),
         (0x58, radius as _),
+        (0x68, turns_at_end as _),
+        (0x70, prefers_soft_path as _),
+        (0x78, angle_tolerance as _),
         (0x98, is_valid as _),
     ]);
     let object = object(0x40);
@@ -175,6 +179,22 @@ unsafe extern "win64" fn is_valid(area: Address) -> bool {
 
 unsafe extern "win64" fn radius(area: Address) -> f32 {
     of(area, |area, people| area.radius(people))
+}
+
+unsafe extern "win64" fn heading(area: Address) -> f32 {
+    of(area, |area, people| area.heading(people))
+}
+
+unsafe extern "win64" fn turns_at_end(area: Address) -> bool {
+    of(area, |area, people| area.turns_at_end(people))
+}
+
+unsafe extern "win64" fn prefers_soft_path(area: Address) -> bool {
+    of(area, |area, _| area.prefers_soft_path())
+}
+
+unsafe extern "win64" fn angle_tolerance(area: Address) -> f32 {
+    of(area, |area, _| area.angle_tolerance(&Nearness::default()))
 }
 
 unsafe extern "win64" fn outer_radius(area: Address) -> f32 {

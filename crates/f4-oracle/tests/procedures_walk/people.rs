@@ -23,8 +23,8 @@ const TYPE: usize = 0x1a;
 const CELL: usize = 0xb8;
 pub const POSITION: usize = 0xd0;
 const EXTRA: usize = 0x100;
-const MOVEMENT: usize = 0x128;
-const STATE: usize = 0x130;
+pub const MOVEMENT: usize = 0x128;
+pub const STATE: usize = 0x130;
 const MORE_FLAGS: usize = 0x2d0;
 pub const PROCESS: usize = 0x300;
 /// Where a cell has the flags of its record.
@@ -44,6 +44,8 @@ pub struct Person {
     pub space: i32,
     /// Whether they are on furniture, or on the way to it.
     pub is_sitting: bool,
+    /// Whether they are about to sit down, or to get up.
+    pub is_about_to_sit: bool,
     pub swims_only: bool,
     pub avoids_roads: bool,
     pub energy: u8,
@@ -64,6 +66,8 @@ pub struct Person {
     pub world_is_closed: bool,
     /// Whether this is a thing, and nobody at all.
     pub is_thing: bool,
+    /// Whether they are not in the world any more.
+    pub is_gone: bool,
     /// Which way they move, seen from the body, and how fast they turn.
     pub direction: f32,
     pub turn: Vec3,
@@ -147,6 +151,8 @@ pub fn build(people: &[Person]) {
         (0x48, direction as _),
         (0x50, speeds as _),
         (0x58, width as _),
+        (0x118, set_sitting as _),
+        (0x120, sitting as _),
         (0xe0, stop_distance as _),
         (0xf8, is_sprinting as _),
     ]);
@@ -193,7 +199,7 @@ pub fn build(people: &[Person]) {
             put(mover, 8, 0x100_u32);
             put(mover, 0x10, actor);
             put(actor, CONTROLLER, mover);
-            Some(actor)
+            (!person.is_gone).then_some(actor)
         })
         .collect();
     THINGS.set(things);
@@ -385,6 +391,14 @@ unsafe extern "win64" fn speeds(movement: Address, speeds: *mut Speeds) -> bool 
 unsafe extern "win64" fn stop_distance(movement: Address, _: f32, distance: *mut f32) {
     // SAFETY: as above.
     unsafe { distance.write(of(movement, MOVEMENT, |person| person.stop_distance)) };
+}
+
+unsafe extern "win64" fn sitting(movement: Address) -> u32 {
+    of(movement, MOVEMENT, |person| person.is_about_to_sit.into())
+}
+
+unsafe extern "win64" fn set_sitting(_: Address, state: u32) {
+    crate::events::did("sits", [state as f32]);
 }
 
 unsafe extern "win64" fn is_sprinting(movement: Address) -> bool {

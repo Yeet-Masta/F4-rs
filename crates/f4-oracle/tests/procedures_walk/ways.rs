@@ -4,7 +4,7 @@ use std::{cell::RefCell, ffi::c_void};
 
 use f4_ai::{
     life::Movement,
-    packages::tree::walk::order::{Aim, OnWay, Order, Walker, WayKey, Where},
+    packages::tree::walk::order::{Aim, Curves, OnWay, Order, Walker, WayKey, Where},
 };
 use f4_core::random::Random;
 use f4_navigation::Facing;
@@ -13,7 +13,7 @@ use slotmap::{Key, KeyData};
 
 use crate::{
     events::{asked, did},
-    memory::{Address, get, object, put},
+    memory::{Address, class, get, object, put},
     places::{self, where_of_game},
 };
 
@@ -30,6 +30,10 @@ pub const GOES_ON: usize = 0x13a;
 /// Whom somebody does not avoid, and how many these are.
 const IGNORED: usize = 0xe8;
 const IGNORED_COUNT: usize = 0xf0;
+/// Bits for the search, and for what happens on the way.
+const SEARCH_BITS: usize = 0xba;
+const MORE_BITS: usize = 0xd8;
+const CURVES: usize = 0x108;
 /// Where the speed of somebody on the way is.
 const PARAMETERS: usize = 0x100;
 const PACE: usize = 0x1c;
@@ -44,6 +48,8 @@ pub struct Ways {
     /// How many there were.
     pub count: u32,
     pub on_way: OnWay,
+    /// The number of the way that they look for while they go another one.
+    pub pending: u32,
     /// What a search has found.
     pub found: Option<Vec3>,
 }
@@ -53,6 +59,13 @@ impl Ways {
         self.count += 1;
         self.current = self.count;
         self.count
+    }
+
+    /// Takes the way that was looked for, if there is one.
+    fn take_pending(&mut self) {
+        if self.pending != 0 {
+            self.current = std::mem::take(&mut self.pending);
+        }
     }
 }
 
@@ -103,6 +116,10 @@ const ORDER: Order = Order {
     start_heading: None,
     starts_moving: false,
     ignores: None,
+    prefers_roads: false,
+    waits_for_player: false,
+    may_warp: false,
+    curves: None,
 };
 
 /// The pace of a request of the game, if it has one.
@@ -113,7 +130,9 @@ pub fn pace(request: Address) -> Option<f32> {
 
 /// An order as numbers.
 pub fn numbers(order: &Order) -> Vec<f32> {
-    let Order { goal, radius, is_soft, aim, end_pace, goes_on, start, start_heading, starts_moving, ignores } = order;
+    let Order { goal, radius, is_soft, aim, end_pace, goes_on, start, start_heading, starts_moving, ignores, .. } =
+        order;
+    let Order { prefers_roads, waits_for_player, may_warp, curves, .. } = order;
     let (kind, target) = match aim.map(|aim| aim.at) {
         None => (0.0, Vec3::ZERO),
         Some(Facing::Heading(heading)) => (1.0, Vec3::new(heading, 0.0, 0.0)),
@@ -124,6 +143,8 @@ pub fn numbers(order: &Order) -> Vec<f32> {
     numbers.extend(places::numbers(goal));
     numbers.extend([kind, target.x, target.y, target.z, tolerance, start_heading.unwrap_or(f32::MAX)]);
     numbers.extend([f32::from(*starts_moving), crate::handle(*ignores) as f32]);
+    numbers.extend([prefers_roads, waits_for_player, may_warp].map(|flag| f32::from(*flag)));
+    numbers.extend(curves.iter().flat_map(|Curves { width, length }| [*width, *length].concat()));
     numbers.extend(start.iter().flat_map(places::numbers));
     numbers
 }
@@ -151,6 +172,13 @@ pub fn read(request: Address) -> Order {
         start_heading: (start_heading != f32::MAX).then_some(start_heading),
         starts_moving: get::<u8>(request, START_BITS) & 8 != 0,
         ignores: (get::<u32>(request, IGNORED_COUNT) > 0).then(|| crate::key(get(request, IGNORED))),
+        prefers_roads: get::<u16>(request, SEARCH_BITS) & 8 != 0,
+        waits_for_player: get::<u32>(request, MORE_BITS) & 0x80 != 0,
+        may_warp: get::<u32>(request, MORE_BITS) & 0x400 != 0,
+        curves: (get::<u32>(request, CURVES) == 1).then(|| {
+            let [width, length] = get(request, CURVES + 4);
+            Curves { width, length }
+        }),
     }
 }
 
@@ -165,6 +193,8 @@ pub struct Us {
     pub ways: Ways,
     /// What was asked for, for each way, and how fast they go there.
     pub orders: Vec<(Order, Option<f32>)>,
+    /// The ways for which they only stop.
+    pub stops: Vec<u32>,
 }
 
 impl Walker for Us {
@@ -189,7 +219,7 @@ impl Walker for Us {
     }
 
     fn get_up(&mut self) {
-        did("get up", []);
+        did("get up", [1.0]);
     }
 
     fn mount(&mut self, rides: bool) -> bool {
@@ -203,6 +233,25 @@ impl Walker for Us {
 }
 
 impl Us {
+    /// Looks for a way from where they will be.
+    pub fn go_soon(&mut self, order: &Order, seconds: f32) -> Option<WayKey> {
+        let mut numbers = numbers(order);
+        numbers.push(seconds);
+        (asked("go soon", numbers).below(8) != 0).then(|| {
+            self.orders.push((*order, None));
+            self.ways.count += 1;
+            self.ways.pending = self.ways.count;
+            key(self.ways.pending).unwrap()
+        })
+    }
+
+    /// Takes the way that they have looked for, if it is found.
+    pub fn take_way(&mut self) {
+        if asked("take way", []).below(2) == 0 {
+            self.ways.take_pending();
+        }
+    }
+
     pub fn search(&mut self, numbers: [f32; 7]) -> Option<WayKey> {
         did("search", numbers);
         Some(self.add(ORDER))
@@ -219,14 +268,57 @@ impl Us {
     }
 
     /// Lets somebody else send them away, on both sides.
-    pub fn send_away(&mut self) {
-        self.add(ORDER);
+    ///
+    /// With `only_stops`, they are to stop where they are.
+    pub fn send_away(&mut self, only_stops: bool) {
+        let number = number(Some(self.add(ORDER)));
+        if only_stops {
+            self.stops.push(number);
+        }
         theirs(Ways::add);
         let request = object(0x188);
-        put(request, 0, object(0x40));
+        put(request, 0, class(&[(8, if only_stops { kind_of_stops as _ } else { no_kind as _ })]));
         put(request, 8, USERS);
         REQUESTS.with_borrow_mut(|all| all.push(request));
     }
+}
+
+/// Stands for `BGSDeferredPathHelper::BuildDeferredPath`.
+unsafe extern "win64" fn go_soon(_: Address, _: Address, request: *const Address, seconds: f32, _: bool) -> bool {
+    // SAFETY: the game passes a request.
+    let request = unsafe { *request };
+    let mut numbers = numbers(&read(request));
+    numbers.push(seconds);
+    let is_accepted = asked("go soon", numbers).below(8) != 0;
+    put(request, 8, get::<u32>(request, 8) + USERS);
+    if is_accepted {
+        REQUESTS.with_borrow_mut(|all| all.push(request));
+        theirs(|ways| {
+            ways.count += 1;
+            ways.pending = ways.count;
+        });
+    }
+    is_accepted
+}
+
+/// Stands for `BGSDeferredPathHelper::CheckAndSetDeferredPath`.
+unsafe extern "win64" fn take_way(_: Address, _: Address) -> bool {
+    let is_found = asked("take way", []).below(2) == 0;
+    if is_found {
+        theirs(Ways::take_pending);
+    }
+    is_found
+}
+
+/// Gives the type of requests to stop.
+unsafe extern "win64" fn kind_of_stops(_: Address) -> u32 {
+    const KIND: usize = 0x1_4079_8c50;
+    // SAFETY: the signature is that of the original, which only makes the number when it is called first.
+    unsafe { std::mem::transmute::<usize, unsafe extern "win64" fn() -> u32>(KIND)() }
+}
+
+unsafe extern "win64" fn no_kind(_: Address) -> u32 {
+    u32::MAX
 }
 
 /// What replaces functions of the game.
@@ -249,6 +341,8 @@ pub const STAND_INS: &[(usize, *const c_void)] = &[
     (0x1_4076_8570, at_reference as _),
     (0x1_4076_8620, at_reference as _),
     (0x1_4076_8860, in_cell as _),
+    (0x1_4000_c5a0, go_soon as _),
+    (0x1_4000_c7b0, take_way as _),
 ];
 
 /// Stands for `Actor::BuildRequest`.
@@ -334,8 +428,8 @@ unsafe extern "win64" fn stop(_: Address, slows_by: f32) {
     did("stop", []);
 }
 
-pub unsafe extern "win64" fn get_up(_: Address) {
-    did("get up", []);
+pub unsafe extern "win64" fn get_up(actor: Address) {
+    did("get up", [crate::handle_of(actor) as f32]);
 }
 
 unsafe extern "win64" fn set_movement(_: Address, _: Address, movement: i32, as_package_says: bool) {
