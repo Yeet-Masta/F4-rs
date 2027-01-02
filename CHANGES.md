@@ -260,6 +260,7 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Macros that grow because they have each other in their texts | End the game if there are more than 1,023 letters | Are cut off there | Nobody | None |
 | Batch files that run themselves | Never end | End after 1,000 files | Whoever writes one | None |
 | Commands with arguments that no command can read | Say `Param type '55' (referenced object) unimplemented in Script::ParseParameters.` | Say nothing | Nobody | None |
+| Bones that hang on triangles of hair and clothes | Estimates the length of their axes, so that what hangs on them is up to 0.04 % too large or small, and moves them by what is rounded in files | Has the right length and place | Nobody | `bones_follow_any_triangle_as_in_the_game` and `all_cloth_follows_bones_as_in_the_game` in `crates/f4-oracle/tests/cloth_skin.rs` |
 
 ## Found, and not changed yet
 
