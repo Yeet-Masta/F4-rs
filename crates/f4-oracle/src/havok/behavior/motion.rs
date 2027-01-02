@@ -1,10 +1,11 @@
 //! How far a graph moves its character, and graphs whose modifiers leave the bones alone.
 
+use std::ffi::c_void;
+
 use glam::{Quat, Vec3, Vec4};
 
 use super::{Bone, Character, Event, Place, place};
 use crate::game::Game;
-use std::ffi::c_void;
 
 /// The functions `modify` of the modifiers that change bones or the place of the character, of those classes that files
 /// have.

@@ -369,10 +369,10 @@ impl Graph {
             }
             state.keeps_time = false;
             state.restart(clip, source);
-            if fade == 0.0 {
-                state.echoes.clear();
-            } else {
+            if fade > 0.0 {
                 state.add_echo(clip, source, offset, fade);
+            } else {
+                state.echoes.clear();
             }
         });
     }
