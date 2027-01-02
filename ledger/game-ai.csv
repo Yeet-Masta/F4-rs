@@ -228,7 +228,7 @@ address,status,rust_path,note
 0x14083fa20,ported,f4_gameplay::camera::picking::Picking::goal,crates/f4-oracle/tests/cameras/picking.rs::what_the_player_picks_in_vats
 0x14083fa70,dropped,,nothing in the executable refers to it
 0x14083faa0,dropped,,nothing in the executable refers to it
-0x14083fac0,todo,,
+0x14083fac0,ported,f4_gameplay::vats::targets::Extent::bounds,crates/f4-oracle/tests/vats/rules.rs::what_there_is_to_see
 0x14083fd10,dropped,,nothing in the executable refers to it
 0x14083fd50,dropped,,nothing in the executable refers to it
 0x14083fdd0,dropped,,nothing in the executable refers to it
@@ -7086,7 +7086,7 @@ address,status,rust_path,note
 0x1409dd700,generated,,
 0x1409dd750,generated,,
 0x1409dd7a0,generated,,
-0x1409dd800,todo,,
+0x1409dd800,ported,f4_gameplay::vats::playback::Vats::end,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
 0x1409dd880,ported,f4_ai::faces::vats_emotions,crates/f4-oracle/tests/faces_move/faces.rs::people_change_their_faces_in_vats
 0x1409ddae0,merged,,0x140008400
 0x1409ddb30,dropped,,nothing in the executable refers to it
@@ -12955,8 +12955,8 @@ address,status,rust_path,note
 0x140eb9ff0,todo,,
 0x140eba170,todo,,
 0x140eba2c0,todo,,
-0x140eba310,todo,,
-0x140eba340,todo,,
+0x140eba310,ported,f4_gameplay::vats::critical::Meter::add,crates/f4-oracle/tests/vats/critical.rs::charging
+0x140eba340,ported,f4_gameplay::vats::critical::Meter::add,crates/f4-oracle/tests/vats/critical.rs::charging
 0x140eba350,todo,,
 0x140eba3c0,todo,,
 0x140eba430,todo,,
@@ -14965,7 +14965,7 @@ address,status,rust_path,note
 0x140f18960,dropped,,nothing in the executable refers to it
 0x140f189a0,dropped,,nothing in the executable refers to it
 0x140f189e0,generated,,
-0x140f18ae0,todo,,
+0x140f18ae0,generated,f4_gameplay::vats::command::Queue,
 0x140f18c70,dropped,,nothing in the executable refers to it
 0x140f18cf0,dropped,,nothing in the executable refers to it
 0x140f18d80,dropped,,nothing in the executable refers to it
@@ -19650,100 +19650,100 @@ address,status,rust_path,note
 0x140fdf3d0,merged,,0x140026ac0
 0x140fdf760,dropped,,nothing in the executable refers to it
 0x140fdf7b0,dropped,,nothing in the executable refers to it
-0x140fdf800,todo,,
-0x140fdf8a0,todo,,
+0x140fdf800,ported,f4_gameplay::vats::command::Command::new,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fdf8a0,generated,f4_gameplay::vats::command::Command,
 0x140fdfa90,generated,,
-0x140fdfb40,todo,,
-0x140fdfd00,todo,,
-0x140fdfef0,todo,,
+0x140fdfb40,generated,f4_gameplay::vats::Vats,
+0x140fdfd00,generated,f4_gameplay::vats::Vats,
+0x140fdfef0,ported,f4_gameplay::vats::kill::Vats::show,crates/f4-oracle/tests/vats/hunts.rs::the_same_kills_are_shown
 0x140fdffa0,todo,,
-0x140fe0090,todo,,
-0x140fe0300,todo,,
-0x140fe03a0,todo,,
-0x140fe04d0,todo,,
-0x140fe05b0,todo,,
-0x140fe0690,todo,,
-0x140fe06c0,todo,,
-0x140fe0780,todo,,
-0x140fe0d30,todo,,
+0x140fe0090,ported,f4_gameplay::vats::aiming::turn_to,crates/f4-oracle/tests/vats/aiming.rs::people_turn_the_same_way
+0x140fe0300,ported,f4_gameplay::vats::playback::is_open_for_critical,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fe03a0,ported,f4_gameplay::vats::warp::Warp::look,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fe04d0,ported,f4_gameplay::vats::command::Queue::insert_sight,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fe05b0,ported,f4_gameplay::vats::command::Queue::prepare,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fe0690,ported,f4_gameplay::vats::Vats::meet_stranger,crates/f4-oracle/tests/vats/playback.rs::the_same_stranger_is_known
+0x140fe06c0,ported,f4_gameplay::vats::Vats::forget_people,crates/f4-oracle/tests/vats/playback.rs::the_same_stranger_is_known
+0x140fe0780,ported,f4_gameplay::vats::playback::Vats::start,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fe0d30,ported,f4_gameplay::vats::time::TimeSettings::damage_factor,crates/f4-oracle/tests/vats/rules.rs::slowed_time_and_harm
 0x140fe0d90,dropped,,nothing in the executable refers to it
-0x140fe0e30,todo,,
-0x140fe10c0,todo,,
-0x140fe10d0,todo,,
-0x140fe15b0,todo,,
-0x140fe1d30,todo,,
-0x140fe1e30,todo,,
-0x140fe2070,todo,,
-0x140fe20e0,todo,,
-0x140fe2290,todo,,
-0x140fe2340,todo,,
-0x140fe23e0,todo,,
-0x140fe3670,todo,,
-0x140fe3760,todo,,
-0x140fe38f0,todo,,
+0x140fe0e30,ported,f4_gameplay::vats::command::Queue::targets,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fe10c0,ported,f4_gameplay::vats::director::Director::go_on,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fe10d0,ported,f4_gameplay::vats::kill::Vats::hunt,crates/f4-oracle/tests/vats/hunts.rs::the_same_kills_are_shown
+0x140fe15b0,ported,f4_gameplay::vats::kill::Vats::hunt_with_spell,crates/f4-oracle/tests/vats/hunts.rs::the_same_kills_are_shown
+0x140fe1d30,ported,f4_gameplay::vats::kill::Vats::show,crates/f4-oracle/tests/vats/hunts.rs::the_same_kills_are_shown
+0x140fe1e30,ported,f4_gameplay::vats::playback::Vats::show_death,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fe2070,ported,f4_gameplay::vats::command::Queue::push,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fe20e0,ported,f4_gameplay::vats::playback::Vats::quit,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fe2290,ported,f4_gameplay::vats::command::Queue::first,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fe2340,ported,f4_gameplay::vats::command::Queue::next_deed,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fe23e0,ported,f4_gameplay::vats::playback::Vats::update,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fe3670,ported,f4_gameplay::vats::center_of_detail,crates/f4-oracle/tests/vats/rules.rs::what_there_is_to_see
+0x140fe3760,ported,f4_gameplay::vats::playback::Vats::set_first_projectile,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fe38f0,ported,f4_gameplay::vats::news::Vats::hear_shot,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
 0x140fe3940,dropped,,nothing in the executable refers to it
-0x140fe39e0,todo,,
-0x140fe39f0,todo,,
-0x140fe3ab0,todo,,
-0x140fe3c00,todo,,
-0x140fe3da0,todo,,
-0x140fe3de0,todo,,
-0x140fe3f00,todo,,
-0x140fe3f80,todo,,
+0x140fe39e0,ported,f4_gameplay::vats::director::Director::take_path,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fe39f0,ported,f4_gameplay::vats::time::SlowTime::set,crates/f4-oracle/tests/vats/rules.rs::slowed_time_and_harm
+0x140fe3ab0,ported,f4_gameplay::vats::time::of_player,crates/f4-oracle/tests/vats/rules.rs::time
+0x140fe3c00,ported,f4_gameplay::vats::time::of_others,crates/f4-oracle/tests/vats/rules.rs::time
+0x140fe3da0,ported,f4_gameplay::vats::time::of_player,crates/f4-oracle/tests/vats/rules.rs::time
+0x140fe3de0,ported,f4_gameplay::vats::playback::Vats::clear_queue,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fe3f00,ported,f4_gameplay::vats::command::Queue::pop,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fe3f80,ported,f4_gameplay::vats::director::Director::shot,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
 0x140fe3f90,dropped,,nothing in the executable refers to it
 0x140fe3fa0,dropped,,nothing in the executable refers to it
-0x140fe3fb0,todo,,
-0x140fe4080,todo,,
-0x140fe4140,todo,,
+0x140fe3fb0,ported,f4_gameplay::vats::playback::Vats::can_be_critical,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fe4080,ported,f4_gameplay::vats::playback::Vats::use_critical,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fe4140,ported,f4_gameplay::vats::aiming::AimSettings::launch,crates/f4-oracle/tests/vats/aiming.rs::shots_fly_the_same_way
 0x140fe4d90,todo,,
 0x140fe4e60,todo,,
-0x140fe4ed0,todo,,
-0x140fe5290,todo,,
-0x140fe5510,todo,,
-0x140fe55d0,todo,,
-0x140fe5930,todo,,
+0x140fe4ed0,ported,f4_gameplay::vats::light::LightSettings::lamp,crates/f4-oracle/tests/vats/rules.rs::light
+0x140fe5290,ported,f4_gameplay::vats::news::Vats::hear_shot,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fe5510,ported,f4_gameplay::vats::news::Vats::hear_model,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fe55d0,ported,f4_gameplay::vats::news::Vats::hear_blow,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fe5930,ported,f4_gameplay::vats::news::Vats::hear_death,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
 0x140fe5c40,ported,f4_save::player::SlowTime,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
-0x140fe5ce0,todo,,
-0x140fe5d50,todo,,
-0x140fe5f50,todo,,
-0x140fe6220,todo,,
-0x140fe6300,todo,,
+0x140fe5ce0,ported,f4_gameplay::vats::time::SlowTime::set,crates/f4-oracle/tests/vats/rules.rs::slowed_time_and_harm
+0x140fe5d50,ported,f4_gameplay::vats::playback::Vats::advance,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fe5f50,ported,f4_gameplay::vats::command::Queue::prepare,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fe6220,ported,f4_gameplay::vats::playback::Vats::evaluate,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fe6300,ported,f4_gameplay::vats::playback::Vats::look_for_way,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
 0x140fe64a0,dropped,,nothing in the executable refers to it
 0x140fe6510,todo,,
 0x140fe6690,todo,,
-0x140fe6710,todo,,
-0x140fe6840,todo,,
-0x140fe6aa0,todo,,
-0x140fe6b30,todo,,
-0x140fe6cf0,todo,,
-0x140fe6f70,todo,,
-0x140fe70a0,todo,,
-0x140fe7100,todo,,
-0x140fe7160,todo,,
-0x140fe71c0,todo,,
+0x140fe6710,ported,f4_gameplay::vats::kill::Vats::kills,crates/f4-oracle/tests/vats/hunts.rs::the_same_kills_are_shown
+0x140fe6840,ported,f4_gameplay::vats::kill::KillSettings::is_worth_showing,crates/f4-oracle/tests/vats/hunts.rs::the_same_kills_are_shown
+0x140fe6aa0,ported,f4_gameplay::vats::playback::Vats::make_next_critical,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fe6b30,ported,f4_gameplay::vats::playback::Vats::make_next_critical,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fe6cf0,ported,f4_gameplay::vats::playback::Vats::try_out,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fe6f70,ported,f4_gameplay::vats::playback::Vats::begin,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fe70a0,dropped,,"others get orders in place of events, so there is no list of listeners"
+0x140fe7100,dropped,,"others get orders in place of events, so there is no list of listeners"
+0x140fe7160,dropped,,"others get orders in place of events, so there is no list of listeners"
+0x140fe71c0,dropped,,"others get orders in place of events, so there is no list of listeners"
 0x140fe7230,dropped,,nothing in the executable refers to it
 0x140fe7260,dropped,,nothing in the executable refers to it
-0x140fe72b0,todo,,
-0x140fe7350,todo,,
+0x140fe72b0,dropped,,"others get orders in place of events, so there is no list of listeners"
+0x140fe7350,dropped,,"others get orders in place of events, so there is no list of listeners"
 0x140fe73f0,dropped,,nothing in the executable refers to it
 0x140fe7420,dropped,,nothing in the executable refers to it
 0x140fe7450,todo,,
-0x140fe75a0,todo,,
-0x140fe7690,todo,,
-0x140fe77b0,todo,,
-0x140fe7990,todo,,
+0x140fe75a0,ported,f4_gameplay::vats::director::Director::time_blow,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fe7690,ported,f4_gameplay::vats::critical::Meter::add,crates/f4-oracle/tests/vats/critical.rs::charging
+0x140fe77b0,ported,f4_gameplay::vats::critical::Meter::add_hit,crates/f4-oracle/tests/vats/critical.rs::hits_charge_the_meter
+0x140fe7990,ported,f4_gameplay::vats::critical::Meter::spend,crates/f4-oracle/tests/vats/critical.rs::using
 0x140fe7b40,dropped,,nothing in the executable refers to it
-0x140fe7bb0,todo,,
-0x140fe7e10,todo,,
-0x140fe8190,todo,,
+0x140fe7bb0,ported,f4_gameplay::vats::warp::Warp::look,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fe7e10,ported,f4_gameplay::vats::warp::Warp::look,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fe8190,ported,f4_gameplay::vats::warp::Warp::update,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
 0x140fe83b0,dropped,,nothing in the executable refers to it
-0x140fe8410,todo,,
-0x140fe84c0,todo,,
-0x140fe85b0,todo,,
-0x140fe8680,todo,,
+0x140fe8410,ported,f4_gameplay::vats::warp::Warp::go,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fe84c0,ported,f4_gameplay::vats::warp::Warp::go,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fe85b0,ported,f4_gameplay::vats::playback::stop,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fe8680,dropped,,"others get orders in place of events, so there is no list of listeners"
 0x140fe86e0,dropped,,nothing in the executable refers to it
-0x140fe8750,todo,,
-0x140fe8870,todo,,
+0x140fe8750,ported,f4_gameplay::vats::kill::Vats::hear_test,crates/f4-oracle/tests/vats/hunts.rs::the_same_kills_are_shown
+0x140fe8870,ported,f4_gameplay::vats::playback::Vats::advance,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
 0x140fe8990,todo,,
 0x140fe8f10,todo,,
 0x140fe90a0,todo,,
@@ -19763,7 +19763,7 @@ address,status,rust_path,note
 0x140fe9bf0,dropped,,nothing in the executable refers to it
 0x140fe9c80,dropped,,nothing in the executable refers to it
 0x140fe9cf0,dropped,,nothing in the executable refers to it
-0x140fe9d40,todo,,
+0x140fe9d40,generated,f4_gameplay::vats::command::Queue,
 0x140fea130,dropped,,nothing in the executable refers to it
 0x140fea180,dropped,,nothing in the executable refers to it
 0x140fea1d0,dropped,,nothing in the executable refers to it
@@ -19772,7 +19772,7 @@ address,status,rust_path,note
 0x140fea350,dropped,,nothing in the executable refers to it
 0x140fea3a0,merged,,0x140dd11f0
 0x140fea3f0,dropped,,nothing in the executable refers to it
-0x140fea490,todo,,
+0x140fea490,generated,f4_gameplay::vats::command::Queue,
 0x140fea550,dropped,,nothing in the executable refers to it
 0x140fea5c0,dropped,,nothing in the executable refers to it
 0x140fea640,merged,,0x1406dfc10
@@ -19797,10 +19797,10 @@ address,status,rust_path,note
 0x140feaed0,dropped,,nothing in the executable refers to it
 0x140feaf70,dropped,,nothing in the executable refers to it
 0x140feb080,dropped,,nothing in the executable refers to it
-0x140feb2a0,todo,,
+0x140feb2a0,ported,f4_gameplay::vats::kill::victim_of_blast,crates/f4-oracle/tests/vats/hunts.rs::the_same_kills_are_shown
 0x140feb3b0,dropped,,nothing in the executable refers to it
-0x140feb400,todo,,
-0x140feb500,todo,,
+0x140feb400,ported,f4_gameplay::vats::kill::victim_of_blast,crates/f4-oracle/tests/vats/hunts.rs::the_same_kills_are_shown
+0x140feb500,ported,f4_gameplay::vats::kill::victim_of_blast,crates/f4-oracle/tests/vats/hunts.rs::the_same_kills_are_shown
 0x140feb6c0,generated,,
 0x140feb710,generated,,
 0x140feb760,dropped,,nothing in the executable refers to it
@@ -19818,12 +19818,12 @@ address,status,rust_path,note
 0x140febb20,dropped,,nothing in the executable refers to it
 0x140febb50,dropped,,nothing in the executable refers to it
 0x140febb90,dropped,,nothing in the executable refers to it
-0x140febbd0,todo,,
+0x140febbd0,ported,f4_gameplay::vats::director::Director::clear,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
 0x140febc90,generated,,
 0x140febca0,generated,,
-0x140febcb0,todo,,
-0x140febd60,todo,,
-0x140febdd0,todo,,
+0x140febcb0,generated,f4_gameplay::vats::command::Queue,
+0x140febd60,ported,f4_gameplay::vats::director::Director::reset,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140febdd0,ported,f4_gameplay::vats::director::Director::times_of,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
 0x140fec300,todo,,
 0x140fec320,dropped,,nothing in the executable refers to it
 0x140fec330,dropped,,nothing in the executable refers to it
@@ -19832,7 +19832,7 @@ address,status,rust_path,note
 0x140fec380,dropped,,nothing in the executable refers to it
 0x140fec390,dropped,,nothing in the executable refers to it
 0x140fec3a0,dropped,,nothing in the executable refers to it
-0x140fec3b0,todo,,
+0x140fec3b0,ported,f4_gameplay::vats::director::Director::begin,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
 0x140fec8a0,generated,,
 0x140fec920,dropped,,nothing in the executable refers to it
 0x140fec960,dropped,,nothing in the executable refers to it
@@ -19851,17 +19851,17 @@ address,status,rust_path,note
 0x140fed6a0,dropped,,nothing in the executable refers to it
 0x140fed720,dropped,,nothing in the executable refers to it
 0x140fed790,dropped,,nothing in the executable refers to it
-0x140fed800,todo,,
-0x140fed850,todo,,
-0x140fed8a0,todo,,
-0x140feda10,todo,,
-0x140fedaa0,todo,,
+0x140fed800,ported,f4_gameplay::vats::director::Director::factor,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fed850,ported,f4_gameplay::vats::director::Director::factor,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fed8a0,ported,f4_gameplay::vats::director::Director::set_times,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140feda10,ported,f4_gameplay::vats::director::Director::change_picture,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fedaa0,ported,f4_gameplay::vats::director::Director::reset,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
 0x140fedb60,merged,,0x140026ac0
 0x140fedd00,merged,,0x140026ac0
-0x140fedea0,todo,,
-0x140fee850,todo,,
+0x140fedea0,ported,f4_gameplay::vats::director::Director::update,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
+0x140fee850,ported,f4_gameplay::vats::director::Director::update_phase,crates/f4-oracle/tests/vats/playback.rs::whole_rounds
 0x140feeb00,dropped,,nothing in the executable refers to it
-0x140feeb90,todo,,
+0x140feeb90,dropped,,"looks for a wall between the Stranger and the target, but says yes whatever it finds"
 0x140fef050,dropped,,nothing in the executable refers to it
 0x140fef0a0,dropped,,nothing in the executable refers to it
 0x140fef110,ported,f4_ai::combat::aim::Aim::new,crates/f4-oracle/tests/combat_aim/aims.rs::new_aims_are_the_same
@@ -39247,11 +39247,11 @@ address,status,rust_path,note
 0x142ab6330,dropped,,nothing in the executable refers to it
 0x142ab6340,generated,,
 0x142ab6350,generated,,
-0x142ab6360,todo,,
+0x142ab6360,generated,f4_gameplay::vats::Vats,
 0x142ab64b0,generated,,
 0x142ab64d0,generated,,
 0x142ab64f0,generated,,
-0x142ab6500,todo,,
+0x142ab6500,generated,f4_gameplay::vats::warp::Warp,
 0x142ab6540,generated,,
 0x142ab6550,generated,,
 0x142ab6580,generated,f4_core::settings::Settings,
@@ -42025,7 +42025,7 @@ address,status,rust_path,note
 0x142be9220,dropped,,nothing in the executable refers to it
 0x142be9230,generated,,
 0x142be9240,generated,,
-0x142be9250,todo,,
+0x142be9250,generated,f4_gameplay::vats::Vats,
 0x142be92e0,generated,,
 0x142be9330,generated,,
 0x142be9340,generated,f4_core::settings::Settings,
