@@ -411,6 +411,7 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Two solid shapes at certain places of the world, for debris | Are left out, by numbers that the makers forgot in the code | Are there | Debris does not fall through them | None: no data was found |
 | A limb whose bones have no length, or a direction without a length, when bones are turned | Divides by 0, or gets a rotation that is too short | Stays as it is | Nobody: no pose of a whole character has one | See `notes/2-graph-bones.md` |
 | Dividing and roots for bones that turn | Estimates of the processor | Exact | Nobody: below what one sees | The same |
+| The fourth number of a packed rotation in an animation | An estimate of the processor, so a rotation is up to 0.00037 too long or too short, and long arms of robots that hold something are up to 0.12 radians elsewhere. Other processors give other digits | Exact | Hardly anybody | `packed_rotations_are_the_same`. `graph_bones` puts ours into the original |
 | A bank of clouds that gets wholly solid while the weather changes, because the player walks away from it | Stays as clear as it was in the frame before, until the change is over | Is solid at once | Hardly anybody | `clouds_are_as_solid` in `crates/f4-oracle/tests/sky_models/clouds.rs` |
 | A word behind the command `tfxc` | Writes anywhere, and mostly crashes | Ignores it | Nobody | None, for that reason |
 | The command `FireAssert` with a 1 as second argument | Ends the game with an error, on purpose | Does nothing | Nobody | None |
