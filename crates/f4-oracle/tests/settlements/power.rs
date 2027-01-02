@@ -14,8 +14,9 @@ use glam::Vec3;
 use proptest::prelude::*;
 
 use crate::original::{
-    Object, POSITION, Value, World, actor_value, alone, array, call, extra, id_of, known, known_form, make_thing,
-    make_things, prepare_thing, read, room, value, wire_base, with_broken_things, world, write,
+    Object, POSITION, Tape, Value, World, actor_value, alone, array, call, empty_save, extra, id_of, known, known_form,
+    loaded_save, make_thing, make_things, prepare_thing, read, room, saved_numbers, tape, value, wire_base,
+    with_broken_things, world, write,
 };
 
 /// The things of a settlement, here and in the game.
@@ -333,6 +334,44 @@ impl<'g> Settlement<'g> {
     }
 }
 
+impl Settlement<'_> {
+    /// Whether the game saves the same lines, and whether both have the same grids after loading them.
+    fn assert_same_saves(&self, random: &mut Random) {
+        const MAKE_GRID: usize = 0x1_4023_6490;
+        for (ours, theirs) in self.ours.grids().iter().zip(self.their_grids()) {
+            let save = empty_save();
+            call!(self.game, 0x1_4024_b620, fn(Object, Object), theirs.0, save);
+            let mut saved = saved_numbers(save);
+            let numbers = ours.saved_lines();
+            let lines: Vec<_> = numbers
+                .iter()
+                .flat_map(|saved| [saved.from.0, saved.line.to.0, saved.line.wire.map_or(0, |wire| wire.0)])
+                .collect();
+            let count = lines.len() + 1;
+            assert_eq!(saved[0] as usize, numbers.len());
+            assert_eq!(lines, saved[1..count]);
+            assert_eq!([ours.capacity(), ours.load()].map(f32::to_bits), saved[count..count + 2]);
+            assert_eq!(saved[count + 2] as usize, ours.powered().len());
+
+            // Old saves have no sums.
+            if random.below(3) == 0 {
+                saved[count] = (-1.0_f32).to_bits();
+            }
+            let sums = [saved[count], saved[count + 1]].map(f32::from_bits);
+            let powered: Vec<_> = saved[count + 3..].iter().copied().map(FormId).collect();
+            *tape() = Tape { numbers: saved, place: 0 };
+            let theirs = room(0x70);
+            call!(self.game, MAKE_GRID, fn(Object) -> Object, theirs);
+            call!(self.game, 0x1_4024_4dc0, fn(Object, Object), theirs, loaded_save());
+            call!(self.game, 0x1_4024_43d0, fn(Object), theirs);
+            let (ours, theirs) = (Grid::restore(numbers, sums, powered, self), GameGrid(theirs));
+            assert_eq!(lines_of(&ours), theirs.lines());
+            assert_eq!([ours.capacity(), ours.load()].map(f32::to_bits), theirs.sums());
+            assert_eq!(*ours.powered(), theirs.powered());
+        }
+    }
+}
+
 /// A thing of any kind.
 fn any_thing(random: &mut Random) -> Thing {
     let mut thing = Thing {
@@ -435,6 +474,7 @@ fn compare(game: &Game, seed: u32, count: usize, steps: usize, any_thing: impl F
         settlement.assert_told(&changes);
         settlement.assert_lights(&changes);
     }
+    settlement.assert_same_saves(random);
 }
 
 /// Settings of a test whose cases are whole settlements.

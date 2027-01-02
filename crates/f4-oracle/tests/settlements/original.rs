@@ -193,6 +193,11 @@ pub fn alone() -> MutexGuard<'static, Game> {
         game.replace(0x1_4020_38f0, update_power as *const c_void);
         game.replace(0x1_4020_4610, nothing as *const c_void);
         game.replace(0x1_4020_1610, find_near as *const c_void);
+        game.replace(0x1_40d0_9a20, save_number as *const c_void);
+        game.replace(0x1_40d0_9c70, save_number as *const c_void);
+        game.replace(0x1_40d0_6e20, load_data as *const c_void);
+        game.replace(0x1_40d0_6bc0, load_id as *const c_void);
+        game.replace(0x1_40d0_6dc0, load_count as *const c_void);
     }
     static IS_READY: OnceLock<()> = OnceLock::new();
     IS_READY.get_or_init(|| {
@@ -280,4 +285,74 @@ pub fn extra(thing: Object) -> Object {
 
 pub fn id_of(thing: Object) -> FormId {
     FormId(read(thing, ID))
+}
+
+/// What the game writes into a save and reads from one: whole numbers of four bytes, whatever they mean.
+#[derive(Default)]
+pub struct Tape {
+    pub numbers: Vec<u32>,
+    pub place: usize,
+}
+
+pub fn tape() -> MutexGuard<'static, Tape> {
+    static TAPE: Mutex<Tape> = Mutex::new(Tape { numbers: Vec::new(), place: 0 });
+    TAPE.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// How much fits into the save of a test.
+const SAVE_SIZE: u32 = 0x10000;
+/// Where the game has the contents of a save that it writes, how much fits, and how much there is.
+const CONTENTS: usize = 8;
+const ROOM: usize = 0x10;
+const LENGTH: usize = 0x14;
+
+/// Something that the game can save to.
+pub fn empty_save() -> Object {
+    let save = room(0x40);
+    write(save, CONTENTS, room(SAVE_SIZE as usize));
+    write(save, ROOM, SAVE_SIZE);
+    save
+}
+
+/// What the game has saved.
+pub fn saved_numbers(save: Object) -> Vec<u32> {
+    let contents: Object = read(save, CONTENTS);
+    (0..read::<u32>(save, LENGTH) as usize).step_by(4).map(|place| read(contents, place)).collect()
+}
+
+extern "win64" fn save_number(save: Object, number: u32, _: u32) {
+    let length: u32 = read(save, LENGTH);
+    write(read(save, CONTENTS), length as usize, number);
+    write(save, LENGTH, length + 4);
+}
+
+fn next_number() -> u32 {
+    let mut tape = tape();
+    tape.place += 1;
+    tape.numbers[tape.place - 1]
+}
+
+extern "win64" fn load_data(_: Object, to: &mut u32, size: u32, _: u32) {
+    assert_eq!(size, 4);
+    *to = next_number();
+}
+
+extern "win64" fn load_id(_: Object, to: &mut u32) {
+    *to = next_number();
+}
+
+extern "win64" fn load_count(_: Object) -> u32 {
+    next_number()
+}
+
+extern "win64" fn newest_version(_: Object) -> u8 {
+    u8::MAX
+}
+
+/// Something that the game can load the numbers on the [`tape`] from.
+pub fn loaded_save() -> Object {
+    static FUNCTIONS: [extern "win64" fn(Object) -> u8; 2] = [newest_version; 2];
+    let save = room(0x40);
+    write(save, 0, FUNCTIONS.as_ptr().expose_provenance());
+    save
 }
