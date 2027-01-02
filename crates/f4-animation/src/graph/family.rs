@@ -51,7 +51,7 @@ pub(super) struct Source {
     pub is_additive: bool,
     /// Events by the time at which they are sent.
     pub notes: Box<[(f32, LocalEvent, Option<Payload>)]>,
-    /// Without one it is the pose at rest.
+    /// What it does with the bones. Without it, or if it cannot be read, they are at rest.
     pub animation: Option<Animation>,
 }
 

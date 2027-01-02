@@ -60,6 +60,8 @@ struct Actor<'a> {
     /// Variables with the highest value that they get.
     variables: &'static [(&'static str, f32)],
     steps: usize,
+    /// The first seed, as some rare things come with few.
+    seed: u32,
 }
 
 const WALKING: Added = (
@@ -116,6 +118,7 @@ const PERSON_ON_FOOT: Actor<'static> = Actor {
         ("iIsPlayer", 2.0),
     ],
     steps: 900,
+    seed: 1,
 };
 const PERSON_WITH_WEAPON: Actor<'static> = Actor {
     entrance: Some("g_weapForceEquipInstant"),
@@ -153,6 +156,8 @@ const PERSON_WITH_WEAPON: Actor<'static> = Actor {
         ("iIsInSneak", 2.0),
         ("iIsPlayer", 2.0),
     ],
+    // A switch of a modifier changes within a step there, just before an event.
+    seed: 7,
     ..PERSON_ON_FOOT
 };
 /// Only in cover something else often plays between two states.
@@ -179,6 +184,7 @@ const PERSON_IN_COVER: Actor<'static> = Actor {
     ],
     variables: &[("bPartialCover", 2.0), ("isMirrored", 2.0), ("isSightedOver", 2.0), ("weaponSpeedMult", 2.0)],
     steps: 1500,
+    seed: 1,
     ..PERSON_WITH_WEAPON
 };
 /// The arms that the player sees, which have layers, and animations for single bones of the weapon.
@@ -233,6 +239,7 @@ const FIRST_PERSON: Actor<'static> = Actor {
         ("isReloading", 2.0),
     ],
     steps: 1500,
+    seed: 1,
 };
 /// What lets creatures walk, turn, attack and stagger.
 const WALKING_EVENTS: &[&str] = &[
@@ -267,6 +274,7 @@ const ANYTHING: Actor<'static> = Actor {
     events: &[],
     variables: &[],
     steps: 600,
+    seed: 1,
 };
 const BRAHMIN: Actor<'static> = Actor {
     project: r"Actors\Brahmin\BrahminProject.hkx",
@@ -470,7 +478,7 @@ fn compare(ours: &mut Graph, rest: &Pose, theirs: &mut Character, actor: &Actor,
 fn compare_runs(actor: &Actor) -> Happened {
     let game = &mut *game();
     let mut happened = Happened::default();
-    for seed in 1..=runs() {
+    for seed in actor.seed..actor.seed + runs() {
         let (dice, behaviors) = start(game);
         let (mut ours, rest, mut theirs) = load(dice, behaviors, actor).unwrap();
         compare(&mut ours, &rest, &mut theirs, actor, seed, &mut happened);

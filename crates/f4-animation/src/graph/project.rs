@@ -110,7 +110,8 @@ impl Project {
     ///
     /// # Errors
     ///
-    /// If its own files are missing, or if a file is damaged. Animations may be missing: the pose at rest stands for them.
+    /// If its own files are missing, or if a file is damaged. Animations may be missing: the pose at rest stands for them,
+    /// as it does for those of an unknown kind of compression.
     pub fn load(path: &str, files: &mut Files) -> Result<Self> {
         let (folder, _) = split(path);
         let data = required(files, path)?;

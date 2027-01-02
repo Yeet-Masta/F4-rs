@@ -340,6 +340,10 @@ mod tests {
         assert_eq!((mean.translation.x, mean.scale), (5.0, Vec3::ONE));
         assert!(mean.rotation.abs_diff_eq(turn, 1e-6));
         assert_eq!(Sum::NOTHING.mean(), None);
+        // However little there is of something, it is all that there is.
+        let mut little = Sum::NOTHING;
+        little.add(&Placement { rotation: turn, ..at(2.0) }, 1e-6);
+        assert!(little.mean().unwrap().rotation.abs_diff_eq(turn, 1e-6));
     }
 
     #[test]

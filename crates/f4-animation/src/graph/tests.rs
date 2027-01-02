@@ -13,7 +13,10 @@ use super::{
     read::EventFlags,
     variables,
 };
-use crate::skeleton::Skeleton;
+use crate::{
+    pose::Placement,
+    skeleton::{Bone, Skeleton},
+};
 
 const GO: LocalEvent = LocalEvent(0);
 const ARRIVED: LocalEvent = LocalEvent(1);
@@ -415,6 +418,29 @@ fn something_can_play_between_two_states() {
     assert_eq!(after(0.375), [at("Walk", 0.0), at("Rise", 0.875)]);
     after(0.125);
     assert_eq!(after(0.125), [at("Walk", 0.25)]);
+}
+
+/// A graph with a pose gives the same events as one without, and without animations everything stays at rest.
+#[test]
+fn a_pose_changes_nothing_else() {
+    let mut project = project(|family| {
+        let stand = clip(family, "Stand", 4.0);
+        modified(family, stand, Modifier::Alarm { after: 0.5, sent: signal(ARRIVED), repeats: false })
+    });
+    let bone = |x| Bone {
+        name: f4_core::name::Name::new("Bone"),
+        parent: None,
+        rest: Placement { translation: glam::Vec3::splat(x), ..Placement::IDENTITY },
+        is_position_locked: false,
+    };
+    project.body = Arc::new(Body { skeleton: Skeleton::of(vec![bone(1.0), bone(2.0)]), mirror: None });
+    let (mut seen, mut unseen) = (Graph::new(&project, 1), Graph::new(&project, 1));
+    for _ in 0..4 {
+        let played = seen.play(0.25);
+        assert_eq!(played.events, unseen.step(0.25));
+        assert_eq!((played.motion, played.pose), (Placement::IDENTITY, project.skeleton().rest_pose()));
+    }
+    assert_eq!(seen.clips(), unseen.clips());
 }
 
 #[test]

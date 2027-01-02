@@ -195,7 +195,8 @@ pub(super) fn source(file: &Packfile, events: &Names) -> Result<Option<Source>> 
     }
     let is_additive = binding.integer("blendHint")? != 0;
     let duration = animation.real("duration")?;
-    let animation = Some(Animation::read(binding.0)?);
+    // What goes by its time and its events still does without the bones, so that one broken animation stops nobody.
+    let animation = Animation::read(binding.0).ok();
     Ok(Some(Source { duration, is_additive, notes: notes.into(), animation }))
 }
 

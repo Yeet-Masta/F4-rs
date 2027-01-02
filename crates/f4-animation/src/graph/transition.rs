@@ -638,3 +638,24 @@ impl Graph {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_plays_between_comes_and_goes() {
+        let through = TransitionKind::Through { generator: None, fade_in: 0.5, fade_out: 0.25, keeps_step: false };
+        let mut state = TransitionState::new(&through, ToSelf::Continue, Listens::Both, None, None, None);
+        let mut part = |stage, passed| {
+            state.passed = passed;
+            let Way::Through(through) = &mut state.way else { unreachable!() };
+            (through.duration, through.stage) = (2.0, stage);
+            let Way::Through(through) = &state.way else { unreachable!() };
+            state.part_between(through)
+        };
+        assert_eq!([0.125, 0.5].map(|passed| part(Stage::FadesIn, passed)), [0.25, 1.0]);
+        assert_eq!(part(Stage::Plays, 1.0), 1.0);
+        assert_eq!([1.75, 1.875, 2.5].map(|passed| part(Stage::FadesOut, passed)), [1.0, 0.5, 0.0]);
+    }
+}
