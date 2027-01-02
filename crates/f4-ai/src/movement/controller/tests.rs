@@ -914,3 +914,17 @@ fn all_parts_know_the_same_errand() {
     assert_eq!(trip.request().unwrap().search.request.start.position, Vec3::Y);
     assert!(parts.follower.errand.as_ref() == trip.request() && parts.ahead.errand.as_ref() == trip.request());
 }
+
+#[test]
+fn who_was_put_along_their_path_begins_with_a_new_step() {
+    let mut somebody = Somebody::new();
+    somebody.come_near();
+    somebody.follow(straight());
+    (0..30).for_each(|_| _ = somebody.walk());
+    assert!(somebody.controller.last().step.motion.speed > 100.0);
+    // More time goes by at once, as when somebody waits.
+    let deeds = somebody.with(600.0, |controller, person, scene| controller.travel(person, scene));
+    assert_eq!(deeds, []);
+    let last = *somebody.controller.last();
+    assert_eq!((last.step, last.seconds, last.position), (Step::default(), 600.0, somebody.body.position));
+}
