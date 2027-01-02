@@ -82,8 +82,7 @@ impl SeenCells {
         let around: Vec<_> = if is_turned {
             (-1..=1).flat_map(|x| (-1..=1).map(move |y| [x, y])).collect()
         } else {
-            // The original looks for the eastern and the northern end in the wrong place, and never reaches them.
-            neighbors(reached(point, corner_of(middle), sight.radius).map(|side| side.min(0))).collect()
+            neighbors(reached(point, corner_of(middle), sight.radius)).collect()
         };
         for to in around {
             let section = plus(middle, to);
@@ -130,7 +129,8 @@ impl SeenCells {
             }
             Place::Square(world, _) => {
                 let square = Place::Square(world, section.map(|number| number as i16));
-                self.squares.get(&square).and_then(|seen| seen.points.as_ref()).is_some_and(has)
+                let seen = self.squares.get(&square);
+                seen.is_some_and(|seen| seen.is_all_seen || seen.points.as_ref().is_some_and(has))
             }
         }
     }
@@ -219,4 +219,75 @@ fn see(grid: &mut SeenGrid, corner: Vec2, from: Vec2, radius: f32) -> i32 {
 /// The number in a grid that a point is in, and its bit there.
 fn bit_of(index: i32) -> [i32; 2] {
     [index / 32, index % 32]
+}
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::{FormId, Link};
+    use f4_save::cell::Seen;
+    use glam::Vec2;
+
+    use super::{SeenCells, Sight};
+    use crate::cells::Place;
+
+    const ROOM: fn() -> Place = || Place::Room(Link::new(FormId(1)));
+
+    fn square(x: i16, y: i16) -> Place {
+        Place::Square(Link::new(FormId(2)), [x, y])
+    }
+
+    #[test]
+    fn one_sees_a_circle_around_oneself() {
+        let mut seen = SeenCells::default();
+        seen.look(square(0, 0), Vec2::splat(2100.0), false, &Sight { radius: 300.0, enough: 248 });
+        // One stands at the ninth point in both directions, and sees the four around it. Each number has two rows.
+        let mut points = [0; 8];
+        points[3] = 1 << 24;
+        points[4] = 0b111 << 7 | 1 << 24;
+        assert_eq!(seen.saved(square(0, 0)), Some(Seen::Outdoors(points)));
+        assert_eq!(seen.saved(square(1, 0)), None);
+        let brightness = [2100.0, 1900.0, 2700.0].map(|x| seen.brightness(square(0, 0), Vec2::new(x, 2100.0)));
+        assert_eq!(brightness, [3, 3, 0]);
+    }
+
+    #[test]
+    fn a_square_stays_bright_once_enough_of_it_was_seen() {
+        let sight = Sight { radius: 300.0, enough: 3 };
+        let mut seen = SeenCells::default();
+        seen.look(square(0, 0), Vec2::splat(2100.0), false, &sight);
+        assert!(seen.square(square(0, 0)).is_some_and(|seen| seen.is_all_seen));
+        // The original has 0 here: it forgets the points, and looks for nothing else.
+        assert_eq!(seen.brightness(square(0, 0), Vec2::splat(2100.0)), 4);
+        assert_eq!(seen.brightness(square(0, 0), Vec2::splat(9.0)), 4);
+        assert_eq!(seen.brightness(square(-1, 0), Vec2::new(-9.0, 9.0)), 2);
+
+        let mut again = SeenCells::default();
+        again.load(square(0, 0), seen.saved(square(0, 0)), SeenCells::IS_ALL_SEEN);
+        assert_eq!(again.square(square(0, 0)), seen.square(square(0, 0)));
+    }
+
+    #[test]
+    fn one_sees_beyond_all_ends_of_a_section() {
+        let sight = Sight { radius: 600.0, enough: 248 };
+        // The sections of a room begin at 2048.
+        for (place, section) in [(2100.0, [-1, -1]), (6100.0, [1, 1])] {
+            let mut seen = SeenCells::default();
+            seen.look(ROOM(), Vec2::splat(place), false, &sight);
+            let Some(Seen::Indoors(sections)) = seen.saved(ROOM()) else { panic!("sections") };
+            let places: Vec<_> = sections.iter().map(|section| section.place).collect();
+            // The original only has the first one for the second place.
+            assert_eq!(places, [[0, 0], [section[0], 0], [0, section[1]], section]);
+            assert!(sections.iter().all(|section| section.seen != [0; 8]), "{sections:?}");
+        }
+    }
+
+    #[test]
+    fn nothing_changes_as_long_as_one_stands_still() {
+        let mut seen = SeenCells::default();
+        seen.look(square(0, 0), Vec2::new(2100.0, 2100.0), false, &Sight::default());
+        let before = seen.clone();
+        // Another place around the same point, even if another setting would show more.
+        seen.look(square(0, 0), Vec2::new(2300.0, 2050.0), false, &Sight { radius: 4000.0, enough: 1 });
+        assert_eq!(seen, before);
+    }
 }

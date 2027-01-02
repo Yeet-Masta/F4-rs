@@ -280,9 +280,6 @@ impl<'a> CellNow<'a> {
     /// How far a place is from this square of land, or 0 on it.
     pub fn distance(&self, place: Vec2) -> f32 {
         let corner = Vec2::from(self.record().position().unwrap_or_default().map(|place| place as f32)) * Cell::SIZE;
-        if place.x > corner.x + Cell::SIZE && (corner.y..=corner.y + Cell::SIZE).contains(&place.y) {
-            return corner.x - place.x;
-        }
         place.distance(place.clamp(corner, corner + Cell::SIZE))
     }
 }

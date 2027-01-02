@@ -789,7 +789,14 @@ fn same_cells<'a>(
             let shown = call!(game, 0x1_403b_58e0, fn(Object, &[f32; 4]) -> i32, theirs, &point);
             assert_eq!(ours.land_shown_at(place.into()) as i32, shown, "{place:?} in {id}");
             let distance = call!(game, 0x1_403b_c8e0, fn(Object, &[f32; 4]) -> f32, theirs, &point);
-            assert!(same(ours.distance(place.into()), distance), "{place:?} from {id}: {distance}");
+            // The original has the distance from the western end, as a negative number, for what is only to the east.
+            let is_east = place[0] > corner[0] + Cell::SIZE && (0.0..=Cell::SIZE).contains(&(place[1] - corner[1]));
+            if is_east {
+                assert_eq!(distance, corner[0] - place[0]);
+                assert_eq!(ours.distance(place.into()), place[0] - (corner[0] + Cell::SIZE));
+            } else {
+                assert!(same(ours.distance(place.into()), distance), "{place:?} from {id}: {distance}");
+            }
             // For the cell of what is always there, the game may say something else: it has no place.
             let is_in = call!(game, 0x1_403b_ce30, fn(Object, &[f32; 4]) -> bool, theirs, &point);
             same_bool(counts, "points in cells", ours.contains(place.into()), is_in, id);
@@ -1139,6 +1146,10 @@ fn the_same_places_were_seen() {
             position += Vec3::from([0; 3].map(|_| coordinate(&mut random, 500)));
             // All squares that somebody sees from here are there, as they are around the player in the game.
             position = position.clamp(Vec3::splat(-5400.0), Vec3::splat(9400.0));
+            if step / 60 == 1 {
+                // The original does not see beyond the eastern and the northern end of a section of a room.
+                position = position.clamp(Vec3::splat(2048.0), Vec3::splat(6143.0 - sight.radius));
+            }
             let square = square_at(position.truncate()).map(|number| number as i16);
             let outside = Place::Square(world, square);
             let (place, cell) = match step / 60 {
@@ -1161,11 +1172,19 @@ fn the_same_places_were_seen() {
                 let has_cells = corners[0][0]..=corners[1][0];
                 let has_cells = has_cells.flat_map(|x| (corners[0][1]..=corners[1][1]).map(move |y| [x, y]));
                 let cells = &forms.get(world).unwrap().data.cells;
-                if !is_room && !has_cells.into_iter().all(|square| cells.contains_key(&square)) {
+                if !is_room && !has_cells.clone().all(|square| cells.contains_key(&square)) {
                     continue;
                 }
                 let expected = call!(game, BRIGHTNESS, fn(&[f32; 3]) -> u32, &point.to_array());
-                assert_eq!(ours.brightness(place, point.truncate()), expected, "{point} in {place:?}, step {step}");
+                let found = ours.brightness(place, point.truncate());
+                // For the original, a square is dark again once all of it counts as seen.
+                let is_all_seen =
+                    |square: [i16; 2]| ours.square(Place::Square(world, square)).is_some_and(|seen| seen.is_all_seen);
+                if !is_room && has_cells.clone().any(is_all_seen) {
+                    assert!(found >= expected);
+                    continue;
+                }
+                assert_eq!(found, expected, "{point} in {place:?}, step {step}");
                 bright[expected as usize] += 1;
             }
         }
