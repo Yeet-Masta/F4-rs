@@ -122,7 +122,7 @@ pub fn carry_out(game: &mut Running<'_>, call: &Call<'_>) -> Option<f32> {
         "SetAmbientParticlesEnabled" => switches::switch_floating_particles(game, call)?,
         "ToggleLensFlare" | "ToggleBokehDof" => switches::toggle_setting(game, call)?,
         "SetSSRIntensity" | "SetSSRAngleThreshold" | "SetSSREdgeFadeFactor" | "SetSSRRayStepScale" => {
-            switches::set_number(game, call)?;
+            switches::set_reflections(game, call)?;
         }
         "SetUFOCamSpeedMult" => switches::set_flying_speed(game, call)?,
         "SetCameraFOV" => switches::set_field_of_view(game, call)?,

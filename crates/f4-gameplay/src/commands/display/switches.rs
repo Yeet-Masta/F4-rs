@@ -184,7 +184,7 @@ pub(super) fn toggle_setting(game: &mut Running<'_>, call: &Call<'_>) -> Option<
 }
 
 /// The four commands about reflections of what is in the picture.
-pub(super) fn set_number(game: &mut Running<'_>, call: &Call<'_>) -> Option<()> {
+pub(super) fn set_reflections(game: &mut Running<'_>, call: &Call<'_>) -> Option<()> {
     let (name, what) = match &*call.command.name {
         "SetSSRIntensity" => ("fSSLRIntensity:SSLR", "SSR Intensity"),
         "SetSSRAngleThreshold" => ("fSSLRAngleThreshold:SSLR", "SSR Angle Threshold"),

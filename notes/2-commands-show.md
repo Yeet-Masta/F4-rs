@@ -6,7 +6,7 @@ Outside of the brief's paths, two things changed: `Engine` has one more field, `
 
 ## What is there now
 
-`f4_gameplay::commands::display` knows the 168 commands that do something and are in no other group of the console.
+`f4_gameplay::commands::display` knows the 171 commands that do something and are in no other group of the console.
 
 | File in `commands/display/` | What one types there |
 |---|---|
@@ -99,7 +99,7 @@ They say so, and their rows are `todo`.
 | `ShowVars` | `2-commands-state`, as it prints objects of scripts |
 | `UpdateFlexSettings` | `2-debris` |
 
-**17 rows of slice 47 are commands of other groups**, which the console hands to `people.rs` and `world.rs`: `ToggleMotionBlur`, `AddDecal`, `CenterOnExterior`, `CenterOnWorld`, `SetVel`, `PlayExplosion`, `LoadGame`, `PassTime`, `SetHarvested`, `ScrapAll`, `CommandedActivate` belong to `2-commands-world`, and `PerformAction`, `SetInChargen`, `ChangeAnimArchetype`, `ChangeAnimFlavor`, `SwitchSkeleton`, `SetVoiceType`, `ToggleMotionDriven`, `ToggleControlsDriven` to `2-commands-people`. I left them alone. The map of slices puts them here only by their place in the original file.
+**19 rows of slice 47 are commands of other groups**, which the console hands to `people.rs` and `world.rs`: `ToggleMotionBlur`, `AddDecal`, `CenterOnExterior`, `CenterOnWorld`, `SetVel`, `PlayExplosion`, `LoadGame`, `PassTime`, `SetHarvested`, `ScrapAll`, `CommandedActivate` belong to `2-commands-world`, and `PerformAction`, `SetInChargen`, `ChangeAnimArchetype`, `ChangeAnimFlavor`, `SwitchSkeleton`, `SetVoiceType`, `ToggleMotionDriven`, `ToggleControlsDriven` to `2-commands-people`. I left them alone. The map of slices puts them here only by their place in the original file.
 
 ## Proof
 
