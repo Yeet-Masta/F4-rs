@@ -8,7 +8,7 @@ Begun at `claude/2-train8`, which has `2-cloth` and `2-map-havok`. No new depend
 is_flipped: flips >> (7 - number % 8) & 1 != 0
 ```
 
-It matters only if triangles in the same byte differ, which they do in five meshes: both outfits of the DC guards, the one of Lorenzo for women, and both of `Residents\6Suit`. Until then, their cloth has wrong normals, and wind takes it along wrongly. `falling_wind_and_normals_alone_are_the_same` leaves these five out, by the list `WRONG_FLIPS`. With the repair that list can go. I did not touch the file, as it is not one of this task.
+It matters only if triangles in the same byte differ, which they do in five meshes: both outfits of the DC guards, the one of Lorenzo for women, and both of `Residents\6Suit`. Until then, their cloth has wrong normals, and wind takes it along wrongly. My tests do not depend on it: they set flips of their own on both sides, which also shows the order of the bits in the game. I did not touch the file, as it is not one of this task.
 
 Files of others that this changes, each by what was needed to get at the slice:
 
