@@ -175,6 +175,19 @@ mod tests {
     }
 
     #[test]
+    fn capsules_lose_the_block_inside_once() {
+        let radius = |body: &Body| {
+            let Shape::Mesh(mesh) = &*body.shape else { panic!("{body:?} is no mesh") };
+            let Shape::Capsule { radius, .. } = *mesh.solids[0].shape else { panic!("{mesh:?} has no capsule") };
+            radius
+        };
+        let shape = Shape::Capsule { ends: [Vec3::ZERO, Vec3::X * 300.0], radius: 100.0 };
+        let once = joined(&[Body { shape: Arc::new(shape), ..block(Vec3::ZERO, 0, 0) }]).expect("there is a capsule");
+        let twice = joined(std::slice::from_ref(&once)).expect("there is a capsule");
+        assert_eq!([radius(&once), radius(&twice)], [99.0; 2]);
+    }
+
+    #[test]
     fn triangles_keep_how_they_lie_beside_each_other() {
         let corner = |x: f32, y: f32| Vec3::new(x, y, 0.0) * METER;
         let square = |seams| {
