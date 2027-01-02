@@ -32,8 +32,8 @@ use crate::{
 pub enum Did {
     /// An animation of a save, and what it is for.
     Restored(u32, i32),
-    /// The animations that lead onto the path were asked for.
-    AskedStart(Request),
+    /// The animations that lead onto the path were asked for. These are the ways of those that there were.
+    AskedStart(Request, Vec<Vec3>),
     /// An animation along the path was asked for, with the goal, its speed, and how fast they get slower.
     AskedAlong(Request, [f32; 3]),
     Began(u32, Option<Corrected>),
@@ -61,9 +61,11 @@ impl Band {
 
     fn offer(&mut self, request: &Request) -> Vec<Candidate<u32>> {
         let mut choices = self.choices();
-        self.did.push(Did::AskedStart(*request));
         let count = [0, 1, 3, 8][choices.0.below(4) as usize];
-        (0..count).map(|number| candidate(&mut choices, request, number)).collect()
+        let offered: Vec<_> = (0..count).map(|number| candidate(&mut choices, request, number)).collect();
+        let ways = offered.iter().map(|candidate| candidate.movement.translation).collect();
+        self.did.push(Did::AskedStart(*request, ways));
+        offered
     }
 
     fn along(&mut self, request: &Request, goal: [f32; 3]) -> Option<Candidate<u32>> {

@@ -1,11 +1,17 @@
 //! Walks along paths, step by step.
 
-use f4_core::random::Random;
+use std::sync::atomic::{AtomicU32, Ordering};
+
+use f4_core::{
+    maths::{AngleOrder, rotation::from_angles},
+    random::Random,
+};
 use f4_forms::{Link, form::FormId, navmesh::Place};
 use f4_navigation::{
     Action, Destination, Facing, Outcome, Path, PathPoint, Stop,
     follow::{
         Course, Look, Manner, Settings, Surroundings, Task,
+        track::{Nearness, Track},
         walker::{Follower, Stage, Steps, Stopped},
     },
     walk::{
@@ -182,12 +188,34 @@ pub fn add_actions(choices: &mut Choices, points: &mut [PathPoint]) {
     }
 }
 
+/// Whether the last bits decide which animation leads onto the path.
+///
+/// The place of the path that is closest to the end of each counts. Where a path goes back over itself, one place has two
+/// marks, and the game has another formula for the sines with which it finds the ends.
+fn is_undecided(ours: &Follower<u32>, world: &World) -> bool {
+    let Some(course) = ours.course() else { return false };
+    let (track, body) = (Track::new(&course.path.points), &world.body);
+    let rotation = from_angles(AngleOrder::Zxy, body.angles);
+    let nearness = if body.medium == Medium::Ground { Nearness::Level } else { Nearness::Straight };
+    let deeds = world.band.iter().flat_map(|band| &band.did);
+    let mut ways = deeds.flat_map(|did| if let Did::AskedStart(_, ways) = did { &ways[..] } else { &[] });
+    ways.any(|way| {
+        /// How far a place moves, and how far its mark may move then.
+        const SHIFT: f32 = 1e-4;
+        const STEADY: f32 = 0.01;
+        let end = rotation * *way + body.position;
+        let marks = [Vec3::ZERO, Vec3::X, Vec3::Y, Vec3::NEG_X, Vec3::NEG_Y]
+            .map(|shift| track.closest(end + shift * SHIFT, 0.0, nearness).mark);
+        marks.iter().any(|mark| (mark - marks[0]).abs() > STEADY)
+    })
+}
+
 /// Fails if the game and we did different things with animations.
 pub fn assert_same_deeds(ours: &[Did], theirs: &[Did]) -> Result<(), TestCaseError> {
     prop_assert_eq!(ours.len(), theirs.len(), "{:?} here, {:?} in the game", ours, theirs);
     for deeds in ours.iter().zip(theirs) {
         match deeds {
-            (Did::AskedStart(ours), Did::AskedStart(theirs))
+            (Did::AskedStart(ours, _), Did::AskedStart(theirs, _))
             | (Did::AskedAlong(ours, _), Did::AskedAlong(theirs, _)) => {
                 prop_assert_eq!(ours.is_corrected, theirs.is_corrected);
                 for (ours, theirs) in [
@@ -282,9 +310,13 @@ impl Ours {
 }
 
 /// How often somebody was at each stage.
-pub static SEEN: [std::sync::atomic::AtomicU32; 18] = [const { std::sync::atomic::AtomicU32::new(0) }; 18];
+static SEEN: [AtomicU32; 18] = [const { AtomicU32::new(0) }; 18];
+/// How many walks there were, and how many of them ended because [`is_undecided`].
+static WALKS: AtomicU32 = AtomicU32::new(0);
+static UNDECIDED: AtomicU32 = AtomicU32::new(0);
 
 fn walk(seed: u32, settings_seed: u32, real_path: Option<&Path>) -> Result<(), TestCaseError> {
+    WALKS.fetch_add(1, Ordering::Relaxed);
     forget_memory();
     let mut game = game();
     let settings = Settings {
@@ -329,7 +361,7 @@ fn walk(seed: u32, settings_seed: u32, real_path: Option<&Path>) -> Result<(), T
             break;
         }
         let (theirs, after) = original.next(&world);
-        SEEN[stage as usize].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        SEEN[stage as usize].fetch_add(1, Ordering::Relaxed);
         let result = (|| {
             compare(&ours.follower, &original, [&our_after, &after])?;
             assert_same_wish(&steps, theirs)?;
@@ -339,6 +371,10 @@ fn walk(seed: u32, settings_seed: u32, real_path: Option<&Path>) -> Result<(), T
             Ok(())
         })();
         if let Err(error) = result {
+            if is_undecided(&ours.follower, &our_after) {
+                UNDECIDED.fetch_add(1, Ordering::Relaxed);
+                break;
+            }
             return Err(TestCaseError::fail(format!(
                 "step {step}, {stage:?}: {error}\n{world:?}\n{:?}",
                 ours.follower
@@ -530,8 +566,13 @@ fn walks_have_all_stages() {
     for seed in 0..1_500 {
         walk(seed, 0, None).unwrap();
     }
-    let seen = SEEN.each_ref().map(|count| count.load(std::sync::atomic::Ordering::Relaxed));
-    println!("{seen:?}");
+    let seen = SEEN.each_ref().map(|count| count.load(Ordering::Relaxed));
+    let [walks, undecided] = [&WALKS, &UNDECIDED].map(|count| count.load(Ordering::Relaxed));
+    println!("{seen:?}, {undecided} of {walks} undecided");
+    assert!(undecided * 200 <= walks, "{undecided} of {walks}");
+    // Nobody is still at the first stage when a frame ends.
+    let never = [Stage::Begins as usize, 5];
+    assert!(seen.iter().enumerate().all(|(stage, count)| (*count == 0) == never.contains(&stage)), "{seen:?}");
 }
 
 #[test]
