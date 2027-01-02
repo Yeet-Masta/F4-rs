@@ -79,6 +79,7 @@ pub fn with_trials(movie: &[u8]) -> Result<Vec<u8>, Error> {
     static CLASSES: OnceLock<Vec<u8>> = OnceLock::new();
     let classes = CLASSES.get_or_init(|| {
         let classes = compile(&[
+            ("scaleform/gfx/MouseEventEx.as", include_str!("../actionscript/MouseEventEx.as")),
             ("Film.as", include_str!("../actionscript/Film.as")),
             ("Parent.as", include_str!("../actionscript/Parent.as")),
             ("Child.as", include_str!("../actionscript/Child.as")),

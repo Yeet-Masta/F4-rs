@@ -178,6 +178,9 @@ impl Movie {
     fn load(&mut self) {
         self.waiting.end();
         self.executor.run();
+        while self.waiting.end_data() {
+            self.executor.run();
+        }
         self.with_player(|player| player.preload(&mut ExecutionLimit::none()));
     }
 
@@ -284,7 +287,7 @@ impl Movie {
         self.requests.take()
     }
 
-    /// Tells the movie what somebody does.
+    /// Tells the movie what somebody does, which reaches it in its next step.
     pub fn handle(&mut self, input: Input) {
         let button = MouseButton::Left;
         let place = |x: f32, y: f32| (f64::from(x), f64::from(y));
@@ -310,7 +313,7 @@ impl Movie {
             // Flash knows no sticks, and no menu of the game listens to them.
             Input::Stick { .. } => return,
         };
-        self.with_player(|player| player.handle_event(event));
+        self.with_player(|player| player.handle_event_in_tick(event));
     }
 }
 

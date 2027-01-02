@@ -1,4 +1,5 @@
 package {
+    import flash.display.InteractiveObject;
     import flash.display.MovieClip;
     import flash.display.Sprite;
     import flash.events.Event;
@@ -9,6 +10,8 @@ package {
     import flash.text.TextFormat;
     import flash.utils.Timer;
     import flash.utils.getDefinitionByName;
+    import flash.utils.getQualifiedClassName;
+    import scaleform.gfx.MouseEventEx;
 
     /** Each function tries something that Scaleform does in another way than Flash. */
     public class Trials extends Sprite {
@@ -474,6 +477,258 @@ package {
                 frames.push(framesOf(MovieClip(clip.getChildAt(place))));
             }
             return frames;
+        }
+
+        /** What the mouse was over when it last moved. */
+        private var hitName:String = "";
+        private var scene:Sprite;
+
+        private static function box(name:String, x:int, y:int, width:int, height:int):Sprite {
+            var made:Sprite = new Sprite();
+            made.name = name;
+            made.graphics.beginFill(0x808080);
+            made.graphics.drawRect(x, y, width, height);
+            made.graphics.endFill();
+            return made;
+        }
+
+        /**
+         * Shows a box that another box catches the mouse for, with a child. Each bit of a number changes something.
+         */
+        public function makeHitArea(bits:int):void {
+            if (scene) {
+                removeChild(scene);
+            } else {
+                stage.addEventListener("mouseMove", function(event:Object):void {
+                    hitName = event.target == stage ? "stage" : event.target.name;
+                });
+            }
+            scene = new Sprite();
+            scene.name = "scene";
+            addChild(scene);
+            var below:Sprite = box("below", 0, 0, 300, 300);
+            var holder:Sprite = box("holder", 100, 100, 100, 100);
+            var child:Sprite = box("child", 150, 50, 100, 100);
+            var area:Sprite = box("area", 130, 130, 50, 150);
+            scene.addChild(below);
+            scene.addChild(holder);
+            holder.addChild(child);
+            holder.hitArea = area;
+            switch (bits & 3) {
+                case 0:
+                    holder.addChild(area);
+                    break;
+                case 1:
+                    scene.addChild(area);
+                    break;
+                case 2:
+                    scene.addChildAt(area, 0);
+            }
+            area.visible = (bits & 4) == 0;
+            area.mouseEnabled = (bits & 8) == 0;
+            holder.mouseEnabled = (bits & 16) == 0;
+            holder.mouseChildren = (bits & 32) == 0;
+            holder.visible = (bits & 64) == 0;
+        }
+
+        /** Gives the name of what the mouse moved over, and forgets it. */
+        public function takeHit():String {
+            var name:String = hitName;
+            hitName = "";
+            return name;
+        }
+
+        /** Shows a box that remembers what the mouse does to it, and turns the additions of Scaleform on or off. */
+        public function watchMouse(isExtended:Boolean):void {
+            getDefinitionByName("scaleform.gfx.Extensions").enabled = isExtended;
+            var target:Sprite = box("target", 100, 100, 100, 100);
+            target.doubleClickEnabled = true;
+            addChild(target);
+            for each (var type:String in ["mouseMove", "mouseDown", "mouseUp", "click", "doubleClick", "mouseOver",
+                    "mouseOut", "rollOver", "rollOut", "mouseWheel", "releaseOutside"]) {
+                target.addEventListener(type, remember);
+            }
+        }
+
+        private var events:Array = [];
+
+        private function remember(event:Event):void {
+            var extended:MouseEventEx = event as MouseEventEx;
+            events.push(event.type + " " + getQualifiedClassName(event) + (extended ?
+                [" ", extended.buttonIdx, extended.mouseIdx, extended.nestingIdx].join(" ") : ""));
+        }
+
+        /** Gives what was remembered, and forgets it. */
+        public function takeEvents():Array {
+            var taken:Array = events;
+            events = [];
+            return taken;
+        }
+
+        /** Where letters of texts are that can be seen in part, or not at all. */
+        public function boundaries():Array {
+            var results:Array = [];
+            for each (var text:String in ["", "a", "a ", "a\n", "\n", "one two three four five six seven eight nine ten",
+                    "one\ntwo\nthree\nfour\nfive\nsix", "Averyveryveryveryveryverylongword and more of that"]) {
+                for (var way:int = 0; way < 4; way++) {
+                    var field:TextField = new TextField();
+                    field.defaultTextFormat = new TextFormat("$MAIN_Font", 20);
+                    field.embedFonts = true;
+                    field.width = 100;
+                    field.height = 50;
+                    field.wordWrap = field.multiline = (way & 1) != 0;
+                    addChild(field);
+                    field.text = text;
+                    if (way & 2) {
+                        field.scrollV = 2;
+                    }
+                    for (var index:int = -1; index <= text.length; index++) {
+                        var place:Rectangle = field.getCharBoundaries(index);
+                        results.push([text.substr(0, 6), way, index, place ?
+                            [Math.round(place.x), Math.round(place.y), Math.round(place.width), Math.round(place.height)] : null]);
+                    }
+                    removeChild(field);
+                }
+            }
+            return results;
+        }
+
+        /** How a text is laid out that grows by a letter at a time. */
+        public function growing(part:String, times:int):Array {
+            var results:Array = [];
+            var text:String = "";
+            while (times-- > 0) {
+                text += part;
+            }
+            var field:TextField = new TextField();
+            field.defaultTextFormat = new TextFormat("$MAIN_Font", 20);
+            field.embedFonts = true;
+            field.width = 200;
+            field.height = 100;
+            field.wordWrap = field.multiline = true;
+            addChild(field);
+            for (var length:int = 0; length <= text.length; length++) {
+                field.text = text.slice(0, length);
+                results.push([length, field.numLines, field.textHeight, field.length, tried(function():* {
+                    return field.getLineMetrics(field.numLines - 1).height;
+                }), tried(function():* {
+                    return field.getLineText(field.numLines - 1);
+                }), field.maxScrollV, field.bottomScrollV]);
+            }
+            return results;
+        }
+
+        /** What sizes do to a box that is 100 high and wide, and to one that is mirrored. */
+        public function sizes():Array {
+            var results:Array = [];
+            for each (var start:Number in [1, -1, 0]) {
+                for each (var size:Number in [50, 0, -50, -500, NaN, Infinity, 40000]) {
+                    for each (var name:String in ["height", "width"]) {
+                        var outer:Sprite = new Sprite();
+                        var made:Sprite = box("sized", 0, 0, 100, 100);
+                        outer.addChild(made);
+                        addChild(outer);
+                        made.scaleX = made.scaleY = start;
+                        made[name] = size;
+                        results.push([start, size, name, made.scaleX, made.scaleY, made.width, made.height]);
+                        made.scaleX = made.scaleY = 1;
+                        made.rotation = 30;
+                        made[name] = size;
+                        results.push([start, size, name, made.scaleX, made.scaleY, made.width, made.height, made.rotation]);
+                        removeChild(outer);
+                    }
+                }
+            }
+            return results;
+        }
+
+        /** How high lines of fonts are. */
+        public function heights():Array {
+            var results:Array = [];
+            for each (var font:String in ["$MAIN_Font", "$Terminal_Font", "$MAIN_Font_Bold", "$HandwrittenFont", "$Typewriter_Font", "$CONTROLLER_Buttons"]) {
+                for (var size:int = 9; size <= 40; size++) {
+                    var field:TextField = new TextField();
+                    field.defaultTextFormat = new TextFormat(font, size);
+                    field.embedFonts = true;
+                    field.multiline = true;
+                    addChild(field);
+                    field.text = "a";
+                    var one:Number = field.textHeight;
+                    field.text = "a\nb\nc\nd\ne\nf\ng\nh\ni\nj";
+                    var line:* = field.getLineMetrics(1);
+                    results.push([font, size, one, field.textHeight, line.ascent, line.descent, line.leading, line.height]);
+                    removeChild(field);
+                }
+            }
+            return results;
+        }
+
+        /** Where things are after they were put somewhere. */
+        public function put():Array {
+            var results:Array = [];
+            for each (var made:* in [new Sprite(), new TextField()]) {
+                addChild(made);
+                for each (var x:Number in [0.01, 0.02, 0.024, 0.025, 0.026, 0.03, 0.04, 0.05, 0.06, 0.07, 0.074, 0.075, 0.08, 0.1,
+                        25.95, 135.55, 109.6 + 25.95, 100.3, 100.349, 33.33, 1000.77, 0.999, 0.949, 77.7749]) {
+                    for each (var sign:int in [1, -1]) {
+                        made.x = x * sign;
+                        made.y = x * sign;
+                        results.push([made is Sprite, x * sign, made.x, made.y, made.getBounds(this).x]);
+                    }
+                }
+                removeChild(made);
+            }
+            return results;
+        }
+
+        private var lost:int = 0;
+
+        /** What has the focus after the thing with the focus was hidden or taken away. */
+        public function focusAfter(only:int = -1):Array {
+            var results:Array = [];
+            for (var way:int = 0; way < 10; way++) {
+                if (only >= 0 && way != only) {
+                    continue;
+                }
+                var outer:Sprite = new Sprite();
+                var inner:InteractiveObject = way % 2 ? new TextField() : new Sprite();
+                inner.name = "inner" + way;
+                outer.addChild(inner);
+                addChild(outer);
+                stage.focus = inner;
+                lost = 0;
+                inner.addEventListener("focusOut", function(event:Event):void {
+                    lost++;
+                });
+                switch (way >> 1) {
+                    case 0:
+                        inner.visible = false;
+                        break;
+                    case 1:
+                        outer.visible = false;
+                        break;
+                    case 2:
+                        outer.removeChild(inner);
+                        break;
+                    case 3:
+                        removeChild(outer);
+                        break;
+                    case 4:
+                        stage.focus = null;
+                        inner.visible = false;
+                        stage.focus = inner;
+                }
+                results.push(stage.focus ? stage.focus.name : null);
+                if (only >= 0) {
+                    return results;
+                }
+                stage.focus = null;
+            }
+            return results;
+        }
+
+        public function focusNow():Array {
+            return [stage.focus ? stage.focus.name : null, lost];
         }
 
         private static function tried(action:Function):* {

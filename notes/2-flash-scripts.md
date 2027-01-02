@@ -1,7 +1,7 @@
 # 2-flash-scripts (draft, the machine can vanish)
 ```diff
 diff --git a/core/src/avm2/globals/flash/display/display_object.rs b/core/src/avm2/globals/flash/display/display_object.rs
-index 682d9ebb5..3bcb7aa20 100644
+index 682d9ebb5..54745d874 100644
 --- a/core/src/avm2/globals/flash/display/display_object.rs
 +++ b/core/src/avm2/globals/flash/display/display_object.rs
 @@ -22,6 +22,7 @@ use crate::context::UpdateContext;
@@ -24,7 +24,21 @@ index 682d9ebb5..3bcb7aa20 100644
      dobj.on_construction_complete(context);
  
      obj
-@@ -166,14 +170,15 @@ pub fn set_scale9grid<'gc>(
+@@ -119,8 +123,11 @@ pub fn set_height<'gc>(
+ 
+     if let Some(dobj) = this.as_display_object() {
+         let new_height = args.get_f64(0);
+-        if new_height >= 0.0 {
+-            dobj.set_height(activation.context, new_height);
++        // Scaleform takes a negative size for a positive one, and nothing is mirrored any more then.
++        if !new_height.is_nan() {
++            dobj.set_scale_x(Percent::from_unit(dobj.scale_x().unit().abs()));
++            dobj.set_scale_y(Percent::from_unit(dobj.scale_y().unit().abs()));
++            dobj.set_height(activation.context, new_height.abs());
+         }
+     }
+ 
+@@ -166,14 +173,15 @@ pub fn set_scale9grid<'gc>(
      let this = this.as_object().unwrap();
  
      if let Some(dobj) = this.as_display_object() {
@@ -43,7 +57,21 @@ index 682d9ebb5..3bcb7aa20 100644
          let [x, y, width, height] = [
              rectangle_slots::X,
              rectangle_slots::Y,
-@@ -345,6 +350,9 @@ pub fn set_filters<'gc>(
+@@ -273,8 +281,11 @@ pub fn set_width<'gc>(
+ 
+     if let Some(dobj) = this.as_display_object() {
+         let new_width = args.get_f64(0);
+-        if new_width >= 0.0 {
+-            dobj.set_width(activation.context, new_width);
++        // Scaleform takes a negative size for a positive one, and nothing is mirrored any more then.
++        if !new_width.is_nan() {
++            dobj.set_scale_x(Percent::from_unit(dobj.scale_x().unit().abs()));
++            dobj.set_scale_y(Percent::from_unit(dobj.scale_y().unit().abs()));
++            dobj.set_width(activation.context, new_width.abs());
+         }
+     }
+ 
+@@ -345,6 +356,9 @@ pub fn set_filters<'gc>(
      if let Some(dobj) = this.as_display_object() {
          let new_filters = args.try_get_object(0);
  
@@ -53,7 +81,39 @@ index 682d9ebb5..3bcb7aa20 100644
          if let Some(new_filters) = new_filters {
              if let Some(filters_storage) = new_filters.as_array_storage() {
                  let filter_class_object = activation.avm2().classes().bitmapfilter;
-@@ -554,7 +562,7 @@ pub fn get_rotation<'gc>(
+@@ -387,6 +401,13 @@ pub fn get_x<'gc>(
+     Ok(Value::Undefined)
+ }
+ 
++/// Scaleform puts things at the twip to the left or above, also below zero, and texts at the next one.
++fn place_of(object: DisplayObject<'_>, pixels: f64) -> Twips {
++    let twips = pixels * f64::from(Twips::TWIPS_PER_PIXEL);
++    let is_text = object.as_edit_text().is_some();
++    Twips::new(if is_text { twips.round() } else { twips.floor() } as i32)
++}
++
+ /// Implements `x`'s setter.
+ pub fn set_x<'gc>(
+     _activation: &mut Activation<'_, 'gc>,
+@@ -401,7 +422,7 @@ pub fn set_x<'gc>(
+         if x.is_nan() {
+             return Ok(Value::Undefined);
+         }
+-        dobj.set_x(Twips::from_pixels(x));
++        dobj.set_x(place_of(dobj, x));
+     }
+ 
+     Ok(Value::Undefined)
+@@ -436,7 +457,7 @@ pub fn set_y<'gc>(
+         if y.is_nan() {
+             return Ok(Value::Undefined);
+         }
+-        dobj.set_y(Twips::from_pixels(y));
++        dobj.set_y(place_of(dobj, y));
+     }
+ 
+     Ok(Value::Undefined)
+@@ -554,7 +575,7 @@ pub fn get_rotation<'gc>(
      let this = this.as_object().unwrap();
  
      if let Some(dobj) = this.as_display_object() {
@@ -170,6 +230,79 @@ index 7529ef77e..6a302645f 100644
      /// Whether this is for the protected names of a class, but not for static ones.
      pub fn is_protected(self) -> bool {
          matches!(self.0.as_deref(), Some(NamespaceData::Protected(_)))
+diff --git a/core/src/avm2/object/event_object.rs b/core/src/avm2/object/event_object.rs
+index 0e6f47c5c..51645fbdd 100644
+--- a/core/src/avm2/object/event_object.rs
++++ b/core/src/avm2/object/event_object.rs
+@@ -3,6 +3,7 @@
+ use crate::avm2::Error;
+ use crate::avm2::activation::Activation;
+ use crate::avm2::events::Event;
++use crate::avm2::function::FunctionArgs;
+ use crate::avm2::object::script_object::ScriptObjectData;
+ use crate::avm2::object::{ClassObject, Object, ScriptObject, TObject};
+ use crate::avm2::value::Value;
+@@ -122,10 +123,12 @@ impl<'gc> EventObject<'gc> {
+         let local = target.local_mouse_position(activation.context);
+ 
+         let mouse_event_cls = activation.avm2().classes().mouseevent;
+-        Self::from_class_and_args(
+-            activation,
+-            mouse_event_cls,
+-            &[
++        let object = Self::extended_mouse_event(activation, target).unwrap_or_else(|| {
++            event_allocator(mouse_event_cls, activation).expect("events can always be made")
++        });
++        let init_result = mouse_event_cls.call_init(
++            object.into(),
++            FunctionArgs::from_slice(&[
+                 event_type.into(),
+                 // bubbles
+                 bubbles.into(),
+@@ -153,8 +156,41 @@ impl<'gc> EventObject<'gc> {
+                 activation.context.input.is_key_down(button.into()).into(),
+                 // delta
+                 delta.into(),
+-            ],
+-        )
++            ]),
++            activation,
++        );
++        // We don't expect Event classes to error in their constructors
++        init_result.unwrap();
++        object.as_event_object().unwrap()
++    }
++
++    /// Scaleform makes events of its own class `MouseEventEx` for the mouse once a movie has set `Extensions.enabled`.
++    /// Movies bring empty classes of both names along. This is the class as `target` has it, without its constructor,
++    /// which would only take the name of the event.
++    fn extended_mouse_event(
++        activation: &mut Activation<'_, 'gc>,
++        target: DisplayObject<'gc>,
++    ) -> Option<Object<'gc>> {
++        let library = activation
++            .context
++            .library
++            .library_for_movie(target.movie())?;
++        let domain = library.try_avm2_domain()?;
++        let mut class = |name| {
++            // Most movies have neither.
++            let name = AvmString::new_utf8(activation.gc(), name);
++            let class = domain.get_defined_value_handling_vector(activation, name);
++            class.ok()?.as_object()?.as_class_object()
++        };
++        let extended = class("scaleform.gfx.MouseEventEx")?;
++        let settings = Value::from(class("scaleform.gfx.Extensions")?);
++        let is_enabled = settings
++            .get_public_property(istr!("enabled"), activation)
++            .ok()?;
++        if !is_enabled.coerce_to_boolean() {
++            return None;
++        }
++        event_allocator(extended, activation).ok()
+     }
+ 
+     pub fn mouse_event_down(
 diff --git a/core/src/avm2/property_map.rs b/core/src/avm2/property_map.rs
 index 187c93741..a35bde727 100644
 --- a/core/src/avm2/property_map.rs
@@ -223,8 +356,31 @@ index 26cbab19e..ba6b66f07 100644
          // Append the new slots to the slot table now.
          for slot in new_slots {
              if let Some(slot) = slot {
+diff --git a/core/src/context.rs b/core/src/context.rs
+index 3583c3852..93a154861 100644
+--- a/core/src/context.rs
++++ b/core/src/context.rs
+@@ -28,7 +28,7 @@ use crate::focus_tracker::FocusTracker;
+ use crate::frame_lifecycle::FramePhase;
+ use crate::input::InputManager;
+ use crate::library::Library;
+-use crate::loader::LoadManager;
++use crate::loader::{LoadBehavior, LoadManager};
+ use crate::local_connection::LocalConnections;
+ use crate::net_connection::NetConnections;
+ use crate::orphan_manager::OrphanManager;
+@@ -193,6 +193,9 @@ pub struct UpdateContext<'gc> {
+     /// The instant at which the current update started.
+     pub update_start: Instant,
+ 
++    /// How movies are loaded.
++    pub load_behavior: LoadBehavior,
++
+     /// The maximum amount of time that can be called before a `Error::ExecutionTimeout`
+     /// is raised. This defaults to 15 seconds but can be changed.
+     pub max_execution_duration: Duration,
 diff --git a/core/src/display_object.rs b/core/src/display_object.rs
-index f87acee4e..a819828fe 100644
+index f87acee4e..f38afc2f7 100644
 --- a/core/src/display_object.rs
 +++ b/core/src/display_object.rs
 @@ -532,6 +532,12 @@ impl<'gc> DisplayObjectBase<'gc> {
@@ -240,7 +396,38 @@ index f87acee4e..a819828fe 100644
      fn rotation(&self) -> Degrees {
          self.cache_scale_rotation();
          // Normalize into the range of [-180, 180].
-@@ -1656,6 +1662,16 @@ pub trait TDisplayObject<'gc>:
+@@ -1577,26 +1583,11 @@ pub trait TDisplayObject<'gc>:
+     /// This matches Flash's behavior for `mouseX`/`mouseY` on an object with zero scale.
+     #[no_dynamic]
+     fn local_mouse_position(self, context: &UpdateContext<'gc>) -> Point<Twips> {
+-        let stage = context.stage;
+-        let pixel_ratio = stage.view_matrix().a;
+-        let virtual_to_device = Matrix::scale(pixel_ratio, pixel_ratio);
+-
+-        // Get mouse pos in global device pixels
+-        let global_twips = *context.mouse_position;
+-        let global_device_twips = virtual_to_device * global_twips;
+-        let global_device_pixels = Matrix::TWIPS_TO_PIXELS * global_device_twips;
+-
+-        // Make transformation matrix
+-        let local_twips_to_global_twips = self.local_to_global_matrix();
+-        let twips_to_device_pixels = virtual_to_device * Matrix::TWIPS_TO_PIXELS;
+-        let local_twips_to_global_device_pixels =
+-            twips_to_device_pixels * local_twips_to_global_twips;
+-        let global_device_pixels_to_local_twips = local_twips_to_global_device_pixels
++        // The mouse can be between two pixels.
++        self.local_to_global_matrix()
+             .inverse()
+-            .unwrap_or(Matrix::IDENTITY);
+-
+-        // Get local mouse position in twips
+-        global_device_pixels_to_local_twips * global_device_pixels
++            .unwrap_or(Matrix::TWIPS_TO_PIXELS)
++            * *context.mouse_position
+     }
+ 
+     /// The `x` position in pixels of this display object in local space.
+@@ -1656,6 +1647,16 @@ pub trait TDisplayObject<'gc>:
          }
      }
  
@@ -257,8 +444,34 @@ index f87acee4e..a819828fe 100644
      /// The rotation in degrees this display object in local space.
      /// Returned by the `_rotation`/`rotation` ActionScript properties.
      #[no_dynamic]
+@@ -1954,7 +1955,10 @@ pub trait TDisplayObject<'gc>:
+         let parent_removed = had_parent && parent.is_none();
+ 
+         if parent_removed {
+-            if let Some(int) = self.as_interactive() {
++            // In ActionScript 3, Scaleform keeps it until its next step.
++            if !self.movie().is_action_script_3()
++                && let Some(int) = self.as_interactive()
++            {
+                 int.drop_focus(context);
+             }
+ 
+@@ -2211,8 +2215,11 @@ pub trait TDisplayObject<'gc>:
+             parent.invalidate_cached_bitmap();
+         }
+ 
+-        if !value && let Some(int) = self.as_interactive() {
+-            // The focus is dropped when it's made invisible.
++        if !value
++            && !self.movie().is_action_script_3()
++            && let Some(int) = self.as_interactive()
++        {
++            // The focus is dropped when it's made invisible. In ActionScript 3, Scaleform keeps it.
+             int.drop_focus(context);
+         }
+     }
 diff --git a/core/src/display_object/edit_text.rs b/core/src/display_object/edit_text.rs
-index b1d1366f8..c99d4af42 100644
+index b1d1366f8..f261fef95 100644
 --- a/core/src/display_object/edit_text.rs
 +++ b/core/src/display_object/edit_text.rs
 @@ -322,7 +322,9 @@ impl<'gc> EditText<'gc> {
@@ -272,7 +485,38 @@ index b1d1366f8..c99d4af42 100644
          };
  
          if swf_tag.is_password() {
-@@ -3327,8 +3329,7 @@ impl<'gc> TInteractiveObject<'gc> for EditText<'gc> {
+@@ -2589,12 +2591,6 @@ impl<'gc> EditText<'gc> {
+         let layout = self.0.layout.borrow();
+ 
+         let line_index = layout.find_line_index_by_position(position)?;
+-        if line_index + 1 < self.scroll() {
+-            // Return null for lines above the viewport.
+-            // TODO It also should return null for lines below the viewport,
+-            //      but the logic is not trivial.
+-            return None;
+-        }
+ 
+         let line = layout.lines().get(line_index)?;
+         // Scaleform gives the place within the line, and not where the line or the field begins.
+@@ -2611,11 +2607,12 @@ impl<'gc> EditText<'gc> {
+         // Scaleform leaves the vertical alignment out.
+         let bounds = Matrix::translate(Twips::ZERO, -self.0.text_top.get()) * bounds;
+ 
+-        // FP does not apply hscroll to char boundaries, so just revert it.
+-        // TODO Check if that's fixed in versions newer than 32.
+-        let bounds =
+-            Matrix::translate(Twips::from_pixels(self.0.hscroll.get()), Twips::ZERO) * bounds;
+-        Some(bounds)
++        // And it does not care how far the text is scrolled.
++        let scrolled = Point::new(
++            Twips::from_pixels(self.0.hscroll.get()),
++            self.0.vertical_scroll_offset(),
++        );
++        Some(Matrix::translate(scrolled.x, scrolled.y) * bounds)
+     }
+ 
+     fn execute_avm1_asfunction(
+@@ -3327,8 +3324,7 @@ impl<'gc> TInteractiveObject<'gc> for EditText<'gc> {
      }
  
      fn is_focusable_by_mouse(self, _context: &mut UpdateContext<'gc>) -> bool {
@@ -282,11 +526,105 @@ index b1d1366f8..c99d4af42 100644
      }
  
      fn is_highlightable(self, _context: &mut UpdateContext<'gc>) -> bool {
+diff --git a/core/src/display_object/interactive.rs b/core/src/display_object/interactive.rs
+index edd918d60..504c6da8f 100644
+--- a/core/src/display_object/interactive.rs
++++ b/core/src/display_object/interactive.rs
+@@ -437,22 +437,18 @@ pub trait TInteractiveObject<'gc>:
+ 
+                 Avm2::dispatch_event(activation.context, avm2_event, target).into()
+             }
+-            ClipEvent::ReleaseOutside => {
+-                let string_release_outside = istr!("releaseOutside");
+-
+-                let avm2_event = Avm2EventObject::mouse_event(
++            // Scaleform rolls out before the mouse is out, other than Flash, and tells nobody of a button that was let
++            // go outside. While a button is held, objects are rolled over and out of as well, so that what drags say
++            // in addition is for buttons only.
++            ClipEvent::RollOut { to } => {
++                let string_roll_out = istr!("rollOut");
++                let mut handled = dispatch_roll_events(
+                     &mut activation,
+-                    string_release_outside,
++                    string_roll_out,
+                     self.as_displayobject(),
+-                    None,
+-                    0,
+-                    true,
+-                    MouseButton::Left,
++                    to,
+                 );
+ 
+-                Avm2::dispatch_event(activation.context, avm2_event, target).into()
+-            }
+-            ClipEvent::RollOut { to } | ClipEvent::DragOut { to } => {
+                 let string_mouse_out = istr!("mouseOut");
+ 
+                 let avm2_event = Avm2EventObject::mouse_event(
+@@ -465,19 +461,11 @@ pub trait TInteractiveObject<'gc>:
+                     MouseButton::Left,
+                 );
+ 
+-                let mut handled = Avm2::dispatch_event(activation.context, avm2_event, target);
+-
+-                let string_roll_out = istr!("rollOut");
+-                handled = dispatch_roll_events(
+-                    &mut activation,
+-                    string_roll_out,
+-                    self.as_displayobject(),
+-                    to,
+-                ) || handled;
++                handled = Avm2::dispatch_event(activation.context, avm2_event, target) || handled;
+ 
+                 handled.into()
+             }
+-            ClipEvent::RollOver { from } | ClipEvent::DragOver { from } => {
++            ClipEvent::RollOver { from } => {
+                 let string_roll_over = istr!("rollOver");
+                 let mut handled = dispatch_roll_events(
+                     &mut activation,
 diff --git a/core/src/display_object/movie_clip.rs b/core/src/display_object/movie_clip.rs
-index 9966c9a9f..5a81fae43 100644
+index 9966c9a9f..82f249eb8 100644
 --- a/core/src/display_object/movie_clip.rs
 +++ b/core/src/display_object/movie_clip.rs
-@@ -2683,7 +2683,10 @@ impl<'gc> TDisplayObject<'gc> for MovieClip<'gc> {
+@@ -187,6 +187,9 @@ pub struct MovieClipData<'gc> {
+     /// A DisplayObject (doesn't need to be visible) to use for hit tests instead of this clip.
+     hit_area: Lock<Option<DisplayObject<'gc>>>,
+ 
++    /// The clip that this one is the hit area of.
++    hit_area_of: Lock<Option<MovieClip<'gc>>>,
++
+     /// List of tags queued up for the current frame.
+     queued_tags: RefCell<HashMap<Depth, QueuedTagList>>,
+ 
+@@ -267,6 +270,7 @@ impl<'gc> MovieClipData<'gc> {
+             drop_target: Lock::new(None),
+             queued_tags: Default::default(),
+             hit_area: Lock::new(None),
++            hit_area_of: Lock::new(None),
+             attached_audio: Lock::new(None),
+             next_avm1_clip: Lock::new(None),
+         }
+@@ -2298,7 +2302,18 @@ impl<'gc> MovieClip<'gc> {
+     }
+ 
+     pub fn set_hit_area(self, mc: &Mutation<'gc>, hit_area: Option<DisplayObject<'gc>>) {
++        let holder_of = |area: DisplayObject<'gc>, holder| {
++            if let Some(area) = area.as_movie_clip() {
++                unlock!(Gc::write(mc, area.0), MovieClipData, hit_area_of).set(holder);
++            }
++        };
++        if let Some(old) = self.hit_area() {
++            holder_of(old, None);
++        }
+         unlock!(Gc::write(mc, self.0), MovieClipData, hit_area).set(hit_area);
++        if let Some(new) = hit_area {
++            holder_of(new, Some(self));
++        }
+     }
+ 
+     /// Resolve the AVM1 `hitArea` property for mouse picking, if set.
+@@ -2683,7 +2698,10 @@ impl<'gc> TDisplayObject<'gc> for MovieClip<'gc> {
              }
          }
  
@@ -298,6 +636,111 @@ index 9966c9a9f..5a81fae43 100644
              // Check for frame-scripts before starting the frame-script phase,
              // to differentiate the pre-existing scripts from those introduced during frame-script phase.
              self.check_has_pending_script();
+@@ -3171,7 +3189,9 @@ impl<'gc> TInteractiveObject<'gc> for MovieClip<'gc> {
+             return Avm2MousePick::Miss;
+         }
+ 
+-        if self.visible() {
++        // A hit area is found at its own place among the others, hidden or not, and stands for the clip that has it.
++        let holder = self.0.hit_area_of.get();
++        if self.visible() || holder.is_some() {
+             let this: InteractiveObject<'gc> = self.into();
+             let Some(local_matrix) = self.global_to_local_matrix() else {
+                 return Avm2MousePick::Miss;
+@@ -3192,6 +3212,21 @@ impl<'gc> TInteractiveObject<'gc> for MovieClip<'gc> {
+                 return Avm2MousePick::Miss;
+             }
+ 
++            if let Some(holder) = holder {
++                return if !self.hit_test_shape(context, point, HitTestOptions::SKIP_MASK) {
++                    Avm2MousePick::Miss
++                } else if holder.mouse_enabled() {
++                    Avm2MousePick::Hit(holder.into())
++                } else {
++                    Avm2MousePick::PropagateToParent
++                };
++            }
++
++            // What the clip itself draws does not count then, but the clips in it do.
++            let has_hit_area = self
++                .hit_area()
++                .is_some_and(|area| area.is_on_stage(context));
++
+             // Maybe we could skip recursing down at all if !world_bounds.contains(point),
+             // but a child button can have an invisible hit area outside the parent's bounds.
+             let mut options = HitTestOptions::SKIP_INVISIBLE;
+@@ -3224,7 +3259,7 @@ impl<'gc> TInteractiveObject<'gc> for MovieClip<'gc> {
+             let non_interactive = self
+                 .iter_render_list()
+                 .rev()
+-                .filter(|child| child.as_interactive().is_none());
++                .filter(|child| !has_hit_area && child.as_interactive().is_none());
+ 
+             for child in interactive.into_iter().chain(non_interactive) {
+                 // Mask children are not clickable
+@@ -3296,7 +3331,8 @@ impl<'gc> TInteractiveObject<'gc> for MovieClip<'gc> {
+             }
+ 
+             // Check drawing, because this selects the current clip, it must have mouse enabled
+-            if self.world_bounds(BoundsMode::Engine).contains(point)
++            if !has_hit_area
++                && self.world_bounds(BoundsMode::Engine).contains(point)
+                 && let Some(drawing) = self.drawing()
+                 && drawing.hit_test(local_matrix * point, &local_matrix)
+             {
+diff --git a/core/src/focus_tracker.rs b/core/src/focus_tracker.rs
+index 02b5888bb..f5830926b 100644
+--- a/core/src/focus_tracker.rs
++++ b/core/src/focus_tracker.rs
+@@ -97,6 +97,16 @@ impl<'gc> FocusTracker<'gc> {
+         self.set_internal(None, context, true);
+     }
+ 
++    /// Takes the focus from something that is no longer on the stage.
++    pub fn drop_removed(&self, context: &mut UpdateContext<'gc>) {
++        if let Some(focus) = self.0.focus.get()
++            && focus.as_displayobject().movie().is_action_script_3()
++            && !focus.as_displayobject().is_on_stage(context)
++        {
++            self.set(None, context);
++        }
++    }
++
+     /// Set the focus and acknowledge that this change was caused by a pointer device.
+     pub fn set_by_mouse(
+         &self,
+diff --git a/core/src/font.rs b/core/src/font.rs
+index c2c4a27fc..832ba1663 100644
+--- a/core/src/font.rs
++++ b/core/src/font.rs
+@@ -283,14 +283,16 @@ impl FontMetrics {
+     #[must_use]
+     pub fn ascent(&self, height: Twips) -> Twips {
+         let scale = height.get() as f32 / self.scale;
+-        Twips::new((self.ascent as f32 * scale) as i32)
++        Twips::new((self.ascent as f32 * scale).round() as i32)
+     }
+ 
+     /// Get the descent from the baseline to the bottom of the glyph at a given height.
+     #[must_use]
+     pub fn descent(&self, height: Twips) -> Twips {
+         let scale = height.get() as f32 / self.scale;
+-        Twips::new((self.descent as f32 * scale) as i32)
++        // The height of both is rounded as a whole.
++        let height_of_both = ((self.ascent + self.descent) as f32 * scale).round();
++        Twips::new(height_of_both as i32) - self.ascent(height)
+     }
+ 
+     /// Return the leading for this font at a given height.
+@@ -298,7 +300,7 @@ impl FontMetrics {
+     #[must_use]
+     pub fn leading(&self, height: Twips) -> Twips {
+         let scale = height.get() as f32 / self.scale;
+-        Twips::new((self.leading as f32 * scale) as i32)
++        Twips::new((self.leading as f32 * scale).round() as i32)
+     }
+ }
+ 
 diff --git a/core/src/frame_lifecycle.rs b/core/src/frame_lifecycle.rs
 index 560f0c77c..6330b8f3c 100644
 --- a/core/src/frame_lifecycle.rs
@@ -410,14 +853,55 @@ index 560f0c77c..6330b8f3c 100644
              dobj.enter_frame(context);
              dobj.construct_frame(context);
          }
+diff --git a/core/src/loader.rs b/core/src/loader.rs
+index 80fc363ec..c0a147de3 100644
+--- a/core/src/loader.rs
++++ b/core/src/loader.rs
+@@ -1847,13 +1847,14 @@ impl<'gc> MovieLoader<'gc> {
+ 
+                 // NOTE: Certain tests specifically expect small files to preload immediately
+                 if !from_bytes {
+-                    MovieLoader::preload_tick(
+-                        handle,
+-                        uc,
+-                        &mut ExecutionLimit::with_max_ops_and_time(10000, Duration::from_millis(1)),
+-                        status,
+-                        redirected,
+-                    )?;
++                    let mut limit = match uc.load_behavior {
++                        LoadBehavior::Streaming | LoadBehavior::Delayed => {
++                            ExecutionLimit::with_max_ops_and_time(10000, Duration::from_millis(1))
++                        }
++                        // The order in which movies are complete does not depend on how busy the machine is.
++                        LoadBehavior::Blocking => ExecutionLimit::none(),
++                    };
++                    MovieLoader::preload_tick(handle, uc, &mut limit, status, redirected)?;
+                 };
+ 
+                 return Ok(());
 diff --git a/core/src/player.rs b/core/src/player.rs
-index 19d0abfa8..445b70465 100644
+index 19d0abfa8..e4cff8b6c 100644
 --- a/core/src/player.rs
 +++ b/core/src/player.rs
-@@ -560,6 +560,11 @@ impl Player {
+@@ -341,6 +341,9 @@ pub struct Player {
+ 
+     tick_mode: TickMode,
+ 
++    /// What `TickMode::Pictures` handles in its next tick.
++    waiting_events: Vec<PlayerEvent>,
++
+     run_state: RunState,
+     needs_render: bool,
+ 
+@@ -560,6 +563,16 @@ impl Player {
              return;
          }
  
++        self.mutate_with_update_context(|context| {
++            let tracker = context.focus_tracker;
++            tracker.drop_removed(context);
++        });
++
 +        if self.tick_mode == TickMode::Pictures {
 +            self.tick_for_picture(dt);
 +            return;
@@ -426,7 +910,7 @@ index 19d0abfa8..445b70465 100644
          self.frame_accumulator += dt;
          let frame_duration = self.frame_duration();
  
-@@ -567,7 +572,7 @@ impl Player {
+@@ -567,7 +580,7 @@ impl Player {
          // remainder at the frame boundary and alternate zero and two frames per refresh. Run a frame
          // due within half a tick (at most half a frame) now, so frames advance steadily.
          let early_frame_tolerance = match self.tick_mode {
@@ -435,7 +919,7 @@ index 19d0abfa8..445b70465 100644
              TickMode::ConstantRate => {
                  FloatDuration::from_millis((dt.min(frame_duration).as_millis() / 2.0).max(0.0))
              }
-@@ -617,25 +622,75 @@ impl Player {
+@@ -617,25 +630,81 @@ impl Player {
              self.frame_accumulator = FloatDuration::ZERO;
          }
  
@@ -464,7 +948,10 @@ index 19d0abfa8..445b70465 100644
 +        const MAX_FRAMES: u32 = 3;
 +
 +        let is_loaded = self.mutate_with_update_context(|context| {
-+            let root = context.stage.root_clip().and_then(|root| root.as_movie_clip());
++            let root = context
++                .stage
++                .root_clip()
++                .and_then(|root| root.as_movie_clip());
 +            root.is_none_or(|root| root.loaded_bytes() as i32 >= root.total_bytes())
 +        });
 +        // Other movies wait until the end of the step.
@@ -476,6 +963,9 @@ index 19d0abfa8..445b70465 100644
          self.update_net_connections();
          self.update_workers();
          self.update_timers(dt);
++        for event in std::mem::take(&mut self.waiting_events) {
++            self.handle_event(event);
++        }
 +
 +        // Scaleform adds up time with 32 bits. Where the end of a step is the end of a frame, such as
 +        // for each fourth of 24 frames a second, its errors decide whether the frame still runs.
@@ -518,7 +1008,53 @@ index 19d0abfa8..445b70465 100644
      pub fn time_til_next_timer(&self) -> Option<f64> {
          self.time_til_next_timer
      }
-@@ -2009,6 +2064,14 @@ impl Player {
+@@ -1068,6 +1137,12 @@ impl Player {
+         })
+     }
+ 
++    /// The same as [`Self::handle_event`], but in the next tick of `TickMode::Pictures`: after the
++    /// timers and before the frames, as Scaleform does it.
++    pub fn handle_event_in_tick(&mut self, event: PlayerEvent) {
++        self.waiting_events.push(event);
++    }
++
+     /// Handle an event sent into the player from the external windowing system
+     /// or an HTML element.
+     pub fn handle_event(&mut self, event: PlayerEvent) -> bool {
+@@ -1523,7 +1598,9 @@ impl Player {
+         let needs_render = self.mutate_with_update_context(|context| {
+             // Objects may be hovered using Tab,
+             // skip mouse hover when it's not necessary.
+-            let mut skip_mouse_hover = !is_mouse_moved
++            // In ActionScript 3, Scaleform also notices what comes under a mouse that does not move.
++            let mut skip_mouse_hover = !context.stage.movie().is_action_script_3()
++                && !is_mouse_moved
+                 && changed_mouse_buttons.is_empty()
+                 && context.mouse_data.hovered.is_some();
+ 
+@@ -1828,12 +1905,15 @@ impl Player {
+                             // The new object is rolled over immediately.
+                             if let Some(over_object) = context.mouse_data.hovered {
+                                 new_cursor = over_object.mouse_cursor(context);
+-                                events.push((
+-                                    over_object,
+-                                    ClipEvent::RollOver {
+-                                        from: cur_over_object,
+-                                    },
+-                                ));
++                                // In ActionScript 3, this has happened while the button was held.
++                                if !context.stage.movie().is_action_script_3() {
++                                    events.push((
++                                        over_object,
++                                        ClipEvent::RollOver {
++                                            from: cur_over_object,
++                                        },
++                                    ));
++                                }
+                             } else {
+                                 new_cursor = MouseCursor::Arrow;
+                             }
+@@ -2009,6 +2089,14 @@ impl Player {
  
      #[instrument(level = "debug", skip_all)]
      pub fn run_frame(&mut self) {
@@ -533,7 +1069,7 @@ index 19d0abfa8..445b70465 100644
          let frame_time = self.frame_time(750_000_000.0);
          let frame_time = Duration::from_nanos(frame_time as u64);
          let (mut execution_limit, may_execute_while_streaming) = match self.load_behavior {
-@@ -2022,12 +2085,11 @@ impl Player {
+@@ -2022,12 +2110,11 @@ impl Player {
              ),
              LoadBehavior::Blocking => (ExecutionLimit::none(), false),
          };
@@ -550,7 +1086,23 @@ index 19d0abfa8..445b70465 100644
          self.update(|context| {
              // TODO: Is this order correct?
              run_all_phases_avm2(context);
-@@ -3381,6 +3443,12 @@ pub enum TickMode {
+@@ -2338,6 +2425,7 @@ impl Player {
+                 avm2,
+                 external_interface,
+                 update_start: Instant::now(),
++                load_behavior: this.load_behavior,
+                 max_execution_duration: this.max_execution_duration,
+                 focus_tracker: stage.focus_tracker(),
+                 times_get_time_called: 0,
+@@ -3140,6 +3228,7 @@ impl PlayerBuilder {
+                 player_mode: self.player_mode,
+                 platform: self.platform,
+                 tick_mode: self.tick_mode,
++                waiting_events: Vec::new(),
+                 run_state: if self.autoplay {
+                     RunState::Playing
+                 } else {
+@@ -3381,6 +3470,12 @@ pub enum TickMode {
  
      /// The frontend ticks at a constant rate, e.g. on every display refresh.
      ConstantRate,

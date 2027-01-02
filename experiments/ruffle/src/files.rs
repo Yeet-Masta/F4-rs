@@ -30,24 +30,42 @@ fn path_of(address: &str) -> Option<String> {
     Some(path.to_str()?.trim_start_matches('/').replace('/', "\\"))
 }
 
-/// What a movie asks for is read at the end of its next step, as in the game. So a script that asks for something else
-/// whenever a file is not there gets on with the other things, and does not hold up everything.
+/// What a movie asks for is read at the end of its step in the order in which it was asked for, as in the game. Data that a
+/// script asks for when it gets other data is read in the same step, and movies and pictures in the next. So a script that
+/// asks for something else whenever a movie is not there gets on with the other things, and does not hold up everything.
 #[derive(Clone, Default)]
-pub struct Waiting(Rc<RefCell<Vec<Sender<()>>>>);
+pub struct Waiting(Rc<RefCell<Vec<(Kind, Sender<()>)>>>);
+
+#[derive(Clone, Copy, PartialEq)]
+enum Kind {
+    /// A movie or a picture.
+    Shown,
+    Data,
+}
 
 impl Waiting {
     /// Lets everything be read that was asked for until now.
     pub fn end(&self) {
-        for reader in self.0.take() {
+        for (_, reader) in self.0.take() {
             // If nobody waits any more, nobody has to be told.
             let _ = reader.try_send(());
         }
     }
 
-    /// Waits for the next [`Self::end`].
-    fn until_end(&self) -> Receiver<()> {
+    /// Lets the data be read that was asked for since, and says whether there was any.
+    pub fn end_data(&self) -> bool {
+        let (data, others): (Vec<_>, Vec<_>) = self.0.take().into_iter().partition(|(kind, _)| *kind == Kind::Data);
+        self.0.replace(others);
+        for (_, reader) in &data {
+            let _ = reader.try_send(());
+        }
+        !data.is_empty()
+    }
+
+    /// Waits for the next end.
+    fn until_end(&self, kind: Kind) -> Receiver<()> {
         let (sender, receiver) = async_channel::bounded(1);
-        self.0.borrow_mut().push(sender);
+        self.0.borrow_mut().push((kind, sender));
         receiver
     }
 }
@@ -104,7 +122,7 @@ impl NavigatorBackend for Archives {
         let url = request.url().to_owned();
         if let Some(name) = url.strip_prefix("img://") {
             let picture = self.pictures.iter().find(|picture| picture.name == name).map(|picture| blank(picture.size));
-            let step = self.waiting.until_end();
+            let step = self.waiting.until_end(Kind::Shown);
             return Box::pin(async move {
                 let _ = step.recv().await;
                 found_at(&url, picture)
@@ -115,7 +133,8 @@ impl NavigatorBackend for Archives {
         };
         // What a movie imports is read together with it.
         let is_import = file_name(&path).is_some_and(|name| self.imports.borrow().contains(name));
-        let step = (!is_import).then(|| self.waiting.until_end());
+        let kind = if path.to_ascii_lowercase().ends_with(".swf") { Kind::Shown } else { Kind::Data };
+        let step = (!is_import).then(|| self.waiting.until_end(kind));
         let (files, asked, read) = (Arc::clone(&self.files), Rc::clone(&self.asked), Rc::clone(&self.read));
         let imports = Rc::clone(&self.imports);
         Box::pin(async move {

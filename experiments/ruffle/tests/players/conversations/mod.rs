@@ -218,7 +218,11 @@ impl Running<'_> {
         if game != ruffle {
             found.push(format!("files: {game:?} {ruffle:?}"));
         }
-        let [game, ruffle] = errors(&mut self.both);
+        let all = self.both.take_messages();
+        if env::var("F4_FROM").is_ok() && !all[0].is_empty() {
+            eprintln!("MSG {all:.900?}");
+        }
+        let [game, ruffle] = errors_of(all);
         if game != ruffle {
             found.push(format!("errors: {game} {ruffle}"));
         }
@@ -275,7 +279,7 @@ fn hold(
             .iter()
             .map(|one| format!("{one:.0?}").chars().take(200).collect());
         let last: Vec<String> = last.collect();
-        let found = found.iter().take(12).cloned().collect::<Vec<_>>().join("\n  ");
+        let found = found.iter().take(wanted("F4_MOST", 12)).cloned().collect::<Vec<_>>().join("\n  ");
         format!("{} {seed}, after {} moves, the last {last:?}:\n  {found}", conversation.menu, made.len())
     };
     let found = running.differences();
@@ -286,6 +290,12 @@ fn hold(
         for next in conversation.next(&mut dice) {
             made.push(next);
             let result = running.make(&made[made.len() - 1]);
+            if made.len() as u32 > wanted("F4_FROM", 1_000_000) {
+                eprintln!("{} {:.300}", made.len(), format!("{:?}", made[made.len() - 1]));
+                for name in env::var("F4_SHOW").unwrap_or_default().split(' ') {
+                    eprintln!("    {name} {:.300}", format!("{:?}", running.both.variable(name)));
+                }
+            }
             let mut found = running.differences();
             found.extend(result.err());
             if !found.is_empty() {
@@ -320,4 +330,8 @@ fn hold_all(conversations: &[Conversation], never_called: &[&str]) {
     assert!(failures.is_empty(), "{} conversations differ:\n{}", failures.len(), failures.join("\n"));
     let missing: Vec<_> = offered.difference(&called).filter(|name| !never_called.contains(&name.as_str())).collect();
     eprintln!("{}: never called {missing:?}", conversations[0].menu);
+}
+
+fn errors_of(messages: [Vec<f4_oracle::player::Message>; 2]) -> [usize; 2] {
+    messages.map(|m| m.iter().filter(|m| format!("{m:?}").contains("Script")).count())
 }
