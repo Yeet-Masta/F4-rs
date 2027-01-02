@@ -318,5 +318,14 @@ fn lines_bring_the_player_elsewhere() {
     assert!(game.type_line("cow Commonwealth 5 -7")[1..].is_empty());
     assert_eq!((world(&game), square(&game)), (Some(commonwealth), [5.0, -7.0]));
     assert_eq!(game.type_line("coc NoSuchCell")[1..], ["There is no cell 'NoSuchCell'."]);
+
+    assert!(game.hands.may_fast_travel());
+    assert!(game.type_line("enablefast 0")[1..].is_empty() && !game.hands.may_fast_travel());
+    assert!(game.type_line("enablefast 1")[1..].is_empty() && game.hands.may_fast_travel());
+    (game.engine.calendar.hour, game.engine.calendar.time_scale) = (22.0, 20.0);
+    let day = game.engine.calendar.day;
+    assert!(game.type_line("passtime 5; passtime -3")[1..].is_empty());
+    assert!((game.engine.calendar.hour - 3.0).abs() < 1e-3, "{}", game.engine.calendar.hour);
+    assert_eq!(game.engine.calendar.day, day + 1.0);
     assert_eq!(game.type_line("camerashake 1 1")[1..], ["CameraShake is not there yet."]);
 }

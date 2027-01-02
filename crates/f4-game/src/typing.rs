@@ -64,6 +64,8 @@ impl Elsewhere for AfterLine {
         match wish {
             WorldWish::Enter(_)
             | WorldWish::Stand { .. }
+            | WorldWish::AllowFastTravel(_)
+            | WorldWish::PassTime(_)
             | WorldWish::Rumble { .. }
             | WorldWish::Wetness(_)
             | WorldWish::Rain(_) => {
@@ -102,6 +104,8 @@ impl Game {
             WorldWish::Stand { place, position, angle } => {
                 self.go_to(place, Viewpoint { pitch: angle.x, ..Viewpoint::standing(position, angle) });
             }
+            WorldWish::AllowFastTravel(is_allowed) => self.hands.allow_fast_travel(is_allowed),
+            WorldWish::PassTime(hours) => self.pass_time(hours),
             WorldWish::Rumble { strengths, seconds } => self.hands.shake(strengths, seconds),
             // Without wet surfaces in the settings, the next step of the weather dries them again.
             WorldWish::Wetness(wetness) => self.day.downpour.wetness = wetness,

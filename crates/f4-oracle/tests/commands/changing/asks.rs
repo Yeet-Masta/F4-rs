@@ -61,6 +61,8 @@ impl Elsewhere for Notes {
                 let [position, angle] = [position, angle].map(|vector| vector.to_array());
                 self.0.push(format!("player in {cell:x} of {world:x} at {position:?} turned {angle:?}"));
             }
+            Wish::AllowFastTravel(is_allowed) => self.0.push(format!("feature 4 {is_allowed} 3")),
+            Wish::PassTime(hours) => self.0.push(format!("rest {hours}")),
             Wish::Wetness(wetness) => self.0.push(format!("wet {wetness}")),
             Wish::Rain(rain) => self.0.push(format!("rain {rain}")),
             Wish::Enter(Place::Room(_)) => return Some(wish),
@@ -331,6 +333,13 @@ fn others_are_asked_for_the_same() {
         let (said, ours) = both.carry_out("CameraShake", &given);
         assert_eq!(said, ours.wishes);
         assert_eq!(said.len(), 1);
+    }
+    for number in [1, 0, -1, 8, i32::MIN] {
+        for name in ["EnableFastTravel", "PassTime"] {
+            let (said, ours) = both.carry_out(name, &[Typed::whole(number)]);
+            assert_eq!(said, ours.wishes);
+            assert_eq!(said.len(), usize::from(name == "EnableFastTravel" || number > 0));
+        }
     }
 }
 

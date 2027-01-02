@@ -17,7 +17,7 @@ use f4_script::Natives;
 use f4_ui::Menus;
 use f4_world::{
     ReferenceKey,
-    calendar::Calendar,
+    calendar::{Calendar, Rest, RestPace},
     cells::{self, CellRecords, Cells, Change, Clock, Place, PlacedThing},
 };
 use glam::Vec2;
@@ -240,6 +240,16 @@ impl Game {
             self.day.enter(&mut self.engine, place, point);
         }
         self.here = here;
+    }
+
+    /// Lets so many hours go by at once. The weather goes on with them.
+    pub fn pass_time(&mut self, hours: i32) {
+        let pace: RestPace = self.engine.forms.settings.group();
+        let mut rest = Rest::new(hours);
+        while rest.is_some() {
+            let seconds = Rest::go_on(&mut rest, &mut self.engine.calendar, &pace);
+            self.day.go_on(&mut self.engine, seconds);
+        }
     }
 
     /// Begins with the likeliest weather of the climate where the player is, and not with any that there can be.

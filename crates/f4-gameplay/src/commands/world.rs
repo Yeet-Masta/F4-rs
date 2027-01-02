@@ -91,6 +91,8 @@ pub fn carry_out(game: &mut Running<'_>, call: &Call<'_>) -> Option<f32> {
         "CenterOnCell" => elsewhere::go_to_cell(game, call),
         "CenterOnExterior" => elsewhere::go_to_square(game, call),
         "CenterOnWorld" => elsewhere::go_to_world(game, call),
+        "EnableFastTravel" => elsewhere::allow_fast_travel(game, call),
+        "PassTime" => elsewhere::pass_time(game, call),
         "SetRumble" => elsewhere::shake_gamepad(game, call),
         "CameraShake" => elsewhere::shake_camera(game, call),
 

@@ -341,6 +341,22 @@ mod stand_ins {
         true
     }
 
+    /// Stands in for what makes a layer that can forbid things.
+    pub extern "win64" fn new_layer(_layers: Object, place: Object, name: *const c_char) -> Object {
+        assert_eq!(text(name), "Console/old script system");
+        write(place, 0, room(0x10));
+        place
+    }
+
+    pub extern "win64" fn allow_feature(_layers: Object, _layer: u32, feature: u32, is_allowed: bool, sender: u32) {
+        says(format!("feature {feature} {is_allowed} {sender}"));
+    }
+
+    pub extern "win64" fn pass_time(_player: Object, hours: i32, saves: bool) {
+        assert!(!saves);
+        says(format!("rest {hours}"));
+    }
+
     pub extern "win64" fn rumble(motor: u32, strength: f32, seconds: f32) {
         says(format!("rumble {motor} {strength} {seconds}"));
     }
@@ -397,6 +413,9 @@ fn replacements() -> Vec<(usize, *const c_void)> {
         (0x1_4011_2760, first_form as *const c_void),
         (0x1_4006_6950, square as *const c_void),
         (0x1_40e9_a990, visit as *const c_void),
+        (0x1_41b2_0a70, new_layer as *const c_void),
+        (0x1_41b2_1fc0, allow_feature as *const c_void),
+        (0x1_40e9_9870, pass_time as *const c_void),
         (0x1_41b2_6070, rumble as *const c_void),
         (0x1_4082_dbe0, shake_camera as *const c_void),
         // Casts to another class: nobody here has a body that could be moved.

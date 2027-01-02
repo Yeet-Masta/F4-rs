@@ -14183,7 +14183,7 @@ address,status,rust_path,note
 0x140501680,todo,,
 0x140501730,todo,,
 0x1405017b0,todo,,
-0x140501830,todo,,
+0x140501830,ported,f4_gameplay::commands::world::elsewhere::allow_fast_travel,crates/f4-oracle/tests/commands/changing/asks.rs::others_are_asked_for_the_same
 0x1405018f0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x1405019c0,todo,,
 0x140501a70,ported,f4_gameplay::commands::answers::about_references,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
@@ -15115,7 +15115,7 @@ address,status,rust_path,note
 0x14052a780,todo,,
 0x14052a960,todo,,
 0x14052a970,todo,,
-0x14052aa80,todo,,
+0x14052aa80,ported,f4_gameplay::commands::world::elsewhere::pass_time,crates/f4-oracle/tests/commands/changing/asks.rs::others_are_asked_for_the_same
 0x14052ab00,ported,f4_gameplay::commands::world::places::link,crates/f4-oracle/tests/commands/changing/asks.rs::places_change_the_same
 0x14052aba0,todo,,
 0x14052ad70,ported,f4_gameplay::commands::world::things::link,crates/f4-oracle/tests/commands/changing/asks.rs::lists_links_and_statistics_change_the_same

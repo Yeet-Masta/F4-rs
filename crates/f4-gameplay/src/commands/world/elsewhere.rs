@@ -22,6 +22,10 @@ pub enum Wish {
         /// How they are turned around each axis.
         angle: Vec3,
     },
+    /// Lets the player travel over the map, or not.
+    AllowFastTravel(bool),
+    /// So many hours go by at once, more than none.
+    PassTime(i32),
     /// The gamepad shakes.
     Rumble {
         /// How hard the heavy motor and the light one shake, from 0 to 1.
@@ -88,6 +92,17 @@ pub fn go_to_world(game: &mut Running<'_>, call: &Call<'_>) -> Option<f32> {
     let given = Given::to(call);
     let Some(world) = given.link(0) else { return DONE };
     ask(game, call, Wish::Enter(Place::Square(world, square(given, [1, 2]))))
+}
+
+/// `EnableFastTravel is_allowed`
+pub fn allow_fast_travel(game: &mut Running<'_>, call: &Call<'_>) -> Option<f32> {
+    ask(game, call, Wish::AllowFastTravel(Given::to(call).whole(0, 0) != 0))
+}
+
+/// `PassTime hours`. Time does not go back.
+pub fn pass_time(game: &mut Running<'_>, call: &Call<'_>) -> Option<f32> {
+    let hours = Given::to(call).whole(0, 0);
+    if hours > 0 { ask(game, call, Wish::PassTime(hours)) } else { DONE }
 }
 
 /// `SetWetnessLevel wetness`
