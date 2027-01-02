@@ -258,7 +258,7 @@ mod tests {
 
     #[test]
     fn a_group_without_targets_fights_nobody() {
-        let gone = [ActorKey::default(); 0];
+        let gone: [ActorKey; 0] = [];
         assert!(!fights_only_combatants(0, gone, |_| true));
         // Those who are gone do not count.
         assert!(fights_only_combatants(1, gone, |_| false));
