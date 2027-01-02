@@ -291,7 +291,8 @@ impl ThrowContext {
         if !has(count, settings.group_count) || self.radius <= settings.group_radius {
             return false;
         }
-        let is_wary = turn.who.is_target_player() || turn.who.distance_wanted_by_target() > settings.min_range;
+        let is_wary = turn.who.target().is_some_and(|target| turn.who.is_player(target))
+            || turn.who.distance_wanted_by_target() > settings.min_range;
         let needed = if is_wary { settings.wary_group_count } else { settings.group_count };
         let Some(aim) = self.aim else { return false };
         let can_throw = has(count, needed)

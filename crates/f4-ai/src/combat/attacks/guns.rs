@@ -242,7 +242,7 @@ impl GunContext {
         if !turn.who.is_in_cover() && turn.who.gun_state().is_sighted() {
             turn.who.hold_gun(GunState::None);
         }
-        [self.aim, self.covering_aim].into_iter().flatten().for_each(|aim| turn.who.remove_aim(aim));
+        [self.covering_aim, self.aim].into_iter().flatten().for_each(|aim| turn.who.remove_aim(aim));
     }
 
     fn stats(&self, turn: &Turn<'_, impl Combatant>) -> Option<WeaponStats> {
@@ -472,7 +472,8 @@ fn look_for_other(key: AimKey, turn: &mut Turn<'_, impl Combatant>) {
     let range = Range { min: range.min.max(least), max: range.max.max(least) };
     let mut current = aim.target.filter(|other| Some(*other) != target);
     if let Some(other) = current {
-        let is_blocked = blocked_at != TimeStamp::NEVER && blocked_at.elapsed(turn.clock) > settings.other_blocked_time;
+        let blocked_time = if blocked_at == TimeStamp::NEVER { 0.0 } else { blocked_at.elapsed(turn.clock) };
+        let is_blocked = blocked_time > settings.other_blocked_time;
         if is_blocked || !turn.who.is_alternative(other, range) {
             current = None;
             if let Some(aim) = turn.who.aim_mut(key) {
@@ -616,7 +617,7 @@ impl ChargedShot {
         if !can_start {
             return (Self::default(), Next::Fail);
         }
-        let has_started = turn.who.act(Act::Charge, Some(context.index));
+        let has_started = turn.who.act(Act::HoldCharge, Some(context.index));
         let charge_timer = Timer::start(context.charge_time(turn), turn.clock);
         let next = if has_started { Next::Stay } else { Next::Fail };
         (Self { shots: Shots::default(), charge_timer }, next)

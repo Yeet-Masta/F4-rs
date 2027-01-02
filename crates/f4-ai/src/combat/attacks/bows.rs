@@ -83,11 +83,11 @@ impl BowContext {
     }
 
     fn lower(&self, turn: &mut Turn<'_, impl Combatant>) {
-        if let Some(aim) = self.aim {
-            turn.end_firing(aim);
+        if let Some(aim) = self.aim.and_then(|aim| turn.who.aim_mut(aim)) {
+            aim.flags.remove(AimFlags::FIRING | AimFlags::READY);
         }
         let state = turn.who.attack_state(self.index);
-        if matches!(state, AttackState::BowAttached | AttackState::BowDrawn | AttackState::BowReleasing) {
+        if matches!(state, AttackState::BowDraw | AttackState::BowAttached | AttackState::BowDrawn) {
             turn.who.act(Act::LowerBow, Some(self.index));
         }
     }

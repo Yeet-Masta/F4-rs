@@ -232,7 +232,7 @@ fn report_crashes() {
         let (address, registers) = unsafe { ((*info).si_addr(), (*context).uc_mcontext.gregs) };
         let place = registers[libc::REG_RIP as usize];
         // SAFETY: where the stack pointer is, there is a stack.
-        let stack = unsafe { std::slice::from_raw_parts(registers[libc::REG_RSP as usize] as *const usize, 64) };
+        let stack = unsafe { std::slice::from_raw_parts(registers[libc::REG_RSP as usize] as *const usize, 512) };
         let callers: Vec<_> =
             stack.iter().filter(|value| CODE.contains(value)).map(|value| format!("{value:#x}")).collect();
         stop(format_args!("bad address {address:p} used at {place:#x}; on the stack: {}", callers.join(" ")));

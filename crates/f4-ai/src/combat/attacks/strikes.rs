@@ -189,8 +189,10 @@ impl StrikeContext {
             let aim = turn.who.add_aim(aim);
             turn.who.update_aim(aim, turn.random, turn.clock);
             context.aim = Some(aim);
+            // As in the original, somebody who blocks does not find out which attacks they have before a save is loaded.
+            // Until then they never strike with their shield or gun.
+            context.gather(turn.who, &turn.rules.strikes);
         }
-        context.gather(turn.who, &turn.rules.strikes);
         context
     }
 
@@ -400,7 +402,7 @@ impl StrikeContext {
 
         let moved = stand.0 - own;
         let mut foresight = if is_charge && distance > 0.0 { moved.length() * seconds / distance } else { seconds };
-        if who.target() == Some(target) && who.is_target_player() && !who.goes_away(target) {
+        if who.is_player(target) && !who.goes_away(target) {
             foresight *= settings.player_foresight;
         }
         let target_place = who.expected_place(target, foresight);

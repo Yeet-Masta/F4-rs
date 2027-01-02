@@ -13,7 +13,7 @@ use glam::Vec3;
 use crate::combat::{
     aim::{Aim, Shot, motion::Act},
     board::{Board, SuppressionKey},
-    controller::{AimKey, KeptKey, Line, PathKey, PlaceChecks, StraightPath},
+    controller::{AimKey, KeptKey, Line, PathKey, PlaceChecks, Stance, StraightPath},
     events::PathState,
     formulas::{
         Range, Temper,
@@ -175,8 +175,8 @@ pub trait Combatant {
     fn group_board(&mut self) -> &mut Board;
     /// Seconds since they began to fight, or since the last update if they were far from the player.
     fn seconds_in_fight(&self, clock: Clock) -> f32;
-    /// Whether the target is the player.
-    fn is_target_player(&self) -> bool;
+    /// Whether somebody is the player.
+    fn is_player(&self, who: ActorKey) -> bool;
     /// How many targets the group has, also if some are gone.
     fn target_count(&self) -> usize;
     /// The targets of the group that are there, in their order.
@@ -271,7 +271,7 @@ pub trait Combatant {
     fn loaded_part(&self, index: EquipIndex) -> f32;
     /// Whether bullets or things to throw run out for them, as they do not for most people.
     fn spends(&self, weapon: Object) -> bool;
-    /// Whether they are bright enough to shoot at something beside the target.
+    /// Whether they are at least of average intelligence, and so shoot at things beside the target.
     fn is_clever(&self) -> bool;
 
     /// Whether they can shoot now.
@@ -302,7 +302,9 @@ pub trait Combatant {
     fn is_bashing(&self) -> bool;
     /// Whether they block.
     fn is_blocking(&self) -> bool;
-    /// Whether they are in cover.
+    /// How they stand for the fight: [`Fighter::stances`](crate::combat::controller::Fighter::stances).
+    fn stance(&self) -> Stance;
+    /// Whether their body is in cover.
     fn is_in_cover(&self) -> bool;
     /// Whether they cover somebody with their shots.
     fn is_covering(&self) -> bool;

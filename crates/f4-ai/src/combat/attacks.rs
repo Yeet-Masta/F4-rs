@@ -32,7 +32,7 @@ use f4_core::{
     random::Random,
     settings::{Settings, Source, Value},
 };
-use f4_world::time::{Clock, Timer};
+use f4_world::time::{Clock, TimeStamp, Timer};
 
 pub use self::{
     afar::FarFightSettings,
@@ -47,7 +47,7 @@ pub use self::{
 };
 use super::{
     aim::AimSettings,
-    controller::{AimKey, PathKey},
+    controller::{AimKey, PathKey, Stance},
     events::{Event, Motion, PathState},
     formulas::{
         guns::{Gunfire, Reloading},
@@ -550,7 +550,8 @@ impl<C: Combatant> Turn<'_, C> {
     fn is_engaged(&self) -> bool {
         let (who, sight) = (&*self.who, &self.who.state().target);
         who.target().is_some_and(|target| {
-            sight.is_engaged(who.is_in_cover(), who.place_of(target), &self.rules.engagement, self.clock)
+            let is_in_cover = who.stance() == Stance::Cover;
+            sight.is_engaged(is_in_cover, who.place_of(target), &self.rules.engagement, self.clock)
         })
     }
 
@@ -561,8 +562,11 @@ impl<C: Combatant> Turn<'_, C> {
 
     /// Lets a timer run for some seconds from now on. It goes on to count from when it was started, as saves have that.
     fn extended(&self, timer: Timer, seconds: f32) -> Timer {
-        let [start, _] = timer.saved(self.clock);
-        Timer::from_saved([start, seconds - start], self.clock)
+        // From the start of the clock, as another order of these numbers would give another sum.
+        let from = Clock::default();
+        let [start, _] = timer.saved(from);
+        let now = TimeStamp::now(self.clock).saved(from);
+        Timer::from_saved([start, now + seconds - start], from)
     }
 
     /// Stops a timer, which still knows when it was started.
