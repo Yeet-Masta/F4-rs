@@ -35,5 +35,6 @@ pub mod settlement;
 pub mod statistics;
 pub mod talking;
 pub mod workbench;
+pub mod wounds;
 
 pub use engine::Engine;

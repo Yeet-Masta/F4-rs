@@ -7291,10 +7291,10 @@ address,status,rust_path,note
 0x140d6fa70,todo,,
 0x140d6fd00,todo,,
 0x140d6fd40,todo,,
-0x140d6fdc0,todo,,
-0x140d6fe20,todo,,
+0x140d6fdc0,ported,f4_gameplay::wounds::limbs::parts_of,crates/f4-oracle/tests/wounds/limbs_off.rs::bodies_have_the_same_parts
+0x140d6fe20,dropped,,Nobody here keeps nodes of the model; whoever has the model finds the bone of a part by its name
 0x140d6fef0,todo,,
-0x140d70010,todo,,
+0x140d70010,ported,f4_gameplay::wounds::down::Hurt::fall_limp,crates/f4-oracle/tests/wounds/falls.rs::people_fall_and_get_up_the_same
 0x140d701d0,dropped,,nothing in the executable refers to it
 0x140d702a0,todo,,
 0x140d702b0,ported,f4_gameplay::crime::alarm::Law::find_owner,crates/f4-oracle/tests/factions.rs::thieves_are_treated_alike
@@ -7316,10 +7316,10 @@ address,status,rust_path,note
 0x140d714d0,todo,,
 0x140d714f0,dropped,,nothing in the executable refers to it
 0x140d71530,todo,,
-0x140d71540,todo,,
+0x140d71540,ported,f4_gameplay::wounds::blood::Bleeder::bleeds,crates/f4-oracle/tests/wounds/bleeding.rs::the_same_blood_flows
 0x140d715b0,dropped,,nothing in the executable refers to it
 0x140d71640,dropped,,nothing in the executable refers to it
-0x140d716f0,todo,,
+0x140d716f0,ported,f4_gameplay::wounds::blood::Limb::is_crippled,crates/f4-oracle/tests/wounds/limbs_off.rs::blood_is_that_of_the_same_race
 0x140d71850,dropped,,f4_ai::life::water::Swimmer::breathes_water says it: whether the value WaterBreathing is not 0
 0x140d71890,ported,f4_ai::life::water::SwimTraits::only_swims,crates/f4-oracle/tests/life/water.rs::the_same_may_swim
 0x140d718d0,todo,,
@@ -7379,7 +7379,7 @@ address,status,rust_path,note
 0x140d73ab0,todo,,
 0x140d73b40,todo,,
 0x140d73b80,todo,,
-0x140d73bd0,todo,,
+0x140d73bd0,dropped,,Gives or keeps a counted pointer to what keeps a ragdoll out of walls; whoever has the ragdoll owns that
 0x140d73bf0,todo,,
 0x140d73c00,todo,,
 0x140d73d30,ported,f4_ai::levels::Mind::note_thought,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
@@ -7442,8 +7442,8 @@ address,status,rust_path,note
 0x140d78420,ported,f4_ai::life::dying::ActorLife::finish_death,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140d78770,ported,f4_ai::life::actor::ActorLife::ask_to_kill,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140d787a0,ported,f4_ai::life::killing::ActorLife::kill,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
-0x140d787c0,todo,,
-0x140d787f0,todo,,
+0x140d787c0,ported,f4_gameplay::wounds::state::Wounds::falls_limp,crates/f4-oracle/tests/wounds/plain.rs::timers_run_out_the_same
+0x140d787f0,ported,f4_gameplay::wounds::state::Wounds::falls_limp,crates/f4-oracle/tests/wounds/plain.rs::timers_run_out_the_same
 0x140d78810,todo,,
 0x140d78d50,ported,f4_ai::life::returning::ActorLife::resurrect,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140d79120,todo,,
@@ -7459,7 +7459,7 @@ address,status,rust_path,note
 0x140d79d70,todo,,
 0x140d79e90,todo,,
 0x140d79eb0,ported,f4_ai::life::harm::ActorLife::harm,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
-0x140d7a080,todo,,
+0x140d7a080,ported,f4_gameplay::wounds::fall::Falls::damage,crates/f4-oracle/tests/wounds/plain.rs::falls_hurt_the_same
 0x140d7a100,ported,f4_ai::values::actor::ActorValues::part_left,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140d7a170,dropped,,nothing in the executable refers to it
 0x140d7a1c0,todo,,
@@ -7485,7 +7485,7 @@ address,status,rust_path,note
 0x140d7ceb0,todo,,
 0x140d7d510,dropped,,nothing in the executable refers to it
 0x140d7d550,todo,,
-0x140d7d580,todo,,
+0x140d7d580,ported,f4_gameplay::wounds::down::Hurt::fall_late,crates/f4-oracle/tests/wounds/falls.rs::people_fall_and_get_up_the_same
 0x140d7d780,todo,,
 0x140d7d7d0,todo,,
 0x140d7d8a0,todo,,
@@ -7537,7 +7537,7 @@ address,status,rust_path,note
 0x140d806e0,todo,,
 0x140d80b30,todo,,
 0x140d80c20,todo,,
-0x140d80dc0,todo,,
+0x140d80dc0,ported,f4_gameplay::wounds::bump::Hurt::be_bumped,crates/f4-oracle/tests/wounds/bumps.rs::people_react_to_bumps_the_same
 0x140d81060,todo,,
 0x140d81290,todo,,
 0x140d812f0,todo,,
@@ -7628,15 +7628,15 @@ address,status,rust_path,note
 0x140d89c60,todo,,
 0x140d89cd0,todo,,
 0x140d89d40,ported,f4_ai::life::state::LifeState::is_dead,crates/f4-oracle/tests/life/states.rs::the_same_count_as_dead
-0x140d89d90,todo,,
-0x140d89db0,todo,,
-0x140d89dd0,todo,,
+0x140d89d90,ported,f4_gameplay::wounds::down::Hurt::is_knocked_out,crates/f4-oracle/tests/wounds/falls.rs::people_fall_and_get_up_the_same
+0x140d89db0,ported,f4_gameplay::wounds::down::Hurt::lies_crippled,crates/f4-oracle/tests/wounds/falls.rs::people_fall_and_get_up_the_same
+0x140d89dd0,ported,f4_gameplay::wounds::down::Hurt::can_fall,crates/f4-oracle/tests/wounds/falls.rs::people_fall_and_get_up_the_same
 0x140d89e60,todo,,
 0x140d89f00,todo,,
 0x140d89f50,ported,f4_ai::life::actor::ActorLife::set_unconscious,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140d8a0d0,ported,f4_ai::life::actor::ActorLife::set_restrained,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140d8a130,ported,f4_ai::life::actor::ActorLife::set_reanimated,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
-0x140d8a160,todo,,
+0x140d8a160,ported,f4_gameplay::wounds::down::Hurt::is_limp,crates/f4-oracle/tests/wounds/falls.rs::people_fall_and_get_up_the_same
 0x140d8a1f0,todo,,
 0x140d8a290,todo,,
 0x140d8a370,todo,,
@@ -7656,12 +7656,12 @@ address,status,rust_path,note
 0x140d8c020,ported,f4_ai::levels::change::Levels::change,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
 0x140d8c470,ported,f4_ai::levels::change::Levels::set_attention,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
 0x140d8c710,ported,f4_ai::levels::whereabouts::Whereabouts::attention,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
-0x140d8c870,todo,,
+0x140d8c870,ported,f4_gameplay::wounds::acting::Hurt::set_acting,crates/f4-oracle/tests/wounds/falls.rs::people_are_held_still_the_same
 0x140d8ca80,ported,f4_ai::packages::choose::daily::Candidates::missable,crates/f4-oracle/tests/package_choice.rs::moments_and_missed_days_have_the_same_packages
 0x140d8cd20,dropped,,f4_core::formulas::difficulty::DifficultyFactors::damage is the number that it multiplies with
 0x140d8cd80,todo,,
 0x140d8d9b0,todo,,
-0x140d8dd00,todo,,
+0x140d8dd00,dropped,,"Only joins making the hit of a trap and being hit, which have rows of their own"
 0x140d8dd60,todo,,
 0x140d8de20,todo,,
 0x140d8e180,todo,,
@@ -7763,8 +7763,8 @@ address,status,rust_path,note
 0x140d98580,ported,f4_ai::life::actor::ActorLife::set_state,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140d989c0,todo,,
 0x140d98c60,ported,f4_ai::life::actor::ActorLife::fall_down,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
-0x140d98d90,todo,,
-0x140d98da0,todo,,
+0x140d98d90,dropped,,"Sets one field that anybody can write, Wounds::change"
+0x140d98da0,ported,f4_gameplay::wounds::change::Hurt::ask_for_change,crates/f4-oracle/tests/wounds/falls.rs::people_fall_and_get_up_the_same
 0x140d98de0,todo,,
 0x140d98f10,todo,,
 0x140d99110,todo,,
@@ -7783,19 +7783,19 @@ address,status,rust_path,note
 0x140d9c410,todo,,
 0x140d9c5e0,todo,,
 0x140d9c8e0,todo,,
-0x140d9cab0,todo,,
+0x140d9cab0,ported,f4_gameplay::wounds::limbs::hit_limb,crates/f4-oracle/tests/wounds/limbs_off.rs::hits_belong_to_the_same_limb
 0x140d9cc00,ported,f4_scene::limbs::segments::ShownSegments::has_triangles,crates/f4-oracle/tests/limbs/swapped.rs::limbs_come_off_the_same
-0x140d9cd20,todo,,
-0x140d9ce10,todo,,
+0x140d9cd20,ported,f4_gameplay::wounds::limbs::lost::is_on_lost_limb,crates/f4-oracle/tests/wounds/limbs_off.rs::models_lose_the_same_limbs_again
+0x140d9ce10,ported,f4_gameplay::wounds::limbs::burst,crates/f4-oracle/tests/wounds/limbs_off.rs::broken_limbs_have_the_same_effects
 0x140d9d0d0,todo,,
-0x140d9d510,todo,,
-0x140d9da90,todo,,
+0x140d9d510,ported,f4_gameplay::wounds::limbs::lost::to_cut_again,crates/f4-oracle/tests/wounds/limbs_off.rs::models_lose_the_same_limbs_again
+0x140d9da90,ported,f4_gameplay::wounds::limbs::lost::Whole::can_break,crates/f4-oracle/tests/wounds/limbs_off.rs::limbs_come_off_at_the_same_bone
 0x140d9e3b0,todo,,
-0x140d9e520,todo,,
+0x140d9e520,ported,f4_gameplay::wounds::limbs::Hurt::lose_use,crates/f4-oracle/tests/wounds/staggers.rs::people_stagger_and_cry_the_same
 0x140d9e6b0,todo,,
 0x140d9e8f0,todo,,
-0x140d9ea70,todo,,
-0x140d9ec00,todo,,
+0x140d9ea70,ported,f4_gameplay::wounds::limbs::lost::to_remove,crates/f4-oracle/tests/wounds/limbs_off.rs::models_lose_the_same_limbs_again
+0x140d9ec00,ported,f4_gameplay::wounds::limbs::lost::to_remove,crates/f4-oracle/tests/wounds/limbs_off.rs::models_lose_the_same_limbs_again
 0x140d9ecc0,dropped,,nothing in the executable refers to it
 0x140d9ed50,ported,f4_scene::limbs::wound::place_on_bone,crates/f4-oracle/tests/limbs/effects.rs::effects_are_in_the_same_place
 0x140d9ee50,dropped,,does nothing in the original
@@ -7811,7 +7811,7 @@ address,status,rust_path,note
 0x140da21d0,todo,,
 0x140da2270,dropped,,parts of a model are not kept with the actor: f4_scene finds them by the key
 0x140da2320,ported,f4_ai::faces::Face::feel,"untested: it only hands on to the face, whose function is tested"
-0x140da2350,todo,,
+0x140da2350,ported,f4_gameplay::wounds::pain::Hurt::ask_for_pain,crates/f4-oracle/tests/wounds/falls.rs::people_fall_and_get_up_the_same
 0x140da2370,dropped,,nothing in the executable refers to it
 0x140da2610,ported,f4_ai::life::command::Commands::commander,crates/f4-oracle/tests/life/commands.rs::the_same_people_obey
 0x140da2650,todo,,
@@ -7847,10 +7847,10 @@ address,status,rust_path,note
 0x140da4600,ported,f4_gameplay::factions::Factions::join,crates/f4-oracle/tests/factions.rs::people_are_in_the_same_factions
 0x140da46c0,ported,f4_gameplay::factions::Member::is_in,crates/f4-oracle/tests/factions.rs::people_are_in_the_same_factions
 0x140da4780,ported,f4_gameplay::factions::Factions::leave,crates/f4-oracle/tests/factions.rs::people_are_in_the_same_factions
-0x140da4880,todo,,
-0x140da4a00,todo,,
-0x140da5e20,todo,,
-0x140da6090,todo,,
+0x140da4880,ported,f4_gameplay::wounds::fall::Motion::is_rest,crates/f4-oracle/tests/wounds/plain.rs::bodies_rest_at_the_same_speed
+0x140da4a00,ported,f4_gameplay::wounds::blood::Shot::bleed,crates/f4-oracle/tests/wounds/bleeding.rs::the_same_blood_flows
+0x140da5e20,ported,f4_gameplay::wounds::blood::Strike::stain,crates/f4-oracle/tests/wounds/bleeding.rs::weapons_get_the_same_blood
+0x140da6090,dropped,,The loop over what has touched the walking capsule; whoever has the list calls Thing::touch for each
 0x140da6180,ported,f4_ai::perks::Perks::rank,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
 0x140da6200,todo,,
 0x140da6310,todo,,
@@ -7864,10 +7864,10 @@ address,status,rust_path,note
 0x140da66d0,todo,,
 0x140da67e0,ported,f4_ai::perks::Perks::apply_all_again,crates/f4-oracle/tests/actor_values/perks.rs::people_have_their_perks
 0x140da6850,todo,,
-0x140da68e0,todo,,
-0x140da69c0,todo,,
-0x140da6a40,todo,,
-0x140da6c90,todo,,
+0x140da68e0,ported,f4_gameplay::wounds::stagger::Hurt::block,crates/f4-oracle/tests/wounds/staggers.rs::people_stagger_and_cry_the_same
+0x140da69c0,ported,f4_gameplay::wounds::stagger::Hurt::recoil,crates/f4-oracle/tests/wounds/staggers.rs::people_stagger_and_cry_the_same
+0x140da6a40,ported,f4_gameplay::wounds::stagger::Hurt::stagger,crates/f4-oracle/tests/wounds/staggers.rs::people_stagger_and_cry_the_same
+0x140da6c90,ported,f4_gameplay::wounds::stagger::HitPart::of,crates/f4-oracle/tests/wounds/staggers.rs::the_same_part_reacts_to_hits
 0x140da6df0,todo,,
 0x140da6e10,ported,f4_ai::packages::choose::daily::DoneToday::add,crates/f4-oracle/tests/package_choice.rs::the_same_packages_count_as_done
 0x140da6e40,todo,,
@@ -7890,8 +7890,8 @@ address,status,rust_path,note
 0x140da7680,todo,,
 0x140da76c0,ported,f4_ai::life::protection::Immunity::holds,crates/f4-oracle/tests/life/posture.rs::nothing_harms_the_same_people
 0x140da7720,todo,,
-0x140da7b00,todo,,
-0x140da8330,todo,,
+0x140da7b00,ported,f4_gameplay::wounds::sight::Look::farthest,crates/f4-oracle/tests/wounds/sights.rs::cameras_see_targets_from_the_same_places
+0x140da8330,ported,f4_gameplay::wounds::sight::Aim::is_free,crates/f4-oracle/tests/wounds/sights.rs::shots_reach_the_same_targets
 0x140da8700,ported,f4_ai::life::returning::ResetGuard::allows,crates/f4-oracle/tests/life/states.rs::the_same_may_be_reset
 0x140da87d0,todo,,
 0x140da8850,todo,,
@@ -8041,8 +8041,8 @@ address,status,rust_path,note
 0x140db04d0,dropped,,nothing in the executable refers to it
 0x140db04f0,dropped,,nothing in the executable refers to it
 0x140db05a0,ported,f4_ai::looking::tracking::path::PathSettings::place_on_path,crates/f4-oracle/tests/head_tracking.rs::heads_follow_the_same_targets
-0x140db0710,todo,,
-0x140db07b0,todo,,
+0x140db0710,ported,f4_gameplay::wounds::down::Hurt::moves_with_bones,crates/f4-oracle/tests/wounds/falls.rs::people_fall_and_get_up_the_same
+0x140db07b0,ported,f4_gameplay::wounds::fall::turn_movement,crates/f4-oracle/tests/wounds/falls.rs::movement_turns_the_same
 0x140db0910,dropped,,nothing in the executable refers to it
 0x140db0950,todo,,
 0x140db0a90,ported,f4_ai::values::sizes::Body::radius,crates/f4-oracle/tests/actor_values/sizes.rs::bodies
@@ -8076,8 +8076,8 @@ address,status,rust_path,note
 0x140db27b0,ported,f4_ai::life::killing::ActorLife::kill,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140db47e0,todo,,
 0x140db4840,todo,,
-0x140db49c0,todo,,
-0x140db4cf0,todo,,
+0x140db49c0,ported,f4_gameplay::wounds::change::Hurt::apply_change,crates/f4-oracle/tests/wounds/changes.rs::bodies_turn_to_the_same
+0x140db4cf0,ported,f4_gameplay::wounds::pain::Hurt::feel_pain,crates/f4-oracle/tests/wounds/staggers.rs::people_stagger_and_cry_the_same
 0x140db4e50,ported,f4_ai::detection::survey::Quarry::is_invisible,crates/f4-oracle/tests/detection/people.rs::looks
 0x140db4ea0,todo,,
 0x140db4ed0,todo,,
@@ -8173,7 +8173,7 @@ address,status,rust_path,note
 0x140db94f0,ported,f4_ai::faces::archetype_emotions,crates/f4-oracle/tests/faces_move/faces.rs::emotions_fit_the_archetype
 0x140db9840,todo,,
 0x140db9930,todo,,
-0x140db9ce0,todo,,
+0x140db9ce0,ported,f4_gameplay::wounds::limbs::cripple,crates/f4-oracle/tests/wounds/limbs_off.rs::broken_limbs_have_the_same_effects
 0x140dba000,todo,,
 0x140dba020,todo,,
 0x140dba280,todo,,
@@ -8398,7 +8398,7 @@ address,status,rust_path,note
 0x140dc96f0,dropped,,nothing in the executable refers to it
 0x140dc9740,dropped,,nothing that the game calls leads to it
 0x140dc9790,ported,f4_scene::limbs::fate::Odds::breaking,crates/f4-oracle/tests/limbs/breaking.rs::the_same_limbs_break
-0x140dc9b40,todo,,
+0x140dc9b40,ported,f4_gameplay::wounds::limbs::lost::bone_to_cut,crates/f4-oracle/tests/wounds/limbs_off.rs::limbs_come_off_at_the_same_bone
 0x140dca3e0,dropped,,nothing in the executable refers to it
 0x140dca5c0,dropped,,nothing in the executable refers to it
 0x140dca8b0,todo,,
@@ -8435,7 +8435,7 @@ address,status,rust_path,note
 0x140dccda0,dropped,,nothing in the executable refers to it
 0x140dcce40,todo,,
 0x140dccf70,todo,,
-0x140dccfe0,todo,,
+0x140dccfe0,ported,f4_gameplay::wounds::fall::Falls::damage,crates/f4-oracle/tests/wounds/plain.rs::falls_hurt_the_same
 0x140dcd0d0,dropped,,nothing that the game calls leads to it
 0x140dcd1a0,dropped,,nothing in the executable refers to it
 0x140dcd220,dropped,,nothing in the executable refers to it
@@ -8970,7 +8970,7 @@ address,status,rust_path,note
 0x140de1d30,dropped,,nothing in the executable refers to it
 0x140de1d70,dropped,,nothing in the executable refers to it
 0x140de1db0,dropped,,nothing in the executable refers to it
-0x140de1eb0,todo,,
+0x140de1eb0,generated,,
 0x140de1f80,todo,,
 0x140de2200,generated,,
 0x140de22e0,dropped,,nothing in the executable refers to it
@@ -8985,7 +8985,7 @@ address,status,rust_path,note
 0x140de2910,dropped,,nothing in the executable refers to it
 0x140de2930,dropped,,nothing in the executable refers to it
 0x140de2b30,dropped,,nothing in the executable refers to it
-0x140de2bc0,todo,,
+0x140de2bc0,generated,,
 0x140de2d80,dropped,,nothing in the executable refers to it
 0x140de2db0,dropped,,nothing in the executable refers to it
 0x140de2de0,dropped,,nothing in the executable refers to it
@@ -9026,7 +9026,7 @@ address,status,rust_path,note
 0x140de4000,todo,,
 0x140de4120,todo,,
 0x140de4240,generated,,
-0x140de4380,todo,,
+0x140de4380,generated,,
 0x140de44b0,dropped,,nothing in the executable refers to it
 0x140de44f0,generated,,
 0x140de4580,generated,,
@@ -9047,7 +9047,7 @@ address,status,rust_path,note
 0x140de4d40,dropped,,nothing in the executable refers to it
 0x140de4df0,todo,,
 0x140de4e40,todo,,
-0x140de4e90,todo,,
+0x140de4e90,generated,,
 0x140de4ef0,dropped,,nothing in the executable refers to it
 0x140de4f30,dropped,,nothing in the executable refers to it
 0x140de4f70,dropped,,nothing in the executable refers to it
@@ -9092,7 +9092,7 @@ address,status,rust_path,note
 0x140de6400,todo,,
 0x140de64e0,dropped,,nothing that the game calls leads to it
 0x140de6550,todo,,
-0x140de65a0,todo,,
+0x140de65a0,ported,f4_gameplay::wounds::struck::Thing::touch,crates/f4-oracle/tests/wounds/bleeding.rs::things_hurt_the_same
 0x140de67e0,todo,,
 0x140de6a20,todo,,
 0x140de6ad0,todo,,
@@ -10930,8 +10930,8 @@ address,status,rust_path,note
 0x140e35e10,todo,,
 0x140e35e30,todo,,
 0x140e35e50,todo,,
-0x140e35e70,todo,,
-0x140e35e90,todo,,
+0x140e35e70,ported,f4_gameplay::wounds::state::Wounds::pass,crates/f4-oracle/tests/wounds/plain.rs::timers_run_out_the_same
+0x140e35e90,ported,f4_gameplay::wounds::state::Wounds::pass,crates/f4-oracle/tests/wounds/plain.rs::timers_run_out_the_same
 0x140e35eb0,ported,f4_ai::faces::Face::return_in,crates/f4-oracle/tests/faces_move/faces.rs::emotions_of_the_moment_end
 0x140e35ed0,dropped,,nothing in the executable refers to it
 0x140e35ef0,ported,f4_ai::faces::Face::returns_now,crates/f4-oracle/tests/faces_move/faces.rs::emotions_of_the_moment_end
@@ -11069,10 +11069,10 @@ address,status,rust_path,note
 0x140e3b720,todo,,
 0x140e3b8d0,todo,,
 0x140e3b8f0,todo,,
-0x140e3ba60,todo,,
-0x140e3ba80,todo,,
-0x140e3baa0,todo,,
-0x140e3bac0,todo,,
+0x140e3ba60,ported,f4_gameplay::wounds::stagger::Hurt::stagger,crates/f4-oracle/tests/wounds/staggers.rs::people_stagger_and_cry_the_same
+0x140e3ba80,ported,f4_gameplay::wounds::stagger::Hurt::stagger,crates/f4-oracle/tests/wounds/staggers.rs::people_stagger_and_cry_the_same
+0x140e3baa0,ported,f4_gameplay::wounds::stagger::Hurt::stagger,crates/f4-oracle/tests/wounds/staggers.rs::people_stagger_and_cry_the_same
+0x140e3bac0,ported,f4_gameplay::wounds::stagger::Hurt::stagger,crates/f4-oracle/tests/wounds/staggers.rs::people_stagger_and_cry_the_same
 0x140e3bae0,todo,,
 0x140e3bc40,todo,,
 0x140e3bf50,ported,f4_ai::packages::choose::errands::Errands,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
@@ -11164,11 +11164,11 @@ address,status,rust_path,note
 0x140e44500,todo,,
 0x140e447d0,ported,f4_gameplay::crime::offenses::Offenses::change,crates/f4-oracle/tests/factions.rs::pickpockets_are_treated_alike
 0x140e447f0,dropped,,"whether a flag is set, which is a field of Offense"
-0x140e44810,todo,,
-0x140e44890,todo,,
-0x140e448b0,todo,,
-0x140e448d0,todo,,
-0x140e44900,todo,,
+0x140e44810,ported,f4_gameplay::wounds::bump::Hurt::be_brushed,crates/f4-oracle/tests/wounds/bumps.rs::people_react_to_bumps_the_same
+0x140e44890,ported,f4_gameplay::wounds::bump::Hurt::be_bumped,crates/f4-oracle/tests/wounds/bumps.rs::people_react_to_bumps_the_same
+0x140e448b0,ported,f4_gameplay::wounds::bump::Hurt::be_bumped,crates/f4-oracle/tests/wounds/bumps.rs::people_react_to_bumps_the_same
+0x140e448d0,ported,f4_gameplay::wounds::bump::Hurt::be_bumped,crates/f4-oracle/tests/wounds/bumps.rs::people_react_to_bumps_the_same
+0x140e44900,ported,f4_gameplay::wounds::bump::Hurt::be_bumped,crates/f4-oracle/tests/wounds/bumps.rs::people_react_to_bumps_the_same
 0x140e44930,todo,,
 0x140e44ad0,dropped,,f4_ai::life::fading::Visibility has it as a field
 0x140e44af0,ported,f4_ai::life::fading::Fading::prevents_actions,crates/f4-oracle/tests/life/fading.rs::people_fade_the_same
@@ -11209,13 +11209,13 @@ address,status,rust_path,note
 0x140e45e30,dropped,,nothing in the executable refers to it
 0x140e45ec0,todo,,
 0x140e45ee0,ported,f4_ai::looking::attention::Attention::followed,untested: it reads a field that the test reads as well
-0x140e45f10,todo,,
-0x140e45f40,todo,,
-0x140e45f60,todo,,
-0x140e45f90,todo,,
-0x140e45fb0,todo,,
-0x140e45ff0,todo,,
-0x140e46010,todo,,
+0x140e45f10,ported,f4_gameplay::wounds::state::Wounds::push,crates/f4-oracle/tests/wounds/plain.rs::timers_run_out_the_same
+0x140e45f40,ported,f4_gameplay::wounds::state::Wounds::push,crates/f4-oracle/tests/wounds/plain.rs::timers_run_out_the_same
+0x140e45f60,ported,f4_gameplay::wounds::push::DeathPush::clear,crates/f4-oracle/tests/wounds/plain.rs::timers_run_out_the_same
+0x140e45f90,ported,f4_gameplay::wounds::state::Wounds::push,crates/f4-oracle/tests/wounds/plain.rs::timers_run_out_the_same
+0x140e45fb0,ported,f4_gameplay::wounds::push::DeathPush::aim,crates/f4-oracle/tests/wounds/plain.rs::timers_run_out_the_same
+0x140e45ff0,ported,f4_gameplay::wounds::state::Wounds::push,crates/f4-oracle/tests/wounds/plain.rs::timers_run_out_the_same
+0x140e46010,ported,f4_gameplay::wounds::state::Wounds::push,crates/f4-oracle/tests/wounds/plain.rs::timers_run_out_the_same
 0x140e46030,todo,,
 0x140e46050,todo,,
 0x140e46070,todo,,
@@ -11260,8 +11260,8 @@ address,status,rust_path,note
 0x140e47530,todo,,
 0x140e47550,todo,,
 0x140e47570,todo,,
-0x140e47900,todo,,
-0x140e47920,todo,,
+0x140e47900,ported,f4_gameplay::wounds::bump::Hurt::be_bumped,crates/f4-oracle/tests/wounds/bumps.rs::people_react_to_bumps_the_same
+0x140e47920,ported,f4_gameplay::wounds::bump::Hurt::be_bumped,crates/f4-oracle/tests/wounds/bumps.rs::people_react_to_bumps_the_same
 0x140e47940,todo,,
 0x140e47960,todo,,
 0x140e47980,todo,,
@@ -11299,13 +11299,13 @@ address,status,rust_path,note
 0x140e484d0,todo,,
 0x140e484f0,todo,,
 0x140e48510,todo,,
-0x140e48540,todo,,
+0x140e48540,ported,f4_gameplay::wounds::bump::Hurt::be_brushed,crates/f4-oracle/tests/wounds/bumps.rs::people_react_to_bumps_the_same
 0x140e48570,dropped,,nothing in the executable refers to it
 0x140e485a0,todo,,
 0x140e485c0,todo,,
 0x140e485e0,todo,,
-0x140e48600,todo,,
-0x140e48620,todo,,
+0x140e48600,ported,f4_gameplay::wounds::state::Wounds::pass,crates/f4-oracle/tests/wounds/plain.rs::timers_run_out_the_same
+0x140e48620,ported,f4_gameplay::wounds::state::Wounds::pass,crates/f4-oracle/tests/wounds/plain.rs::timers_run_out_the_same
 0x140e48640,dropped,,nothing in the executable refers to it
 0x140e48660,todo,,
 0x140e48680,todo,,
@@ -11354,7 +11354,7 @@ address,status,rust_path,note
 0x140e4b750,todo,,
 0x140e4ba40,dropped,,"the lock of the knowledge, which a borrow takes the place of"
 0x140e4ba60,ported,f4_ai::detection::knowledge::Detection::known_by,untested: gives the list
-0x140e4ba80,todo,,
+0x140e4ba80,ported,f4_gameplay::wounds::state::Wounds::pass,crates/f4-oracle/tests/wounds/plain.rs::timers_run_out_the_same
 0x140e4bab0,todo,,
 0x140e4ddd0,todo,,
 0x140e4ea40,todo,,
@@ -11381,7 +11381,7 @@ address,status,rust_path,note
 0x140e5b050,todo,,
 0x140e5b540,todo,,
 0x140e5b800,todo,,
-0x140e5bbe0,todo,,
+0x140e5bbe0,ported,f4_gameplay::wounds::bump::Hurt::evade,crates/f4-oracle/tests/wounds/bumps.rs::people_make_way_the_same
 0x140e5c830,todo,,
 0x140e5ca00,dropped,,nothing in the executable refers to it
 0x140e5ca40,todo,,
@@ -11789,8 +11789,8 @@ address,status,rust_path,note
 0x140e72d30,ported,f4_ai::packages::choose::errands::Errands::running,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e72d50,todo,,
 0x140e72d70,todo,,
-0x140e72de0,todo,,
-0x140e72e30,todo,,
+0x140e72de0,dropped,,Gives or keeps a counted pointer to what keeps a ragdoll out of walls; whoever has the ragdoll owns that
+0x140e72e30,dropped,,Gives or keeps a counted pointer to what keeps a ragdoll out of walls; whoever has the ragdoll owns that
 0x140e72ea0,todo,,
 0x140e72ed0,todo,,
 0x140e73370,todo,,
@@ -11820,12 +11820,12 @@ address,status,rust_path,note
 0x140e73b70,todo,,
 0x140e73b90,todo,,
 0x140e73bb0,todo,,
-0x140e73bd0,todo,,
+0x140e73bd0,ported,f4_gameplay::wounds::state::Wounds::pass,crates/f4-oracle/tests/wounds/plain.rs::timers_run_out_the_same
 0x140e73bf0,todo,,
-0x140e73c10,todo,,
-0x140e73f40,todo,,
-0x140e73f80,todo,,
-0x140e743e0,todo,,
+0x140e73c10,ported,f4_gameplay::wounds::down::Hurt::paralyze,crates/f4-oracle/tests/wounds/falls.rs::people_fall_and_get_up_the_same
+0x140e73f40,ported,f4_gameplay::wounds::down::Hurt::ask_to_throw,crates/f4-oracle/tests/wounds/falls.rs::people_fall_and_get_up_the_same
+0x140e73f80,ported,f4_gameplay::wounds::down::Hurt::update_fall,crates/f4-oracle/tests/wounds/falls.rs::people_fall_and_get_up_the_same
+0x140e743e0,ported,f4_gameplay::wounds::down::Hurt::stand_up,crates/f4-oracle/tests/wounds/falls.rs::people_fall_and_get_up_the_same
 0x140e74710,todo,,
 0x140e74780,todo,,
 0x140e74920,todo,,
@@ -11906,16 +11906,16 @@ address,status,rust_path,note
 0x140e78340,todo,,
 0x140e78370,todo,,
 0x140e783c0,todo,,
-0x140e784b0,todo,,
-0x140e78500,todo,,
+0x140e784b0,dropped,,Nobody here keeps nodes of the model; whoever has the model finds the bone of a part by its name
+0x140e78500,dropped,,Nobody here keeps nodes of the model; whoever has the model finds the bone of a part by its name
 0x140e78520,dropped,,parts of a model are not kept with the actor: f4_scene finds them by the key
 0x140e78540,dropped,,parts of a model are not kept with the actor: f4_scene finds them by the key
 0x140e78560,dropped,,parts of a model are not kept with the actor: f4_scene finds them by the key
 0x140e78580,todo,,
 0x140e785d0,todo,,
 0x140e785f0,todo,,
-0x140e78610,todo,,
-0x140e78710,todo,,
+0x140e78610,ported,f4_gameplay::wounds::limbs::lost::Waiting::pass,crates/f4-oracle/tests/wounds/plain.rs::limbs_are_hidden_at_the_same_time
+0x140e78710,ported,f4_gameplay::wounds::limbs::lost::Waiting::pass,crates/f4-oracle/tests/wounds/plain.rs::limbs_are_hidden_at_the_same_time
 0x140e78890,todo,,
 0x140e788b0,todo,,
 0x140e78970,todo,,
@@ -11959,8 +11959,8 @@ address,status,rust_path,note
 0x140e79570,ported,f4_ai::life::actor::ActorLife::set_state,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140e79590,ported,f4_ai::life::actor::ActorLife::ask_to_kill,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140e795b0,ported,f4_ai::life::killing::ActorLife::kill,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
-0x140e795d0,todo,,
-0x140e795f0,todo,,
+0x140e795d0,ported,f4_gameplay::wounds::state::Wounds::falls_limp,crates/f4-oracle/tests/wounds/plain.rs::timers_run_out_the_same
+0x140e795f0,ported,f4_gameplay::wounds::state::Wounds::falls_limp,crates/f4-oracle/tests/wounds/plain.rs::timers_run_out_the_same
 0x140e79610,todo,,
 0x140e79630,todo,,
 0x140e79650,todo,,
@@ -11986,8 +11986,8 @@ address,status,rust_path,note
 0x140e79d00,ported,f4_ai::life::deferral::Deferral::is_held,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140e79d20,ported,f4_ai::life::deferral::Deferral::forget,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140e79d40,dropped,,nothing in the executable refers to it
-0x140e79d60,todo,,
-0x140e79d90,todo,,
+0x140e79d60,ported,f4_gameplay::wounds::state::Wounds::begin_kill_move,crates/f4-oracle/tests/wounds/plain.rs::timers_run_out_the_same
+0x140e79d90,ported,f4_gameplay::wounds::stagger::Hurt::stagger,crates/f4-oracle/tests/wounds/staggers.rs::people_stagger_and_cry_the_same
 0x140e79dc0,todo,,
 0x140e79df0,todo,,
 0x140e79e10,todo,,
@@ -12052,15 +12052,15 @@ address,status,rust_path,note
 0x140e83750,todo,,
 0x140e83950,todo,,
 0x140e839e0,todo,,
-0x140e83a60,todo,,
+0x140e83a60,ported,f4_gameplay::wounds::down::Hurt::throw,crates/f4-oracle/tests/wounds/falls.rs::people_fall_and_get_up_the_same
 0x140e83f60,dropped,,nothing in the executable refers to it
 0x140e83f90,dropped,,nothing in the executable refers to it
 0x140e83fb0,todo,,
 0x140e84950,todo,,
 0x140e84f30,todo,,
 0x140e85020,todo,,
-0x140e85150,todo,,
-0x140e85180,todo,,
+0x140e85150,ported,f4_gameplay::wounds::down::Hurt::stop_aiming,crates/f4-oracle/tests/wounds/falls.rs::people_fall_and_get_up_the_same
+0x140e85180,ported,f4_gameplay::wounds::limbs::lost::Waiting::pass,crates/f4-oracle/tests/wounds/plain.rs::limbs_are_hidden_at_the_same_time
 0x140e85250,generated,,
 0x140e85350,dropped,,f4_ai::life::command::Commands has lists that free themselves
 0x140e85380,todo,,
@@ -12085,7 +12085,7 @@ address,status,rust_path,note
 0x140e862f0,dropped,,nothing that the game calls leads to it
 0x140e863f0,todo,,
 0x140e86510,dropped,,nothing in the executable refers to it
-0x140e86550,todo,,
+0x140e86550,ported,f4_gameplay::wounds::down::Hurt::show_fall,crates/f4-oracle/tests/wounds/falls.rs::people_fall_and_get_up_the_same
 0x140e86640,todo,,
 0x140e86740,todo,,
 0x140e86810,todo,,
@@ -14192,7 +14192,7 @@ address,status,rust_path,note
 0x140eed2d0,merged,,0x140deed80
 0x140eed320,merged,,0x140deefb0
 0x140eed370,merged,,0x140def0a0
-0x140eed3c0,todo,,
+0x140eed3c0,ported,f4_gameplay::wounds::down::Hurt::fall_late,crates/f4-oracle/tests/wounds/falls.rs::people_fall_and_get_up_the_same
 0x140eed3d0,todo,,
 0x140eed470,merged,,0x140eed3d0
 0x140eed5e0,todo,,
@@ -14848,9 +14848,9 @@ address,status,rust_path,note
 0x140f12530,todo,,
 0x140f12550,todo,,
 0x140f12570,todo,,
-0x140f12590,todo,,
+0x140f12590,dropped,,"A job list, and the job in it that only hands over a model; the frame has stages instead"
 0x140f125d0,todo,,
-0x140f12690,todo,,
+0x140f12690,dropped,,"A job list, and the job in it that only hands over a model; the frame has stages instead"
 0x140f12780,todo,,
 0x140f128f0,todo,,
 0x140f12b70,dropped,,nothing in the executable refers to it
