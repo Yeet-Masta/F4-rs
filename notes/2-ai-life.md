@@ -35,7 +35,7 @@ All of it is in `f4_ai::life`. Nobody calls it yet: the running game has no acto
 
 | Test | Compared |
 |---|---|
-| `deaths::the_same_follows_from_lives_and_deaths` | Random people go through 1 to 5 of 19 kinds of acts each (kill, harm, fall down, pass out, come back, be reset and others), with random settings. After each: every call to others in the same order with the same arguments, the answer, and every field of `Life`. 60,000 people; 2,500,000 were run once in release. It requires that all 188 kinds of acts, deeds, news and animations occur |
+| `deaths::the_same_follows_from_lives_and_deaths` | Random people go through 1 to 5 of 19 kinds of acts each (kill, harm, fall down, pass out, come back, be reset and others), with random settings. After each: every call to others in the same order with the same arguments, the answer, and every field of `Life`. 60,000 people; 2,500,000 were run once in release. It requires that all 188 kinds of acts, deeds, news and animations occur, with their variants counted one by one |
 | `commands::the_same_people_obey` | 120,000 random commands among 6 people: who obeys whom, in which order the lists are, and which effects are dispelled |
 | `fading::people_fade_the_same` | 40,000 people with 8 steps each |
 | `bodies::the_same_bodies_go`, `the_same_people_live` | Crowds of up to 45 people over several looks; the list of the living after each change |
