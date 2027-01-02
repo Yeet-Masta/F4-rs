@@ -535,10 +535,23 @@ dependencies = [
 [[package]]
 name = "f4-ai"
 version = "0.0.0"
+dependencies = [
+ "f4-core",
+ "f4-formats",
+ "f4-forms",
+ "f4-save",
+ "f4-world",
+ "glam",
+]
 
 [[package]]
 name = "f4-animation"
 version = "0.0.0"
+dependencies = [
+ "f4-core",
+ "f4-formats",
+ "glam",
+]
 
 [[package]]
 name = "f4-audio"
@@ -594,6 +607,9 @@ dependencies = [
 name = "f4-gameplay"
 version = "0.0.0"
 dependencies = [
+ "bitflags 2.13.3",
+ "f4-core",
+ "f4-formats",
  "f4-forms",
  "f4-physics",
  "f4-script",
@@ -618,10 +634,13 @@ version = "0.0.0"
 dependencies = [
  "ba2",
  "encoding_rs",
+ "f4-ai",
+ "f4-animation",
  "f4-audio",
  "f4-core",
  "f4-formats",
  "f4-forms",
+ "f4-gameplay",
  "f4-navigation",
  "f4-platform",
  "f4-render",
@@ -652,7 +671,11 @@ dependencies = [
 name = "f4-platform"
 version = "0.0.0"
 dependencies = [
+ "bitflags 2.13.3",
+ "encoding_rs",
+ "f4-core",
  "f4-formats",
+ "thiserror 2.0.27",
 ]
 
 [[package]]
@@ -714,6 +737,7 @@ name = "f4-world"
 version = "0.0.0"
 dependencies = [
  "f4-core",
+ "f4-formats",
  "f4-forms",
  "f4-save",
  "glam",
