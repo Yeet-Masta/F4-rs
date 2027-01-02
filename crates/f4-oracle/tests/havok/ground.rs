@@ -217,7 +217,7 @@ struct Both<'a> {
     theirs: original::World<'a>,
     /// The squares of each body of the game.
     squares: Vec<Squares>,
-    /// Half of the lowest step between two heights that the game can tell apart, in meters.
+    /// The smallest step between two heights that the game can tell apart, in meters.
     precision: f32,
     /// Where the cell is, in meters.
     low: Vec3,
