@@ -185,12 +185,13 @@ fn direction(bytes: &[u8]) -> Vec4 {
     Vec4::from_array([0, 1, 2, 3].map(|part| f32::from(bytes[part]) * (1.0 / STEPS) - 1.0))
 }
 
+/// The nearest step. The original takes the one below, which makes surfaces face a bit to the side.
 fn direction_byte(part: f32) -> u8 {
-    ((part + 1.0) * STEPS) as u8
+    ((part + 1.0) * STEPS).round() as u8
 }
 
 fn color_byte(part: f32) -> u8 {
-    (part * 255.0) as u8
+    (part * 255.0).round() as u8
 }
 
 /// The bits of a [`VertexLayout`]: the size of a corner, then where each part is, both in units of four bytes, and then

@@ -117,15 +117,14 @@ impl History {
         });
         let (form, _) = Form::<Cell>::read(record, origin, old.as_ref())?;
         let combined = &form.data.combined;
+        let none = Default::default();
+        let old = old.as_ref().map_or(&none, |old| &old.data.combined);
         // Most plugins that change a cell have a copy of the same lists.
-        let is_copy = |old: &Form<Cell>| {
-            let old = &old.data.combined;
-            (&old.meshes, &old.references) == (&combined.meshes, &combined.references) && combined.date <= old.date
-        };
-        self.is_maker = !old.as_ref().is_some_and(is_copy);
+        let has_new_lists = (&old.meshes, &old.references) != (&combined.meshes, &combined.references);
+        self.is_out_of_date &= !has_new_lists;
+        self.is_maker = has_new_lists || old.date < combined.date;
         if self.is_maker {
             self.changed.clear();
-            self.is_out_of_date = false;
         }
         self.form = Some(form);
         Ok(())
