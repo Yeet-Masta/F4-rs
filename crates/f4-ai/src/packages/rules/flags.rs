@@ -187,9 +187,9 @@ impl Manner {
     /// Changes what a step of the package wants to be different. What it both sets and unsets is set.
     pub fn change(&mut self, changes: &FlagChanges) {
         let set = Flags::from_bits_retain(changes.set);
-        self.flags = self.flags - Flags::from_bits_retain(changes.unset) | set;
-        self.behavior = self.behavior - Behavior::from_bits_retain(changes.unset_behavior)
-            | Behavior::from_bits_retain(changes.set_behavior);
+        self.flags = self.flags.difference(Flags::from_bits_retain(changes.unset)).union(set);
+        let behavior = self.behavior.difference(Behavior::from_bits_retain(changes.unset_behavior));
+        self.behavior = behavior.union(Behavior::from_bits_retain(changes.set_behavior));
         if set.contains(Flags::HAS_SPEED) {
             self.speed = Speed::from_number(changes.speed);
         }
@@ -200,8 +200,9 @@ impl Manner {
     /// The game does this for most packages that it makes itself. They also get the other's
     /// [`combat_style`](Package::combat_style).
     pub fn inherit(&mut self, interrupted: &Self) {
-        self.flags = self.flags - Self::INHERITED | interrupted.flags & Self::INHERITED;
-        self.behavior = self.behavior - Self::INHERITED_BEHAVIOR | interrupted.behavior & Self::INHERITED_BEHAVIOR;
+        self.flags = self.flags.difference(Self::INHERITED).union(interrupted.flags & Self::INHERITED);
+        let behavior = interrupted.behavior & Self::INHERITED_BEHAVIOR;
+        self.behavior = self.behavior.difference(Self::INHERITED_BEHAVIOR).union(behavior);
         self.speed = interrupted.speed;
     }
 }
@@ -210,7 +211,7 @@ impl Manner {
 mod tests {
     use f4_forms::package::{FlagChanges, Package};
 
-    use super::{Behavior, Flags, Manner, Speed};
+    use super::{Behavior, Flags, Interruption, Manner, Speed};
 
     #[test]
     fn a_step_changes_the_speed_only_if_it_says_so() {
@@ -226,6 +227,15 @@ mod tests {
         changes.set = 1 << 13;
         manner.change(&changes);
         assert_eq!(manner.speed, Some(Speed::Walk));
+    }
+
+    #[test]
+    fn numbers_are_those_of_the_game() {
+        let speeds = [Some(Speed::Walk), Some(Speed::Jog), Some(Speed::Run), Some(Speed::FastWalk), None];
+        assert_eq!([0, 1, 2, 3, 4].map(Speed::from_number), speeds);
+        assert_eq!(Interruption::from_number(1), Some(Interruption::Spectacle));
+        assert_eq!(Interruption::from_number(7), Some(Interruption::LeaveWorkstation));
+        assert_eq!([-1, 0, 8].map(Interruption::from_number), [None; 3]);
     }
 
     #[test]

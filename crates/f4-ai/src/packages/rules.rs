@@ -7,7 +7,7 @@ pub mod kind;
 pub mod objects;
 pub mod schedule;
 
-use f4_forms::{condition::Conditions, package::Package};
+use f4_forms::{Form, Forms, Link, condition::Conditions, package::Package};
 
 use self::{
     flags::{Flags, Interruption},
@@ -59,7 +59,7 @@ pub enum Unusable {
     OfQuest,
 }
 
-/// Checks whether a package can be one of those that somebody has for every day. The game leaves out the others.
+/// Checks whether a package can be one of those that somebody has for every day.
 ///
 /// # Errors
 ///
@@ -74,6 +74,11 @@ pub fn check_everyday(package: &Package) -> Result<(), Unusable> {
     } else {
         Ok(())
     }
+}
+
+/// Those packages of somebody's list that exist and [are for every day](check_everyday), in its order.
+pub fn everyday<'a>(forms: &'a Forms, list: &'a [Link<Package>]) -> impl Iterator<Item = &'a Form<Package>> {
+    list.iter().filter_map(|&link| forms.get(link)).filter(|package| check_everyday(&package.data).is_ok())
 }
 
 #[cfg(test)]

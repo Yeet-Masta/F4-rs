@@ -2,7 +2,7 @@
 
 use f4_formats::Result;
 use f4_forms::FormId;
-use f4_save::{Reader, Writer};
+use f4_save::{Part, Reader, Saved, Writer};
 
 /// The number of a [`Cause`], by which whatever it caused remembers it. Saves name it so too.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -35,9 +35,9 @@ impl Causes {
         id
     }
 
-    /// The cause with a number, if it is still there. Numbers below 0 stand for none.
+    /// The cause with a number, if it is still there. Those below 0 stand for none.
     pub fn get(&self, id: CauseId) -> Option<&Cause> {
-        self.causes.iter().find(|cause| id.0 >= 0 && cause.id == id)
+        self.causes.iter().find(|cause| cause.id == id)
     }
 
     /// Forgets those that nothing needs any more.
@@ -48,6 +48,30 @@ impl Causes {
     }
 }
 
+impl Saved for Causes {
+    fn parts(&self) -> &'static [Part] {
+        &[Part::ActorCauses]
+    }
+
+    fn save(&self, _: Part, writer: &mut Writer<'_>) {
+        writer.bytes(self.next.to_le_bytes());
+        // Never as many as there are numbers.
+        writer.count(self.causes.len() as u32);
+        self.causes.iter().for_each(|cause| cause.save(writer));
+    }
+
+    fn load(&mut self, _: Part, reader: &mut Reader<'_>) -> Result<()> {
+        self.next = reader.read()?;
+        let count = reader.count()?;
+        self.causes = (0..count).map(|_| Cause::load(reader)).collect::<Result<_>>()?;
+        Ok(())
+    }
+
+    fn revert(&mut self) {
+        *self = Self::default();
+    }
+}
+
 impl Cause {
     /// Its number.
     pub fn id(&self) -> CauseId {
@@ -55,18 +79,14 @@ impl Cause {
     }
 
     /// Writes it into a save.
-    pub fn save(&self, writer: &mut Writer<'_>) {
+    fn save(&self, writer: &mut Writer<'_>) {
         self.origin.iter().for_each(|number| writer.bytes(number.to_le_bytes()));
         writer.bytes(self.id.0.to_le_bytes());
         writer.form(self.actor);
     }
 
     /// Reads one from a save.
-    ///
-    /// # Errors
-    ///
-    /// If there is not enough data left, or the save does not have its actor.
-    pub fn load(reader: &mut Reader<'_>) -> Result<Self> {
+    fn load(reader: &mut Reader<'_>) -> Result<Self> {
         Ok(Self { origin: reader.read()?, id: CauseId(reader.read()?), actor: reader.form()? })
     }
 }
@@ -74,9 +94,9 @@ impl Cause {
 #[cfg(test)]
 mod tests {
     use f4_forms::FormId;
-    use f4_save::{FormNumbers, Reader, Writer};
+    use f4_save::{FormNumbers, Part, Reader, Saved, Writer};
 
-    use super::{Cause, CauseId, Causes};
+    use super::{CauseId, Causes};
 
     #[test]
     fn numbers_are_not_used_again() {
@@ -89,14 +109,26 @@ mod tests {
     }
 
     #[test]
-    fn a_save_has_the_origin_first() {
+    fn a_save_has_the_next_number_first() {
         let mut causes = Causes::default();
+        causes.add(FormId(0x14), [0.0; 3]);
         let id = causes.add(FormId(0x14), [1.0, 0.0, -2.0]);
+        causes.retain(|other| other == id);
         let mut numbers = FormNumbers::default();
         let mut writer = Writer::new(&mut numbers);
-        causes.get(id).unwrap().save(&mut writer);
+        causes.save(Part::ActorCauses, &mut writer);
         let data = writer.finish();
-        assert_eq!(data, [0, 0, 0x80, 0x3f, 0, 0, 0, 0, 0, 0, 0, 0xc0, 0, 0, 0, 0, 0x40, 0, 0x14]);
-        assert_eq!(Cause::load(&mut Reader::new(&data, &numbers, 68)).unwrap(), *causes.get(id).unwrap());
+        let cause = [0, 0, 0x80, 0x3f, 0, 0, 0, 0, 0, 0, 0, 0xc0, 1, 0, 0, 0, 0x40, 0, 0x14];
+        // Of the count, the two lowest bits say that it has one byte.
+        assert_eq!(data, [&[2, 0, 0, 0, 1 << 2][..], &cause].concat());
+
+        let mut loaded = Causes::default();
+        let mut reader = Reader::new(&data, &numbers, 68);
+        loaded.load(Part::ActorCauses, &mut reader).unwrap();
+        reader.finish().unwrap();
+        assert_eq!(loaded, causes);
+        loaded.load(Part::ActorCauses, &mut Reader::new(&data[..20], &numbers, 68)).unwrap_err();
+        loaded.revert();
+        assert_eq!(loaded, Causes::default());
     }
 }

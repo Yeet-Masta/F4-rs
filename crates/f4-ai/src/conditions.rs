@@ -76,7 +76,7 @@ pub struct Scope<'a> {
     pub inputs: Option<&'a [Input]>,
     /// The person who does the package, if that is not the subject.
     pub actor: Option<ActorKey>,
-    /// Other forms that have to do with it, such as the weapon of an attack.
+    /// Other forms that an entry of a perk is about.
     pub other_forms: OtherForms,
 }
 
@@ -461,6 +461,9 @@ mod tests {
         // Without somebody, the function is not asked, and even "is not" is not true.
         let nobody = Condition { subject: Subject::Target, comparison: Comparison::NotEqual, ..is(WHO, 5.0) };
         assert!(!scope.holds(&nobody, &mut world));
+        // The original would crash here.
+        let killer = Condition { subject: Subject::MyKiller, ..is(ECHO, 0.0) };
+        assert!(Scope::default().holds(&killer, &mut world));
         assert!(!scope.holds(&Condition { comparison: Comparison::Always, ..is(99, 0.0) }, &mut world));
     }
 
