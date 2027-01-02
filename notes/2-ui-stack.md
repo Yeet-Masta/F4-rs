@@ -87,11 +87,11 @@ Found and not fixed:
 
 ## Ledger
 
-146 rows of the slice are closed, 55 stay open:
+145 rows of the slice are closed, 56 stay open:
 
 | Rows | Who should take them |
 |---|---|
-| Drawing, 32: `UI_BeginRender`, `EndRender`, `ScreenSpace_…`, `ImageSpace_…`, `CustomRenderer…`, `EnumerateMenuStack` with its functions, `IMenu::DisplayMenu`, `ShutdownRendering`, `CacheShaderFXQuads…`, and of `GameMenuBase` its quads and viewport | Whoever draws movies. `Stack::drawn_on` says which, in what order |
+| Drawing, 29: `UI_BeginRender`, `EndRender`, `ScreenSpace_…`, `ImageSpace_…`, `CustomRenderer…`, `EnumerateMenuStack` with its functions, `IMenu::DisplayMenu`, `ShutdownRendering`, `CacheShaderFXQuads…`, and of `GameMenuBase` its quads and viewport | Whoever draws movies. `Stack::drawn_on` says which, in what order |
 | `GameMenuBase`: constructor, bar with buttons, modes of the HUD (5) | `2-ui-objects` and `2-ui-hud`. `Menu::redisplay` says when the bar is shown |
 | `IMenu::OnSetSafeRect` | `2-ui-objects`, with the safe zone |
 | Messages to the fader, loading screen and dialogue, and `SendInventoryUpdateMessage` (13) | Their slices. `f4_world::Payload` has nothing for what they carry: several values at once |
@@ -102,7 +102,7 @@ Found and not fixed:
 
 The `mark` commands, by what they were given (proofs are in the ledger):
 
-- `mark ported "<path> <test>"` for 93 rows, each with its own function.
+- `mark ported "<path> <test>"` for 91 rows, each with its own function.
 - `mark generated ""`: destructors, factories, and the lists and maps of `UI` and `UIMessageQueue`.
 - `mark dropped "empty"`: 7 functions of `IMenu` and `SWFToCodeFunctionHandler` that do nothing.
 - `mark dropped "menus run on one thread"`: `BeginMenuStateChange`, `EndMenuStateChange`, `SetCaptureThreadID` and the loop over it.
