@@ -12,7 +12,7 @@ use super::solid::Solid;
 use crate::{
     METER,
     engine::body::Place,
-    shape::{Mesh, Part, Shape},
+    shape::{Mesh, Part, Seams, Shape},
 };
 
 /// Which solid piece of a body something is. Contacts of a body are in this order.
@@ -33,20 +33,12 @@ impl PieceKey {
     }
 }
 
-/// What is known about each triangle of a [`Mesh`] besides its corners, in the order of its triangles. Files have that.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Seams {
-    /// Whether it is one piece with the next one, as both are on one plane.
-    pub joined: Vec<bool>,
-    /// Whether it lies inside of a surface, so that its edges do not count for what has a care for that.
-    pub interior: Vec<bool>,
-}
-
 /// Solid pieces that were worked out, so that bodies with the same shape share them.
 #[derive(Clone, Debug, Default)]
 pub struct Pieces {
     /// By the addresses of the shapes, which stay there as long as a body has them, and by size.
     solids: HashMap<(usize, u32), (Weak<Shape>, Arc<Solid>)>,
+    /// What was found out about meshes that do not know it themselves.
     seams: HashMap<usize, (Weak<Shape>, Arc<Seams>)>,
 }
 
@@ -68,25 +60,12 @@ impl Pieces {
         self.seams.retain(|_, (shape, _)| shape.strong_count() > 0);
     }
 
-    /// Takes what somebody knows about the triangles of a mesh. Triangles for which something is missing have nothing
-    /// special.
-    pub fn know_seams(&mut self, shape: &Arc<Shape>, mut seams: Seams) {
-        let Shape::Mesh(mesh) = &**shape else { return };
-        seams.joined.resize(mesh.triangles.len(), false);
-        seams.interior.resize(mesh.triangles.len(), false);
-        // There is nothing after the last one.
-        if let Some(last) = seams.joined.last_mut() {
-            *last = false;
-        }
-        self.seams.insert(Arc::as_ptr(shape).addr(), (Arc::downgrade(shape), Arc::new(seams)));
-    }
-
     /// The piece of which something in a shape is a part.
     pub fn key(&mut self, shape: &Arc<Shape>, part: Option<u32>, piece: u32) -> PieceKey {
         let inner = part.map_or(Some(shape), |part| Some(&parts(shape).get(part as usize)?.shape));
         let is_second = |inner: &Arc<Shape>| {
             let Shape::Mesh(mesh) = &**inner else { return false };
-            (piece as usize) < mesh.triangles.len() && piece > 0 && self.seams(inner, mesh).joined[piece as usize - 1]
+            (piece as usize) < mesh.triangles.len() && piece > 0 && self.is_joined(inner, mesh, piece as usize - 1)
         };
         PieceKey { part, piece: if inner.is_some_and(is_second) { piece - 1 } else { piece } }
     }
@@ -120,12 +99,12 @@ impl Pieces {
         let size = scale / METER;
         let corner = |corner: u32| mesh.points.get(corner as usize).copied().unwrap_or_default() * size;
         let mut corners = triangle.corners.map(corner).to_vec();
-        let seams = self.seams(shape, mesh);
-        if seams.joined[piece] {
+        if self.is_joined(shape, mesh, piece) {
             corners.push(corner(mesh.triangles[piece + 1].corners[2]));
         }
+        let is_interior = mesh.seams.as_ref().is_some_and(|seams| seams.interior.get(piece) == Some(&true));
         let solid = Arc::new(Solid::plate(&corners, mesh.radius * size));
-        Some(Found { solid, material: triangle.material, is_interior: seams.interior[piece] })
+        Some(Found { solid, material: triangle.material, is_interior })
     }
 
     /// A shape that is one solid piece.
@@ -139,7 +118,15 @@ impl Pieces {
         Some(solid)
     }
 
-    fn seams(&mut self, shape: &Arc<Shape>, mesh: &Mesh) -> Arc<Seams> {
+    /// Whether a triangle is one piece with the next one.
+    fn is_joined(&mut self, shape: &Arc<Shape>, mesh: &Mesh, triangle: usize) -> bool {
+        let is_joined = |seams: &Seams| seams.joined.get(triangle) == Some(&true);
+        // There is nothing after the last one.
+        triangle + 1 < mesh.triangles.len()
+            && mesh.seams.as_ref().map_or_else(|| is_joined(&self.found_seams(shape, mesh)), is_joined)
+    }
+
+    fn found_seams(&mut self, shape: &Arc<Shape>, mesh: &Mesh) -> Arc<Seams> {
         let key = Arc::as_ptr(shape).addr();
         if let Some((_, known)) = self.seams.get(&key).filter(|(shape, _)| shape.strong_count() > 0) {
             return Arc::clone(known);

@@ -20,7 +20,7 @@ use glam::{Mat3, Quat, Vec3};
 use slotmap::Key;
 
 use crate::{
-    files::{self, Known},
+    files::Known,
     original::{Collision, Number, System, World},
     theirs,
 };
@@ -155,9 +155,6 @@ impl<'a> Both<'a> {
 
     pub fn add(&mut self, sample: &'a Sample, pose: Pose) {
         let place = Transform { rotation: Mat3::from_quat(pose.rotation), translation: pose.position, scale: 1.0 };
-        for (&place, seams) in sample.known.seams() {
-            self.ours.contacts_mut().know_seams(files::shape(&sample.ours, place), seams.clone());
-        }
         let ours = self.ours.add(&sample.ours, &place);
         let first = self.ours.bodies(ours).first().and_then(|&body| self.ours.world().filter(body));
         let group = first.map_or(0, |filter| filter.group);

@@ -5,7 +5,7 @@ use std::sync::Arc;
 use f4_core::maths::Transform;
 use f4_physics::{
     Body, Bounds, Filter, Layers, Material, Motion, Pose, Shape, System, World,
-    shape::{Mesh, Part, Triangle},
+    shape::{Mesh, Part, Seams, Triangle},
 };
 use glam::{Mat3, Quat};
 
@@ -80,6 +80,7 @@ impl Pieces {
                     let material = self.material(*material, body);
                     self.mesh.triangles.push(Triangle { corners: corners.map(|corner| corner + first), material });
                 }
+                self.add_seams(mesh);
                 self.mesh.radius = self.mesh.radius.max(mesh.radius);
                 for solid in &mesh.solids {
                     let material = self.material(solid.material, body);
@@ -97,6 +98,16 @@ impl Pieces {
             }
             // Ground is never a part of anything.
             Shape::Heights(_) => {}
+        }
+    }
+
+    /// Adds how the triangles of a mesh lie beside each other, which the original finds out anew for the whole.
+    fn add_seams(&mut self, mesh: &Mesh) {
+        let own = mesh.seams.clone().unwrap_or_else(|| Seams::of(mesh));
+        let all = self.mesh.seams.get_or_insert_default();
+        for (all, mut own) in [(&mut all.joined, own.joined), (&mut all.interior, own.interior)] {
+            own.resize(mesh.triangles.len(), false);
+            all.append(&mut own);
         }
     }
 
@@ -161,6 +172,23 @@ mod tests {
         assert_eq!([0.5, 5.0, 10.5].map(surface), [Some(11), None, Some(22)]);
         let top = down(10.5).expect("the second one is there").point.z;
         assert!((top - METER).abs() < 0.1, "{top}");
+    }
+
+    #[test]
+    fn triangles_keep_how_they_lie_beside_each_other() {
+        let corner = |x: f32, y: f32| Vec3::new(x, y, 0.0) * METER;
+        let square = |seams| {
+            let points = vec![corner(0.0, 0.0), corner(1.0, 0.0), corner(1.0, 1.0), corner(0.0, 1.0)];
+            let triangles = [[0, 1, 2], [0, 2, 3]].map(|corners| Triangle { corners, material: 0 }).to_vec();
+            let shape = Shape::Mesh(Mesh { points, triangles, seams, ..Mesh::default() });
+            Body { shape: Arc::new(shape), ..block(Vec3::ZERO, 0, 0) }
+        };
+        let known = Seams { joined: vec![false; 2], interior: vec![false, true] };
+        // Nothing is said about the first one, whose triangles are on one plane.
+        let whole = joined(&[square(None), block(Vec3::ZERO, 0, 0), square(Some(known))]).expect("there are triangles");
+        let Shape::Mesh(Mesh { seams, .. }) = &*whole.shape else { panic!("{whole:?} is no mesh") };
+        let wanted = Seams { joined: vec![true, false, false, false], interior: vec![false, false, false, true] };
+        assert_eq!(seams.as_ref(), Some(&wanted));
     }
 
     #[test]

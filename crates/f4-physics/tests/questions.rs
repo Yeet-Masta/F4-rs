@@ -55,6 +55,7 @@ fn square() -> Shape {
         triangles: vec![Triangle { corners: [0, 1, 2], material: 1 }, Triangle { corners: [0, 2, 3], material: 2 }],
         solids: vec![part(ball(1.0), Vec3::new(5.0, -2.0, 3.0), 3)],
         radius: 0.5,
+        seams: None,
     })
 }
 

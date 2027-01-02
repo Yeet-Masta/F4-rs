@@ -68,6 +68,19 @@ pub struct Mesh {
     pub solids: Vec<Part>,
     /// How far from the triangles other shapes stop. Rays go on to the triangles themselves.
     pub radius: f32,
+    /// How the triangles lie beside each other, if somebody knows. Without it, contacts find out from the corners which of
+    /// them are one piece, and no triangle lies inside of a surface: what slides over a floor then feels the edges.
+    pub seams: Option<Seams>,
+}
+
+/// How each triangle of a [`Mesh`] lies beside others, in the order of its triangles. Those for which something is missing
+/// have nothing special.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Seams {
+    /// Whether it is one piece with the next one, as both are on one plane.
+    pub joined: Vec<bool>,
+    /// Whether it lies inside of a surface, so that its edges do not count for what has a care for that.
+    pub interior: Vec<bool>,
 }
 
 /// A triangle of a [`Mesh`].

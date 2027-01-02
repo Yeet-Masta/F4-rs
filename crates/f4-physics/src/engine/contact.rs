@@ -22,10 +22,10 @@ mod plate;
 pub mod solid;
 mod touch;
 
-use std::{mem, sync::Arc};
+use std::mem;
 
 pub use self::{
-    pieces::{PieceKey, Seams},
+    pieces::PieceKey,
     touch::{Contact, Plate, Point, PointMemory},
 };
 
@@ -86,12 +86,6 @@ pub struct Found {
 }
 
 impl Contacts {
-    /// Takes what the file of a [`Shape::Mesh`] says about its triangles. Without it, no triangle lies inside of a surface,
-    /// and those that belong together are found from their corners. It has to come before the shape touches something.
-    pub fn know_seams(&mut self, shape: &Arc<Shape>, seams: Seams) {
-        self.pieces.know_seams(shape, seams);
-    }
-
     /// Lets go of what was worked out for shapes that no body has any more.
     pub(super) fn clean(&mut self) {
         self.pieces.clean();

@@ -1,4 +1,4 @@
-//! What our shapes know of their sides, against the files.
+//! What our shapes know of their sides and triangles, against the files.
 
 use std::{
     collections::BTreeMap,
@@ -64,7 +64,29 @@ fn compare(contents: &[u8], counts: &mut Counts) -> Result<(), String> {
                         count("sides with a corner that is 1 cm beside them", is_off.into());
                     }
                 }
-                Shape::Mesh(_) => count("meshes", 1),
+                Shape::Mesh(mesh) => {
+                    let (Some(seams), wanted) = (&mesh.seams, &file.seams()[&place]) else {
+                        return Err("a mesh without seams".to_owned());
+                    };
+                    if seams != wanted || seams.joined.len() != mesh.triangles.len() {
+                        return Err(format!("{place:?} has other seams"));
+                    }
+                    let set = |bits: &[bool]| bits.iter().filter(|is_set| **is_set).count();
+                    let (joined, interior) = (set(&seams.joined), set(&seams.interior));
+                    count("meshes", 1);
+                    count("triangles", mesh.triangles.len());
+                    count("pairs of triangles", joined);
+                    count("triangles inside", interior);
+                    let [no_pairs, no_inside] = file.without_bits(place);
+                    count("meshes without bits for pairs", no_pairs.into());
+                    count("meshes without bits for triangles inside", no_inside.into());
+                    count("meshes without triangles", mesh.triangles.is_empty().into());
+                    count("meshes with triangles, but no pairs", (joined == 0 && !mesh.triangles.is_empty()).into());
+                    count(
+                        "meshes with triangles, but none inside",
+                        (interior == 0 && !mesh.triangles.is_empty()).into(),
+                    );
+                }
                 Shape::Sphere { .. } => count("balls", 1),
                 Shape::Capsule { .. } => {
                     count("capsules", 1);
@@ -104,7 +126,7 @@ fn shapes_know_what_their_files_say() {
     });
     let all = all.into_inner().unwrap();
     println!("{} meshes: {all:#?}", meshes.len());
-    for (what, least) in [("sides", 10_000), ("meshes", 1_000)] {
+    for (what, least) in [("sides", 10_000), ("pairs of triangles", 10_000), ("triangles inside", 1_000)] {
         assert!(all[what] > least, "only {} {what}", all[what]);
     }
 }

@@ -8,8 +8,8 @@ use std::{
 use f4_formats::hkx::{Object, Packfile, Value};
 use f4_physics::{
     Shape, System,
-    engine::contact::{PieceKey, Seams},
-    shape::Corners,
+    engine::contact::PieceKey,
+    shape::{Corners, Seams},
 };
 
 use crate::{sides, triangles};
@@ -48,6 +48,8 @@ pub struct Known {
     corners: BTreeMap<Place, Vec<Corners>>,
     stretched: BTreeSet<Place>,
     seams: BTreeMap<Place, Seams>,
+    /// Whether each mesh has no bits for pairs of triangles, and for triangles inside.
+    without_bits: BTreeMap<Place, [bool; 2]>,
     /// The numbers of the pieces of meshes.
     pieces: BTreeMap<Place, triangles::Numbers>,
     /// How many bits of a number each shape uses.
@@ -73,6 +75,7 @@ impl Known {
                 "hknpCompressedMeshShape" => {
                     let (seams, numbers) = triangles::of_mesh(shape);
                     known.seams.insert(place, seams);
+                    known.without_bits.insert(place, triangles::has_no_bits(shape));
                     known.pieces.insert(place, numbers);
                 }
                 _ => {}
@@ -93,6 +96,10 @@ impl Known {
     /// Whether there is any such shape.
     pub fn has_stretched(&self) -> bool {
         !self.stretched.is_empty()
+    }
+
+    pub fn without_bits(&self, place: Place) -> [bool; 2] {
+        self.without_bits[&place]
     }
 
     pub fn seams(&self) -> &BTreeMap<Place, Seams> {
