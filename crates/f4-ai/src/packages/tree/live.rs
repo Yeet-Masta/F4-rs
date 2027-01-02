@@ -39,7 +39,7 @@ settings! {
         /// How near somebody has to come to a marker or to furniture.
         marker: f32 = Game("fAIMarkerDestinationRadius", 25.0),
         /// How exactly they turn at an idle marker, in degrees.
-        marker_angle: f32 = Game("fIdleMarkerAngleTolerance", 5.0),
+        marker_angle: f32 = Game("fIdleMarkerAngleTolerance", 1.0),
     }
 }
 
@@ -92,10 +92,8 @@ pub trait Resident: Person + Surroundings {
     fn is_resting(&self) -> bool;
     /// Whether somebody else sits or sleeps.
     fn does_rest(&self, other: ReferenceKey) -> bool;
-    /// Whether they are about to use furniture.
+    /// Whether an animation is about to lead them into furniture. Until it has, they cannot use anything else.
     fn is_entering_furniture(&self) -> bool;
-    /// Whether they use an object or are on the way out of it, so that they cannot begin with another one.
-    fn is_busy_with_object(&self) -> bool;
     /// How they fly.
     fn flight(&self) -> Flight;
     /// Whether they can fly.

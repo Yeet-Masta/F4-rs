@@ -66,7 +66,7 @@ impl<P: Clone + PartialEq, U, S> Sandbox<P, U, S> {
         person: &mut R,
         habits: &Habits,
     ) -> bool {
-        if let Some(object) = self.object.filter(|&object| person.presence(object).is_some()) {
+        if let Some(object) = self.object_there(person) {
             self.chances.iter_mut().filter(|chance| chance.object == Some(object)).for_each(|chance| chance.weight = 0);
         }
         self.choose(None, false, false, food, person, habits).is_some()
@@ -89,8 +89,8 @@ impl<P: Clone + PartialEq, U, S> Sandbox<P, U, S> {
         }
         let chosen = self.pick(person, habits)?;
         let chance = self.chances.get(chosen as usize)?;
-        let is_there = |object: &_| person.presence(*object).is_some();
-        if self.object.filter(is_there) != chance.object.filter(is_there) && chance.pastime.is_some_and(needs_furniture)
+        let (pastime, new) = (chance.pastime, chance.object.filter(|&object| person.presence(object).is_some()));
+        if self.object_there(person) != new && pastime.is_some_and(needs_furniture)
         {
             self.stage = Stage::SeekingWays;
         }
@@ -106,10 +106,8 @@ impl<P: Clone + PartialEq, U, S> Sandbox<P, U, S> {
         habits: &Habits,
     ) -> bool {
         let Some(pastime) = chance.pastime else { return false };
-        let (new, old) = {
-            let is_there = |object: &_| person.presence(*object).is_some();
-            (chance.object.filter(is_there), self.object.filter(is_there))
-        };
+        let new = chance.object.filter(|&object| person.presence(object).is_some());
+        let old = self.object_there(person);
         let goes_on = match (self.pastime, pastime) {
             (Some(Pastime::EatStanding), Pastime::EatSitting) => new == old || old.is_none(),
             (Some(Pastime::EatSitting), Pastime::EatStanding) => new == old || new.is_none(),
@@ -126,7 +124,7 @@ impl<P: Clone + PartialEq, U, S> Sandbox<P, U, S> {
         if let Some(old) = old {
             person.reserve(old, place_before.into(), false);
         }
-        self.begin_doing(pastime, chance.object, person, habits);
+        self.begin_doing(pastime, new, person, habits);
         self.weights.iter_mut().for_each(|weight| *weight = weight.saturating_add(1));
         if uses_way_in {
             let way_in = chance.furniture.and_then(|place| self.furniture.get(place as usize)?.entry);

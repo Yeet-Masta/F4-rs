@@ -47,7 +47,9 @@ pub struct Wanted {
 impl Meal {
     /// Somebody who only pretends to eat, as in a sandbox.
     pub fn pretended() -> Self {
-        Self { pretends: true, ..Self::default() }
+        /// The number of [`ObjectKind::Food`]. Nobody asks for it, but saves have it.
+        const FOOD: u32 = 15;
+        Self { kind: FOOD, pretends: true, ..Self::default() }
     }
 
     /// Goes on for a frame with the inputs of the procedure. Without the second one, people `pretend`.
@@ -69,6 +71,12 @@ impl Meal {
         }
         self.pretends = pretend.unwrap_or(true);
         self.eat(food, person, carried)
+    }
+
+    /// Ends it.
+    pub fn stop(&self, person: &mut impl Resident) {
+        person.act(Deed::StopIdle);
+        person.act(Deed::SetEating(false));
     }
 
     /// Decides what to eat.

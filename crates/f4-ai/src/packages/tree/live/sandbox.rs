@@ -66,7 +66,7 @@ settings! {
         /// The same at most.
         scene_far: f32 = Game("fSceneFillerMaxDistFromPlayer", 1000.0),
         /// How much less likely furniture is that one can only get into from standing.
-        standing_entry: f32 = Game("fStandingEnterOnlyWeightMultiplier", 0.5),
+        standing_entry: f32 = Ini("fStandingEnterOnlyWeightMultiplier:AI", 0.5),
         /// How long a way is at least that leads into furniture without a stop.
         shortest_way: f32 = Ini("fFurnitureWalkingEntryMinAcceptableDistanceSq:Animation", 60.0),
         /// How much longer it is for somebody who stands at first.
@@ -375,14 +375,22 @@ impl<P: Clone + PartialEq, U, S> Sandbox<P, U, S> {
     }
 
     fn stop_doing(&self, person: &mut impl Resident<Path = P>) {
-        if let Some(Doing::Marker(marker)) = &self.doing {
-            marker.stop(person);
+        match &self.doing {
+            Some(Doing::Marker(marker)) => marker.stop(person),
+            Some(Doing::Meal(meal)) => meal.stop(person),
+            Some(Doing::Rest(_) | Doing::Stroll(_)) | None => {}
         }
     }
 
     /// The area, if one can still go there.
     fn area(&self, person: &impl Resident) -> Option<Area> {
         self.area.filter(|area| area.is_valid(person))
+    }
+
+    /// What the person chose, if it is still there. Otherwise they forget it.
+    fn object_there(&mut self, person: &impl Resident) -> Option<ReferenceKey> {
+        self.object = self.object.filter(|&object| person.presence(object).is_some());
+        self.object
     }
 
     /// Whether the person uses what they chose, in this posture.
@@ -680,7 +688,7 @@ impl<P: Clone + PartialEq, U, S> Sandbox<P, U, S> {
             has_lost_furniture = true;
         }
         if !self.was_taken
-            && let Some(object) = self.object.filter(|&object| person.presence(object).is_some())
+            && let Some(object) = self.object_there(person)
             && let Some(user) = person.user(object, self.place.into(), true)
             && user != person.me()
         {

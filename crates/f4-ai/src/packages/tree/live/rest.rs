@@ -58,7 +58,10 @@ impl<P: Clone + PartialEq, U> Rest<P, U> {
     fn go_on_nearby<R: Resident<Path = P, Use = U>>(&mut self, person: &mut R, habits: &Habits) -> Outcome {
         let current = person.furniture();
         let rests = matches!(person.rest(), Posture::Sitting | Posture::Sleeping);
-        let is_there = |target: Target, person: &R| person.occupied_furniture().is_some_and(|it| target.is(it, person));
+        let is_there = |target: Target, person: &R| {
+            let occupied = person.occupied_furniture().filter(|&it| person.presence(it).is_some());
+            occupied.is_some_and(|it| target.is(it, person))
+        };
         if rests && is_there(self.target, person) {
             person.act(Deed::FinishAction);
             if self.sleeps {
@@ -74,7 +77,8 @@ impl<P: Clone + PartialEq, U> Rest<P, U> {
             }
             if !self.target.go_on(person) {
                 self.ignores_reservations = true;
-                return self.give_up(person);
+                self.give_up(person);
+                return Outcome::Failed;
             }
         };
         person.act(Deed::Target(Some(furniture)));
@@ -86,7 +90,8 @@ impl<P: Clone + PartialEq, U> Rest<P, U> {
             Outcome::Continues
         };
         if person.furniture().is_none() {
-            return self.give_up(person);
+            self.give_up(person);
+            return if outcome == Outcome::Succeeded { outcome } else { Outcome::Failed };
         }
         if person.has_path_failed() {
             let path_there = self.usage.as_ref().map(|usage| person.path_of_use(usage));
@@ -106,10 +111,9 @@ impl<P: Clone + PartialEq, U> Rest<P, U> {
             && !person.is_disabled(furniture)
     }
 
-    fn give_up(&mut self, person: &mut impl Resident<Path = P>) -> Outcome {
+    fn give_up(&mut self, person: &mut impl Resident<Path = P>) {
         self.usage = None;
         person.act(Deed::GiveUpPath);
-        Outcome::Failed
     }
 
     /// Goes to the furniture and uses it.
@@ -121,7 +125,7 @@ impl<P: Clone + PartialEq, U> Rest<P, U> {
             person.go_on_use(usage);
             return;
         }
-        if person.is_busy_with_object() {
+        if person.is_entering_furniture() {
             return;
         }
         let Some(furniture) = self.target.reference(person) else { return };

@@ -8,6 +8,14 @@ use glam::Vec3;
 use super::{Chance, Doing, Food, Preferences, Sandbox, Stage, WaysIn, look_around::has_steps, needs_furniture};
 use crate::packages::tree::live::{Animation, Deed, FoundPath, Habits, Resident, Walk, WalkManner};
 
+impl Chance {
+    /// What it is about, if that is still there. Otherwise it is forgotten.
+    fn object_there(&mut self, person: &impl Resident) -> Option<ReferenceKey> {
+        self.object = self.object.filter(|&object| person.presence(object).is_some());
+        self.object
+    }
+}
+
 impl<P: Clone + PartialEq, U, S> Sandbox<P, U, S> {
     /// Looks for a smooth way into any furniture. The first one is taken. Returns whether the person gives up their way.
     pub(super) fn seek_ways<R: Resident<Path = P, Use = U, Stroll = S>>(
@@ -33,8 +41,8 @@ impl<P: Clone + PartialEq, U, S> Sandbox<P, U, S> {
             let asked = self.furniture.iter_mut().find(|furniture| furniture.path.as_ref() == Some(&answer.path));
             let Some(asked) = asked else { continue };
             let chance = asked.chance;
-            let object = self.chances.get(chance as usize).and_then(|chance| chance.object);
-            let can_go = object.is_some_and(|object| person.presence(object).is_some())
+            let object = self.chances.get_mut(chance as usize).and_then(|chance| chance.object_there(person));
+            let can_go = object.is_some()
                 && asked.entry.zip(answer.found).is_some_and(|((_, entry), found)| {
                     is_smooth(&found, entry.heading, person.occupied_furniture().is_some(), &habits.sandbox)
                 });
@@ -104,9 +112,10 @@ impl<P: Clone + PartialEq, U, S> Sandbox<P, U, S> {
             left < 0
         });
         let Some(chosen) = chosen else { return };
-        let Chance { object, furniture, .. } = self.chances[chosen];
+        let object = self.chances[chosen].object_there(person);
+        let furniture = self.chances[chosen].furniture;
         let Some(furniture) = furniture.and_then(|place| self.furniture.get_mut(place as usize)) else { return };
-        let Some(object) = object.filter(|&object| person.presence(object).is_some()) else {
+        let Some(object) = object else {
             furniture.tried = None;
             return;
         };

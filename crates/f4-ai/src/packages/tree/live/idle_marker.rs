@@ -56,7 +56,7 @@ impl<P: Clone + PartialEq> AtMarker<P> {
 
     /// Goes on for a frame, with the input of the procedure that says which marker it is.
     pub fn go_on<R: Resident<Path = P>>(&mut self, input: Option<u8>, person: &mut R, habits: &Habits) -> Outcome {
-        if self.marker.is_none() {
+        if self.marker.is_none_or(|marker| person.presence(marker).is_none()) {
             self.marker = input.and_then(|input| person.target(input));
             if self.marker.is_none() {
                 return Outcome::Failed;
