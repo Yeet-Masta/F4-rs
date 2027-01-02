@@ -415,6 +415,8 @@ fn glows_begin_and_end_as_in_the_game() {
     const UPDATE: usize = 0x1_40c8_0570;
     const SUSPEND: usize = 0x1_40c8_0ae0;
     const DETACH: usize = 0x1_40c8_1520;
+    const PUSH: usize = 0x1_40c8_12d0;
+    const POP: usize = 0x1_40c8_12f0;
     /// `pPlayer_2`, whose two bodies are asked for.
     const PLAYER: usize = 0x1_45aa_4388;
     /// How many textures are awaited.
@@ -444,7 +446,7 @@ fn glows_begin_and_end_as_in_the_game() {
     unsafe { game.global::<usize>(PLAYER).write(player.0.address()) };
     let settings = GlowSettings::default();
     let mut random = Random::new(13);
-    let [mut ends, mut steps, mut moves, mut suspends] = [0; 4];
+    let [mut ends, mut steps, mut moves, mut suspends, mut covered] = [0; 5];
     for form in forms.effect_shaders.iter().cycle().take(forms.effect_shaders.len() * 12) {
         let shader = &form.data;
         let has_texture = [&shader.texture, &shader.holes, &shader.palette].into_iter().flatten().count() > 0;
@@ -501,6 +503,27 @@ fn glows_begin_and_end_as_in_the_game() {
                 theirs.set(0x118, theirs.get::<u32>(0x118) | 4);
                 ours.flags |= cover::Flags::RESTARTS;
             }
+            match random.below(24) {
+                0 => {
+                    // SAFETY: the signature of `Push`.
+                    unsafe { game.function::<unsafe extern "win64" fn(usize)>(PUSH)(theirs.address()) };
+                    ours.cover();
+                }
+                // While it is taken off, the original keeps how strong it was, and ours starts again.
+                1..4 if has_model && !ours.flags.contains(cover::Flags::SUSPENDED) => {
+                    let was_covered = ours.glow.times().covered_by == 1;
+                    // SAFETY: the signature of `Pop`.
+                    unsafe { game.function::<unsafe extern "win64" fn(usize)>(POP)(theirs.address()) };
+                    ours.uncover(shader);
+                    if was_covered {
+                        // The original puts it on the shapes at once, and ours with the next step. So theirs does it
+                        // once more then.
+                        theirs.set(0x118, theirs.get::<u32>(0x118) | 4);
+                    }
+                }
+                _ => {}
+            }
+            covered += ours.glow.times().covered_by;
             let root_now = root.filter(|_| !is_on_weapon || ours.lead.is_some());
             if random.below(40) == 0 && matches!(target, Target::There { .. }) {
                 CHANGES.lock().unwrap().clear();
@@ -554,6 +577,7 @@ fn glows_begin_and_end_as_in_the_game() {
             assert_eq!(times.progress, theirs.get::<f32>(0x108), "{}", about());
             assert_eq!(times.seen_for, theirs.get::<f32>(0x114), "{}", about());
             assert_eq!(times.is_over, theirs.get::<bool>(field::IS_OVER), "{}", about());
+            assert_eq!(times.covered_by, theirs.get::<u32>(0x11c), "{}", about());
             assert_eq!((ours.flags | cover::Flags::LOADED).bits(), theirs.get::<u32>(0x118) | 8, "{}", about());
             steps += 1;
         }
@@ -561,7 +585,7 @@ fn glows_begin_and_end_as_in_the_game() {
     // SAFETY: as above.
     unsafe { game.global::<usize>(PLAYER).write(0) };
     println!("{steps} steps, {ends} ends, {moves} moves, {suspends} times suspended");
-    assert!(ends > 300 && steps > 10_000 && moves > 300);
+    assert!(ends > 300 && steps > 10_000 && moves > 300 && covered > 500);
 }
 
 /// The lead of a glow is over.

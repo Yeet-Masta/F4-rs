@@ -377,6 +377,13 @@ fn models_sit_on_the_same_bones() {
                 .zip(theirs_all.iter().copied())
                 .map(|(ours, theirs)| (ours.0, theirs))
                 .collect();
+            // Parts whose bone is not there hang on the root of the body, and what has no seat stays in the model.
+            for &child in &mesh.get(mesh.roots[0]).unwrap().node().unwrap().children {
+                let Some(node) = addresses.get(&child.0) else { continue };
+                // SAFETY: everything with a place has its parent there.
+                let stays = unsafe { node.get::<usize>(0x28) } == model.address();
+                assert_eq!(stays, ours.iter().all(|seat| seat.node != child), "{path}");
+            }
             for (place, seat) in ours.iter().enumerate() {
                 // The root of a model goes along only if something is left of it.
                 let node = addresses[&seat.node.0];

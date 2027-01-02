@@ -224,18 +224,18 @@ impl<K: Copy + PartialEq, N: Copy + PartialEq> Cover<K, N> {
         !other.flags.contains(Flags::ON_WEAPON) && self.target == other.target
     }
 
-    /// Another one covers it, if it has begun.
-    pub(super) fn cover(&mut self) {
+    /// Another one covers it, if it has begun. [`Effects`](super::Effects) does this by itself.
+    pub fn cover(&mut self) {
         if self.flags.contains(Flags::STARTED) {
             self.glow.cover();
         }
     }
 
     /// One that has covered it is gone. If it was the last one, its shapes need this one again.
-    pub(super) fn uncover(&mut self, shader: &EffectShader) {
+    pub fn uncover(&mut self, shader: &EffectShader) {
         let was_covered = self.glow.times().covered_by > 0;
         self.glow.uncover(shader);
-        if was_covered && self.glow.times().covered_by == 0 {
+        if was_covered && self.glow.times().covered_by == 0 && !self.flags.contains(Flags::SUSPENDED) {
             self.flags |= Flags::RESTARTS;
         }
     }

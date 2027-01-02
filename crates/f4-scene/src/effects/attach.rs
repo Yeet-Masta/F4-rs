@@ -133,6 +133,9 @@ fn texts(model: &Nif, node: Link) -> Option<Vec<String>> {
 
 #[cfg(test)]
 mod tests {
+    use f4_core::maths::Transform;
+    use f4_formats::nif::object::{Node, Object, Placed, Text, TextListData};
+
     use super::*;
 
     #[test]
@@ -144,6 +147,44 @@ mod tests {
         for unknown in ["NamedNode", "NamedNode&", "Head", ""] {
             assert_eq!(Technique::read(unknown), None, "{unknown}");
         }
+    }
+
+    /// A node with a text.
+    fn node(text: Option<usize>, children: &[usize]) -> Block {
+        let object = Object {
+            name: Name::new("Node"),
+            extra_data: text.into_iter().map(|text| Link(Some(text))).collect(),
+            controller: Link(None),
+        };
+        let placed = Placed { object, flags: 0, transform: Transform::IDENTITY, collision: Link(None) };
+        let children = children.iter().map(|&child| Link(Some(child))).collect();
+        Block::NiNode(Box::new(Node { placed, children }))
+    }
+
+    fn text(text: &str) -> Block {
+        let data = TextListData { name: Name::new("AttachT"), texts: vec![Text(text.into())] };
+        Block::NiStringsExtraData(Box::new(data))
+    }
+
+    #[test]
+    fn parts_go_to_their_bones_only_if_all_have_one() {
+        let [parts, head, lost] = ["MultiTechnique", "NamedNode&Head", "NamedNode&Tail"].map(text);
+        let blocks = vec![node(Some(3), &[1, 2]), node(Some(4), &[]), node(Some(5), &[]), parts, head, lost];
+        let mut model = Nif { blocks, roots: vec![Link(Some(0))] };
+        let find = |name: &Name| if *name == Name::new("Head") { Found::Node } else { Found::Nothing };
+        let seat = |node, bone: Option<&str>, sits_exactly| Seat {
+            node: Link(Some(node)),
+            bone: bone.map(Name::new),
+            sits_exactly,
+        };
+        let root = seat(0, None, false);
+        let parts = [seat(1, Some("Head"), true), seat(2, None, true), root.clone()];
+        assert_eq!(seats(&model, find, |_| None), parts);
+        // A race that has its tail on its head.
+        let race = |text: &str| (text == "NamedNode&Tail").then(|| "NamedNode&Head".to_owned());
+        assert_eq!(seats(&model, find, race)[1], seat(2, Some("Head"), true));
+        model.blocks[2] = node(None, &[]);
+        assert_eq!(seats(&model, find, |_| None), [root]);
     }
 
     #[test]
