@@ -12,7 +12,7 @@ use oxideav_wma::{
     packet::{PacketAssembler, PacketHeader},
     stream_config::StreamConfig,
     vendor_decode::BlockSynth,
-    vendor_frame::{FrameParser, ParsedBlock, ParsedFrame},
+    vendor_frame::{Envelope, FrameParser, ParsedBlock, ParsedFrame},
 };
 
 use crate::{Error, Result};
@@ -73,6 +73,8 @@ pub(crate) struct Decoder {
     skip: usize,
     /// How long the end of the last block overlaps with the next.
     overlap: u16,
+    /// Whether a block of each channel can use the loudness of the bands from a block before it.
+    knows_bands: Vec<bool>,
     is_finished: bool,
 }
 
@@ -87,6 +89,7 @@ impl Decoder {
             frames: VecDeque::new(),
             skip: left_out(&config),
             overlap: 0,
+            knows_bands: vec![true; sound.channels.into()],
             is_finished: false,
             config,
         })
@@ -94,6 +97,9 @@ impl Decoder {
 
     /// Goes to a sample of the sound in `data`. All packets have to be looked at, but only the last two or so before
     /// that sample are decoded.
+    ///
+    /// Then, seldom, a few milliseconds are missing that a sound has if it is decoded from its start: a short block can
+    /// use the loudness of bands from hundreds of packets before.
     pub fn seek(&mut self, sample: usize, data: &[u8]) -> Result<()> {
         let length = usize::from(self.config.frame_length);
         let wanted = sample + left_out(&self.config);
@@ -116,6 +122,7 @@ impl Decoder {
         self.frames.clear();
         self.skip = wanted - before * length;
         self.overlap = 0;
+        self.knows_bands.fill(false);
         self.is_finished = false;
         Ok(())
     }
@@ -133,6 +140,7 @@ impl Decoder {
         if let Some(mut frame) = self.frames.pop_front() {
             for block in &mut frame.blocks {
                 raise_gains(block);
+                self.silence_unknown(block);
                 append(&mut part, self.synth.block(block));
                 self.overlap = block.next_size.map_or(block.block_size, |next| next.min(block.block_size));
             }
@@ -152,6 +160,18 @@ impl Decoder {
             }
         }
         Ok(Some(part))
+    }
+
+    /// Silences channels that need the loudness of bands from before the packet where decoding began. Without it, the
+    /// crate would make all bands as loud as the loudest.
+    fn silence_unknown(&mut self, block: &mut ParsedBlock) {
+        for (channel, knows_bands) in block.channels.iter_mut().zip(&mut self.knows_bands) {
+            match channel.envelope {
+                Some(Envelope::Exponents(_) | Envelope::LspIndices(_)) => *knows_bands = true,
+                Some(Envelope::Reused) if !*knows_bands => channel.coded = false,
+                Some(Envelope::Reused) | None => {}
+            }
+        }
     }
 
     /// Reads the frames that begin in the next packet.
@@ -322,6 +342,30 @@ mod tests {
             let sample = f64::from(samples[FRAME]);
             assert!((sample / expected - 1.0).abs() < 1e-5, "{sample:e}, not {expected:e}");
         }
+    }
+
+    #[test]
+    fn a_block_is_silent_if_what_it_needs_was_not_decoded() {
+        let loudness = "0".repeat(25);
+        let end = "011110110";
+        let wave =
+            packet(&format!("0000 0011 000000000000  000 000 000 0  000 1 0111111 {loudness} 00 1 {end}  000 0"));
+        // The second frame has two blocks. The first has a wave too, with the loudness of the bands from the packet before.
+        let same_bands =
+            packet(&format!("0001 0011 000000000000  000 000 001 0  001 1 0111111 0 00 1 {end}  000 0  000 0"));
+        let data = [wave, same_bands].concat();
+        let sound = voice(&data);
+
+        let all = decode(&sound).unwrap().remove(0);
+        let place = 3 * FRAME - 1;
+        assert!(all[place..].iter().any(|&sample| sample != 0.0));
+        let mut decoder = Decoder::new(&sound).unwrap();
+        decoder.seek(place, &data).unwrap();
+        let mut rest = Vec::new();
+        while let Some(part) = decoder.next_part(&data).unwrap() {
+            rest.extend_from_slice(&part[0]);
+        }
+        assert_eq!(rest, vec![0.0; all.len() - place]);
     }
 
     /// With few bytes per second, a band of high sound can be noise of which only the loudness is known.

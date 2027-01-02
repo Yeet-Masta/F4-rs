@@ -21,7 +21,7 @@ So no C is compiled or linked, and CI needs no package. Who has neither server, 
 
 ## Proof
 
-`crates/f4-oracle/tests/mixing.rs`, 14 tests, all `ignored` because they need the executable, and the last one the profile `sound`. They take 17 seconds in debug on 4 threads. What the game's own functions are compared for:
+`crates/f4-oracle/tests/mixing.rs`, 14 tests, all `ignored` because they need the executable, and the last one the profile `sound`. They take 17 to 25 seconds in debug on 4 threads. What the game's own functions are compared for:
 
 | What | Result |
 |---|---|
@@ -36,7 +36,10 @@ So no C is compiled or linked, and CI needs no package. Who has neither server, 
 | A whole sound: from its output, place and category to the matrix, echo, filter and speed that `XAudio2` is told | 3,000 sounds. Speeds are equal, volumes within 0.00002, as the game's curve has shares of the greatest distance |
 | Velocities of sound and listener | 800 moves, speeds within 0.00001 |
 | Where a sound that repeats goes on to end, by the marks in its file | Equal, 500 sounds |
-| A long sound decoded while it plays, and from the middle on | The same samples as if it were decoded before |
+| A long sound decoded while it plays, and from the middle on | The same samples as if it were decoded before, but for the seldom case below |
+
+**A sound that is begun in the middle can lack a few milliseconds.** A short block may use the loudness of bands from a block long before, in one song from 324 packets before. Who begins in between does not have it, and the crate would then make all bands as loud as the loudest.
+Here such a block is silent. Only a run over all 529 long sounds found it, in one song (256 samples, off by 0.0003). To look for the block that is needed would at worst mean to read the whole file. 30 of the 529 have blocks that reach back into an earlier packet. It happens only when a sound starts inside, or comes back after it was unheard.
 
 **What belongs to Windows is not in the executable**: `X3DAudio` for directions, and `XAudio2`'s own echo and change of rate.
 
@@ -44,11 +47,14 @@ So no C is compiled or linked, and CI needs no package. Who has neither server, 
 - **The echo of a place is our own.** It has the delays, levels and times of the record. Loudness was set by measuring `FAudio`'s, whose own echo is no copy of Microsoft's either. Only ears can judge it.
 - **The rate** is changed along a curve through four samples.
 
-Without files, 58 tests in `f4-audio` and 2 in `f4` check the rest: a sound pauses, fades, makes room, gives way and comes back, broken numbers are silent and do no harm, and it makes no difference how many samples one asks for at once.
+Without files, 60 tests in `f4-audio` and 2 in `f4` check the rest: a sound pauses, fades, makes room, gives way and comes back, broken numbers are silent and do no harm, and it makes no difference how many samples one asks for at once.
 
 **The output was tested with a PulseAudio server** with an empty device: what it recorded from `f4 play` is what the mixer makes, within 0.000016 over 8 seconds (half a step of 16 bits, which that device has). The code for Windows was only compiled.
 
-PLANTED
+**44 planted errors**: 42 were found at once, by these tests or those of `f4-audio`. Two were missed, and both tests were repaired until they found them:
+
+- Of sounds with the same priority the loudest gave way: the test used sounds that were all as loud.
+- A volume jumped instead of going evenly: now `a_change_never_cracks` looks at each sample while a sound gets quieter, pauses, goes on and stops.
 
 ## Speed
 

@@ -5,7 +5,7 @@ use std::{
     ffi::c_void,
     sync::{
         Arc, Mutex, MutexGuard, PoisonError,
-        atomic::{AtomicU64, Ordering},
+        atomic::{AtomicU64, AtomicUsize, Ordering},
     },
     time::Duration,
 };
@@ -1133,7 +1133,12 @@ fn a_sound_that_repeats_ends_from_the_same_sample() {
 fn long_sounds_are_the_same_when_they_are_decoded_in_parts() {
     /// How many sounds are compared, and how much of each in seconds, unless `F4_ALL_SOUNDS` is set.
     const SOME: (usize, usize) = (12, 20);
+    /// A short block can use the loudness of bands from long before, which one who starts in the middle did not hear. The
+    /// block is silent then. So one of so many sounds may differ from the middle on, by samples as quiet as this.
+    const ONE_OF: usize = 100;
+    const QUIET: f32 = 0.001;
 
+    let differing = AtomicUsize::new(0);
     let archive = Archive::open(folder().join("Fallout4 - Sounds.ba2")).unwrap();
     let is_long = |entry: &&Entry| path_of(entry).to_ascii_lowercase().ends_with(".xwm") && entry.size() > 100_000;
     let all: Vec<&Entry> = archive.entries().iter().filter(is_long).collect();
@@ -1161,12 +1166,19 @@ fn long_sounds_are_the_same_when_they_are_decoded_in_parts() {
         };
         // The start, the middle, and right before the end.
         for sample in [0, length / 2 + 1, length - 5000] {
-            if samples_from(&in_parts, sample) != samples_from(&at_once, sample) {
-                return Err(format!("{}: other samples from {sample} on", path_of(entry)));
+            let (ours, whole) = (samples_from(&in_parts, sample), samples_from(&at_once, sample));
+            if ours != whole {
+                let is_quiet = ours.iter().zip(&whole).all(|(ours, whole)| (ours - whole).abs() < QUIET);
+                if sample == 0 || !is_quiet {
+                    return Err(format!("{}: other samples from {sample} on", path_of(entry)));
+                }
+                differing.fetch_add(1, Ordering::Relaxed);
             }
         }
         Ok(())
     });
+    let differing = differing.into_inner();
+    assert!(differing <= count / ONE_OF, "{differing} of {count} sounds differ from the middle on");
 }
 
 /// A sound and a listener that move, each with a velocity that follows from where they were before.
