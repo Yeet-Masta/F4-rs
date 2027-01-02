@@ -81,7 +81,7 @@ fn map(controls: Controls) -> Conversation {
                 vec![Move::CallIfThere(format!("{PAGE}.SetCenterMarker"), vec![index])]
             },
             |dice| {
-                let can_travel = dice.is_lucky().into();
+                let can_travel = dice.is_lucky();
                 vec![Move::Answer(Answers::always("CheckHardcoreModeFastTravel", Data::Bool(can_travel)))]
             },
             |_| vec![call("InvalidateData", [])],

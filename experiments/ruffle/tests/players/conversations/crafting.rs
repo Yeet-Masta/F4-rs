@@ -79,7 +79,7 @@ fn need(dice: &mut Dice) -> Data {
 /// The places of the chosen thing, what is on it now, and its card.
 fn about_thing(dice: &mut Dice) -> Vec<Action> {
     let mut actions: Vec<_> = fill("places", some(dice, 7, part)).into();
-    actions.extend(fill("current", some(dice, 4, |dice| part(dice))));
+    actions.extend(fill("current", some(dice, 4, part)));
     let Data::List(lines) = trade::card(dice) else { unreachable!("a card is a list") };
     actions.extend([
         Action::Fill { list: kept("card").at("InfoObj"), items: lines },

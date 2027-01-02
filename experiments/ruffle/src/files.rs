@@ -34,7 +34,10 @@ fn path_of(address: &str) -> Option<String> {
 /// script asks for when it gets other data is read in the same step, and movies and pictures in the next. So a script that
 /// asks for something else whenever a movie is not there gets on with the other things, and does not hold up everything.
 #[derive(Clone, Default)]
-pub struct Waiting(Rc<RefCell<Vec<(Kind, Sender<()>)>>>);
+pub struct Waiting(Rc<RefCell<Vec<Reader>>>);
+
+/// Somebody who wants to read something, and what.
+type Reader = (Kind, Sender<()>);
 
 #[derive(Clone, Copy, PartialEq)]
 enum Kind {
