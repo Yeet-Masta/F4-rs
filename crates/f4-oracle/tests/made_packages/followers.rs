@@ -27,7 +27,7 @@ use super::{
 };
 
 const PLAYER_REFERENCE: usize = 0x1_459d_6fd0;
-const PLAYER_PERSON: usize = 0x1_45aa_4388;
+pub const PLAYER_PERSON: usize = 0x1_45aa_4388;
 const PROCESS: usize = 0x300;
 const VALUES: usize = 0x1_4006_b1f0;
 

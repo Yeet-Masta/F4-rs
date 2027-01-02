@@ -10823,7 +10823,7 @@ address,status,rust_path,note
 0x140e30080,todo,,
 0x140e302e0,todo,,
 0x140e30650,dropped,,"is never reached: no file has a package of this older kind, and the game makes none (f4_ai::packages::rules::kind::Action::is_made)"
-0x140e307b0,todo,,
+0x140e307b0,ported,f4_ai::packages::old::custom::do_steps,crates/f4-oracle/tests/made_packages/customs.rs::people_do_steps_the_same
 0x140e30a70,dropped,,"is never reached: no file has a package of this older kind, and the game makes none (f4_ai::packages::rules::kind::Action::is_made)"
 0x140e310b0,ported,f4_ai::packages::old::steps::chore,crates/f4-oracle/tests/made_packages/steps.rs::people_do_the_same_for_each_step
 0x140e310d0,todo,,
@@ -11380,7 +11380,7 @@ address,status,rust_path,note
 0x140e5aea0,todo,,
 0x140e5b050,todo,,
 0x140e5b540,ported,f4_ai::packages::old::aside::clear_power_armor_exit,crates/f4-oracle/tests/made_packages/doings.rs::people_leave_their_armor_the_same
-0x140e5b800,todo,,
+0x140e5b800,ported,f4_ai::packages::old::aside::StepAside::go_on,crates/f4-oracle/tests/made_packages/doings.rs::people_step_aside_the_same
 0x140e5bbe0,todo,,
 0x140e5c830,todo,,
 0x140e5ca00,dropped,,nothing in the executable refers to it
@@ -12040,7 +12040,7 @@ address,status,rust_path,note
 0x140e80ba0,todo,,
 0x140e81200,todo,,
 0x140e815b0,todo,,
-0x140e817d0,todo,,
+0x140e817d0,ported,f4_ai::packages::old::aside::wait_for_room,crates/f4-oracle/tests/made_packages/doings.rs::people_wait_as_long
 0x140e81880,dropped,,"is never reached: no file has a package of this older kind, and the game makes none (f4_ai::packages::rules::kind::Action::is_made)"
 0x140e81f30,todo,,
 0x140e82780,dropped,,"is never reached: no file has a package of this older kind, and the game makes none (f4_ai::packages::rules::kind::Action::is_made)"

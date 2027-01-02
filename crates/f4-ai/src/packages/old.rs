@@ -4,6 +4,7 @@
 //! [`Action`](super::rules::kind::Action), and that is a few [`Step`](steps::Step)s, one after the other.
 
 pub mod aside;
+pub mod custom;
 pub mod deeds;
 pub mod flee;
 pub mod follow;

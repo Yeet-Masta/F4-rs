@@ -140,6 +140,10 @@ pub enum Deed {
     StopTalking,
     /// Alarms are over for somebody, and nobody fights them any more.
     SettleAlarm(ReferenceKey),
+    /// Be as fast at the end of their way as they are now.
+    PassGoal,
+    /// Remember that they did the package today.
+    RememberDay,
     /// Play an animation that fits, if they are free to.
     PlayIdle,
     /// Fight somebody.

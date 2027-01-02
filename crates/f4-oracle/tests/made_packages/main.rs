@@ -5,6 +5,7 @@
 //! each one what they remember has to be the same.
 
 mod beginnings;
+mod customs;
 mod doings;
 mod duties;
 mod escape;
