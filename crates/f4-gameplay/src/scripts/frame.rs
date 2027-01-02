@@ -350,7 +350,7 @@ mod tests {
 
     use f4_core::name::Name;
     use f4_formats::script::Script;
-    use f4_script::{Finished, Handle, Limits, Natives, Request, StackId, Surroundings, Value};
+    use f4_script::{Finished, Handle, Limits, Natives, NoScript, Request, StackId, Surroundings, Value};
 
     use super::{Clocks, Host, Loading, Scripts};
     use crate::scripts::{
@@ -369,8 +369,8 @@ mod tests {
     }
 
     impl Surroundings for Game {
-        fn script(&mut self, _: Name) -> Option<Script> {
-            None
+        fn script(&mut self, _: Name) -> Result<Script, NoScript> {
+            Err(NoScript::Missing)
         }
 
         fn describe(&self, _: Option<Handle>) -> String {

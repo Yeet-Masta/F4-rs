@@ -19,6 +19,14 @@ pub enum LinkProblem {
     /// There is no script for a class.
     #[error("Cannot open store for class \"{0}\", missing file?")]
     Missing(Name),
+    /// The file of a class is no compiled script.
+    #[error("{class}: {reason}")]
+    Broken {
+        /// The class.
+        class: Name,
+        /// What is wrong with the file, as the original says it.
+        reason: String,
+    },
     /// The file of a class does not have it.
     #[error("Unable to find object \"{0}\"")]
     WrongFile(Name),
