@@ -15,6 +15,7 @@ use half::f16;
 use wgpu::*;
 
 use crate::{
+    depths::{DECAL_BIAS, DECAL_LEAD},
     grass::{self, Patch},
     resources::buffer,
     shader::{Error, Program, Result, Signature, Stage, SystemValue, Translation},
@@ -230,13 +231,18 @@ impl Pipeline {
         });
         let buffers: Vec<_> = [Some(of_corners), of_plants].into_iter().flatten().map(Some).collect();
         let targets: Vec<_> = state.targets.iter().cloned().map(Some).collect();
+        let is_on_surface = state.depth.bias == DECAL_BIAS;
+        let lead = [("lead", f64::from(DECAL_LEAD))];
         let pipeline = device.create_render_pipeline(&RenderPipelineDescriptor {
             label: None,
             layout: Some(&pipeline_layout),
             vertex: VertexState {
                 module: &modules[0],
                 entry_point: None,
-                compilation_options: PipelineCompilationOptions::default(),
+                compilation_options: PipelineCompilationOptions {
+                    constants: if is_on_surface { &lead } else { &[] },
+                    ..PipelineCompilationOptions::default()
+                },
                 buffers: &buffers,
             },
             fragment: modules.get(1).map(|module| FragmentState {

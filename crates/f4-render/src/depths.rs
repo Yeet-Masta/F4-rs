@@ -25,8 +25,15 @@ pub(crate) const BEHIND: CompareFunction = CompareFunction::Less;
 /// Draws what is behind what is there, or as far away.
 pub(crate) const BEHIND_OR_SAME: CompareFunction = CompareFunction::LessEqual;
 
-/// Brings what is on another surface a little closer, so that it is in front of that one.
-pub(crate) const DECAL_BIAS: DepthBiasState = DepthBiasState { constant: 3, slope_scale: 0.4, clamp: 0.0 };
+/// Brings what is on another surface a little closer, so that it is in front of that one: by a part of how its depth
+/// changes from pixel to pixel, and by [`DECAL_LEAD`].
+pub(crate) const DECAL_BIAS: DepthBiasState = DepthBiasState { constant: 0, slope_scale: 0.4, clamp: 0.0 };
+/// What the depth of everything with [`DECAL_BIAS`] grows by: three steps of the game's depths, as in the game.
+///
+/// It is 0.01 units at a distance of 1000 and 1.2 at 10,000. At the near limit it has three steps of ours too, and farther
+/// away ever more, so it is always more than what rounding does. The constant of a bias cannot do this, as its steps depend
+/// on the nearest corner of a triangle: what reaches from the camera far away would shine through things.
+pub(crate) const DECAL_LEAD: f32 = 3.0 / (1 << 24) as f32;
 
 /// Sets that what is drawn has the depths of the world. The rest from 0.99 to 1 is for what the player sees of themselves,
 /// which is in front of everything. Later passes tell the two apart by this.
@@ -58,3 +65,40 @@ pub(crate) fn from_place(view: &View) -> Vec4 {
 
 /// Turns the game's depth around as it is.
 pub(crate) const TURNED: Vec4 = Vec4::new(-1.0, 1.0, 0.0, 0.0);
+
+#[cfg(test)]
+mod tests {
+    use f4_core::maths::{Frustum, Transform};
+    use glam::Vec3;
+
+    use super::*;
+
+    /// The depth of something so far ahead of a camera that sees from 15 to 1500.
+    fn depth(distance: f32, orthographic: bool) -> f32 {
+        let frustum = Frustum { left: -1.0, right: 1.0, top: 1.0, bottom: -1.0, near: 15.0, far: 1500.0, orthographic };
+        let view = View::new(&Transform::IDENTITY, &frustum);
+        let place = view.combined() * (Vec3::X * distance).extend(1.0);
+        let factors = from_place(&view);
+        (place.z * factors.x + place.w * factors.y + factors.z) / place.w
+    }
+
+    #[test]
+    fn depths_go_from_one_to_nothing() {
+        let close = |ours: f32, expected: f32| assert!((ours - expected).abs() < 1e-6, "{ours} is not {expected}");
+        close(depth(15.0, false), 1.0);
+        close(depth(1500.0, false), NOTHING);
+        // 15 * (1500 - 150) / (1500 - 15) / 150.
+        close(depth(150.0, false), 0.090_909);
+        close(depth(15.0, true), 1.0);
+        close(depth(757.5, true), 0.5);
+        close(depth(1500.0, true), NOTHING);
+    }
+
+    #[test]
+    fn what_is_nearer_wins() {
+        let (near, far) = (depth(100.0, false), depth(101.0, false));
+        assert!(near > far && far > NOTHING);
+        assert_eq!(NEARER_OR_SAME, CompareFunction::GreaterEqual);
+        assert!(DECAL_LEAD > 0.0 && DECAL_BIAS.slope_scale > 0.0);
+    }
+}

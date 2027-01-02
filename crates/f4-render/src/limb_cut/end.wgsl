@@ -20,6 +20,7 @@ struct End {
 @group(0) @binding(10) var<uniform> bones_now: array<vec4<f32>, 768>;
 @group(0) @binding(12) var<uniform> frame: array<vec4<f32>, 47>;
 @group(0) @binding(14) var<uniform> from_place: vec4<f32>;
+override lead: f32 = 0.0;
 @group(0) @binding(23) var height: texture_2d<f32>;
 @group(0) @binding(151) var height_sampler: sampler;
 @group(2) @binding(0) var<storage, read> corners: array<u32>;

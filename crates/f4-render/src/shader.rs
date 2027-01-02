@@ -26,7 +26,7 @@ pub type Result<T, E = Error> = std::result::Result<T, E>;
 
 #[cfg(test)]
 mod tests {
-    use super::{Binding, BindingKind, Error, Program, Stage, SystemValue, translate};
+    use super::{Binding, BindingKind, Error, Program, Stage, SystemValue, translate, translate_for_picture};
 
     /// Puts chunks together to a shader.
     fn shader(chunks: &[(&[u8; 4], Vec<u8>)]) -> Vec<u8> {
@@ -114,6 +114,48 @@ mod tests {
         };
         assert!(read(1).unwrap().source.contains("output.position = bitcast<vec4<f32>>(o[0]);"));
         assert!(matches!(read(0), Err(Error::Unsupported(_))));
+    }
+
+    #[rustfmt::skip]
+    const READS_DEPTH: [u32; 23] = [
+        // dcl_sampler s0
+        0x0300_005a, 0x0010_6000, 0,
+        // dcl_resource_texture2d (float) t3
+        0x0400_1858, 0x0010_7000, 3, 0x5555,
+        // dcl_temps 1
+        0x0200_0068, 1,
+        // sample r0.xyzw, v0.xyxx, t3.xyzw, s0
+        0x0900_0045, 0x0010_00f2, 0, 0x0010_1046, 0, 0x0010_7e46, 3, 0x0010_6000, 0,
+        // mov oDepth, r0.x
+        0x0400_0036, 0x0000_c001, 0x0010_000a, 0,
+        RETURN,
+    ];
+
+    #[test]
+    fn pixels_see_the_depths_of_the_game() {
+        let shader = with_code(0, signature("SV_Position", 1), signature("SV_Depth", 0), &READS_DEPTH);
+        let program = Program::read(&shader).unwrap();
+        let sources = [
+            translate(&program, 0).unwrap(),
+            translate_for_picture(&program, 0, None).unwrap(),
+            translate_for_picture(&program, 0, Some(3)).unwrap(),
+        ]
+        .map(|translation| translation.source);
+        let has = |text: &str| sources.each_ref().map(|source| source.contains(text));
+        assert_eq!(has("vec4<f32>(position.xy, position.z, 1.0 / position.w)"), [true, false, false]);
+        assert_eq!(has("vec4<f32>(position.xy, 1.0 - position.z, 1.0 / position.w)"), [false, true, true]);
+        assert_eq!(has("output.depth = bitcast<f32>(depth);"), [true, false, false]);
+        assert_eq!(has("output.depth = 1.0 - bitcast<f32>(depth);"), [false, true, true]);
+        assert_eq!(has("vec4<f32>(-1.0, 1.0, 1.0, 1.0) * textureSample(t3, s0, "), [false, false, true]);
+    }
+
+    #[test]
+    fn corners_get_our_depths() {
+        let shader = with_code(1, signature("POSITION", 0), signature("SV_POSITION", 1), &[RETURN]);
+        let translation = translate_for_picture(&Program::read(&shader).unwrap(), 0, None).unwrap();
+        assert_eq!(translation.bindings, [Binding { number: 14, slot: 14, kind: BindingKind::Constants(1) }]);
+        let place = translation.source.find("output.position = bitcast<vec4<f32>>(o[0]);").unwrap();
+        assert!(translation.source[place..].contains("output.position.z = select(depth, 0.0, "));
     }
 
     #[test]

@@ -1082,7 +1082,8 @@ fn declare(program: &Program, info: &Info, text: &mut String) -> Result<Vec<Bind
     }
     if program.stage == Stage::Vertex && info.directions != Depths::OfGame {
         bind(text, BindingKind::Constants(1), FROM_PLACE);
-        text.push_str("var<uniform> from_place: vec4<f32>;\n");
+        // Pipelines for what lies on other surfaces set the second one.
+        text.push_str("var<uniform> from_place: vec4<f32>;\noverride lead: f32 = 0.0;\n");
     }
     Ok(bindings)
 }
@@ -1096,7 +1097,7 @@ impl Info {
 /// Gives a corner its depth, see [`crate::depths::from_place`]. The game puts the sky at the far limit, however far away it
 /// is, and there it stays.
 pub(crate) const DEPTH_FROM_PLACE: &str = "    let in_picture = output.position;
-    let depth = in_picture.z * from_place.x + in_picture.w * from_place.y + from_place.z;
+    let depth = in_picture.z * from_place.x + in_picture.w * from_place.y + from_place.z + in_picture.w * lead;
     output.position.z = select(depth, 0.0, in_picture.z == in_picture.w);
 ";
 
