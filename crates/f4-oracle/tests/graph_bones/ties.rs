@@ -78,7 +78,7 @@ unsafe extern "win64" fn heading(
     };
     // SAFETY: the addresses are those of functions with these signatures, and the caller vouches for the rest.
     unsafe {
-        let [forward_axis, side_axis]: [Axis; 2] = [transmute(FORWARD_AXIS), transmute(SIDE_AXIS)];
+        let (forward_axis, side_axis) = (transmute::<usize, Axis>(FORWARD_AXIS), transmute::<usize, Axis>(SIDE_AXIS));
         let heading_to: HeadingTo = transmute(HEADING_TO);
         let [forward, up, side] = [forward_axis, up_axis, side_axis].map(|find| axis(find, before, place_before));
         let heading = heading_to(&forward, &up, &side, &axis(forward_axis, bone, place));
