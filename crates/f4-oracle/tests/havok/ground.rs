@@ -296,8 +296,9 @@ impl<'a> Both<'a> {
 
     /// How far beyond the edges of a triangle a ray passes, as a part of how far it can be for the game.
     ///
-    /// That is 0.2 mm and what rounding can do. But the game measures it where a square is 1 wide and heights are in its
-    /// own units, so it is much more for steep ground.
+    /// That is 0.2 mm and what rounding can do, which grows with how far the ray starts from the corner that the other
+    /// triangle of the square does not have. But the game measures it where a square is 1 wide and heights are in its own
+    /// units, so it is much more for steep ground. Its edges can also be a step of its heights higher or lower than ours.
     fn beyond(&self, (quarter, triangle): (usize, u32), from: Vec3, to: Vec3) -> f32 {
         const LEAST: f32 = 2e-4;
         let Body { shape, pose, .. } = &self.system.bodies[quarter];
@@ -312,10 +313,13 @@ impl<'a> Both<'a> {
         let corners = [corner(0, 0), other, corner(1, 1)];
         let [from, to] = [from, to].map(|place| (place * METER - pose.position) / ground.spacing.extend(1.0));
         let way = to - from;
+        let rounding = (from - corners[1]).length() * f32::EPSILON;
+        let step = self.precision * METER;
         let sides = [[0, 1], [1, 2], [2, 0]].map(|edge| {
             let [start, end] = edge.map(|corner| corners[corner]);
-            let reach = LEAST + (from - start).length() * f32::EPSILON;
-            (end - start).cross(way).dot(from - start) / ((end - start).length() * way.length() * reach)
+            let side = (end - start).cross(way);
+            let reach = (LEAST + rounding) * (end - start).length() * way.length() + step * side.z.abs();
+            side.dot(from - start) / reach
         });
         // All on one side of the ray if it goes through.
         let [most, least] = [sides.into_iter().fold(f32::MIN, f32::max), sides.into_iter().fold(f32::MAX, f32::min)];
@@ -373,9 +377,10 @@ fn near_the_middle(cell: &LandCell, land: Land) -> Ground {
     Ground { cell: LandCell { position, ..cell.clone() }, land }
 }
 
-/// How many cells there are for each that is asked: as many as usual, or fewer if `F4_ALL_LAND` is set.
+/// How many cells there are for each that is asked: as many as usual, or fewer if `F4_MORE_LAND` is set. All of them do
+/// not fit into memory, as nothing frees what the game makes. Each test needs a process of its own then.
 fn one_of(usual: usize, then: usize) -> usize {
-    if env::var_os("F4_ALL_LAND").is_some() { then } else { usual }
+    if env::var_os("F4_MORE_LAND").is_some() { then } else { usual }
 }
 
 /// Calls `ask` for a sample of the land, and for all with finer ground.
@@ -402,7 +407,7 @@ fn each_ground(every: usize, mut ask: impl FnMut(&Both, &Game, &mut Random)) {
 #[ignore = "needs the game's executable and plugins"]
 fn rays_meet_the_same_ground() {
     let mut found = Found::default();
-    each_ground(one_of(499, 19), |both, _, random| {
+    each_ground(one_of(499, 97), |both, _, random| {
         for _ in 0..200 {
             let target = both.any_place(random);
             let way = any_vector(random).normalize() * random.between(0.5, 60.0);
@@ -427,8 +432,8 @@ fn rays_meet_the_same_ground() {
             });
         }
     });
-    // As a part of what the game lets count. Our heights differ a bit from those that it keeps.
-    found.check(1e-4, 1.25);
+    // As a part of what the game lets count. Both calculate it with rounding.
+    found.check(1e-4, 1.02);
 }
 
 #[test]
@@ -442,7 +447,7 @@ fn moving_shapes_meet_the_same_ground() {
     const WAYS: usize = if cfg!(debug_assertions) { 10 } else { 30 };
     let visitors = visitors();
     let mut found = [Found::default(); 2];
-    each_ground(one_of(499, 19), |both, game, random| {
+    each_ground(one_of(499, 97), |both, game, random| {
         for _ in 0..WAYS {
             let target = both.any_place(random);
             let way = any_vector(random).normalize() * random.between(0.5, 20.0);
@@ -490,7 +495,7 @@ fn the_same_ground_is_near() {
     let [mut boxes, mut larger] = [0; 2];
     let visitors = visitors();
     let mut found = [Found::default(); 2];
-    each_ground(one_of(499, 19), |both, game, random| {
+    each_ground(one_of(499, 97), |both, game, random| {
         for _ in 0..40 {
             let distance = random.between(0.0, 2.0);
             let visitor = visitors.any(game, random);
@@ -581,7 +586,7 @@ fn quarters_are_where_the_game_has_them() {
     // All that is special, and a sample of the rest.
     let is_special = |ground: &Ground| ground.cell.hidden_quarters != 0 || !ground.land.collision.is_empty();
     let (special, usual): (Vec<_>, Vec<_>) = grounds.iter().partition(|ground| is_special(ground));
-    let sample = special.into_iter().chain(usual.into_iter().step_by(one_of(97, 1)));
+    let sample = special.into_iter().chain(usual.into_iter().step_by(one_of(97, 7)));
     let holes: usize = sample.map(|ground| compare_quarters(&mut game, ground)).sum();
     println!("one falls through {holes} quarters");
     assert!(holes > 0);
