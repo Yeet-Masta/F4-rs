@@ -1,13 +1,6 @@
 //! Reads what is far away, and lets grass grow, while the picture goes on.
 
-use std::{
-    ptr,
-    sync::{
-        Arc, Mutex, PoisonError,
-        mpsc::{self, Receiver, Sender},
-    },
-    thread::Scope,
-};
+use std::{ptr, sync::Arc, thread::Scope};
 
 use anyhow::{Context, Error, Result, bail};
 use f4_core::{maths::Transform, random::Random};
@@ -21,6 +14,7 @@ use f4_forms::{
     landscape::{Grass, GroundTexture},
     world::{FromParent, World},
 };
+use f4_game::crew::Crew;
 use f4_platform::files::in_folder;
 use f4_render::{
     Features,
@@ -119,10 +113,7 @@ struct Workshop<'a> {
 }
 
 /// Others who read files while the picture goes on.
-pub struct Loader {
-    jobs: Sender<Job>,
-    done: Receiver<Done>,
-}
+pub struct Loader(Crew<Job, Done>);
 
 impl Loader {
     /// Lets others begin to wait for jobs. They go away with the loader, or with the last job that was left.
@@ -134,9 +125,6 @@ impl Loader {
     ) -> Self {
         /// More would take time from the picture, as files have to be unpacked.
         const WORKERS: usize = 2;
-        let (jobs, to_do) = mpsc::channel();
-        let (results, done) = mpsc::channel();
-        let to_do = Arc::new(Mutex::new(to_do));
         let workshop = Arc::new(Workshop {
             game,
             world,
@@ -148,40 +136,31 @@ impl Loader {
             textures: Shelf::default(),
             models: Shelf::default(),
         });
-        for _ in 0..WORKERS {
-            let (to_do, results, workshop) = (to_do.clone(), results.clone(), workshop.clone());
-            scope.spawn(move || {
-                let next = || to_do.lock().unwrap_or_else(PoisonError::into_inner).recv();
-                while let Ok(job) = next() {
-                    // Nobody wants the result any more once the window is closed.
-                    if results.send(workshop.work(job)).is_err() {
-                        break;
-                    }
-                }
-            });
-        }
-        Self { jobs, done }
+        let makers = [(); WORKERS].map(|()| {
+            let workshop = workshop.clone();
+            move || move |job| Some(workshop.work(job))
+        });
+        Self(Crew::new(makers, |shift| drop(scope.spawn(shift))))
     }
 
     /// Asks for a block.
     pub fn ask_for_block(&self, block: Block) {
-        // Without anybody left to do it, it just never comes.
-        _ = self.jobs.send(Job::Block(block));
+        self.0.ask(Job::Block(block));
     }
 
     /// Asks for the grass of a cell.
     pub fn ask_for_grass(&self, cell: [i16; 2]) {
-        _ = self.jobs.send(Job::Grass(cell));
+        self.0.ask(Job::Grass(cell));
     }
 
     /// Something that is done, if there is any.
     pub fn take(&self) -> Option<Done> {
-        self.done.try_recv().ok()
+        self.0.take()
     }
 
     /// Waits until something is done. `None` if nobody works any more.
     pub fn wait(&self) -> Option<Done> {
-        self.done.recv().ok()
+        self.0.wait()
     }
 }
 

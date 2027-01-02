@@ -2,10 +2,7 @@
 
 use std::{
     collections::{BTreeMap, HashMap},
-    sync::{
-        Arc, Weak,
-        mpsc::{self, Receiver, Sender},
-    },
+    sync::{Arc, Weak},
     thread,
 };
 
@@ -28,6 +25,7 @@ use f4_world::{
 use slotmap::SecondaryMap;
 
 use crate::{
+    crew::Crew,
     game::Sources,
     things::{Thing, standing, things_in},
 };
@@ -42,8 +40,7 @@ pub struct Solids {
     pub problems: Vec<String>,
     /// Whose bodies they are. That of ground has no owner.
     owners: SecondaryMap<BodyKey, Owner>,
-    jobs: Sender<Job>,
-    done: Receiver<Done>,
+    readers: Crew<Job, Done>,
     cells: BTreeMap<Place, CellBodies>,
 }
 
@@ -96,11 +93,10 @@ impl Solids {
     /// No bodies yet. Those that will come are read by another thread, which ends with this.
     pub fn new(sources: Sources) -> Self {
         let world = World::new(collision::layers(&sources.forms));
-        let (jobs, to_do) = mpsc::channel();
-        let (results, done) = mpsc::channel();
-        let reader = Reader { sources, known: HashMap::new() };
-        thread::spawn(move || reader.work(&to_do, &results));
-        Self { world, problems: Vec::new(), owners: SecondaryMap::new(), jobs, done, cells: BTreeMap::new() }
+        let mut reader = Reader { sources, known: HashMap::new() };
+        let read = move |job: Job| (job.is_wanted.strong_count() > 0).then(|| reader.read(job));
+        let readers = Crew::new([move || read], |shift| drop(thread::spawn(shift)));
+        Self { world, problems: Vec::new(), owners: SecondaryMap::new(), readers, cells: BTreeMap::new() }
     }
 
     /// Follows what happened to cells.
@@ -117,8 +113,7 @@ impl Solids {
                     });
                     let job = Job { place: *place, is_wanted: Arc::downgrade(&cell.wanted), things: things.collect() };
                     self.cells.insert(*place, cell);
-                    // Without anybody left to read them, there just are no bodies.
-                    _ = self.jobs.send(job);
+                    self.readers.ask(job);
                 }
                 Change::Attached(place) => {
                     if let Some(cell) = self.cells.get_mut(place) {
@@ -139,7 +134,7 @@ impl Solids {
 
     /// Goes on by a frame: puts the bodies of one cell into the world, if there are any that came.
     pub fn go_on(&mut self) {
-        while let Ok(done) = self.done.try_recv() {
+        while let Some(done) = self.readers.take() {
             self.keep(done);
         }
         if let Some(cell) = self.cells.values_mut().find(|cell| cell.is_ready()) {
@@ -150,7 +145,7 @@ impl Solids {
     /// Waits for all bodies that one can touch, and puts them into the world.
     pub fn wait(&mut self) {
         while self.cells.values().any(|cell| cell.is_attached && cell.bodies.is_none())
-            && let Ok(done) = self.done.recv()
+            && let Some(done) = self.readers.wait()
         {
             self.keep(done);
         }
@@ -210,15 +205,6 @@ struct Reader {
 }
 
 impl Reader {
-    /// Does what there is to do until nobody can ask for more.
-    fn work(mut self, jobs: &Receiver<Job>, results: &Sender<Done>) {
-        while let Ok(job) = jobs.recv() {
-            if job.is_wanted.strong_count() > 0 && results.send(self.read(job)).is_err() {
-                break;
-            }
-        }
-    }
-
     fn read(&mut self, Job { place, is_wanted, things }: Job) -> Done {
         // Only this has those that belonged to cells that are gone.
         self.known.retain(|_, system| Arc::strong_count(system) > 1);

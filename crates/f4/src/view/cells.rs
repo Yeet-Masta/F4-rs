@@ -5,17 +5,17 @@
 
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
-    sync::{
-        Arc, Mutex, PoisonError, Weak,
-        mpsc::{self, Receiver, Sender},
-    },
+    sync::{Arc, Mutex, PoisonError, Weak},
     thread::{self, Scope},
 };
 
 use anyhow::Result;
 use f4_core::{maths::Transform, random::Random};
 use f4_forms::{Form, FormId, Forms, Link, inheritance::People, placed::PlacedObject, world::World};
-use f4_game::things::{Thing, things_in};
+use f4_game::{
+    crew::Crew,
+    things::{Thing, things_in},
+};
 use f4_gameplay::{Engine, furnishings::opening::is_open};
 use f4_render::{
     View,
@@ -123,8 +123,7 @@ struct Visited<'a> {
 
 /// What one sees of all cells that are there.
 pub struct Around<'a> {
-    tasks: Sender<Task<'a>>,
-    done: Receiver<Done<'a>>,
+    builders: Crew<Task<'a>, Done<'a>>,
     cells: BTreeMap<Place, Visited<'a>>,
     last_visit: u64,
     /// As they are at this moment.
@@ -158,19 +157,19 @@ impl<'a> Around<'a> {
         /// More do not help, as they wait for each other at the graphics card.
         const MOST: usize = 8;
         let workers = thread::available_parallelism().map_or(1, usize::from).div_ceil(4).min(MOST);
-        let (tasks, to_do) = mpsc::channel();
-        let (results, done) = mpsc::channel();
         let shared = library.noted("joined meshes", SharedFiles::open(game.installed.data()).map_err(Into::into));
         let (shared, preparer) = (shared.unwrap_or_default(), Mutex::new(preparer));
-        let workshop = Arc::new(Workshop { game, people, library: library.clone(), shared, preparer });
-        let to_do = Arc::new(Mutex::new(to_do));
-        for _ in 0..workers {
-            let (to_do, results, workshop) = (Arc::clone(&to_do), results.clone(), Arc::clone(&workshop));
-            scope.spawn(move || workshop.work(&to_do, &results));
-        }
+        let workshop = Arc::new(Workshop { game, library: library.clone(), shared, preparer });
+        let makers = (0..workers).map(|_| {
+            let workshop = Arc::clone(&workshop);
+            move || {
+                let mut heads = Heads::new(game, people);
+                move |task| workshop.work(task, &mut heads)
+            }
+        });
+        let builders = Crew::new(makers, |shift| drop(scope.spawn(shift)));
         Self {
-            tasks,
-            done,
+            builders,
             cells: BTreeMap::new(),
             last_visit: 0,
             lamps: Vec::new(),
@@ -191,8 +190,7 @@ impl<'a> Around<'a> {
                     let mut job = Box::new(Job::new(*place, visit, engine, &self.sky_models, (view, moment)));
                     job.is_wanted = Arc::downgrade(&cell.wanted);
                     self.cells.insert(*place, cell);
-                    // Without anybody left to do it, it just never comes.
-                    _ = self.tasks.send(Task::Build(job));
+                    self.builders.ask(Task::Build(job));
                 }
                 Change::Attached(place) => self.show(*place, true),
                 Change::Detached(place) => self.show(*place, false),
@@ -202,7 +200,7 @@ impl<'a> Around<'a> {
                 }
             }
         }
-        while let Ok(done) = self.done.try_recv() {
+        while let Some(done) = self.builders.take() {
             self.keep(done);
         }
     }
@@ -224,14 +222,13 @@ impl<'a> Around<'a> {
     /// Lets others take something from the graphics card that is gone, and forget what only that needed.
     fn put_away(&self, gone: Option<Box<Scenery<'a>>>) {
         let oldest = self.cells.values().map(|cell| cell.visit).min().unwrap_or(self.last_visit + 1);
-        // Without anybody left to do it, all goes at once anyway.
-        _ = self.tasks.send(Task::PutAway(gone, oldest));
+        self.builders.ask(Task::PutAway(gone, oldest));
     }
 
     /// Waits until everything is ready that the player can see.
     pub fn wait(&mut self) {
         while !self.is_complete()
-            && let Ok(done) = self.done.recv()
+            && let Some(done) = self.builders.wait()
         {
             self.keep(done);
         }
@@ -322,7 +319,6 @@ impl Job {
 /// Everything that somebody needs to make cells ready.
 struct Workshop<'a> {
     game: &'a Game,
-    people: &'a People<'a>,
     library: Library<'a>,
     shared: SharedFiles,
     /// One for all, as it keeps what the graphics card needs a long time for.
@@ -330,25 +326,18 @@ struct Workshop<'a> {
 }
 
 impl<'a> Workshop<'a> {
-    /// Does what there is to do until nobody can ask for more.
-    fn work(&self, to_do: &Mutex<Receiver<Task<'a>>>, results: &Sender<Done<'a>>) {
-        let mut heads = Heads::new(self.game, self.people);
-        let next = || to_do.lock().unwrap_or_else(PoisonError::into_inner).recv();
-        while let Ok(task) = next() {
-            match task {
-                Task::Build(job) if job.is_wanted.strong_count() > 0 => {
-                    let (place, visit) = (job.place, job.visit);
-                    let scenery = Box::new(self.build(*job, &mut heads));
-                    // Nobody wants the result any more once the window is closed.
-                    if results.send(Done { place, visit, scenery }).is_err() {
-                        break;
-                    }
-                }
-                Task::Build(_) => {}
-                Task::PutAway(scenery, oldest) => {
-                    drop(scenery);
-                    self.library.forget_before(oldest);
-                }
+    /// Does a task. Only a cell that is still wanted comes of it.
+    fn work(&self, task: Task<'a>, heads: &mut Heads<'a>) -> Option<Done<'a>> {
+        match task {
+            Task::Build(job) if job.is_wanted.strong_count() > 0 => {
+                let (place, visit) = (job.place, job.visit);
+                Some(Done { place, visit, scenery: Box::new(self.build(*job, heads)) })
+            }
+            Task::Build(_) => None,
+            Task::PutAway(scenery, oldest) => {
+                drop(scenery);
+                self.library.forget_before(oldest);
+                None
             }
         }
     }

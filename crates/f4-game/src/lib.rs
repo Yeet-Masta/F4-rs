@@ -5,6 +5,7 @@
 
 pub mod body;
 pub mod camera;
+pub mod crew;
 pub mod day;
 mod doors;
 pub mod footing;
