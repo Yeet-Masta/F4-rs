@@ -5,7 +5,7 @@ use f4_forms::{
     Any, FormId, Link,
     package::{PackagePlace, PlaceChoice},
 };
-use f4_save::{Part, Reader, Saved, Writer};
+use f4_save::{Reader, Writer, people};
 use f4_world::ReferenceKey;
 use glam::Vec3;
 
@@ -21,31 +21,15 @@ pub(crate) fn load_link(reader: &mut Reader<'_>) -> Result<Option<Link<Any>>> {
     Ok(reader.form()?.link())
 }
 
-/// Writes how many things follow, in one, two or four bytes. The two lowest bits say in how many.
+/// Writes how many things follow.
 pub(crate) fn save_count(count: usize, writer: &mut Writer<'_>) {
-    const MOST: u32 = (1 << 30) - 1;
     // Nobody has that many things.
-    let count = u32::try_from(count).unwrap_or(MOST).min(MOST);
-    match count {
-        0..0x40 => writer.bytes([(count << 2) as u8]),
-        0x40..0x4000 => writer.bytes(((count << 2) as u16 | 1).to_le_bytes()),
-        _ => writer.bytes((count << 2 | 2).to_le_bytes()),
-    }
+    writer.count(u32::try_from(count).unwrap_or(u32::MAX));
 }
 
 /// Reads how many things follow.
 pub(crate) fn load_count(reader: &mut Reader<'_>) -> Result<u32> {
-    let first: u8 = reader.read()?;
-    let count = match first & 3 {
-        0 => u32::from(first),
-        1 => u32::from(u16::from_le_bytes([first, reader.read()?])),
-        2 => {
-            let [second, third, fourth] = reader.read()?;
-            u32::from_le_bytes([first, second, third, fourth])
-        }
-        _ => return Err(invalid("a count has a size that no count has")),
-    };
-    Ok(count >> 2)
+    reader.count()
 }
 
 fn invalid(problem: impl Into<String>) -> Error {
@@ -238,27 +222,13 @@ fn save_numbers(numbers: &[f32], writer: &mut Writer<'_>) {
 /// People who stand around to fill a scene, and would be put elsewhere while nobody looks.
 ///
 /// The original can do that, but never adds anybody: what should do so is empty. So saves have a list without entries,
-/// and entries in a save are skipped, as in the original.
+/// and nobody takes over the entries of a save that has some, as in the original.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct SceneFillers;
 
-impl Saved for SceneFillers {
-    fn parts(&self) -> &'static [Part] {
-        &[Part::SceneFillers]
+impl SceneFillers {
+    /// The list for a save.
+    pub fn saved(self) -> people::SceneFillers {
+        people::SceneFillers { people: Vec::new() }
     }
-
-    fn save(&self, _: Part, writer: &mut Writer<'_>) {
-        save_count(0, writer);
-    }
-
-    fn load(&mut self, _: Part, reader: &mut Reader<'_>) -> Result<()> {
-        for _ in 0..load_count(reader)? {
-            reader.form()?;
-            // When they were last seen, and whether they wait to be put elsewhere.
-            let (_, _): (f32, u8) = (reader.read()?, reader.read()?);
-        }
-        Ok(())
-    }
-
-    fn revert(&mut self) {}
 }

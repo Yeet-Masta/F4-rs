@@ -180,6 +180,14 @@ impl Inventory {
         self.held.push(Held { object, stacks: vec![stack] });
     }
 
+    /// Puts all stacks of a kind behind all others, as a save has them. Those that are alike stay apart until the next
+    /// change.
+    pub(crate) fn append_kind(&mut self, object: FormId, stacks: Vec<Stack>) {
+        if !stacks.is_empty() {
+            self.held.push(Held { object, stacks });
+        }
+    }
+
     /// Takes so many things out of one stack of a kind, and gives how many there were to take.
     ///
     /// The last kind takes the place of one that is used up. If a kind is there twice, this is done to both, as in the
