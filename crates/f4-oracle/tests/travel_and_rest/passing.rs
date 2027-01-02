@@ -3,8 +3,8 @@
 use std::{cell::RefCell, ffi::c_void};
 
 use f4_gameplay::player::resting::{
-    Kind, Resting,
-    passing::{Loneliness, Passing, RestDeed},
+    Kind, Resting, SavesAfterRest,
+    passing::{Loneliness, Passing, RestDeed, pass_hours},
 };
 use f4_oracle::game::game;
 use f4_world::calendar::{Calendar, RestPace};
@@ -128,25 +128,28 @@ fn time_goes_by_in_the_same_way() {
     const FAR: usize = 0x1_45ac_8ae4;
     const FORBIDS_WAITING: (usize, u8) = (0xcf2, 1 << 1);
     let mut game = game();
-    let _replaced = Restored::replace(&mut game, &[
-        (0x1_40e1_3670, answers::end_cast as *const c_void),
-        (0x1_40d1_dc90, answers::time_scale as *const c_void),
-        (0x1_40f0_93c0, answers::clock as *const c_void),
-        (0x1_40f0_93d0, answers::set_clock as *const c_void),
-        (0x1_40f0_5520, nothing as *const c_void),
-        (0x1_40d1_d850, answers::calendar as *const c_void),
-        (0x1_40f0_c0d0, answers::packages as *const c_void),
-        (0x1_40f0_5150, answers::movement as *const c_void),
-        (0x1_40f0_49a0, answers::farther as *const c_void),
-        (0x1_40c6_c7d0, answers::affect as *const c_void),
-        (0x1_40df_6270, answers::heal as *const c_void),
-        (0x1_40df_6370, answers::limbs as *const c_void),
-        (0x1_4064_da60, answers::sky as *const c_void),
-        (0x1_40f0_b2a0, answers::crimes as *const c_void),
-        (0x1_40e1_47e0, answers::effects as *const c_void),
-        (0x1_40d3_bef0, answers::attacks as *const c_void),
-        (0x1_40e9_96f0, answers::wake_up as *const c_void),
-    ]);
+    let _replaced = Restored::replace(
+        &mut game,
+        &[
+            (0x1_40e1_3670, answers::end_cast as *const c_void),
+            (0x1_40d1_dc90, answers::time_scale as *const c_void),
+            (0x1_40f0_93c0, answers::clock as *const c_void),
+            (0x1_40f0_93d0, answers::set_clock as *const c_void),
+            (0x1_40f0_5520, nothing as *const c_void),
+            (0x1_40d1_d850, answers::calendar as *const c_void),
+            (0x1_40f0_c0d0, answers::packages as *const c_void),
+            (0x1_40f0_5150, answers::movement as *const c_void),
+            (0x1_40f0_49a0, answers::farther as *const c_void),
+            (0x1_40c6_c7d0, answers::affect as *const c_void),
+            (0x1_40df_6270, answers::heal as *const c_void),
+            (0x1_40df_6370, answers::limbs as *const c_void),
+            (0x1_4064_da60, answers::sky as *const c_void),
+            (0x1_40f0_b2a0, answers::crimes as *const c_void),
+            (0x1_40e1_47e0, answers::effects as *const c_void),
+            (0x1_40d3_bef0, answers::attacks as *const c_void),
+            (0x1_40e9_96f0, answers::wake_up as *const c_void),
+        ],
+    );
     let mut choices = Choices::new(11);
     let mut passing = Passing::default();
     // SAFETY: a number of the game.
@@ -196,5 +199,66 @@ fn time_goes_by_in_the_same_way() {
             assert!(get::<u32>(me, place::REST) > 0);
         }
         assert!(resting.rest.is_none());
+    }
+}
+
+/// Hours that scripts let go by at once, up to the last step.
+#[test]
+#[ignore = "needs the game in private/"]
+fn hours_go_by_at_once() {
+    const PASS: usize = 0x1_40e9_9870;
+    thread_local! {
+        static LEFT: RefCell<(u32, Vec<String>)> = RefCell::default();
+    }
+    unsafe extern "win64" fn wait(me: Address, hours: u32) {
+        put(me, place::REST, hours * 3600);
+        LEFT.with_borrow_mut(|(_, said)| said.push(format!("waits with saving {}", saves())));
+    }
+    unsafe extern "win64" fn step(me: Address) {
+        let left = get::<u32>(me, place::REST);
+        put(me, place::REST, left.saturating_sub(900));
+        LEFT.with_borrow_mut(|(steps, said)| {
+            *steps += 1;
+            if left <= 900 {
+                said.push(format!("gets up with saving {}", saves()));
+            }
+        });
+    }
+    unsafe extern "win64" fn sky() -> Address {
+        memory(0x400)
+    }
+    /// Whether the game saves after waiting.
+    fn saves() -> bool {
+        // SAFETY: a byte of the game.
+        unsafe { *(0x1_4378_25e0 as *const bool) }
+    }
+    let mut game = game();
+    let _replaced = Restored::replace(
+        &mut game,
+        &[
+            (0x1_41c9_1e10, nothing as *const c_void),
+            (0x1_40e9_9650, wait as *const c_void),
+            (0x1_40ea_1240, step as *const c_void),
+            (0x1_4012_8cb0, sky as *const c_void),
+        ],
+    );
+    for hours in [1_i32, 3, 24] {
+        begin();
+        let me = memory(0x1000);
+        // SAFETY: a variable of the game with this type, and the signature is that of the original.
+        unsafe {
+            game.global::<Address>(global::PLAYER).write(me);
+            game.function::<unsafe extern "win64" fn(Address, i32, bool)>(PASS)(me, hours, false);
+        }
+        let (mut resting, mut passing, mut calendar) = (Resting::default(), Passing::default(), Calendar::default());
+        let pace = RestPace { seconds_per_step: 900 };
+        let steps = pass_hours(hours, &mut resting, &mut passing, &mut calendar, &pace, Loneliness::default());
+        let (theirs, said) = LEFT.take();
+        assert_eq!(steps.len(), theirs as usize);
+        assert_eq!(steps.iter().position(|step| step.is_over), Some(steps.len() - 1));
+        // What should keep the game from saving is over before anybody gets up.
+        assert_eq!(said, ["waits with saving false", "gets up with saving true"]);
+        let after_waiting = SavesAfterRest { after_sleep: true, after_waiting: true };
+        assert!(resting.get_up(&after_waiting, false).saves);
     }
 }

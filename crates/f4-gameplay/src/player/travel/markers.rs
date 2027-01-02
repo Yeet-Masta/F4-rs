@@ -37,6 +37,16 @@ fn with_parents(world: Link<World>, forms: &Forms) -> Vec<Link<World>> {
 }
 
 impl TravelMarkers {
+    /// None yet, for a world.
+    pub fn of(world: Option<Link<World>>) -> Self {
+        Self { markers: Vec::new(), world }
+    }
+
+    /// Whose markers they are.
+    pub fn world(&self) -> Option<Link<World>> {
+        self.world
+    }
+
     /// The markers, in the order of the map.
     pub fn all(&self) -> &[ReferenceKey] {
         &self.markers

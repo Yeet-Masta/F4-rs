@@ -8,6 +8,7 @@
 //! - [`Travel`]: what waits to be done. The steps of a journey are in the parts `arriving`, `fast` and `placing`.
 //! - [`Stage`]: how far a journey is, which the rest of the game is [told](Stage::orders).
 //! - [`SafePlace`]: where the player was last when all was well, and the borders of the world.
+//! - [`FastFlight`]: weather and cells while the player flies.
 //! - [`LastRooms`]: which of several rooms a door led to last.
 //! - [`markers`]: the places on the map, and the marker of the player.
 
@@ -15,9 +16,11 @@ mod arriving;
 mod carrier;
 mod doors;
 mod fast;
+mod flight;
 pub mod markers;
 mod placing;
 mod safe_place;
+mod saved;
 mod stage;
 
 use f4_core::settings::settings;
@@ -28,7 +31,9 @@ use glam::Vec3;
 pub use self::{
     carrier::{Carrier, Deed, LandingSpot, Stand, Zone},
     doors::LastRooms,
+    flight::{FastFlight, FlightChange},
     safe_place::{BorderSettings, Edge, SafePlace, Space, StepBack},
+    saved::Finder,
     stage::{Order, RestMoment, Stage},
 };
 
@@ -76,7 +81,7 @@ pub struct Request {
 impl Request {
     /// To stand somewhere.
     pub fn to(space: Space, position: Vec3, angle: Vec3) -> Self {
-        Self { space: Some(space), position, angle, resets_weather: true, ..Self::default() }
+        Self { space: Some(space), position, angle, resets_weather: true, may_save: true, ..Self::default() }
     }
 
     /// To travel to a marker on the map.

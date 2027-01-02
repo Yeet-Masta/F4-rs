@@ -3,11 +3,7 @@
 use f4_forms::{Link, world_location::WorldLocation};
 use f4_world::{ReferenceKey, cells::Place};
 
-use super::{
-    Carrier, Deed, Request, Space, Stage, Stand, Travel, TravelSettings,
-    placing::Goal,
-    square,
-};
+use super::{Carrier, Deed, Request, Space, Stage, Stand, Travel, TravelSettings, placing::Goal, square};
 
 /// A marker on the map that the player travels to, or what stands for it.
 pub(super) struct Target {

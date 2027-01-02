@@ -6,12 +6,12 @@ use f4_forms::{FormId, FormType, Link, music::MusicType, region::Region};
 use f4_gameplay::player::region::{MusicMessage, PlayerMusic, PlayerRegions, music};
 use f4_oracle::game::game;
 use f4_world::places::regions::Surroundings;
-use glam::{Vec2, Vec3};
+use glam::Vec2;
 
 use crate::{
     original::{Address, Choices, MANY_USERS, begin, get, memory, put},
     plugins::owned,
-    stand_ins::{Restored, nothing},
+    stand_ins::Restored,
 };
 
 /// Where the state of regions has its parts.
@@ -101,7 +101,13 @@ fn regions_end_with_the_cell() {
     // Who left, which cell, and that they left.
     let event = [0_u32, 0, 1];
     // SAFETY: the signature is that of the original, which only reads the last number of the event.
-    unsafe { game.function::<unsafe extern "win64" fn(Address, *const u32, Address) -> u32>(HEAR)(state, event.as_ptr(), state) };
+    unsafe {
+        game.function::<unsafe extern "win64" fn(Address, *const u32, Address) -> u32>(HEAR)(
+            state,
+            event.as_ptr(),
+            state,
+        )
+    };
     ours.leave();
     let count = |list: usize| get::<u32>(state, list + state::COUNT) as usize;
     assert_eq!([ours.around.sounds.len(), ours.around.borders.len()], [count(state::SOUNDS), count(state::BORDERS)]);
@@ -171,15 +177,18 @@ fn music_follows_the_player() {
     type Hear = unsafe extern "win64" fn(Address, Address, Address) -> u32;
     let mut game = game();
     begin();
-    let _replaced = Restored::replace(&mut game, &[
-        (0x1_4248_6d40, answers::message as *const c_void),
-        (0x1_4002_3870, answers::person as *const c_void),
-        (0x1_4015_2c90, answers::cell as *const c_void),
-        (0x1_403b_50f0, answers::music_of as *const c_void),
-        (0x1_4082_fd90, answers::music_of as *const c_void),
-        (0x1_40d0_6bc0, answers::read_number as *const c_void),
-        (0x1_4293_6c62, answers::itself as *const c_void),
-    ]);
+    let _replaced = Restored::replace(
+        &mut game,
+        &[
+            (0x1_4248_6d40, answers::message as *const c_void),
+            (0x1_4002_3870, answers::person as *const c_void),
+            (0x1_4015_2c90, answers::cell as *const c_void),
+            (0x1_403b_50f0, answers::music_of as *const c_void),
+            (0x1_4082_fd90, answers::music_of as *const c_void),
+            (0x1_40d0_6bc0, answers::read_number as *const c_void),
+            (0x1_4293_6c62, answers::itself as *const c_void),
+        ],
+    );
     let kinds: Vec<_> = (0..4_u32)
         .map(|number| {
             let kind = memory(0x80);
@@ -241,5 +250,4 @@ fn music_follows_the_player() {
         let last = (!last.is_null()).then(|| FormId(get(last, 0x14)));
         assert_eq!(ours.of_cell().map(|music| music.id), last, "step {step}");
     }
-    let _ = (nothing as *const c_void, Vec3::ZERO);
 }

@@ -2,11 +2,7 @@
 
 use glam::Vec3;
 
-use super::{
-    Carrier, Deed, Space, Stage, Travel, TravelSettings,
-    arriving::Target,
-    placing::Goal,
-};
+use super::{Carrier, Deed, Space, Stage, Travel, TravelSettings, arriving::Target, placing::Goal};
 
 /// How far to the side of the player their horse is, in game units, if they do not sit on it and the place has no
 /// marker for it.

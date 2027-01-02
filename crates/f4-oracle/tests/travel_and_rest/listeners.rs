@@ -94,23 +94,26 @@ fn others_do_the_same_meanwhile() {
 
     let mut game = game();
     begin();
-    let _replaced = Restored::replace(&mut game, &[
-        // How many threads load things, which there is no need for here.
-        (0x1_41b4_8700, nothing as *const c_void),
-        (0x1_41ca_f2a0, nothing as *const c_void),
-        (0x1_4035_de00, nothing as *const c_void),
-        (0x1_41ca_45c0, nothing as *const c_void),
-        (0x1_400e_57f0, nothing as *const c_void),
-        (0x1_4039_2290, nothing as *const c_void),
-        (0x1_4018_c5b0, answers::stop_loading as *const c_void),
-        (0x1_4018_c890, answers::resume as *const c_void),
-        (0x1_4253_0c50, answers::forget_obstacles as *const c_void),
-        (0x1_424a_5210, answers::finish_ways as *const c_void),
-        (0x1_40f2_87d0, answers::as_if_far as *const c_void),
-        (0x1_40f2_8710, answers::as_near as *const c_void),
-        (0x1_4002_3740, answers::person as *const c_void),
-        (0x1_40da_dbf0, answers::mover_of as *const c_void),
-    ]);
+    let _replaced = Restored::replace(
+        &mut game,
+        &[
+            // How many threads load things, which there is no need for here.
+            (0x1_41b4_8700, nothing as *const c_void),
+            (0x1_41ca_f2a0, nothing as *const c_void),
+            (0x1_4035_de00, nothing as *const c_void),
+            (0x1_41ca_45c0, nothing as *const c_void),
+            (0x1_400e_57f0, nothing as *const c_void),
+            (0x1_4039_2290, nothing as *const c_void),
+            (0x1_4018_c5b0, answers::stop_loading as *const c_void),
+            (0x1_4018_c890, answers::resume as *const c_void),
+            (0x1_4253_0c50, answers::forget_obstacles as *const c_void),
+            (0x1_424a_5210, answers::finish_ways as *const c_void),
+            (0x1_40f2_87d0, answers::as_if_far as *const c_void),
+            (0x1_40f2_8710, answers::as_near as *const c_void),
+            (0x1_4002_3740, answers::person as *const c_void),
+            (0x1_40da_dbf0, answers::mover_of as *const c_void),
+        ],
+    );
     let (bumps, people) = (memory(0x40), memory(0x400));
     put(people, 0x40, memory(0x40));
     put(people, 0x50, 2_u32);

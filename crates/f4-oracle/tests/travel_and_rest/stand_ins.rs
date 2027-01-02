@@ -198,10 +198,7 @@ pub fn reference(number: u32) -> Address {
     let (stand, [is_own, is_dead]) = scene(|scene| (scene.stand(number), scene.mount_state(number)));
     let (is_flying, has_cell) = scene(|scene| (scene.is_flying, scene.mount_has_cell));
     let object = memory(0x400);
-    set_functions(object, 0, &[
-        (0x600 / 8, is_dead_stand_in as *const c_void),
-        (0x7c8 / 8, take_off as *const c_void),
-    ]);
+    set_functions(object, 0, &[(0x600 / 8, is_dead_stand_in as *const c_void), (0x7c8 / 8, take_off as *const c_void)]);
     put(object, 0x14, number);
     put(object, 0x28, MANY_USERS);
     put(object, 0x80, [is_own, is_dead]);
@@ -410,7 +407,8 @@ unsafe extern "win64" fn is_open(_: Address, name: usize) -> bool {
 pub unsafe extern "win64" fn resolve(handle: *const u32, found: *mut Address) -> bool {
     // SAFETY: the game passes a handle and a place for a reference.
     let handle = unsafe { *handle };
-    let number = (handle != no_handle()).then(|| handle - HANDLES).filter(|&number| scene(|scene| scene.is_there(number)));
+    let number =
+        (handle != no_handle()).then(|| handle - HANDLES).filter(|&number| scene(|scene| scene.is_there(number)));
     let object = number.map_or(ptr::null_mut(), reference);
     // SAFETY: as above.
     unsafe { found.write(object) };
@@ -1132,16 +1130,20 @@ pub fn make(game: &Game, made_up: &Scene, waits: u32) -> Address {
             ..State::default()
         };
     });
-    set_functions(me, 0, &[
-        (0x420 / 8, nothing as *const c_void),
-        (0x458 / 8, nothing as *const c_void),
-        (0x460 / 8, model as *const c_void),
-        (0x638 / 8, heading as *const c_void),
-        (0x648 / 8, hands as *const c_void),
-        (0x650 / 8, stand_at as *const c_void),
-        (0x668 / 8, sit as *const c_void),
-        (0x950 / 8, show_player as *const c_void),
-    ]);
+    set_functions(
+        me,
+        0,
+        &[
+            (0x420 / 8, nothing as *const c_void),
+            (0x458 / 8, nothing as *const c_void),
+            (0x460 / 8, model as *const c_void),
+            (0x638 / 8, heading as *const c_void),
+            (0x648 / 8, hands as *const c_void),
+            (0x650 / 8, stand_at as *const c_void),
+            (0x668 / 8, sit as *const c_void),
+            (0x950 / 8, show_player as *const c_void),
+        ],
+    );
     set_functions(me, 0x48, &[(0x20 / 8, nothing as *const c_void)]);
     set_functions(me, 0x110, &[(0x38 / 8, effects as *const c_void)]);
     set_functions(me, 0x128, &[(0x110 / 8, put_weapon_away as *const c_void), (0x120 / 8, sits as *const c_void)]);

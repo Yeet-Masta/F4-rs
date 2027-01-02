@@ -81,29 +81,36 @@ mod answers {
 }
 
 fn prepare(game: &mut Game) -> Restored {
-    Restored::replace(game, &[
-        (0x1_40e0_f2c0, stand_ins::mount as *const c_void),
-        (0x1_4040_f290, stand_ins::world_of as *const c_void),
-        (0x1_4002_4370, stand_ins::nothing as *const c_void),
-        (0x1_40f0_1c70, answers::is_within as *const c_void),
-        (0x1_4049_3200, answers::has_borders as *const c_void),
-        (0x1_403d_f920, answers::enter as *const c_void),
-        (0x1_4011_3480, answers::cell as *const c_void),
-        (0x1_40d7_3a00, answers::controller as *const c_void),
-        (0x1_41d8_1150, stand_ins::nothing as *const c_void),
-        (0x1_41ba_3be0, stand_ins::nothing as *const c_void),
-        (0x1_40ae_1e90, answers::tell as *const c_void),
-        (0x1_40e4_8eb0, answers::spot as *const c_void),
-    ])
+    Restored::replace(
+        game,
+        &[
+            (0x1_40e0_f2c0, stand_ins::mount as *const c_void),
+            (0x1_4040_f290, stand_ins::world_of as *const c_void),
+            (0x1_4002_4370, stand_ins::nothing as *const c_void),
+            (0x1_40f0_1c70, answers::is_within as *const c_void),
+            (0x1_4049_3200, answers::has_borders as *const c_void),
+            (0x1_403d_f920, answers::enter as *const c_void),
+            (0x1_4011_3480, answers::cell as *const c_void),
+            (0x1_40d7_3a00, answers::controller as *const c_void),
+            (0x1_41d8_1150, stand_ins::nothing as *const c_void),
+            (0x1_41ba_3be0, stand_ins::nothing as *const c_void),
+            (0x1_40ae_1e90, answers::tell as *const c_void),
+            (0x1_40e4_8eb0, answers::spot as *const c_void),
+        ],
+    )
 }
 
 /// Everybody who can be moved has a body, a model, and physics that hold them up or not.
 fn give_body(who: Address, is_held_up: Option<bool>) {
-    set_functions(who, 0, &[
-        (0x458 / 8, answers::model as *const c_void),
-        (0x460 / 8, answers::model as *const c_void),
-        (0x650 / 8, answers::stand_at as *const c_void),
-    ]);
+    set_functions(
+        who,
+        0,
+        &[
+            (0x458 / 8, answers::model as *const c_void),
+            (0x460 / 8, answers::model as *const c_void),
+            (0x650 / 8, answers::stand_at as *const c_void),
+        ],
+    );
     let controller = is_held_up.map_or(ptr::null_mut(), |is_held_up| {
         let controller = memory(0x400);
         put(controller, 0x300, u32::from(is_held_up) << 8);

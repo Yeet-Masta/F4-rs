@@ -42,7 +42,8 @@ impl<'a> Ours<'a> {
             Deed::ShowPlayer => named(&["update", "camera"]),
             Deed::EndFights => named(&["detection"]),
             Deed::SpreadOut => {
-                let people = self.scene.people.iter().filter(|&&(who, is_driven)| self.scene.is_there(who) && !is_driven);
+                let people =
+                    self.scene.people.iter().filter(|&&(who, is_driven)| self.scene.is_there(who) && !is_driven);
                 people.map(|&(who, _)| Did::Part("safe point", who)).collect()
             }
             _ => Vec::new(),

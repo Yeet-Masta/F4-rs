@@ -2,7 +2,7 @@
 
 use f4_world::calendar::{Calendar, Rest, RestPace};
 
-use super::Resting;
+use super::{Kind, Resting};
 
 /// Something that goes on by a step of a rest, in this order.
 ///
@@ -99,6 +99,30 @@ impl Passing {
         ]);
         RestStep { deeds, is_over: resting.rest.is_none() }
     }
+}
+
+/// Lets hours go by at once, as scripts and the console can, and gives all steps.
+///
+/// The player waits for that, so the game can save by itself when they [get up](Resting::get_up). The original has a
+/// choice that should keep it from that, but it is over before the first step, and has no effect.
+pub fn pass_hours(
+    hours: i32,
+    resting: &mut Resting,
+    passing: &mut Passing,
+    calendar: &mut Calendar,
+    pace: &RestPace,
+    around: Loneliness,
+) -> Vec<RestStep> {
+    resting.begin(Kind::Wait, hours, calendar.days_passed);
+    let mut steps = Vec::new();
+    while let Some(before) = resting.rest {
+        steps.push(passing.go_on(resting, calendar, pace, around));
+        if resting.rest == Some(before) {
+            // A mod can make steps that take no time. The original never ends then.
+            break;
+        }
+    }
+    steps
 }
 
 #[cfg(test)]

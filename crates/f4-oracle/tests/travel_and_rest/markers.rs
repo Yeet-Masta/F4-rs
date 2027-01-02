@@ -121,12 +121,15 @@ fn placed() -> (References, HashMap<Link<World>, Vec<ReferenceKey>>) {
 }
 
 fn replaced(game: &mut Game) -> Restored {
-    Restored::replace(game, &[
-        (0x1_4040_f290, answers::world as *const c_void),
-        (0x1_4047_fcc0, answers::marker as *const c_void),
-        (0x1_4041_1410, answers::handle_of as *const c_void),
-        (0x1_40ee_8bf0, answers::tell as *const c_void),
-    ])
+    Restored::replace(
+        game,
+        &[
+            (0x1_4040_f290, answers::world as *const c_void),
+            (0x1_4047_fcc0, answers::marker as *const c_void),
+            (0x1_4041_1410, answers::handle_of as *const c_void),
+            (0x1_40ee_8bf0, answers::tell as *const c_void),
+        ],
+    )
 }
 
 /// The numbers in a list of the game.
@@ -208,8 +211,7 @@ fn the_marker_of_the_player_points_to_the_same() {
     }
     let mut game = game();
     begin();
-    let _replaced =
-        Restored::replace(&mut game, &[(0x1_4000_a8a0, doors::handle_of as *const c_void)]);
+    let _replaced = Restored::replace(&mut game, &[(0x1_4000_a8a0, doors::handle_of as *const c_void)]);
     let mut choices = Choices::new(9);
     for _ in 0..200 {
         let me = memory(0x1000);

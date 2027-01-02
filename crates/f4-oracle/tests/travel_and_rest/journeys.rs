@@ -71,7 +71,10 @@ fn compare(round_number: u32, scene: &Scene, me: Address, has_moved: [bool; 2], 
     }
     assert_eq!(tilts.len(), turns.len());
     for (angle, [sine, cosine]) in tilts.into_iter().zip(turns) {
-        assert!((angle.sin() - sine).abs() < 1e-5 && (angle.cos() - cosine).abs() < 1e-5, "journey {round_number}: {angle} {sine} {cosine}");
+        assert!(
+            (angle.sin() - sine).abs() < 1e-5 && (angle.cos() - cosine).abs() < 1e-5,
+            "journey {round_number}: {angle} {sine} {cosine}"
+        );
     }
     assert_eq!(has_moved[0], has_moved[1], "journey {round_number}");
     assert_eq!(travel.requested(), get_request(part(me, place::QUEUED)).as_ref(), "journey {round_number}");
@@ -105,9 +108,7 @@ fn the_player_is_put_elsewhere_in_the_same_way() {
         let waits = if choices.one_in(400) { choices.0.below(3) } else { 0 };
         let me = make(&game, &scene, waits);
         // SAFETY: the signature is that of the original, and everything that it asks is there.
-        let theirs = unsafe {
-            game.function::<unsafe extern "win64" fn(Address) -> bool>(HANDLE_REQUEST)(me)
-        };
+        let theirs = unsafe { game.function::<unsafe extern "win64" fn(Address) -> bool>(HANDLE_REQUEST)(me) };
         let (mut ours, mut travel) = (Ours::new(&scene), travel(&scene));
         let settings = TravelSettings { speed: scene.speed, lands: scene.lands, saves: scene.saves };
         let has_moved = travel.go_on(&settings, scene.is_survival, &mut ours);

@@ -135,19 +135,22 @@ fn regions_sound_the_same() {
     const AT_ONCE: usize = 0x1_4378_7d28;
     let mut game = game();
     begin();
-    let _replaced = Restored::replace(&mut game, &[
-        (0x1_41ac_9a70, answers::manager as *const c_void),
-        (0x1_41ac_d610, nothing as *const c_void),
-        (0x1_41ac_a5d0, answers::handle as *const c_void),
-        (0x1_41ac_8ae0, nothing as *const c_void),
-        (0x1_41ac_89f0, answers::begin as *const c_void),
-        (0x1_41ac_8150, answers::is_playing as *const c_void),
-        (0x1_41ac_8a60, answers::end as *const c_void),
-        (0x1_41ac_ceb0, answers::listener as *const c_void),
-        (0x1_41ac_cf10, answers::distance as *const c_void),
-        (0x1_41ac_8680, answers::place as *const c_void),
-        (0x1_41ac_8040, answers::play as *const c_void),
-    ]);
+    let _replaced = Restored::replace(
+        &mut game,
+        &[
+            (0x1_41ac_9a70, answers::manager as *const c_void),
+            (0x1_41ac_d610, nothing as *const c_void),
+            (0x1_41ac_a5d0, answers::handle as *const c_void),
+            (0x1_41ac_8ae0, nothing as *const c_void),
+            (0x1_41ac_89f0, answers::begin as *const c_void),
+            (0x1_41ac_8150, answers::is_playing as *const c_void),
+            (0x1_41ac_8a60, answers::end as *const c_void),
+            (0x1_41ac_ceb0, answers::listener as *const c_void),
+            (0x1_41ac_cf10, answers::distance as *const c_void),
+            (0x1_41ac_8680, answers::place as *const c_void),
+            (0x1_41ac_8040, answers::play as *const c_void),
+        ],
+    );
     let (manager, state, cells, sky, weather) =
         (memory(0x400), memory(0x80), memory(0x200), memory(0x100), memory(0x1000));
     put(manager, 0x20c, 1_u8);

@@ -115,7 +115,7 @@ impl SafePlace {
     /// A request to go back there with a loading screen, for who fell out of the world.
     pub fn request(&self, angle: Vec3) -> Option<Request> {
         let (space, position) = self.last?;
-        Some(Request { may_save: true, ..Request::to(space, position, angle) })
+        Some(Request::to(space, position, angle))
     }
 }
 
