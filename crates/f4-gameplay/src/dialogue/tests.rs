@@ -4,7 +4,6 @@ use f4_core::random::Random;
 use f4_formats::plugin::{Header, Tag};
 use f4_forms::{
     FormId, Forms, Link,
-    answer::Answer,
     condition::Condition,
     dialogue::Topic,
     load_order::{Plugin, Slot},

@@ -19,6 +19,25 @@ pub struct Date {
     pub hour: f32,
 }
 
+impl Date {
+    /// Whether so many days are over since this date, by the strange rules of [`Memory::wake`].
+    pub(crate) fn is_over_after(self, days: f32, now: Self) -> bool {
+        const HOURS: f32 = 24.0;
+        /// What the original takes for the last hour of a day.
+        const LAST_HOUR: f32 = 23.0;
+
+        let is_later_day = now.day > self.day || now.month > self.month || now.year > self.year;
+        let hour = self.hour + days * HOURS;
+        if hour > LAST_HOUR {
+            is_later_day && now.hour >= hour - LAST_HOUR
+        } else if is_later_day {
+            now.hour <= hour || hour.is_nan()
+        } else {
+            now.hour >= hour
+        }
+    }
+}
+
 /// What was said so far.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Memory {
@@ -50,6 +69,11 @@ impl Memory {
     /// Whether an answer has to wait until it can be said again.
     pub fn is_resting(&self, answer: Link<Answer>) -> bool {
         self.resting.contains_key(&answer)
+    }
+
+    /// Lets an answer count as one that the player has not heard yet.
+    pub fn forget_heard(&mut self, answer: Link<Answer>) {
+        self.heard.remove(&answer);
     }
 
     /// Remembers that an answer was said to its end.
@@ -95,7 +119,7 @@ impl Memory {
                     Some(global) => globals(global),
                     None => f32::from(form.data.reset_time) * (1.0 / 65_535.0),
                 };
-                !is_over(*said, days, now)
+                !said.is_over_after(days, now)
             })
         });
     }
@@ -144,22 +168,5 @@ impl Memory {
 
     pub(super) fn forget_group(&mut self, group: Link<Answer>) {
         self.of_group.remove(&group);
-    }
-}
-
-/// Whether the time of an answer is over that was said at a date.
-fn is_over(said: Date, days: f32, now: Date) -> bool {
-    const HOURS: f32 = 24.0;
-    /// What the original takes for the last hour of a day.
-    const LAST_HOUR: f32 = 23.0;
-
-    let is_later_day = now.day > said.day || now.month > said.month || now.year > said.year;
-    let hour = said.hour + days * HOURS;
-    if hour > LAST_HOUR {
-        is_later_day && now.hour >= hour - LAST_HOUR
-    } else if is_later_day {
-        now.hour <= hour || hour.is_nan()
-    } else {
-        now.hour >= hour
     }
 }

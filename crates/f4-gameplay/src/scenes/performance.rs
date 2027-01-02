@@ -1,17 +1,20 @@
 //! A scene while it goes on.
 
+use std::collections::BTreeMap;
+
 use f4_core::{random::Random, settings::settings};
 use f4_forms::{
     Forms, Link,
     quest::Quest,
     scene::{Action, ActionKind, NextScene, Scene, Timer},
 };
+use f4_world::ReferenceKey;
 
 use super::{
-    Cast, Doing, Plan, Presence,
+    Cast, Deed, Doing, Plan, Presence,
     plan::{IS_FOR_WALK_AWAY, KEEPS_QUIET, is_in_phase, stage},
 };
-use crate::dialogue::Talk;
+use crate::{dialogue::Talk, radio::Broadcast};
 
 settings! {
     /// How far the player can be from a scene.
@@ -122,6 +125,7 @@ struct PhaseState {
 struct ActionState {
     is_active: bool,
     is_complete: bool,
+    deed: Deed,
     timer: TimerState,
     /// How long it takes until something is said again, in seconds.
     pause: f32,
@@ -161,6 +165,20 @@ pub struct Performance {
     player_walked_away: bool,
     /// Whether it goes on as soon as all actors can.
     asks_actors_again: bool,
+    /// Whether it is a talk between two people that began on its own.
+    is_small_talk: bool,
+    /// How long it stays at its end before it is over, in seconds.
+    lingers: Option<f32>,
+    /// What is sent on the radio, by the place of the action.
+    broadcasts: BTreeMap<usize, Broadcast>,
+    /// Whether the player could hear it on the radio.
+    was_heard: bool,
+    /// Who spoke last, by their number in the quest. The camera looks at them.
+    pub speaker: Option<u32>,
+    /// To whom that was said.
+    pub listener: Option<ReferenceKey>,
+    /// Whether people turn to whom they look at, also if they have furniture that they need not leave for that.
+    pub turns_to_targets: bool,
 }
 
 impl Performance {
@@ -181,6 +199,13 @@ impl Performance {
             should_end: false,
             player_walked_away: false,
             asks_actors_again: false,
+            is_small_talk: false,
+            lingers: None,
+            broadcasts: BTreeMap::new(),
+            was_heard: false,
+            speaker: None,
+            listener: None,
+            turns_to_targets: false,
         }
     }
 
@@ -192,6 +217,93 @@ impl Performance {
     /// Whether it goes on, or begins as soon as the actors are ready.
     pub fn is_active(&self) -> bool {
         self.is_active
+    }
+
+    /// Whether it is a talk between two people that began on its own.
+    pub fn is_small_talk(&self) -> bool {
+        self.is_small_talk
+    }
+
+    /// Makes it a talk between two people that begins on its own, when both have time.
+    pub fn make_small_talk(&mut self) {
+        self.is_small_talk = true;
+    }
+
+    /// What an actor has done in the action in this place.
+    pub(super) fn deed(&mut self, place: usize) -> &mut Deed {
+        &mut self.actions[place].deed
+    }
+
+    /// The same, to look at it.
+    pub(super) fn deed_at(&self, place: usize) -> &Deed {
+        &self.actions[place].deed
+    }
+
+    /// Whether the action in this place goes on.
+    pub(super) fn is_action_active(&self, place: usize) -> bool {
+        self.actions[place].is_active
+    }
+
+    /// Whether the action in this place is complete.
+    pub(super) fn is_action_complete(&self, place: usize) -> bool {
+        self.actions[place].is_complete
+    }
+
+    /// Whether the player has walked away.
+    pub(super) fn has_lost_player(&self) -> bool {
+        self.player_walked_away
+    }
+
+    /// Notes who speaks to whom, if the camera or the player follows that.
+    pub(super) fn note_talk(&mut self, speaker: u32, listener: Option<ReferenceKey>) {
+        if self.follows_talk() {
+            (self.speaker, self.listener) = (Some(speaker), listener);
+        }
+    }
+
+    /// Notes to whom something is said from now on.
+    pub(super) fn note_listener(&mut self, listener: Option<ReferenceKey>) {
+        if self.follows_talk() {
+            self.listener = listener;
+        }
+    }
+
+    /// Notes who begins it with a line, and to whom that is said. Somebody who is not in it is nobody.
+    pub(super) fn note_first_talk(&mut self, speaker: Option<u32>, listener: Option<ReferenceKey>) {
+        if self.follows_talk() {
+            self.speaker = speaker;
+            self.listener = listener.or(self.listener);
+        }
+    }
+
+    /// What it sends on the radio in an action.
+    pub(super) fn on_air(&mut self, place: usize) -> (&Plan, &mut Broadcast, &mut bool) {
+        (&self.plan, self.broadcasts.entry(place).or_default(), &mut self.was_heard)
+    }
+
+    /// Lets it stay for some seconds when all phases are over.
+    pub(super) fn linger(&mut self, seconds: f32) {
+        self.lingers = Some(seconds);
+    }
+
+    /// Whether something is said again and again.
+    pub(super) fn repeats(&self, place: usize) -> bool {
+        is_looping(&self.plan.actions[place])
+    }
+
+    /// Lets the phase end before all is done in it, as far as scripts are told.
+    pub(super) fn end_phase_early(&mut self) -> Option<Event> {
+        let phase = self.phase.filter(|&phase| self.phases.get(phase).is_some_and(|phase| !phase.asked_scripts))?;
+        Some(self.tell_end(phase))
+    }
+
+    fn follows_talk(&self) -> bool {
+        self.plan.has_camera || self.plan.is_with_player
+    }
+
+    /// Whether it waits for the scripts of its end.
+    pub fn is_ending(&self) -> bool {
+        self.is_ending
     }
 
     /// Whether it is paused.
@@ -229,6 +341,17 @@ impl Performance {
         self.phase = None;
         self.start();
         self.next_phase = Some(phase);
+    }
+
+    /// Notes that the player has to go back to it, after they were taken away. It is paused until then.
+    pub(super) fn wait_for_player(&mut self) {
+        self.is_paused = true;
+        self.asks_actors_again = true;
+    }
+
+    /// Whether it is about to end.
+    pub fn is_about_to_end(&self) -> bool {
+        self.should_end
     }
 
     /// Lets it end in the next frame.
@@ -286,12 +409,12 @@ impl Performance {
             return self.pause(by);
         }
         self.disturbances.retain(|&other| other != by);
-        if self.disturbances.is_empty() {
+        if self.disturbances.is_empty() && !self.is_small_talk {
             self.is_paused = false;
             self.restart_actions(director);
         }
-        if director.cast.can_begin(&self.plan) {
-            director.cast.gather(&self.plan);
+        if director.cast.can_begin(self, director.dice) {
+            director.cast.gather(self);
         }
     }
 
@@ -331,10 +454,10 @@ impl Performance {
     }
 
     fn begin<C: Cast>(&mut self, director: &mut Director<'_, C>) {
-        if !director.cast.can_begin(&self.plan) {
+        if !director.cast.can_begin(self, director.dice) {
             return;
         }
-        director.cast.gather(&self.plan);
+        director.cast.gather(self);
         director.events.push(Event::Begins { part: Part::Scene, stage: self.plan.quest_stages[0] });
         self.phase = Some(self.next_phase.take().unwrap_or(0));
         // With the player, nothing waits for the scripts.
@@ -345,9 +468,9 @@ impl Performance {
         let is_over = |by| self.disturbances.contains(&by) && !director.cast.is_disturbed(&self.plan, by);
         let has_others = |by| self.disturbances.iter().any(|&other| other != by);
         if is_over(Disturbance::Dialogue) {
-            if !has_others(Disturbance::Dialogue) && director.cast.can_begin(&self.plan) {
+            if !has_others(Disturbance::Dialogue) && director.cast.can_begin(self, director.dice) {
                 self.go_on_after(Disturbance::Dialogue);
-                director.cast.gather(&self.plan);
+                director.cast.gather(self);
                 self.restart_actions(director);
             }
         } else if let Some(by) = [Disturbance::Combat, Disturbance::WatchedCombat].into_iter().find(|&by| is_over(by)) {
@@ -355,10 +478,10 @@ impl Performance {
             self.restart_actions(director);
         } else if !director.cast.player_is_elsewhere(&self.plan)
             && self.asks_actors_again
-            && director.cast.can_begin(&self.plan)
+            && director.cast.can_begin(self, director.dice)
         {
             self.is_paused = false;
-            director.cast.gather(&self.plan);
+            director.cast.gather(self);
         }
     }
 
@@ -385,7 +508,7 @@ impl Performance {
             return;
         }
         self.stop_actions(director);
-        director.cast.dismiss(&self.plan);
+        director.cast.dismiss(self);
         self.phases.fill(PhaseState::default());
         self.phase = None;
         self.next_phase = None;
@@ -394,6 +517,7 @@ impl Performance {
         self.is_ending = false;
         self.is_active = false;
         self.is_paused = false;
+        self.lingers = None;
         self.disturbances.clear();
         self.player_walked_away = false;
         director.events.extend(self.plan.quest.filter(|_| self.plan.stops_quest).map(Event::StopQuest));
@@ -410,7 +534,7 @@ impl Performance {
             self.phase = Some(next);
         }
         let Some(&PhaseState { is_active, .. }) = self.phases.get(phase) else {
-            return self.repeat_or_end(director);
+            return self.repeat_or_end(director, seconds);
         };
         let goes_on = if is_active {
             self.update_actions(director, phase, seconds);
@@ -427,7 +551,12 @@ impl Performance {
         }
     }
 
-    fn repeat_or_end<C: Cast>(&mut self, director: &mut Director<'_, C>) {
+    fn repeat_or_end<C: Cast>(&mut self, director: &mut Director<'_, C>, seconds: f32) {
+        if let Some(left) = self.lingers.as_mut().filter(|left| **left > 0.0) {
+            *left -= seconds;
+            return;
+        }
+        self.lingers = None;
         let (cast, quest) = (&mut *director.cast, self.plan.quest);
         let can_repeat = |condition: &_| cast.is_true(condition, Talk::default(), quest);
         if self.plan.repeats && self.plan.conditions.hold(can_repeat) {
@@ -479,12 +608,18 @@ impl Performance {
     }
 
     fn ask_end_scripts<C>(&mut self, director: &mut Director<'_, C>, phase: usize) {
+        let event = self.tell_end(phase);
+        director.events.push(event);
+    }
+
+    /// Notes that scripts are told of the end of a phase.
+    fn tell_end(&mut self, phase: usize) -> Event {
         let state = &mut self.phases[phase];
         (state.asked_scripts, state.scripts_are_over) = (true, false);
         let stage = stage(self.plan.phases[phase].quest_stages[1]);
         // If the player has just walked away, the original already takes the place of the next phase.
         let part = Part::Phase(self.phase.unwrap_or(phase));
-        director.events.push(Event::Ends { part, stage });
+        Event::Ends { part, stage }
     }
 
     /// Lets actions begin, go on and end, and finds out whether the phase has to wait for any.
@@ -572,12 +707,18 @@ impl Performance {
                     return;
                 }
                 state.is_active = true;
-                if director.cast.start(&self.plan, action) == Doing::IsOver {
+                let pause = match kind {
+                    ActionKind::Speech(speech) if is_looping(action) => {
+                        Some([speech.min_loop_time, speech.max_loop_time])
+                    }
+                    _ => None,
+                };
+                let doing = director.cast.start(self, place, director.dice);
+                if matches!(doing, Doing::IsOver | Doing::IsImpossible) {
                     self.end_action(director, place);
-                } else if let ActionKind::Speech(speech) = kind
-                    && is_looping(action)
-                {
-                    state.pause = director.dice.between(speech.min_loop_time, speech.max_loop_time);
+                }
+                if let Some([min, max]) = pause.filter(|_| doing != Doing::IsImpossible) {
+                    self.actions[place].pause = director.dice.between(min, max);
                 }
             }
         }
@@ -592,21 +733,23 @@ impl Performance {
                 if timer.elapsed >= timer.limit { Doing::IsOver } else { Doing::GoesOn }
             }
             ActionKind::StartScenes { .. } => Doing::GoesOn,
-            _ => director.cast.update(&self.plan, action),
+            _ => director.cast.update(self, place, director.dice),
         };
         match doing {
             Doing::GoesOn | Doing::BeginsSceneAnew => {}
-            Doing::IsOver => {
-                let is_looping = is_looping(action);
-                self.end_action(director, place);
-                if is_looping {
-                    self.start_action(director, place, seconds);
-                }
-            }
+            Doing::IsComplete => self.actions[place].is_complete = true,
+            Doing::IsOver | Doing::IsImpossible => self.end_action(director, place),
             Doing::BeginsAgain => {
                 self.actions[place].is_complete = false;
                 self.start_action(director, place, seconds);
             }
+        }
+        // What is said again and again begins anew as soon as nobody speaks.
+        if is_looping(&self.plan.actions[place])
+            && doing != Doing::IsImpossible
+            && !director.cast.is_talking(self, place)
+        {
+            self.start_action(director, place, seconds);
         }
         doing
     }
@@ -627,15 +770,45 @@ impl Performance {
             ActionKind::Timer(_) => (state.timer.asked_scripts, state.timer.scripts_are_over) = (false, false),
             ActionKind::StartScenes { .. } => {}
             ActionKind::Packages(_) => {
-                director.cast.end(&self.plan, action);
+                director.cast.end(self, place, director.dice);
                 // Actors keep to it until the phase is over.
-                state.is_complete = true;
+                self.actions[place].is_complete = true;
                 return;
             }
-            _ => director.cast.end(&self.plan, action),
+            _ => return self.end_talk(director.cast, place, director.dice),
         }
+        self.finish_action(place);
+    }
+
+    /// Lets somebody end what they say or send in an action, unless they have to go on.
+    pub(super) fn end_talk<C: Cast>(&mut self, cast: &mut C, place: usize, dice: &mut Random) {
+        if cast.end(self, place, dice) {
+            self.finish_action(place);
+        }
+    }
+
+    fn finish_action(&mut self, place: usize) {
+        let is_looping = self.repeats(place);
+        let state = &mut self.actions[place];
         state.is_active = false;
-        state.is_complete |= !is_looping(action);
+        state.is_complete |= !is_looping;
+    }
+
+    /// Lets an actor begin again with all that they do now, as somebody else took the part.
+    pub fn restart_actor<C: Cast>(&mut self, director: &mut Director<'_, C>, actor: u32) {
+        if self.plan.quest.and_then(|quest| director.cast.reference(quest, actor)).is_none() {
+            return;
+        }
+        director.cast.gather(self);
+        for place in 0..self.actions.len() {
+            let action = &self.plan.actions[place];
+            let is_now = self.phase.is_some_and(|phase| is_in_phase(action, phase));
+            if action.actor == actor && (self.actions[place].is_active || is_now) {
+                self.start_action(director, place, 0.0);
+                self.actions[place].is_complete = false;
+            }
+        }
+        self.is_paused = false;
     }
 
     /// Lets an actor go from packages. Other actions need nothing of the kind.
@@ -643,7 +816,7 @@ impl Performance {
         let action = &self.plan.actions[place];
         if matches!(action.kind, ActionKind::Packages(_)) {
             self.actions[place].is_active = false;
-            director.cast.leave(&self.plan, action);
+            director.cast.leave(self, place);
         }
     }
 

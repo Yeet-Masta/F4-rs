@@ -1,13 +1,7 @@
 //! Scenes that are made up, without the game.
 
 use f4_core::random::Random;
-use f4_forms::{
-    FormId, Forms, Link,
-    condition::Condition,
-    load_order::Slot,
-    quest::Quest,
-    scene::{Action, Scene},
-};
+use f4_forms::{FormId, Forms, Link, condition::Condition, load_order::Slot, quest::Quest, scene::Scene};
 use f4_world::ReferenceKey;
 
 use super::{Cast, Director, Disturbance, Doing, Event, Part, Performance, Plan, Presence, SceneSettings};
@@ -54,28 +48,34 @@ impl Cast for Actors {
         false
     }
 
-    fn can_begin(&mut self, _: &Plan) -> bool {
+    fn can_begin(&mut self, _: &mut Performance, _: &mut Random) -> bool {
         true
     }
 
-    fn gather(&mut self, _: &Plan) {}
+    fn gather(&mut self, _: &mut Performance) {}
 
-    fn dismiss(&mut self, _: &Plan) {}
+    fn dismiss(&mut self, _: &mut Performance) {}
 
-    fn start(&mut self, _: &Plan, _: &Action) -> Doing {
+    fn start(&mut self, _: &mut Performance, _: usize, _: &mut Random) -> Doing {
         self.started += 1;
         self.left = 2;
         Doing::GoesOn
     }
 
-    fn update(&mut self, _: &Plan, _: &Action) -> Doing {
+    fn update(&mut self, _: &mut Performance, _: usize, _: &mut Random) -> Doing {
         self.left -= 1;
         if self.left == 0 { Doing::IsOver } else { Doing::GoesOn }
     }
 
-    fn end(&mut self, _: &Plan, _: &Action) {}
+    fn end(&mut self, _: &mut Performance, _: usize, _: &mut Random) -> bool {
+        true
+    }
 
-    fn leave(&mut self, _: &Plan, _: &Action) {}
+    fn is_talking(&self, _: &Performance, _: usize) -> bool {
+        self.left > 0
+    }
+
+    fn leave(&mut self, _: &mut Performance, _: usize) {}
 
     fn is_disturbed(&self, _: &Plan, _: Disturbance) -> bool {
         false

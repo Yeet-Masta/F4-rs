@@ -120,12 +120,6 @@ struct Actors {
     calls: Vec<Call>,
 }
 
-impl Actors {
-    fn place(plan: &Plan, action: &Action) -> usize {
-        plan.actions.iter().position(|other| std::ptr::eq(other, action)).unwrap()
-    }
-}
-
 impl Circumstances for Actors {
     fn is_true(&mut self, condition: &Condition, _: Talk, _: Option<Link<Quest>>) -> bool {
         self.world.ask(condition)
@@ -157,37 +151,40 @@ impl Cast for Actors {
         self.script.is_out_of_reach()
     }
 
-    fn can_begin(&mut self, _: &Plan) -> bool {
+    fn can_begin(&mut self, _: &mut Performance, _: &mut Random) -> bool {
         self.calls.push(Call::CanBegin);
         self.script.can_begin()
     }
 
-    fn gather(&mut self, _: &Plan) {
+    fn gather(&mut self, _: &mut Performance) {
         self.calls.push(Call::Gather);
     }
 
-    fn dismiss(&mut self, _: &Plan) {
+    fn dismiss(&mut self, _: &mut Performance) {
         self.calls.push(Call::Dismiss);
     }
 
-    fn start(&mut self, plan: &Plan, action: &Action) -> Doing {
-        let place = Self::place(plan, action);
+    fn start(&mut self, _: &mut Performance, place: usize, _: &mut Random) -> Doing {
         self.calls.push(Call::Start(place));
         self.script.start(place)
     }
 
-    fn update(&mut self, plan: &Plan, action: &Action) -> Doing {
-        let place = Self::place(plan, action);
+    fn update(&mut self, scene: &mut Performance, place: usize, _: &mut Random) -> Doing {
         self.calls.push(Call::Update(place));
-        self.script.update(place, matches!(action.kind, ActionKind::Packages(_)))
+        self.script.update(place, matches!(scene.plan().actions[place].kind, ActionKind::Packages(_)))
     }
 
-    fn end(&mut self, plan: &Plan, action: &Action) {
-        self.calls.push(Call::End(Self::place(plan, action)));
+    fn end(&mut self, _: &mut Performance, place: usize, _: &mut Random) -> bool {
+        self.calls.push(Call::End(place));
+        true
     }
 
-    fn leave(&mut self, plan: &Plan, action: &Action) {
-        self.calls.push(Call::Leave(Self::place(plan, action)));
+    fn is_talking(&self, _: &Performance, _: usize) -> bool {
+        true
+    }
+
+    fn leave(&mut self, _: &mut Performance, place: usize) {
+        self.calls.push(Call::Leave(place));
     }
 
     fn is_disturbed(&self, _: &Plan, by: Disturbance) -> bool {
@@ -294,7 +291,7 @@ mod stand_ins {
         let place = place(action);
         call(Call::Update(place));
         match script().update(place, false) {
-            Doing::GoesOn | Doing::BeginsAgain => {}
+            Doing::GoesOn | Doing::BeginsAgain | Doing::IsImpossible | Doing::IsComplete => {}
             Doing::IsOver => finish(action),
             // SAFETY: the flags of a scene.
             Doing::BeginsSceneAnew => unsafe { change::<u32>(scene, SCENE_STATE, |state| state | 0x400) },
@@ -326,7 +323,7 @@ mod stand_ins {
         let place = place(action);
         call(Call::Update(place));
         match script().update(place, true) {
-            Doing::GoesOn => {}
+            Doing::GoesOn | Doing::IsImpossible | Doing::IsComplete => {}
             Doing::IsOver => end_package(action, scene),
             // SAFETY: the flags of a scene.
             Doing::BeginsSceneAnew => unsafe { change::<u32>(scene, SCENE_STATE, |state| state | 0x400) },
