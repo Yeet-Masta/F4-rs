@@ -9,6 +9,7 @@ mod costs;
 mod draw;
 mod far;
 mod hands;
+mod joined;
 mod library;
 mod load;
 mod mover;

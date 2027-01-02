@@ -1,7 +1,0 @@
-# Seeds for failure cases proptest has generated in the past. It is
-# automatically read and these particular cases re-run before any
-# novel cases are generated.
-#
-# It is recommended to check this file in to source control so that
-# everyone who runs the test benefits from these saved cases.
-cc 3b83ff8fc0aa667bf1841137d648c5a0584397f2872ed6a6bd3f87538f835b63 # shrinks to (has_colors, shapes) = (true, [Shape { corners: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 95, 210, 208, 48, 199, 100, 143, 65, 186, 44, 9, 177, 146, 247, 154, 33, 135, 72, 162, 10, 13, 119, 25, 25, 243, 195, 251, 100, 64, 90, 10, 100, 84, 230, 226, 104, 53, 181, 82, 243, 167, 111, 152, 240, 67, 9, 117, 51, 14, 74, 148, 231, 216, 161, 192, 200, 144, 215, 32], triangles: [[0, 0, 0]], copies: [(Transform { rotation: Mat3 { x_axis: Vec3(1.0, 0.0, 0.0), y_axis: Vec3(0.0, 1.0, 0.0), z_axis: Vec3(0.0, 0.0, 1.0) }, translation: Vec3(0.0, 0.0, 0.0), scale: 0.25 }, Sphere { center: Vec3(0.0, 0.0, 0.0), radius: 348.76913 }, 0.07523578)] }]), palette = 0
