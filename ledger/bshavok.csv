@@ -2026,13 +2026,13 @@ address,status,rust_path,note
 0x141dcdab0,dropped,,nothing in the executable refers to it
 0x141dcdac0,dropped,,nothing in the executable refers to it
 0x141dcdae0,dropped,,nothing in the executable refers to it
-0x141dcdaf0,todo,,
-0x141dcdbe0,todo,,
-0x141dcdbf0,todo,,
-0x141dcdc10,todo,,
-0x141dcdc90,todo,,
-0x141dcdce0,todo,,
-0x141dcdd20,todo,,
+0x141dcdaf0,dropped,,"one tree has all bodies, and filters decide about each pair"
+0x141dcdbe0,dropped,,"one tree has all bodies, and filters decide about each pair"
+0x141dcdbf0,dropped,,"one tree has all bodies, and filters decide about each pair"
+0x141dcdc10,dropped,,"one tree has all bodies, and filters decide about each pair"
+0x141dcdc90,dropped,,"one tree has all bodies, and filters decide about each pair"
+0x141dcdce0,dropped,,"one tree has all bodies, and filters decide about each pair"
+0x141dcdd20,dropped,,"one tree has all bodies, and filters decide about each pair"
 0x141dcdd90,dropped,,nothing in the executable refers to it
 0x141dcdda0,dropped,,nothing in the executable refers to it
 0x141dcddf0,generated,,

@@ -3171,7 +3171,7 @@ address,status,rust_path,note
 0x1417553a0,dropped,,nothing in the executable refers to it
 0x141755420,todo,,
 0x141755730,todo,,
-0x141755810,todo,,
+0x141755810,ported,f4_physics::engine::contact::Engine::find_contacts,"untested: bodies rest only when a solver lets them, which comes later"
 0x141755af0,todo,,
 0x141755c00,todo,,
 0x141755cb0,dropped,,only functions that nothing reaches refer to it
@@ -3179,8 +3179,8 @@ address,status,rust_path,note
 0x141755e60,todo,,
 0x141756030,todo,,
 0x1417560a0,todo,,
-0x1417565f0,todo,,
-0x141756870,todo,,
+0x1417565f0,ported,f4_physics::engine::contact::Engine::find_contacts,"untested: bodies rest only when a solver lets them, which comes later"
+0x141756870,dropped,,"pairs are a list of ours with all that is remembered of them in it, which frees itself"
 0x141756d60,dropped,,nothing in the executable refers to it
 0x141756de0,todo,,
 0x1417574e0,todo,,
@@ -3198,7 +3198,7 @@ address,status,rust_path,note
 0x141757e90,todo,,
 0x141757ea0,todo,,
 0x141758020,todo,,
-0x1417587d0,todo,,
+0x1417587d0,ported,f4_physics::engine::contact::Engine::find_contacts,"untested: bodies rest only when a solver lets them, which comes later"
 0x141758d20,dropped,,only functions that nothing reaches refer to it
 0x141758f70,dropped,,nothing in the executable refers to it
 0x141758fa0,dropped,,nothing in the executable refers to it
@@ -3325,11 +3325,11 @@ address,status,rust_path,note
 0x141764c90,dropped,,nothing in the executable refers to it
 0x141764cf0,dropped,,nothing in the executable refers to it
 0x141769dc0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141769de0,todo,,
+0x141769de0,dropped,,"one tree has all bodies, and filters decide about each pair"
 0x141769e30,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141769e60,todo,,
-0x141769e70,todo,,
-0x141769e90,todo,,
+0x141769e60,dropped,,"one tree has all bodies, and filters decide about each pair"
+0x141769e70,dropped,,"one tree has all bodies, and filters decide about each pair"
+0x141769e90,dropped,,"one tree has all bodies, and filters decide about each pair"
 0x141769ee0,dropped,,only functions that nothing reaches refer to it
 0x141769ef0,dropped,,nothing in the executable refers to it
 0x141769f10,dropped,,nothing in the executable refers to it
@@ -3338,10 +3338,10 @@ address,status,rust_path,note
 0x141769f80,dropped,,nothing in the executable refers to it
 0x141769fd0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x14176a030,generated,,
-0x14176a090,todo,,
-0x14176a150,todo,,
-0x14176a480,todo,,
-0x14176a4f0,todo,,
+0x14176a090,dropped,,"pairs are a list of ours with all that is remembered of them in it, which frees itself"
+0x14176a150,ported,f4_physics::engine::contact::Engine::new_contact_pair,crates/f4-oracle/tests/contacts/steps.rs::compounds_touch_at_the_same_points
+0x14176a480,dropped,,"pairs are a list of ours with all that is remembered of them in it, which frees itself"
+0x14176a4f0,dropped,,"pairs are a list of ours with all that is remembered of them in it, which frees itself"
 0x14176a560,dropped,,nothing in the executable refers to it
 0x14176a5c0,dropped,,nothing in the executable refers to it
 0x14176a670,dropped,,nothing in the executable refers to it
@@ -3388,10 +3388,10 @@ address,status,rust_path,note
 0x14176b860,dropped,,nothing in the executable refers to it
 0x14176b9a0,dropped,,nothing in the executable refers to it
 0x14176ba60,dropped,,nothing in the executable refers to it
-0x14176bab0,todo,,
-0x14176bc40,todo,,
-0x14176bd80,todo,,
-0x14176beb0,todo,,
+0x14176bab0,dropped,,"pairs are a list of ours with all that is remembered of them in it, which frees itself"
+0x14176bc40,dropped,,"pairs are a list of ours with all that is remembered of them in it, which frees itself"
+0x14176bd80,dropped,,"pairs are a list of ours with all that is remembered of them in it, which frees itself"
+0x14176beb0,dropped,,"pairs are a list of ours with all that is remembered of them in it, which frees itself"
 0x14176c000,dropped,,does nothing
 0x14176c010,dropped,,nothing in the executable refers to it
 0x14176c030,dropped,,nothing in the executable refers to it
@@ -3409,7 +3409,7 @@ address,status,rust_path,note
 0x14176c160,dropped,,nothing in the executable refers to it
 0x14176c1e0,dropped,,nothing in the executable refers to it
 0x14176c2b0,dropped,,does nothing
-0x14176c2c0,todo,,
+0x14176c2c0,ported,f4_physics::engine::contact::pair::Engine::update_group,crates/f4-oracle/tests/contacts/steps.rs::compounds_touch_at_the_same_points
 0x14176dbc0,dropped,,nothing in the executable refers to it
 0x14176dc10,dropped,,nothing in the executable refers to it
 0x14176dd80,dropped,,nothing in the executable refers to it
@@ -3418,13 +3418,13 @@ address,status,rust_path,note
 0x14176dfd0,dropped,,only functions that nothing reaches refer to it
 0x14176e0e0,dropped,,only functions that nothing reaches refer to it
 0x14176e1f0,dropped,,nothing in the executable refers to it
-0x14176e300,todo,,
-0x14176e450,todo,,
-0x14176e4f0,todo,,
-0x14176e8f0,todo,,
-0x14176ed70,todo,,
-0x14176ee40,todo,,
-0x14176eeb0,todo,,
+0x14176e300,dropped,,"pairs are a list of ours with all that is remembered of them in it, which frees itself"
+0x14176e450,dropped,,"pairs are a list of ours with all that is remembered of them in it, which frees itself"
+0x14176e4f0,dropped,,"pairs are a list of ours with all that is remembered of them in it, which frees itself"
+0x14176e8f0,dropped,,"pairs are a list of ours with all that is remembered of them in it, which frees itself"
+0x14176ed70,dropped,,"pairs are a list of ours with all that is remembered of them in it, which frees itself"
+0x14176ee40,dropped,,"pairs are a list of ours with all that is remembered of them in it, which frees itself"
+0x14176eeb0,ported,f4_physics::engine::contact::Engine::find_contacts,crates/f4-oracle/tests/contacts/steps.rs::solid_bodies_touch_at_the_same_points
 0x14176f070,dropped,,nothing in the executable refers to it
 0x14176f0e0,dropped,,nothing in the executable refers to it
 0x14176f160,dropped,,nothing in the executable refers to it
@@ -3550,7 +3550,7 @@ address,status,rust_path,note
 0x141775690,dropped,,nothing in the executable refers to it
 0x141775710,todo,,
 0x141775d00,todo,,
-0x141776590,todo,,
+0x141776590,ported,f4_physics::engine::contact::Engine::find_contacts,crates/f4-oracle/tests/contacts/steps.rs::solid_bodies_touch_at_the_same_points
 0x141776bf0,dropped,,only functions that nothing reaches refer to it
 0x141776e90,dropped,,nothing in the executable refers to it
 0x141776ec0,dropped,,nothing in the executable refers to it
@@ -3609,7 +3609,7 @@ address,status,rust_path,note
 0x14177af40,todo,,
 0x14177b070,todo,,
 0x14177b830,dropped,,only functions that nothing reaches refer to it
-0x14177bab0,todo,,
+0x14177bab0,dropped,,"pairs are a list of ours with all that is remembered of them in it, which frees itself"
 0x14177bcc0,dropped,,only functions that nothing reaches refer to it
 0x14177bd00,dropped,,nothing in the executable refers to it
 0x14177bd50,dropped,,nothing in the executable refers to it
@@ -3636,9 +3636,9 @@ address,status,rust_path,note
 0x14177ca50,dropped,,nothing in the executable refers to it
 0x14177cab0,dropped,,nothing in the executable refers to it
 0x14177cb10,dropped,,nothing in the executable refers to it
-0x14177cb70,todo,,
+0x14177cb70,dropped,,"one thread finds contacts, in the order that the threads of the original would leave"
 0x14177cd70,todo,,
-0x14177d120,todo,,
+0x14177d120,dropped,,"one thread finds contacts, in the order that the threads of the original would leave"
 0x14177d260,dropped,,nothing in the executable refers to it
 0x14177d290,dropped,,nothing in the executable refers to it
 0x14177d2c0,dropped,,nothing in the executable refers to it
@@ -3688,7 +3688,7 @@ address,status,rust_path,note
 0x14177e8e0,dropped,,nothing in the executable refers to it
 0x14177e900,todo,,
 0x14177ea10,todo,,
-0x14177ec00,todo,,
+0x14177ec00,ported,f4_physics::engine::contact::pair::Both::tell,crates/f4-oracle/tests/contacts/triggers.rs::triggers_notice_the_same_bodies
 0x14177eca0,todo,,
 0x14177ed10,todo,,
 0x14177eec0,todo,,
@@ -3721,11 +3721,11 @@ address,status,rust_path,note
 0x141782090,dropped,,nothing in the executable refers to it
 0x141782130,dropped,,only functions that nothing reaches refer to it
 0x141782280,dropped,,only functions that nothing reaches refer to it
-0x141782da0,todo,,
-0x141782e50,todo,,
-0x141783090,todo,,
-0x141784880,todo,,
-0x141784c00,todo,,
+0x141782da0,ported,f4_physics::engine::contact::pair::longest_kept_way,crates/f4-oracle/tests/contacts/steps.rs::solid_bodies_touch_meshes_at_the_same_points
+0x141782e50,ported,f4_physics::engine::contact::near::Seeker::search,crates/f4-oracle/tests/contacts/steps.rs::solid_bodies_touch_meshes_at_the_same_points
+0x141783090,ported,f4_physics::engine::contact::pair::Engine::update_group,crates/f4-oracle/tests/contacts/steps.rs::solid_bodies_touch_meshes_at_the_same_points
+0x141784880,ported,f4_physics::engine::contact::touch::Touch::stay,crates/f4-oracle/tests/contacts/steps.rs::solid_bodies_touch_meshes_at_the_same_points
+0x141784c00,ported,f4_physics::engine::contact::pair::Engine::update_group,crates/f4-oracle/tests/contacts/steps.rs::solid_bodies_touch_meshes_at_the_same_points
 0x141785960,dropped,,only functions that nothing reaches refer to it
 0x141785f20,dropped,,only functions that nothing reaches refer to it
 0x141786280,dropped,,only functions that nothing reaches refer to it
@@ -3735,17 +3735,17 @@ address,status,rust_path,note
 0x141786760,dropped,,only functions that nothing reaches refer to it
 0x141786fb0,dropped,,only functions that nothing reaches refer to it
 0x141787060,dropped,,nothing in the executable refers to it
-0x1417871e0,todo,,
-0x1417872c0,todo,,
+0x1417871e0,dropped,,"pairs are a list of ours with all that is remembered of them in it, which frees itself"
+0x1417872c0,dropped,,"pairs are a list of ours with all that is remembered of them in it, which frees itself"
 0x141787380,dropped,,only functions that nothing reaches refer to it
 0x141787460,todo,,
 0x141787750,todo,,
 0x141788830,dropped,,only functions that nothing reaches refer to it
 0x141788aa0,dropped,,nothing in the executable refers to it
 0x141788d70,dropped,,only functions that nothing reaches refer to it
-0x141788f30,todo,,
-0x141788fb0,todo,,
-0x141789020,todo,,
+0x141788f30,dropped,,no file of the game has a trigger of this kind
+0x141788fb0,dropped,,no file of the game has a trigger of this kind
+0x141789020,dropped,,no file of the game has a trigger of this kind
 0x141789030,dropped,,nothing in the executable refers to it
 0x141789060,dropped,,nothing in the executable refers to it
 0x141789070,dropped,,nothing in the executable refers to it
@@ -3756,43 +3756,43 @@ address,status,rust_path,note
 0x141789ce0,dropped,,only functions that nothing reaches refer to it
 0x141789ea0,dropped,,only functions that nothing reaches refer to it
 0x141789f80,dropped,,only functions that nothing reaches refer to it
-0x14178a1d0,todo,,
-0x14178a510,todo,,
+0x14178a1d0,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
+0x14178a510,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
 0x14178a6a0,dropped,,only functions that nothing reaches refer to it
-0x14178a9f0,todo,,
-0x14178ad70,todo,,
-0x14178afd0,todo,,
-0x14178b0a0,todo,,
-0x14178b200,todo,,
-0x14178b520,todo,,
+0x14178a9f0,ported,f4_physics::engine::broad::Engine::surround,crates/f4-oracle/tests/contacts/steps.rs::solid_bodies_touch_at_the_same_points
+0x14178ad70,ported,f4_physics::engine::broad::Surroundings::take,crates/f4-oracle/tests/contacts/steps.rs::solid_bodies_touch_at_the_same_points
+0x14178afd0,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
+0x14178b0a0,ported,f4_physics::engine::broad::Engine::surround,crates/f4-oracle/tests/contacts/steps.rs::solid_bodies_touch_at_the_same_points
+0x14178b200,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
+0x14178b520,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
 0x14178b5c0,todo,,
-0x14178b6a0,todo,,
-0x14178b7c0,todo,,
+0x14178b6a0,ported,f4_physics::engine::broad::Engine::find_pairs,crates/f4-oracle/tests/contacts/steps.rs::solid_bodies_touch_at_the_same_points
+0x14178b7c0,ported,f4_physics::engine::broad::Engine::find_pairs,crates/f4-oracle/tests/contacts/steps.rs::solid_bodies_touch_at_the_same_points
 0x14178b900,ported,f4_physics::world::World::bodies_in,crates/f4-oracle/tests/havok/shapes.rs::boxes_have_the_same_bodies
 0x14178bcc0,todo,,
 0x14178c1d0,ported,f4_physics::world::World::ray,crates/f4-oracle/tests/havok/shapes.rs::rays_meet_the_same
 0x14178c460,ported,f4_physics::world::World::sweep,crates/f4-oracle/tests/havok/shapes.rs::moving_shapes_meet_the_same
 0x14178d180,todo,,
 0x14178d920,ported,f4_physics::world::World::closest,crates/f4-oracle/tests/havok/shapes.rs::what_is_near_is_the_same
-0x14178e380,todo,,
-0x14178e6c0,todo,,
-0x14178e780,todo,,
+0x14178e380,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
+0x14178e6c0,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
+0x14178e780,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
 0x14178e8a0,dropped,,only functions that nothing reaches refer to it
 0x14178f300,dropped,,only functions that nothing reaches refer to it
 0x14178f540,dropped,,only functions that nothing reaches refer to it
 0x14178f880,dropped,,nothing in the executable refers to it
 0x14178f8f0,dropped,,nothing in the executable refers to it
-0x1417904c0,todo,,
-0x1417907a0,todo,,
-0x141790940,todo,,
-0x141790980,todo,,
-0x141790ea0,todo,,
-0x141791240,todo,,
-0x141793100,todo,,
-0x1417939a0,todo,,
+0x1417904c0,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
+0x1417907a0,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
+0x141790940,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
+0x141790980,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
+0x141790ea0,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
+0x141791240,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
+0x141793100,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
+0x1417939a0,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
 0x141793b40,todo,,
-0x141794460,todo,,
-0x141794990,todo,,
+0x141794460,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
+0x141794990,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
 0x141794c40,dropped,,nothing in the executable refers to it
 0x141795110,dropped,,nothing in the executable refers to it
 0x141795150,dropped,,only functions that nothing reaches refer to it
@@ -3811,15 +3811,15 @@ address,status,rust_path,note
 0x1417977f0,dropped,,nothing in the executable refers to it
 0x141797860,dropped,,nothing in the executable refers to it
 0x1417978d0,dropped,,nothing in the executable refers to it
-0x141797940,todo,,
+0x141797940,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
 0x1417979b0,dropped,,only functions that nothing reaches refer to it
 0x141797a20,dropped,,nothing in the executable refers to it
 0x141797a60,dropped,,nothing in the executable refers to it
 0x141797aa0,dropped,,nothing in the executable refers to it
 0x141797ac0,todo,,
 0x141797b90,merged,,0x141797ac0
-0x141797c60,todo,,
-0x141797db0,todo,,
+0x141797c60,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
+0x141797db0,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
 0x141798010,dropped,,nothing in the executable refers to it
 0x141798360,dropped,,nothing in the executable refers to it
 0x1417983e0,dropped,,nothing in the executable refers to it
@@ -3834,7 +3834,7 @@ address,status,rust_path,note
 0x141798940,dropped,,nothing in the executable refers to it
 0x141798ac0,dropped,,nothing in the executable refers to it
 0x141798c70,dropped,,nothing in the executable refers to it
-0x141798cf0,todo,,
+0x141798cf0,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
 0x141798d90,dropped,,nothing in the executable refers to it
 0x141798df0,dropped,,nothing in the executable refers to it
 0x141798e50,dropped,,nothing in the executable refers to it
@@ -3868,7 +3868,7 @@ address,status,rust_path,note
 0x141799a90,dropped,,nothing in the executable refers to it
 0x141799b40,dropped,,nothing in the executable refers to it
 0x141799bf0,generated,,
-0x141799ca0,todo,,
+0x141799ca0,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
 0x141799d90,dropped,,nothing in the executable refers to it
 0x141799dc0,dropped,,nothing in the executable refers to it
 0x141799df0,dropped,,nothing in the executable refers to it
@@ -3900,7 +3900,7 @@ address,status,rust_path,note
 0x14179a8d0,dropped,,nothing in the executable refers to it
 0x14179a930,dropped,,nothing in the executable refers to it
 0x14179a9f0,dropped,,nothing in the executable refers to it
-0x14179aa80,todo,,
+0x14179aa80,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
 0x14179af80,dropped,,nothing in the executable refers to it
 0x14179afd0,dropped,,nothing in the executable refers to it
 0x14179b0b0,dropped,,only functions that nothing reaches refer to it
@@ -3919,7 +3919,7 @@ address,status,rust_path,note
 0x14179c400,dropped,,nothing in the executable refers to it
 0x14179c4b0,dropped,,nothing in the executable refers to it
 0x14179c500,dropped,,nothing in the executable refers to it
-0x14179c570,todo,,
+0x14179c570,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
 0x14179c6b0,dropped,,nothing in the executable refers to it
 0x14179c6f0,dropped,,only functions that nothing reaches refer to it
 0x14179cb20,dropped,,only functions that nothing reaches refer to it
@@ -4281,20 +4281,20 @@ address,status,rust_path,note
 0x1418de920,dropped,,nothing in the executable refers to it
 0x1418de970,generated,,
 0x1418dea20,todo,,
-0x1418ea9b0,todo,,
+0x1418ea9b0,dropped,,"pairs are a list of ours with all that is remembered of them in it, which frees itself"
 0x1418eaac0,dropped,,nothing in the executable refers to it
 0x1418eab00,dropped,,nothing in the executable refers to it
-0x1418eab50,todo,,
+0x1418eab50,ported,f4_physics::engine::contact::Engine::new_contact_pair,crates/f4-oracle/tests/contacts/steps.rs::compounds_touch_at_the_same_points
 0x1418eae80,dropped,,only functions that nothing reaches refer to it
 0x1418eb0a0,dropped,,nothing in the executable refers to it
 0x1418eb0e0,dropped,,nothing in the executable refers to it
-0x1418eb170,todo,,
-0x1418eb400,todo,,
-0x1418eb550,todo,,
+0x1418eb170,dropped,,"pairs are a list of ours with all that is remembered of them in it, which frees itself"
+0x1418eb400,ported,f4_physics::engine::contact::pair::Engine::grip,crates/f4-oracle/tests/contacts/steps.rs::solid_bodies_touch_at_the_same_points
+0x1418eb550,ported,f4_physics::engine::contact::pair::Group::leave,crates/f4-oracle/tests/contacts/triggers.rs::triggers_notice_the_same_bodies
 0x1418eb610,todo,,
 0x1418eb650,todo,,
 0x1418eb7b0,todo,,
-0x1418eb820,todo,,
+0x1418eb820,dropped,,"pairs are a list of ours with all that is remembered of them in it, which frees itself"
 0x1418eb870,dropped,,nothing in the executable refers to it
 0x1418eb880,dropped,,nothing in the executable refers to it
 0x1418eb890,dropped,,nothing in the executable refers to it
@@ -4304,7 +4304,7 @@ address,status,rust_path,note
 0x1418eb980,dropped,,nothing in the executable refers to it
 0x1418eb9c0,dropped,,nothing in the executable refers to it
 0x1418eb9f0,todo,,
-0x1418eba90,todo,,
+0x1418eba90,dropped,,no file of the game has a trigger of this kind
 0x1418ebb00,dropped,,does nothing
 0x1418ebb10,dropped,,nothing in the executable refers to it
 0x1418ebb20,dropped,,nothing in the executable refers to it
@@ -4341,15 +4341,15 @@ address,status,rust_path,note
 0x1418ecb30,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x1418ecb60,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x1418eccc0,dropped,,nothing in the executable refers to it
-0x1418ecda0,todo,,
-0x1418ecf80,todo,,
-0x1418ed0e0,todo,,
+0x1418ecda0,dropped,,"pairs are a list of ours with all that is remembered of them in it, which frees itself"
+0x1418ecf80,dropped,,"pairs are a list of ours with all that is remembered of them in it, which frees itself"
+0x1418ed0e0,ported,f4_physics::engine::contact::Engine::find_contacts,crates/f4-oracle/tests/contacts/steps.rs::solid_bodies_touch_at_the_same_points
 0x1418ed640,dropped,,only functions that nothing reaches refer to it
-0x1418ed7b0,todo,,
-0x1418edab0,todo,,
+0x1418ed7b0,ported,f4_physics::engine::contact::Engine::find_contacts,"untested: bodies rest only when a solver lets them, which comes later"
+0x1418edab0,ported,f4_physics::engine::contact::Engine::find_contacts,"untested: bodies rest only when a solver lets them, which comes later"
 0x1418edc40,todo,,
-0x1418eded0,todo,,
-0x1418ee160,todo,,
+0x1418eded0,ported,f4_physics::engine::contact::Engine::find_contacts,"untested: bodies rest only when a solver lets them, which comes later"
+0x1418ee160,dropped,,"pairs are a list of ours with all that is remembered of them in it, which frees itself"
 0x1418ee2c0,dropped,,nothing in the executable refers to it
 0x1418ee310,dropped,,nothing in the executable refers to it
 0x1418ee3a0,dropped,,nothing in the executable refers to it
@@ -4381,7 +4381,7 @@ address,status,rust_path,note
 0x1418f2370,dropped,,nothing in the executable refers to it
 0x1418f23a0,dropped,,nothing in the executable refers to it
 0x1418f23b0,dropped,,nothing in the executable refers to it
-0x1418f23c0,todo,,
+0x1418f23c0,ported,f4_physics::engine::contact::Engine::find_contacts,crates/f4-oracle/tests/contacts/steps.rs::solid_bodies_touch_at_the_same_points
 0x1418f3330,dropped,,nothing in the executable refers to it
 0x1418f3480,dropped,,nothing in the executable refers to it
 0x1418f34c0,dropped,,nothing in the executable refers to it
@@ -4458,24 +4458,24 @@ address,status,rust_path,note
 0x1418f94f0,dropped,,nothing in the executable refers to it
 0x1418f9610,dropped,,does nothing
 0x1418f9620,dropped,,does nothing
-0x1418f9630,todo,,
-0x1418f9660,todo,,
-0x1418f9a60,todo,,
+0x1418f9630,dropped,,"one thread finds contacts, in the order that the threads of the original would leave"
+0x1418f9660,dropped,,"one thread finds contacts, in the order that the threads of the original would leave"
+0x1418f9a60,dropped,,"one thread finds contacts, in the order that the threads of the original would leave"
 0x1418f9a70,dropped,,nothing in the executable refers to it
 0x1418f9b90,dropped,,nothing in the executable refers to it
 0x1418f9bc0,dropped,,only functions that nothing reaches refer to it
 0x1418f9c10,generated,,
-0x1418f9c70,todo,,
-0x1418f9d40,todo,,
-0x1418f9e00,todo,,
-0x1418fa350,todo,,
-0x1418fb1d0,todo,,
+0x1418f9c70,dropped,,"one thread finds contacts, in the order that the threads of the original would leave"
+0x1418f9d40,dropped,,"one thread finds contacts, in the order that the threads of the original would leave"
+0x1418f9e00,dropped,,"one thread finds contacts, in the order that the threads of the original would leave"
+0x1418fa350,dropped,,"one thread finds contacts, in the order that the threads of the original would leave"
+0x1418fb1d0,dropped,,"one thread finds contacts, in the order that the threads of the original would leave"
 0x1418fb200,dropped,,nothing in the executable refers to it
 0x1418fb230,dropped,,nothing in the executable refers to it
 0x1418fb330,dropped,,nothing in the executable refers to it
 0x1418fb350,dropped,,nothing in the executable refers to it
-0x1418fb370,todo,,
-0x1418fb4f0,todo,,
+0x1418fb370,dropped,,"one thread finds contacts, in the order that the threads of the original would leave"
+0x1418fb4f0,dropped,,"one thread finds contacts, in the order that the threads of the original would leave"
 0x1418fb5d0,dropped,,nothing in the executable refers to it
 0x1418fb640,dropped,,nothing in the executable refers to it
 0x1418fb790,dropped,,nothing in the executable refers to it
@@ -4483,15 +4483,15 @@ address,status,rust_path,note
 0x1418fb830,dropped,,nothing in the executable refers to it
 0x1418fb970,dropped,,nothing in the executable refers to it
 0x1418fbbc0,dropped,,nothing in the executable refers to it
-0x1418fbc80,todo,,
+0x1418fbc80,dropped,,"one thread finds contacts, in the order that the threads of the original would leave"
 0x1418fbdb0,dropped,,nothing in the executable refers to it
 0x1418fc420,dropped,,nothing in the executable refers to it
 0x1418fc7b0,dropped,,nothing in the executable refers to it
 0x1418fc820,dropped,,nothing in the executable refers to it
-0x1418fc910,todo,,
-0x1418fc960,todo,,
-0x1418fc970,todo,,
-0x1418fd100,todo,,
+0x1418fc910,dropped,,"one thread finds contacts, in the order that the threads of the original would leave"
+0x1418fc960,dropped,,"one thread finds contacts, in the order that the threads of the original would leave"
+0x1418fc970,dropped,,"one thread finds contacts, in the order that the threads of the original would leave"
+0x1418fd100,dropped,,"one thread finds contacts, in the order that the threads of the original would leave"
 0x1418fd110,dropped,,only functions that nothing reaches refer to it
 0x1418fd150,dropped,,nothing in the executable refers to it
 0x1418fd180,dropped,,nothing in the executable refers to it
@@ -4555,15 +4555,15 @@ address,status,rust_path,note
 0x141901850,dropped,,nothing in the executable refers to it
 0x141901870,todo,,
 0x141901b30,dropped,,nothing in the executable refers to it
-0x141901bb0,todo,,
+0x141901bb0,ported,f4_physics::distance::between,crates/f4-oracle/tests/contacts/steps.rs::solid_bodies_touch_at_the_same_points
 0x141903e80,dropped,,nothing in the executable refers to it
 0x1419060a0,generated,,
 0x1419060e0,dropped,,nothing in the executable refers to it
 0x141906160,dropped,,nothing in the executable refers to it
 0x1419061e0,dropped,,nothing in the executable refers to it
 0x1419083b0,todo,,
-0x141908560,todo,,
-0x14190f250,todo,,
+0x141908560,ported,f4_physics::engine::contact::touch::Touch::update,crates/f4-oracle/tests/contacts/steps.rs::solid_bodies_touch_at_the_same_points
+0x14190f250,ported,f4_physics::engine::contact::plate::Touch::update_inside,crates/f4-oracle/tests/contacts/steps.rs::solid_bodies_touch_meshes_at_the_same_points
 0x141910a00,dropped,,nothing in the executable refers to it
 0x141910ba0,dropped,,nothing in the executable refers to it
 0x141910db0,dropped,,nothing in the executable refers to it
@@ -4603,7 +4603,7 @@ address,status,rust_path,note
 0x141916200,dropped,,nothing in the executable refers to it
 0x141916210,dropped,,nothing in the executable refers to it
 0x141916910,dropped,,nothing in the executable refers to it
-0x141916990,todo,,
+0x141916990,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
 0x141916a60,dropped,,nothing in the executable refers to it
 0x141916ac0,dropped,,nothing in the executable refers to it
 0x141916b20,dropped,,nothing in the executable refers to it
@@ -4612,8 +4612,8 @@ address,status,rust_path,note
 0x141916c80,dropped,,nothing in the executable refers to it
 0x141916ce0,dropped,,nothing in the executable refers to it
 0x141916d40,dropped,,only functions that nothing reaches refer to it
-0x141916e00,todo,,
-0x141916ea0,todo,,
+0x141916e00,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
+0x141916ea0,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
 0x141916f50,dropped,,nothing in the executable refers to it
 0x141916fd0,dropped,,nothing in the executable refers to it
 0x1419170a0,dropped,,nothing in the executable refers to it
@@ -4629,50 +4629,50 @@ address,status,rust_path,note
 0x141917410,dropped,,nothing in the executable refers to it
 0x141917470,dropped,,nothing in the executable refers to it
 0x1419174d0,dropped,,nothing in the executable refers to it
-0x141917550,todo,,
-0x141917810,todo,,
+0x141917550,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
+0x141917810,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
 0x141918310,dropped,,only functions that nothing reaches refer to it
-0x141918500,todo,,
-0x141918600,todo,,
+0x141918500,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
+0x141918600,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
 0x141918610,dropped,,nothing in the executable refers to it
 0x141918670,dropped,,nothing in the executable refers to it
 0x1419186d0,dropped,,nothing in the executable refers to it
 0x141918730,dropped,,nothing in the executable refers to it
-0x141918790,todo,,
+0x141918790,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
 0x141918920,dropped,,only functions that nothing reaches refer to it
-0x141918ac0,todo,,
+0x141918ac0,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
 0x141918cb0,dropped,,only functions that nothing reaches refer to it
 0x141918ec0,dropped,,nothing in the executable refers to it
-0x141918f10,todo,,
-0x1419190e0,todo,,
-0x1419192d0,todo,,
+0x141918f10,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
+0x1419190e0,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
+0x1419192d0,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
 0x141919340,dropped,,nothing in the executable refers to it
 0x1419193a0,dropped,,nothing in the executable refers to it
 0x141919400,dropped,,nothing in the executable refers to it
 0x141919480,dropped,,only functions that nothing reaches refer to it
 0x1419199a0,todo,,
 0x141919d00,dropped,,only functions that nothing reaches refer to it
-0x141919fa0,todo,,
-0x14191a320,todo,,
+0x141919fa0,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
+0x14191a320,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
 0x14191a7d0,dropped,,only functions that nothing reaches refer to it
-0x14191a7f0,todo,,
-0x14191a840,todo,,
-0x14191a900,todo,,
+0x14191a7f0,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
+0x14191a840,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
+0x14191a900,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
 0x14191a920,dropped,,nothing in the executable refers to it
 0x14191a930,dropped,,nothing in the executable refers to it
 0x14191a990,dropped,,nothing in the executable refers to it
 0x14191a9f0,dropped,,nothing in the executable refers to it
-0x14191aa90,todo,,
+0x14191aa90,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
 0x14191ac10,generated,,
-0x14191acb0,todo,,
-0x14191b540,todo,,
-0x14191b6a0,todo,,
-0x14191b820,todo,,
-0x14191ba70,todo,,
+0x14191acb0,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
+0x14191b540,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
+0x14191b6a0,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
+0x14191b820,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
+0x14191ba70,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
 0x14191bd00,dropped,,nothing in the executable refers to it
 0x14191bd40,dropped,,nothing in the executable refers to it
-0x14191bd60,todo,,
-0x14191bea0,todo,,
+0x14191bd60,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
+0x14191bea0,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
 0x14191c170,dropped,,nothing in the executable refers to it
 0x14191c1d0,dropped,,nothing in the executable refers to it
 0x14191c230,dropped,,nothing in the executable refers to it
@@ -4693,10 +4693,10 @@ address,status,rust_path,note
 0x14191c900,dropped,,nothing in the executable refers to it
 0x14191c960,dropped,,nothing in the executable refers to it
 0x14191c9c0,dropped,,nothing in the executable refers to it
-0x14191ca90,todo,,
-0x14191caa0,todo,,
-0x14191cad0,todo,,
-0x14191cae0,todo,,
+0x14191ca90,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
+0x14191caa0,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
+0x14191cad0,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
+0x14191cae0,dropped,,"another tree holds the boxes of bodies, and it is not made anew in tasks (engine/broad.rs)"
 0x14191cb00,dropped,,nothing in the executable refers to it
 0x14191cb10,dropped,,nothing in the executable refers to it
 0x14191cb20,dropped,,nothing in the executable refers to it
@@ -5171,7 +5171,7 @@ address,status,rust_path,note
 0x1419d1be0,dropped,,"messages, timers and checks for developers"
 0x1419d1eb0,dropped,,"messages, timers and checks for developers"
 0x1419d2140,dropped,,"messages, timers and checks for developers"
-0x1419d2420,todo,,
+0x1419d2420,dropped,,it measures time for a tool of Havok
 0x1419d24c0,dropped,,"messages, timers and checks for developers"
 0x1419d2820,todo,,
 0x1419d2900,dropped,,nothing in the executable refers to it

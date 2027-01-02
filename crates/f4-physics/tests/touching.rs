@@ -26,9 +26,9 @@ fn block(size: Vec3) -> Arc<Shape> {
     Arc::new(Shape::block(size * 0.5 * METER))
 }
 
-/// Adds a body at a place in meters.
-fn add_body(engine: &mut Engine, shape: &Arc<Shape>, motion: Motion, place: Vec3, is_trigger: bool) -> SystemKey {
-    let body = Body {
+/// A body of 10 kg.
+fn body(shape: &Arc<Shape>, motion: Motion, is_trigger: bool) -> Body {
+    Body {
         shape: Arc::clone(shape),
         materials: vec![Material { friction: 0.5, bounce: 0.25, ..Material::default() }],
         pose: Pose { position: Vec3::ZERO, rotation: Quat::IDENTITY },
@@ -38,7 +38,15 @@ fn add_body(engine: &mut Engine, shape: &Arc<Shape>, motion: Motion, place: Vec3
         top_speed: TopSpeed { linear: 100.0 * METER, angular: 30.0 },
         filter: Filter::default(),
         is_trigger,
-    };
+    }
+}
+
+/// Adds a body at a place in meters.
+fn add_body(engine: &mut Engine, shape: &Arc<Shape>, motion: Motion, place: Vec3, is_trigger: bool) -> SystemKey {
+    add_made(engine, body(shape, motion, is_trigger), place)
+}
+
+fn add_made(engine: &mut Engine, body: Body, place: Vec3) -> SystemKey {
     let place = Transform { translation: place * METER, ..Transform::IDENTITY };
     engine.add(&System { bodies: vec![body], joints: Vec::new() }, &place)
 }
@@ -90,6 +98,19 @@ fn a_block_stands_on_four_points() {
     assert_eq!(places(found), [[500, -500, -10], [500, 500, -10], [1500, -500, -10], [1500, 500, -10]]);
     assert!((found.contact.distance() + 0.01).abs() < 1e-5, "{found:?}");
     assert_eq!((found.grip.friction, found.grip.bounce), (0.5, 0.25));
+}
+
+#[test]
+fn the_smoother_and_the_bouncier_surface_count() {
+    let mut engine = engine();
+    let shape = block(Vec3::ONE);
+    for (place, friction, bounce) in [(0.0, 0.2, 0.1), (0.9, 0.7, 0.3)] {
+        let materials = vec![Material { friction, bounce, ..Material::default() }];
+        let body = Body { materials, ..body(&shape, Motion::Dynamic, false) };
+        add_made(&mut engine, body, Vec3::X * place);
+    }
+    let (found, _) = step(&mut engine);
+    assert_eq!((found[0].grip.friction, found[0].grip.bounce), (0.2, 0.3));
 }
 
 #[test]
