@@ -250,7 +250,7 @@ impl Graph {
                 let generator = one(generator).map(Child::following);
                 generator.into_iter().chain(one(modifier).map(Child::new)).collect()
             }
-            (Kind::Bones { children }, _) => children.iter().map(|child| Child::new(home.node(*child))).collect(),
+            (Kind::Bones { children, .. }, _) => children.iter().map(|child| Child::new(home.node(*child))).collect(),
             (Kind::Cyclic(cyclic), _) => one(&cyclic.blend).map(Child::following).into_iter().collect(),
             (Kind::Modifiers { modifiers, .. }, State::Holder { is_enabled: true, .. }) => {
                 modifiers.iter().map(|modifier| Child::new(home.node(*modifier))).collect()

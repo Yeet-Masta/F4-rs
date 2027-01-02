@@ -9,10 +9,11 @@ use super::{
     machines::Machines,
     names::{LocalEvent, LocalVariable, Names},
     node::*,
-    project::Properties,
+    project::{Body, Properties},
     read::EventFlags,
     variables,
 };
+use crate::skeleton::Skeleton;
 
 const GO: LocalEvent = LocalEvent(0);
 const ARRIVED: LocalEvent = LocalEvent(1);
@@ -46,6 +47,7 @@ fn project(add: impl FnOnce(&mut Family) -> LocalNode) -> Project {
         listens: Listens::Both,
         properties: Arc::new(Properties::default()),
         mirrored: Arc::default(),
+        body: Arc::new(Body { skeleton: Skeleton::of(Vec::new()), mirror: None }),
     }
 }
 
@@ -199,7 +201,12 @@ fn an_event_leads_into_a_state_that_is_further_in() {
 fn a_variable_chooses_between_two_of_a_line() {
     let project = project(|family| {
         let [slow, fast, fastest] = ["Slow", "Fast", "Fastest"].map(|name| clip(family, name, 1.0));
-        let child = |generator, weight| BlendChild { generator: Some(generator), weight, motion_weight: 1.0 };
+        let child = |generator, weight| BlendChild {
+            generator: Some(generator),
+            weight,
+            motion_weight: 1.0,
+            mask: Mask::default(),
+        };
         let blend = node(
             family,
             "Speeds",
@@ -242,7 +249,7 @@ fn clips_keep_quiet_about_some_events() {
         family.graphs[0].remove(&GO);
         let stand = clip(family, "Stand", 1.0);
         let notes = [(0.25, GO, None), (0.25, ARRIVED, None), (0.25, BACK, None)].into();
-        family.clips.insert(stand, Arc::new(Source { duration: 1.0, is_additive: false, notes }));
+        family.clips.insert(stand, Arc::new(Source { duration: 1.0, is_additive: false, notes, animation: None }));
         stand
     });
     let events = Graph::new(&project, 1).step(0.5);
@@ -257,10 +264,11 @@ fn what_is_added_does_not_change_how_fast_others_play() {
             let children = [("Walk", 2.0), ("Breathe", 1.0)].map(|(name, duration)| {
                 let clip = clip(family, name, duration);
                 let is_additive = is_additive && name == "Breathe";
-                family
-                    .clips
-                    .insert(clip, Arc::new(Source { duration, is_additive, notes: [(duration, GO, None)].into() }));
-                BlendChild { generator: Some(clip), weight: 0.5, motion_weight: 1.0 }
+                family.clips.insert(
+                    clip,
+                    Arc::new(Source { duration, is_additive, notes: [(duration, GO, None)].into(), animation: None }),
+                );
+                BlendChild { generator: Some(clip), weight: 0.5, motion_weight: 1.0, mask: Mask::default() }
             });
             let blend = Blend {
                 children: children.into(),
@@ -422,7 +430,12 @@ fn the_state_with_the_highest_priority_counts_for_the_character() {
             machine(family, name, vec![first, state(2, "Second", without, Vec::new())], Vec::new())
         };
         let machines = [tagged("Low", 5, 1), tagged("High", 7, 2)];
-        let child = |generator| BlendChild { generator: Some(generator), weight: 1.0, motion_weight: 1.0 };
+        let child = |generator| BlendChild {
+            generator: Some(generator),
+            weight: 1.0,
+            motion_weight: 1.0,
+            mask: Mask::default(),
+        };
         let blend = Blend {
             children: machines.map(child).into(),
             place: 0.0,

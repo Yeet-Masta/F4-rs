@@ -16,6 +16,7 @@ use super::{
     read::{self, EventFlags},
     variables,
 };
+use crate::animation::Animation;
 
 /// Reads a file of the owner by its path below `Meshes`, or gives nothing if it is missing.
 pub type Files<'a> = dyn FnMut(&str) -> Result<Option<Vec<u8>>> + 'a;
@@ -50,6 +51,8 @@ pub(super) struct Source {
     pub is_additive: bool,
     /// Events by the time at which they are sent.
     pub notes: Box<[(f32, LocalEvent, Option<Payload>)]>,
+    /// Without one it is the pose at rest.
+    pub animation: Option<Animation>,
 }
 
 /// Where the files of graphs and animations are.

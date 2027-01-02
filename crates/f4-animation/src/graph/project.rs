@@ -10,7 +10,7 @@ use super::{
     node::Listens,
     read,
 };
-use crate::members::Members;
+use crate::{members::Members, mirror::Mirror, skeleton::Skeleton};
 
 /// The graph of a character, a creature or a thing.
 #[derive(Clone, Debug)]
@@ -19,6 +19,15 @@ pub struct Project {
     pub(super) listens: Listens,
     pub(super) properties: Arc<Properties>,
     pub(super) mirrored: Arc<[EventId]>,
+    pub(super) body: Arc<Body>,
+}
+
+/// The bones that the clips of a character move.
+#[derive(Clone, Debug)]
+pub(super) struct Body {
+    pub skeleton: Skeleton,
+    /// What swaps left and right for some clips.
+    pub mirror: Option<Mirror>,
 }
 
 /// A graph that can be [added](super::Graph::add) to others, such as the one for walking or for a weapon.
@@ -30,12 +39,18 @@ pub struct Behavior(pub(super) Arc<Family>);
 pub(super) struct Properties {
     names: Names,
     values: Vec<i32>,
+    /// Weights of bones, by the values of properties that stand for them.
+    weights: Vec<Option<Arc<[f32]>>>,
 }
 
 impl Properties {
     fn read(character: Members, strings: Members) -> Result<Self> {
         let mut properties = Self::default();
         let Some(values) = character.object("characterPropertyValues")? else { return Ok(properties) };
+        for value in Members(values).list("variantVariableValues")?.iter() {
+            let object = value.as_object().filter(|object| object.is_a("hkbBoneWeightArray"));
+            properties.weights.push(object.map(|object| read::bone_weights(Members(object))).transpose()?);
+        }
         let values = Members(values).objects("wordVariableValues")?;
         for (name, value) in strings.texts("characterPropertyNames")?.iter().zip(values) {
             let value = Members(value).integer("value")?;
@@ -51,10 +66,15 @@ impl Properties {
     pub fn get(&self, name: &str) -> Option<i32> {
         self.values.get(self.names.find(name)? as usize).copied()
     }
+
+    /// The weights of bones that the value of a property stands for.
+    pub fn weights(&self, value: i32) -> Option<&Arc<[f32]>> {
+        self.weights.get(usize::try_from(value).ok()?)?.as_ref()
+    }
 }
 
 /// The event that stands for each one if left and right change places.
-fn mirror(events: &Names, pairs: &[(String, String)]) -> Arc<[EventId]> {
+fn mirrored(events: &Names, pairs: &[(String, String)]) -> Arc<[EventId]> {
     /// Stands for the first of a pair while the second takes its place.
     const MARK: &str = "\u{0}";
     let mut mirrored: Vec<_> = (0..events.len() as u32).map(EventId).collect();
@@ -77,6 +97,13 @@ fn first<'a>(file: &'a Packfile, class: &str) -> Result<Members<'a>> {
     found.map(Members).ok_or_else(missing)
 }
 
+/// The first skeleton of a file. Another one after it is for the ragdoll.
+fn skeleton(path: &str, files: &mut Files) -> Result<Skeleton> {
+    let data = required(files, path)?;
+    let file = Packfile::read(&data)?;
+    first(&file, "hkaSkeleton").and_then(|skeleton| Skeleton::read(skeleton.0))
+}
+
 impl Project {
     /// Loads a project by its path below `Meshes`, such as `Actors\Brahmin\BrahminProject.hkx`. `files` reads files by such
     /// paths, and gives nothing for those that are missing.
@@ -97,7 +124,11 @@ impl Project {
         let data = required(files, &join(folder, character))?;
         let file = Packfile::read(&data)?;
         let strings = first(&file, "hkbCharacterStringData")?;
-        let properties = Properties::read(first(&file, "hkbCharacterData")?, strings)?;
+        let character = first(&file, "hkbCharacterData")?;
+        let properties = Properties::read(character, strings)?;
+        let skeleton = skeleton(&join(folder, &strings.text("rigName")?), files)?;
+        let mirror = character.object("mirroredSkeletonInfo")?;
+        let mirror = mirror.map(|mirror| Mirror::read(mirror, &skeleton)).transpose()?;
         let sides = ["mirroredSyncPointSubstringsA", "mirroredSyncPointSubstringsB"].map(|name| strings.texts(name));
         let [one, two] = sides;
         let pairs: Vec<_> = one?.into_iter().zip(two?).collect();
@@ -109,8 +140,15 @@ impl Project {
             animations.extend(listed.into_iter().map(|path| (file_name(&path), path)));
         }
         let family = Family::load(&graph, Folders::Project { folder, animations: &animations }, files)?;
-        let mirrored = mirror(&family.events, &pairs);
-        Ok(Self { family: Arc::new(family), listens, properties: Arc::new(properties), mirrored })
+        let mirrored = mirrored(&family.events, &pairs);
+        let body = Arc::new(Body { skeleton, mirror });
+        Ok(Self { family: Arc::new(family), listens, properties: Arc::new(properties), mirrored, body })
+    }
+
+    /// The bones that [`Graph::play`](super::Graph::play) gives places for.
+    #[must_use]
+    pub fn skeleton(&self) -> &Skeleton {
+        &self.body.skeleton
     }
 }
 
@@ -137,7 +175,7 @@ mod tests {
         for name in ["FootLeft", "FootRight", "Both", "HandLeft"] {
             events.add(name);
         }
-        let mirrored = mirror(&events, &[("Left".into(), "Right".into())]);
+        let mirrored = mirrored(&events, &[("Left".into(), "Right".into())]);
         assert_eq!(mirrored.iter().map(|event| event.0).collect::<Vec<_>>(), [1, 0, 2, 3]);
     }
 }

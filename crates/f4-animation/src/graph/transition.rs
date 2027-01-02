@@ -103,6 +103,11 @@ impl Through {
         }
     }
 
+    /// Whether nothing is left of what it leads away from, and nothing yet of what it leads to.
+    pub fn plays_alone(&self) -> bool {
+        self.stage == Stage::Plays
+    }
+
     fn find_stage(&mut self, passed: f32) {
         if self.duration == 0.0 {
             self.stage = if self.fades[0] == 0.0 { Stage::Plays } else { Stage::FadesIn };
@@ -233,6 +238,24 @@ impl TransitionState {
             part
         };
         [part, motion]
+    }
+
+    /// How much of something between there is, compared with what it leads away from or to at the moment.
+    pub fn part_between(&self, through: &Through) -> f32 {
+        let [fade_in, fade_out] = through.fitting_fades();
+        match through.stage {
+            Stage::FadesIn if fade_in != 0.0 => (self.passed / fade_in).min(1.0),
+            Stage::FadesOut if fade_out != 0.0 => ((through.duration - self.passed).max(0.0) / fade_out).max(0.0),
+            Stage::FadesIn | Stage::Plays | Stage::FadesOut => 1.0,
+        }
+    }
+
+    /// For how many seconds what it leads to fades in.
+    fn fade_to_next(&self) -> f32 {
+        match &self.way {
+            Way::Fade(fade) => fade.duration,
+            Way::Through(through) => through.real_fades[1],
+        }
     }
 }
 
@@ -374,9 +397,13 @@ impl Graph {
                     None => Some(from),
                 });
                 self.list_below(old, &mut seen);
-                self.restart_below(to, &mut seen, true)
+                self.restart_below(to, &mut seen, None)
             }
-            Again::Restarts | Again::Blends => self.restart_below(to, &mut seen, false),
+            Again::Restarts => self.restart_below(to, &mut seen, Some(0.0)),
+            Again::Blends => {
+                let fade = self.nodes.transition(node).map_or(0.0, TransitionState::fade_to_next);
+                self.restart_below(to, &mut seen, Some(fade))
+            }
         };
         self.response.restarts |= has_machine;
     }
@@ -392,8 +419,9 @@ impl Graph {
         }
     }
 
-    /// Lets everything at and below a node begin again, or only its state machines. Says whether there was one.
-    fn restart_below(&mut self, node: NodeId, seen: &mut Vec<NodeId>, only_machines: bool) -> bool {
+    /// Lets all state machines at and below a node begin again, and says whether there was one. If clips are to begin again
+    /// too, `fade` is for how long they still show where they were.
+    fn restart_below(&mut self, node: NodeId, seen: &mut Vec<NodeId>, fade: Option<f32>) -> bool {
         let mut has_machine = false;
         let mut left = vec![node];
         while let Some(node) = left.pop() {
@@ -406,12 +434,12 @@ impl Graph {
             let starts_at_random =
                 running.home.machine().is_some_and(|machine| machine.start == super::node::Start::Random);
             if let Some(machine) = self.nodes.machine_mut(node) {
-                if !only_machines || !starts_at_random {
+                if fade.is_some() || !starts_at_random {
                     machine.restarts = true;
                     has_machine = true;
                 }
-            } else if !only_machines {
-                self.restart_clip(node);
+            } else if let Some(fade) = fade {
+                self.restart_clip(node, fade);
             }
         }
         has_machine
@@ -560,11 +588,12 @@ impl Graph {
             }
         }
         if std::mem::take(&mut through.has_begun) {
+            let fade = through.duration - between.time;
             if through.restarts
                 && let Some(generator) = generator
             {
                 // This does not count as a state machine that begins again.
-                self.restart_below(generator, &mut Vec::new(), false);
+                self.restart_below(generator, &mut Vec::new(), Some(fade));
             }
             self.move_on(node);
         }

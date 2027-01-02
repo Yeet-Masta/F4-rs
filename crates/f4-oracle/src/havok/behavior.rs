@@ -9,6 +9,7 @@
 //! can be in another case than in the file, depending on what was loaded before.
 
 mod files;
+mod motion;
 mod object;
 
 use std::{
@@ -322,6 +323,8 @@ mod place {
     /// The bones of the scene, a `BSTArray`, and how many there are.
     pub const SCENE: usize = 0x2a0;
     pub const SCENE_LENGTH: usize = 0x2b0;
+    /// What came out of the graph last, a `hkbGeneratorOutput`.
+    pub const OUTPUT: usize = 0x390;
     /// What is common to all with this project: a `BShkbHkxDB::ProjectDBData`.
     pub const PROJECT: usize = 0x370;
     /// The `hkbBehaviorGraph`.

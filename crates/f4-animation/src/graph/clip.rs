@@ -1,5 +1,8 @@
 //! Clips: animations that play, and the events at their times.
 
+mod pose;
+
+use self::pose::{Echo, Way};
 use super::{
     Graph,
     family::Source,
@@ -27,6 +30,10 @@ pub(super) struct ClipState {
     is_backwards: bool,
     /// Those of the file and those of the animation.
     triggers: Vec<Trigger>,
+    /// Where the character moves along in this step.
+    way: Option<Way>,
+    /// Where it was before it began again.
+    echoes: Vec<Echo>,
 }
 
 /// A step from one time to another. It can come round to the start several times.
@@ -37,6 +44,8 @@ struct Step {
     /// Negative if it goes back.
     rounds: i32,
     ends: bool,
+    /// Whether it would go on behind the end.
+    goes_beyond: bool,
 }
 
 impl ClipSettings {
@@ -69,6 +78,8 @@ impl ClipState {
             is_at_end: false,
             is_backwards: false,
             triggers: Vec::new(),
+            way: None,
+            echoes: Vec::new(),
         }
     }
 
@@ -110,6 +121,7 @@ impl ClipState {
         }
         (self.is_at_end, self.is_backwards) = (false, false);
         self.passed = 0.0;
+        self.way = None;
         self.previous_part = self.settings.user_part;
         let enforced = self.settings.enforced_duration;
         let total = if enforced > 0.0 { enforced } else { duration };
@@ -147,20 +159,21 @@ impl ClipState {
         if clip.play == Play::ByUser {
             let place = |part: f32| duration * part + cropped;
             let (from, to) = (place(self.previous_part), place(self.settings.user_part));
-            return Step { from, to, rounds: 0, ends: self.is_at_end };
+            return Step { from, to, rounds: 0, ends: self.is_at_end, goes_beyond: false };
         }
         let from = self.time;
         let step = seconds * self.speed(clip, duration);
         let (to, rounds) = self.time_after(source, step);
         let [began, _] = self.began_cropped;
         let end = duration + began;
+        let (after_end, before_start) = (from + step - end, began - (from + step));
+        let last = |to, beyond| Step { from, to, rounds: 0, ends: true, goes_beyond: beyond > 0.0 };
+        let on = |to| Step { from, to, rounds, ends: false, goes_beyond: false };
         match clip.play {
-            Play::Once if from + step - end >= 0.0 => Step { from, to: end, rounds: 0, ends: true },
-            Play::Once if began - (from + step) >= 0.0 => Step { from, to: began, rounds: 0, ends: true },
-            Play::ThereAndBack if rounds % 2 != 0 => {
-                Step { from, to: 2.0 * began + (duration - to), rounds, ends: false }
-            }
-            Play::Once | Play::Repeat | Play::ByUser | Play::ThereAndBack => Step { from, to, rounds, ends: false },
+            Play::Once if after_end >= 0.0 => last(end, after_end),
+            Play::Once if before_start >= 0.0 => last(began, before_start),
+            Play::ThereAndBack if rounds % 2 != 0 => on(2.0 * began + (duration - to)),
+            Play::Once | Play::Repeat | Play::ByUser | Play::ThereAndBack => on(to),
         }
     }
 
@@ -183,8 +196,9 @@ impl ClipState {
             self.is_at_end = if self.time <= self.began_cropped[0] { speed <= 0.0 } else { speed >= 0.0 };
         }
         let mut events = Vec::new();
-        if !self.is_at_end {
-            let step = self.step(clip, source, seconds);
+        let step = (!self.is_at_end).then(|| self.step(clip, source, seconds));
+        self.way = self.find_way(clip, source, step, seconds);
+        if let Some(step) = step {
             self.time = step.to;
             self.is_at_end = step.ends;
             if seconds != 0.0 {
@@ -202,6 +216,7 @@ impl ClipState {
                 events.extend(self.triggers.iter().filter(is_now).map(|trigger| trigger.signal.clone()));
             }
             self.passed += step;
+            self.fade_echoes(seconds);
         }
         self.previous_part = self.settings.user_part;
         events
@@ -341,12 +356,23 @@ impl Graph {
         });
     }
 
-    /// Lets a clip that plays go back to its start, if it is one.
-    pub(super) fn restart_clip(&mut self, node: NodeId) {
+    /// Lets a clip that plays go back to its start, if it is one. Where it was before fades away in some seconds.
+    pub(super) fn restart_clip(&mut self, node: NodeId, fade: f32) {
         self.with_clip(node, |state, clip, source| {
-            if clip.play != Play::ByUser {
-                state.keeps_time = false;
-                state.restart(clip, source);
+            if clip.play == Play::ByUser {
+                return;
+            }
+            let start = state.start(state.settings.length(source)) + state.began_cropped[0];
+            let mut offset = state.time - start;
+            if offset < 0.0 {
+                offset += source.duration;
+            }
+            state.keeps_time = false;
+            state.restart(clip, source);
+            if fade == 0.0 {
+                state.echoes.clear();
+            } else {
+                state.add_echo(clip, source, offset, fade);
             }
         });
     }
