@@ -12,7 +12,7 @@ use glam::Vec3;
 use super::EnemyHealth;
 use crate::hud::{
     DEGREES_IN_RADIAN,
-    values::{Fact, Knows, Watch},
+    values::{Fact, Watch},
 };
 
 settings! {
@@ -87,8 +87,47 @@ impl Person {
     }
 }
 
-/// What [`Chooser`] needs of the game.
-pub trait People: Knows<VatsTarget> + Knows<AimTarget> + Knows<LookTarget> + Knows<PlannedHealth> {
+/// Whom the meter can show now, as others tell it.
+#[derive(Clone, Debug, Default)]
+pub struct Targets {
+    /// V.A.T.S. tells it while it has one.
+    pub vats: Fact<VatsTarget>,
+    /// Who aims for the player tells it.
+    pub aim: Fact<AimTarget>,
+    /// Whoever finds out what the player looks at tells it.
+    pub look: Fact<LookTarget>,
+    /// V.A.T.S. tells it with each planned action.
+    pub planned: Fact<PlannedHealth>,
+}
+
+impl Targets {
+    /// Whom it would be best to show now.
+    fn best(&self, people: &impl People) -> (Reason, Option<ReferenceKey>) {
+        let vats = self.vats.get().map(|VatsTarget(target)| *target);
+        if let Some(target) = vats.filter(|target| people.exists(*target)) {
+            return (Reason::Vats, Some(target));
+        }
+        let (aim, look) = (self.existing_aim(people), self.looked_at(people));
+        match (aim, look) {
+            (Some(aim), look) if look != Some(aim) => (Reason::Aim, Some(aim)),
+            (_, Some(look)) => (Reason::Look, Some(look)),
+            (_, None) => (Reason::None, None),
+        }
+    }
+
+    fn existing_aim(&self, people: &impl People) -> Option<ReferenceKey> {
+        self.aim.get().map(|AimTarget(target)| *target).filter(|target| people.exists(*target))
+    }
+
+    /// Somebody who needs the player, and whom the player looks at.
+    fn looked_at(&self, people: &impl People) -> Option<ReferenceKey> {
+        let look = self.look.get().map(|LookTarget(target)| *target);
+        look.filter(|target| people.person(*target).is_some_and(|person| person.needs_player()))
+    }
+}
+
+/// Who is who, for [`Chooser`].
+pub trait People {
     /// Whether this is still there.
     fn exists(&self, key: ReferenceKey) -> bool;
 
@@ -132,15 +171,15 @@ pub struct Chooser {
 
 impl Chooser {
     /// Finds out how it is now.
-    pub fn update(&mut self, people: &impl People, situation: &Situation, choosing: &Choosing) {
-        let vats_ended = self.vats.news(people.fact()) == Some(None) && self.reason == Reason::Vats;
+    pub fn update(&mut self, targets: &Targets, people: &impl People, situation: &Situation, choosing: &Choosing) {
+        let vats_ended = self.vats.news(&targets.vats) == Some(None) && self.reason == Reason::Vats;
         let is_over = self.until.is_some_and(|until| situation.now >= until);
         if vats_ended || is_over || self.reason == Reason::Look {
             self.forget();
             self.until = None;
         }
 
-        let (reason, target) = best(people);
+        let (reason, target) = targets.best(people);
         // Somebody new has to be as important as who is there.
         let is_found = reason <= self.reason;
         if is_found {
@@ -148,14 +187,15 @@ impl Chooser {
         }
 
         // While there is a target in V.A.T.S., news about aiming is left for later.
-        let aim_news = if reason == Reason::Vats { None } else { self.aim.news(people.fact()) };
+        let aim_news = if reason == Reason::Vats { None } else { self.aim.news(&targets.aim) };
         let person = self.target.filter(|_| self.reason != Reason::None).and_then(|target| people.person(target));
-        let looks_at_somebody = looked_at(people).is_some();
+        let looks_at_somebody = targets.looked_at(people).is_some();
         let person = person.filter(|person| self.is_shown(person, looks_at_somebody, situation, choosing));
-        self.set_timer(person.is_some(), is_found, aim_news.as_ref(), people, situation.now, choosing);
+        let has_aim = targets.existing_aim(people).is_some();
+        self.set_timer(person.is_some(), is_found, aim_news.as_ref(), has_aim, situation.now, choosing);
 
         if let Some(person) = person {
-            let enemy = self.describe(person, is_found, people.fact().get(), situation.player_level, choosing);
+            let enemy = self.describe(person, is_found, targets.planned.get(), situation.player_level, choosing);
             self.shown.update(enemy);
         } else {
             self.forget();
@@ -213,11 +253,11 @@ impl Chooser {
         is_shown: bool,
         is_found: bool,
         aim_news: Option<&Option<&AimTarget>>,
-        people: &impl People,
+        has_aim: bool,
         now: u64,
         choosing: &Choosing,
     ) {
-        let is_aimed_at = self.reason == Reason::Aim && aim_news.is_some() && existing_aim(people).is_some();
+        let is_aimed_at = self.reason == Reason::Aim && aim_news.is_some() && has_aim;
         let aim_ended = self.reason == Reason::Aim && aim_news == Some(&None);
         if !is_shown || self.reason == Reason::Vats || is_aimed_at {
             self.until = None;
@@ -225,32 +265,6 @@ impl Chooser {
             self.until = Some(now + u64::from(choosing.stays.cast_unsigned()));
         }
     }
-}
-
-/// Whom it would be best to show now.
-fn best(people: &impl People) -> (Reason, Option<ReferenceKey>) {
-    let vats: Option<&VatsTarget> = people.fact().get();
-    if let Some(VatsTarget(target)) = vats.filter(|VatsTarget(target)| people.exists(*target)) {
-        return (Reason::Vats, Some(*target));
-    }
-    let (aim, look) = (existing_aim(people), looked_at(people));
-    match (aim, look) {
-        (Some(aim), look) if look != Some(aim) => (Reason::Aim, Some(aim)),
-        (_, Some(look)) => (Reason::Look, Some(look)),
-        (_, None) => (Reason::None, None),
-    }
-}
-
-fn existing_aim(people: &impl People) -> Option<ReferenceKey> {
-    let aim: Option<&AimTarget> = people.fact().get();
-    aim.map(|AimTarget(target)| *target).filter(|target| people.exists(*target))
-}
-
-/// Somebody who needs the player, and whom the player looks at.
-fn looked_at(people: &impl People) -> Option<ReferenceKey> {
-    let look: Option<&LookTarget> = people.fact().get();
-    look.map(|LookTarget(target)| *target)
-        .filter(|target| people.person(*target).is_some_and(|person| person.needs_player()))
 }
 
 /// By how many whole degrees somebody is beside the middle of the picture. To the right, parts count as one degree.

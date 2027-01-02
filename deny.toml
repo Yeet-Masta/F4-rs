@@ -27,7 +27,7 @@ unknown-git = "deny"
 # Our Ruffle, and what it needs from others at GitHub.
 allow-git = [
     "https://github.com/Yeet-Masta/ruffle",
-    "https://github.com//ruffle-rs/rust-flash-lso",
+    "https://github.com/ruffle-rs/rust-flash-lso",
     "https://github.com/ruffle-rs/h263-rs",
     "https://github.com/ruffle-rs/regras3",
 ]

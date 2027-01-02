@@ -59,12 +59,12 @@ impl Kind {
 }
 
 /// Where most meshes of the base game are.
-const MESHES: &str = "Fallout4 - Meshes.ba2";
+pub const MESHES: &str = "Fallout4 - Meshes.ba2";
 /// Where those are that were put together for a place.
 const COMBINED_MESHES: &str = "Fallout4 - MeshesExtra.ba2";
 
 /// The meshes of an archive whose names fit, as far as they have a single body that fits too.
-fn samples_of(
+pub fn samples_of(
     game: &Game,
     archive: &str,
     every: usize,
