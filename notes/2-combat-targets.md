@@ -63,14 +63,14 @@ In `f4_ai::combat::area`:
 - **`search`:** the whole search on made-up ground, with what it avoids, which goal it takes, and saves both ways.
 - **Tests without the game** are in the modules and run in CI.
 
-With 40,000 cases each, 19 of them passed. The one of the circles failed once in them; after that was repaired it passed 240,000.
+With 40,000 cases each, 19 of them passed. The one of the circles failed once in them; after that was repaired it passed 240,000. All passed 20,000 cases in release too.
 
 ### Planted errors
 
 140 errors were put in by chance, one at a time, all over `area*` and `target*`: turned comparisons, `&&` for `||`, other numbers and signs, left for right. The tests with the game found 116 of them with their usual number of cases. The 24 others:
 
 - **No difference is possible** (9): `None` written in another way, arms that are never reached, and limits where both sides give the same number.
-- **Limits that only matter if two numbers are exactly the same** (11), such as seconds or distances. They were read again in the C++ and are the same there.
+- **Limits that only matter if two numbers are exactly the same** (11), such as seconds or distances. They were read again in the C++ or the machine code, and are the same there.
 - **`Angle::points_to`** (4): a real gap. It had no test, though its row in the ledger would have named one. `places_look_in_one_direction` finds these now.
 
 12 more were chosen for what was written last: who listens to what, `renew`, `Quarry`, `Waiting`, and which of several equally far goals comes first. The tests with the game found 10, and the compiler one. The last one, another middle when a list is halved, is left to `of_equal_distances_halving_finds_one` in `search.rs`, and to very many cases.

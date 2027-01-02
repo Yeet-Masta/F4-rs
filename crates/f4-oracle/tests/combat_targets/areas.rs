@@ -621,7 +621,11 @@ proptest! {
         let (ours_in_memory, theirs_in_memory) = (numbers(memory), numbers(theirs.get(0)));
         prop_assert_eq!(ours_in_memory[0], theirs_in_memory[0]);
         let axes = 4..16;
-        for (index, (one, other)) in ours_in_memory.iter().zip(&theirs_in_memory).enumerate().skip(1) {
+        // Nothing is between the kind of a box and its axes, and behind each axis. The game leaves there what was on its
+        // stack.
+        let is_unused = |index: usize| kind == Some(ShapeKind::Box) && [1, 2, 3, 7, 11, 15].contains(&index);
+        let numbers = ours_in_memory.iter().zip(&theirs_in_memory).enumerate().skip(1);
+        for (index, (one, other)) in numbers.filter(|&(index, _)| !is_unused(index)) {
             let (one, other) = (f32::from_le_bytes(*one), f32::from_le_bytes(*other));
             let tolerance = if axes.contains(&index) { tolerance } else { 0.0 };
             prop_assert!((one - other).abs() <= tolerance, "{} and {} at {}", one, other, index);
