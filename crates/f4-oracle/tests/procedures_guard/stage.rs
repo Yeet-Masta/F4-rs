@@ -75,7 +75,6 @@ pub fn room(words: usize) -> Object {
 }
 
 /// Calls a function of the game at an address, as one with these types.
-#[macro_export]
 macro_rules! call {
     ($game:expr, $address:expr, fn($($type:ty),*) $(-> $result:ty)? $(, $argument:expr)* $(,)?) => {
         // SAFETY: the signature was compared with the machine code, and the objects are those of this test.
@@ -83,21 +82,25 @@ macro_rules! call {
     };
 }
 
+pub(crate) use call;
+
 /// The places of the references.
 pub const ME: usize = 0;
 pub const PLAYER: usize = 1;
-/// Four more people.
-pub const OTHERS: std::ops::Range<usize> = 2..6;
+/// Before it are four more people.
 pub const THING: usize = 6;
 pub const DOORS: [usize; 2] = [7, 8];
 pub const COUNT: usize = 9;
 
 pub const KEYWORD: FormId = FormId(0xa00);
 pub const FACTION: FormId = FormId(0xa01);
+/// A list with the keyword, and one with this list and the faction.
 pub const LIST: FormId = FormId(0xa02);
+pub const LIST_OF_LISTS: FormId = FormId(0xa04);
 pub const QUEST: FormId = FormId(0xa03);
-/// What the references are one of: people with the same number, and two kinds of objects.
+/// What the references are one of: two kinds of people, and one of objects.
 pub const PEOPLE: FormId = FormId(0xa10);
+pub const OTHER_PEOPLE: FormId = FormId(0xa12);
 pub const OBJECTS: FormId = FormId(0xa11);
 const WORLDS: [FormId; 2] = [FormId(0x900), FormId(0x901)];
 /// Two rooms, a cell of each world.
@@ -149,10 +152,6 @@ impl Things {
         self.handles.iter().position(|&known| known == handle).map_or(ReferenceKey::default(), |place| self.keys[place])
     }
 
-    pub fn handle_of(&self, key: ReferenceKey) -> u32 {
-        self.place(key).map_or(0, |place| self.handles[place])
-    }
-
     pub fn cell_of(&self, form: Object) -> Option<Link<Cell>> {
         self.id_of(form).map(Link::new)
     }
@@ -182,10 +181,18 @@ fn make_things(game: &Game) -> Things {
         things.forms.push((id, form));
         form
     };
-    for (tag, id) in [(Keyword::TAG, KEYWORD), (Faction::TAG, FACTION), (FormList::TAG, LIST), (Quest::TAG, QUEST)] {
-        make(tag, id);
-    }
-    let bases = [make(Person::TAG, PEOPLE), make(Activator::TAG, OBJECTS)];
+    let [keyword, faction, list, lists, _] = [
+        (Keyword::TAG, KEYWORD),
+        (Faction::TAG, FACTION),
+        (FormList::TAG, LIST),
+        (FormList::TAG, LIST_OF_LISTS),
+        (Quest::TAG, QUEST),
+    ]
+    .map(|(tag, id)| make(tag, id));
+    set_list(list, &[keyword]);
+    set_list(lists, &[list, faction]);
+    let bases = [(Person::TAG, PEOPLE), (Person::TAG, OTHER_PEOPLE), (Activator::TAG, OBJECTS)];
+    let bases = bases.map(|(tag, id)| make(tag, id));
     let worlds = WORLDS.map(|id| make(World::TAG, id));
     // The second world has the land of the first one.
     write(worlds[1], 0x188, worlds[0]);
@@ -200,7 +207,7 @@ fn make_things(game: &Game) -> Things {
         let is_actor = place < THING;
         let id = if place == PLAYER { FormId(0x14) } else { FormId(0x800 + place as u32) };
         let object = make(if is_actor { PlacedPerson::TAG } else { PlacedObject::TAG }, id);
-        write(object, 0xe0, bases[usize::from(!is_actor)]);
+        write(object, 0xe0, bases[kind_of(place)]);
         write(object, 0x108, 100_u16);
         // Nothing here ever lets go of the last one.
         write(object, 0x28, read::<u32>(object, 0x28) + KEEP);
@@ -220,6 +227,22 @@ fn make_things(game: &Game) -> Things {
     write(me, 0x418, things.race);
     original::prepare_movement(me, things.arbiter);
     things
+}
+
+/// What a reference is one of, by its place in `[PEOPLE, OTHER_PEOPLE, OBJECTS]`.
+fn kind_of(place: usize) -> usize {
+    if place < THING { place % 2 } else { 2 }
+}
+
+/// Puts forms into a list of the game.
+pub fn set_list(list: Object, forms: &[Object]) {
+    let items = room(forms.len());
+    for (place, &form) in forms.iter().enumerate() {
+        write(items, place * 8, form);
+    }
+    write(list, 0x20, items);
+    write(list, 0x28, forms.len() as u32);
+    write(list, 0x30, forms.len() as u32);
 }
 
 /// One reference.
@@ -290,6 +313,11 @@ pub struct Model {
     pub known: Vec<usize>,
     pub is_scene_busy: bool,
     pub seed: u32,
+}
+
+/// The seeds of a test: so many, or fifty times as many with `F4_ALL_PROCEDURES`.
+pub fn seeds(usual: u32) -> std::ops::Range<u32> {
+    1..if std::env::var_os("F4_ALL_PROCEDURES").is_some() { usual * 50 } else { usual }
 }
 
 pub fn one_of<T: Copy>(random: &mut Random, values: &[T]) -> T {
@@ -552,7 +580,7 @@ impl Surroundings for Model {
             cell: thing.cell.map(|cell| Link::new(CELLS[cell])),
             space: thing.cell.map(Self::space_of),
             is_cell_loaded: thing.cell.is_some(),
-            base: Some(Link::new(if is_actor { PEOPLE } else { OBJECTS })),
+            base: Some(Link::new([PEOPLE, OTHER_PEOPLE, OBJECTS][kind_of(place)])),
             kind: if is_actor { Kind::Actor } else { Kind::Object },
             shape: None,
             radius: 0.0,
@@ -655,7 +683,6 @@ pub enum Event {
     SetOut(Route),
     ChangedMount(bool),
     AskedToSearch,
-    LookedStraight(Vec3),
     BeganToTravel(Vec<u8>),
     Travelled(bool),
     Noticed(ReferenceKey),
@@ -824,9 +851,12 @@ pub fn saved(save: impl FnOnce(&mut Writer<'_>)) -> Vec<u8> {
     writer.finish()
 }
 
+/// The version of the game's newest saves.
+const VERSION: u8 = 68;
+
 pub fn loaded<T>(data: &[u8], load: impl FnOnce(&mut Reader<'_>) -> T) -> T {
     let numbers = FormNumbers::default();
-    let mut reader = Reader::new(data, &numbers, 68);
+    let mut reader = Reader::new(data, &numbers, VERSION);
     let value = load(&mut reader);
     reader.finish().unwrap();
     value
@@ -902,7 +932,14 @@ pub const POSITION_IN_LOADED: usize = 0x24;
 
 /// What the game reads a part of a save from.
 pub fn reading(data: &[u8]) -> Box<Memory> {
+    extern "win64" fn version(_: Object) -> u8 {
+        VERSION
+    }
+
     let mut buffer = Memory::new();
+    let class = room(2);
+    write(class, 8, function(version as *const c_void));
+    buffer.set(0, class);
     buffer.set(8, data.as_ptr().expose_provenance());
     buffer.set(0x20, data.len() as u32);
     buffer

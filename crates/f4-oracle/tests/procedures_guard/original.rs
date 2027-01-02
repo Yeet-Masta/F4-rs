@@ -26,10 +26,9 @@ use f4_world::{ReferenceKey, time::Clock};
 use glam::Vec3;
 
 use super::stage::{
-    Event, ME, Model, NOW, Object, PLAYER, POSITION_IN_LOADED, area_bytes, find_form, function, lock, read, reading,
-    room, things, write, written,
+    Event, ME, Model, NOW, Object, PLAYER, POSITION_IN_LOADED, area_bytes, call, find_form, function, lock, read,
+    reading, room, things, write, written,
 };
-use crate::call;
 
 /// What the game did so far in a frame, and what it gets.
 struct Stand {
@@ -587,10 +586,11 @@ mod instead {
 
     /// Makes an area anew each time, as the game gives those back that it had.
     pub extern "win64" fn area_of_input(input: Object, _: Object) -> Object {
-        make_area(read(input, 8))
+        // SAFETY: `make_input` has put such a list there, which is never freed.
+        make_area(unsafe { &*read::<*const Vec<u8>>(input, 8) })
     }
 
-    pub extern "win64" fn target_of_input<'a>(input: Object, handle: &'a mut u32, _: Object) -> &'a mut u32 {
+    pub extern "win64" fn target_of_input(input: Object, handle: &mut u32, _: Object) -> &mut u32 {
         let (items, count) = (read::<Object>(input, 0x18 + 0x20), read::<u32>(input, 0x18 + 0x30));
         *handle = if count == 0 { 0 } else { read(items, 8) };
         handle
@@ -600,7 +600,7 @@ mod instead {
         read(input, 0x10)
     }
 
-    pub extern "win64" fn target_of_item<'a>(item: Object, handle: &'a mut u32, _: Object) -> &'a mut u32 {
+    pub extern "win64" fn target_of_item(item: Object, handle: &mut u32, _: Object) -> &mut u32 {
         *handle = read(item, 8);
         handle
     }
@@ -676,11 +676,14 @@ pub fn replace(game: &mut Game) {
 /// Lets the game do what it does when it starts, as far as it is needed here.
 pub fn prepare(game: &Game) {
     const SAVING: usize = 0x1_45a7_35c8;
-    const PLAYER_OBJECT: usize = 0x1_45aa_4388;
-    /// Tells the game's classes of what packages consist of, and of areas.
+    /// Two places where the game has the player.
+    const PLAYER_OBJECTS: [usize; 2] = [0x1_45aa_4388, 0x1_459d_6fd0];
+    // Tells the game's classes of what packages consist of, and of areas.
     call!(game, 0x1_406b_2eb0, fn());
     write(SAVING, 0, Box::leak(Memory::new()).address());
-    write(PLAYER_OBJECT, 0, things().objects[PLAYER]);
+    for place in PLAYER_OBJECTS {
+        write(place, 0, things().objects[PLAYER]);
+    }
 }
 
 /// Gives the game what it reads by itself.
@@ -824,10 +827,8 @@ fn route(game: &Game, model: &Model, request: Object, goal: RequestedGoal) -> Ro
 }
 
 /// Makes an area of the game from the bytes of a save.
-fn make_area(bytes: Object) -> Object {
+fn make_area(bytes: &[u8]) -> Object {
     const LOAD: usize = 0x1_4000_1250;
-    // SAFETY: the input has the address of such a list, which is never freed.
-    let bytes = unsafe { &*(bytes as *const Vec<u8>) };
     let buffer = reading(bytes);
     // SAFETY: the signatures were compared with the machine code.
     unsafe {
@@ -841,6 +842,11 @@ fn make_area(bytes: Object) -> Object {
         }
         area
     }
+}
+
+/// The game's area for one of ours, or 0 for none.
+pub fn area_of(area: Option<&Area>, model: &Model) -> Object {
+    area.map_or(0, |area| make_area(&area_bytes(Some(area), model)))
 }
 
 /// Writes an area of the game into a save, with a byte before it that says whether there is one.
@@ -891,7 +897,7 @@ impl Input {
 }
 
 /// The inputs of a procedure, as ours has them.
-pub fn our_inputs(inputs: &[Input], model: &Model) -> (Procedure, Inputs) {
+pub fn our_inputs(inputs: &[Input]) -> (Procedure, Inputs) {
     let mut ours = Inputs::default();
     let mut procedure = Procedure::default();
     for (number, input) in (0..).zip(inputs) {
@@ -922,7 +928,6 @@ pub fn our_inputs(inputs: &[Input], model: &Model) -> (Procedure, Inputs) {
             }
             Input::Target(target) => Some(Value::Target(*target)),
         };
-        let _ = model;
         procedure.inputs.push(value.as_ref().map(|_| number));
         if let Some(value) = value {
             ours.set(number, value);
@@ -967,18 +972,35 @@ impl Theirs {
         write(self.procedure, 8, list);
     }
 
+    /// Lets the list of an input begin one object early, and end one early.
+    ///
+    /// To keep an eye on somebody, the game goes on to the next object before it looks at the first one. So it leaves
+    /// that out, and looks at one behind the end, where anything can be. With this it looks at all of them.
+    pub fn start_list_early(&self, place: usize) {
+        let list = self.inputs[place] - 8 + 0x18;
+        write(list, 0x20, read::<Object>(list, 0x20) - 0x30);
+    }
+
+    pub fn context(&self) -> Object {
+        self.context
+    }
+
     /// How many objects are left in an input.
     pub fn objects_left(&self, place: usize) -> usize {
         read::<u32>(self.inputs[place] - 8, 0x18 + 0x30) as usize
     }
 
-    /// Calls a function that gets the procedure and the context, and gives how it went.
-    pub fn run(&self, game: &Game, model: &Model, function: usize) -> (Outcome, Vec<Event>) {
+    fn begin_frame(&self, model: &Model) {
         write(self.context, IS_FINISHED, [false, false]);
         write(self.params, 0x28, model.seconds);
         write(self.params, 0x2c, model.level);
         let package: Object = read(self.params, 0x18);
         write(package, 0x24, u32::from(model.has_speed) << 13);
+    }
+
+    /// Calls a function that gets the procedure and the context, and gives how it went.
+    pub fn run(&self, game: &Game, model: &Model, function: usize) -> (Outcome, Vec<Event>) {
+        self.begin_frame(model);
         let events = watch(model, game, || {
             call!(game, function, fn(Object, Object), self.procedure, self.context);
         });
@@ -994,6 +1016,7 @@ impl Theirs {
     pub fn arrive(&self, game: &Game, model: &Model, function: usize, is_safe: bool) -> (bool, Vec<Event>) {
         const IS_SAFE: usize = 0x1f;
         const COULD: usize = 0x20;
+        self.begin_frame(model);
         let visitor = room(8);
         write(visitor, IS_SAFE, [is_safe, true]);
         let events = watch(model, game, || {
@@ -1053,7 +1076,8 @@ fn make_targets(handles: &[u32], is_list: bool) -> Object {
     write(class, 0x48, function(instead::next_target as *const c_void));
     write(class, 0x58, function(instead::list_of_input as *const c_void));
     write(item_class, 0x20, function(instead::target_of_item as *const c_void));
-    let items = room(handles.len() * 6);
+    // There is room for one more before the first, for `Theirs::start_list_early`.
+    let items = room(handles.len() * 6 + 6) + 0x30;
     for (place, &handle) in handles.iter().enumerate() {
         write(items, place * 0x30, item_class);
         write(items, place * 0x30 + 8, handle);
@@ -1068,7 +1092,7 @@ fn make_targets(handles: &[u32], is_list: bool) -> Object {
     input
 }
 
-fn make_target(target: &PackageTarget) -> Object {
+pub fn make_target(target: &PackageTarget) -> Object {
     let form = |link: Option<Link<f4_forms::Any>>| link.map_or(0, |link| things().form(link.id)) as u64;
     let handle = |link: Option<Link<f4_forms::Any>>| {
         let place =

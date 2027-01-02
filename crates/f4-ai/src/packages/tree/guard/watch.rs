@@ -16,7 +16,7 @@ use crate::{
     detection::Awareness,
     packages::{
         choose::Closeness,
-        inputs::Value,
+        inputs::{Value, kept},
         places::{Area, Kind, Surroundings},
         tree::Outcome,
     },
@@ -143,7 +143,7 @@ impl Guard {
         self.guarded_area = given.area(input::GUARDED);
         let Some(guarded) = self.guarded_area else { return false };
         let reaching = |radius| {
-            let mut area = guarded;
+            let mut area = kept(&guarded, given.finder);
             area.set_radius(radius);
             Some(area)
         };
@@ -182,8 +182,7 @@ impl Guard {
             Some(&Value::Target(target)) => Some(target),
             _ => None,
         };
-        let suspicion =
-            Suspicion { of: suspects.filter(|who| is_anybody(who, me, world)), finder: given.finder, forms };
+        let suspicion = Suspicion { of: suspects.filter(|who| says_whom(who, me, world)), finder: given.finder, forms };
         let thing = there(area.reference(), world).map(|(thing, _)| thing);
         let mut guarded = thing;
         if let Some(thing) = thing {
@@ -230,10 +229,12 @@ impl Guard {
     }
 }
 
-/// Whether the package means anybody with this.
-fn is_anybody(target: &PackageTarget, me: ReferenceKey, world: &impl Surroundings) -> bool {
+/// Whether the package says at all whom guards suspect. If not, they suspect everybody.
+///
+/// A kind that the game does not know should be the same, but lets them suspect nobody, as in the original.
+fn says_whom(target: &PackageTarget, me: ReferenceKey, world: &impl Surroundings) -> bool {
     match target.who {
-        TargetChoice::Nobody | TargetChoice::Object(None) | TargetChoice::Kind(0) => false,
+        TargetChoice::Object(None) | TargetChoice::Kind(0) => false,
         TargetChoice::Linked(keyword) => world.linked(me, keyword.map(|keyword| Link::new(keyword.id))).is_some(),
         TargetChoice::Reference(_)
         | TargetChoice::Object(Some(_))
@@ -242,7 +243,8 @@ fn is_anybody(target: &PackageTarget, me: ReferenceKey, world: &impl Surrounding
         | TargetChoice::Interrupt(_)
         | TargetChoice::Myself
         | TargetChoice::Keyword(_)
-        | TargetChoice::Aliases(_) => true,
+        | TargetChoice::Aliases(_)
+        | TargetChoice::Nobody => true,
     }
 }
 

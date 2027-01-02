@@ -6,7 +6,7 @@ use f4_ai::packages::{
     tree::{
         Outcome, Turn,
         guard::{
-            Avoided, Deed, Given, Stage,
+            Avoided, Deed, Given, Goal, Route, Stage,
             flee::{Flee, Panic, Runner},
             stay_away::{Margin, StayAway},
         },
@@ -17,11 +17,11 @@ use f4_forms::Link;
 use f4_oracle::game::Game;
 use f4_world::ReferenceKey;
 
+use super::stage::call;
 use super::{
     original::{self, Input, Theirs, bytes_of_area, our_inputs, way_number},
-    stage::{Event, ME, Model, Object, Ours, QUEST, apply, area_bytes, chance, read, room, stage, things},
+    stage::{Event, ME, Model, Object, Ours, QUEST, apply, area_bytes, chance, read, room, seeds, stage, things},
 };
-use crate::call;
 
 pub const CLOSENESS: [Closeness; 4] = [Closeness::High, Closeness::MiddleHigh, Closeness::MiddleLow, Closeness::Low];
 
@@ -104,7 +104,38 @@ fn flee_inputs(model: &Model, nearness: &Nearness, random: &mut Random) -> Vec<I
     ]
 }
 
-fn flees_the_same(game: &Game, seed: u32) -> usize {
+/// Counts what has to be seen in a test.
+#[derive(Debug, Default)]
+struct Seen {
+    near: usize,
+    away: usize,
+    places: usize,
+    behind_doors: usize,
+    travels: usize,
+    ends: usize,
+    interruptions: usize,
+}
+
+impl Seen {
+    fn add(&mut self, events: &[Event], outcome: Outcome) {
+        for event in events {
+            match event {
+                Event::SetOut(Route::Walk(walk)) => match walk.goal {
+                    Goal::Near(_) => self.near += 1,
+                    Goal::Away(_) => self.away += 1,
+                    Goal::Place { .. } => self.places += 1,
+                    Goal::Behind(_) => self.behind_doors += 1,
+                },
+                Event::Travelled(_) => self.travels += 1,
+                Event::Did(Deed::EndInterruption) => self.interruptions += 1,
+                _ => {}
+            }
+        }
+        self.ends += usize::from(outcome == Outcome::Succeeded);
+    }
+}
+
+fn flees_the_same(game: &Game, seed: u32, seen: &mut Seen) {
     const PROCESS: usize = 0x1_406d_3d30;
     const CLASS: usize = 0x1_42cf_3fa8 - 0x60;
     const NEW: usize = 0x1_406d_4580;
@@ -121,7 +152,6 @@ fn flees_the_same(game: &Game, seed: u32) -> usize {
     let mut flee = Flee::default();
     assert_eq!(ours(&flee, &model), theirs(state, &model));
     let mut ways = 0;
-    let mut ended = 0;
     let mut inputs = flee_inputs(&model, &nearness, &mut random);
     for frame in 0..25 {
         if frame > 0 {
@@ -136,7 +166,7 @@ fn flees_the_same(game: &Game, seed: u32) -> usize {
             inputs = flee_inputs(&model, &nearness, &mut random);
         }
         their.set_inputs(&inputs, &model);
-        let (procedure, mut our) = our_inputs(&inputs, &model);
+        let (procedure, mut our) = our_inputs(&inputs);
         let quest = Some(Link::new(QUEST));
         let finder = Finder { person: things().keys[ME], quest, inputs: &|_| None, world: &model, nearness: &nearness };
         let given = Given { procedure: &procedure, inputs: &mut our, finder: &finder };
@@ -158,7 +188,7 @@ fn flees_the_same(game: &Game, seed: u32) -> usize {
         // Without anybody to flee from, the game crashes here, and ours asks for no way.
         let stopped = doer.events.contains(&Event::Did(Deed::StopIdle));
         if stopped && !doer.events.iter().any(|event| matches!(event, Event::SetOut(_))) {
-            return ended;
+            return;
         }
         let (outcome, events) = their.run(game, &model, PROCESS);
         let what = format!("seed {seed}, frame {frame}, {before:?}, {inputs:?}\n{model:?}");
@@ -167,20 +197,24 @@ fn flees_the_same(game: &Game, seed: u32) -> usize {
         assert_eq!(ours(&flee, &model), theirs(state, &model), "{what}");
         assert_eq!(doer.door_timer, original::door_timer(), "{what}");
         ways = doer.ways;
-        ended += usize::from(outcome == Outcome::Succeeded);
+        seen.add(&events, outcome);
     }
     let mut doer = Ours::new(&model, None, ways, 0.0);
     flee.stop(&mut doer);
     assert_eq!(doer.events, their.stop(game, &model, STOP));
-    ended
 }
 
 #[test]
 #[ignore = "needs private/kit and private/pdb"]
 fn people_flee_the_same() {
     let game = stage();
-    let ended: usize = (1..2000).map(|seed| flees_the_same(&game, seed)).sum();
-    assert!(ended > 1000, "{ended}");
+    let mut seen = Seen::default();
+    for seed in seeds(2000) {
+        flees_the_same(&game, seed, &mut seen);
+    }
+    let Seen { near, away, places, behind_doors, travels, ends, interruptions } = seen;
+    let counts = [near, away, places, behind_doors, travels, ends, interruptions];
+    assert!(counts.into_iter().all(|count| count > 50), "{seen:?}");
 }
 
 #[test]
@@ -192,7 +226,7 @@ fn people_stay_away_the_same() {
     const STOP: usize = 0x1_4002_7cf0;
     let game = stage();
     let mut fled = 0;
-    for seed in 1..2000 {
+    for seed in seeds(2000) {
         let mut random = Random::new(seed);
         let nearness = game.settings::<Nearness>(0);
         let margin = game.settings::<Margin>(if seed % 4 == 0 { seed } else { 0 });
@@ -226,7 +260,7 @@ fn people_stay_away_the_same() {
             model.level = if chance(&mut random, 6) { random.below(4) } else { 0 };
             model.flees_for_game = chance(&mut random, 2);
             apply(&model);
-            let (procedure, mut our) = our_inputs(&inputs, &model);
+            let (procedure, mut our) = our_inputs(&inputs);
             let finder = Finder {
                 person: things().keys[ME],
                 quest: None,

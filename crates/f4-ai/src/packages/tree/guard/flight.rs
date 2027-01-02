@@ -79,7 +79,7 @@ impl Center {
 
 /// Keeps the area of the first input. It is only looked up again if it is no longer [valid](Area::is_valid).
 ///
-/// Returns whether that happened, and there is an area now.
+/// Returns nothing if there is none, and otherwise whether it is a new one.
 fn look_up<W: Surroundings>(area: &mut Option<Area>, given: &Given<'_, W>) -> Option<bool> {
     const AREA: usize = 0;
     let world = given.finder.world;
@@ -219,13 +219,8 @@ impl Orbit {
     /// one in the same moment.
     pub fn go_on<W: Surroundings>(&mut self, given: &Given<'_, W>, flyer: &Flyer, doer: &mut impl Doer) -> Outcome {
         let is_near = flyer.closeness.is_near();
-        match look_up(&mut self.area, given) {
-            None => return Outcome::Failed,
-            Some(is_new) => {
-                if is_new && !is_near && flyer.has_speed {
-                    doer.act(Deed::TakeSpeed);
-                }
-            }
+        if !self.look_up(given, flyer, doer) {
+            return Outcome::Failed;
         }
         if !flyer.has_wings {
             return Outcome::Continues;
@@ -275,6 +270,16 @@ impl Orbit {
         }
     }
 
+    /// Looks up the area if that is necessary, and returns whether there is one. Who is far away takes the speed of the
+    /// package then.
+    fn look_up<W: Surroundings>(&mut self, given: &Given<'_, W>, flyer: &Flyer, doer: &mut impl Doer) -> bool {
+        let found = look_up(&mut self.area, given);
+        if found == Some(true) && !flyer.closeness.is_near() && flyer.has_speed {
+            doer.act(Deed::TakeSpeed);
+        }
+        found.is_some()
+    }
+
     fn center<W: Surroundings>(&self, given: &Given<'_, W>) -> Option<Center> {
         let mut area = self.area?;
         let height = given.float(Self::HEIGHT).unwrap_or(Self::USUAL_HEIGHT);
@@ -299,11 +304,10 @@ impl Orbit {
         if arrival == Arrival::Safe {
             return false;
         }
-        let world = given.finder.world;
-        if look_up(&mut self.area, given).is_some()
+        if self.look_up(given, flyer, doer)
             && let Some(center) = self.center(given)
         {
-            doer.act(center.appear(None, world));
+            doer.act(center.appear(None, given.finder.world));
             if flyer.has_model {
                 doer.act(Deed::BeginFlight(Flight::Cruising));
             } else {
