@@ -337,7 +337,7 @@ fn tree_with_branches() -> [Vec<u8>; 2] {
 #[test]
 #[ignore = "needs the game's files"]
 fn trees_have_the_same_branches() {
-    const CLASSES: [&str; 2] = ["NiNode", "BSTreeNode"];
+    const CLASSES: [&str; 3] = ["NiNode", "BSTreeNode", "BSMultiBoundNode"];
     const REFERENCE: usize = 0x110;
     const BASE: usize = 0xe0;
     const BONES: usize = DATA + 0x30;
