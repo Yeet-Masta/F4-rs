@@ -8,13 +8,17 @@
 //! [modes]: modes
 //! [values]: values
 
+pub mod ammo;
 pub mod colors;
+pub mod effects;
 pub mod markers;
 pub mod message;
 pub mod meter;
+pub mod meters;
 pub mod modes;
 pub mod panel;
 pub mod power_armor;
+pub mod radiation;
 pub mod values;
 pub mod widgets;
 
