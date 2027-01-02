@@ -13,6 +13,7 @@ use f4_formats::plugin::Tag;
 use f4_forms::{FormId, FormType, Forms, Link, furnishing::Static, world::World};
 use glam::{Vec2, Vec3};
 
+use super::cells_between;
 use crate::places::square_at;
 
 settings! {
@@ -93,10 +94,9 @@ impl LargeReferences {
     /// Notes something large that came into a world at a place, in all squares with a record that it reaches into.
     pub fn add(&mut self, reference: FormId, world: Link<World>, place: Vec2, size: f32, forms: &Forms) {
         let home = square_at(place).map(|number| number as i16);
-        let [first, last] = [-size, size].map(|size| square_at(place + size));
-        let Some(cells) = forms.get(world).map(|world| &world.data.cells) else { return };
-        let columns = (first[0]..=last[0]).flat_map(|x| (first[1]..=last[1]).map(move |y| [x as i16, y as i16]));
-        for square in columns.filter(|square| cells.contains_key(square)) {
+        let squares = [-size, size].map(|size| square_at(place + size));
+        let Some(form) = forms.get(world) else { return };
+        for (square, _) in cells_between(&form.data, squares) {
             self.overlaps.entry((world, square)).or_default().push(Overlap { reference, home });
         }
     }

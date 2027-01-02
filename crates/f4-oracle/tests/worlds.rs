@@ -781,8 +781,16 @@ fn same_cells<'a>(
         }
         let position = [0x1_403b_1040, 0x1_403b_1060].map(|address| call!(game, address, fn(Object) -> i32, theirs));
         assert_eq!(cell.data.position().unwrap_or_default(), position);
+        let mut both = [0_i32; 2];
+        let [x, y] = &mut both;
+        call!(game, 0x1_403b_1080, fn(Object, &mut i32, &mut i32), theirs, x, y);
+        assert_eq!(position, both);
         let corner = [0x1_403b_10b0, 0x1_403b_10d0].map(|address| call!(game, address, fn(Object) -> f32, theirs));
         assert_eq!(position.map(|place| place as f32 * Cell::SIZE), corner);
+        let mut both = [0.0_f32; 2];
+        let [x, y] = &mut both;
+        call!(game, 0x1_403b_10f0, fn(Object, &mut f32, &mut f32), theirs, x, y);
+        assert_eq!(corner, both);
         for _ in 0..8 {
             let place = corner.map(|corner| corner + 2048.0 + coordinate(random, 4000));
             let point = [place[0], place[1], 0.0, 0.0];
@@ -1059,6 +1067,9 @@ fn people_fly_as_high() {
                 distance: [random.below(1000) as f32, 1000.0 + random.below(3000) as f32],
                 ceiling: random.below(9000) as f32,
             };
+            // Half of the time exactly as high as what is highest somewhere.
+            let somewhere = ours.highest_at(around.truncate()).filter(|_| random.below(2) == 0);
+            let wish = FlightWish { ceiling: somewhere.map_or(wish.ceiling, |height| height + wish.radius), ..wish };
             let places = scrap_array(&game);
             call!(
                 game,
@@ -1167,7 +1178,11 @@ fn the_same_places_were_seen() {
             write(surroundings, ROOM, if is_room { theirs } else { 0 });
             WORLD_AROUND.store(loaded.theirs[&world.id.0], Ordering::Relaxed);
             for _ in 0..10 {
-                let point = position + Vec3::from([0; 3].map(|_| coordinate(&mut random, 2500)));
+                let mut point = position + Vec3::from([0; 3].map(|_| coordinate(&mut random, 2500)));
+                if random.below(4) == 0 {
+                    // Right beside a line between two sections.
+                    point = (point / 2048.0).round() * 2048.0 - 0.5;
+                }
                 let corners = [0.0, 256.0].map(|more| square_at(point.truncate() + more).map(|number| number as i16));
                 let has_cells = corners[0][0]..=corners[1][0];
                 let has_cells = has_cells.flat_map(|x| (corners[0][1]..=corners[1][1]).map(move |y| [x, y]));
@@ -1276,7 +1291,7 @@ fn large_things_reach_as_far() {
     for _ in 0..20 {
         let loaded = made_up(&game, &mut random);
         let forms = &loaded.forms;
-        let world = Link::<World>::new(FormId(WORLDS.0));
+        let world = Link::<World>::new(FormId(WORLDS.0 + random.below(WORLDS.1)));
         let cells = &forms.get(world).unwrap().data.cells;
         let table = zeros(0x60);
         call!(game, MAKE, fn(Object) -> Object, table);
@@ -1314,7 +1329,9 @@ fn large_things_reach_as_far() {
         let compare = |ours: &LargeReferences| {
             let expected = overlaps_in_game(table);
             let key = |[x, y]: [i16; 2]| (x as u16 as u32) << 16 | y as u16 as u32;
-            let found = cells.keys().map(|&square| {
+            // Also where no cell is.
+            let squares = (-9..9).flat_map(|x| (-9..9).map(move |y| [x, y]));
+            let found = squares.map(|square| {
                 let reaching = ours.reaching((world, square)).iter();
                 (key(square), reaching.map(|&Overlap { reference, home }| [reference.0, key(home)]).collect::<Vec<_>>())
             });
@@ -1403,6 +1420,10 @@ fn same_ground(
         call!(game, 0x1_403a_3ab0, fn(Object, &mut [f32; 2], i32) -> usize, theirs, &mut extent, quarter);
         assert_eq!(ours.extent(quarter as usize), extent, "{quarter} of {cell:?}");
     }
+    let mut extent = [0.0_f32; 2];
+    call!(game, 0x1_403a_3b70, fn(Object, &mut [f32; 2]) -> usize, theirs, &mut extent);
+    // For its highest point, the game can overlook some, see `record_values`.
+    assert_eq!(f4_scene::land::lowest(&land, HEIGHT), extent[0], "{cell:?}");
     for _ in 0..12 {
         let place = cell.map(|place| place as f32 * Cell::SIZE + 2048.0 + coordinate(random, 2100));
         let point = [place[0], place[1], 0.0];
@@ -1447,6 +1468,64 @@ fn same_ground(
     call!(game, CLEAR, fn(Object), theirs);
 }
 
+/// Land with steep hills, and with layers of which there is often as much as of what is below.
+fn made_up_land(random: &mut Random) -> Vec<u8> {
+    const AMOUNTS: [f32; 7] = [0.0, 0.2, 0.4, 0.5, 1.0, 55.0 / 255.0, 100.0 / 255.0];
+    let mut bytes = |count: usize, mask: u32| -> Vec<u8> {
+        (0..count).map(|_| ((random.below(256) & mask) as u8).wrapping_sub(mask as u8 / 2)).collect()
+    };
+    let heights = [&(-20.5_f32).to_le_bytes()[..], &bytes(Land::POINTS, 31), &[0; 3]].concat();
+    let normals: Vec<u8> = bytes(Land::POINTS * 3, 127);
+    let colors = bytes(Land::POINTS * 3, 255);
+    let flags = random.below(8);
+    let mut fields = vec![
+        field(b"DATA", &[flags]),
+        bytes_field(b"VHGT", &heights),
+        bytes_field(b"VNML", &normals),
+        bytes_field(b"VCLR", &colors),
+    ];
+    for quarter in 0..4_u32 {
+        if random.below(2) == 0 {
+            fields.push(field(b"BTXT", &[GROUNDS.0 + random.below(GROUNDS.1), quarter]));
+        }
+        for layer in 0..random.below(4) {
+            fields.push(field(b"ATXT", &[GROUNDS.0 + random.below(GROUNDS.1), quarter | layer << 16]));
+            let amounts = (0..289_u32).flat_map(|point| [point, AMOUNTS[random.below(7) as usize].to_bits()]);
+            fields.push(field(b"VTXT", &amounts.collect::<Vec<_>>()));
+        }
+    }
+    fields.concat()
+}
+
+const GROUNDS: (u32, u32) = (0x800, 4);
+
+/// Stands in for where a cell is. The land of these tests is in no cell.
+extern "win64" fn no_place(_: Object, x: &mut i32, y: &mut i32) {
+    [*x, *y] = [0; 2];
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn made_up_ground_is_as_high() {
+    let mut game = alone();
+    let (mut random, mut counts) = (Random::new(9), Counts::new());
+    (GROUNDS.0..GROUNDS.0 + GROUNDS.1).for_each(|id| _ = make(&game, GroundTexture::TAG, FormId(id)));
+    let (plugin, _) = plugin_with(&[]);
+    // SAFETY: the signature is that of the original.
+    unsafe {
+        game.with_replaced(0x1_403b_1080, no_place as *const c_void, |game| {
+            for _ in 0..300 {
+                let data = made_up_land(&mut random);
+                let cell = [0; 2].map(|_| random.below(40).cast_signed() - 20);
+                let record = Record::new(Land::TAG, 0x900, VERSION as u16, &data);
+                same_ground(game, &record, &plugin, cell, &mut random, &mut counts);
+            }
+        });
+    }
+    println!("{counts:?}");
+    assert!(counts.len() == 3 && counts.values().all(|&count| count > 300));
+}
+
 /// Goes over all land of a plugin. A cell stands before its land.
 fn each_land(items: Items<'_>, cell: &mut [i32; 2], action: &mut impl FnMut(&Record<'_>, [i32; 2])) {
     for item in items {
@@ -1471,9 +1550,6 @@ fn each_land(items: Items<'_>, cell: &mut [i32; 2], action: &mut impl FnMut(&Rec
 fn the_ground_is_as_high() {
     /// Land is large, so that only one in so many is compared, if `F4_ALL_LAND` is not set.
     const SHARE: u32 = 8;
-    extern "win64" fn no_place(_: Object, x: &mut i32, y: &mut i32) {
-        [*x, *y] = [0; 2];
-    }
     let mut game = alone();
     let plugins = owned_plugins();
     for (plugin, data) in &plugins {

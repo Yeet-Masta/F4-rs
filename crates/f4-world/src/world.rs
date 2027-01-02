@@ -237,9 +237,8 @@ impl<'a> Worldspace<'a> {
     pub fn flight_places(&self, around: Vec3, wish: &FlightWish, avoid: impl Fn(Vec3) -> Option<f32>) -> Vec<Vec3> {
         let [_, farthest] = wish.distance;
         let ceiling = wish.ceiling - wish.radius;
-        let [first, last] = [-farthest, farthest].map(|distance| square_at(around.truncate() + distance));
-        let squares = (first[0]..=last[0]).flat_map(|x| (first[1]..=last[1]).map(move |y| [x as i16, y as i16]));
-        let cells = squares.filter_map(|square| self.forms.get(*self.form.data.cells.get(&square)?));
+        let squares = [-farthest, farthest].map(|distance| square_at(around.truncate() + distance));
+        let cells = cells_between(&self.form.data, squares).filter_map(|(_, cell)| self.forms.get(cell));
         let places = cells.filter_map(|cell| land_of(&cell.data)).flat_map(|land| {
             lower_than(land, ceiling).filter(|place| {
                 let distance = place.truncate().distance(around.truncate());
@@ -262,6 +261,16 @@ fn usual_water() -> Link<Water> {
 /// A link if something is there. The original looks for it once all plugins are read, and forgets it otherwise.
 fn known<T: Stored>(link: Option<Link<T>>, forms: &Forms) -> Option<Link<T>> {
     link.filter(|&link| forms.get(link).is_some())
+}
+
+/// The cells of a world from the square in the south-west to the one in the north-east: from south to north, and then the
+/// next ones to the east.
+fn cells_between(world: &World, [first, last]: [[i32; 2]; 2]) -> impl Iterator<Item = ([i16; 2], Link<Cell>)> {
+    let is_between = move |square: [i16; 2]| {
+        let square = square.map(i32::from);
+        (first[0]..=last[0]).contains(&square[0]) && (first[1]..=last[1]).contains(&square[1])
+    };
+    world.cells.iter().map(|(&square, &cell)| (square, cell)).filter(move |&(square, _)| is_between(square))
 }
 
 /// What only squares of land have.

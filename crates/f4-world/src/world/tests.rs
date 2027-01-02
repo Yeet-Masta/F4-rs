@@ -9,7 +9,14 @@ use f4_forms::{
 };
 use glam::{Vec2, Vec3};
 
-use super::{FlightWish, Worldspace, cell::CellNow, large::*};
+use super::{
+    FlightWish, Worldspace,
+    cell::{
+        CellNow,
+        LandShown::{Hidden, Yes},
+    },
+    large::{LargeReferences, Overlap},
+};
 use crate::cell::CellState;
 
 fn head(tag: &[u8; 4], size: usize, numbers: [u32; 4]) -> Vec<u8> {
@@ -131,6 +138,8 @@ fn one_flies_above_everything_around() {
     let wish = FlightWish { radius: 10.0, distance: [0.0, 200.0], ceiling: 120.0 };
     let places = inner.flight_places(place, &wish, |_| None);
     assert!(places.len() > 4 && places.iter().all(|place| place.z == 110.0), "{places:?}");
+    let lowest = FlightWish { ceiling: 110.0, ..wish };
+    assert_eq!(inner.flight_places(place, &lowest, |_| None), places);
     let low = FlightWish { ceiling: 109.0, ..wish };
     assert_eq!(inner.flight_places(place, &low, |_| None), []);
 }
@@ -141,7 +150,6 @@ fn a_cell_knows_what_is_hidden_and_how_far_it_is() {
     let cell = CellNow::new(forms.cells.get(FormId(SQUARE)).unwrap(), None, &forms);
     assert_eq!((cell.name(), cell.water_height()), ("Wilderness", Some(50.0)));
     assert_eq!(cell.description(), "'Wilderness' (00000810) (1, -1) in WorldSpace '' (00000801)");
-    use super::cell::LandShown::{Hidden, Yes};
     assert_eq!([0, 1, 2, 3].map(|quarter| cell.land_shown(quarter)), [Hidden, Yes, Yes, Yes]);
     assert_eq!(cell.land_shown_at(Vec2::new(4100.0, -4000.0)), Hidden);
     // 100 to the east; the original has -4196 for this one. Then 30 and 40 to the south-west, and inside.

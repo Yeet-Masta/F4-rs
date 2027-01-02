@@ -1,8 +1,7 @@
 //! What one may ask of a cell as it is now.
 
-use f4_forms::form::FormId;
 use f4_forms::{
-    Any, Form, FormType, Forms, Link,
+    Any, Form, FormId, FormType, Forms, Link,
     cell::{Cell, CellKind},
     faction::Faction,
     image::ImageSpace,
@@ -18,7 +17,6 @@ use glam::Vec2;
 use super::{Worldspace, known, usual_water};
 use crate::{
     cell::CellState,
-    ownership::Who,
     places::{Atlas, locations, square_at},
 };
 
@@ -240,11 +238,6 @@ impl<'a> CellNow<'a> {
     /// Whether somebody is where they should not be. For the player, this only counts while crimes do.
     pub fn is_trespass(&self, visitor: &impl Visitor, owner: Option<Link<Any>>) -> bool {
         owner.is_some_and(|owner| !self.is_public() && !self.belongs_to(visitor, owner))
-    }
-
-    /// Who owns it. If that is an actor in the world, their base counts where somebody asks for the owner.
-    pub fn owner(&self) -> Option<Who> {
-        self.state?.ownership.owner.map(|owner| owner.who)
     }
 
     /// Whether one sees the land in a quarter: the south-west, south-east, north-west or north-east one.
