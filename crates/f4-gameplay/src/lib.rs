@@ -7,6 +7,9 @@
 #![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
 pub mod engine;
+pub mod hacking;
+pub mod magic;
+pub mod scripts;
 pub mod settlement;
 
 pub use engine::Engine;
