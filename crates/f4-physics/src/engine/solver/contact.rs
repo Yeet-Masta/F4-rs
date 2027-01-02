@@ -273,3 +273,25 @@ fn sum_of_impulses(points: &[PointMemory]) -> f32 {
         points => points.iter().map(|point| point.impulse).sum(),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn friction_is_remembered_with_few_digits() {
+        let prepared = Prepared {
+            normal: Vec3::Z,
+            plane: Vec3::Z,
+            height: 0.0,
+            points: [Row::default(); 4],
+            count: 1,
+            friction: None,
+            sticks: true,
+        };
+        let mut memory = Memory::default();
+        memory.keep(Box::new(prepared), &Solved { impulses: [1.0, 0.0, 0.0, 0.0], held: 0.7 });
+        // The original keeps the upper 16 of the 32 bits: 0.7 is 0x3f333333.
+        assert_eq!((memory.slide.held, memory.pushed), (f32::from_bits(0x3f33_0000), true));
+    }
+}

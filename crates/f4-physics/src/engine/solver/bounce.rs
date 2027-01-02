@@ -100,4 +100,16 @@ mod tests {
         bounce.update(marks([7; 4]), &[-1.0], 9.81, &pace);
         assert_eq!(bounce.speeds[0], -1.0);
     }
+
+    #[test]
+    fn a_contact_that_loses_points_forgets_the_last_ones() {
+        let pace = Pace::new(1.0 / 60.0);
+        let stopped = |corners| {
+            let mut bounce = Bounce::default();
+            bounce.update(marks([0, 1, 2, 3]), &[-5.0, -6.0, -7.0, -8.0], 9.81, &pace);
+            bounce.update(marks(corners), &[0.0; 2], 9.81, &pace)
+        };
+        assert_eq!(stopped([1, 0, 7, 7]), Some([Some(6.0), Some(5.0), None, None]));
+        assert_eq!(stopped([2, 0, 7, 7]), Some([None, Some(5.0), None, None]));
+    }
 }
