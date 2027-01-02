@@ -14,8 +14,11 @@ use crate::{
     Features, FrameBuffer, View,
     blend::BlendMode,
     geometry_pass::{DEPTH_FORMAT, Slot},
-    layer::{Layer, bound, distance, near_lamps},
-    light::{LIGHT_FORMAT, Lights},
+    layer::{Layer, bound, distance},
+    light::{
+        LIGHT_FORMAT, Lights,
+        reach::{MOST_ON_CLEAR, lamps_on},
+    },
     mesh::{Drawing, Mesh, Pipeline, PipelineState, Pipelines, Pose, sampler},
     resources::{Resources, group},
     shader::{BONES, Error, Program, Result, translate},
@@ -138,7 +141,8 @@ impl<'a> ForwardPass<'a> {
         };
 
         let bound = bound(mesh, pose);
-        let near = Lights { lamps: near_lamps(&lights.lamps, bound), masks: Vec::new(), ..*lights };
+        let lamps = lamps_on(&lights.lamps, bound, MOST_ON_CLEAR).into_iter().copied().collect();
+        let near = Lights { lamps, masks: Vec::new(), ..*lights };
         let [_, bones_now] = BONES;
         let of_corners = vec![
             (group::MATERIAL, vertex_material(vertex, look)),

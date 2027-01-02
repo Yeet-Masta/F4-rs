@@ -2,7 +2,7 @@
 //!
 //! Lamps that shine in all directions have two images, one for each half of what is around them.
 
-use f4_core::maths::{Frustum, Sphere, Transform};
+use f4_core::maths::{Sphere, Transform};
 use f4_formats::{
     nif::shape::VertexLayout,
     shader::{Shader, ShaderGroup},
@@ -12,10 +12,11 @@ use wgpu::*;
 
 use crate::{
     Features, Frame, FrameBuffer, View,
+    camera::sees,
     frame::Fog,
     geometry_pass::{Material, Slot},
     layer::bound,
-    light::{CONE_WIDTH, Lamp, LampShape, SunPart},
+    light::{Lamp, LampShape, SunPart, focus::Focus},
     mesh::{Drawing, Mesh, Pipeline, PipelineState, Pipelines, Pose, sampler},
     resources::{Constants, Resources, group},
     shader::{BONES, Error, Program, Result, translate},
@@ -35,40 +36,9 @@ pub struct Shadow {
 
 /// How many pixels the images for shadows have on each side.
 pub(crate) const SIZE: u32 = 2048;
-/// How far from the camera lamps with shadows still are there.
-pub(crate) const DISTANCE: f32 = 3000.0;
 const FORMAT: TextureFormat = TextureFormat::Depth16Unorm;
 
 impl Lamp {
-    /// The sphere around where its light goes. The game moves its middle if a cone has another size, and keeps its radius.
-    fn sphere(&self, scale: f32) -> Sphere {
-        match self.shape {
-            LampShape::Cone { .. } => {
-                let Frustum { top, far, .. } = self.frustum();
-                let middle = far * 0.5;
-                let center = self.position + self.rotation.x_axis * middle * scale;
-                Sphere { center, radius: middle.hypot(top * CONE_WIDTH * far) }
-            }
-            _ => Sphere { center: self.position, radius: self.radius },
-        }
-    }
-
-    /// How many pixels of the images for shadows it uses on each side. Far away, it needs fewer.
-    pub fn shadow_size(&self, from: Vec3) -> u32 {
-        const HALF_AFTER: f32 = 750.0;
-        const LEAST: u32 = 128;
-        let Sphere { center, radius } = self.sphere(self.scale);
-        let distance = (center.distance(from) - radius).max(0.0);
-        ((SIZE as f32 / (distance / HALF_AFTER).exp2()) as u32).max(LEAST)
-    }
-
-    /// Whether it is there, as lamps with shadows are not when they are far away.
-    pub(crate) fn is_near(&self, from: Vec3) -> bool {
-        let Sphere { center, radius } = self.sphere(self.scale);
-        let is_near = center.distance_squared(from) - radius * radius < DISTANCE * DISTANCE;
-        is_near || self.shadow.is_some_and(|shadow| shadow.never_fades)
-    }
-
     /// The cameras that see what throws its shadows.
     fn cameras(&self) -> Vec<View> {
         let camera = |rotation| {
@@ -307,14 +277,26 @@ impl<'a> ShadowPass<'a> {
         from: Vec3,
         casters: &[&Caster],
     ) {
-        let Sphere { center, radius } = lamp.sphere(1.0);
+        // Its scale does not change what its cameras see.
+        let Sphere { center, radius } = Lamp { scale: 1.0, ..*lamp }.bound();
         let near = |caster: &&Caster| caster.bound.center.distance(center) < caster.bound.radius + radius;
         let near: Vec<_> = casters.iter().copied().filter(near).collect();
-        let size = [lamp.shadow_size(from); 2];
+        let size = [lamp.shadow_image_size(from, SIZE); 2];
         let is_cone = matches!(lamp.shape, LampShape::Cone { .. });
         let projection = if is_cone { Projection::Flat } else { Projection::Half };
         for (view, layer) in lamp.cameras().iter().zip(&self.layers) {
-            self.draw_image(device, commands, (layer, size), (view, projection), &near);
+            let planes = view.planes();
+            let is_in_image = |caster: &&Caster| {
+                if is_cone {
+                    sees(&planes, caster.bound)
+                } else {
+                    // Each half only has what is in front of it.
+                    let forward = view.view.row(2).truncate().normalize();
+                    forward.dot(caster.bound.center - view.position) > -caster.bound.radius
+                }
+            };
+            let inside = near.iter().copied().filter(is_in_image);
+            self.draw_image(device, commands, (layer, size), (view, projection), inside);
         }
     }
 
@@ -327,19 +309,31 @@ impl<'a> ShadowPass<'a> {
         casters: &[&Caster],
     ) {
         for (part, layer) in parts.iter().zip(&self.layers) {
-            let inside = casters.iter().copied().filter(|caster| part.sees(&caster.bound)).collect::<Vec<_>>();
-            self.draw_image(device, commands, (layer, part.size), (&part.camera(), Projection::Sun), &inside);
+            let inside = casters.iter().copied().filter(|caster| part.sees(&caster.bound));
+            self.draw_image(device, commands, (layer, part.size), (&part.camera(), Projection::Sun), inside);
         }
     }
 
+    /// Draws the image for the sharper shadow of one thing, in place of the first one of the sun. `casters` are its parts.
+    pub(crate) fn draw_focus(
+        &self,
+        device: &Device,
+        commands: &mut CommandEncoder,
+        Focus { image, .. }: &Focus,
+        casters: &[Caster],
+    ) {
+        let [layer, _] = &self.layers;
+        self.draw_image(device, commands, (layer, image.size), (&image.camera(), Projection::Sun), casters);
+    }
+
     /// Draws one image, of which only the lower left corner is used.
-    fn draw_image(
+    fn draw_image<'c>(
         &self,
         device: &Device,
         commands: &mut CommandEncoder,
         (layer, [width, height]): (&TextureView, [u32; 2]),
         (view, projection): (&View, Projection),
-        casters: &[&Caster],
+        casters: impl IntoIterator<Item = &'c Caster>,
     ) {
         self.frame.set_later(device, commands, &Frame::still(view, Fog::default()));
         let mut pass = commands.begin_render_pass(&RenderPassDescriptor {
@@ -360,32 +354,6 @@ impl<'a> ShadowPass<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    const SHADOW: Option<Shadow> = Some(Shadow { near: 1.0, bias: 1.0, never_fades: false });
-
-    #[test]
-    fn far_lamps_need_smaller_images() {
-        let lamp = Lamp { radius: 250.0, shadow: SHADOW, ..Lamp::default() };
-        for (distance, size) in [(0.0, 2048), (250.0, 2048), (1000.0, 1024), (1750.0, 512), (2500.0, 256), (9e3, 128)] {
-            assert_eq!(lamp.shadow_size(Vec3::X * distance), size, "{distance}");
-        }
-    }
-
-    #[test]
-    fn far_lamps_with_shadows_are_gone() {
-        let endless = Some(Shadow { never_fades: true, ..SHADOW.unwrap() });
-        let ball = Lamp { radius: 1.0, shadow: SHADOW, ..Lamp::default() };
-        let cone = Lamp { shape: LampShape::Cone { angle: 1.0, power: 1.0 }, ..ball };
-        for (lamp, near, far) in [
-            (ball, true, false),
-            (cone, true, false),
-            (Lamp { shadow: endless, ..ball }, true, true),
-            // The original has these off, near ones too.
-            (Lamp { shadow: endless, ..cone }, true, true),
-        ] {
-            assert_eq!([2990.0, 3010.0].map(|distance| lamp.is_near(Vec3::Y * distance)), [near, far], "{lamp:?}");
-        }
-    }
 
     #[test]
     fn only_solid_things_throw_shadows() {

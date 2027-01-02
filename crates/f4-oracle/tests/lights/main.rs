@@ -10,12 +10,13 @@ use f4_oracle::{
 };
 use f4_render::{
     View,
-    light::{Ambient, Lamp, LampFeatures, LampShape, Sun, composite, lamp, sun},
+    light::{Ambient, Lamp, LampFeatures, LampShape, Sun, composite, lamp, reach::SHADOW_DISTANCE, sun},
     shadow_pass::Shadow,
 };
 use glam::{Mat3, Mat4, Quat, Vec3};
 use proptest::prelude::*;
 
+mod focus;
 mod sun;
 
 /// What the passes for the sun and for a lamp set for pixels, what the final pass sets, and what is set for the corners of
@@ -171,7 +172,7 @@ fn set_shadow(game: &Game, lamp: &Lamp, shadow: Shadow, from: Vec3, scene_light:
     camera.set(0x160, [-1.0_f32, 1.0, 1.0, -1.0, 0.0, 1.0]);
     camera.set(0x178, true);
     let mut map = Memory::new();
-    let size = lamp.shadow_size(from);
+    let size = lamp.shadow_image_size(from, SIZE);
     map.set(0x50, TARGET as u32);
     map.set(0xd0, [0, size, size, 0]);
     scene_light.set(0, METHODS.as_ptr());
@@ -185,8 +186,7 @@ fn set_shadow(game: &Game, lamp: &Lamp, shadow: Shadow, from: Vec3, scene_light:
         for scale in BIAS_SCALES {
             game.global::<f32>(scale).write(1.0);
         }
-        // `fShadowDistance` has this value if no file changes it.
-        game.global::<f32>(REACH_SQUARED).write(3000.0 * 3000.0);
+        game.global::<f32>(REACH_SQUARED).write(SHADOW_DISTANCE * SHADOW_DISTANCE);
         let is_round = !matches!(lamp.shape, LampShape::Cone { .. });
         if let LampShape::Cone { angle, .. } = lamp.shape {
             camera.set(0x178, false);
