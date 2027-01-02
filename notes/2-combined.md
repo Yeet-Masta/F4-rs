@@ -1,6 +1,6 @@
 # 2-combined: joined meshes, and many copies with one draw (R8)
 
-Begun at `claude/2-train8`, which is in `main` now. No new dependency from outside. Besides the files of the brief, the viewer has a file of its own for this, `crates/f4/src/view/joined.rs`, and a few lines elsewhere in `crates/f4/src/view`. Of the ledger, seven rows are not of slice 13 but are the rule that the brief asks for: see "Ledger".
+Begun at `claude/2-train8`, which is in `main` now. No new dependency from outside. Besides the files of the brief, the viewer has a file of its own for this, `crates/f4/src/view/joined.rs`, and a few lines elsewhere in `crates/f4/src/view`. Of the ledger, five rows are not of slice 13 but are the rule that the brief asks for: see "Ledger".
 
 ## Result
 
