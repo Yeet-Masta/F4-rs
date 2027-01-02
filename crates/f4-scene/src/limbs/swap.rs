@@ -93,6 +93,7 @@ fn numbered(shape: &ShownSegments, segment: usize) -> Vec<(usize, Slot)> {
 }
 
 #[cfg(test)]
+#[expect(clippy::single_range_in_vec_init, reason = "a list of ranges can have one")]
 mod tests {
     use super::{burst, heal, sever, show_gore, show_only};
     use crate::limbs::{

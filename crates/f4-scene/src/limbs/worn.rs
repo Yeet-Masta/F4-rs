@@ -60,6 +60,7 @@ fn set_shown(shape: &mut ShownSegments, segment: usize, part: usize, is_shown: b
 }
 
 #[cfg(test)]
+#[expect(clippy::single_range_in_vec_init, reason = "a list of ranges can have one")]
 mod tests {
     use super::Outfit;
     use crate::limbs::segments::{

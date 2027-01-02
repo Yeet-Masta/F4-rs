@@ -225,6 +225,7 @@ impl Segment {
 }
 
 #[cfg(test)]
+#[expect(clippy::single_range_in_vec_init, reason = "a list of ranges can have one")]
 pub(super) mod tests {
     use f4_formats::nif::shape::{Segment, SegmentUse, Segments};
 
