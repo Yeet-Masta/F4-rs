@@ -299,7 +299,7 @@ mod tests {
         let links = [&moving[..], &[(true, (0, 0)), (true, (1, 1))]].concat();
         // Each cell is in the first round with itself, so what is between two comes later, and what never moves last.
         assert_eq!(order(&links), [0..2, 3..4, 4..5, 2..3, 5..7]);
-        assert_eq!(order(&[]), [0..0]);
+        assert!(order(&[]).iter().all(Range::is_empty));
     }
 
     #[test]

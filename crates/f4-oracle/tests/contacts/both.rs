@@ -169,7 +169,10 @@ impl<'a> Both<'a> {
         for (&place, seams) in sample.known.seams() {
             self.ours.contacts_mut().know_seams(files::shape(&sample.ours, place), seams.clone());
         }
-        self.systems.push((self.ours.add(&sample.ours, &place), self.theirs.add(sample.theirs, pose, false)));
+        let ours = self.ours.add(&sample.ours, &place);
+        let first = self.ours.bodies(ours).first().and_then(|&body| self.ours.world().filter(body));
+        let group = first.map_or(0, |filter| filter.group);
+        self.systems.push((ours, self.theirs.add(sample.theirs, pose, group, false)));
         self.samples.push(sample);
         self.hidden.push(false);
     }
