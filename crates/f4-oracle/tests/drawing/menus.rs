@@ -1,5 +1,7 @@
 //! Menus over the picture.
 
+use std::{ffi::c_void, sync::Mutex, time::Instant};
+
 use f4_core::random::Random;
 use f4_flash::{Canvas, Flash, Wanted};
 use f4_formats::shader::{Shader, read_shaders};
@@ -16,6 +18,7 @@ use f4_render::{
     menus::{
         Backdrop, GlassView, KeptGlass, KeptMonitor, Layer, MOST_BACKDROPS, MenuPass, OnGlass, OnMonitor, Sheet,
         monitor::{Habits, OldMonitor},
+        part_of,
     },
     shader::{BindingKind, Program, Stage, translate},
 };
@@ -336,10 +339,14 @@ fn menus_on_the_screen_lie_over_each_other() {
     let pass = MenuPass::new(&device, FORMAT);
     let to = picture([SIDE; 2], (&device, &queue), |_, _| [100, 200, 40, 255]);
     // Half clear red, already multiplied, and a smaller one that hides all in its left half.
-    let lower = picture([SIDE; 2], (&device, &queue), |_, _| [128, 0, 0, 128]);
-    let upper = picture([20, 10], (&device, &queue), |x, _| if x < 10 { [1, 2, 3, 255] } else { [0; 4] });
+    let sheet = |image| Sheet { image, version: 1, corner: [0; 2] };
+    let lower = sheet(picture([SIDE; 2], (&device, &queue), |_, _| [128, 0, 0, 128]));
+    let upper = Sheet {
+        corner: [30, 50],
+        ..sheet(picture([20, 10], (&device, &queue), |x, _| if x < 10 { [1, 2, 3, 255] } else { [0; 4] }))
+    };
     let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
-    pass.lay_over(&mut commands, &view(&to), &[Layer::Screen(&lower, [0; 2]), Layer::Screen(&upper, [30, 50])]);
+    pass.lay_over(&mut commands, &view(&to), &[Layer::Screen(&lower), Layer::Screen(&upper)]);
     let [shown] = pixels(&device, &queue, commands, [&to]);
     // 100 * 127 / 255 + 128, and so on.
     let between = [178, 100, 20, 255];
@@ -358,7 +365,7 @@ fn what_stays_the_same_is_drawn_once() {
     let frame = FrameBuffer::new(&device);
     let pass = MenuPass::new(&device, FORMAT);
     let size = [SIDE; 2];
-    let new_sheet = |version| Sheet { image: picture(size, (&device, &queue), on_glass), version };
+    let new_sheet = |version| Sheet { image: picture(size, (&device, &queue), on_glass), version, corner: [0; 2] };
     let mut sheets = vec![new_sheet(1), new_sheet(1)];
     let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
 
@@ -505,9 +512,9 @@ const SCREEN: [u32; 2] = [1280, 720];
 const DRAWN: [&str; 5] = ["HUDMenu", "PipboyMenu", "MainMenu", "TerminalMenu", "WorkshopMenu"];
 
 /// A menu without a game behind it.
-fn open(canvas: &Canvas, files: &Files, name: &str) -> Flash {
+fn open(canvas: &Canvas, files: &Files, name: &str, size: [u32; 2]) -> Flash {
     let menu = MENUS.iter().find(|menu| menu.name == name).unwrap();
-    Flash::open_on(canvas, SCREEN, menu.movie, &files.read(menu.movie).unwrap()).unwrap()
+    Flash::open_on(canvas, size, menu.movie, &files.read(menu.movie).unwrap()).unwrap()
 }
 
 /// Lets a menu run for a frame.
@@ -568,7 +575,7 @@ fn movies_are_drawn_only_when_they_change() {
     let files = Files::open(&["Fallout4 - Interface.ba2"]);
     let (device, queue, canvas) = canvas();
     for name in DRAWN {
-        let [mut often, mut seldom] = [(); 2].map(|()| open(&canvas, &files, name));
+        let [mut often, mut seldom] = [(); 2].map(|()| open(&canvas, &files, name, SCREEN));
         let mut versions = Vec::new();
         for _ in 0..FRAMES {
             run(&mut often, &files);
@@ -585,5 +592,82 @@ fn movies_are_drawn_only_when_they_change() {
         let [often, seldom] = [&often_drawn, &seldom_drawn].map(|drawn| pixels_of((&device, &queue), &drawn.image));
         assert!(often == seldom, "{name} has an old picture");
         assert!(often.contains(&[0; 4]), "{name} hides the whole world");
+    }
+}
+
+/// Says what each menu costs in time and memory. It is no comparison with a graphics card.
+#[test]
+#[ignore = "needs the game's files, and only measures"]
+fn what_menus_cost() {
+    const SCREEN: [u32; 2] = [1920, 1080];
+    const FRAMES: u32 = 60;
+    let files = Files::open(&["Fallout4 - Interface.ba2"]);
+    let (device, _, canvas) = canvas();
+    let memory = || {
+        device.poll(PollType::wait_indefinitely()).unwrap();
+        device.generate_allocator_report().map_or(0, |report| report.total_allocated_bytes) as f64 / 1e6
+    };
+    let milliseconds = |start: Instant| start.elapsed().as_secs_f64() * 1e3;
+    for name in DRAWN {
+        let before = memory();
+        let start = Instant::now();
+        let mut movie = open(&canvas, &files, name, SCREEN);
+        (0..FRAMES).for_each(|_| run(&mut movie, &files));
+        println!("{name}: open after {:.0} ms", milliseconds(start));
+        let start = Instant::now();
+        (0..FRAMES).for_each(|_| run(&mut movie, &files));
+        println!("  a frame without a picture: {:.2} ms", milliseconds(start) / f64::from(FRAMES));
+        let start = Instant::now();
+        let drawn = movie.look().unwrap();
+        println!("  commands for a picture: {:.2} ms", milliseconds(start));
+        device.poll(PollType::wait_indefinitely()).unwrap();
+        println!("  until the processor has drawn it: {:.1} ms", milliseconds(start));
+        println!("  memory then: {:.1} MB", memory() - before);
+        let start = Instant::now();
+        assert_eq!(movie.look().unwrap().version, drawn.version);
+        println!("  the same picture again: {:.3} ms", milliseconds(start));
+        println!("  memory of a picture that stays: {:.1} MB", memory() - before);
+    }
+}
+
+/// What the game gives a movie to say where it is.
+static VIEWPORT: Mutex<[i32; 6]> = Mutex::new([0; 6]);
+
+proptest! {
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn menus_have_the_same_part_of_a_picture(
+        size in [1_u32..4000, 1_u32..4000], sides in [0.0_f32..0.5, 0.5_f32..1.0], ends in [0.0_f32..0.5, 0.5_f32..1.0],
+    ) {
+        /// `Interface3D_Renderer_SetViewport`
+        const SET_VIEWPORT: usize = 0x1_40ae_6c80;
+        /// The widths and heights of all textures that one draws into, each among 32 bytes.
+        const TEXTURES: usize = 0x1_4384_fd30;
+        /// Where a renderer has the number of a texture of its own, and that for the way there.
+        const OWN_TEXTURES: usize = 0x1c0 / 4;
+        /// The number of the function of a movie that takes its place.
+        const MOVIE_PLACE: usize = 12;
+        const TEXTURE: usize = 7;
+        unsafe extern "win64" fn take(_: *const c_void, place: *const [i32; 6]) {
+            // SAFETY: the game gives a pointer to what begins with these numbers.
+            *VIEWPORT.lock().unwrap() = unsafe { *place };
+        }
+
+        let game = game();
+        let mut renderer = [0_u32; 0x250 / 4];
+        renderer[OWN_TEXTURES..OWN_TEXTURES + 2].fill(TEXTURE as u32);
+        let mut functions = [0_usize; MOVIE_PLACE + 1];
+        functions[MOVIE_PLACE] = take as unsafe extern "win64" fn(_, _) as usize;
+        let movie = functions.as_ptr();
+        let area = [sides[0], sides[1], ends[0], ends[1]];
+        // SAFETY: the type of the global, and the signature of the function, which only reads what it is given.
+        unsafe {
+            game.global::<[u32; 2]>(TEXTURES + TEXTURE * 32).write(size);
+            type Set = unsafe extern "win64" fn(*const u32, *const *const usize, *const [f32; 4]);
+            game.function::<Set>(SET_VIEWPORT)(renderer.as_ptr(), &raw const movie, &raw const area);
+        }
+        let [corner, part] = part_of(size, sides, ends);
+        let theirs = VIEWPORT.lock().unwrap().map(i32::cast_unsigned);
+        prop_assert_eq!([size[0], size[1], corner[0], corner[1], part[0], part[1]], theirs);
     }
 }

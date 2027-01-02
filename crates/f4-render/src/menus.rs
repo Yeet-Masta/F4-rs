@@ -12,6 +12,7 @@
 
 pub mod monitor;
 
+use f4_core::settings::settings;
 use wgpu::{util::DeviceExt, *};
 
 use crate::{
@@ -40,6 +41,8 @@ pub struct Sheet {
     pub image: Texture,
     /// Another number whenever the pixels are others.
     pub version: u64,
+    /// How many pixels right of and below the corner of the picture its own corner is. Some menus have only a part of it.
+    pub corner: [u32; 2],
 }
 
 /// An area behind a part of a menu that is darker, or has another color. Places go from 0 at the left and the top of the
@@ -54,6 +57,14 @@ pub struct Backdrop {
     pub color: [f32; 3],
     /// Whether it is clear at its top and gets solid towards its bottom.
     pub has_gradient: bool,
+}
+
+/// Where a menu is that has only a part of a picture, such as a terminal on the Pip-Boy: its corner, and its size. `sides`
+/// and `ends` are shares of the picture with this size. Pixels that are covered in part do not count.
+pub fn part_of(size: [u32; 2], sides: [f32; 2], ends: [f32; 2]) -> [[u32; 2]; 2] {
+    let ([left, right], [top, bottom]) = (sides, ends);
+    let pixels = |shares: [f32; 2]| [0, 1].map(|index| (shares[index] * size[index] as f32) as u32);
+    [pixels([left, top]), pixels([right - left, bottom - top])]
 }
 
 /// How a glass with menus is seen.
@@ -73,14 +84,28 @@ impl Default for GlassView<'_> {
     }
 }
 
+settings! {
+    /// How bright the screen of the Pip-Boy is, and those of terminals.
+    pub struct ScreenLight {
+        /// How much light of the world it throws back, on the arm.
+        reflected: f32 = Ini("fPipboyScreenDiffuseIntensity:Display", 0.15),
+        /// How much light it has itself, on the arm.
+        own: f32 = Ini("fPipboyScreenEmitIntensity:Display", 1.25),
+        /// How much light of the world it throws back in power armor.
+        reflected_in_power_armor: f32 = Ini("fPipboyScreenDiffuseIntensityPA:Display", 1.0),
+        /// How much light it has itself in power armor. This is its [brightness](GlassView::brightness) there.
+        own_in_power_armor: f32 = Ini("fPipboyScreenEmitIntensityPA:Display", 3.0),
+    }
+}
+
 /// How many backdrops a glass can have.
 pub const MOST_BACKDROPS: usize = 16;
 
 /// Something to lay over the picture.
 #[derive(Clone, Copy, Debug)]
 pub enum Layer<'a> {
-    /// A menu on the screen, and how many pixels right of and below the picture's corner its own corner is.
-    Screen(&'a Texture, [u32; 2]),
+    /// A menu on the screen.
+    Screen(&'a Sheet),
     /// What [`MenuPass::on_glass`] made.
     Glass(&'a Texture, GlassView<'a>),
 }
@@ -252,7 +277,7 @@ impl MenuPass {
     /// One picture of several menus, which is clear where they all are.
     fn join(&self, commands: &mut CommandEncoder, sheets: &[Sheet], [width, height]: [u32; 2]) -> Texture {
         let joined = new_target(&self.device, width, height, SCREEN_FORMAT);
-        let layers: Vec<_> = sheets.iter().map(|sheet| Layer::Screen(&sheet.image, [0; 2])).collect();
+        let layers: Vec<_> = sheets.iter().map(Layer::Screen).collect();
         let view = joined.create_view(&TextureViewDescriptor::default());
         self.draw(commands, &self.join, (&view, LoadOp::Clear(Color::TRANSPARENT)), &layers);
         joined
@@ -282,7 +307,7 @@ impl MenuPass {
     }
 
     fn bind(&self, layer: &Layer<'_>) -> BindGroup {
-        let (Layer::Screen(image, _) | Layer::Glass(image, _)) = layer;
+        let (Layer::Screen(Sheet { image, .. }) | Layer::Glass(image, _)) = *layer;
         let constants = self.device.create_buffer_init(&util::BufferInitDescriptor {
             label: None,
             contents: &bytes(constants(layer).as_flattened()),
@@ -331,7 +356,7 @@ fn constants(layer: &Layer<'_>) -> [[f32; 4]; 2 + 2 * MOST_BACKDROPS] {
     const SOLID: f32 = 0.75;
     let mut constants = [[0.0; 4]; 2 + 2 * MOST_BACKDROPS];
     match *layer {
-        Layer::Screen(_, [right, down]) => constants[0] = [right as f32, down as f32, 0.0, 0.0],
+        Layer::Screen(&Sheet { corner: [right, down], .. }) => constants[0] = [right as f32, down as f32, 0.0, 0.0],
         Layer::Glass(_, GlassView { opacity, brightness, backdrops }) => {
             let count = backdrops.len().min(MOST_BACKDROPS);
             constants[0] = [0.0, 0.0, 1.0, count as f32];
