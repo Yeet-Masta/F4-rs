@@ -199,3 +199,164 @@ impl Registrations {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_core::name::Name;
+    use f4_forms::FormId;
+
+    use super::{
+        FilterKind, Hit, HitFilter, Listener, MagicEffectFilter, Nature, PlayerEvent, Registrations, Side, Sight,
+        Wanted,
+    };
+    use crate::{Event, Handle, Request, timers::Moment};
+
+    const DOOR: Handle = Handle::Form(FormId(0x800));
+    const GUARD: Handle = Handle::Form(FormId(0x801));
+    const GUN: FormId = FormId(0x900);
+    const KNIFE: FormId = FormId(0x901);
+
+    fn listener(number: u32) -> Listener {
+        Listener { handle: Handle::Form(FormId(number)), class: Name::new("Alarm") }
+    }
+
+    /// Every hit, by anybody and with anything.
+    const ANY_HIT: HitFilter = HitFilter {
+        aggressor: None,
+        source: None,
+        projectile: None,
+        power: Wanted::Either,
+        sneak: Wanted::Either,
+        bash: Wanted::Either,
+        block: Wanted::Either,
+        is_match_wanted: true,
+    };
+
+    /// A world in which nothing has a keyword, a faction or a base.
+    struct Plain;
+
+    impl Nature for Plain {
+        fn kind(&self, _: FormId) -> Option<FilterKind> {
+            Some(FilterKind::Other)
+        }
+
+        fn items(&self, _: FormId) -> Vec<FormId> {
+            Vec::new()
+        }
+
+        fn has_keyword(&self, _: FormId, _: FormId) -> bool {
+            false
+        }
+
+        fn is_member(&self, _: FormId, _: FormId) -> bool {
+            false
+        }
+
+        fn is_made_from(&self, _: FormId, _: FormId) -> bool {
+            false
+        }
+
+        fn contains(&self, _: FormId, _: FormId) -> bool {
+            false
+        }
+
+        fn fills(&self, _: FormId, _: Handle) -> bool {
+            false
+        }
+    }
+
+    /// Asks for one of each.
+    fn ask_for_everything(all: &mut Registrations, listener: Listener) {
+        let now = Moment::default();
+        all.timers.start(listener, 1, 2.0, now);
+        all.timers.start_in_world(listener, 1, 2.0, now);
+        all.distances.register(listener, [DOOR, GUARD], Side::Nearer, 100.0);
+        all.sights.register(listener, GUARD, DOOR, Sight::Gained, None);
+        all.hits.register(listener, GUARD, ANY_HIT);
+        let filter = MagicEffectFilter { caster: None, effect: None, is_match_wanted: true };
+        all.magic_effects.register(listener, GUARD, filter);
+        all.radiation.register(listener, GUARD);
+        all.player.sleep.register(listener);
+        all.player.wait.register(listener);
+        all.player.teleport.register(listener);
+        all.menus.register(listener, Name::new("PipboyMenu"));
+        all.menus.register_for_looks(listener);
+        all.tutorials.register(listener, Name::new("OnCooking"));
+        all.animations.register(listener, FormId(0x800), Name::new("open"), true);
+        all.items.add(listener, None);
+    }
+
+    #[test]
+    fn nothing_is_left_of_a_script() {
+        let mut all = Registrations::default();
+        ask_for_everything(&mut all, listener(1));
+        all.forget(listener(1));
+        assert_eq!(all, Registrations::default());
+
+        // Somebody else stays.
+        ask_for_everything(&mut all, listener(1));
+        let before = all.clone();
+        ask_for_everything(&mut all, listener(2));
+        all.forget_thing(listener(2).handle, [Name::new("Alarm")]);
+        assert_eq!(all, before);
+    }
+
+    #[test]
+    fn scripts_and_things_keep_what_they_have_with_another_handle() {
+        let mut all = Registrations::default();
+        ask_for_everything(&mut all, listener(1));
+        all.rename(listener(1).handle, listener(2).handle);
+        let mut expected = Registrations::default();
+        ask_for_everything(&mut expected, listener(2));
+        assert_eq!(all, expected);
+
+        let other = Handle::Item { owner: FormId(0x14), item: 3 };
+        all.rename(GUARD, other);
+        let mut requests = Vec::new();
+        all.radiation.tell(GUARD, false, &[], &mut requests);
+        assert_eq!(requests, []);
+        all.radiation.tell(other, false, &[], &mut requests);
+        assert_eq!(requests.len(), 1);
+    }
+
+    #[test]
+    fn each_filter_is_good_for_one_hit() {
+        let (mut all, mut requests) = (Registrations::default(), Vec::new());
+        let with = |source| HitFilter { source: Some(source), ..ANY_HIT };
+        all.hits.register(listener(1), GUARD, with(GUN));
+        all.hits.register(listener(1), GUARD, with(KNIFE));
+        let mut hit = |source| {
+            let hit = Hit {
+                target: GUARD,
+                aggressor: None,
+                source: Some(source),
+                projectile: None,
+                is_power: false,
+                is_sneak: false,
+                is_bash: false,
+                is_blocked: false,
+                material: "",
+            };
+            requests.clear();
+            all.hits.tell(&hit, &[], &Plain, &mut requests);
+            requests.len()
+        };
+        assert_eq!([GUN, GUN, KNIFE, KNIFE].map(&mut hit), [1, 0, 1, 0]);
+    }
+
+    #[test]
+    fn who_wants_to_know_of_the_player_is_told_each_time() {
+        let (mut all, mut requests) = (Registrations::default(), Vec::new());
+        all.player.teleport.register(listener(1));
+        all.player.teleport.register(listener(1));
+        for _ in 0..2 {
+            all.player.tell(PlayerEvent::Teleported, &mut requests);
+        }
+        let event = |request: &Request| match request {
+            Request::Event(Event { class, name, .. }) => (*class, *name),
+            Request::Run(_) | Request::Return { .. } => panic!("only events"),
+        };
+        let expected = (Some(Name::new("Alarm")), Name::new("OnPlayerTeleport"));
+        assert_eq!(requests.iter().map(event).collect::<Vec<_>>(), [expected; 2]);
+    }
+}
