@@ -96,7 +96,7 @@ fn read(movie: &mut Running, object: &Object) -> Vec<Reading> {
         "alphaOffset",
     ];
     let mut values: Vec<_> = NAMES.iter().map(|name| (*name, movie.member(object, name))).collect();
-    if values[0].1.text().starts_with("instance") {
+    if values[0].1 == Value::Null || values[0].1.text().starts_with("instance") {
         values[0].1 = Value::Undefined;
     }
     let colors = objects::find(movie, object, "transform.colorTransform");

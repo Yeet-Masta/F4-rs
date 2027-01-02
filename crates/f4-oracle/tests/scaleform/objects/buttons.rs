@@ -1,8 +1,8 @@
 //! The bar that says what the buttons do: the game's own `ButtonBarMenu` with the bar of a container, and ours.
 
 use std::{
-    ffi::{CStr, c_char, c_void},
-    ptr,
+    ffi::{CStr, CString, c_char, c_void},
+    ptr, slice,
     sync::Mutex,
 };
 
@@ -13,7 +13,7 @@ use f4_oracle::{
 };
 use f4_ui::{
     Calls, Menu, Movie, Object, Value,
-    buttons::{ButtonBar, Host, MenuBar, Request, SaveMessage},
+    buttons::{Button, ButtonBar, Host, Icons, MenuBar, Request, SaveMessage, State},
     menu::Reaction,
     movie::{
         Nobody,
@@ -28,7 +28,7 @@ use super::{
     EXISTS, INTERFACE, REFRESH_PLATFORM, Target, WANTED, all_shown, any_colors, check, differences, exists, nothing,
     number_of,
     player::{Block, Raw, Replaced, Running, original},
-    read_all, set_colors, set_screen,
+    read_all, set_colors, set_screen, with_scaleform,
 };
 
 const BAR: &str = "Interface/ButtonBarMenu.swf";
@@ -145,11 +145,11 @@ impl Source {
 
 /// Clicks one of the buttons that a bar shows.
 fn click(movie: &mut Running, index: usize, game: &mut dyn Calls) {
-    let shown = all_shown(movie);
-    let buttons: Vec<_> =
-        shown.into_iter().filter(|thing| movie.member(thing, "ButtonHintData").object().is_some()).collect();
+    let mut buttons = all_shown(movie);
+    buttons.retain(|thing| &*movie.invoke(thing, "toString", &[], &mut Nobody).text() == "[object BSButtonHint]");
     if let Some(button) = buttons.get(index) {
-        movie.invoke(button, "onTextClick", &[], game);
+        let event = movie.construct("flash.events.MouseEvent", &["click".into(), true.into()]);
+        movie.invoke(button, "dispatchEvent", &[event], game);
     }
 }
 
@@ -370,7 +370,7 @@ impl Theirs {
                 source.movie.answering(chosen, |_| click(movie, *index, &mut Nobody));
             }
             Step::Say(text) => {
-                let text = text.map(|text| std::ffi::CString::new(text).unwrap());
+                let text = text.map(|text| CString::new(text).unwrap());
                 // SAFETY: the signatures of the constructors of `BSFixedStringCS` and `BSFixedString`, for the place where
                 // the menu keeps the message that it was told.
                 unsafe {
@@ -390,6 +390,32 @@ impl Theirs {
         unsafe {
             original::<unsafe extern "win64" fn(*mut c_void, f32, u64)>(0x1_40b0_6080)(menu.address(), 1.0 / 30.0, 0);
         }
+    }
+}
+
+impl Theirs {
+    /// Whether the menu shows the mouse, and takes it when it moves.
+    fn uses_mouse(&mut self) -> bool {
+        /// What moves a mouse, an `InputEvent`.
+        #[repr(C)]
+        struct Event {
+            table: usize,
+            device: u32,
+            number: u32,
+            kind: u32,
+            unused: [u32; 5],
+        }
+
+        let event = Event { table: 0, device: 1, number: 0, kind: 1, unused: [0; 5] };
+        // SAFETY: the flags of the menu, and the signature of `ButtonBarMenu::ShouldHandleEvent`, which has a part of the
+        // menu as its first argument.
+        let (shows, takes) = unsafe {
+            let menu = self.menu.address().byte_add(0x10);
+            let takes = original::<unsafe extern "win64" fn(*mut c_void, *const Event) -> bool>(0x1_40b0_5ff0);
+            (self.menu.read::<u32>(0x58) & 4 != 0, takes(menu, &event))
+        };
+        assert_eq!(shows, takes);
+        shows
     }
 }
 
@@ -453,13 +479,114 @@ fn the_bar_shows_the_same_buttons() {
                 prop_assert!(different.is_empty(), "the bar after {step:?}: {different:?}");
                 prop_assert_eq!(&ours.chosen.0, &theirs.chosen.0);
                 prop_assert_eq!(&ours.engine.sounds, &*SOUNDS.lock().unwrap());
-                // SAFETY: the flags of the menu, one of which says that it uses the mouse.
-                let uses_mouse = unsafe { theirs.menu.read::<u32>(0x58) } & 4 != 0;
-                prop_assert_eq!(ours.bar.is_used(), uses_mouse);
+                prop_assert_eq!(ours.bar.is_used(), theirs.uses_mouse());
             }
             let different = differences(&read_all(&mut ours.source.movie), &read_all(&mut theirs.source.movie));
             prop_assert!(different.is_empty(), "the menu in the end: {different:?}");
             Ok(())
         });
+    });
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn one_button_is_changed_the_same() {
+    with_scaleform(|| {
+        check(200, &(any_hint(), any_hint()), |(before, after)| {
+            let [mut ours, mut theirs] = [(); 2].map(|()| Source::new());
+            for source in [&mut ours, &mut theirs] {
+                source.set(slice::from_ref(&before), &mut Nobody);
+            }
+            let [key, play_station, xbox] = after.icons.map(Into::into);
+            let state = State {
+                text: after.text.into(),
+                is_disabled: after.flags[0],
+                is_second_disabled: before.flags[1],
+                is_visible: after.flags[2],
+                is_flashing: before.flags[3],
+            };
+            let hint = ours.hints[0].clone();
+            let read = Button::read(&mut ours.movie, &hint);
+            prop_assert_eq!(&*read.state.text, before.text);
+            prop_assert_eq!(read.second_icons.is_some(), before.second_icons.is_some());
+            state.write(&mut ours.movie, &hint);
+            Icons { key, play_station, xbox }.write(&mut ours.movie, &hint, &mut Nobody);
+
+            type WithText = unsafe extern "win64" fn(*mut c_void, *const *const c_void);
+            type WithBool = unsafe extern "win64" fn(*mut c_void, bool);
+            let value = theirs.hints[0].clone().into();
+            let value = theirs.movie.raw(&value);
+            let mut button = Block::<0x98>::zeroed();
+            let mut names = [ptr::null::<c_void>(); 4];
+            let texts = [after.text, after.icons[0], after.icons[1], after.icons[2]];
+            // SAFETY: the signatures of `BSFixedStringCS::BSFixedStringCS`, and of `ButtonHintData`: its constructor,
+            // `SetButtonText`, `SetButtonDisabled`, `SetButtonVisible` and `SetButtonIcons`.
+            unsafe {
+                for (name, text) in names.iter_mut().zip(texts) {
+                    let text = CString::new(text).unwrap();
+                    original::<unsafe extern "win64" fn(*mut *const c_void, *const c_char)>(0x1_41b4_2740)(
+                        name,
+                        text.as_ptr(),
+                    );
+                }
+                let address = button.address();
+                original::<unsafe extern "win64" fn(*mut c_void, *const Raw)>(0x1_40b0_4e20)(address, &value);
+                original::<WithText>(0x1_40b0_5080)(address, &names[0]);
+                original::<WithBool>(0x1_40b0_50d0)(address, after.flags[0]);
+                original::<WithBool>(0x1_40b0_5110)(address, after.flags[2]);
+                type WithIcons = unsafe extern "win64" fn(
+                    *mut c_void,
+                    *const *const c_void,
+                    *const *const c_void,
+                    *const *const c_void,
+                );
+                original::<WithIcons>(0x1_40b0_5150)(address, &names[1], &names[2], &names[3]);
+            }
+            let their_hint = theirs.hints[0].clone();
+            let ours = Button::read(&mut ours.movie, &hint);
+            prop_assert_eq!(&ours, &Button::read(&mut theirs.movie, &their_hint));
+            prop_assert_eq!(&*ours.icons.key, after.icons[0]);
+            Ok(())
+        });
+    });
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn the_bar_takes_the_same_messages() {
+    /// A `UIMessage`.
+    #[repr(C)]
+    struct Original {
+        table: usize,
+        menu: usize,
+        kind: u32,
+        unused: [u32; 3],
+    }
+
+    with_bars(|| {
+        let (mut ours, mut theirs) = (Ours::new(GameColors::default()), Theirs::new());
+        for (number, kind) in [
+            (0, MessageKind::Update),
+            (1, MessageKind::Show),
+            (2, MessageKind::ShowAgain),
+            (3, MessageKind::Hide),
+            (4, MessageKind::ForceHide),
+        ] {
+            let message = Original { table: 0, menu: 0, kind: number, unused: [0; 3] };
+            // SAFETY: the signature of `ButtonBarMenu::ProcessMessage`.
+            let theirs = unsafe {
+                original::<unsafe extern "win64" fn(*mut c_void, *const Original) -> u32>(0x1_40b0_6030)(
+                    theirs.menu.address(),
+                    &message,
+                )
+            };
+            let message = Message { menu: Name::new("ButtonBarMenu"), kind, payload: Payload::None };
+            let ours = match ours.bar.receive(&message, &mut ours.movie, &mut ours.engine) {
+                Reaction::Handled => 0,
+                Reaction::Refused => 1,
+                Reaction::PassOn => 2,
+            };
+            assert_eq!(ours, theirs, "{kind:?}");
+        }
     });
 }
