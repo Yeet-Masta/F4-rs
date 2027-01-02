@@ -6,7 +6,6 @@ use crate::{
     Any, FormType, Forms, Link,
     effect::{Precipitation, ReferenceEffect},
     finish::STATICS,
-    furnishing::Static,
     image::ImageSpace,
     light::{AmbientLight, Color, GodRays, LensFlare},
     magic::Spell,
@@ -83,7 +82,7 @@ pub struct Weather {
     /// What can be heard.
     pub sounds: Vec<WeatherSound>,
     /// Objects in the sky.
-    pub sky_objects: Vec<Option<Link<Static>>>,
+    pub sky_objects: Vec<Option<Link<Any>>>,
     /// Lights in the sky at night.
     pub aurora: Model,
     /// The spell for those who are hit by lightning, and the one for all while there is this weather.
@@ -430,7 +429,7 @@ impl FormType for Weather {
     }
 
     fn link(&mut self, forms: &Forms) {
-        self.sky_objects.retain(|object| object.is_some_and(|object| forms.is_any(object.id, &STATICS)));
+        forms.keep_types(&mut self.sky_objects, &STATICS);
         self.spells.iter_mut().for_each(|spell| forms.only(&mut spell.spell, &[Spell::TAG]));
     }
 }

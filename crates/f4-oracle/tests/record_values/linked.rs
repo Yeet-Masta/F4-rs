@@ -18,6 +18,7 @@ use f4_forms::{
     answer::Answer,
     dialogue::Topic,
     equipment::Armor,
+    head::HeadPart,
     keyword::{Action, Keyword, LocationRefType},
     leveled::{LeveledItem, LeveledSpell},
     list::FormList,
@@ -186,9 +187,10 @@ impl Linked {
 
     /// Whether the game would know something else about a form than this test lets it read.
     fn is_odd(&self, id: FormId) -> bool {
-        // Answers ask the quest of their topic, and scenes theirs.
+        // Answers ask the quest of their topic, and topics and scenes theirs.
         let topic = self.forms.answers.get(id).and_then(|answer| answer.data.topic);
-        let quest = topic.and_then(|topic| self.forms.get(topic)).and_then(|topic| topic.data.quest);
+        let own_topic = self.forms.topics.get(id);
+        let quest = topic.and_then(|topic| self.forms.get(topic)).or(own_topic).and_then(|topic| topic.data.quest);
         let quest = quest.or_else(|| self.forms.scenes.get(id).and_then(|scene| scene.data.quest));
         let others = [topic.map(|topic| topic.id), quest.map(|quest| quest.id)];
         others.into_iter().flatten().chain([id]).any(|id| self.odd.contains(&id))
@@ -348,6 +350,9 @@ impl MadeUp<'_> {
     /// Makes a record like another one, and gives it as a plugin has it.
     fn add(&mut self, tag: Tag, original: &Raw) -> Vec<u8> {
         let (by_type, forms) = (self.by_type, self.forms);
+        // Parts that come with others, for men and for women.
+        let is_extra = |id: &&FormId| forms.head_parts.get(**id).unwrap().data.flags & HeadPart::IS_EXTRA != 0;
+        let extra_parts: Vec<FormId> = by_type[&HeadPart::TAG.0].iter().filter(is_extra).copied().collect();
         let data = changed_links(&original.data, |link| {
             let target = forms.type_of(FormId(link)).filter(|_| link > BUILT_IN)?;
             let any_type = by_type.values().nth(self.random.below(by_type.len() as u32) as usize)?;
@@ -356,6 +361,7 @@ impl MadeUp<'_> {
                 1 => Some(self.any(any_type).0),
                 // Sounds in the world stand for what is heard.
                 2 if target == Sound::TAG => Some(self.any(by_type.get(&PlacedSound::TAG.0)?).0),
+                2 if target == HeadPart::TAG => Some(self.any(&extra_parts).0),
                 2 | 3 => Some(self.any(by_type.get(&target.0)?).0),
                 _ => None,
             }

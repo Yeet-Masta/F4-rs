@@ -454,7 +454,9 @@ impl FormType for SoundMapping {
         for sound in [&mut self.sound, &mut self.outdoor_tail, &mut self.vats_sound] {
             forms.link_sound(sound);
         }
-        forms.keep(&mut self.keywords);
+        // The original has the other two for kinds of keywords.
+        let types = [Keyword::TAG, Action::TAG, LocationRefType::TAG];
+        self.keywords.retain(|label| label.is_some_and(|label| forms.is_any(label.id, &types)));
         // A kind of echo without a sound stays, but not one whose sound does not exist.
         self.indoor_tails.retain_mut(|(_, sound)| {
             let had_sound = sound.is_some();
