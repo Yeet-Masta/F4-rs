@@ -83,8 +83,10 @@ pub trait Host: Basics {
     /// Whether the player could wait in this furniture now. Nothing is said if not.
     fn can_wait_in(&mut self, furniture: ReferenceKey) -> bool;
 
-    /// Whether the Pip-Boy is open, or the arm with it moves.
-    fn is_pipboy_busy(&self) -> bool;
+    /// Whether the arm with the Pip-Boy is being raised.
+    fn is_pipboy_opening(&self) -> bool;
+    /// Whether the Pip-Boy is being closed, or has a reason to be.
+    fn is_pipboy_closing(&self) -> bool;
 }
 
 /// A rest that the player asks for.

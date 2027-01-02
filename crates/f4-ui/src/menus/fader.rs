@@ -234,7 +234,9 @@ impl<L: 'static> Fader<L> {
         self.veil = fade.veil;
         self.is_visible = true;
         self.is_active = fade.seconds > 0.0;
-        self.listener = fade.listener;
+        // The fade that this one replaces is over as well.
+        let before = std::mem::replace(&mut self.listener, fade.listener);
+        before.into_iter().for_each(|listener| reach.engine.fade_is_over(listener));
         reach.behavior.depth = fade.depth;
         reach.behavior.features.set(Features::PAUSES, fade.pauses);
     }
@@ -287,14 +289,15 @@ impl<E: Host> Menu<E> for Fader<E::Listener> {
                 }
                 let Some(request) = request else { return Reaction::PassOn };
                 let blocks_player = !matches!(&request, Request::Fade(Fade { blocks_player: false, .. }));
-                if !self.is_active {
+                let begins = !self.is_active;
+                if begins {
                     self.begin(request, reach);
                 }
                 self.blocks_player = blocks_player;
                 if blocks_player {
                     reach.engine.block_player(true);
                 }
-                Reaction::Handled
+                if begins { Reaction::Handled } else { Reaction::PassOn }
             }
             MessageKind::ShowAgain => {
                 let Some(request) = reach.engine.fades().unwrap(&message.payload) else { return Reaction::PassOn };

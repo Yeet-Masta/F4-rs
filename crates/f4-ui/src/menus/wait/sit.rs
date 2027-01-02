@@ -101,12 +101,14 @@ impl SitMenu {
         &self.painted
     }
 
-    /// Hides the menu while another one is open that needs the place, and takes its keys away.
+    /// Hides the menu and takes its keys away while another one is open, or opens, that needs the place.
     fn give_way<E: Host + Surroundings>(reach: &mut Reach<'_, E>) {
         let opens = |message: &Message| {
             message.kind == MessageKind::Show && HIDING.iter().any(|menu| menu.name() == message.menu)
         };
-        let is_hidden = is_any_open(&HIDING, reach) || reach.engine.messages().iter().any(opens);
+        let is_hidden = is_any_open(&HIDING, reach)
+            || reach.engine.messages().iter().any(opens)
+            || reach.engine.is_pipboy_opening();
         if is_hidden == reach.behavior.is_hidden {
             return;
         }
@@ -122,7 +124,7 @@ impl SitMenu {
 
     fn start_waiting<E: Host + Surroundings>(reach: &mut Reach<'_, E>) {
         let furniture = *reach.engine.waiting_seat();
-        if furniture.is_none() || reach.engine.is_pipboy_busy() {
+        if furniture.is_none() || reach.engine.is_pipboy_opening() || reach.engine.is_pipboy_closing() {
             return;
         }
         Self::give_way(reach);
