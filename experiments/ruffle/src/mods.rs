@@ -9,7 +9,7 @@ use std::{
 use f4_oracle::scaleform::Files;
 use tempfile::TempDir;
 
-use crate::additions::with_injector;
+use crate::additions::{widget, with_injector, with_trials};
 
 /// The archives of the game with movies.
 pub const GAME: [&str; 4] =
@@ -19,6 +19,8 @@ pub const GAME: [&str; 4] =
 const INTERFACE: &str = "Interface";
 const HUD: &str = "HUDMenu.swf";
 const FRAMEWORK: &str = "HUDFramework.swf";
+/// The name of a movie of our own that HUDFramework can load.
+pub const WIDGET: &str = "Widget.swf";
 /// Where MCM, the menu of settings for mods, keeps them.
 const SETTINGS: &str = "MCM/Settings";
 /// What a text with two bytes for each letter begins with.
@@ -61,7 +63,20 @@ impl Mods {
     /// If the mod is not there.
     pub fn framework_without_injector() -> Self {
         let mods = Self::with(|_| Ok(()));
-        mods.add(FRAMEWORK, &framework());
+        mods.add_framework();
+        mods
+    }
+
+    /// No mod, but `Trials.as` in the movie of the cursor.
+    ///
+    /// # Panics
+    ///
+    /// If the movie cannot be changed.
+    pub fn trials() -> Self {
+        const CURSOR: &str = "CursorMenu.swf";
+        let cursor = Files::open(&GAME[..1]).read(&format!(r"{INTERFACE}\{CURSOR}")).expect("the game has a cursor");
+        let mods = Self::with(|_| Ok(()));
+        mods.add(CURSOR, &with_trials(&cursor).expect("the cursor can be changed"));
         mods
     }
 
@@ -77,7 +92,7 @@ impl Mods {
             copy(&mod_folder.join("Settings"), &loose.join(SETTINGS))
         });
         if setup.has_framework {
-            mods.add(FRAMEWORK, &framework());
+            mods.add_framework();
         }
         if let Some(name) = setup.layout {
             mods.choose_layout(name);
@@ -91,6 +106,12 @@ impl Mods {
         fill(loose.path()).unwrap_or_else(|error| panic!("the mod cannot be copied: {error}"));
         fs::create_dir_all(loose.path().join(INTERFACE)).expect("a folder can be made");
         Self { files: Files::with_loose(loose.path(), &GAME), loose }
+    }
+
+    /// Adds HUDFramework, and something for it to load.
+    fn add_framework(&self) {
+        self.add(FRAMEWORK, &framework());
+        self.add(WIDGET, &widget().expect("the movie can be written"));
     }
 
     /// Adds a movie, or takes another one for it.

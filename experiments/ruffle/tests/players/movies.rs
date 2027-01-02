@@ -18,7 +18,6 @@ const DIFFERENT: [(&str, &str); 14] = [
     (r"Interface\BarterMenu.swf", "a script of a frame ends with an error, as the game is missing, and Ruffle goes on"),
     (r"Interface\ContainerMenu.swf", "as the last one"),
     (r"Programs\GJ_Defrag.swf", "as the last one"),
-    (r"Interface\Main_CreationClub.swf", "asks for the variable `null`, which is no error for the game"),
     (r"Programs\Grognak.swf", "an error in the game's player, which Ruffle does not have"),
     (r"Interface\fonts_console.swf", "samples of letters, with `<=>` among them"),
     (r"Interface\fonts_en.swf", "as the last one"),
@@ -33,6 +32,7 @@ fn movies_do_the_same() {
     let files = Files::open(&GAME);
     let step = if std::env::var_os("F4_ALL_MOVIES").is_some() { 1 } else { 8 };
     let paths: Vec<_> = files.movies().into_iter().map(str::to_owned).collect();
+    let mut surprising = Vec::new();
     with_scaleform(&files, |scaleform| {
         for path in paths.iter().step_by(step) {
             let is_same = Both::open(scaleform, &files, path).is_ok_and(|mut both| {
@@ -41,7 +41,10 @@ fn movies_do_the_same() {
                 surprises(&mut both).is_empty() && lone_calls(&mut both).iter().all(Vec::is_empty) && game == ruffle
             });
             let is_expected = !DIFFERENT.iter().any(|(different, _)| different == path);
-            assert_eq!(is_same, is_expected, "{path}");
+            if is_same != is_expected {
+                surprising.push(path);
+            }
         }
     });
+    assert!(surprising.is_empty(), "the same although we know a difference, or the other way round: {surprising:?}");
 }

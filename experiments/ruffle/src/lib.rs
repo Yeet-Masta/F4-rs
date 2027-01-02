@@ -8,6 +8,7 @@
 
 mod additions;
 pub mod both;
+mod clock;
 pub mod compare;
 mod ear;
 mod files;
@@ -19,4 +20,4 @@ mod movie;
 mod texts;
 mod values;
 
-pub use movie::{Movie, TODAY};
+pub use movie::Movie;

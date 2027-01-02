@@ -3,10 +3,7 @@
 use std::{
     cell::Cell,
     ffi::{CStr, CString, c_char, c_void},
-    sync::{
-        Arc,
-        atomic::{AtomicU64, Ordering},
-    },
+    sync::Arc,
 };
 
 use f4_oracle::{
@@ -16,7 +13,7 @@ use f4_oracle::{
 };
 
 use crate::{
-    Movie, TODAY,
+    Movie, clock,
     compare::{self, Difference},
 };
 
@@ -85,33 +82,51 @@ fn short_path(path: &str) -> String {
     names.join("\\")
 }
 
-/// Microseconds since the first movie was opened. It goes on with the movies, so that `getTimer` gives the same in both
-/// players, and as much as in a game that runs.
-static CLOCK: AtomicU64 = AtomicU64::new(0);
+/// What `_ftime64` gives.
+#[repr(C)]
+struct Now {
+    /// Since 1970.
+    seconds: i64,
+    milliseconds: u16,
+    /// In minutes, west of London.
+    zone: i16,
+    is_summer: i16,
+}
+
+/// `TIME_ZONE_INFORMATION`, in which every zero stands for the time of London without a summer time.
+type Zone = [u32; 43];
 
 fn let_time_pass(game: &mut Game) {
     /// `Scaleform::Timer::GetTicks`
     const TICKS: usize = 0x1_4212_2970;
-    /// What `Date` of scripts asks: the milliseconds since 1970, and by how many of them the time zone differs. In tests,
-    /// the game has neither.
-    const NOW: usize = 0x1_4219_2360;
+    /// Where the game has its pointers to these two functions of Windows. `Date` of scripts needs them, and tests of the
+    /// game have neither.
+    const NOW: usize = 0x1_42c1_7dd8;
+    const ZONE: usize = 0x1_42c1_72b8;
 
     extern "win64" fn ticks() -> u64 {
-        CLOCK.load(Ordering::Relaxed)
+        clock::passed()
     }
 
-    unsafe extern "win64" fn now(milliseconds: *mut f64, zone: *mut i32) {
-        // SAFETY: the game gives places for both.
-        unsafe {
-            milliseconds.write(f64::from(TODAY) * 1e3);
-            zone.write(0);
-        }
+    unsafe extern "win64" fn now(place: *mut Now) {
+        let now = clock::now();
+        let now =
+            Now { seconds: now.div_euclid(1000), milliseconds: now.rem_euclid(1000) as u16, zone: 0, is_summer: 0 };
+        // SAFETY: the game gives a place for it.
+        unsafe { place.write(now) };
     }
 
-    // SAFETY: the signatures of both functions.
+    unsafe extern "win64" fn zone(place: *mut Zone) -> u32 {
+        // SAFETY: the game gives a place for it.
+        unsafe { place.write([0; 43]) };
+        0
+    }
+
+    // SAFETY: the signatures of the three functions.
     unsafe {
         game.replace(TICKS, ticks as *const c_void);
-        game.replace(NOW, now as *const c_void);
+        game.global::<unsafe extern "win64" fn(*mut Now)>(NOW).write(now);
+        game.global::<unsafe extern "win64" fn(*mut Zone) -> u32>(ZONE).write(zone);
     }
 }
 
@@ -157,10 +172,16 @@ impl<'a> Both<'a> {
 
     /// Lets so many frames of the game pass.
     pub fn run(&mut self, frames: u32) {
+        self.run_frames_of(FRAME, frames);
+    }
+
+    /// The same with frames that are as long as a movie wants: the game's player calls a timer once in each at most, and
+    /// Ruffle as often as it is due.
+    pub fn run_frames_of(&mut self, seconds: f32, frames: u32) {
         for _ in 0..frames {
-            CLOCK.fetch_add((f64::from(FRAME) * 1e6) as u64, Ordering::Relaxed);
-            self.game.advance(FRAME);
-            self.ruffle.advance(FRAME);
+            clock::advance(seconds);
+            self.game.advance(seconds);
+            self.ruffle.advance(seconds);
         }
     }
 

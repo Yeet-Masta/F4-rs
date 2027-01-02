@@ -1,5 +1,135 @@
+diff --git a/core/src/avm2/activation.rs b/core/src/avm2/activation.rs
+index ab9055f2..a28d0e57 100644
+--- a/core/src/avm2/activation.rs
++++ b/core/src/avm2/activation.rs
+@@ -1820,9 +1820,33 @@ impl<'a, 'gc> Activation<'a, 'gc> {
+         Ok(())
+     }
+ 
++    /// The class object that a domain already has for the name of `class`, if it is not its own.
++    fn earlier_class(&mut self, class: Class<'gc>) -> Result<Option<Value<'gc>>, Error<'gc>> {
++        let name = Multiname::from(class.name());
++        let domain = self.domain();
++        if domain
++            .get_class(self.context, &name)
++            .is_none_or(|first| first == class)
++        {
++            return Ok(None);
++        }
++        let Some((_, script)) = domain.get_defining_script(&name) else {
++            return Ok(None);
++        };
++        let globals = script.globals(self.context)?;
++        Value::from(globals).get_property(&name, self).map(Some)
++    }
++
+     fn op_new_class(&mut self, class: Class<'gc>) -> Result<(), Error<'gc>> {
+         let base_value = self.pop_stack();
+ 
++        // A movie can bring along a class that is there already, in the same
++        // script as others that it needs. The first one counts.
++        if let Some(earlier) = self.earlier_class(class)? {
++            self.push_stack(earlier);
++            return Ok(());
++        }
++
+         // When constructing the early classes `Object` and `Class` during globals
+         // initialization, we reuse the ClassObject already constructed in
+         // `globals::init_early_classes` so that we don't create duplicate
+diff --git a/core/src/avm2/globals/flash/system/application_domain.rs b/core/src/avm2/globals/flash/system/application_domain.rs
+index 9275001c..3e2f736b 100644
+--- a/core/src/avm2/globals/flash/system/application_domain.rs
++++ b/core/src/avm2/globals/flash/system/application_domain.rs
+@@ -78,6 +78,10 @@ pub fn get_definition<'gc>(
+     if let Some(appdomain) = this.as_application_domain() {
+         let name = args.get_string_non_null(activation, 0, "definitionName")?;
+ 
++        // Scaleform has `null` for a class that is not there, and no error.
++        if !appdomain.has_defined_value_handling_vector(activation, name) {
++            return Ok(Value::Null);
++        }
+         return appdomain.get_defined_value_handling_vector(activation, name);
+     }
+ 
+diff --git a/core/src/avm2/namespace.rs b/core/src/avm2/namespace.rs
+index 825d0829..7529ef77 100644
+--- a/core/src/avm2/namespace.rs
++++ b/core/src/avm2/namespace.rs
+@@ -263,6 +263,11 @@ impl<'gc> Namespace<'gc> {
+         matches!(self.0.as_deref(), Some(NamespaceData::Private(_)))
+     }
+ 
++    /// Whether this is for the protected names of a class, but not for static ones.
++    pub fn is_protected(self) -> bool {
++        matches!(self.0.as_deref(), Some(NamespaceData::Protected(_)))
++    }
++
+     pub fn as_uri_opt(self) -> Option<AvmString<'gc>> {
+         self.0.map(|data| match *data {
+             NamespaceData::Public(a, _) => a.into(),
+diff --git a/core/src/avm2/property_map.rs b/core/src/avm2/property_map.rs
+index 121b4da5..187c9374 100644
+--- a/core/src/avm2/property_map.rs
++++ b/core/src/avm2/property_map.rs
+@@ -29,6 +29,26 @@ pub struct PropertyMap<'gc, V>(
+     HashMap<AvmString<'gc>, SmallVec<[(Namespace<'gc>, V); 2]>, FnvBuildHasher>,
+ );
+ 
++/// Finds the first value whose namespace is one of those of `name`.
++///
++/// For Scaleform, a protected name stands for the protected names of all
++/// classes. A class can come to those of its subclasses like this.
++fn find_in_set<'a, 'gc, V>(
++    bucket: &'a [(Namespace<'gc>, V)],
++    name: &Multiname<'gc>,
++) -> Option<&'a (Namespace<'gc>, V)> {
++    let namespaces = name.namespace_set();
++    bucket
++        .iter()
++        .find(|(n, _)| namespaces.iter().any(|ns| n.matches_ns(*ns)))
++        .or_else(|| {
++            bucket
++                .iter()
++                .find(|(n, _)| n.is_protected())
++                .filter(|_| namespaces.iter().any(|ns| ns.is_protected()))
++        })
++}
++
+ impl<V> Default for PropertyMap<'_, V> {
+     fn default() -> Self {
+         Self::new()
+@@ -54,12 +74,8 @@ impl<'gc, V> PropertyMap<'gc, V> {
+             unreachable!("Lookup on lazy Multiname should never happen ({:?})", name);
+         }
+         if let Some(local_name) = name.local_name() {
+-            self.0.get(&local_name).iter().find_map(|v| {
+-                v.iter()
+-                    .filter(|(n, _)| name.namespace_set().iter().any(|ns| n.matches_ns(*ns)))
+-                    .map(|(_, v)| v)
+-                    .next()
+-            })
++            let bucket = self.0.get(&local_name)?;
++            find_in_set(bucket, name).map(|(_, v)| v)
+         } else {
+             None
+         }
+@@ -70,12 +86,8 @@ impl<'gc, V> PropertyMap<'gc, V> {
+             unreachable!("Lookup on lazy Multiname should never happen ({:?})", name);
+         }
+         if let Some(local_name) = name.local_name() {
+-            self.0.get(&local_name).iter().find_map(|v| {
+-                v.iter()
+-                    .filter(|(n, _)| name.namespace_set().iter().any(|ns| n.matches_ns(*ns)))
+-                    .map(|(ns, v)| (*ns, v))
+-                    .next()
+-            })
++            let bucket = self.0.get(&local_name)?;
++            find_in_set(bucket, name).map(|(ns, v)| (*ns, v))
+         } else {
+             None
+         }
 diff --git a/core/src/avm2/script.rs b/core/src/avm2/script.rs
-index c723bc4d..70f293cb 100644
+index c723bc4d..f9f61fc3 100644
 --- a/core/src/avm2/script.rs
 +++ b/core/src/avm2/script.rs
 @@ -12,7 +12,7 @@ use crate::avm2::object::{Object, ScriptObject, TObject};
@@ -46,6 +176,37 @@ index c723bc4d..70f293cb 100644
              let class = self.load_class(i as u32, activation)?;
  
              // NOTE: There are subtle differences between how a class is initially exported (here),
+@@ -329,9 +348,29 @@ impl<'gc> TranslationUnit<'gc> {
+             return Ok(*namespace);
+         }
+ 
++        // Flash tells private namespaces apart by their place in the constant
++        // pool, and Scaleform by their name. Tools that change movies for it add
++        // namespaces of the same name.
++        let strings = &self.0.abc.constant_pool.strings;
++        let private_name = |index: usize| match self.0.abc.constant_pool.namespaces.get(index)? {
++            AbcNamespace::Private(name) if name.0 != 0 => strings.get(name.0 as usize - 1),
++            _ => None,
++        };
++        let of_same_name = idx.checked_sub(1).and_then(private_name).and_then(|name| {
++            let others = self.0.namespaces.iter().enumerate();
++            others.skip(1).find_map(|(other, namespace)| {
++                namespace
++                    .get()
++                    .filter(|_| private_name(other - 1) == Some(name))
++            })
++        });
++
+         let write = Gc::write(activation.gc(), self.0);
+         let namespaces = field!(write, TranslationUnitData, namespaces).as_deref();
+-        let namespace = Namespace::from_abc_namespace(activation, self, ns_index)?;
++        let namespace = match of_same_name {
++            Some(namespace) => *namespace,
++            None => Namespace::from_abc_namespace(activation, self, ns_index)?,
++        };
+         namespaces[idx].unlock().set(namespace).unwrap();
+         Ok(namespace)
+     }
 diff --git a/core/src/avm2/vtable.rs b/core/src/avm2/vtable.rs
 index 64e42c5d..26cbab19 100644
 --- a/core/src/avm2/vtable.rs

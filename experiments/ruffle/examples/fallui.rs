@@ -1,8 +1,9 @@
 //! Shows where the two players differ in the menus of FallUI's HUD:
-//! `fallui <menu> [extender] [framework] [layout=<name>] [trace]`.
+//! `fallui <menu> [extender] [framework] [layout=<name>] [trace] [?<path>]`.
+//! With `?`, a variable of both players is shown.
 
 use f4_oracle::{
-    player::{Answers, Data, Message, Opening},
+    player::{Action, Answers, Data, Message, Opening, Step, Target},
     scaleform::{MENUS, scripts},
 };
 use ruffle_experiment::{
@@ -28,7 +29,42 @@ fn main() {
             Ok(both) => both,
             Err(error) => return println!("{error}"),
         };
-        both.run(90);
+        for path in arguments.iter().filter_map(|argument| argument.strip_prefix("watch=")) {
+            for _ in 0..90 {
+                both.run_frames_of(1.0 / 60.0, 2);
+                let [game, ruffle] = both.variable(path);
+                print!("{} ", if game == ruffle { format!("{game:?}") } else { format!("{game:?}/{ruffle:?}") });
+            }
+            println!();
+        }
+        both.run_frames_of(1.0 / 60.0, 180);
+        for path in arguments.iter().filter_map(|argument| argument.strip_prefix('?')) {
+            let [game, ruffle] =
+                both.variable(path).map(|data| format!("{data:?}").chars().take(300).collect::<String>());
+            println!("{path}\n  {game}\n  {ruffle}");
+        }
+        if has("message") {
+            let messages = Target::movie("root1.HUDNotificationsGroup_mc.Messages_mc");
+            let message = Data::New {
+                class: "HUDMessageItemData".to_owned(),
+                arguments: vec!["Stimpak added.".into(), false.into(), false.into()],
+            };
+            both.step(&Step::Game(Action::set(messages.clone(), [("visible", true.into())])));
+            both.step(&Step::Game(Action::call(messages.clone().at("MessageArray"), "push", vec![message])));
+            for frame in 0..50 {
+                both.step(&Step::Game(Action::call(messages.clone(), "Update", Vec::new())));
+                both.run_frames_of(1.0 / 60.0, 1);
+                let shown = [both.game.shown().unwrap(), both.ruffle.shown()].map(|shown| {
+                    let shown = shown.find("root1.HUDNotificationsGroup_mc.Messages_mc").unwrap();
+                    shown
+                        .children
+                        .iter()
+                        .map(|child| format!("{} {:?} {}", child.class, child.frame, child.place.alpha))
+                        .collect::<Vec<_>>()
+                });
+                println!("{frame} {shown:?}");
+            }
+        }
         let (count, differences) = both.shown();
         println!("{count} things, {} differences", differences.len());
         for difference in differences.iter().filter(|difference| difference.reason().is_none()).take(40) {

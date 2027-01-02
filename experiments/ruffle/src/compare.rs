@@ -36,16 +36,12 @@ pub struct Difference {
 pub enum Reason {
     /// Both measure letters a little differently. What is arranged by the width of texts moves by a few pixels.
     Letters,
-    /// A text field that grows with its text is two pixels higher in Flash, and so is the area for the mouse around it.
-    HeightOfText,
-    /// A text of nothing but spaces has no width for Flash.
-    Spaces,
-    /// The bounds of a shape are a 20th of a pixel wider in Flash.
-    Edge,
+    /// Flash sets sizes in whole 20ths of a pixel, and Scaleform as a script wants them.
+    Twentieths,
     /// A clip that a script has made starts one or two frames later in Flash. What its frames change is late with it.
     LateStart,
-    /// Text at the bottom of its field, `TextFieldEx.setVerticalAlign`. In Ruffle, it stays at the top.
-    BottomOfField,
+    /// Grognak puts its story into the middle of its window before all of it is there. Not explained yet.
+    Story,
     /// Text that begins with `<` is no text for Scaleform, but a tag.
     Tag,
     /// Scaleform ends lines with a carriage return, also if a script has used a line feed.
@@ -55,40 +51,16 @@ pub enum Reason {
 impl Difference {
     /// The reason, if it is one that we know.
     pub fn reason(&self) -> Option<Reason> {
-        /// A bar of buttons adds up the widths of up to eight texts, each with a pixel at most.
-        const LETTERS: f64 = 8.0;
-        const WIDTH: f64 = 3.0;
-        const HEIGHT: f64 = 2.01;
-        /// A space in the largest letters of a menu.
-        const SPACE: f64 = 12.0;
-        /// A 20th of a pixel in a bar of 40 pixels, drawn at twice its width.
-        const EDGE: f64 = 0.0025;
+        /// A few 20ths of a pixel, as sums of widths have them.
+        const LETTERS: f64 = 1.0;
+        const TWENTIETH: f64 = 0.0501;
         /// How much a clip fades in so many frames.
         const FADED: f64 = 0.1;
 
-        let is_hit_area = self.path.ends_with(".Sprite");
         match self.what {
-            "y" if self.path.contains(".RolloverWidget_mc.") => Some(Reason::BottomOfField),
-            "y" if self.path.ends_with(".windowEventMc.descriptionTxt") => Some(Reason::BottomOfField),
-            "scaleY" if is_hit_area && self.distance <= HEIGHT => Some(Reason::HeightOfText),
+            "y" if self.path.ends_with(".windowEventMc.descriptionTxt") => Some(Reason::Story),
             "x" | "y" if self.distance <= LETTERS => Some(Reason::Letters),
-            // The Pip-Boy's names of the tabs beside the chosen one, if there is none.
-            "x" if self.path.ends_with("Two") && self.distance <= SPACE => Some(Reason::Spaces),
-            "scaleX" if self.path.ends_with("_Meter.Fill_mc") && self.distance <= EDGE => Some(Reason::Edge),
-            // These are made of one pixel, so that their scale is their width.
-            "scaleX" if is_hit_area && self.distance <= WIDTH => Some(Reason::Letters),
-            "scaleX" | "scaleY"
-                if ["Border_mc", "bg_mc", ".Background_mc"].iter().any(|name| self.path.ends_with(name)) =>
-            {
-                (self.distance <= 0.1).then_some(Reason::Letters)
-            }
-            "scaleX"
-                if self.path.contains("BorderRight_mc")
-                    || self.path.contains("BracketTopRight_mc")
-                    || self.path.ends_with("HorizontalLine_mc") =>
-            {
-                (self.distance <= 0.5).then_some(Reason::Letters)
-            }
+            "scaleX" | "scaleY" if self.distance <= TWENTIETH => Some(Reason::Twentieths),
             "frame" | "alpha" | "children" if self.is_late => Some(Reason::LateStart),
             "alpha" if self.distance <= FADED => Some(Reason::LateStart),
             "text" if self.ruffle.starts_with("Some(\"<") => Some(Reason::Tag),
@@ -164,9 +136,12 @@ fn compare(game: &Shown, ruffle: &Shown, path: &str, is_late: bool, differences:
     }
 }
 
-/// Whether the player gave this name to something that has none. Both count them in their own order.
+/// Whether the player gave this name to something that has none, or a mod has made one of such a name. Both players count
+/// them in their own order.
 fn is_made_up(name: &str) -> bool {
-    name.strip_prefix("instance").is_some_and(|number| number.bytes().all(|byte| byte.is_ascii_digit()))
+    const BEGINNINGS: [&str; 3] = ["instance", "FallUIShadow_instance", "FallUI_textEnhanced"];
+    let number = BEGINNINGS.iter().find_map(|beginning| name.strip_prefix(beginning));
+    number.is_some_and(|number| number.bytes().all(|byte| byte.is_ascii_digit()))
 }
 
 /// Whether a thing has the name that it has in the game. Scaleform gives a picture that a script has loaded no name.

@@ -1,0 +1,247 @@
+package {
+    import flash.display.MovieClip;
+    import flash.display.Sprite;
+    import flash.events.Event;
+    import flash.geom.ColorTransform;
+    import flash.geom.Rectangle;
+    import flash.system.ApplicationDomain;
+    import flash.text.TextField;
+    import flash.text.TextFormat;
+    import flash.utils.getDefinitionByName;
+
+    /** Each function tries something that Scaleform does in another way than Flash. */
+    public class Trials extends Sprite {
+        private static var kept:int = 7;
+
+        private var depth:int = 0;
+
+        /** How deep a function gets that calls itself without end. */
+        public function deepest():Array {
+            depth = 0;
+            try {
+                deeper();
+            } catch (error:Error) {
+                return [depth, error.errorID];
+            }
+            return [depth, 0];
+        }
+
+        private function deeper():void {
+            depth++;
+            deeper();
+        }
+
+        /** The same by way of events, which the player itself sends. */
+        public function deepestEvent():Boolean {
+            depth = 0;
+            addEventListener("again", sendAgain);
+            dispatchEvent(new Event("again"));
+            removeEventListener("again", sendAgain);
+            return depth > 10 && depth < 129;
+        }
+
+        private function sendAgain(event:Event):void {
+            depth++;
+            if (depth < 1000) {
+                dispatchEvent(new Event("again"));
+            }
+        }
+
+        /** A variable of the class, asked of one of its things. */
+        public function staticOfThing():* {
+            var thing:Object = this;
+            return tried(function():* {
+                return thing.kept;
+            });
+        }
+
+        public function nullOfClip():* {
+            var clip:MovieClip = new MovieClip();
+            return tried(function():* {
+                return clip[null];
+            });
+        }
+
+        public function nullOfSprite():* {
+            var sprite:Sprite = new Sprite();
+            return tried(function():* {
+                return sprite[null];
+            });
+        }
+
+        public function missingOfSprite():* {
+            var sprite:Sprite = new Sprite();
+            return tried(function():* {
+                return sprite["nothing"];
+            });
+        }
+
+        public function missingOfNumber():* {
+            var number:* = 5;
+            return tried(function():* {
+                return number["nothing"];
+            });
+        }
+
+        public function missingOfText():* {
+            var text:* = "five";
+            return tried(function():* {
+                return text["nothing"];
+            });
+        }
+
+        public function missingOfClass():* {
+            var kind:* = Sprite;
+            return tried(function():* {
+                return kind["nothing"];
+            });
+        }
+
+        public function missingFunction():* {
+            var sprite:Sprite = new Sprite();
+            return tried(function():* {
+                return sprite["nothing"]();
+            });
+        }
+
+        public function missingToSet():* {
+            var sprite:Sprite = new Sprite();
+            return tried(function():* {
+                sprite["nothing"] = 5;
+                return sprite["nothing"];
+            });
+        }
+
+        public function missingClassByName():* {
+            return tried(function():* {
+                return getDefinitionByName("no.such.Thing");
+            });
+        }
+
+        public function childOfOther():* {
+            return tried(function():* {
+                return [new Sprite().removeChild(new Sprite()) is Sprite];
+            });
+        }
+
+        public function placeOfNoChild():* {
+            return tried(function():* {
+                return new Sprite().getChildIndex(new Sprite());
+            });
+        }
+
+        public function childAtNoPlace():* {
+            return tried(function():* {
+                return new Sprite().getChildAt(3);
+            });
+        }
+
+        public function moveNoChild():* {
+            return tried(function():* {
+                new Sprite().setChildIndex(new Sprite(), 0);
+                return "moved";
+            });
+        }
+
+        /** Flash puts what the group has found between the parts. */
+        public function splitByGroup():Array {
+            return "a=b=c".split(new RegExp("(=)"));
+        }
+
+        /**
+         * Measures a field after each change of its text or its settings: its place, its size, that of the text, and where
+         * the first letter and line are.
+         */
+        public function fields():Array {
+            const settings:Class = Class(getDefinitionByName("scaleform.gfx.TextFieldEx"));
+            getDefinitionByName("scaleform.gfx.Extensions").enabled = true;
+            var results:Array = [];
+            for each (var text:String in ["Short", "A text that is a little too long for its field", "Three\nshort\nlines"]) {
+                for each (var align:String in ["left", "center", "right"]) {
+                    for each (var isWrapped:Boolean in [false, true]) {
+                        for each (var change:Array in [["setVerticalAlign", "none"], ["setVerticalAlign", "top"],
+                                ["setVerticalAlign", "center"], ["setVerticalAlign", "bottom"],
+                                ["setVerticalAutoSize", "top"], ["setVerticalAutoSize", "center"],
+                                ["setVerticalAutoSize", "bottom"], ["setVerticalAutoSize", "none"],
+                                ["setTextAutoSize", "shrink"], ["setTextAutoSize", "fit"], ["setTextAutoSize", "none"],
+                                ["autoSize", "left"], ["autoSize", "right"], ["autoSize", null]]) {
+                            var field:TextField = new TextField();
+                            addChild(field);
+                            field.x = 10;
+                            field.y = 100;
+                            field.width = 200;
+                            field.height = 50;
+                            field.multiline = isWrapped;
+                            field.wordWrap = isWrapped;
+                            field.defaultTextFormat = new TextFormat("$MAIN_Font", 24, 0xFFFFFF, null, null, null, null, null,
+                                align);
+                            field.text = text;
+                            if (change[0] == "autoSize") {
+                                field.autoSize = change[1];
+                            } else {
+                                settings[change[0]](field, change[1]);
+                            }
+                            var first:Rectangle = field.getCharBoundaries(0);
+                            results.push([[text.substr(0, 5), align, isWrapped, change[0], change[1]].join(" "),
+                                field.x, field.y, field.width, field.height, field.textWidth, field.textHeight,
+                                first.x, first.y, first.width, first.height, field.getLineMetrics(0).x,
+                                field.getLineMetrics(0).width, field.getLineMetrics(0).height, field.getLineMetrics(0).ascent,
+                                field.getLineMetrics(0).descent, field.getLineMetrics(0).leading,
+                                field.getCharBoundaries(3).x, field.getCharBoundaries(text.length - 1) == null, settings.getVerticalAlign(field),
+                                settings.getVerticalAutoSize(field), settings.getTextAutoSize(field)]);
+                            removeChild(field);
+                        }
+                    }
+                }
+            }
+            return results;
+        }
+
+        /** What is in a format that nobody has set. */
+        public function formatOfNewField():Array {
+            var format:TextFormat = new TextField().defaultTextFormat;
+            return [format.font, format.size, format.color, format.bold, format.italic, format.underline, format.align,
+                format.leftMargin, format.rightMargin, format.indent, format.leading, format.letterSpacing, format.kerning];
+        }
+
+        /** How wide four letters are with more and less room between them, as a format and as HTML say it. */
+        public function spacedLetters():Array {
+            var widths:Array = [];
+            for each (var spacing:Number in [0, 0.2, 0.5, 0.9, 1, 1.5, 2, -0.6, -1]) {
+                var field:TextField = new TextField();
+                field.defaultTextFormat = new TextFormat("$MAIN_Font", 24);
+                field.text = "Open";
+                var format:TextFormat = new TextFormat();
+                format.letterSpacing = spacing;
+                field.setTextFormat(format);
+                widths.push(field.textWidth);
+                field.htmlText = "<font face='$MAIN_Font' size='24' letterspacing='" + spacing + "'>Open</font>";
+                widths.push(field.textWidth);
+            }
+            return widths;
+        }
+
+        /** Colors that a script has set, and what is left of them. */
+        public function colorsBack():Array {
+            var sprite:Sprite = new Sprite();
+            sprite.transform.colorTransform = new ColorTransform(1 / 1024, 0.3, 2, 0.7, 10, -20, 300, 0);
+            var back:ColorTransform = sprite.transform.colorTransform;
+            return [back.redMultiplier, back.greenMultiplier, back.blueMultiplier, back.alphaMultiplier,
+                back.redOffset, back.greenOffset, back.blueOffset, back.alphaOffset];
+        }
+
+        public function missingClass():* {
+            return tried(function():* {
+                return ApplicationDomain.currentDomain.getDefinition("no.such.Thing");
+            });
+        }
+
+        private static function tried(action:Function):* {
+            try {
+                return action();
+            } catch (error:Error) {
+                return "error " + error.errorID;
+            }
+        }
+    }
+}
