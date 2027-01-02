@@ -3,7 +3,7 @@
 use f4_core::maths::{AngleOrder, Transform, rotation::from_angles};
 use glam::Vec3;
 
-use super::{Hold, Item, Placing, Surroundings, View, goes_along, shares_power_with};
+use super::{Hold, Item, Placing, Rules, Surroundings, View, goes_along, shares_power_with};
 
 /// Whether the player can have something new.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -33,13 +33,14 @@ impl Offer {
     /// What a thing costs, or nothing if the player cannot have it.
     ///
     /// What is stored is used up first, even if building is free.
-    pub fn price(self) -> Option<Price> {
+    pub fn price(self, rules: &Rules) -> Option<Price> {
         if self.is_stored {
             Some(Price::Stored)
         } else if self.is_moved || self.is_free {
             Some(Price::Nothing)
         } else {
-            self.has_components.then_some(Price::Components)
+            let price = if rules.keeps_components { Price::Nothing } else { Price::Components };
+            self.has_components.then_some(price)
         }
     }
 }
@@ -116,16 +117,20 @@ mod tests {
     use glam::Vec3;
 
     use super::{Offer, Origin, Price, redundant_wires};
+    use crate::settlement::placing::Rules;
 
     #[test]
     fn stored_things_are_used_first() {
+        let rules = Rules::default();
         let all = Offer { is_stored: true, is_moved: false, is_free: true, has_components: true };
-        assert_eq!(all.price(), Some(Price::Stored));
+        assert_eq!(all.price(&rules), Some(Price::Stored));
         let rest = Offer { is_stored: false, ..all };
-        assert_eq!(rest.price(), Some(Price::Nothing));
+        assert_eq!(rest.price(&rules), Some(Price::Nothing));
         let rest = Offer { is_free: false, ..rest };
-        assert_eq!(rest.price(), Some(Price::Components));
-        assert_eq!(Offer::default().price(), None);
+        assert_eq!(rest.price(&rules), Some(Price::Components));
+        assert_eq!(Offer::default().price(&rules), None);
+        let rules = Rules { keeps_components: true, ..rules };
+        assert_eq!([rest.price(&rules), Offer::default().price(&rules)], [Some(Price::Nothing), None]);
     }
 
     #[test]

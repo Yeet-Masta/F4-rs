@@ -4,6 +4,7 @@
 //! The game's own functions ask its own physics engine, and ours ask [`f4_physics::Engine`] about the same bodies.
 //! Stand-ins answer what has nothing to do with places: actor values, forms, sounds and colors.
 
+mod deals;
 mod falls;
 mod frames;
 mod grounds;

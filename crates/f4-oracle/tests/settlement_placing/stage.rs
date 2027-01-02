@@ -11,7 +11,7 @@ use f4_formats::plugin::Tag;
 use f4_forms::FormId;
 use f4_gameplay::settlement::{
     placement::Ground,
-    placing::{Kind, Loose, View},
+    placing::{Kind, Loose, Offer, Price, View},
 };
 use f4_oracle::game::Game;
 use glam::{Mat3, Vec3, Vec4};
@@ -94,6 +94,9 @@ struct Scene {
     buildable: HashSet<Object>,
     /// What the game did with things that stood on nothing any more.
     fates: Vec<(Object, Loose)>,
+    /// What the workshop has for something new, and what was taken for it.
+    offer: Offer,
+    price: Option<Price>,
     /// What the game joined to share power without a wire.
     joined: Vec<(Object, Object)>,
 }
@@ -233,6 +236,35 @@ extern "win64" fn scrap(_: Object, thing: &Object) {
     scene().fates.push((*thing, Loose::Scrapped));
 }
 
+extern "win64" fn take_stored(_: Object, _: Object) -> bool {
+    let mut scene = scene();
+    if scene.offer.is_stored {
+        scene.price = Some(Price::Stored);
+    }
+    scene.offer.is_stored
+}
+
+extern "win64" fn is_free() -> bool {
+    scene().offer.is_free
+}
+
+extern "win64" fn has_components(_: Object, _: Object, _: Object, _: bool) -> bool {
+    scene().offer.has_components
+}
+
+/// The player learns something from what costs components.
+extern "win64" fn learn(_: Object) {
+    scene().price = Some(Price::Components);
+}
+
+/// What the player has chosen in the menu, with its recipe.
+extern "win64" fn chosen() -> Object {
+    const RECIPE: usize = 0x28;
+    let chosen = room(0x100);
+    write(chosen, RECIPE, room(0x200));
+    chosen
+}
+
 extern "win64" fn join_power(_: Object, from: Object, to: Object, wire: Object) {
     assert_eq!(wire, 0, "there are no wires");
     scene().joined.push((from, to));
@@ -264,7 +296,7 @@ pub struct Placed<'a> {
 /// Prepares the game for the stage. It stays like this for all tests of this program.
 pub fn prepare() -> MutexGuard<'static, Game> {
     let mut game = original::alone();
-    let stand_ins: [(usize, *const c_void); 59] = [
+    let stand_ins: [(usize, *const c_void); 74] = [
         (0x1_4040_8580, reference_of as _),
         (0x1_403b_49a0, world_of_cell as _),
         (0x1_4009_4f80, world_of_cell as _),
@@ -324,6 +356,21 @@ pub fn prepare() -> MutexGuard<'static, Game> {
         (0x1_4020_7b10, store as _),
         (0x1_4020_84c0, scrap as _),
         (0x1_40ae_1e90, nothing as _),
+        (0x1_401f_7e50, take_stored as _),
+        (0x1_401f_8cd0, chosen as _),
+        (0x1_40ea_3ba0, is_free as _),
+        (0x1_401f_3c00, nothing as _),
+        (0x1_402e_8400, has_components as _),
+        (0x1_4020_4d90, nothing as _),
+        (0x1_4020_50f0, nothing as _),
+        (0x1_401f_c400, learn as _),
+        (0x1_40b2_5af0, nothing as _),
+        (0x1_401f_5900, nothing as _),
+        (0x1_4020_4610, nothing as _),
+        (0x1_4020_1250, nothing as _),
+        (0x1_4020_1210, nothing as _),
+        (0x1_401f_7950, nothing as _),
+        (0x1_401f_6890, nothing as _),
         (0x1_401f_6e20, join_power as _),
         (0x1_4020_e260, can_be_moved as _),
         (0x1_4040_da90, show as _),
@@ -520,6 +567,17 @@ impl<'a> Stage<'a> {
     /// What the game did since the last time with things that stood on nothing.
     pub fn take_fates(&self) -> Vec<(Object, Loose)> {
         std::mem::take(&mut scene().fates)
+    }
+
+    /// Lets the game put down something new, if it can: gives what that costs.
+    pub fn put_down(&self, offer: Offer) -> Option<Price> {
+        {
+            let mut scene = scene();
+            scene.offer = offer;
+            scene.price = None;
+        }
+        let is_done = call!(self.game, 0x1_4020_cda0, fn(Object) -> bool, self.view);
+        is_done.then(|| scene().price.unwrap_or(Price::Nothing))
     }
 
     /// What the game has joined since the last time.

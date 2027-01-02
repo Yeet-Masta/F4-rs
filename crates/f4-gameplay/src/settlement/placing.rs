@@ -63,6 +63,8 @@ settings! {
         most_points: u32 = Ini("uWorkshopSnapTargetOnlyThreshold:Workshop", 75),
         /// Whether things without points are laid on a grid beside others.
         uses_grid: bool = Ini("bWorkshopEnableGridBasedSnapping:Workshop", false),
+        /// Whether components have to be there, but are not used up.
+        keeps_components: bool = Ini("bInfiniteItems:Workshop", false),
         /// How far a thing can be held away.
         farthest: f32 = Game("fMaxPushAwayDistance", 1024.0),
         /// How far it is moved at once.
