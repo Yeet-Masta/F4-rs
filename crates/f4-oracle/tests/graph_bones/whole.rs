@@ -134,6 +134,7 @@ fn people_look_aim_stand_and_hold_at_once_as_in_the_game() {
     game.leave_bones_alone();
     around::stand_in(game);
     super::exact::unpack_exactly(game);
+    super::ties::decide(game);
     let (mut stood, mut held, mut all) = (0, 0, 0);
     let mut classes = BTreeSet::new();
     for seed in 1..=SEEDS * runs() {

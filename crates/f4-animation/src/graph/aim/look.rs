@@ -314,8 +314,7 @@ impl LookingBone {
 
     fn come_over(&mut self, is_captured: bool, part: f32) {
         let goal = if is_captured { self.captured } else { self.rest };
-        // The sum of two zeros loses its sign, which counts in `reach`.
-        let between = |from: f32, to: f32| if from == to { to } else { (to - from) * part + from };
+        let between = |from: f32, to: f32| (to - from) * part + from;
         let Start { in_model, in_parent, offset } = &mut self.start;
         *in_parent = in_parent.blend(&goal.in_parent, part);
         *in_model = in_model.blend(&goal.in_model, part);
@@ -335,21 +334,22 @@ impl LookingBone {
             return Reach { cone: self.cone.to_radians(), ..Reach::default() };
         }
         let Sides { left, right, up, down } = self.sides;
-        let is_upside_down = self.frame_in_model(rotation).up.z < 0.0;
+        let is_upside_down = self.frame_in_model(rotation).is_upside_down();
         let sides = if is_upside_down { [right, left, down, up] } else { [left, right, up, down] };
         let [mut left, mut right, mut up, mut down] = sides.map(f32::to_radians);
         let less = |reach: &mut f32, offset: f32| *reach = (*reach - offset.abs()).max(0.0);
         if let Some([start, now]) = offsets {
             if start.heading > 0.0 {
                 less(&mut left, start.heading);
-            } else if start.heading.is_sign_negative() {
+            } else {
                 less(&mut right, start.heading);
             }
             if start.pitch > 0.0 {
                 less(&mut up, start.pitch);
-            } else if start.heading.is_sign_negative() {
-                // The original looks at the other angle here, which is surely a mistake. In the neck of people that angle is
-                // 0 but for rounding. So only its sign says what the original does, even for an exact 0.
+            } else if start.heading <= 0.0 {
+                // The original looks at the other angle here, which is surely a mistake. Where that angle is 0, as in many
+                // necks, the original goes by what rounding makes of it. In the neck of people that is less than 0, so the
+                // limit counts for them.
                 less(&mut down, start.pitch);
             }
             less(if now.heading > 0.0 { &mut left } else { &mut right }, now.heading);
@@ -360,9 +360,10 @@ impl LookingBone {
 
     /// How far it is turned against the bone before it.
     fn offset_from(&self, rotation: Quat, before: &Self, rotation_before: Quat) -> Angles {
-        let Frame { forward, up, .. } = self.frame_in_model(rotation);
-        let angles = before.frame_in_model(rotation_before).angles_to(forward);
-        if up.z < 0.0 { Angles { heading: -angles.heading, pitch: -angles.pitch } } else { angles }
+        let frame = self.frame_in_model(rotation);
+        let Angles { heading, pitch } = before.frame_in_model(rotation_before).angles_to(frame.forward);
+        let heading = if heading.abs() < AHEAD { 0.0 } else { heading };
+        if frame.is_upside_down() { Angles { heading: -heading, pitch: -pitch } } else { Angles { heading, pitch } }
     }
 
     /// The turn that brings it as near to a direction as `most` allows, and how far that is.
@@ -373,7 +374,7 @@ impl LookingBone {
         let axis = if self.turns_about_own_axis {
             frame.up
         } else {
-            Vec3::new(0.0, 0.0, if frame.up.z < 0.0 { -1.0 } else { 1.0 })
+            if frame.is_upside_down() { Vec3::NEG_Z } else { Vec3::Z }
         };
         let to_side = about(axis, heading);
         frame.side = pointing(to_side, frame.side);
@@ -385,7 +386,18 @@ impl LookingBone {
     }
 }
 
+/// A heading in radians that is less than this is none. It comes from a cosine, whose last digit makes 0.0003 of it.
+const AHEAD: f32 = 1e-3;
+/// How far down a direction that should be level can point by rounding.
+const LEVEL: f32 = 1e-4;
+
 impl Frame {
+    /// Whether what should be up points down. The neck of some animals lies on its side, so that up is exactly level. It
+    /// is not upside down then. In the original, rounding decides.
+    fn is_upside_down(&self) -> bool {
+        self.up.z < -LEVEL
+    }
+
     /// How far to turn to the left, and then up, to look in a direction.
     fn angles_to(&self, direction: Vec3) -> Angles {
         let flat = (direction - self.up * direction.dot(self.up)).normalize_or_zero();
@@ -984,6 +996,37 @@ mod tests {
         look.modify(&mut output, &skeleton);
         let expected = Quat::from_rotation_z(0.5 + 20.0_f32.to_radians()) * Vec3::Y;
         assert!(looks(&output, &skeleton, 3).abs_diff_eq(expected, 1e-3));
+    }
+
+    /// Rounding makes the side of a neck that lies exactly on its side point up or down a little.
+    #[test]
+    fn a_bone_on_its_side_is_not_upside_down() {
+        let is_upside_down = |z: f32| Frame { up: Vec3::new(-1.0, 0.0, z), ..Frame::default() }.is_upside_down();
+        assert_eq!([6e-8, -6e-8, -5e-5, -1e-2].map(is_upside_down), [false, false, false, true]);
+    }
+
+    #[test]
+    fn looking_down_has_a_limit_by_the_other_angle() {
+        // The limits are 30 degrees. At rest the bone is 0.1 below the one before it.
+        let down = |heading| {
+            let start = Start { offset: Angles { heading, pitch: -0.1 }, ..Start::default() };
+            let bone = LookingBone { start, ..looking(1) };
+            bone.reach(true, Some([start.offset, Angles::default()]), Quat::IDENTITY).sides.down
+        };
+        let whole = 30.0_f32.to_radians();
+        assert_eq!([0.2, 0.0, -0.0, -0.2].map(down), [whole, whole - 0.1, whole - 0.1, whole - 0.1]);
+    }
+
+    /// The last digit of a cosine makes 0.0003 of a bone that is in line with the one before it.
+    #[test]
+    fn what_is_hardly_aside_is_straight_ahead() {
+        let heading = |radians: f32| {
+            let mut bones = [looking(1), looking(2)];
+            bones.iter_mut().for_each(|bone| bone.prepare(&spine(), &spine().rest_pose().in_model(&spine()).bones));
+            bones[1].offset_from(Quat::from_rotation_z(radians), &bones[0], Quat::IDENTITY).heading
+        };
+        assert_eq!([3.5e-4, -3.5e-4].map(heading), [0.0; 2]);
+        assert!((heading(0.01) - 0.01).abs() < 1e-4 && (heading(-0.01) + 0.01).abs() < 1e-4);
     }
 
     #[test]
