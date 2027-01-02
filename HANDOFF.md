@@ -260,7 +260,7 @@ Behaviour was not tested. Confirm that a crate matches the C++ before relying on
 | Direct3D 11 and DXGI | `wgpu` 31 |
 | Win32 windows and XInput | Not chosen yet; must work on Linux. `winit` and `gilrs` are the likely ones |
 | WinHTTP (Bethesda.net) | **Drop** (the owner, 1 January 2027), see "Big choices" |
-| Bink, NvFlex, God Rays DLLs | Run without them. They are Windows libraries; for videos see "Big choices" |
+| Bink, NvFlex, God Rays DLLs | Run without them; debris gets a solver of our own (the owner, DECISIONS.md). They are Windows libraries; for videos see "Big choices" |
 
 All of the crates marked "builds" plus the engine ones above came to 144 packages for Windows, counting indirect ones. The only one that wraps C or C++ code was `steamworks-sys`, which is not used any more.
 
@@ -530,8 +530,9 @@ Each ends with something that runs. Sizes are functions with hand-written logic,
 | **M7** | `f4-world`, `f4-navigation`, `f4-ai` | Walk across the map; people follow their daily packages and fight | `game/ai` 23,206, `bspathfinding` 2,514, `shared/ai` 2,956 |
 | **M8** | `f4-ui`, `f4-audio`, in the steps below | Main menu, HUD, Pip-Boy and sound; videos if a decoder is found | `Scaleform` 16,543, `interface` 6,636, `bsmenu` 603, `bsaudio` 652 |
 | **M9** | `f4-gameplay`, `f4-save` | Start a new game, finish the first quests, load a save made by the original | `script` 5,079, `magic` 931, `savegame` 507 |
-| **M10** | Everything still `todo`, performance | No `todo` left in the ledger; long play sessions without a crash; frame time better than the original in the same places, with the numbers written down | |
+| **M10** | Everything still `todo`, performance | No `todo` left in the ledger but the rows of M11 and M12; long play sessions without a crash; frame time better than the original in the same places, with the numbers written down | |
 | **M11** | F4SE and its plugins, in the steps below | Mods that need F4SE work, and each well-known plugin works, has a replacement, or is listed with the reason | |
+| **M12** | The rest of Havok (4,804 rows), in a repository of its own that this one takes in as a submodule | Every class of Havok that the executable has is ported, and a mod that uses one works | |
 
 M2 can be split between people or agents by format, and M5 does not need M4. Do not port Havok (M6.2 on) before the owner has confirmed the default; M6.0 and M6.1 port nothing and give the facts for that choice.
 

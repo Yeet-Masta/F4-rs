@@ -14,14 +14,17 @@
 #![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
 pub mod class;
+pub mod console;
 pub mod handle;
 mod heap;
 mod machine;
 pub mod native;
+pub mod registrations;
 pub mod report;
 pub mod request;
 mod surroundings;
 mod time;
+pub mod timers;
 pub mod value;
 
 pub use self::{
