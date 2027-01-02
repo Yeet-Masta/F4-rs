@@ -45,7 +45,8 @@ use f4_oracle::{
 use proptest::prelude::*;
 
 use super::{
-    Object, few_cases, field, find_form, known, load, make_list, make_particulars, read, things::make_reference, write,
+    Made, Object, few_cases, field, find_form, known, load, make_list, make_particulars, read, things::make_reference,
+    write,
 };
 
 /// The types of what can be carried.
@@ -71,8 +72,8 @@ const ENCHANTED: [FormId; 2] = [FormId(0xa02), FormId(0xa03)];
 const CHEST: FormId = FormId(0xa04);
 
 /// The last record of everything that the owner can carry, without what links to other forms.
-fn records() -> &'static [(Tag, FormId, u32, u16, Vec<u8>)] {
-    fn visit(items: Items<'_>, all: &mut Vec<(Tag, FormId, u32, u16, Vec<u8>)>) {
+fn records() -> &'static [Made] {
+    fn visit(items: Items<'_>, all: &mut Vec<Made>) {
         for item in items {
             match item.unwrap() {
                 Item::Group(group) if matches!(group.kind, GroupKind::Type(tag) if !CARRIED.contains(&tag)) => {}
@@ -102,7 +103,7 @@ fn records() -> &'static [(Tag, FormId, u32, u16, Vec<u8>)] {
             }
         }
     }
-    static RECORDS: LazyLock<Vec<(Tag, FormId, u32, u16, Vec<u8>)>> = LazyLock::new(|| {
+    static RECORDS: LazyLock<Vec<Made>> = LazyLock::new(|| {
         // What it costs, flags, how it is cast, how much there is, whom it reaches, its kind, seconds, and links.
         let magic = |casting: u32| field(b"ENIT", &[7, 0, casting, 0, 0, 6, 0, 0, 0].map(u32::to_le_bytes).concat());
         let by_form = [field(b"EITM", &MAGIC[1].0.to_le_bytes()), field(b"EAMT", &30_u16.to_le_bytes())].concat();
@@ -328,7 +329,7 @@ const GOODS: u32 = 0xa60;
 const MERCHANTS: FormId = FormId(0xa15);
 
 /// All lists with some of the labels and components, and goods of several types with some of them.
-fn goods() -> Vec<(Tag, FormId, u32, u16, Vec<u8>)> {
+fn goods() -> Vec<Made> {
     let ids = LABELS.into_iter().chain(COMPONENTS);
     let some = |bits: u32| {
         let ids = ids.clone().enumerate();

@@ -35,8 +35,8 @@ use f4_world::ownership::{Owner, Who};
 use proptest::prelude::*;
 
 use super::{
-    Extras, FORMS, Object, SLOT, any_part, any_particulars, extras_here, extras_there, few_cases, field, find_form,
-    known, list_here, list_there, load, make_particulars, nothing, read, write,
+    Extras, FORMS, Listed, Made, Object, SLOT, any_part, any_particulars, extras_here, extras_there, few_cases, field,
+    find_form, known, list_here, list_there, load, make_particulars, nothing, read, write,
 };
 
 const WHOLE: FormId = FormId(0x910);
@@ -51,6 +51,8 @@ const LISTS: [FormId; 3] = [FormId(0x920), FormId(0x921), FormId(0x922)];
 const OWNERS: [FormId; 2] = [FormId(0x923), FormId(0x924)];
 const GLOBAL: FormId = FormId(0x925);
 const OUTFIT: FormId = FormId(0x926);
+/// What the outfit has. Of the list, one piece is chosen.
+const PIECES: [FormId; 4] = [ARMOR, LISTS[1], SINGLE, ARMOR];
 const CHEST: FormId = FormId(0x927);
 const SOMEBODY: FormId = FormId(0x928);
 const LABEL: FormId = FormId(0x929);
@@ -60,7 +62,7 @@ const THINGS: [FormId; 7] = [WHOLE, LABELED, BUILT, ARMOR, AMMO, SINGLE, CAPS];
 const IS_UNIQUE: u32 = 1 << 22;
 
 /// The forms, with the flags and the fields of their records.
-fn records() -> Vec<(Tag, FormId, u32, u16, Vec<u8>)> {
+fn records() -> Vec<Made> {
     let links = |ids: &[FormId]| ids.iter().flat_map(|id| id.0.to_le_bytes()).collect::<Vec<u8>>();
     let label = [field(b"KSIZ", &1_u32.to_le_bytes()), field(b"KWDA", &links(&[LABEL]))].concat();
     // A single template without parts: counts, levels, parent, default, labels, tiers.
@@ -87,7 +89,7 @@ fn records() -> Vec<(Tag, FormId, u32, u16, Vec<u8>)> {
         (Person::TAG, OWNERS[0], 0, vec![]),
         (Faction::TAG, OWNERS[1], 0, vec![]),
         (Global::TAG, GLOBAL, 0, vec![]),
-        (Outfit::TAG, OUTFIT, 0, vec![]),
+        (Outfit::TAG, OUTFIT, 0, field(b"INAM", &links(&PIECES))),
         (Container::TAG, CHEST, 0, vec![]),
         (Person::TAG, SOMEBODY, 0, vec![]),
         (Tag(*b"KYWD"), LABEL, 0, vec![]),
@@ -201,7 +203,7 @@ fn fill(list: Object, level: u16, count: u16, results: Object) {
             write(item, word * 8, 0_u64);
         }
         write(item, 0, find_form(object.0));
-        write(item, 8, title.map_or(0, |title| name_of(title)));
+        write(item, 8, title.map_or(0, name_of));
         write(item, 0x10, *count);
         write_owned(item + 0x18, owned);
     }
@@ -354,7 +356,9 @@ fn alone() -> MutexGuard<'static, Game> {
     IS_READY.get_or_init(|| {
         call!(game, 0x1_40d4_d320, fn());
         for (tag, id, flags, version, data) in records() {
-            if !known().contains_key(&id.0) {
+            // The game asks for forms while it reads one.
+            let is_new = known().get(&id.0).is_none();
+            if is_new {
                 let form = game.load_form_with(tag, flags, version, &data).address;
                 write(form, 0x14, id.0);
                 known().insert(id.0, form);
@@ -363,6 +367,11 @@ fn alone() -> MutexGuard<'static, Game> {
         /// Where weapons have the list with ammunition for others than the player.
         const AMMO_LIST: usize = 0x1f8;
         write(find_form(BUILT.0), AMMO_LIST, find_form(LISTS[2].0));
+        /// Where outfits have their pieces, which are numbers until here.
+        const ITEMS: usize = 0x20;
+        for (place, piece) in PIECES.iter().enumerate() {
+            write(read(find_form(OUTFIT.0), ITEMS), place * 8, find_form(piece.0));
+        }
     });
     *lock(&LYING) = make_reference(&game, FormId(0x0100_00ff), find_form(CHEST.0), false);
     *lock(&SLOT) = 0;
@@ -723,7 +732,12 @@ proptest! {
             }
         };
         let contents: Vec<_> = (0..random.below(6)).map(|_| entry(random)).collect();
-        let contents = set_contents(&game, find_form(base.0), &contents);
+        let mut contents = set_contents(&game, find_form(base.0), &contents);
+        if random.below(3) == 0 && let Some(entry) = contents.items.first_mut() {
+            // Only a mod can have none of something.
+            entry.count = 0;
+            write(read(read(container_of(&game, find_form(base.0)), 8), 0), 0, 0_i32);
+        }
         let theirs = make_reference(&game, IDS[0], find_form(base.0), is_person);
         let mut person = Person::default();
         let holder = Holder {
@@ -734,7 +748,13 @@ proptest! {
             level: LEVEL,
         };
         if is_person {
+            /// Where people have their outfit, and behind it that for the night.
+            const OUTFITS: usize = 0x2b0;
             person.contents = contents.clone();
+            let [by_day, by_night] = [(); 2].map(|()| (random.below(3) > 0).then(|| Link::<Any>::new(OUTFIT)));
+            (person.outfit, person.sleep_outfit) = (by_day, by_night);
+            let there = [by_day, by_night].map(|outfit| outfit.map_or(0, |outfit| find_form(outfit.id.0)));
+            write(find_form(SOMEBODY.0), OUTFITS, there);
         }
         let source = Source { contents: &contents, person: is_person.then_some(&person), lists_of_parts: &[] };
         let exchange = &mut Exchange { forms, supply: chance, events: &mut events };
@@ -809,7 +829,48 @@ fn the_game_makes_favorites_of_others() {
     chest.ours.hand_over(&chest.holder, removal, Reason::Ordinary, to, exchange);
     somebody.same("what somebody has");
     const FAVORITE: u8 = 0x49;
-    let is_favorite = |list: &[(FormId, Vec<(u32, u16, Extras)>)]| list[0].1[0].2.contains_key(&FAVORITE);
+    let is_favorite = |list: &Listed| list[0].1[0].2.contains_key(&FAVORITE);
     assert!(is_favorite(&list_there(read(chest.theirs, INVENTORY))));
     assert!(!is_favorite(&list_here(&chest.ours)));
+}
+
+/// Somebody gives a whole stack away that is worn, and then one that is not. As another stack looks like the first, that
+/// one is worn now, and the game takes the second one off instead. That is so if scripts and menus name several stacks.
+#[test]
+#[ignore = "needs the game's executable"]
+fn the_wrong_stack_is_taken_off_in_both() {
+    let (game, forms) = (alone(), forms());
+    let chance = &mut prepare(&game, &mut Random::new(1));
+    let mut somebody = Both::new(&game, 0, true, None);
+    let exchange = &mut Exchange { forms, supply: chance, events: &mut Vec::new() };
+    for (time_left, charge) in [(None, None), (Some(1.0), None), (None, Some(1.0))] {
+        let mut delivery = Delivery::new(WHOLE, 1);
+        (delivery.particulars.item.time_left, delivery.particulars.item.charge) = (time_left, charge);
+        add_there(&game, somebody.theirs, &delivery, 0, 0);
+        somebody.ours.receive(&somebody.holder, delivery, exchange);
+    }
+    let item = super::item_there(read(somebody.theirs, INVENTORY), WHOLE).unwrap();
+    call!(
+        game,
+        0x1_401a_6fd0,
+        fn(Object, bool, Object, Object, u32, bool, bool),
+        item,
+        true,
+        0,
+        0,
+        u32::MAX,
+        false,
+        false
+    );
+    let wearing = Wearing { like: None, slot: Marks::FIRST_SLOT, is_fixed: false, is_forced: false };
+    somebody.ours.put_on(WHOLE, u32::MAX, wearing, forms);
+    lock(&TOLD).clear();
+    exchange.events.clear();
+
+    let removal = Removal { object: WHOLE, count: 2, stacks: &[0, 2] };
+    remove_there(&game, somebody.theirs, &removal, 0, 0);
+    somebody.ours.discard(&somebody.holder, removal, exchange);
+    somebody.same("after two stacks are gone");
+    assert_eq!(*exchange.events, *lock(&TOLD));
+    assert!(matches!(exchange.events[..], [Event::Moved(_), Event::TakenOff { .. }, Event::Moved(_)]));
 }

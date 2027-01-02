@@ -127,7 +127,7 @@ fn forms() -> &'static Forms {
 }
 
 /// Forms from a plugin that is made here, by their type, number, flags, version and fields.
-fn load(records: &[(Tag, FormId, u32, u16, Vec<u8>)]) -> Forms {
+fn load(records: &[Made]) -> Forms {
     let header = |tag: &[u8; 4], size: u32, numbers: [u32; 4]| {
         let numbers = [size].into_iter().chain(numbers).flat_map(u32::to_le_bytes);
         tag.iter().copied().chain(numbers).collect::<Vec<u8>>()
@@ -272,6 +272,10 @@ fn make_particulars(game: &Game, particulars: &Particulars) -> Object {
 /// The bit of `ExtraFlags` for what the player was told about.
 const IS_KNOWN: u32 = 1 << 1;
 
+/// A record of a made-up plugin: type, number, flags, version and fields.
+type Made = (Tag, FormId, u32, u16, Vec<u8>);
+/// What a list has: kinds with their stacks, and each with its number, marks and extra data.
+type Listed = Vec<(FormId, Vec<(u32, u16, Extras)>)>;
 /// Extra data by kind, as numbers.
 type Extras = BTreeMap<u8, Vec<u64>>;
 
@@ -411,7 +415,7 @@ fn make_list(game: &Game) -> Object {
 }
 
 /// What a list of the game has: kinds with their stacks, and each with its number, marks and extra data.
-fn list_there(list: Object) -> Vec<(FormId, Vec<(u32, u16, Extras)>)> {
+fn list_there(list: Object) -> Listed {
     let items: Object = read(list, 0x58);
     let items = (0..read::<u32>(list, 0x68) as usize).map(|place| items + place * 0x10);
     let stacks = |item: Object| {
@@ -429,7 +433,7 @@ fn list_there(list: Object) -> Vec<(FormId, Vec<(u32, u16, Extras)>)> {
     items.map(|item| (FormId(read(read(item, 0), 0x14)), stacks(item))).collect()
 }
 
-fn list_here(inventory: &Inventory) -> Vec<(FormId, Vec<(u32, u16, Extras)>)> {
+fn list_here(inventory: &Inventory) -> Listed {
     let stack = |stack: &Stack| {
         let extras = if stack.count == 0 { Extras::new() } else { extras_here(&stack.particulars) };
         (stack.count, stack.marks.bits(), extras)

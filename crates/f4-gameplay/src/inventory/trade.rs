@@ -40,20 +40,13 @@ pub fn will_trade(vendor: &Vendor, object: FormId, wish: Wish, forms: &Forms) ->
         return false;
     };
     let list = vendor.list.and_then(|list| forms.get(list)).map(|list| &list.data.forms);
-    if !is_trader(vendor) {
-        return false;
-    }
     let is_on_list = |form: FormId| list.is_some_and(|list| list.iter().flatten().any(|other| other.id == form));
-    let has_labels = !matches!(object, Carried::Holotape(_));
-    let is_named = has_labels && object.labels(None, forms).iter().any(|label| is_on_list(label.id));
-    let mut is_traded = has_labels && is_named != vendor.list_is_exceptions;
-    if let Carried::Misc(junk) = object
-        && !is_named
-        && junk.data.components.iter().any(|(component, _)| is_on_list(component.id))
-    {
-        is_traded = !vendor.list_is_exceptions;
-    }
-    is_traded
+    let is_named = object.labels(None, forms).iter().any(|label| is_on_list(label.id))
+        || matches!(object, Carried::Misc(junk) if junk.data.components.iter().any(|(part, _)| is_on_list(part.id)));
+    // Holotapes cannot have labels, and nobody trades them either.
+    is_trader(vendor)
+        && !matches!(object, Carried::Holotape(_))
+        && is_named != vendor.list_is_exceptions
         && match wish {
             Wish::Buy => true,
             Wish::Sell { is_stolen: true } => vendor.buys_stolen,
