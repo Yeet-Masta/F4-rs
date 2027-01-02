@@ -302,6 +302,8 @@ pub struct Request {
     pub speeds: Speeds,
     /// Whether an animation for turning around quickly would do, if there is one.
     pub is_quick_turn: bool,
+    /// Whether the animation has to leave time for correcting it, as for [`candidate`](super::clips::candidate).
+    pub is_corrected: bool,
 }
 
 /// How somebody wants to move after an animation.

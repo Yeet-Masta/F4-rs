@@ -6,7 +6,7 @@ use f4_core::random::Random;
 use f4_forms::movement::Speeds;
 use f4_navigation::walk::{
     Ahead, Body, Motion, Plan,
-    choice::{ChoiceSettings, Path, Start, path_start},
+    choice::{Candidate, ChoiceSettings, Path, Start, path_start},
     correction::{Approach, Correction, CorrectionSettings, Course, Glide, Goal, Nudge, Rest},
     saved::Saved,
     transitions::{Purpose, Request, Wanted},
@@ -66,6 +66,7 @@ fn correction(choices: &mut Choices, body: &Body) -> Correction {
         wanted: Wanted { turned_by: choices.angles(), velocity: choices.vector(300.0), ..Wanted::default() },
         speeds: Speeds::default(),
         is_quick_turn: false,
+        is_corrected: true,
     };
     let mut movement = candidate(choices, &request, 0).movement;
     if choices.one_in(6) {
@@ -249,6 +250,31 @@ proptest! {
         let mut read = None::<Correction>;
         read.visit(&mut saves::Tape::of(ours.clone(), 33));
         prop_assert_eq!(saves::save(&mut read), ours);
+
+        // The game makes the same out of an animation and what should come of it.
+        let mut theirs = Corrected::default();
+        let idle = |movement| {
+            let (average_turn, release, steps) = Default::default();
+            Idle::from(&Candidate { animation: 0, movement, average_turn, release, steps })
+        };
+        match correction {
+            Some(Correction::ToGoal { goal: Goal { position, angles, velocity, turn }, keeps_facing, movement }) => {
+                let address = if keeps_facing { 0x1_4253_7000 } else { 0x1_4253_6e30 };
+                type Make = unsafe extern "win64" fn(*mut Corrected, &Idle, &Vec3, &Vec3, &Vec3, &Vec3);
+                // SAFETY: both functions take the same.
+                unsafe { game.function::<Make>(address)(&mut theirs, &idle(movement), &position, &angles, &velocity, &turn) };
+            }
+            Some(Correction::By { translation, rotation, movement }) => {
+                call!(
+                    game, 0x1_4253_6f60, (*mut Corrected, &Idle, &Vec3, &Vec3),
+                    &mut theirs, &idle(movement), &translation, &rotation
+                );
+            }
+            None => {}
+        }
+        if let Some(correction) = &correction {
+            assert_same_correction(correction, &theirs)?;
+        }
 
         // Who has to get to a place can be sent to another one.
         let place = choices.vector(100.0);

@@ -378,6 +378,7 @@ impl Steering {
             wanted: Wanted { turned_by: turn, velocity, ..Wanted::default() },
             speeds: body.speeds,
             is_quick_turn,
+            is_corrected: true,
         };
         let transition = Transition::of(&request);
         let stops = transition.from.gait != Gait::Standing && transition.to.gait == Gait::Standing;

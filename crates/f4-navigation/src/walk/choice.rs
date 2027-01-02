@@ -418,7 +418,7 @@ pub fn path_start<A: Animations>(
     settings: &ChoiceSettings,
     correction: &CorrectionSettings,
 ) -> Option<(Candidate<A::Animation>, Option<Correction>)> {
-    let request = start_request(body, path, start.speed);
+    let request = start_request(body, path, start);
     let candidates = animations.candidates(&request);
     let candidate = *best_for_start(&candidates, body, path, start, settings, correction)?;
     if !start.is_corrected {
@@ -431,7 +431,7 @@ pub fn path_start<A: Animations>(
     Some((candidate, Some(correction?)))
 }
 
-fn start_request(body: &Body, path: &dyn Path, speed: f32) -> Request {
+fn start_request(body: &Body, path: &dyn Path, start: &Start) -> Request {
     let turned_by = path
         .closest(body.position)
         .map_or(Vec3::ZERO, |(place, _)| Vec3::new(0.0, 0.0, angles::heading(place.direction) - body.angles.z));
@@ -439,9 +439,10 @@ fn start_request(body: &Body, path: &dyn Path, speed: f32) -> Request {
         purpose: Purpose::PathStart,
         velocity: angles::direction(body.motion.direction) * body.motion.speed,
         turn: body.turn,
-        wanted: Wanted { velocity: Vec3::new(0.0, speed, 0.0), turned_by, ..Wanted::default() },
+        wanted: Wanted { velocity: Vec3::new(0.0, start.speed, 0.0), turned_by, ..Wanted::default() },
         speeds: [[0.0; 4]; 7],
         is_quick_turn: false,
+        is_corrected: start.is_corrected,
     }
 }
 

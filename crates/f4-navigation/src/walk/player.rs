@@ -349,6 +349,7 @@ impl PlayerSteering {
             },
             speeds: body.speeds,
             is_quick_turn: false,
+            is_corrected: true,
         };
         let mut transition = Transition::of(&request);
         let turns_around = transition.to.toward == Toward::TurnAround;

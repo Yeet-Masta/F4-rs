@@ -309,6 +309,8 @@ pub struct Asked {
     pub wanted_turn: Aligned,
     pub speeds: [[f32; 4]; 7],
     pub is_quick: bool,
+    /// Whether the animation has to be one that can be corrected. The game tells that with the filter.
+    pub is_corrected: bool,
 }
 
 const _: () = assert!(size_of::<Asked>() == 0xf0);
@@ -332,6 +334,7 @@ impl From<&Request> for Asked {
             wanted_turn: request.wanted.turn.into(),
             speeds: request.speeds,
             is_quick: request.is_quick_turn,
+            is_corrected: request.is_corrected,
         }
     }
 }
@@ -545,8 +548,12 @@ mod answers {
         result: *mut Idle,
     ) -> bool {
         type Choose = unsafe extern "win64" fn(*mut *const usize, *const Arena) -> *const Idle;
-        // SAFETY: the game's own request, which lives during the call.
-        let asked = unsafe { *request };
+        type NeedsCorrection = unsafe extern "win64" fn(*mut *const usize) -> bool;
+        // SAFETY: the game's own request, which lives during the call. The third function of a filter takes nothing else.
+        let asked = unsafe {
+            let needs_correction = std::mem::transmute::<usize, NeedsCorrection>(*(*filter).add(2));
+            Asked { is_corrected: needs_correction(filter), ..request.read() }
+        };
         DONE.with_borrow_mut(|done| done.push(Done::Asked(asked)));
         let candidates = with(|stage| {
             // What the animations depend on is the same in both.
@@ -688,6 +695,7 @@ pub fn request_of(asked: &Asked) -> Request {
         },
         speeds: asked.speeds,
         is_quick_turn: asked.is_quick,
+        is_corrected: asked.is_corrected,
     }
 }
 

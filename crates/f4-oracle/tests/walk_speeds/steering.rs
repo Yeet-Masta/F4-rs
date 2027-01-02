@@ -62,7 +62,8 @@ pub fn assert_same_events(ours: &[Event], theirs: &[Done]) -> Result<(), TestCas
         match (ours, theirs) {
             (Event::Asked(ours), Done::Asked(theirs)) => {
                 let ours = Asked::from(ours);
-                prop_assert_eq!((ours.kind, ours.is_quick), (theirs.kind, theirs.is_quick));
+                let flags = |asked: &Asked| (asked.kind, asked.is_quick, asked.is_corrected);
+                prop_assert_eq!(flags(&ours), flags(theirs));
                 prop_assert_eq!(ours.speeds, theirs.speeds);
                 for (ours, theirs) in ours.vectors().into_iter().zip(theirs.vectors()) {
                     assert_vectors!(ours, theirs);
