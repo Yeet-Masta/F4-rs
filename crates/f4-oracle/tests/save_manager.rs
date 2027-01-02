@@ -309,6 +309,8 @@ struct Session<'a> {
     loader: &'a mut Loader,
     place: &'a Place,
     saves: Saves,
+    /// How often another name began another character.
+    new_characters: u32,
 }
 
 impl Session<'_> {
@@ -384,6 +386,7 @@ impl Session<'_> {
                 {
                     let mut world = world();
                     (world.is_survival, world.is_modded) = (id.is_survival, id.is_modded);
+                    world.player = world.files[&format!("{name}.fos")].player.clone();
                 }
                 self.loader.load(&name);
                 self.saves.loaded(&name, id.is_survival).unwrap();
@@ -394,7 +397,13 @@ impl Session<'_> {
                 let name = ["Nora", "Nate"][usize::from(name)];
                 let known = self.saves.folder().characters(&words()).unwrap();
                 let current = known.iter().find(|known| known.id == self.saves.character());
+                // The game also knows who was about to save under another identity, and has no save with it yet.
+                let id = number_of(Some(self.saves.character()));
+                if current.is_some() != self.loader.characters().iter().any(|known| known.0 == id) {
+                    return;
+                }
                 if current.is_some_and(|current| !current.stays_with(name.as_bytes())) {
+                    self.new_characters += 1;
                     self.saves.play(CharacterId::new(&known, || next_id));
                 }
                 world().random = next_id;
@@ -414,15 +423,15 @@ impl Session<'_> {
 fn a_whole_game_leaves_the_same_files() {
     let mut loader = Loader::new();
     let place = Place::new("session");
-    let (mut replaced, mut exitsaves) = (0, 0);
-    check(300, &deeds(), |deeds| {
+    let (mut replaced, mut exitsaves, mut new_characters) = (0, 0, 0);
+    check(600, &deeds(), |deeds| {
         world().reset(BEGINNING);
         place.fill();
         loader.forget();
         let first = CharacterId { number: 0x77, ..CharacterId::default() };
         loader.set_character(first, 0);
         let saves = Saves::new(Folder::new(&place.0), Settings::default(), first);
-        let mut session = Session { loader: &mut loader, place: &place, saves };
+        let mut session = Session { loader: &mut loader, place: &place, saves, new_characters: 0 };
         for (deed, step) in deeds.iter().zip(1..) {
             world().now += SECOND;
             world().play_time += 61_000;
@@ -439,6 +448,7 @@ fn a_whole_game_leaves_the_same_files() {
                 prop_assert_eq!(session.saves.last(), last.as_deref(), "after {:?} in {:?}", deed, &deeds);
             }
         }
+        new_characters += session.new_characters;
         // The numbers in the files, which the next ones follow.
         for save in session.saves.folder().saves().unwrap() {
             let number = session.saves.folder().summary(&save).unwrap().number;
@@ -446,7 +456,8 @@ fn a_whole_game_leaves_the_same_files() {
         }
         Ok(())
     });
-    assert!(replaced > 50 && exitsaves > 5, "{replaced} autosaves and {exitsaves} exitsaves");
+    let counts = [replaced, exitsaves, new_characters];
+    assert!(replaced > 50 && exitsaves > 5 && new_characters > 20, "too few of something: {counts:?}");
 }
 
 #[test]
