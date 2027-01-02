@@ -1,17 +1,17 @@
 address,status,rust_path,note
 0x140280b80,dropped,,nothing in the executable refers to it
-0x140280c00,todo,,
-0x140280cb0,todo,,
-0x140280d10,todo,,
-0x140280d20,todo,,
-0x140280d40,todo,,
-0x140280da0,todo,,
-0x140280e00,todo,,
+0x140280c00,ported,f4_navigation::walk::animated::Handover::begin,crates/f4-oracle/tests/walk_speeds/animated.rs::animations_move_in_the_same_way
+0x140280cb0,ported,f4_navigation::walk::animated::Handover::end,crates/f4-oracle/tests/walk_speeds/animated.rs::animations_move_in_the_same_way
+0x140280d10,dropped,,a walker gets its surroundings as arguments; there is no list in which parts are found by name
+0x140280d20,dropped,,a walker gets its surroundings as arguments; there is no list in which parts are found by name
+0x140280d40,dropped,,only names the kind of walker; each is a type or an enum of its own here
+0x140280da0,dropped,,only names the kind of walker; each is a type or an enum of its own here
+0x140280e00,dropped,,only names the kind of walker; each is a type or an enum of its own here
 0x140280e10,dropped,,nothing in the executable refers to it
-0x140280e20,todo,,
-0x140281220,todo,,
-0x140281230,todo,,
-0x1402812c0,todo,,
+0x140280e20,ported,f4_navigation::walk::animated::Animated::next,crates/f4-oracle/tests/walk_speeds/animated.rs::animations_move_in_the_same_way
+0x140281220,dropped,,does nothing
+0x140281230,ported,f4_navigation::walk::saved::Saved::visit,crates/f4-oracle/tests/walk_speeds/animated.rs::animations_move_in_the_same_way
+0x1402812c0,ported,f4_navigation::walk::saved::Saved::visit,crates/f4-oracle/tests/walk_speeds/animated.rs::animations_move_in_the_same_way
 0x140281390,dropped,,nothing in the executable refers to it
 0x140281410,dropped,,nothing in the executable refers to it
 0x1402814a0,dropped,,nothing in the executable refers to it
@@ -30,7 +30,7 @@ address,status,rust_path,note
 0x140281b20,dropped,,nothing in the executable refers to it
 0x140281b50,dropped,,nothing in the executable refers to it
 0x140281c10,dropped,,nothing in the executable refers to it
-0x140281cb0,todo,,
+0x140281cb0,generated,,
 0x140281d60,dropped,,nothing in the executable refers to it
 0x140281d70,dropped,,nothing in the executable refers to it
 0x140281d80,dropped,,nothing in the executable refers to it
@@ -39,7 +39,7 @@ address,status,rust_path,note
 0x140281db0,dropped,,nothing in the executable refers to it
 0x140281dc0,dropped,,nothing in the executable refers to it
 0x140281dd0,dropped,,nothing in the executable refers to it
-0x140281de0,todo,,
+0x140281de0,generated,,
 0x140281f20,generated,,
 0x140281f30,dropped,,nothing that the game calls leads to it
 0x140281f80,generated,,
@@ -50,7 +50,7 @@ address,status,rust_path,note
 0x140282120,generated,,
 0x1402821c0,merged,,0x140127c70
 0x140282210,generated,,
-0x1402822b0,todo,,
+0x1402822b0,generated,,
 0x1402822d0,dropped,,nothing in the executable refers to it
 0x1402822e0,dropped,,nothing in the executable refers to it
 0x1402822f0,generated,,
@@ -58,28 +58,28 @@ address,status,rust_path,note
 0x140282440,merged,,0x140043a30
 0x140282450,dropped,,nothing in the executable refers to it
 0x140282460,dropped,,nothing in the executable refers to it
-0x140282470,todo,,
+0x140282470,generated,,
 0x1402825d0,dropped,,nothing in the executable refers to it
 0x140282610,dropped,,nothing in the executable refers to it
-0x140282630,todo,,
+0x140282630,generated,,
 0x1402826f0,merged,,0x14012c440
 0x140282840,dropped,,nothing that the game calls leads to it
 0x1402828d0,dropped,,nothing in the executable refers to it
 0x140282940,dropped,,nothing in the executable refers to it
 0x140282a50,dropped,,nothing in the executable refers to it
 0x140282b10,dropped,,nothing in the executable refers to it
-0x140282b80,todo,,
-0x140282c30,todo,,
-0x140282c90,todo,,
-0x140282ca0,todo,,
-0x140282cb0,todo,,
-0x140282d10,todo,,
-0x140282d70,todo,,
+0x140282b80,ported,f4_navigation::walk::animated::Handover::begin,crates/f4-oracle/tests/walk_speeds/animated.rs::animations_move_in_the_same_way
+0x140282c30,ported,f4_navigation::walk::animated::Handover::end,crates/f4-oracle/tests/walk_speeds/animated.rs::animations_move_in_the_same_way
+0x140282c90,dropped,,a walker gets its surroundings as arguments; there is no list in which parts are found by name
+0x140282ca0,dropped,,a walker gets its surroundings as arguments; there is no list in which parts are found by name
+0x140282cb0,dropped,,only names the kind of walker; each is a type or an enum of its own here
+0x140282d10,dropped,,only names the kind of walker; each is a type or an enum of its own here
+0x140282d70,dropped,,only names the kind of walker; each is a type or an enum of its own here
 0x140282d80,dropped,,nothing in the executable refers to it
-0x140282d90,todo,,
-0x140282ea0,todo,,
-0x140282eb0,todo,,
-0x140282ed0,todo,,
+0x140282d90,ported,f4_navigation::walk::animated::go_on,crates/f4-oracle/tests/walk_speeds/animated.rs::animations_move_in_the_same_way
+0x140282ea0,dropped,,does nothing
+0x140282eb0,ported,f4_navigation::walk::saved::Saved::visit,crates/f4-oracle/tests/walk_speeds/animated.rs::animations_move_in_the_same_way
+0x140282ed0,ported,f4_navigation::walk::saved::Saved::visit,crates/f4-oracle/tests/walk_speeds/animated.rs::animations_move_in_the_same_way
 0x140282f40,dropped,,nothing in the executable refers to it
 0x140282fc0,dropped,,nothing in the executable refers to it
 0x140283050,dropped,,nothing in the executable refers to it
@@ -103,35 +103,35 @@ address,status,rust_path,note
 0x140283630,dropped,,nothing in the executable refers to it
 0x140283660,dropped,,nothing in the executable refers to it
 0x140283690,dropped,,nothing in the executable refers to it
-0x140283720,todo,,
-0x1402837e0,todo,,
-0x1402838a0,todo,,
-0x1402838f0,todo,,
-0x140283940,todo,,
-0x1402839c0,todo,,
-0x140283a20,todo,,
-0x140283a80,todo,,
-0x140283ae0,todo,,
+0x140283720,ported,f4_navigation::walk::player::PlayerSteering::new,crates/f4-oracle/tests/walk_speeds/player.rs::players_are_steered_in_the_same_way
+0x1402837e0,generated,,
+0x1402838a0,dropped,,a walker gets its surroundings as arguments; there is no list in which parts are found by name
+0x1402838f0,dropped,,a walker gets its surroundings as arguments; there is no list in which parts are found by name
+0x140283940,dropped,,sets two times that nothing reads
+0x1402839c0,ported,f4_navigation::walk::player::PlayerSteering::resume,crates/f4-oracle/tests/walk_speeds/player.rs::players_are_steered_in_the_same_way
+0x140283a20,dropped,,only names the kind of walker; each is a type or an enum of its own here
+0x140283a80,dropped,,only names the kind of walker; each is a type or an enum of its own here
+0x140283ae0,dropped,,only names the kind of walker; each is a type or an enum of its own here
 0x140283af0,dropped,,nothing in the executable refers to it
-0x140283b00,todo,,
-0x1402845b0,todo,,
-0x1402845c0,todo,,
-0x140284600,todo,,
-0x1402846a0,todo,,
+0x140283b00,ported,f4_navigation::walk::player::PlayerSteering::next,crates/f4-oracle/tests/walk_speeds/player.rs::players_are_steered_in_the_same_way
+0x1402845b0,dropped,,does nothing
+0x1402845c0,ported,f4_navigation::walk::saved::Saved::visit,crates/f4-oracle/tests/walk_speeds/player.rs::players_are_steered_in_the_same_way
+0x140284600,ported,f4_navigation::walk::saved::Saved::visit,crates/f4-oracle/tests/walk_speeds/player.rs::players_are_steered_in_the_same_way
+0x1402846a0,ported,f4_navigation::walk::player::PlayerSteering,"untested: sets the field smoothing, as the test does itself"
 0x1402846b0,dropped,,nothing in the executable refers to it
-0x140284700,todo,,
-0x140284720,todo,,
-0x140284760,todo,,
-0x140284790,todo,,
-0x140284cb0,todo,,
-0x140284d60,todo,,
-0x140284da0,todo,,
-0x140284dc0,todo,,
+0x140284700,dropped,,"gives back the speed or direction of the body, or no angle; who asks has the Body"
+0x140284720,dropped,,"gives back the speed or direction of the body, or no angle; who asks has the Body"
+0x140284760,dropped,,"gives back the speed or direction of the body, or no angle; who asks has the Body"
+0x140284790,ported,f4_navigation::walk::player::PlayerSteering::change,crates/f4-oracle/tests/walk_speeds/player.rs::players_are_steered_in_the_same_way
+0x140284cb0,ported,f4_navigation::walk::player::PlayerSteering::follow_animation,crates/f4-oracle/tests/walk_speeds/player.rs::players_are_steered_in_the_same_way
+0x140284d60,dropped,,a walker gets its surroundings as arguments; there is no list in which parts are found by name
+0x140284da0,dropped,,only names the kind of walker; each is a type or an enum of its own here
+0x140284dc0,ported,f4_navigation::walk::player::PlayerSteering::turn_further,crates/f4-oracle/tests/walk_speeds/player.rs::players_are_steered_in_the_same_way
 0x140284f80,dropped,,nothing in the executable refers to it
 0x140284fb0,dropped,,nothing in the executable refers to it
 0x140285000,dropped,,nothing in the executable refers to it
 0x140285050,dropped,,nothing in the executable refers to it
-0x140285250,todo,,
+0x140285250,generated,,
 0x140285370,dropped,,nothing in the executable refers to it
 0x140285560,dropped,,nothing that the game calls leads to it
 0x1402855b0,generated,,
@@ -160,10 +160,10 @@ address,status,rust_path,note
 0x140285a80,dropped,,nothing in the executable refers to it
 0x140285a90,dropped,,nothing in the executable refers to it
 0x140285ab0,dropped,,nothing in the executable refers to it
-0x140285af0,todo,,
-0x140285c30,todo,,
-0x140285c90,todo,,
-0x140286020,todo,,
+0x140285af0,ported,f4_navigation::walk::clips::candidate,crates/f4-oracle/tests/walk_speeds/animated.rs::animations_are_understood_in_the_same_way
+0x140285c30,ported,f4_navigation::walk::clips::candidate,"untested: only adds the name and number of the animation, which is an argument here"
+0x140285c90,ported,f4_navigation::walk::clips::average_turn,crates/f4-oracle/tests/walk_speeds/animated.rs::animations_are_understood_in_the_same_way
+0x140286020,ported,f4_navigation::walk::clips::windows,crates/f4-oracle/tests/walk_speeds/animated.rs::animations_are_understood_in_the_same_way
 0x140286240,dropped,,nothing in the executable refers to it
 0x1402862c0,dropped,,nothing in the executable refers to it
 0x140286350,dropped,,nothing in the executable refers to it
@@ -2528,7 +2528,7 @@ address,status,rust_path,note
 0x1429be7b0,generated,,
 0x1429be7d0,generated,,
 0x1429be7f0,generated,,
-0x1429be800,todo,,
+0x1429be800,generated,,
 0x1429be920,generated,,
 0x1429be940,generated,,
 0x1429be960,generated,,
@@ -2538,7 +2538,7 @@ address,status,rust_path,note
 0x1429be9d0,generated,,
 0x1429be9f0,generated,,
 0x1429bea10,generated,,
-0x1429bea20,todo,,
+0x1429bea20,generated,,
 0x1429beb40,generated,,
 0x1429beb60,generated,,
 0x1429beb80,generated,,
@@ -2549,7 +2549,7 @@ address,status,rust_path,note
 0x1429bec50,generated,,
 0x1429bec70,generated,f4_core::settings::Settings,
 0x1429bece0,generated,f4_core::settings::Settings,
-0x1429bed50,todo,,
+0x1429bed50,generated,,
 0x1429bee70,generated,f4_core::settings::Settings,
 0x1429beed0,generated,f4_core::settings::Settings,
 0x1429bef40,generated,f4_core::settings::Settings,
