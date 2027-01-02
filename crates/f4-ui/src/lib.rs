@@ -17,6 +17,7 @@ pub mod buttons;
 pub mod controls;
 pub mod cursor;
 pub mod debug;
+pub mod favorites;
 pub mod hints;
 pub mod hud;
 pub mod items;
