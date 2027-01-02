@@ -14672,7 +14672,7 @@ address,status,rust_path,note
 0x140f02aa0,dropped,,nothing in the executable refers to it
 0x140f02b00,dropped,,nothing in the executable refers to it
 0x140f02ba0,merged,,0x1406c1900
-0x140f02c80,ported,f4_ai::packages::choose::errand::Action::steps,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140f02c80,ported,f4_ai::packages::choose::errand::Action::last_step,crates/f4-oracle/tests/package_choice.rs::actions_have_as_many_steps
 0x140f02ca0,dropped,,nothing in the executable refers to it
 0x140f02cc0,dropped,,nothing in the executable refers to it
 0x140f02d00,dropped,,nothing in the executable refers to it

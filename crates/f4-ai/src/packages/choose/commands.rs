@@ -119,8 +119,7 @@ impl<S> Errands<S> {
         let was_in_workshop = self.command.mode == Some(CommandMode::Workshop);
         if mode.is_none() && was_in_workshop {
             self.command.clear();
-            // The original looks first, and only then notes that the workshop is closed.
-            self.command.mode = Some(CommandMode::Workshop);
+            // They look first, and only then does the workshop count as closed.
             self.reconsider(world);
         }
         self.command.mode = mode;

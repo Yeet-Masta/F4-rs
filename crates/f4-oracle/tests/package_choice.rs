@@ -16,7 +16,7 @@ use f4_ai::packages::{
         Asked, Before, Candidates, Chosen, Closeness, CommandKind, CommandMode, Content, Date, DoneToday, Errand,
         Errands, MadePackage, Marks, Moment, Occasion, Posture, Priority, Request, Surroundings, Timing, missed,
     },
-    inputs::{Inputs, made::wait_for_dialogue, older::Older},
+    inputs::{Inputs, Subject, made::wait_for_dialogue, older::Older},
     places::{self, Presence, Space, Spot},
     rules::{
         self, Circumstances,
@@ -457,41 +457,66 @@ fn without_scripts(data: &[u8]) -> Vec<u8> {
     others.flat_map(|field| [&field.tag.0[..], &(field.data.len() as u16).to_le_bytes(), field.data].concat()).collect()
 }
 
-/// Gives some packages times and flags that are rare together in the owner's game: those that take their time from any
-/// hour on, also in scenes, those that somebody only does once a day and has to go to their place for, and those that
-/// unlock doors at their end.
+/// Something that is rare in the owner's packages, or rare together.
+#[derive(Clone, Copy, PartialEq)]
+enum Rarity {
+    /// These flags.
+    Flags(Flags),
+    /// These flags, and a time from any hour on.
+    FlagsAtAnyHour(Flags),
+    /// Every place and target in the inputs has to do with why the package interrupts others.
+    About(Subject),
+    /// People play something at the end.
+    PlaysEnd,
+}
+
+/// Gives a package one of these, for most of them.
 fn vary(package: u32, data: &mut Vec<u8>) {
-    /// Where the fields have the flags, the hour, and how long it takes.
-    const FLAGS: usize = 0;
+    /// Where the fields have the hour, and how long it takes.
     const HOUR: usize = 3;
     const MINUTES: usize = 8;
+    /// The kinds of a place and of a target that have to do with an interruption.
+    const PLACE: u32 = 10;
+    const TARGET: u32 = 5;
 
-    let rare = match package % 8 {
-        0 => Flags::MUST_COMPLETE,
-        1 => Flags::MUST_REACH_PLACE | Flags::ONCE_PER_DAY,
-        2 => Flags::MUST_COMPLETE | Flags::IS_FROM_SCRIPT,
-        3 => Flags::UNLOCKS_DOORS_AT_END,
+    let rarity = match package % 9 {
+        0 => Rarity::FlagsAtAnyHour(Flags::MUST_COMPLETE),
+        1 => Rarity::FlagsAtAnyHour(Flags::MUST_COMPLETE | Flags::IS_FROM_SCRIPT),
+        2 => Rarity::Flags(Flags::MUST_REACH_PLACE | Flags::ONCE_PER_DAY),
+        3 => Rarity::Flags(Flags::UNLOCKS_DOORS_AT_END),
+        4 => Rarity::About(Subject::Opponent),
+        5 => Rarity::About(Subject::Destination),
+        6 => Rarity::About(Subject::Commanded),
+        7 => Rarity::PlaysEnd,
         _ => return,
     };
-    let fields = Fields::new(data).map(Result::unwrap);
-    *data = fields
-        .flat_map(|field| {
-            let mut value = field.data.to_vec();
-            match &field.tag.0 {
-                b"PKDT" => {
-                    let old = Flags::from_bits_retain(u32::from_le_bytes(value[FLAGS..][..4].try_into().unwrap()));
-                    let flags = old.difference(Flags::MUST_COMPLETE) | rare;
-                    value[FLAGS..][..4].copy_from_slice(&flags.bits().to_le_bytes());
-                }
-                b"PSDT" if rare.contains(Flags::MUST_COMPLETE) => {
-                    value[HOUR] = 0xff;
-                    value[MINUTES..][..4].copy_from_slice(&180_u32.to_le_bytes());
-                }
-                _ => {}
+    let field = |tag: Tag, value: &[u8]| [&tag.0[..], &(value.len() as u16).to_le_bytes(), value].concat();
+    let mut is_end = false;
+    let varied = Fields::new(data).map(Result::unwrap).flat_map(|old| {
+        let mut value = old.data.to_vec();
+        let mut put = |offset: usize, number: u32| value[offset..][..4].copy_from_slice(&number.to_le_bytes());
+        match (&old.tag.0, rarity) {
+            (b"PKDT", Rarity::Flags(flags) | Rarity::FlagsAtAnyHour(flags)) => {
+                let old = Flags::from_bits_retain(u32::from_le_bytes(old.data[..4].try_into().unwrap()));
+                put(0, (old.difference(Flags::MUST_COMPLETE) | flags).bits());
             }
-            [&field.tag.0[..], &(value.len() as u16).to_le_bytes(), &value].concat()
-        })
-        .collect();
+            (b"PSDT", Rarity::FlagsAtAnyHour(_)) => {
+                put(MINUTES, 180);
+                value[HOUR] = 0xff;
+            }
+            (b"PLDT", Rarity::About(subject)) => {
+                [PLACE, subject.number()].into_iter().zip([0, 4]).for_each(|(n, at)| put(at, n))
+            }
+            (b"PTDA", Rarity::About(subject)) => {
+                [TARGET, subject.number()].into_iter().zip([0, 4]).for_each(|(n, at)| put(at, n))
+            }
+            (b"INAM", Rarity::PlaysEnd) if is_end => put(0, 1),
+            _ => {}
+        }
+        is_end = old.tag.0 == *b"POEA" || is_end && old.tag.0 != *b"POCA";
+        field(old.tag, &value)
+    });
+    *data = varied.collect();
 }
 
 /// Reads them once.
@@ -566,6 +591,8 @@ impl Theirs<'_> {
         if let Some(package) = KNOWN.with_borrow(|known| known.get(&id.0).copied()) {
             return package;
         }
+        const END_ANIMATION: usize = 0x70;
+
         let Some((version, data)) = self.records.packages.get(&id) else { return 0 };
         let package = alone(|| self.game.load_form(Package::TAG, *version, data).address);
         self.know(package, id);
@@ -573,8 +600,11 @@ impl Theirs<'_> {
         for offset in [0x48, 0x68, 0x70, 0x78, 0x90, 0xa8] {
             write(package, offset, 0_usize);
         }
-        let steps: Object = read(package, 0x30);
         let record = &self.records.forms.packages.get(id).unwrap().data;
+        if record.end.animation.is_some() {
+            write(package, END_ANIMATION, room(0x20));
+        }
+        let steps: Object = read(package, 0x30);
         write(steps, 0x30, record.based_on.map_or(0, |template| self.package(template.id)));
         write(package, ACTION, Action::Custom.number());
         package
@@ -1401,7 +1431,7 @@ fn any_facts(random: &mut Random, now: schedule::Moment, closeness: Closeness, h
 }
 
 /// Packages that the game makes for people, by their kinds.
-const MADE: [Kind; 18] = [
+const MADE: [Kind; 19] = [
     Kind::Travel,
     Kind::Wander,
     Kind::Sleep,
@@ -1419,6 +1449,7 @@ const MADE: [Kind; 18] = [
     Kind::MovementBlocked,
     Kind::VampireFeed,
     Kind::Land,
+    Kind::Dismount,
     Kind::Custom,
 ];
 
@@ -1512,6 +1543,11 @@ impl Both<'_> {
         {
             errand.manner.flags ^= Flags::from_bits_retain([1 << 9, 1 << 21, 1 << 20][random.below(3) as usize]);
             write(self.process, field::CURRENT + 0x24, errand.manner.flags.bits());
+        }
+        if random.below(8) == 0 && self.errands.command.package.is_some() {
+            // As after an attack.
+            self.errands.command.kind = None;
+            write(self.nearest, field::COMMAND, 0_u32);
         }
         let flags: u32 = read(actor, field::SCENE_FLAGS);
         self.errands.has_scene_package = random.below(8) == 0;
@@ -2061,4 +2097,26 @@ fn made_up_schedules_are_missed_alike() {
         some += usize::from((1..=3).contains(&ours.len()));
     }
     assert!(all > 1000 && some > 1000, "{all} {some}");
+}
+
+/// Every action ends after the same step, and has room for as many.
+#[test]
+#[ignore = "needs private/kit"]
+fn actions_have_as_many_steps() {
+    const IS_DONE: usize = 0x1_40e2_a570;
+    /// Counts the steps with the end.
+    const STEPS: usize = 0x1_40f0_2c80;
+
+    let game = game();
+    let (process, package) = (room(0x20), room(0x20));
+    write(process, field::CURRENT + 8, package);
+    for &action in Action::ALL {
+        write(package, ACTION, action.number());
+        assert_eq!(action.last_step() as i32 + 1, call!(game, STEPS, fn(i32) -> i32, action.number()), "{action:?}");
+        for step in 0..=action.last_step() {
+            write(process, field::CURRENT + 0x1c, step);
+            let is_done = call!(game, IS_DONE, fn(Object) -> bool, process);
+            assert_eq!(is_done, step == action.steps(), "{action:?} {step}");
+        }
+    }
 }

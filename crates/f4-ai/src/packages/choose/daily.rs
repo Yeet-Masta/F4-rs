@@ -91,12 +91,10 @@ pub fn missed<'a>(packages: &[&'a Form<Package>], from: Date, until: Date, weekd
                 missed.push(package);
             }
         }
-        day += 1;
-        if day > schedule::days_in(month) {
-            (day, month) = (0, month + 1);
-            if month > MONTHS {
-                (month, year) = (1, year + 1);
-            }
+        if day < schedule::days_in(month) {
+            day += 1;
+        } else {
+            (day, (month, year)) = (0, if month < MONTHS { (month + 1, year) } else { (1, year + 1) });
         }
         let is_before = day < until.day || month < until.month || year < until.year;
         let is_same = day <= until.day && month <= until.month && year <= until.year;

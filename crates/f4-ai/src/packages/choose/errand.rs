@@ -83,16 +83,9 @@ pub(super) fn steps_of(package: &Chosen) -> u32 {
     action_of(package).steps()
 }
 
-/// The highest place that a step of a package can have. This is the end but for three kinds.
+/// The highest place that a step of a package can have.
 pub(super) fn last_step_of(package: &Chosen) -> u32 {
-    match action_of(package) {
-        // The original has two tables, which do not say the same for these. To accompany somebody never ends, and for the
-        // others there are steps behind the end.
-        Action::Accompany => 1,
-        Action::BumpReaction => 2,
-        Action::Dialogue => 4,
-        action => action.steps(),
-    }
+    action_of(package).last_step()
 }
 
 /// What the record of a package says that matters for when it ends.
@@ -121,6 +114,18 @@ pub(super) fn record(package: &Chosen) -> Option<Link<Package>> {
 }
 
 impl Action {
+    /// The highest place that a step can have. This is the end but for three actions.
+    pub const fn last_step(self) -> u32 {
+        match self {
+            // The original has two tables, which do not say the same for these. To accompany somebody never ends, and
+            // for the others there are steps behind the end.
+            Self::Accompany => 1,
+            Self::BumpReaction => 2,
+            Self::Dialogue => 4,
+            action => action.steps(),
+        }
+    }
+
     /// How many steps the game has for it, one after the other, such as to go to a bed, to sleep, and to get up.
     pub const fn steps(self) -> u32 {
         match self {

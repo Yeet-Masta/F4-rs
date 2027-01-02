@@ -71,10 +71,8 @@ impl<S> Errand<S> {
         if let Some(doing) = doing {
             let record = errand.package.package(forms);
             writer.bytes(record.map_or(0, |package| u32::from(package.version)).to_le_bytes());
-            let original = match &errand.package {
-                Chosen::Record(_) => record.map(Inputs::from),
-                Chosen::Made(_) => None,
-            };
+            // Packages that the game made have none in their record, so that all are written.
+            let original = record.map(Inputs::from);
             doing.inputs.save(original.as_ref(), world, writer);
             Progress::save(doing.progress.as_ref(), keeper, writer);
         }
