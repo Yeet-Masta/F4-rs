@@ -1,6 +1,6 @@
 # 2-ui-hud: the frame of the HUD (U4)
 
-Slice 9 (`hud-frame`) of `2-map-interface.md`. **No new package.** `f4-ui` has `f4-forms` among its dependencies now, for `FormId`, which the workspace already had: one line each in its `Cargo.toml` and in `Cargo.lock`, which the brief does not name. Begun at `claude/2-train10`. The test is a folder, `crates/f4-oracle/tests/hud_frame/`, as it has five parts.
+Slice 9 (`hud-frame`) of `2-map-interface.md`. **No new dependency:** `f4-ui` uses `f4-forms` for `FormId`, which `main` has among its dependencies by now. Begun at `claude/2-train10`. The test is a folder, `crates/f4-oracle/tests/hud_frame/`, as it has five parts.
 
 ## Result
 
@@ -16,7 +16,7 @@ Slice 9 (`hud-frame`) of `2-map-interface.md`. **No new package.** `f4-ui` has `
 | `hud::widgets` | The eight small parts: hit mark, stealth, name of the place, hurt limbs, explosives, hits, light, battery of power armor |
 | `hud::power_armor` | `Cockpit`: needles, counters, lamps and the red light as numbers. `CockpitMenu`: the menu `PowerArmorHUDMenu` with its compass |
 
-`stack::names` uses `GameMenu` and `Word` now, as the brief asks.
+`stack::names` uses `GameMenu` and `Word` now, as the brief asks. For that, one call in `pipboy/menu.rs`, which is not mine, asks for the text of the `Word`.
 
 ## For other slices
 
