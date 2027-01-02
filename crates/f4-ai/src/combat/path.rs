@@ -412,6 +412,21 @@ impl CombatPath {
         }
     }
 
+    /// How far the fighter's own way is, which for somebody with a partner is not the state of the whole path.
+    fn own_stage(&self) -> PathState {
+        self.sharing.as_ref().map_or(self.state, Sharing::stage)
+    }
+
+    /// Begins again with a search that was not over when the game was saved. To be called for each path that was loaded,
+    /// as soon as its actor is there.
+    pub fn resume_search(&mut self, scene: &mut impl Scene) {
+        if self.own_stage() == PathState::Queued
+            && let Some(order) = &self.order
+        {
+            self.queued = scene.search(self.actor, order).map_or(Queued::Nothing, Queued::Searching);
+        }
+    }
+
     /// Searches for the way at once, instead of beside the frame. Says whether there is one.
     pub fn search_now(&mut self, scene: &mut impl Scene) -> bool {
         let (Course::Asked(ask, _), Some(order)) = (&self.course, &mut self.order) else { return false };
@@ -523,8 +538,9 @@ impl CombatPath {
         }
         if let Some(order) = &mut self.order {
             order.chosen = None;
-            // The original forgets to copy it. Who goes to somebody learns it again when they restart.
+            // The original forgets to copy both. Who goes to somebody learns how tall they are when they restart.
             order.request.target_height = 0.0;
+            order.request.longest = f32::MAX;
         }
         self.refresh_order(scene);
     }

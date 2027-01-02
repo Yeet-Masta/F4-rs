@@ -272,9 +272,8 @@ impl CombatPath {
             return self.pass_over_partner(scene, settings);
         }
         scene.take_requests(self.actor, false);
-        // Nobody needs it if they meet somewhere else. Otherwise the request has it.
         if let Some(follow) = self.sharing.as_mut().and_then(|sharing| sharing.follow_path.take()) {
-            remove_path(scene, follow, settings);
+            drop_follow_path(follow, Some(request), scene, settings);
         }
         if scene.request_state(request) == Some(RequestState::Expecting) && !self.go(scene, settings) {
             self.pass_over_partner(scene, settings);
@@ -666,10 +665,6 @@ impl CombatPath {
         let distance = settings.share.follow_distance;
         let request = scene.add_request(ComeAlong { partner, leader: self.actor, distance, way }, state);
         if let Some(sharing) = &mut self.sharing {
-            if way.is_some() {
-                // It belongs to the request now.
-                sharing.follow_path = None;
-            }
             sharing.request = Some(request);
         }
     }
@@ -692,12 +687,16 @@ impl CombatPath {
     /// Lets go of everything that was made for the partner.
     fn drop_parts(&mut self, scene: &mut impl Scene, settings: &PathSettings) {
         let Some(sharing) = &mut self.sharing else { return };
-        let paths = [sharing.meeting.take(), sharing.partner_path.take(), sharing.follow_path.take()];
-        if let Some(request) = sharing.request.take() {
-            scene.forget_request(request);
-        }
+        let paths = [sharing.meeting.take(), sharing.partner_path.take()];
+        let (follow, request) = (sharing.follow_path.take(), sharing.request.take());
         for path in paths.into_iter().flatten() {
             remove_path(scene, path, settings);
+        }
+        if let Some(follow) = follow {
+            drop_follow_path(follow, request, scene, settings);
+        }
+        if let Some(request) = request {
+            scene.forget_request(request);
         }
     }
 
@@ -743,6 +742,13 @@ fn ends(way: &Path) -> Option<(Spot, Spot)> {
 
 /// What a path counts as whose length nobody knows.
 const NO_LENGTH: f32 = -1.0;
+
+/// Lets go of the way to the fighter. The path still has it when it belongs to the request already.
+fn drop_follow_path(path: PathKey, request: Option<RequestKey>, scene: &mut impl Scene, settings: &PathSettings) {
+    if request.and_then(|request| scene.way_of_request(request)) != Some(path) {
+        remove_path(scene, path, settings);
+    }
+}
 
 /// How long a way is, over what is loaded and beyond.
 pub(super) fn length(way: &Path) -> f32 {

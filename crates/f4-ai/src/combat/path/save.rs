@@ -13,8 +13,8 @@ use f4_world::{
 use glam::Vec3;
 
 use super::{
-    Ask, CombatPath, Course, Destination, GuideKey, Kind, Landing, Near, Order, Pace, Queued, Rules, Search, Sharing,
-    Target,
+    Ask, CombatPath, Course, Destination, GuideKey, Kind, Landing, Near, Order, Pace, Queued, Rules, Sharing, Target,
+    Ticket,
     kind::{AskKind, DestinationKind},
 };
 use crate::{
@@ -39,14 +39,14 @@ const ANIMATED: &str = "CombatAnimatedPath";
 /// Saves what belongs to paths, but is not theirs: orders and ways, which have formats of their own, and what other parts
 /// of a fight keep about them.
 pub trait SavedPaths: Things {
-    /// Writes an order, or that there is none.
-    fn save_order(&self, order: Option<&Order>, writer: &mut Writer<'_>);
-    /// Reads what [`save_order`](Self::save_order) wrote.
+    /// Writes an order, or that there is none. Whoever moves the actor may have saved it already, by its ticket.
+    fn save_order(&self, order: Option<&Order>, ticket: Option<Ticket>, writer: &mut Writer<'_>);
+    /// Reads what [`save_order`](Self::save_order) wrote. It has a ticket if whoever moves the actor has it too.
     ///
     /// # Errors
     ///
     /// If the data is broken.
-    fn load_order(&mut self, reader: &mut Reader<'_>) -> Result<Option<Order>>;
+    fn load_order(&mut self, reader: &mut Reader<'_>) -> Result<Option<(Order, Option<Ticket>)>>;
 
     /// Writes a way, or that there is none.
     fn save_way(&self, way: Option<&Path>, writer: &mut Writer<'_>);
@@ -66,14 +66,14 @@ pub trait SavedPaths: Things {
     /// If the data is broken.
     fn load_goal(&mut self, reader: &mut Reader<'_>) -> Result<f4_navigation::Destination>;
 
-    /// Writes what a search looks for.
-    fn save_search(&self, search: Search, path: &CombatPath, clock: Clock, writer: &mut Writer<'_>);
+    /// Writes what a [search](AskKind::Search) looks for, or a way [from cover to cover](AskKind::Covered).
+    fn save_search(&self, path: &CombatPath, clock: Clock, writer: &mut Writer<'_>);
     /// Reads what [`save_search`](Self::save_search) wrote.
     ///
     /// # Errors
     ///
     /// If the data is broken.
-    fn load_search(&mut self, search: Search, clock: Clock, reader: &mut Reader<'_>) -> Result<()>;
+    fn load_search(&mut self, ask: AskKind, clock: Clock, reader: &mut Reader<'_>) -> Result<()>;
 
     /// Writes the guides of a path. Each has the next one in it, and the last one has none.
     fn save_guides(&self, guides: &[GuideKey], saved: &mut Saved, clock: Clock, writer: &mut Writer<'_>);
@@ -131,10 +131,10 @@ impl CombatPath {
         if let Some(sharing) = &self.sharing {
             self.save_sharing(sharing, parts, saved, clock, writer);
         }
-        parts.save_order(self.order.as_ref(), writer);
+        parts.save_order(self.order.as_ref(), self.ticket, writer);
         self.save_ask(ask, parts, clock, writer);
         destination.save(parts, clock, writer);
-        if self.state == PathState::Built {
+        if self.own_stage() == PathState::Built {
             parts.save_way(self.found().map(Arc::as_ref), writer);
         }
     }
@@ -164,7 +164,7 @@ impl CombatPath {
 
     fn save_ask(&self, ask: &Ask, parts: &impl SavedPaths, clock: Clock, writer: &mut Writer<'_>) {
         match ask {
-            Ask::Covered | Ask::Fly | Ask::ToAny | Ask::Turn | Ask::Walk | Ask::GoStraight => {}
+            Ask::Fly | Ask::ToAny | Ask::Turn | Ask::Walk | Ask::GoStraight => {}
             Ask::AttackFromAir(target) => save_thing(*target, parts, writer),
             Ask::Hover(goals) => {
                 save_count(goals.len(), writer);
@@ -181,7 +181,7 @@ impl CombatPath {
                 save_count(costs.len(), writer);
                 costs.iter().for_each(|cost| save_numbers([*cost], writer));
             }
-            Ask::LookFor(search) => parts.save_search(*search, self, clock, writer),
+            Ask::Covered | Ask::LookFor(_) => parts.save_search(self, clock, writer),
         }
     }
 
@@ -190,7 +190,7 @@ impl CombatPath {
     ///
     /// # Errors
     ///
-    /// If the data is broken, or if the actor is not in the world any more.
+    /// If the data is broken.
     pub fn load(
         &mut self,
         parts: &mut impl SavedPaths,
@@ -198,8 +198,8 @@ impl CombatPath {
         clock: Clock,
         reader: &mut Reader<'_>,
     ) -> Result<()> {
-        let id = reader.form()?;
-        self.actor = parts.actor(id).ok_or_else(|| unknown("actor", id.0))?;
+        // Nobody has the key of who is gone. Without an actor, the path does nothing any more.
+        self.actor = parts.actor(reader.form()?).unwrap_or_default();
         self.state = state(reader.read()?)?;
         self.last_state = state(reader.read()?)?;
         self.pace = pace(reader.read()?)?;
@@ -220,7 +220,8 @@ impl CombatPath {
             let needs = sharing.load(parts, loaded, clock, reader)?;
             self.rules |= Rules::from_bits_retain(u64::from(needs) << 32);
         }
-        self.order = parts.load_order(reader)?;
+        (self.order, self.ticket) =
+            parts.load_order(reader)?.map_or((None, None), |(order, ticket)| (Some(order), ticket));
         if let Some(order) = &self.order {
             self.rules |= order.rules;
         }
@@ -228,7 +229,7 @@ impl CombatPath {
             ask.load(parts, clock, reader)?;
             destination.load(parts, clock, reader)?;
         }
-        if self.state == PathState::Built {
+        if self.own_stage() == PathState::Built {
             self.queued = parts.load_way(reader)?.map_or(Queued::Nothing, Queued::Found);
         }
         Ok(())
@@ -251,8 +252,7 @@ impl Sharing {
         self.request = load_request(parts, loaded, reader)?;
         self.partners.clear();
         for _ in 0..load_count(reader)? {
-            // Who is gone could not come along either.
-            self.partners.extend(parts.actor(reader.form()?));
+            self.partners.push(parts.actor(reader.form()?).unwrap_or_default());
         }
         self.stage = state(reader.read()?)?;
         let needs = reader.read()?;
@@ -265,7 +265,7 @@ impl Sharing {
 impl Ask {
     fn load(&mut self, parts: &mut impl SavedPaths, clock: Clock, reader: &mut Reader<'_>) -> Result<()> {
         match self {
-            Self::Covered | Self::Fly | Self::ToAny | Self::Turn | Self::Walk | Self::GoStraight => {}
+            Self::Fly | Self::ToAny | Self::Turn | Self::Walk | Self::GoStraight => {}
             Self::AttackFromAir(target) => *target = parts.reference(reader.form()?),
             Self::Hover(goals) => {
                 *goals = (0..load_count(reader)?).map(|_| parts.load_goal(reader)).collect::<Result<_>>()?;
@@ -279,7 +279,7 @@ impl Ask {
             Self::ToCheapest(costs) => {
                 *costs = (0..load_count(reader)?).map(|_| reader.read()).collect::<Result<_>>()?;
             }
-            Self::LookFor(search) => parts.load_search(*search, clock, reader)?,
+            Self::Covered | Self::LookFor(_) => parts.load_search(self.kind(), clock, reader)?,
         }
         Ok(())
     }

@@ -207,7 +207,7 @@ pub struct ComeAlong {
     pub leader: ActorKey,
     /// How close they stay, in addition to how wide both are.
     pub distance: f32,
-    /// The way to the leader. Without one, whoever carries out the request makes it.
+    /// The way to the leader, which belongs to the request. Without one, whoever carries it out makes it.
     pub way: Option<PathKey>,
 }
 
@@ -277,6 +277,9 @@ pub trait Company {
 
     /// Makes a request.
     fn add_request(&mut self, request: ComeAlong, state: RequestState) -> RequestKey;
+
+    /// The [way](ComeAlong::way) that a request has.
+    fn way_of_request(&self, request: RequestKey) -> Option<PathKey>;
 
     /// What has become of a request. Nothing if the partner has let go of it.
     fn request_state(&self, request: RequestKey) -> Option<RequestState>;

@@ -1,6 +1,6 @@
 //! Our side of a made-up fight.
 
-use std::sync::Arc;
+use std::{cell::RefCell, sync::Arc};
 
 use f4_ai::{
     combat::{
@@ -22,7 +22,10 @@ use f4_world::{ActorKey, ReferenceKey, time::Clock};
 use glam::Vec3;
 use slotmap::{Key, KeyData, SlotMap};
 
-use crate::script::{Asked, Asks, Did, FIGHTER, Look, PEOPLE, Route, Script, Shared, TARGET, bits, points};
+use crate::{
+    saves::Kept,
+    script::{Asked, Asks, Did, FIGHTER, Look, PEOPLE, Route, Script, Shared, TARGET, bits, points},
+};
 
 /// What they are told to go by, and their way, and where the order began.
 #[derive(Clone, Debug)]
@@ -45,10 +48,10 @@ pub struct Ours {
     pub clock: Clock,
     pub settings: PathSettings,
     pub log: Vec<Did>,
-    paths: Paths,
+    pub paths: Paths,
     going: [Option<Going>; PEOPLE],
     tickets: u64,
-    guides: SlotMap<GuideKey, Option<u32>>,
+    pub guides: SlotMap<GuideKey, Option<u32>>,
     pub requests: SlotMap<RequestKey, Request>,
     /// The last request that somebody took.
     sent: Option<RequestKey>,
@@ -57,6 +60,12 @@ pub struct Ours {
     pub is_in_air: bool,
     /// Where the last copy begins.
     air_start: Vec3,
+    /// What is in the last save, the request in it, and how much room what a search looks for takes there.
+    pub saved: RefCell<Kept>,
+    pub come_along: Option<RequestKey>,
+    pub search_size: usize,
+    /// The paths that were loaded, in that order.
+    pub loaded: Vec<PathKey>,
 }
 
 pub fn actor(number: usize) -> ActorKey {
@@ -65,6 +74,11 @@ pub fn actor(number: usize) -> ActorKey {
 
 fn number(reference: ReferenceKey) -> usize {
     (reference.data().as_ffi() & 0xffff) as usize - 1
+}
+
+/// Which one a key means, unless it is that of nobody.
+pub fn index(key: KeyData) -> Option<usize> {
+    (key != KeyData::default()).then(|| (key.as_ffi() & 0xffff) as usize - 1)
 }
 
 fn who(actor: ActorKey) -> usize {
@@ -114,6 +128,10 @@ impl Ours {
             takes_requests: [true; PEOPLE],
             is_in_air: false,
             air_start: Vec3::ZERO,
+            saved: RefCell::default(),
+            come_along: None,
+            search_size: 0,
+            loaded: Vec::new(),
         }
     }
 
@@ -157,18 +175,18 @@ impl Ours {
     pub fn look(&mut self, key: PathKey) -> Look {
         self.act(key, |path, scene, settings| {
             let sharing = path.sharing().cloned().map(|sharing| {
-                let mut parts = sharing.parts().map(|part| part.map(|part| scene.look(part)));
-                if sharing.request().is_some() {
-                    // In the game the path and the request both have the partner's way for a moment.
-                    parts[2] = None;
-                }
+                let parts = sharing.parts().map(|part| part.map(|part| scene.look(part)));
                 let request = sharing.request().map(|request| {
                     let Request { what, state, .. } = &scene.requests[request];
                     (*state as u32, who(what.partner), what.distance.to_bits(), what.way.is_some())
                 });
                 Box::new(Shared {
                     stage: sharing.stage(),
-                    partners: sharing.partners().iter().map(|partner| who(*partner)).collect(),
+                    partners: sharing
+                        .partners()
+                        .iter()
+                        .map(|partner| index(partner.data()).unwrap_or(usize::MAX))
+                        .collect(),
                     way: sharing.way().map(|way| points(way)),
                     lengths: sharing.lengths().map(f32::to_bits),
                     parts,
@@ -204,6 +222,13 @@ impl Ours {
         })
     }
 
+    pub fn guide_class_of(&self, guide: GuideKey) -> Class {
+        match self.guides[guide] {
+            Some(number) => Class(number),
+            None => Class::named("CombatFollowTargetPathController"),
+        }
+    }
+
     fn place_path(&mut self, actor: ActorKey, place: Vec3, pace: Pace, rules: Rules) -> PathKey {
         let space = Some(space(self.script.things[who(actor)].space));
         let near = Near { place: Place { position: place, space }, radius: None };
@@ -214,7 +239,7 @@ impl Ours {
     }
 }
 
-fn route(order: &Order) -> Route {
+pub fn route(order: &Order) -> Route {
     let path = &order.request.path;
     Route {
         start: bits(path.start.position),
@@ -270,10 +295,10 @@ impl Mover for Ours {
         self.clock
     }
     fn is_there(&self, actor: ActorKey) -> bool {
-        self.script.things[who(actor)].is_there
+        index(actor.data()).is_some_and(|who| self.script.things[who].is_there)
     }
     fn body(&self, actor: ActorKey) -> Option<Body> {
-        let it = self.script.things[who(actor)];
+        let it = self.script.things[index(actor.data())?];
         let [acceleration, deceleration, turning] = it.quickness;
         it.is_there.then_some(Body {
             position: it.place,
@@ -460,10 +485,7 @@ impl Company for Ours {
         }
     }
     fn guide_class(&self, guide: GuideKey) -> Class {
-        match self.guides[guide] {
-            Some(number) => Class(number),
-            None => Class::named("CombatFollowTargetPathController"),
-        }
+        self.guide_class_of(guide)
     }
     fn guide_behind(&mut self, _: ActorKey, _: f32) -> GuideKey {
         self.guides.insert(None)
@@ -494,6 +516,9 @@ impl Company for Ours {
     }
     fn add_request(&mut self, what: ComeAlong, state: RequestState) -> RequestKey {
         self.requests.insert(Request { what, state, holders: 0 })
+    }
+    fn way_of_request(&self, request: RequestKey) -> Option<PathKey> {
+        self.requests[request].what.way
     }
     fn request_state(&self, request: RequestKey) -> Option<RequestState> {
         let request = &self.requests[request];

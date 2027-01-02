@@ -39,7 +39,7 @@ pub unsafe fn set<T: Copy>(address: usize, value: T) {
 }
 
 /// A virtual function of an object.
-unsafe fn virtual_function<F: Copy>(object: usize, offset: usize) -> F {
+pub unsafe fn virtual_function<F: Copy>(object: usize, offset: usize) -> F {
     // SAFETY: the caller knows the object and the signature.
     unsafe { std::mem::transmute_copy(&get::<usize>(get::<usize>(object) + offset)) }
 }
@@ -53,14 +53,17 @@ pub struct World {
     pub script: Script,
     pub log: Vec<Did>,
     pub actors: Vec<usize>,
-    spaces: [usize; 2],
-    cells: [usize; 2],
-    solutions: Vec<usize>,
+    pub spaces: [usize; 2],
+    pub cells: [usize; 2],
+    pub solutions: Vec<usize>,
     /// The request that somebody goes by, and the way.
     going: [(usize, usize); PEOPLE],
     /// The last request that somebody took.
     sent: usize,
     guides: Vec<(usize, u32)>,
+    /// The orders and ways that are in the last save, and the request in it.
+    pub saved: Vec<usize>,
+    pub saved_request: usize,
 }
 
 // SAFETY: one test at a time has the game.
@@ -480,7 +483,7 @@ mod stand_ins {
         };
         // SAFETY: the actor is one of ours.
         unsafe {
-            let path = create(kind).unwrap();
+            let path = create(kind.class()).unwrap();
             let (who, space) = with(|world| (world.who(actor), world.spaces[world.person(actor).space]));
             begin(path, who, rules);
             set(path + 0x48, place);
@@ -613,6 +616,13 @@ pub mod function {
     pub const REMOVE_GUIDE: usize = 0x1_411d_a690;
     pub const RESET_SPEED: usize = 0x1_411d_a9a0;
     pub const PARTNER: usize = 0x1_409b_4350;
+    pub const GUIDE: usize = 0x1_411d_a5a0;
+    pub const AVOID: usize = 0x1_411d_a540;
+    pub const SET_FARTHEST: usize = 0x1_411d_ad30;
+    pub const SET_LONGEST: usize = 0x1_411d_ad60;
+    pub const SPEED: usize = 0x1_411d_ac30;
+    pub const PACE_NUMBER: usize = 0x1_411d_ad10;
+    pub const ANIMATED: usize = 0x1_411d_f330;
 }
 
 /// The functions of a path from cover to cover, and what takes their place here: those of a path without, as cover is none
@@ -677,7 +687,8 @@ pub fn replacements() -> Vec<(usize, *const c_void)> {
         (0x1_411f_8180, path_behind as _),
         (0x1_409b_4050, send as _),
         (0x1_4088_2b10, start_request as _),
-        // What who follows a partner does in each frame.
+        // What who follows a partner does at the start, and in each frame.
+        (0x1_411f_a3d0, nothing as _),
         (0x1_411f_a510, nothing as _),
         // Looks for the mesh at a place.
         (0x1_4248_b3f0, take_cell as _),
@@ -730,7 +741,7 @@ unsafe fn solution(game: &Game, way: &f4_navigation::Path, cell: usize) -> usize
 }
 
 /// Where the points of a way are.
-unsafe fn way_points(solution: usize) -> Vec<[u32; 3]> {
+pub unsafe fn way_points(solution: usize) -> Vec<[u32; 3]> {
     // SAFETY: the caller has a way.
     unsafe {
         let (points, count): (usize, u32) = (get(solution + 0x90), get(solution + 0xa0));
@@ -760,6 +771,11 @@ impl Stage {
         // SAFETY: fields of made-up objects, and globals with pointers.
         unsafe {
             cells.iter().for_each(|cell| set(cell + 8, MANY));
+            for (number, space) in spaces.iter().enumerate() {
+                set(space + 0x14, number as u32 + 1);
+                // The kind of form that a world is.
+                set(space + 0x1a, 0x4a_u8);
+            }
             if get::<usize>(MANAGER) == 0 {
                 let manager = Box::leak(Box::new(Object::new(0x80))).address();
                 game.function::<unsafe extern "win64" fn(usize) -> usize>(MAKE_MANAGER)(manager);
@@ -799,6 +815,8 @@ impl Stage {
             going: [(0, 0); PEOPLE],
             sent: 0,
             guides: Vec::new(),
+            saved: Vec::new(),
+            saved_request: 0,
         });
         let mut stage = Self { actors, _parts: parts, boards };
         stage.follow(game, script);
@@ -824,13 +842,12 @@ impl Stage {
 }
 
 /// A path of a kind, as the game makes one for a save.
-pub unsafe fn create(kind: Kind) -> Option<usize> {
+pub unsafe fn create(class: Class) -> Option<usize> {
     // SAFETY: the table of creators, the function that looks for one, and its virtual function that makes an object.
     unsafe {
         let factory: unsafe extern "win64" fn() -> usize = std::mem::transmute(0x1_4087_9650_usize);
         let find: unsafe extern "win64" fn(usize, *const u32) -> usize = std::mem::transmute(0x1_4108_ad60_usize);
-        let Class(number) = kind.class();
-        let found = find(factory(), &raw const number);
+        let found = find(factory(), &raw const class.0);
         if found == 0 {
             return None;
         }
@@ -838,6 +855,16 @@ pub unsafe fn create(kind: Kind) -> Option<usize> {
         // The one who asked for it has it.
         set(path + 8, 1_u32);
         Some(path)
+    }
+}
+
+/// Room for an object that the game frees.
+pub unsafe fn room(size: usize) -> usize {
+    // SAFETY: the allocator of the game, as in `write_array`.
+    unsafe {
+        let allocate: unsafe extern "win64" fn(usize, usize, u32, bool) -> usize =
+            std::mem::transmute(0x1_41b0_efd0_usize);
+        allocate(0x1_438c_c980, size, 0, false)
     }
 }
 
@@ -850,8 +877,9 @@ pub unsafe fn begin(path: usize, who: usize, rules: u64) {
     }
 }
 
-fn handle(thing: Option<f4_world::ReferenceKey>) -> u32 {
-    thing.map_or(0, |thing| (slotmap::Key::data(&thing).as_ffi() & 0xffff) as u32)
+/// The handle of somebody, which is 0 for nobody.
+pub fn handle(thing: Option<f4_world::ReferenceKey>) -> u32 {
+    thing.and_then(|thing| crate::ours::index(slotmap::Key::data(&thing))).map_or(0, |number| number as u32 + 1)
 }
 
 /// An array in the game's memory, which frees it.
@@ -1014,7 +1042,7 @@ pub fn state(number: u32) -> PathState {
 }
 
 /// Reads the part of a request that all ways need.
-unsafe fn route(request: usize) -> Route {
+pub unsafe fn route(request: usize) -> Route {
     let cells = with(|world| world.cells);
     // SAFETY: the caller has a request. The places are those of `BSPathingRequest`.
     unsafe {
@@ -1104,11 +1132,12 @@ pub unsafe fn look(path: usize, kind: Kind) -> Look {
             };
             Box::new(Shared {
                 stage: state(get(start + 0x40)),
-                partners: (0..count as usize).map(|it| get::<u32>(partners + it * 4) as usize - 1).collect(),
+                partners: (0..count as usize)
+                    .map(|it| (get::<u32>(partners + it * 4) as usize).wrapping_sub(1))
+                    .collect(),
                 way: (way != 0).then(|| way_points(way)),
                 lengths: get(start + 0x50),
-                // Once there is a request, the way of the partner is that of the request here.
-                parts: [part(parts[0]), part(parts[1]), if request == 0 { part(parts[2]) } else { None }],
+                parts: parts.map(part),
                 request: (request != 0).then(|| {
                     let partner = get::<u32>(request + 0x20) as usize - 1;
                     (get::<u32>(request + 0x10) >> 29, partner, get(request + 0x28), get::<usize>(request + 0x18) != 0)
