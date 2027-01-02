@@ -62,7 +62,7 @@ impl ActiveEffects {
         self.iter()
             .filter(|(_, active)| active.magic == drug && active.place == monitor)
             .filter_map(|(_, active)| Some(active.strength(rules.parts(active)?.1)))
-            .sum()
+            .fold(0.0, |uses, strength| uses + strength)
     }
 }
 

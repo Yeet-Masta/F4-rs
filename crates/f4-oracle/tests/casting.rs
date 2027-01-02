@@ -31,7 +31,7 @@ use f4_forms::{
 use f4_gameplay::{
     conditions::people::magic::Hand,
     magic::{
-        Costs, Effect, MagicItem,
+        Costs, Effect, MagicItem, Traits,
         active::{ActiveEffects, Cast, Chosen, Condition, FirstOf, Hit, Rules, SavedEffect, Tuning, ValueKind, Work},
         cast::{Channel, Landing, QuickRelease, Release, Start, Who},
     },
@@ -466,6 +466,8 @@ struct Theatre {
     plugins: &'static World,
     game: MutexGuard<'static, Game>,
     everything: Vec<(FormId, MagicItem<'static>)>,
+    /// The drugs among them that count how often somebody takes them, and can make addicted.
+    counted: Vec<(FormId, MagicItem<'static>)>,
     conditions: [HashMap<usize, usize>; 2],
     people: Vec<usize>,
     bases: [usize; 2],
@@ -483,7 +485,12 @@ impl Theatre {
         let conditions = original::number_conditions(plugins);
         let people = (0..3).map(|index| original::actor(&game, stage::Person::new(index).id)).collect();
         let bases = [0x100, 0x101].map(|id| original::base(&game, FormId(id)));
-        Self { plugins, game, everything, conditions, people, bases }
+        let counts = |(id, item): &&(FormId, MagicItem<'_>)| {
+            let drug = plugins.forms.ingestibles.get(*id).is_some_and(|drug| drug.data.addiction.is_some());
+            drug && item.effects.iter().any(Effect::is_usage_monitor)
+        };
+        let counted = everything.iter().filter(counts).cloned().collect::<Vec<_>>();
+        Self { plugins, game, everything, counted, conditions, people, bases }
     }
 
     /// Lets both play a scene with everything random, which is the same for each seed.
@@ -515,7 +522,11 @@ impl Theatre {
         stage.conditions = self.conditions[0].clone();
         // Few kinds of magic, so that the same one comes again.
         let everything = &self.everything;
-        let magic: Vec<_> = (0..12).map(|_| everything[below(&mut random, everything.len())].clone()).collect();
+        let mut magic: Vec<_> = (0..12).map(|_| everything[below(&mut random, everything.len())].clone()).collect();
+        // Few drugs count how often somebody takes them.
+        if !self.counted.is_empty() && one_in(&mut random, 4) {
+            magic[2] = self.counted[below(&mut random, self.counted.len())].clone();
+        }
         let mut scene = Scene {
             plugins: self.plugins,
             game,
@@ -600,7 +611,7 @@ fn cast(scene: &mut Scene<'_>, channels: &mut [[Channel; 5]], random: &mut Rando
             let is_broken = |id: FormId| {
                 let item = scene.rules.item(id).unwrap();
                 let drug = forms.ingestibles.get(id);
-                drug.and_then(|drug| drug.data.addiction).is_some_and(|addiction| forms.get(addiction).is_none())
+                drug.and_then(|drug| drug.data.addiction).is_some_and(|addiction| !works(scene, addiction.id))
                     || drug.is_none() && item.kind() == Some(SpellKind::Potion)
                     || item.effects.iter().any(|effect| has_no_value(effect, forms))
             };
@@ -664,6 +675,16 @@ fn has_no_value(effect: &Effect<'_>, forms: &Forms) -> bool {
     }
 }
 
+/// Whether the game can let somebody have this addiction, and the drug for it displaces it here as well. That does not
+/// work for what works on its caster, as they may have the drug in a list that ours does not look in.
+fn works(scene: &Scene<'_>, addiction: FormId) -> bool {
+    let forms = &scene.plugins.forms;
+    let item = scene.rules.item(addiction).filter(|_| forms.spells.get(addiction).is_some());
+    let works_on_caster =
+        |effect: &Effect<'_>| effect.nature().is_some_and(|nature| nature.traits.contains(Traits::WORKS_ON_CASTER));
+    item.is_some_and(|item| !item.effects.iter().any(|effect| has_no_value(effect, forms) || works_on_caster(effect)))
+}
+
 /// Something to ask or to end.
 fn question(scene: &Scene<'_>, who: usize, magic: FormId, random: &mut Random) -> (Ask, Option<usize>) {
     let item = scene.rules.item(magic).unwrap();
@@ -677,7 +698,10 @@ fn question(scene: &Scene<'_>, who: usize, magic: FormId, random: &mut Random) -
     let drugs: Vec<_> = scene
         .magic
         .iter()
-        .filter(|(id, _)| scene.plugins.forms.ingestibles.get(*id).is_some_and(|drug| drug.data.addiction.is_some()))
+        .filter(|(id, _)| {
+            let drug = scene.plugins.forms.ingestibles.get(*id);
+            drug.and_then(|drug| drug.data.addiction).is_some_and(|addiction| works(scene, addiction.id))
+        })
         .map(|(id, _)| *id)
         .collect();
     let drug = (!drugs.is_empty()).then(|| pick(random, &drugs));

@@ -11,6 +11,7 @@ const DAMAGE_TYPES: u32 = 0x1400;
 const PROJECTILES: u32 = 0x1500;
 const EFFECTS: u32 = 0x2000;
 const ITEMS: u32 = 0x4000;
+const ADDICTIONS: u32 = 0x3000;
 /// The effect that the game itself makes. Plugins have a record for it too.
 const USAGE_MONITOR: u32 = 0x14b;
 
@@ -20,7 +21,10 @@ const COUNT: u32 = 500;
 const ARCHETYPES: u32 = 50;
 /// The number of the archetype that does damage.
 const DAMAGE: u32 = 45;
+/// The number of the archetype of which only the strongest counts, among those with the same keyword.
+const STRONGEST: u32 = 34;
 const KEYWORD_COUNT: u32 = 5;
+const ADDICTION_COUNT: u32 = 10;
 const VERSION: u16 = 131;
 
 /// A field of a record.
@@ -140,6 +144,7 @@ fn effect(random: &mut Random, place: u32) -> Vec<u8> {
     // Each archetype comes often.
     let archetype = place % ARCHETYPES;
     let associated = match random.below(3) {
+        _ if archetype == STRONGEST => KEYWORDS + place % 2,
         0 => 0,
         // The game takes what a damaging effect works with for a kind of damage without looking.
         1 if archetype != DAMAGE => KEYWORDS + random.below(KEYWORD_COUNT),
@@ -202,8 +207,25 @@ fn enchantment(random: &mut Random, id: u32) -> Vec<u8> {
     record(b"ENCH", id, &fields)
 }
 
+/// What a drug makes of somebody: it is always with them, and has no area. The first one claims to be an ability, which
+/// the game does not give to anybody who gets addicted.
+fn addiction(random: &mut Random, place: u32) -> Vec<u8> {
+    const ABILITY: u32 = 4;
+    const ADDICTION: u32 = 10;
+    let mut fields = Vec::new();
+    for _ in 0..1 + random.below(3) {
+        fields.push(field(b"EFID", &numbers(&[EFFECTS + random.below(COUNT)])));
+        fields.push(field(b"EFIT", &numbers(&[strength(random), 0, whole(random)])));
+    }
+    let kind = if place == 0 { ABILITY } else { ADDICTION };
+    fields.push(field(b"SPIT", &numbers(&[0, 0, kind, 0, 0, 0, 0, 0, 0])));
+    record(b"SPEL", ADDICTIONS + place, &fields)
+}
+
 fn ingestible(random: &mut Random, id: u32) -> Vec<u8> {
-    let data = [cost(random), bits(random, &[0, 1, 16, 17]), 0, 0, 0];
+    let addiction = if random.below(2) == 0 { ADDICTIONS + random.below(ADDICTION_COUNT) } else { 0 };
+    let chance = one_of(random, &[0, 0.1_f32.to_bits(), 0.25_f32.to_bits(), 1.0_f32.to_bits()]);
+    let data = [cost(random), bits(random, &[0, 1, 16, 17]), addiction, chance, 0];
     record(b"ALCH", id, &[magic(random), vec![field(b"ENIT", &numbers(&data))]].concat())
 }
 
@@ -234,6 +256,7 @@ pub fn plugin() -> Vec<u8> {
         items(b"ALCH", ITEMS + 0x2000, ingestible),
         items(b"INGR", ITEMS + 0x3000, ingredient),
     ];
+    let addictions = (0..ADDICTION_COUNT).map(|place| addiction(random, place)).collect::<Vec<_>>();
     let head = record(b"TES4", 0, &[field(b"HEDR", &numbers(&[1.0_f32.to_bits(), 0, 0x800]))]);
     [
         head,
@@ -244,6 +267,7 @@ pub fn plugin() -> Vec<u8> {
         group(b"PROJ", [record(b"PROJ", PROJECTILES, &[])]),
         group(b"MGEF", [usage_monitor()]),
         magic.concat(),
+        group(b"SPEL", addictions),
     ]
     .concat()
 }

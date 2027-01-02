@@ -291,7 +291,7 @@ impl<'a, W: World> Affected<'a, W> {
             if value == health && !survives {
                 healed += 1.0;
             }
-            if healed != 0.0 {
+            if healed != 0.0 && !healed.is_nan() {
                 self.world.change_value(who, Layer::Damage, value, healed, by);
             }
         }

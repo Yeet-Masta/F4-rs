@@ -1,9 +1,9 @@
 //! Drugs make people addicted.
 
-use f4_forms::FormId;
+use f4_forms::{FormId, magic::SpellKind};
 
 use super::{Affected, EffectKey, PerkQuestion, World};
-use crate::magic::{Effect, Source};
+use crate::magic::{Effect, MagicItem, Source};
 
 impl<W: World> Affected<'_, W> {
     /// Finds out whether somebody gets addicted to a drug that they took, and lets the addiction begin.
@@ -44,7 +44,10 @@ impl<W: World> Affected<'_, W> {
         if let Some(monitor) = monitor {
             self.dispel_place(drug, monitor, None, false);
         }
-        self.give(addiction.id, None, false);
+        let is_addiction = |item: &MagicItem<'_>| item.is_permanent() && item.kind() == Some(SpellKind::Addiction);
+        if rules.item(addiction.id).is_some_and(is_addiction) {
+            self.give(addiction.id, None, false);
+        }
         self.displace(addiction.id, drug);
         is_new
     }
