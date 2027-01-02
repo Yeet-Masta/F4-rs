@@ -9,7 +9,7 @@ use std::{
 
 use f4_forms::FormId;
 use f4_gameplay::magic::cast::{Landing, QuickRelease, Release};
-use f4_oracle::game::Game;
+use f4_oracle::{game::Game, records::GameForm};
 
 use crate::{
     original::{self, id_of, place, read, with, write, zeros},
@@ -599,5 +599,35 @@ pub fn state(people: &[usize], (who, source): (usize, usize)) -> State {
             flags: read::<u32>(caster + part::FLAGS) & FLAGS,
             numbers: places.map(|place| read(caster + place)),
         }
+    }
+}
+
+/// Which effects of some magic the game chooses by their places: the main one, the one with the largest area, and those
+/// that put something somewhere. Then whether somebody very large appears.
+pub fn choose(game: &Game, plugins: &Plugins, magic: FormId) -> ([Option<usize>; 2], Vec<usize>, bool) {
+    /// The constructor of `MagicItemDataCollector`, and what it does with each effect.
+    const CREATE: usize = 0x1_40c7_3c90;
+    const LOOK: usize = 0x1_40c7_3d10;
+    /// Places in it.
+    const PLACED: usize = 0x10;
+    const MAIN: usize = 0x28;
+    const WIDEST: usize = 0x38;
+    const IS_GIANT: usize = 0x48;
+    let collector = zeros(0x80);
+    let magic = crate::address(plugins, magic);
+    // SAFETY: the signatures of the originals, which get magic of the game, and the places in what they fill.
+    unsafe {
+        let effects: Vec<usize> = GameForm { address: magic }.array(original::place::EFFECTS_OF_MAGIC);
+        game.function::<unsafe extern "win64" fn(usize, usize)>(CREATE)(collector, magic);
+        let look = game.function::<unsafe extern "win64" fn(usize, usize) -> bool>(LOOK);
+        for &effect in &effects {
+            if !look(collector, effect) {
+                break;
+            }
+        }
+        let find = |address: usize| effects.iter().position(|&effect| effect == address);
+        let placed: Vec<usize> = GameForm { address: collector }.array(PLACED);
+        let chosen = [MAIN, WIDEST].map(|place| find(read(collector + place)));
+        (chosen, placed.into_iter().filter_map(find).collect(), read(collector + IS_GIANT))
     }
 }

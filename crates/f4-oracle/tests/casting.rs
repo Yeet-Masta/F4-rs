@@ -36,7 +36,7 @@ use f4_gameplay::{
             ActiveEffects, Cast, Chosen, Condition, FirstOf, Hit, Rules, SavedEffect, Tuning, ValueKind, ValueWork,
             Work,
         },
-        cast::{Channel, Landing, QuickRelease, Release, Start, Who},
+        cast::{Channel, Choice, Landing, QuickRelease, Release, Start, Who},
     },
 };
 use f4_oracle::{game::Game, numbers::same};
@@ -537,17 +537,8 @@ impl Theatre {
     fn play(&self, seed: u32, act: impl FnOnce(&mut Scene<'_>, &mut Random)) {
         let mut random = Random::new(seed);
         let game = &*self.game;
-        let tuning = Tuning {
-            costs: Costs::default(),
-            resistances: game.settings(seed),
-            difficulty_factors: game.settings(seed),
-            difficulty: Difficulty::Normal,
-            dual_casting: game.settings(seed),
-            ingredients: game.settings(seed),
-            limits: game.settings(0),
-        };
         // A scene of casters needs them for longer than one can say here, and there are not many scenes.
-        let rules = Box::leak(Box::new(Rules::new(&self.plugins.forms, Box::leak(Box::default()), tuning)));
+        let rules = Box::leak(Box::new(Rules::new(&self.plugins.forms, Box::leak(Box::default()), tuning(game, seed))));
         let mut references = References::default();
         let mut stage = Stage::new(self.people.len(), &mut references);
         stage.player = pick(&mut random, &[None, Some(0), Some(2)]);
@@ -643,6 +634,34 @@ fn people_cast_the_same() {
     }
 }
 
+/// The settings of a scene, which the game gets as well.
+fn tuning(game: &Game, seed: u32) -> Tuning {
+    Tuning {
+        costs: Costs::default(),
+        resistances: game.settings(seed),
+        difficulty_factors: game.settings(seed),
+        difficulty: Difficulty::Normal,
+        dual_casting: game.settings(seed),
+        ingredients: game.settings(seed),
+        limits: game.settings(0),
+    }
+}
+
+/// Which effects decide how far all magic reaches.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn the_same_effects_decide() {
+    for plugins in [World::real(), World::made_up()] {
+        let game = plugins.game();
+        let rules = Rules::new(&plugins.forms, Box::leak(Box::default()), tuning(&game, 0));
+        for (id, item) in magic(plugins) {
+            let Choice { main, widest, placed, summons_giant } = Choice::of(&item, &rules);
+            let theirs = casters::choose(&game, plugins, id);
+            assert_eq!(([main, widest], placed, summons_giant), theirs, "{id}");
+        }
+    }
+}
+
 /// Lets somebody cast, or something else happen.
 fn cast(scene: &mut Scene<'_>, channels: &mut [[Channel; 5]], random: &mut Random) {
     let who = below(random, scene.people.len());
@@ -720,14 +739,19 @@ fn has_no_value(effect: &Effect<'_>, forms: &Forms) -> bool {
     }
 }
 
-/// Whether the game can let somebody have this addiction, and the drug for it displaces it here as well. That does not
-/// work for what works on its caster, as they may have the drug in a list that ours does not look in.
+/// Whether the game can let somebody have this addiction, and does it as ours does.
+///
+/// Ours gives its effects to them and nothing else. So it may put nothing on a place, as none of the owner's does. And
+/// what works on its caster is not displaced by the drug, as they may have that in a list that ours does not look in.
 fn works(scene: &Scene<'_>, addiction: FormId) -> bool {
     let forms = &scene.plugins.forms;
     let item = scene.rules.item(addiction).filter(|_| forms.spells.get(addiction).is_some());
     let works_on_caster =
         |effect: &Effect<'_>| effect.nature().is_some_and(|nature| nature.traits.contains(Traits::WORKS_ON_CASTER));
-    item.is_some_and(|item| !item.effects.iter().any(|effect| has_no_value(effect, forms) || works_on_caster(effect)))
+    item.is_some_and(|item| {
+        let fails = |effect: &Effect<'_>| has_no_value(effect, forms) || works_on_caster(effect);
+        !item.effects.iter().any(fails) && Choice::of(item, scene.rules).placed.is_empty()
+    })
 }
 
 /// Something to ask or to end.

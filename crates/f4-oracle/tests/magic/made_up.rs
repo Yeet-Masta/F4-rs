@@ -187,6 +187,11 @@ fn magic(random: &mut Random) -> Vec<Vec<u8>> {
         };
         fields.push(field(b"EFID", &numbers(&[effect])));
         fields.push(field(b"EFIT", &numbers(&[strength(random), whole(random), whole(random)])));
+        if effect != EFFECTS + COUNT && effect % 4 == 0 {
+            // Somebody has to be dead for it. The tests that need conditions answer them themselves.
+            const IS_DEAD: u32 = 46;
+            fields.push(field(b"CTDA", &numbers(&[0, 0, IS_DEAD, 0, 0, 0, 0, 0])));
+        }
     }
     fields
 }
