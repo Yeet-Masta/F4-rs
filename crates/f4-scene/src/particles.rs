@@ -331,10 +331,7 @@ impl Cloud {
     /// Makes particles that are so old at `now`. `size` is a factor for how large they are.
     fn emit(&mut self, origin: usize, now: f32, ages: &[f32], size: f32, random: &mut Random) {
         let Origin { emitter, source, place, amount, rest, .. } = &mut self.origins[origin];
-        let count = ages.len() as f32 * *amount + *rest;
-        *rest = count.fract();
-        // The original looks for ages behind the last one if there are more. They start over here.
-        for &age in ages.iter().cycle().take(count as usize) {
+        for age in emit::multiply(ages, *amount, rest) {
             let life_span = emit::life_span(emitter, random);
             if age > life_span {
                 continue;

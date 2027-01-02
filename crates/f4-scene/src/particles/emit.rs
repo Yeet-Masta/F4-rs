@@ -179,6 +179,15 @@ pub fn anywhere([a, b, c]: [Vec3; 3], random: &mut Random) -> Vec3 {
     a * (1.0 - from_first) + b * ((1.0 - to_last) * from_first) + c * (to_last * from_first)
 }
 
+/// The ages of new particles, if `amount` times as many are to be made. `rest` is what is left of the last one.
+///
+/// If there are more then, their ages start over. The original reads on behind the last one.
+pub fn multiply(ages: &[f32], amount: f32, rest: &mut f32) -> impl Iterator<Item = f32> {
+    let count = ages.len() as f32 * amount + *rest;
+    *rest = count.fract();
+    ages.iter().copied().cycle().take(count as usize)
+}
+
 /// Counts particles to make, and keeps what is left of the last one.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Counter {
@@ -216,6 +225,16 @@ mod tests {
     fn births(share: f32) -> usize {
         let burst = Burst { now: 10.1, from: 10.0, to: 10.1, start: 0.0, stop: 20.0, rate: 100.0 };
         Counter { rest: 0.5 }.count(&burst, share).len()
+    }
+
+    #[test]
+    fn large_bodies_get_more_particles() {
+        let mut rest = 0.5;
+        let mut ages = |amount| multiply(&[0.0, 0.1], amount, &mut rest).collect::<Vec<_>>();
+        assert_eq!(ages(1.0), [0.0, 0.1]);
+        // 2 * 1.75 + 0.5 are 4, and then nothing is left for the next time.
+        assert_eq!(ages(1.75), [0.0, 0.1, 0.0, 0.1]);
+        assert_eq!([ages(0.25), ages(0.25)], [vec![], vec![0.0]]);
     }
 
     #[test]
