@@ -16,11 +16,13 @@ mod around;
 mod edited;
 mod exact;
 mod ground;
+mod ties;
 mod whole;
 
 use std::{
     collections::{BTreeMap, BTreeSet},
     env,
+    sync::OnceLock,
 };
 
 use f4_animation::{
@@ -39,8 +41,8 @@ use self::edited::{Edited, NO_EVENT, first, linked, names, objects, place, text,
 
 /// How near the two have to be.
 ///
-/// Without the estimates that [`exact`] takes out, only the last digits differ. That adds up from bone to bone, and for what
-/// goes on from the step before also from step to step.
+/// Without the estimates that [`exact`] takes out, and what [`ties`] decides, only the last digits differ. That adds up
+/// from bone to bone, and for what goes on from the step before also from step to step.
 #[derive(Clone, Copy, Debug)]
 struct Tolerance {
     /// For rotations and sizes.
@@ -55,9 +57,17 @@ struct Tolerance {
 const NEAR: Tolerance = Tolerance { turn: 5e-4, place: 1e-4, angle: 0.0 };
 /// For modifiers that find the angle from directions, and go on from where they were in the step before. An angle that
 /// comes from its cosine is off by 0.0003 if the cosine is off by its last digit, where the two directions are near.
-const FOLLOWING: Tolerance = Tolerance { turn: 1e-2, place: 1e-2, angle: 2e-2 };
+const FOLLOWING: Tolerance = Tolerance { turn: 1e-3, place: 1e-3, angle: 2e-3 };
+/// For bones that look at something. With a cone for a limit, one that is less than a quarter of a degree from straight
+/// ahead does not turn at all. That makes 0.0022 in a rotation, and just there the last digit decides.
+const LOOKING: Tolerance = Tolerance { turn: 3e-3, place: 3e-3, angle: 0.0 };
 /// For bones on springs, whose places add up from step to step and along an arm.
 const SWINGING: Tolerance = Tolerance { turn: 1e-2, place: 7.5e-3, angle: 0.0 };
+
+/// How much the way of a character in a step may be off, in game units. It is the difference of two places in an
+/// animation. Some that people die or get up with jump by 64 units from one frame to the next, and there the last digit of
+/// where one is between the two is worth this much.
+const WAY: f32 = 5e-4;
 
 /// For legs and arms that bend, by an angle that comes from its cosine.
 const HOLDING: Tolerance = Tolerance { turn: 2e-3, place: 2e-3, angle: 0.0 };
@@ -361,21 +371,33 @@ fn distance(ours: &Placement, theirs: &Bone, tolerance: Tolerance) -> f32 {
     if parts.iter().all(|part| part.is_finite()) { parts.into_iter().fold(0.0, f32::max) } else { f32::INFINITY }
 }
 
-/// Turns everything around a character a little: to the side and up, in radians.
-#[derive(Clone, Copy)]
-struct Nudge(f32, f32);
+/// A step that is hardly another one.
+#[derive(Clone, Copy, Default)]
+struct Nudge {
+    /// How far everything around the character is turned, to the side and up, in radians.
+    side: f32,
+    up: f32,
+    /// How much longer the step is, in seconds.
+    later: f32,
+}
 
 /// The smallest ones come first.
 fn nudges() -> impl Iterator<Item = Nudge> {
+    /// The last digit of the time in an animation, from 2 seconds on.
+    const LATER: f32 = 2.4e-7;
     const SIDES: [[f32; 2]; 8] =
         [[1.0, 0.0], [-1.0, 0.0], [0.0, 1.0], [0.0, -1.0], [1.0, 1.0], [-1.0, -1.0], [1.0, -1.0], [-1.0, 1.0]];
-    [1e-3, 3e-3, 1e-2].into_iter().flat_map(|size| SIDES.map(|[side, up]| Nudge(side * size, up * size)))
+    let times = [1.0, -1.0, 2.0, -2.0].map(|digits| Nudge { later: digits * LATER, ..Nudge::default() });
+    let turns = [1e-3, 3e-3, 1e-2]
+        .into_iter()
+        .flat_map(|size| SIDES.map(|[side, up]| Nudge { side: side * size, up: up * size, ..Nudge::default() }));
+    times.into_iter().chain(turns)
 }
 
 impl Nudge {
     fn apply(&self, around: Around) -> Around {
         let center = around.place.translation;
-        let turn = Quat::from_rotation_z(self.0) * Quat::from_rotation_x(self.1);
+        let turn = Quat::from_rotation_z(self.side) * Quat::from_rotation_x(self.up);
         let moved = |target: Option<Vec3>| target.map(|target| center + turn * (target - center));
         let Around { look, aim, watched_weapon, appointed, .. } = around;
         let [look, aim, watched_weapon, appointed] = [look, aim, watched_weapon, appointed].map(moved);
@@ -401,7 +423,7 @@ impl Step {
         happened: &mut Happened,
     ) -> Result<(), String> {
         let tolerance = happened.tolerance;
-        let moved = distance(&played.motion, &self.motion, tolerance);
+        let moved = distance(&played.motion, &self.motion, Tolerance { place: tolerance.place.max(WAY), ..tolerance });
         if moved > 1.0 {
             return Err(format!("the way is off by {moved}: {:?}, not {:?}", played.motion, self.motion));
         }
@@ -470,11 +492,11 @@ struct Before {
 }
 
 impl Before {
-    /// What comes out if what is around the character is hardly elsewhere.
+    /// What comes out if the step is hardly another one.
     fn again(&self, nudge: Nudge) -> (Graph, Played) {
         let mut graph = self.graph.clone();
         graph.set_around(nudge.apply(self.around));
-        let played = graph.play(self.seconds);
+        let played = graph.play((self.seconds + nudge.later).max(0.0));
         (graph, played)
     }
 }
@@ -527,8 +549,8 @@ fn compare(
         };
         let step = Step { pose: theirs.pose(), motion, events };
         if let Err(problem) = step.check(ours, &played, theirs, &reals, happened) {
-            // Where a small error is enough for the original to take another way, a target that is hardly elsewhere does it
-            // for ours too, in this step or in the last one, which can show only now.
+            // Where a small error is enough for the original to take another way, a step that is hardly another one does it
+            // for ours too: this one, or the last one, which can show only now.
             let mut is_right =
                 |graph: &Graph, played: &Played| step.check(graph, played, theirs, &reals, happened).is_ok();
             let now = nudges().map(|nudge| before.again(nudge)).find(|(graph, played)| is_right(graph, played));
@@ -536,7 +558,7 @@ fn compare(
                 nudges().find_map(|nudge| {
                     let (mut graph, _) = last.as_ref()?.again(nudge);
                     given.iter().for_each(|input| _ = input.apply(&mut graph));
-                    let (graph, played) = Before { graph, around, seconds }.again(Nudge(0.0, 0.0));
+                    let (graph, played) = Before { graph, around, seconds }.again(Nudge::default());
                     is_right(&graph, &played).then_some((graph, played))
                 })
             });
@@ -555,17 +577,10 @@ fn compare(
     Ok(())
 }
 
-/// This lamp points straight down in its animation, so its heading means nothing, and is half a turn or none by rounding.
-const STRAIGHT_DOWN: &str = r"lights\spotlightdetect01\";
-/// In the neck of super mutants, the angles at rest are 0 but for rounding, whose sign decides in the original whether a
-/// limit counts. With ours it does, as it does for people in the game.
-const ROUNDED: &str = r"actors\supermutant\";
-const ROUNDED_TOLERANCE: Tolerance = Tolerance { turn: 0.03, ..FOLLOWING };
-
 /// How many runs there are for each modifier, each with a seed of its own.
 ///
-/// With 5, about one modifier in thirty still differs that looks at something with settings that no file has. All others
-/// agree.
+/// With 40, about one in 500 that look at something still differs: it stops a step sooner or later than the game's. The
+/// original takes it that a bone has arrived from 0.004363 radians on, and there the last digit of a cosine is 0.00001.
 fn runs() -> u32 {
     env::var("F4_BONE_RUNS").map_or(1, |runs| runs.parse().expect("F4_BONE_RUNS is a number"))
 }
@@ -611,6 +626,23 @@ impl Default for Plan<'_> {
     }
 }
 
+/// The graphs that have an object of a class, by their paths below `Meshes`. All files are read only once in a process, as
+/// that takes some seconds.
+fn graphs_with(behaviors: Behaviors, class: &str) -> Vec<&'static str> {
+    static CLASSES: OnceLock<Vec<(&str, BTreeSet<String>)>> = OnceLock::new();
+    let classes = CLASSES.get_or_init(|| {
+        let paths = behaviors.files().into_iter().filter_map(|path| path.strip_prefix(r"meshes\"));
+        let graphs = paths.filter(|path| path.ends_with(".hkx") && !path.contains(r"\animations\"));
+        let classes = graphs.filter_map(|path| {
+            let data = read(behaviors, path)?;
+            let file = Packfile::read(&data).ok()?;
+            Some((path, file.objects().map(|object| object.class_name().to_owned()).collect()))
+        });
+        classes.collect()
+    });
+    classes.iter().filter(|(_, classes)| classes.contains(class)).map(|(path, _)| *path).collect()
+}
+
 /// Runs modifiers of a class alone. `change` changes something more about each.
 fn compare_modifiers(plan: &Plan, mut change: impl FnMut(&mut Edited, &Packfile, Object, &mut Random)) -> Happened {
     const SHOWN: usize = 5;
@@ -619,25 +651,16 @@ fn compare_modifiers(plan: &Plan, mut change: impl FnMut(&mut Edited, &Packfile,
     game.leave_bones_alone();
     around::stand_in(game);
     exact::unpack_exactly(game);
+    ties::decide(game);
     let mut happened = Happened::nothing(plan.tolerance);
     let mut problems = Vec::new();
     let wanted = env::var("F4_BONE_FILES").unwrap_or_default().to_ascii_lowercase();
-    let paths = game.behaviors().files();
-    for path in paths.into_iter().filter_map(|path| path.strip_prefix(r"meshes\")) {
-        if !path.ends_with(".hkx") || path.contains(r"\animations\") || path.starts_with(STRAIGHT_DOWN) {
-            continue;
-        }
-        if !path.contains(&wanted) {
-            continue;
-        }
+    let paths = graphs_with(game.behaviors(), plan.class);
+    for path in paths.into_iter().filter(|path| path.contains(&wanted)) {
         let data = read(game.behaviors(), path).unwrap();
         let Ok(file) = Packfile::read(&data) else { continue };
         let of_class =
             |class: &str| -> Vec<Object> { file.objects().filter(|object| object.class_name() == class).collect() };
-        happened.tolerance = plan.tolerance;
-        if path.starts_with(ROUNDED) && plan.class == "BSLookAtModifier" {
-            happened.tolerance = ROUNDED_TOLERANCE;
-        }
         // These get their animation from elsewhere.
         let chosen = of_class("DynamicAnimationTaggingGenerator").into_iter();
         let chosen: Vec<_> = chosen.filter_map(|holder| Some(linked(holder, "pDefaultGenerator")?.place())).collect();
@@ -678,6 +701,8 @@ fn compare_modifiers(plan: &Plan, mut change: impl FnMut(&mut Edited, &Packfile,
     let count = problems.len();
     problems.truncate(SHOWN);
     assert!(count == 0, "{count} of {} differ:\n{}", happened.modifiers, problems.join("\n\n"));
+    // So rare are steps that an error in the last digits decides. More of them would hide something else.
+    assert!(happened.nudged <= 1 + happened.steps / 1000, "{happened:?}");
     happened
 }
 
@@ -701,7 +726,7 @@ fn bodies_twist_as_in_the_game() {
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn heads_look_at_the_same_things_as_in_the_game() {
-    let plan = Plan { name: "zl", class: "BSLookAtModifier", steps: 150, tolerance: FOLLOWING, ..Plan::default() };
+    let plan = Plan { name: "zl", class: "BSLookAtModifier", steps: 150, tolerance: LOOKING, ..Plan::default() };
     let happened = compare_modifiers(&plan, leave);
     assert!(happened.modifiers > 15 && happened.bent > 1000, "{happened:?}");
 }
@@ -711,11 +736,11 @@ fn heads_look_at_the_same_things_as_in_the_game() {
 #[ignore = "needs the game's executable and files"]
 fn captured_poses_count_as_in_the_game() {
     let captures = [
-        ("zcl", "BSLookAtModifier", "BSLookAtCapturePoseModifier"),
-        ("zcd", "BSDirectAtModifier", "BSDirectAtCapturePoseModifier"),
+        ("zcl", "BSLookAtModifier", "BSLookAtCapturePoseModifier", LOOKING),
+        ("zcd", "BSDirectAtModifier", "BSDirectAtCapturePoseModifier", FOLLOWING),
     ];
-    for (name, class, capture) in captures {
-        let plan = Plan { name, class, before: Some(capture), rounds: 6, tolerance: FOLLOWING, ..Plan::default() };
+    for (name, class, capture, tolerance) in captures {
+        let plan = Plan { name, class, before: Some(capture), rounds: 6, tolerance, ..Plan::default() };
         let happened = compare_modifiers(&plan, |edited, _, modifier, random| {
             edited.put(place(modifier, "enable"), &[1]);
             if class == "BSLookAtModifier" {
@@ -735,6 +760,17 @@ fn flip(edited: &mut Edited, object: Object, members: &[&str], random: &mut Rand
     edited.put(place(object, member), &[u8::from(!value)]);
 }
 
+/// Whether a bone has axes that nothing uses, as it has others by their numbers, and that are not at right angles. With
+/// these, the next bone can be to the left or to the right by a large angle, and only rounding would say which.
+fn has_odd_axes(bone: Object) -> bool {
+    let [forward, up] = ["fwdAxisLS", "upAxisLS"].map(|member| match bone.get(member) {
+        Some(Value::Vector(axis)) => axis.truncate().normalize_or_zero(),
+        _ => panic!("no {member}"),
+    });
+    let Some(Value::Bool(has_others)) = bone.get("specifyAxesByColor") else { panic!("no kind of axes") };
+    has_others && forward.dot(up).abs() > 1e-3
+}
+
 /// Settings that no file of the game has together.
 #[test]
 #[ignore = "needs the game's executable and files"]
@@ -747,17 +783,17 @@ fn other_settings_do_the_same_as_in_the_game() {
         edited.put(place(twist, "twistAngle"), &random.between(-90.0, 90.0).to_le_bytes());
     });
     assert!(happened.bent > 500, "{happened:?}");
-    // Where a cone is the limit, the angle comes from the cosine of two directions whose lengths are estimates, which for
-    // small angles is off by far more than the lengths are. It adds up from bone to bone.
-    let in_cones = Tolerance { turn: 3e-2, place: 2e-2, ..FOLLOWING };
-    let happened = compare_modifiers(&plan("zol", "BSLookAtModifier", in_cones), |edited, _, look, random| {
+    let happened = compare_modifiers(&plan("zol", "BSLookAtModifier", LOOKING), |edited, _, look, random| {
         let flags =
             ["useIndividualLimitAngles", "continueLookOutsideOfLimit", "useBoneGains", "clampAdditive", "additive"];
         flip(edited, look, &flags, random);
         flip(edited, look, &flags, random);
         edited.put(place(look, "characterType"), &[random.below(2) as u8]);
         for bone in objects(look, "bones") {
-            flip(edited, bone, &["rotateAboutAxes", "specifyAxesByColor"], random);
+            let member = ["rotateAboutAxes", "specifyAxesByColor"][random.below(2) as usize];
+            if member == "rotateAboutAxes" || !has_odd_axes(bone) {
+                flip(edited, bone, &[member], random);
+            }
             edited.put(place(bone, "limitAngleDegrees"), &random.between(5.0, 60.0).to_le_bytes());
         }
     });
