@@ -9,8 +9,11 @@ use super::{Contact, Event, Kind, Moment, Projectile, State, Struck, contact::la
 const MOST_PENETRATED: usize = 3;
 
 impl Projectile {
-    /// Lets a line hit what it meets, the nearest first. Gives how far away the first thing is that counts as a hit.
+    /// Lets a line hit what it meets, the nearest first. Gives whether anything of that counts.
     pub(super) fn strike(&mut self, [from, to]: [Vec3; 2], contacts: &[Contact], moment: &mut Moment<'_>) -> bool {
+        if contacts.is_empty() {
+            return false;
+        }
         let is_line = self.state.contains(State::IS_LINE);
         let most = if self.state.contains(State::PENETRATES) { MOST_PENETRATED } else { 1 };
         let mut hits = 0;
@@ -30,7 +33,8 @@ impl Projectile {
                 continue;
             }
             way = (to - from) * contact.part_of_way;
-            if self.counts(contact) {
+            let counts = self.counts(contact);
+            if counts {
                 let mut contact = *contact;
                 if is_line {
                     let distance = way.length();
@@ -55,7 +59,7 @@ impl Projectile {
             } else if let Some(key) = contact.struck.key() {
                 trigger(contact, key, moment.events);
             }
-            if is_line && self.counts(contact) {
+            if is_line && counts {
                 last = Some((way.length(), contact));
             }
             if contact.layer == layer::WATER {
@@ -106,32 +110,31 @@ impl Projectile {
 
     /// Puts a beam between the weapon and what it hit. One that stays on then looks anew for what is in its way.
     fn place_beam(&mut self, is_continuous: bool, moment: &Moment<'_>) {
-        let muzzle = moment.surroundings.muzzle(self);
-        let first_hit = self.impacts.first().map(|impact| impact.contact.point);
-        if let Some(muzzle) = muzzle
-            && !self.state.contains(State::HAS_OWN_ORIGIN)
-        {
+        let has_own_origin = self.state.contains(State::HAS_OWN_ORIGIN);
+        let hit = self.impacts.first().map(|impact| impact.contact.point);
+        let Some(muzzle) = moment.surroundings.muzzle(self) else { return };
+        if !has_own_origin {
             self.position = muzzle.position;
-            if let Some(point) = first_hit {
-                self.range = (point - self.position).length();
+            if let Some(hit) = hit {
+                self.range = (hit - self.position).length();
             }
         }
         if is_continuous {
-            if let Some(muzzle) = muzzle {
-                self.heading = muzzle.heading;
-                self.pitch = muzzle.pitch;
-            }
+            self.position = muzzle.position;
+            self.heading = muzzle.heading;
+            self.pitch = muzzle.pitch;
             self.range = self.design.range;
+            self.distance = 0.0;
             let way = self.line_ahead();
             if let Kind::Beam(beam) = &mut self.kind {
                 self.power = beam.first_power;
                 beam.asked = Some(way);
             }
-        } else if let Some(point) = first_hit
-            && self.is_from_person
-            && !self.state.contains(State::HAS_OWN_ORIGIN)
-        {
-            let way = (point - self.position).normalize_or_zero();
+        } else if has_own_origin || !self.is_from_person {
+            self.heading = muzzle.heading;
+            self.set_pitch(muzzle.pitch);
+        } else if let Some(hit) = hit {
+            let way = hit - self.position;
             self.heading = way.x.atan2(way.y);
             self.set_pitch(-way.z.atan2(way.truncate().length()));
         }

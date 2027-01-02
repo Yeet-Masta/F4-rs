@@ -6,6 +6,7 @@
 
 use std::{cell::RefCell, ffi::c_void};
 
+use f4_core::maths::{AngleOrder, rotation};
 use f4_formats::plugin::Tag;
 use f4_oracle::game::Game;
 use glam::Vec3;
@@ -111,6 +112,7 @@ pub enum Seen {
     Parted,
     Noticed,
     Sprayed { point: Vec3, size: f32 },
+    Stretched(f32),
 }
 
 impl Seen {
@@ -134,6 +136,7 @@ impl Seen {
             Self::Parted => ("Parted", [None; 2]),
             Self::Noticed => ("Noticed", [None; 2]),
             Self::Sprayed { .. } => ("Sprayed", [None; 2]),
+            Self::Stretched(_) => ("Stretched", [None; 2]),
         }
     }
 
@@ -146,6 +149,7 @@ impl Seen {
             Self::Exploded { place, scale, .. } => place.extend(scale).to_array().to_vec(),
             Self::Thrown { velocity: vector } | Self::Spun { spin: vector } => vector.to_array().to_vec(),
             Self::Damped(damping) => damping.to_vec(),
+            Self::Stretched(part) => vec![part],
             _ => Vec::new(),
         }
     }
@@ -187,8 +191,12 @@ pub struct Stage {
     pub shooter: u32,
     /// Whether a limb is off that was hit.
     pub has_lost_limb: bool,
-    /// Where the lines of the last questions went.
-    pub asked: Vec<[Vec3; 2]>,
+    /// The line that the last question was about, as the original stores it: where it starts, and its way with a factor.
+    pub line: [[f32; 4]; 2],
+    /// Where the weapon is: its place, heading and pitch.
+    pub muzzle: Option<(Vec3, [f32; 2])>,
+    /// The projectile, if it has a model.
+    pub with_model: usize,
 }
 
 thread_local! {
@@ -263,14 +271,24 @@ fn world() -> usize {
         const HAVOK: usize = 0x60;
         const MODIFIERS: usize = 0x150;
         const MOTIONS: usize = 0xe0;
+        const CAPACITY: usize = 0x2c;
+        const LOWEST: usize = 0x1c0;
+        const HIGHEST: usize = 0x1d0;
         let (world, havok) = (zeros(0x200), zeros(0x1000));
         put(world, HAVOK, havok);
         put(havok, MODIFIERS, zeros(0x1000));
         put(havok, BODIES, zeros(0x1000));
+        put(havok, CAPACITY, 0x1000_u32);
+        put(havok, LOWEST, [-1e9_f32; 4]);
+        put(havok, HIGHEST, [1e9_f32; 4]);
         put(havok, MOTIONS, zeros(0x1000));
         world
     });
     WORLD.with(|&world| world)
+}
+
+extern "win64" fn middle_of_world(_world: usize, middle: usize) {
+    put(middle, 0, [0.0_f32; 4]);
 }
 
 extern "win64" fn world_of_cell(_cell: usize) -> usize {
@@ -338,7 +356,6 @@ extern "win64" fn cast_shape(_world: usize, query: usize, _rotation: usize, coll
     let from = vector(query + ORIGIN);
     let way = vector(query + DIRECTION);
     STAGE.with_borrow_mut(|stage| {
-        stage.asked.push([from, from + way]);
         let found = crossings(&stage.walls, [from, from + way]);
         for (index, crossing) in found.iter().enumerate() {
             let hit = get::<usize>(collector, HITS) + index * SIZE;
@@ -484,13 +501,165 @@ extern "win64" fn water_level(_cell: usize, _place: usize, level: *mut f32) -> b
     water.is_some()
 }
 
-extern "win64" fn finds_ground(_world: usize, question: usize) -> bool {
-    const NORMAL: usize = 0x70;
+/// Places in a question about a line: where it starts, its way, the normal of what is met, and which layers count.
+const START: usize = 0x20;
+const WAY: usize = 0x30;
+const NORMAL: usize = 0x70;
+const LAYERS: usize = 0xc8;
+
+/// What the line meets that the last question was about.
+fn met() -> Vec<Crossing> {
+    STAGE.with_borrow(|stage| {
+        let [start, way] = stage.line.map(|[x, y, z, _]| Vec3 { x, y, z });
+        // As the original works out the end.
+        crossings(&stage.walls, [start, way * stage.line[1][3] + start])
+    })
+}
+
+/// Stands in for `bhkWorld::PickObject`, which cones also use to look for the ground.
+extern "win64" fn ask(_world: usize, question: usize) -> bool {
+    if get::<u64>(question, LAYERS) != 0 {
+        return finds_ground(question);
+    }
+    STAGE.with_borrow_mut(|stage| stage.line = [get(question, START), get(question, WAY)]);
+    !met().is_empty()
+}
+
+extern "win64" fn count_met(_question: usize) -> u32 {
+    met().len() as u32
+}
+
+extern "win64" fn one_met(_question: usize, index: u32, hit: usize) {
+    const IS_RAY: u32 = 1;
+    let crossing = met()[index as usize];
+    STAGE.with_borrow(|stage| {
+        let wall = &stage.walls[crossing.wall];
+        put(hit, 0, crossing.point.extend(0.0).to_array());
+        put(hit, 0x10, wall.normal.extend(0.0).to_array());
+        put(hit, 0x20, crossing.part);
+        put(hit, 0x40, crossing.wall as u32);
+        put(hit, 0x44, 0_u16);
+        put(hit, 0x48, wall.piece);
+        put(hit, 0x4c, wall.layer | 1 << 16);
+        put(hit, 0x50, u64::from(crossing.is_inside));
+        put(hit, 0x58, IS_RAY);
+    });
+}
+
+extern "win64" fn part_of_hit(_question: usize, hit: usize) -> f32 {
+    get(hit, 0x20)
+}
+
+extern "win64" fn is_inside(hit: usize) -> bool {
+    get::<u64>(hit, 0x50) != 0
+}
+
+extern "win64" fn object_of_this_body(body: usize) -> usize {
+    get(body, 0x88)
+}
+
+/// A node of the scene that does nothing, whatever it is asked to do.
+fn node(id: u32) -> usize {
+    const FUNCTIONS: usize = 0x200;
+    thread_local!(static DOES_NOTHING: usize = {
+        let table = zeros(FUNCTIONS * 8);
+        (0..FUNCTIONS).for_each(|index| put(table, index * 8, nothing as *const c_void));
+        table
+    });
+    let node = zeros(0x400);
+    put(node, 0, DOES_NOTHING.with(|&table| table));
+    put(node, 8, 1000_u32);
+    put(node, ID_OF_NODE, id);
+    node
+}
+
+const ID_OF_NODE: usize = 0x300;
+
+extern "win64" fn reference_of_node(node: usize) -> usize {
+    if node == 0 { 0 } else { reference_of_body(0, get(node, ID_OF_NODE)) }
+}
+
+extern "win64" fn model(reference: usize) -> usize {
+    thread_local!(static MODEL: usize = node(0));
+    let has_model = STAGE.with_borrow(|stage| stage.with_model == reference);
+    if has_model { MODEL.with(|&model| model) } else { 0 }
+}
+
+extern "win64" fn zero() -> f32 {
+    0.0
+}
+
+extern "win64" fn muzzle(_projectile: usize, place: *mut [f32; 3]) -> bool {
+    let muzzle = STAGE.with_borrow(|stage| stage.muzzle);
+    if let Some((muzzle, _)) = muzzle {
+        // SAFETY: the game wants to have the place there.
+        unsafe { *place = muzzle.to_array() };
+    }
+    muzzle.is_some()
+}
+
+extern "win64" fn rotation_of_muzzle(_projectile: usize, rotation: *mut [[f32; 4]; 3]) {
+    let [heading, pitch] = STAGE.with_borrow(|stage| stage.muzzle).unwrap_or_default().1;
+    let turned = rotation::from_angles(AngleOrder::Zxy, Vec3::new(pitch, 0.0, heading));
+    // SAFETY: the game wants to have the three axes there.
+    unsafe { *rotation = turned.to_cols_array_2d().map(|[x, y, z]| [x, y, z, 0.0]) };
+}
+
+extern "win64" fn aim(launch: usize) -> bool {
+    let (place, [heading, pitch]) = STAGE.with_borrow(|stage| stage.muzzle).unwrap_or_default();
+    put(launch, 0, place.to_array());
+    put(launch, 0x4c, heading);
+    put(launch, 0x50, pitch);
+    true
+}
+
+/// What a question has where it counts its users of something, which has to be nothing.
+const SHARED: usize = 0x38;
+
+extern "win64" fn empty_request(request: usize) -> usize {
+    put(request, SHARED, 0_usize);
+    request
+}
+
+extern "win64" fn request(request: usize, question: usize) -> usize {
+    STAGE.with_borrow_mut(|stage| stage.line = [get(question, START), get(question, WAY)]);
+    empty_request(request)
+}
+
+extern "win64" fn number_of_request(number: usize) -> usize {
+    put(number, 0, 1_u64);
+    number
+}
+
+extern "win64" fn is_answered() -> u32 {
+    1
+}
+
+extern "win64" fn has_met() -> bool {
+    !met().is_empty()
+}
+
+extern "win64" fn question_of_request(question: usize) -> usize {
+    let [start, way] = STAGE.with_borrow(|stage| stage.line);
+    (0..0xe0).step_by(8).for_each(|offset| put(question, offset, 0_u64));
+    put(question, START, start);
+    put(question, WAY, way);
+    question
+}
+
+extern "win64" fn stretch(_model: usize, _name: usize, part: f32) {
+    note(Seen::Stretched(part));
+}
+
+fn finds_ground(question: usize) -> bool {
     put(question, NORMAL, Vec3::Z.extend(0.0).to_array());
     STAGE.with_borrow(|stage| stage.ground.is_some())
 }
 
-extern "win64" fn part_of_way(_question: usize) -> f32 {
+extern "win64" fn part_of_way(question: usize) -> f32 {
+    if get::<u64>(question, LAYERS) == 0 {
+        return met()[0].part;
+    }
     STAGE.with_borrow(|stage| stage.ground.unwrap_or(1.0))
 }
 
@@ -548,8 +717,13 @@ extern "win64" fn show(
     note(Seen::Shown { owner: index_of(reference), point: vector(point), normal: vector(normal) });
 }
 
+/// Lines leave the whole way to the hit where others have a direction. All who read it take only its direction.
+pub fn direction_of(way: Vec3) -> Vec3 {
+    if (way.length() - 1.0).abs() > 1e-3 { way.normalize_or_zero() } else { way }
+}
+
 extern "win64" fn push(_projectile: usize, point: usize, direction: usize, _body: u32) {
-    note(Seen::Pushed { point: vector(point), direction: vector(direction) });
+    note(Seen::Pushed { point: vector(point), direction: direction_of(vector(direction)) });
 }
 
 extern "win64" fn hurt(_queue: usize, _projectile: usize, person: usize) {
@@ -629,13 +803,38 @@ pub extern "win64" fn impale(projectile: usize) {
 }
 
 /// What is always answered here, by the address of the original's function.
-const ANSWERED: [(usize, *const c_void); 67] = [
+const ANSWERED: [(usize, *const c_void); 92] = [
+    (0x140fcd4a0, nothing as *const c_void), // Projectile::Update3D
+    (0x141d72e40, count_met as *const c_void),
+    (0x141d72e60, one_met as *const c_void),
+    (0x141d73040, part_of_hit as *const c_void),
+    (0x141d73090, nothing as *const c_void), // whether the parts of a person have to be looked at instead
+    (0x141d72f60, nothing as *const c_void), // bhkPickData::SortAllCollectorHits
+    (0x141d8d220, is_inside as *const c_void),
+    (0x141d7f270, object_of_this_body as *const c_void),
+    (0x140408580, reference_of_node as *const c_void),
+    (0x140405e50, model as *const c_void),
+    (0x140fa5860, zero as *const c_void),    // how long the model of a beam is
+    (0x140fa6110, nothing as *const c_void), // the bounds of its parts
+    (0x140fd0f10, muzzle as *const c_void),
+    (0x140fd55f0, rotation_of_muzzle as *const c_void),
+    (0x140fcada0, aim as *const c_void),
+    (0x141dbedb0, empty_request as *const c_void),
+    (0x141dbedf0, request as *const c_void),
+    (0x141dbcc70, number_of_request as *const c_void),
+    (0x141dbcea0, is_answered as *const c_void),
+    (0x141dbf500, has_met as *const c_void),
+    (0x141dbf580, nothing as *const c_void), // what sorts the hits of a request
+    (0x140fa66a0, question_of_request as *const c_void),
+    (0x14081d410, stretch as *const c_void),
+    (0x141ac9a70, nothing as *const c_void), // the sounds
+    (0x141d6e6f0, middle_of_world as *const c_void),
     (0x140fa8b20, has_sight as *const c_void),  // ConeProjectile::CheckLOS
     (0x14063bb20, same_force as *const c_void), // what the material of something makes of a force
     (0x141d6d180, push_away as *const c_void),
     (0x141d6d1b0, spin as *const c_void),
     (0x1403b4d90, water_level as *const c_void),
-    (0x141d70640, finds_ground as *const c_void),
+    (0x141d70640, ask as *const c_void),
     (0x141d72ff0, part_of_way as *const c_void),
     (0x1407d6760, spray as *const c_void),
     (0x140fd1d60, nothing as *const c_void), // the material of the ground
@@ -704,6 +903,9 @@ pub fn prepare(game: &mut Game) {
     /// Havok's scale and its inverse, as the files of projectiles have them, as numbers and as vectors.
     const TO_HAVOK: usize = 0x145ad6ef8;
     const FROM_HAVOK: usize = 0x145ad6f50;
+    /// The same for flames and for questions about lines, and for beams.
+    const TO_HAVOK_ELSEWHERE: [usize; 2] = [0x145ad6d34, 0x1459d6ff8];
+    const TO_HAVOK_FOR_BEAMS: usize = 0x145ad6c30;
     /// The same for cones. What they write into their shape stays in the units of physics.
     const FROM_HAVOK_FOR_CONES: usize = 0x1437b2ae0;
     /// Where the game keeps the object of V.A.T.S.
@@ -718,6 +920,8 @@ pub fn prepare(game: &mut Game) {
         *game.global(TO_HAVOK) = 1.0_f32;
         *game.global(FROM_HAVOK) = [1.0_f32; 4];
         *game.global(FROM_HAVOK_FOR_CONES) = 1.0_f32;
+        TO_HAVOK_ELSEWHERE.map(|address| *game.global(address) = 1.0_f32);
+        *game.global(TO_HAVOK_FOR_BEAMS) = [1.0_f32; 4];
         *game.global(VATS) = zeros(0x100);
     }
     number_references(game);
@@ -782,6 +986,10 @@ pub fn set(game: &Game, walls: Vec<Wall>, references: Vec<usize>, has_lost_limb:
     const FILTER: usize = 0x44;
     const SHAPE: usize = 0x48;
     const IS_MOVABLE: u32 = 1 << 1;
+    const IS_FIXED: u32 = 1;
+    /// Where a body has its collision object, and that its node.
+    const OBJECT: usize = 0x88;
+    const NODE: usize = 0x10;
     /// The part of a body that shields are.
     const SHIELD: u32 = 0x1200;
     let bodies_of_world: usize = get(get(world(), 0x60), BODIES);
@@ -795,8 +1003,11 @@ pub fn set(game: &Game, walls: Vec<Wall>, references: Vec<usize>, has_lost_limb:
                 let filter = wall.layer | if wall.is_shield { SHIELD } else { 0 };
                 put(object, BODY_OF_OBJECT + FILTER, filter);
                 put(object, BODY_OF_OBJECT + SHAPE, usize::from(wall.material));
-                let flags = if wall.is_movable { IS_MOVABLE } else { 0_u32 };
-                put(bodies_of_world + index * SIZE_OF_BODY + FLAGS, 0, flags);
+                let flags = if wall.is_movable { IS_MOVABLE } else { IS_FIXED };
+                let body = bodies_of_world + index * SIZE_OF_BODY;
+                put(body, FLAGS, flags);
+                put(body, OBJECT, object);
+                put(object, NODE, node(index as u32));
             }
             object
         })

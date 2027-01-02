@@ -1,7 +1,5 @@
 //! What our projectiles find around them in the tests, and what they do in the words of the [stage](crate::stage).
 
-use std::cell::Cell;
-
 use f4_core::maths::Transform;
 use f4_forms::{FormId, FormType, Link, explosion::Explosion, physics::MaterialType, projectile::Projectile as Record};
 use f4_gameplay::projectile::{
@@ -40,7 +38,7 @@ pub struct Around {
     pub has_lost_limb: bool,
     /// An explosion of the game.
     pub explosion: usize,
-    pub muzzle: Cell<Option<Muzzle>>,
+    pub muzzle: Option<Muzzle>,
     /// How many percent of arrows a shield lets fall down.
     pub shield_chance: f32,
     pub water: Option<f32>,
@@ -49,7 +47,6 @@ pub struct Around {
     pub player_chance: f32,
     pub traits: Vec<Traits>,
     pub is_outside: bool,
-    pub asked: Cell<usize>,
     /// Whether somebody fired, and not a trap or nobody.
     pub has_person_as_shooter: bool,
     references: Vec<usize>,
@@ -67,14 +64,13 @@ impl Around {
             walls: Vec::new(),
             has_lost_limb: false,
             explosion: game.create_form(Explosion::TAG).unwrap().address,
-            muzzle: Cell::default(),
+            muzzle: None,
             player_chance: 100.0,
             shield_chance: 0.0,
             water: None,
             ground: None,
             traits: vec![Traits::default(); references.len()],
             is_outside: false,
-            asked: Cell::default(),
             keys: references.iter().map(|_| keys.insert(())).collect(),
             has_person_as_shooter: false,
             references,
@@ -140,7 +136,7 @@ impl Around {
     }
 
     /// The contacts for the crossings of a way.
-    fn contacts(&self, way: [Vec3; 2], contacts: &mut Vec<Contact>) {
+    fn contacts(&self, way: [Vec3; 2], is_line: bool, contacts: &mut Vec<Contact>) {
         contacts.extend(stage::crossings(&self.walls, way).into_iter().map(|crossing| {
             let wall = &self.walls[crossing.wall];
             let struck = match wall.owner {
@@ -164,7 +160,7 @@ impl Around {
                 layer: wall.layer,
                 body: Some(self.bodies[crossing.wall]),
                 piece: wall.piece,
-                is_inside: false,
+                is_inside: is_line && crossing.is_inside,
                 is_trigger: wall.is_trigger,
                 is_movable: wall.is_movable,
                 material: (wall.material > 0).then(|| Material {
@@ -180,12 +176,11 @@ impl Around {
 
 impl Surroundings for Around {
     fn sweep(&self, _projectile: &Projectile, way: [Vec3; 2], contacts: &mut Vec<Contact>) {
-        self.contacts(way, contacts);
+        self.contacts(way, false, contacts);
     }
 
     fn line(&self, _projectile: &Projectile, way: [Vec3; 2], contacts: &mut Vec<Contact>) {
-        self.asked.set(self.asked.get() + 1);
-        self.contacts(way, contacts);
+        self.contacts(way, true, contacts);
     }
 
     fn aim_point(&self, projectile: &Projectile) -> Option<Vec3> {
@@ -193,7 +188,7 @@ impl Surroundings for Around {
     }
 
     fn muzzle(&self, _projectile: &Projectile) -> Option<Muzzle> {
-        self.muzzle.get()
+        self.muzzle
     }
 
     fn loaded_area(&self) -> Option<[Vec3; 2]> {
@@ -304,13 +299,14 @@ pub fn seen_by_ours(around: &Around, events: &[Event]) -> Vec<Seen> {
             Event::RaisedDust(ground) => {
                 seen.push(Seen::Shown { owner: None, point: ground.point, normal: ground.normal });
             }
+            Event::Stretched(part) => seen.push(Seen::Stretched(*part)),
             Event::Sprayed { place, size } => seen.push(Seen::Sprayed { point: *place, size: *size }),
             Event::Pushed(push) => {
                 seen.push(Seen::Thrown { velocity: push.direction * push.force });
                 seen.push(Seen::Spun { spin: push.spin * push.force });
             }
             // Only ours says these in this way. Where they matter, a test looks at them itself.
-            Event::PassedBy { .. } | Event::ShowedTrail | Event::Stretched(_) | Event::Cast { .. } => {}
+            Event::PassedBy { .. } | Event::ShowedTrail | Event::Cast { .. } => {}
         }
     }
     seen

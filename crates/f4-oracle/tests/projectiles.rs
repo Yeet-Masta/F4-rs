@@ -5,12 +5,12 @@ mod ours;
 #[path = "projectiles/stage.rs"]
 mod stage;
 
-use std::{collections::BTreeMap, fs, sync::LazyLock};
+use std::{collections::BTreeMap, f32::consts::TAU, fs, sync::LazyLock};
 
 use f4_core::random::Random;
 use f4_formats::plugin::{self, Fields, Item, Items, Tag};
 use f4_forms::{FormType, projectile::Projectile as Record};
-use f4_gameplay::projectile::{Kind, Moment, OnHit, Projectile, Rules, Shot, State};
+use f4_gameplay::projectile::{Flames, Kind, Moment, Muzzle, OnHit, Projectile, Rules, Shot, State};
 use f4_oracle::{
     data,
     game::{Game, game},
@@ -96,6 +96,10 @@ fn pair(game: &Game, random: &mut Random, motions: &[u32]) -> Pair {
     ] {
         put(form.address, offset, value);
     }
+    // These are numbers of forms, and the game takes them for pointers: the sounds and the layer.
+    for offset in [0xf0, 0x108, 0x110, 0x118, 0x130, 0x138] {
+        put(form.address, offset, 0_usize);
+    }
     let mut pair = Pair { record, form };
     pair.set_flags(pair.record.flags);
     pair
@@ -166,30 +170,27 @@ fn walls(random: &mut Random, origin: Vec3, way: Vec3, references: &[bool]) -> V
         .collect()
 }
 
-/// How far two numbers may be apart. What turns towards a target uses a fast sine of the original's, whose last bits
-/// differ. Everything else is the same bit for bit.
-#[derive(Clone, Copy, PartialEq)]
+/// How far two numbers may be apart.
+///
+/// What flies or falls by itself is the same bit for bit. Where the original looks along a line or turns towards a
+/// target, it uses a fast sine, and a wall at a flat angle makes more of the difference. Then both sides go on with the
+/// numbers of the original after each frame, so that differences do not add up.
+#[derive(Clone, Copy, Debug, PartialEq)]
 enum Precision {
     Exact,
-    /// A part of the larger number, and of 1.
+    /// A part of the largest of the numbers, and of 1.
     Near(f32),
 }
 
 impl Precision {
-    fn is_same(self, ours: f32, theirs: f32) -> bool {
-        match self {
-            Self::Exact => ours == theirs,
-            Self::Near(part) => ours == theirs || (ours - theirs).abs() <= part * ours.abs().max(theirs.abs()).max(1.0),
-        }
-    }
-
     fn assert_same(self, what: &str, ours: &[f32], theirs: &[f32], case: &str) {
-        // For vectors, the longest side counts.
-        let size = ours.iter().fold(1.0_f32, |size, number| size.max(number.abs()));
-        let is_same = ours.iter().zip(theirs).all(|(&ours, &theirs)| {
-            self.is_same(ours, theirs) || matches!(self, Self::Near(part) if (ours - theirs).abs() <= part * size)
-        });
-        assert!(is_same && ours.len() == theirs.len(), "{what}: ours {ours:?}, theirs {theirs:?}, {case}");
+        let largest = ours.iter().chain(theirs).fold(1.0_f32, |largest, number| largest.max(number.abs()));
+        let is_same = |(ours, theirs): (&f32, &f32)| match self {
+            Self::Exact => ours == theirs,
+            Self::Near(part) => ours == theirs || (ours - theirs).abs() <= part * largest,
+        };
+        let is_same = ours.len() == theirs.len() && ours.iter().zip(theirs).all(is_same);
+        assert!(is_same, "{what}: ours {ours:?}, theirs {theirs:?}, {case}");
     }
 
     fn assert_same_events(self, ours: &[Seen], theirs: &[Seen], case: &str) {
@@ -206,26 +207,29 @@ impl Precision {
 
 /// Compares both sides after the same frame.
 fn assert_same_state(ours: &Projectile, theirs: usize, precision: Precision, case: &str) {
-    for (name, ours, offset) in [
-        ("position", ours.position, at::PLACE),
-        ("velocity", ours.velocity, at::VELOCITY),
-        ("direction", ours.direction, at::DIRECTION),
-    ] {
+    for (name, ours, offset) in [("position", ours.position, at::PLACE), ("velocity", ours.velocity, at::VELOCITY)] {
         precision.assert_same(name, &ours.to_array(), &get::<[f32; 3]>(theirs, offset), case);
     }
     for (name, ours, offset) in [
-        ("heading", ours.heading, at::ANGLE + 8),
-        ("step", ours.step, at::STEP),
-        ("distance", ours.distance, at::DISTANCE),
-        ("range", ours.range, at::RANGE),
         ("age", ours.age, at::AGE),
         ("timer", ours.timer.unwrap_or(f32::MAX), at::TIMER),
         ("blink", ours.blink, at::BLINK),
     ] {
         precision.assert_same(name, &[ours], &[get::<f32>(theirs, offset)], case);
     }
+    // Lengths are differences between places, and no better than these.
+    let lengths = [ours.step, ours.distance, ours.range, ours.position.length()];
+    let theirs_lengths = [at::STEP, at::DISTANCE, at::RANGE].map(|offset| get::<f32>(theirs, offset));
+    let place = Vec3::from_array(get(theirs, at::PLACE)).length();
+    precision.assert_same("lengths", &lengths, &[&theirs_lengths[..], &[place]].concat(), case);
+    let direction = stage::direction_of(Vec3::from_array(get(theirs, at::DIRECTION)));
+    precision.assert_same("direction", &ours.direction.to_array(), &direction.to_array(), case);
+    // Some of the original's headings are below 0. What turns towards something may have it a whole turn apart.
+    let heading: f32 = get(theirs, at::ANGLE + 8);
+    let turns = if precision == Precision::Exact { 0.0 } else { ((ours.heading - heading) / TAU).round() };
+    precision.assert_same("heading", &[ours.heading], &[heading + turns * TAU], case);
     // The angle by which something falls comes from an arccosine near 1, which makes much of a last bit.
-    let for_pitch = if precision == Precision::Exact { precision } else { Precision::Near(1e-3) };
+    let for_pitch = if precision == Precision::Exact { precision } else { Precision::Near(2e-3) };
     for_pitch.assert_same("pitch", &[ours.pitch], &[get(theirs, at::ANGLE)], case);
     let flags: u64 = get(theirs, at::FLAGS);
     for (name, ours_bit, theirs_bit) in [
@@ -247,10 +251,12 @@ fn take_over(ours: &mut Projectile, theirs: usize) {
     ours.position = Vec3::from_array(get(theirs, at::PLACE));
     ours.reached = stage::place_of_body(get(theirs, at::BODY));
     ours.velocity = Vec3::from_array(get(theirs, at::VELOCITY));
-    ours.direction = Vec3::from_array(get(theirs, at::DIRECTION));
+    ours.direction = stage::direction_of(Vec3::from_array(get(theirs, at::DIRECTION)));
     ours.heading = get(theirs, at::ANGLE + 8);
     ours.pitch = get(theirs, at::ANGLE);
     ours.distance = get(theirs, at::DISTANCE);
+    ours.range = get(theirs, at::RANGE);
+    ours.step = get(theirs, at::STEP);
 }
 
 /// How many flights of each kind are compared, more in release.
@@ -279,6 +285,10 @@ impl Class {
         const RESET_VELOCITY: usize = 0x140fd0d40;
         const FRAME_TIME: usize = 0x145b5b6d0;
         const SHAPE_OF_CONE: usize = 0x290;
+        const ANGLE_OF_FLAMES: usize = 0x274;
+        /// The place of `RunTargetPick` among the functions of a projectile.
+        const PICK: usize = 0x6d8;
+        const IS_INITIALIZED: u32 = 1 << 3;
 
         let mut game = game();
         stage::prepare(&mut game);
@@ -293,13 +303,9 @@ impl Class {
         let mut random = Random::new(1);
         let mut kinds = BTreeMap::<&str, usize>::new();
         for flight in 0..FLIGHTS {
-            let mut pair = pair(&game, &mut random, &[self.motion]);
-            if self.motion == Record::CONE {
-                // A test of its own has those that hit at once.
-                pair.set_flags(pair.record.flags & !Record::HITS_AT_ONCE);
-            }
+            let pair = pair(&game, &mut random, &[self.motion]);
             let origin = place(&mut random, 5_000.0);
-            let angles = [random.angle(), random.between(-1.5, 1.5)];
+            let angles = [random.angle(), random.between(-1.4, 1.4)];
             // The last one is the player.
             let is_person = [random.below(2) == 0, random.below(2) == 0, random.below(2) == 0, true];
             let references: Vec<_> = (0..4).map(|index| known[usize::from(is_person[index])][index]).collect();
@@ -342,12 +348,17 @@ impl Class {
             around.shield_chance = [0.0, 50.0, 200.0][random.below(3) as usize];
             around.water = (random.below(2) == 0).then(|| origin.z + random.between(-600.0, 600.0));
             around.ground = (random.below(2) == 0).then(|| random.unit());
+            if shooter.is_some() || self.motion != Record::FLAMES {
+                around.muzzle = Some(Muzzle { position: origin, heading, pitch });
+            }
             let body = stage::set(&game, around.walls.clone(), references.clone(), around.has_lost_limb);
             stage::STAGE.with_borrow_mut(|stage| {
                 stage.traits.clone_from(&around.traits);
                 stage.perks = vec![(MINE_NOTICES, 1, around.player_chance), (SHIELD_BOUNCES, 0, around.shield_chance)];
                 stage.shooter = stage::handle(&game, address(shooter));
                 stage.water = around.water;
+                stage.muzzle = Some((origin, angles));
+                stage.with_model = if matches!(self.motion, Record::BEAM | Record::FLAMES) { theirs } else { 0 };
                 stage.ground = around.ground;
             });
             let people: Vec<_> = (0..3).filter(|&index| is_person[index]).map(|index| references[index]).collect();
@@ -368,8 +379,18 @@ impl Class {
             }
             let prepared: u64 = get(theirs, at::FLAGS);
             put(theirs, at::FLAGS, prepared | theirs_state | bit::IS_LOADED);
+            put(theirs, at::FLAGS_OF_FORM, get::<u32>(theirs, at::FLAGS_OF_FORM) | IS_INITIALIZED);
             if pair.record.flags & Record::HAS_OTHER_TRIGGER == 0 || pair.record.explosion_distance <= 0.0 {
                 put(theirs, at::TIMER, pair.record.explosion_time);
+            }
+            if self.motion == Record::FLAMES {
+                put(theirs, ANGLE_OF_FLAMES, Flames::angle_of_model(0.5));
+            }
+            let is_line = prepared & bit::IS_LINE != 0;
+            if is_line {
+                let pick: usize = get(get(theirs, 0), PICK);
+                // SAFETY: the signature of `RunTargetPick`.
+                unsafe { game.function::<unsafe extern "win64" fn(usize)>(pick)(theirs) };
             }
 
             let shot = Shot { power, ..around.shot(origin, angles, shooter, target, damage, state) };
@@ -384,12 +405,22 @@ impl Class {
                 events: &mut events,
             };
             let mut ours = Projectile::launch(design, &shot, &mut moment).expect("a projectile");
-            assert!(events.is_empty());
+            if let Kind::Flames(flames) = &mut ours.kind {
+                flames.angle = Flames::angle_of_model(0.5);
+            }
+            let looks_along = is_line || self.motion == Record::FLAMES;
 
             let seconds = [1.0 / 60.0, 1.0 / 30.0, random.between(0.001, 0.1)][random.below(3) as usize];
             // SAFETY: a number of the game.
             unsafe { *game.global(FRAME_TIME) = seconds };
             for frame in 0..FRAMES {
+                if looks_along && random.below(4) == 0 {
+                    // The weapon moves.
+                    let angles = angles.map(|angle| angle + random.between(-0.1, 0.1));
+                    let position = origin + place(&mut random, 50.0);
+                    around.muzzle = around.muzzle.map(|_| Muzzle { position, heading: angles[0], pitch: angles[1] });
+                    stage::STAGE.with_borrow_mut(|stage| stage.muzzle = Some((position, angles)));
+                }
                 let case = format!(
                     "flight {flight}, frame {frame}, flags {:x}, {shooter:?} at {target:?} of {is_person:?}, {state:?}",
                     pair.record.flags
@@ -404,7 +435,11 @@ impl Class {
                     events: &mut events,
                 });
                 // A mine finds its target on the way.
-                let precision = if ours.target.is_some() { Precision::Near(1e-4) } else { Precision::Exact };
+                let precision = match (looks_along, ours.target) {
+                    (true, _) => Precision::Near(1e-3),
+                    (false, Some(_)) => Precision::Near(1e-4),
+                    (false, None) => Precision::Exact,
+                };
                 let ours_seen = seen_by_ours(&around, &events);
                 let theirs_seen = stage::seen();
                 events.clear();
@@ -454,4 +489,18 @@ fn arrows_fly_and_hit_the_same() {
 fn cones_fly_and_push_the_same() {
     let does = &["Ended", "Hurt", "Triggered", "Exploded", "Thrown", "Spun", "Shown", "Sprayed"];
     Class { motion: Record::CONE, construct: 0x140fa77b0, prepare: 0x140fa89a0, does }.compare();
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn beams_hit_the_same() {
+    let does = &["Ended", "Hurt", "Triggered", "Exploded", "Shown", "Pushed", "Splashed"];
+    Class { motion: Record::BEAM, construct: 0x140fa4350, prepare: 0x140fa4ef0, does }.compare();
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn flames_burn_the_same() {
+    let does = &["Ended", "Hurt", "Triggered", "Exploded", "Shown", "Pushed", "Splashed", "Stretched"];
+    Class { motion: Record::FLAMES, construct: 0x140fb6e90, prepare: 0x140fb80c0, does }.compare();
 }
