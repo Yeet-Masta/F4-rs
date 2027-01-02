@@ -1066,7 +1066,7 @@ address,status,rust_path,note
 0x1400242c0,dropped,,nothing in the executable refers to it
 0x1400242e0,dropped,,nothing in the executable refers to it
 0x140024370,todo,,
-0x1400243e0,todo,,
+0x1400243e0,ported,f4_ai::movement::body::is_sneaking,crates/f4-oracle/tests/body_speeds/falls.rs::people_fall_at_the_same_time
 0x1400244d0,todo,,
 0x140024550,dropped,,nothing in the executable refers to it
 0x140024580,dropped,,nothing in the executable refers to it

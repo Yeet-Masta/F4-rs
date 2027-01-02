@@ -2,7 +2,7 @@
 
 use f4_ai::movement::{
     body::Nature,
-    speed::{Hindrances, Hold, Known, Runner, SpeedSettings, movement_type, way},
+    speed::{Hindrances, Hold, Known, Runner, SpeedSettings, factor, movement_type, way},
 };
 use f4_core::{formulas, random::Random};
 use f4_forms::{
@@ -109,6 +109,7 @@ fn people_of_all_races_are_as_fast() {
     const RUN_SPEED: usize = 0x1_40d9_7ad0;
     const FLOAT_HEIGHT: usize = 0x1_40d8_6820;
     const CAN_RUN: usize = 0x1_40d7_2380;
+    const FACTOR: usize = 0x1_40d7_a5d0;
 
     let (Loaded { forms, .. }, mut game) = (loaded(), game());
     let made = original::prepare(&mut game);
@@ -136,6 +137,7 @@ fn people_of_all_races_are_as_fast() {
                 Some(bits(&movement.speeds)),
                 "{world:?}"
             );
+            assert_eq!(made.ask(&game, FACTOR, 0), factor(world.value(SPEED)));
             let runner = hindrances(&world, nature, &settings);
             assert_eq!(
                 made.is(&game, CAN_RUN, 0),

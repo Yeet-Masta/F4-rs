@@ -1,7 +1,7 @@
 //! Where people look, and how they lean.
 
 use f4_ai::movement::body::angles::{LookLimits, Looker, Poise, Steering, full_turn, limit_roll, quarter};
-use f4_core::random::Random;
+use f4_core::{maths::heading, random::Random};
 use f4_oracle::game::game;
 use glam::Vec3;
 
@@ -49,6 +49,7 @@ fn people_look_and_lean_as_far() {
     const LEAN: usize = 0x1_40d9_8520;
     const SET_HEADING: usize = 0x1_40d7_20c0;
     const TURN: usize = 0x1_40d7_2200;
+    const FACE: usize = 0x1_40d7_2190;
     const PITCH: usize = 0x1_40d9_8240;
     const OF_MODEL: usize = 0x1_40d7_0650;
     const IS_ON_CEILING: usize = 0x1_40da_75d0;
@@ -157,6 +158,18 @@ fn people_look_and_lean_as_far() {
                 let ours = if can_face { full_turn(ours + wanted) } else { ours };
                 assert_eq!(read().z.to_bits(), ours.to_bits());
             }
+
+            // They turn to somebody else, unless that one is right above them.
+            let way = if chance(&mut random, 8) { Vec3::Z } else { original::vector(&mut random, 50.0) };
+            let goal = world.feet + way;
+            let before = read().z;
+            // SAFETY: the signature is that of the original, and somebody else has their place where the actor does.
+            unsafe {
+                *((rider + place::FEET) as *mut Vec3) = goal;
+                game.function::<unsafe extern "win64" fn(usize, usize)>(FACE)(made.actor, rider);
+            }
+            let heading = heading(goal - world.feet).filter(|_| can_face).map_or(before, full_turn);
+            assert_eq!(read().z, heading, "{way}");
 
             if !has_race {
                 // SAFETY: nobody needs the race any more.

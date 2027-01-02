@@ -4,7 +4,7 @@ use std::cell::{Cell, RefCell};
 
 use f4_ai::{
     life::Depths,
-    movement::body::fall::{Falls, Jumps, Landing, Support, can_be_hurt, distance},
+    movement::body::fall::{Falls, Jumper, Jumps, Landing, Support, begins_to_fall, can_be_hurt, distance},
 };
 use f4_core::random::Random;
 use f4_oracle::game::game;
@@ -31,7 +31,7 @@ enum Note {
     Sound { is_heavy: bool },
     Leg { place: usize, by: f32 },
     Pain,
-    Lands,
+    Animation,
     Jump(f32),
     Drain(f32),
 }
@@ -67,7 +67,7 @@ extern "win64" fn pain() {
 }
 
 extern "win64" fn act(_: usize) -> bool {
-    note(Note::Lands);
+    note(Note::Animation);
     DOES_ACT.get()
 }
 
@@ -88,6 +88,10 @@ extern "win64" fn nothing() -> usize {
     0
 }
 
+extern "win64" fn fights(_: usize) -> bool {
+    original::world(|world| world.is_in_combat)
+}
+
 thread_local!(static DOES_ACT: Cell<bool> = const { Cell::new(false) });
 
 /// The functions that somebody who lands or jumps calls.
@@ -102,14 +106,13 @@ fn replaced() -> [(usize, *const ()); 16] {
         (0x1_41d9_8de0, jump as *const ()),
         (0x1_409c_b800, drain as *const ()),
         (0x1_403b_4d90, surface as *const ()),
-        // The sound itself, what a workshop makes, the feet on the ground, and fighting.
+        // The sound itself, what a workshop makes, and the feet on the ground.
         (0x1_41ac_9a70, nothing as *const ()),
         (0x1_41ac_cf10, nothing as *const ()),
         (0x1_41ac_8040, nothing as *const ()),
         (0x1_4021_af80, nothing as *const ()),
         (0x1_40fa_1670, nothing as *const ()),
-        (0x1_40df_f2b0, nothing as *const ()),
-        // The body of somebody in the sights of V.A.T.S. and the like.
+        (0x1_40df_f2b0, fights as *const ()),
         (0x1_4006_b2a0, defaults as *const ()),
     ]
 }
@@ -201,8 +204,8 @@ fn falls_cost_the_same() {
                 game.function::<Lands>(LANDS)(made.actor + LISTENER, &[0.0; 4], 0);
             }
             let mut ours = Vec::new();
-            if was_in_air && matches!(world.support, Support::Air | Support::Jump) && rise * SCALE < 0.0 {
-                ours.push(Note::Lands);
+            if begins_to_fall(was_in_air, world.support, rise * SCALE) {
+                ours.push(Note::Animation);
             }
             let landing = if has_landed && can_be_hurt(nature, is_persistent) {
                 falls.landing(harm_of(fallen, 1.0), &mut Random::new(round))
@@ -286,11 +289,16 @@ fn jumps_are_as_high() {
             // SAFETY: the signature is that of the original.
             unsafe { game.function::<unsafe extern "win64" fn(usize, f32)>(JUMP)(made.actor, wanted) };
 
-            let can_begin = world.crippled_legs != 2 && world.tilt.is_some() && may_jump;
+            let jumper = Jumper {
+                crippled_legs: world.crippled_legs,
+                is_restricted: !may_jump,
+                support: world.tilt.map(|_| world.support),
+                fights: world.is_in_combat,
+            };
             let mut ours = Vec::new();
-            if can_begin {
-                ours.push(Note::Lands);
-                if DOES_ACT.get() || world.support == Support::Water {
+            if jumper.can_begin() {
+                ours.push(Note::Animation);
+                if jumper.jumps(DOES_ACT.get()) {
                     ours.push(Note::Jump(jumps.height(wanted, world.scale, world.support, change)));
                     if world.is_player && world.wears_power_armor {
                         ours.push(Note::Drain(jumps.battery_drain));

@@ -250,6 +250,8 @@ fn are_close(theirs: &[Did], ours: &[Did]) -> bool {
 #[ignore = "needs the game's executable"]
 fn courses_follow_from_the_same_ways() {
     const FOLLOW: usize = 0x1_40dc_6c20;
+    /// How fast somebody goes, for other actors and for who steers them.
+    const OWN_SPEED: [(usize, usize); 2] = [(0x1_40db_8820, 0), (0x1_40dc_3160, place::STATE)];
     type Follow = unsafe extern "win64" fn(usize, f32, &Vec3, &Vec3);
     let mut game = game();
     let made = original::prepare(&mut game);
@@ -277,6 +279,8 @@ fn courses_follow_from_the_same_ways() {
         unsafe { game.function::<Follow>(FOLLOW)(made.actor, seconds, &ways[0], &ways[1]) };
         let theirs = course_of(&made);
         assert_eq!((course.speed, course.turn), (theirs.speed, theirs.turn), "{ways:?} {seconds}");
+        let own_speed = course.own_speed(matches!(world.seat, Seat::Mount | Seat::FlyingMount));
+        assert_eq!(OWN_SPEED.map(|(address, part)| made.ask(&game, address, part)), [own_speed; 2]);
         // Angles come out of functions that are not the same in the last bits.
         assert!((course.direction - theirs.direction).length() < 1e-6, "{course:?} {theirs:?} {ways:?}");
     }

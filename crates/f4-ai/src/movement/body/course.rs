@@ -41,6 +41,11 @@ pub struct Traveler {
 }
 
 impl Course {
+    /// How fast they go by themselves. Who rides does not: see the mount.
+    pub fn own_speed(&self, rides: bool) -> f32 {
+        if rides { 0.0 } else { self.speed }
+    }
+
     /// Takes over how they were steered. Only those in the air, and mounts, go up and down by themselves.
     fn follow(&mut self, steered: &Steered, traveler: &Traveler) {
         let Motion { direction, speed } = steered.motion;

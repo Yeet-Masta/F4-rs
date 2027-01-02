@@ -3,7 +3,10 @@
 use f4_core::{random::Random, settings::settings};
 
 use super::Nature;
-use crate::life::{Depths, Flight, Movement};
+use crate::{
+    life::{Depths, Flight, Movement},
+    movement::speed::Runner,
+};
 
 /// What carries somebody, as physics sees it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -50,6 +53,38 @@ impl Support {
     pub fn is_falling(self, rise: f32) -> bool {
         const LEAST: f32 = 700.0;
         self == Self::Air && rise < -LEAST
+    }
+}
+
+/// Whether the animation of a fall begins: for who was in the air before this frame as well, and goes down now.
+/// `rise` is how fast they go up.
+pub fn begins_to_fall(was_in_air: bool, support: Support, rise: f32) -> bool {
+    was_in_air && matches!(support, Support::Air | Support::Jump) && rise < 0.0
+}
+
+/// Somebody who wants to jump.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Jumper {
+    /// How many of their legs are crippled.
+    pub crippled_legs: u8,
+    /// Whether whoever controls them keeps them from it.
+    pub is_restricted: bool,
+    /// What carries them. Nothing for those without a body in the world of physics, who never jump.
+    pub support: Option<Support>,
+    /// Whether they fight somebody now.
+    pub fights: bool,
+}
+
+impl Jumper {
+    /// Whether the animation of a jump can begin.
+    pub fn can_begin(&self) -> bool {
+        self.crippled_legs != Runner::TOO_MANY_CRIPPLED_LEGS && self.support.is_some() && !self.is_restricted
+    }
+
+    /// Whether they leave the ground. `has_animation` is whether the animation did begin. In water and in a fight, one
+    /// jumps without it.
+    pub fn jumps(&self, has_animation: bool) -> bool {
+        self.can_begin() && (has_animation || self.support == Some(Support::Water) || self.fights)
     }
 }
 

@@ -11,7 +11,7 @@ use super::{
     angles::{LookLimits, Looker, Poise, Steering, Tilt, full_turn, quarter},
     course::{Body, Course, Drive, Frame, Passed, Steered, Takeover, Traveler, Wishes, advance},
     eyes::Look,
-    fall::{Falls, Jumps, Support, distance},
+    fall::{Falls, Jumper, Jumps, Support, begins_to_fall, distance},
     height::{Heights, KnownHeight, Pose, PoseHeights, eye_level},
     place::{Visitor, in_water},
 };
@@ -89,6 +89,10 @@ fn falls_hurt_beyond_a_height() {
     let landing = always.landing(10.0, &mut Random::new(1)).unwrap();
     assert_eq!((landing.legs, landing.is_heavy), ([Some(5.0); 2], false));
     assert!(always.landing(0.0, &mut Random::new(1)).is_none());
+    let jumper = Jumper { crippled_legs: 1, is_restricted: false, support: Some(Support::Ground), fights: false };
+    assert!(jumper.jumps(true) && !jumper.jumps(false) && Jumper { fights: true, ..jumper }.jumps(false));
+    assert!(!Jumper { crippled_legs: 2, ..jumper }.jumps(true) && !Jumper { support: None, ..jumper }.jumps(true));
+    assert!(begins_to_fall(true, Support::Jump, -1.0) && !begins_to_fall(true, Support::Jump, 0.0));
     let jumps = Jumps::default();
     assert_eq!(jumps.height(0.0, 2.0, Support::Water, 0.0), 256.0);
     assert_eq!(jumps.height(10.0, 2.0, Support::Water, 3.0), 10.0);
