@@ -1,6 +1,11 @@
 //! The same random changes to the values of an actor of the game and of ours.
 
-use std::{cell::RefCell, collections::BTreeSet};
+use std::{
+    cell::RefCell,
+    collections::BTreeSet,
+    ffi::c_void,
+    sync::{Mutex, atomic::AtomicU32},
+};
 
 use f4_ai::values::{
     ActorValues, Consequence, Delays, Fall, Known, Layer, Rules, State, StoredValues, Traits, Tuning, Values,
@@ -64,7 +69,10 @@ fn value() -> impl Strategy<Value = Link<ActorValue>> {
 }
 
 fn act() -> impl Strategy<Value = Act> {
-    let amount = || prop_oneof![4 => -200.0f32..200.0, 2 => number(), 1 => Just(0.0f32)];
+    // Whole numbers meet limits exactly, and the tiny ones are about as small as what the game ignores.
+    let whole = || (-20i8..20).prop_map(|tens| f32::from(tens) * 10.0);
+    let tiny = || select(vec![0.0001f32, 0.00005, -0.00005, 1.0, -1.0]);
+    let amount = || prop_oneof![4 => -200.0f32..200.0, 4 => whole(), 1 => tiny(), 2 => number(), 1 => Just(0.0f32)];
     let layer = select(vec![Layer::Permanent, Layer::Temporary, Layer::Damage, Layer::Damage]);
     let seconds = 0.0f32..10.0;
     prop_oneof![
@@ -87,8 +95,9 @@ fn act() -> impl Strategy<Value = Act> {
 fn state() -> impl Strategy<Value = State> {
     let fall = select(vec![Fall::Stands, Fall::Stands, Fall::Essential, Fall::BleedingOut]);
     let bleedout = (prop_oneof![Just(0.0f32), 0.0f32..50.0], any::<Option<i16>>(), 0.0f32..1.0);
-    // Mostly about as much as somebody can carry.
-    let carried = prop_oneof![1 => 0.0f32..1000.0, 3 => 0.0f32..300.0];
+    // Mostly about as much as somebody can carry, or exactly that: 25 pounds for each point of strength, and 150.
+    let exactly = (0u8..8).prop_map(|strength| f32::from(strength) * 25.0 + 150.0);
+    let carried = prop_oneof![1 => 0.0f32..1000.0, 3 => 0.0f32..300.0, 2 => exactly];
     let rarely = proptest::array::uniform13(proptest::bool::weighted(0.3));
     (rarely, 0u16..100, fall, bleedout, 0.0f32..0.9, carried, 0u8..4).prop_map(
         |(is, level, fall, (bleedout_rate, bleedout_health, bleedout_part), injured_part, carried, aggression)| State {
@@ -474,6 +483,69 @@ proptest! {
             });
             prop_assert_eq!(is, there);
         }
+    }
+
+    /// What the game gives to animations and to fights. The actor of the other tests has neither.
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn reload_speed_and_confidence(before in number(), change in number()) {
+        static RELOAD_SPEED: Mutex<Option<f32>> = Mutex::new(None);
+        /// Counts who holds the animations. The game frees them after the last one.
+        static ANIMATIONS: [AtomicU32; 4] = [const { AtomicU32::new(1 << 30) }; 4];
+
+        extern "win64" fn animations(_: usize, to: &mut usize) -> bool {
+            *to = ANIMATIONS.as_ptr().expose_provenance();
+            true
+        }
+        extern "win64" fn set_reload_speed(_: usize, speed: &&f32) {
+            *RELOAD_SPEED.lock().unwrap() = Some(**speed);
+        }
+
+        /// The part of an `Actor` that has its animations, and the place of `animations` among its functions.
+        const ANIMATED: usize = 0x48;
+        const GET_ANIMATIONS: usize = 4;
+        /// Who controls how the actor fights, what that has about their state, and the confidence in it.
+        const CONTROLLER: usize = 0x328;
+        const STATE: usize = 0x48;
+        const CONFIDENCE: usize = 0x6f;
+        type Changed = unsafe extern "win64" fn(usize, usize, f32, f32);
+
+        // Less than that does not count as a change.
+        prop_assume!(change.abs() > 0.0001);
+        let mut game = game();
+        actor::prepare(&mut game);
+        let infos = Infos::new(&game);
+        let forms = Forms::default();
+        let rules = Rules::new(&forms, tuning(&game, 1));
+        let world = World { recorded: 0.0, ..world().clone() };
+        let after = |known: Known| {
+            let (mut values, mut consequences) = (Values::default(), Vec::new());
+            values.stored.set_base(known.link(), before);
+            rules.values(&mut values, &world, &mut consequences).change(Layer::Temporary, known.link(), change, None);
+            consequences
+        };
+        let made = Made::new(&game);
+        let table = [animations as *const c_void; GET_ANIMATIONS + 1];
+        let (mut state, mut controller) = ([0u8; 0x80], [0; 0x10]);
+        controller[STATE / 8] = state.as_mut_ptr().expose_provenance();
+        // SAFETY: the actor has pointers there, and these functions are called after an actor value changed. Only the
+        // second stand-in replaces a function, which gets the animations and a reference to the speed.
+        unsafe {
+            *((made.actor + ANIMATED) as *mut *const *const c_void) = table.as_ptr();
+            *((made.actor + CONTROLLER) as *mut *const usize) = controller.as_ptr();
+            game.with_replaced(0x1_40df_b4f0, set_reload_speed as *const c_void, |game| {
+                let changed: Changed = game.function(0x1_40df_79c0);
+                changed(made.actor, infos.of(Known::WeaponReloadSpeed.link()), before, change);
+            });
+            game.function::<Changed>(0x1_40df_8220)(made.actor, infos.of(Known::Confidence.link()), before, change);
+        }
+
+        let speed = RELOAD_SPEED.lock().unwrap().take().unwrap();
+        let is_it = |it: &Consequence| matches!(it, Consequence::ReloadSpeed(ours) if same(*ours, speed));
+        prop_assert!(after(Known::WeaponReloadSpeed).iter().any(is_it), "{speed}");
+        // SAFETY: the array is still there, and the game has written to it.
+        let confidence = unsafe { state.as_ptr().add(CONFIDENCE).read_volatile() };
+        prop_assert!(after(Known::Confidence).contains(&Consequence::Confidence(confidence)), "{}", confidence);
     }
 }
 

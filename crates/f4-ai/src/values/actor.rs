@@ -577,6 +577,22 @@ mod tests {
     }
 
     #[test]
+    fn new_perks_change_what_armor_protects_from() {
+        let forms = Forms::default();
+        let rules = Rules::new(&forms, Tuning::default());
+        let somebody = Somebody { state: State::default(), recorded: &[] };
+        let resistance = Known::DamageResistance.link();
+        let (mut values, mut consequences) = (Values::default(), Vec::new());
+        // What an armor gave before.
+        values.stored.set_base(resistance, 40.0);
+        let mut asked = rules.values(&mut values, &somebody, &mut consequences);
+        assert_eq!(asked.now(resistance), 40.0);
+        asked.forget_for_perks();
+        assert_eq!(asked.now(resistance), 0.0);
+        assert_eq!(consequences, [Consequence::Armor, Consequence::Speeds]);
+    }
+
+    #[test]
     fn who_cannot_die_falls_down_and_recovers() {
         let forms = Forms::default();
         let rules = Rules::new(&forms, Tuning::default());
