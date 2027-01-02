@@ -30,6 +30,9 @@ impl Floor for Flat {
     }
 }
 
+/// The box of something in the middle of the screen.
+const ON_SCREEN: [Vec3; 2] = [Vec3::splat(0.1), Vec3::splat(0.2)];
+
 const FLOOR: Flat = Flat { is_there: true };
 const NO_FLOOR: Flat = Flat { is_there: false };
 
@@ -69,7 +72,7 @@ fn frame(found: Option<Found<'_>>) -> Frame<'_> {
 }
 
 fn next(warp: &mut Warp, frame: &Frame<'_>, floor: &Flat) -> Option<Arrival> {
-    warp.next(frame, &traveler(0.0), |_| true, floor, &WarpSettings::default())
+    warp.next(frame, &traveler(0.0), |_| ON_SCREEN, floor, &WarpSettings::default())
 }
 
 #[test]
@@ -100,7 +103,13 @@ fn they_get_to_the_path_when_nobody_looks_or_after_a_while() {
     assert!((arrival.spot.position.x - 100.0).abs() <= 1.0, "{arrival:?}");
 
     let hidden = Frame { is_seen: false, ..frame(None) };
-    let arrival = begin().next(&hidden, &traveler(0.0), |_| false, &FLOOR, &WarpSettings::default());
+    let arrival = begin().next(
+        &hidden,
+        &traveler(0.0),
+        |_| [Vec3::splat(2.0), Vec3::splat(3.0)],
+        &FLOOR,
+        &WarpSettings::default(),
+    );
     assert!(arrival.is_some());
 
     // Another path keeps them where they are, until it fails as well.
@@ -120,7 +129,7 @@ fn nobody_goes_where_even_the_thin_do_not_get() {
         next(&mut warp, &frame(Some(Found { round, back: &back, ahead: &ahead })), floor);
         (warp.stage(), warp.destination.position)
     };
-    assert_eq!(stage_on(&FLOOR), (Stage::Idle, Vec3::ZERO));
+    assert_eq!(stage_on(&FLOOR), (Stage::Idle, Vec3::MAX));
     assert_eq!(stage_on(&NO_FLOOR), (Stage::Waits, Vec3::splat(7.0)));
 }
 
@@ -134,4 +143,18 @@ fn results_of_earlier_searches_do_not_count() {
     let found = Found { round, back: &complete, ahead: &complete };
     next(&mut warp, &frame(Some(found)), &FLOOR);
     assert_eq!(warp.stage(), Stage::Searches);
+}
+
+#[test]
+fn what_is_below_the_middle_of_the_screen_does_not_count() {
+    assert!(is_on_screen(ON_SCREEN));
+    assert!(!is_on_screen([Vec3::new(0.1, -0.5, 0.1), Vec3::new(0.2, -0.1, 0.2)]));
+}
+
+#[test]
+fn the_cell_is_that_of_the_new_place() {
+    let world = Link::new(FormId(0x3c));
+    let place = place_around(Vec3::new(-1.0, 4096.0, 9.0), Place::World { world, x: 5, y: 5 });
+    assert_eq!(place, Place::World { world, x: -1, y: 1 });
+    assert_eq!(place_around(Vec3::splat(9999.0), room()), room());
 }

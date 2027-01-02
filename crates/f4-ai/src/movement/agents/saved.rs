@@ -290,7 +290,7 @@ impl SavedWithForms for Option<Place> {
 }
 
 /// A place in the world, and the part of a mesh that it is on.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Spot {
     /// Where it is.
     pub position: Vec3,
@@ -305,6 +305,14 @@ pub struct Spot {
     pub unknown_flags: u8,
     /// Bits for whoever uses the place. Those who warp do not need any.
     pub unknown_notes: u8,
+}
+
+impl Default for Spot {
+    /// Nowhere.
+    fn default() -> Self {
+        let (place, mesh, triangle) = (None, None, None);
+        Self { position: Vec3::MAX, place, mesh, triangle, unknown_flags: 0, unknown_notes: 0 }
+    }
 }
 
 impl Spot {

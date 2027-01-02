@@ -31,6 +31,9 @@ impl Priority {
     /// They go around nobody, as the AI does not move them.
     pub const NOT_DRIVEN: Self = Self { rank: u32::MAX, tie: u32::MAX };
 
+    /// What counts for a number that belongs to no actor.
+    pub const NOBODY: Self = Self::STANDING;
+
     /// The priority of somebody of a height who walks at a speed.
     pub fn of(form: FormId, conduct: Conduct, height: f32, speed: f32) -> Self {
         match conduct {
@@ -161,6 +164,12 @@ impl Crowd {
         found.sort_by(|(first, _), (second, _)| first.total_cmp(second));
         found.into_iter().take(most).map(|(_, neighbor)| neighbor).collect()
     }
+}
+
+/// Whether somebody goes around the player. They do not if they have not noticed them, so that nobody is given away who
+/// sneaks. Around others, people always go.
+pub fn avoids_player(is_companion: bool, fights_beside_player: bool, sees_player: impl FnOnce() -> bool) -> bool {
+    is_companion || fights_beside_player || sees_player()
 }
 
 #[cfg(test)]

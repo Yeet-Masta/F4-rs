@@ -28,7 +28,7 @@ settings! {
         /// Whether anybody does.
         is_on: bool = Ini("bWarpOnConsecutiveFailures:Pathfinding", true),
         /// After so many paths that failed in one place.
-        failures: u32 = Ini("iWarpMaxPathFailureCount:Pathfinding", 3),
+        failures: i32 = Ini("iWarpMaxPathFailureCount:Pathfinding", 3),
         /// Who got this far between two of them was not in one place.
         same_place: f32 = Ini("fMinFailureDistance:Pathfinding", 50.0),
         /// Half of the width of somebody who is thin enough for a path through narrow places.
@@ -244,7 +244,8 @@ impl Warp {
         }
         self.last_failure = spot;
         self.failures += 1;
-        if self.failures < settings.failures && !self.is_urgent {
+        // With a negative number, nobody warps.
+        if self.failures < settings.failures.cast_unsigned() && !self.is_urgent {
             return None;
         }
         let back = search_back(failure, traveler, crowd, floor)?;
@@ -252,12 +253,14 @@ impl Warp {
         Some(Searches { round: self.round, back, ahead: search_ahead(failure, settings) })
     }
 
-    /// Goes on for a frame. `shows` says whether a ball is on the screen.
+    /// Goes on for a frame. `project` gives the box around a ball on the screen, where everything that shows lies between
+    /// -1 and 1, and the depth between 0 and 1. It is the box from the lowest to the highest corner, and not cut off at
+    /// the edges.
     pub fn next(
         &mut self,
         frame: &Frame<'_>,
         traveler: &Traveler,
-        shows: impl FnOnce(Sphere) -> bool,
+        project: impl FnOnce(Sphere) -> [Vec3; 2],
         floor: &impl Floor,
         settings: &WarpSettings,
     ) -> Option<Arrival> {
@@ -273,16 +276,16 @@ impl Warp {
                 if let Some(found) = frame.found.filter(|found| found.round == self.round) {
                     self.stage = Stage::Idle;
                     self.round = self.round.wrapping_add(1);
-                    if let Some(position) = destination(&found, traveler, floor, settings) {
-                        self.destination = Spot::new(position, traveler.place);
+                    if let Some(destination) = destination(&found, traveler, floor, settings) {
+                        self.destination = destination;
                         self.seconds_left = settings.patience;
                         self.stage = Stage::Waits;
                     }
                 }
             }
             Stage::Waits => {
-                let center = self.destination.position + Vec3::Z * traveler.height;
-                let is_shown = shows(Sphere { center, radius: traveler.height });
+                let center = self.destination.position + Vec3::Z * traveler.radius;
+                let is_shown = is_on_screen(project(Sphere { center, radius: traveler.radius }));
                 self.seconds_left -= frame.seconds;
                 if !(frame.is_seen || is_shown) || self.seconds_left <= 0.0 {
                     self.is_urgent = false;
@@ -339,13 +342,21 @@ fn is_close(first: &Spot, second: &Spot, distance: f32) -> bool {
     is_same_space && first.position.distance_squared(second.position) <= distance * distance
 }
 
+/// Whether any of a box shows. The original compares the height where it means the depth, so what is only in the lower
+/// half of the screen counts as not there.
+fn is_on_screen([low, high]: [Vec3; 2]) -> bool {
+    low.max_element() < 1.0 && high.x > -1.0 && high.y > 0.0
+}
+
 /// What to look for to find a way from the goal to somebody.
 fn search_back(failure: &Failure<'_>, traveler: &Traveler, crowd: &Crowd, floor: &impl Floor) -> Option<Search> {
     /// How far somebody can be away to be in the way, and how many count.
     const NEIGHBORS: (f32, usize) = (512.0, 32);
+    /// How often to try at most, as for most paths.
+    const TRIES: u16 = 3;
     let Traveler { place, moves, radius, height, .. } = *traveler;
     let reached =
-        failure.path.filter(|path| path.points.len() > 1).and_then(|path| path.stops.get(*path.loaded.as_ref()?.end()));
+        failure.path.filter(|path| path.stops.len() > 1).and_then(|path| path.stops.get(*path.loaded.as_ref()?.end()));
     let (from, from_place) = match reached {
         Some(stop) => (stop.position, stop.place),
         None => {
@@ -362,7 +373,8 @@ fn search_back(failure: &Failure<'_>, traveler: &Traveler, crowd: &Crowd, floor:
         kind: HazardKind::Blocked,
     });
     let start = Start { position: from, place: from_place, heading: None };
-    let request = Request { hazards: hazards.collect(), ..Request::new(start, Destination::new(to, place)) };
+    let usual = Request::new(start, Destination::new(to, place));
+    let request = Request { hazards: hazards.collect(), tries: TRIES, ..usual };
     let moves = if traveler.swims { moves | Moves::SWIM } else { moves - Moves::SWIM };
     let closed_doors = match failure.walker.closed_doors {
         ClosedDoors::IfAllowed => ClosedDoors::IfAllowed,
@@ -381,7 +393,7 @@ fn search_ahead(failure: &Failure<'_>, settings: &WarpSettings) -> Search {
 }
 
 /// Where somebody goes to, or nothing if they stay.
-fn destination(found: &Found<'_>, traveler: &Traveler, floor: &impl Floor, settings: &WarpSettings) -> Option<Vec3> {
+fn destination(found: &Found<'_>, traveler: &Traveler, floor: &impl Floor, settings: &WarpSettings) -> Option<Spot> {
     let &Traveler { position, afloat, place, moves, .. } = traveler;
     let gets_through = found.ahead.outcome == Outcome::Complete;
     if !gets_through && floor.is_on_mesh(position, place, moves) {
@@ -389,8 +401,28 @@ fn destination(found: &Found<'_>, traveler: &Traveler, floor: &impl Floor, setti
     }
     // Somebody who stands where nobody can gets to the middle of the next triangle.
     let middle = if gets_through { None } else { floor.middle(afloat, place) };
-    let position = middle.or_else(|| place_on_path(found, settings))?;
-    Some(floor.height(position, place, moves).map_or(position, |height| position.with_z(height)))
+    let (position, place) = match middle {
+        Some(middle) => (middle, place),
+        None => {
+            let position = place_on_path(found, settings)?;
+            (position, place_around(position, place))
+        }
+    };
+    let position = floor.height(position, place, moves).map_or(position, |height| position.with_z(height));
+    Some(Spot::new(position, place))
+}
+
+/// The cell around a position in the same world, or inside the same one.
+fn place_around(position: Vec3, space: Place) -> Place {
+    /// The width of a cell outside.
+    const CELL_WIDTH: f32 = 4096.0;
+    match space {
+        Place::World { world, .. } => {
+            let [x, y] = [position.x, position.y].map(|side| (side / CELL_WIDTH).floor() as i16);
+            Place::World { world, x, y }
+        }
+        Place::Cell(_) => space,
+    }
 }
 
 /// A place on the path back, a little before its end. If there is no such path, it is one on the path ahead, a little
