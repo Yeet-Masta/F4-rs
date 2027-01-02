@@ -4,7 +4,7 @@ use f4_forms::{Form, FormId, Link, actor_value::ActorValue as Value, actor_value
 use f4_script::{Call, Natives, Object, native::Severity};
 use f4_world::{ActorKey, ReferenceKey};
 
-use super::{ObjectReference, Reference, Things, classes::ActorValue, details, find, link};
+use super::{ObjectReference, Reference, Thing, Things, classes::ActorValue, details, find, link};
 
 /// What the functions need to know and to change about actor values. Things that are no actors have some too.
 pub trait Values: Things {
@@ -118,7 +118,7 @@ fn complain(call: &mut Call<'_>, value: &Form<Value>, text: &str) {
 fn now(call: &mut Call<'_>, world: &mut impl Values, thing: Reference, value: Given) -> f32 {
     let Some(value) = given(call, value, "GetValue") else { return 0.0 };
     let Some(key) = find(world, thing) else { return 0.0 };
-    if !details(world, thing).is_some_and(f4_world::Reference::is_disabled) {
+    if !details(world, thing).is_some_and(Thing::is_disabled) {
         return world.value(key, value);
     }
     world.references().actor(key).map_or(0.0, |who| world.value_of_person(who, value))

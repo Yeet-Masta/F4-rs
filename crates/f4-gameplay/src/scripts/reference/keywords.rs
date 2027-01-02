@@ -2,6 +2,8 @@
 //!
 //! Some functions here can also be called on an item that somebody carries.
 
+use std::sync::Arc;
+
 use f4_core::name::Name;
 use f4_forms::{
     FormId, FormType, Forms, Link,
@@ -43,7 +45,7 @@ pub trait Labels: Things {
     fn item_keywords(&self, item: Carried) -> Option<&KeywordChanges>;
 
     /// Changes an item that somebody carries, and only this one if it lies in a stack with others.
-    fn change_item(&mut self, item: Carried, change: &mut dyn FnMut(&mut Particulars, &mut KeywordChanges));
+    fn change_item(&mut self, item: Carried, change: impl FnOnce(&mut Particulars, &mut KeywordChanges));
 
     /// All forms of a list: those of the record, and then those that scripts added.
     fn forms_in(&self, list: Link<List>) -> Vec<FormId>;
@@ -221,10 +223,10 @@ fn reset_keyword(
     }
 }
 
-fn change_keywords(world: &mut impl Labels, thing: ReferenceOrItem, change: impl Fn(&mut KeywordChanges)) {
+fn change_keywords(world: &mut impl Labels, thing: ReferenceOrItem, change: impl FnOnce(&mut KeywordChanges)) {
     let key = match place(world, thing) {
         Some(Place::World(key)) => key,
-        Some(Place::Inventory(item)) => return world.change_item(item, &mut |_, keywords| change(keywords)),
+        Some(Place::Inventory(item)) => return world.change_item(item, |_, keywords| change(keywords)),
         None => return,
     };
     let all = &mut world.parts().marks.keywords;
@@ -250,12 +252,13 @@ pub(super) fn is_furniture(world: &impl Things, thing: ReferenceKey) -> bool {
 
 /// `Function AddTextReplacementData(string asTokenID, Form akTokenData) native`
 ///
-/// Lets a tag in its name, such as `<Token.Name=...>`, stand for a form, but not for something in the world. As in the original, this alone is not saved.
+/// Lets a tag in its name, such as `<Token.Name=...>`, stand for a form, but not for something in the world. As in the
+/// original, this alone is not saved.
 fn add_text_replacement_data(
     call: &mut Call<'_>,
     world: &mut impl Labels,
     thing: ReferenceOrItem,
-    label: std::sync::Arc<str>,
+    label: Arc<str>,
     form: Option<Object<Form>>,
 ) {
     let Some(form) = form.filter(|_| !label.is_empty()) else {
@@ -271,7 +274,7 @@ fn add_text_replacement_data(
                 set(entry.or_default());
             }
         }
-        Some(Place::Inventory(item)) => world.change_item(item, &mut |particulars, _| set(&mut particulars.item)),
+        Some(Place::Inventory(item)) => world.change_item(item, |particulars, _| set(&mut particulars.item)),
         None => {}
     }
 }

@@ -184,7 +184,7 @@ impl Labels for World {
         self.items.get(&item).map(|item| &item.keywords)
     }
 
-    fn change_item(&mut self, item: Carried, change: &mut dyn FnMut(&mut Particulars, &mut KeywordChanges)) {
+    fn change_item(&mut self, item: Carried, change: impl FnOnce(&mut Particulars, &mut KeywordChanges)) {
         if let Some(Item { particulars, keywords, .. }) = self.items.get_mut(&item) {
             change(particulars, keywords);
         }
@@ -247,7 +247,8 @@ impl Usage for World {
         self.side.does(format!("close {}", self.id(thing)));
     }
 
-    fn set_last_animation(&mut self, thing: ReferenceKey, name: &str) {
+    fn set_last_animation(&mut self, thing: ReferenceKey, is_opening: bool) {
+        let name = if is_opening { "Open" } else { "Close" };
         let thing = self.id(thing);
         self.side.does(format!("last animation {thing} {name}"));
         self.side.does(format!("forget animations {thing}"));

@@ -31,8 +31,9 @@ pub trait Usage: Things {
     /// Closes something without an animation.
     fn close_at_once(&mut self, thing: ReferenceKey);
 
-    /// Notes which animation of something was the last one, and forgets what a save says about its animations.
-    fn set_last_animation(&mut self, thing: ReferenceKey, name: &str);
+    /// Notes that the last animation of something was that of opening, or else of closing, and forgets what a save says
+    /// about its animations.
+    fn set_last_animation(&mut self, thing: ReferenceKey, is_opening: bool);
 
     /// The level of the place that something is in, or that of the player where places have none.
     fn level(&self, thing: ReferenceKey) -> u16;
@@ -121,15 +122,11 @@ fn open_state(_: &mut Call<'_>, world: &mut impl Usage, thing: Reference) -> i32
 /// Uses it, unless it already is or gets as it should be.
 fn set_open(_: &mut Call<'_>, world: &mut impl Usage, thing: Reference, is_open: bool) {
     let Some(key) = find(world, thing) else { return };
-    let (others, animation) = if is_open {
-        ([OpenState::Closed, OpenState::Closing], "Open")
-    } else {
-        ([OpenState::Open, OpenState::Opening], "Close")
-    };
+    let others = if is_open { [OpenState::Closed, OpenState::Closing] } else { [OpenState::Open, OpenState::Opening] };
     if others.contains(&world.open_state(key)) {
         world.activate(key, None, false);
     }
-    world.set_last_animation(key, animation);
+    world.set_last_animation(key, is_open);
 }
 
 /// `bool Function IsLocked() native`
@@ -149,7 +146,8 @@ fn lock_level(_: &mut Call<'_>, world: &mut impl Usage, thing: Reference) -> i32
     world.references().lock(key).map_or(0, |lock| lock.level_at(world.level(key), &world.lock_levels()))
 }
 
-/// `Function SetLockLevel(int aiLockLevel) native`. What has no lock gets one that is open.
+/// `Function SetLockLevel(int aiLockLevel) native`. What has no lock gets one that is open. Levels are bytes, and of
+/// higher numbers only the lowest one counts.
 fn set_lock_level(_: &mut Call<'_>, world: &mut impl Usage, thing: Reference, level: u32) {
     let Some(key) = find(world, thing) else { return };
     change_lock(world, key, |lock| lock.level = level as u8);

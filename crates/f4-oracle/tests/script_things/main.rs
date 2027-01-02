@@ -39,7 +39,7 @@ use self::{
 const MADE: [FormId; 3] = [FormId(0xff00_0800), FormId(0xff00_0801), FormId(0xff00_0802)];
 /// The one who carries items, and the items with their numbers.
 const OWNER: FormId = FormId(0xc03);
-const ITEMS: [(u16, FormId); 3] = [(1, BASES[0].1), (2, BASES[0].1), (5, BASES[3].1)];
+const ITEMS: [(u16, FormId); 3] = [(5, BASES[0].1), (2, BASES[0].1), (1, BASES[3].1)];
 /// Flags of references: gone for now, and for good.
 const DISABLED: u32 = 1 << 11;
 const DELETED: u32 = 1 << 5;
@@ -278,19 +278,24 @@ impl Both {
         }
     }
 
-    /// Calls a function on both sides, with the same things, and compares what came of it. Gives the answer.
+    /// Calls a function on one of the things, as [`call_on`](Self::call_on).
     fn call(&mut self, place: usize, random: &mut Random) -> Answer {
-        let (function, address) = FUNCTIONS[place];
-        let class = name(ObjectReference::NAME);
-        let native = self.natives.get(class, name(function)).unwrap_or_else(|| panic!("{function} is missing"));
         // People and what the game made can do most, and most is linked to the first thing.
         let count = self.things.len() as u32;
-        let place = match random.below(8) {
+        let thing = match random.below(8) {
             0 => 0,
             1..=3 => BASES.len() as u32 - 2 + random.below(count + 2 - BASES.len() as u32),
             _ => random.below(count),
         };
-        let (id, _, theirs) = self.things[place as usize];
+        self.call_on(thing as usize, place, random)
+    }
+
+    /// Calls a function on both sides, with the same things, and compares what came of it. Gives the answer.
+    fn call_on(&mut self, thing: usize, place: usize, random: &mut Random) -> Answer {
+        let (function, address) = FUNCTIONS[place];
+        let class = name(ObjectReference::NAME);
+        let native = self.natives.get(class, name(function)).unwrap_or_else(|| panic!("{function} is missing"));
+        let (id, _, theirs) = self.things[thing];
         let mut handle = Handle::Form(id);
         let receiver = if native.receiver() == Some(Reading::MaybeCarried) {
             // A reference, who carries the item, and its number.
@@ -575,6 +580,18 @@ fn everything_happens() {
 
 proptest! {
     #![proptest_config(few_cases())]
+
+    /// What the game made can be for something in a location, in another one, and for nothing again.
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn things_get_and_lose_the_same_roles(seed: u32) {
+        let random = &mut Random::new(seed);
+        let mut both = Both::in_room(seed, random);
+        let set = FUNCTIONS.iter().position(|known| known.0 == "SetLocRefType").unwrap();
+        for _ in 0..20 {
+            both.call_on(BASES.len() + random.below(3) as usize, set, random);
+        }
+    }
 
     /// Outside, things are looked for in the squares that one can see, and among what is always there.
     #[test]

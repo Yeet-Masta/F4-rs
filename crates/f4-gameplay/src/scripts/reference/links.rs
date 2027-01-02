@@ -133,11 +133,11 @@ fn count_linked_ref_chain(
     purpose: Purpose,
     most: u32,
 ) -> u32 {
-    count(&chain(call, world, thing, purpose, most))
+    count(chain(call, world, thing, purpose, most))
 }
 
-fn count<T>(all: &[T]) -> u32 {
-    u32::try_from(all.len()).unwrap_or(u32::MAX)
+fn count<T>(all: impl IntoIterator<Item = T>) -> u32 {
+    u32::try_from(all.into_iter().count()).unwrap_or(u32::MAX)
 }
 
 /// What something is linked to, what that is linked to, and so on, up to the first one that came already.
@@ -227,7 +227,7 @@ fn count_refs_linked_to_me(
     purpose: Purpose,
     excluded: Purpose,
 ) -> u32 {
-    count(&linked_to(world, thing, purpose, excluded).collect::<Vec<_>>())
+    count(linked_to(world, thing, purpose, excluded))
 }
 
 /// `Actor[] Function GetActorsLinkedToMe(Keyword apLinkKeyword = None, Keyword apExcludeKeyword = None) native`
@@ -249,7 +249,7 @@ fn count_actors_linked_to_me(
     purpose: Purpose,
     excluded: Purpose,
 ) -> u32 {
-    count(&actors_linked_to(world, thing, purpose, excluded).collect::<Vec<_>>())
+    count(actors_linked_to(world, thing, purpose, excluded))
 }
 
 /// `bool Function IsActivateChild(ObjectReference akChild) native`
