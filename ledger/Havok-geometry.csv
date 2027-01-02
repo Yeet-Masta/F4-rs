@@ -50,7 +50,7 @@ address,status,rust_path,note
 0x1417b9770,dropped,,nothing in the executable refers to it
 0x1417b9880,dropped,,only functions that nothing reaches refer to it
 0x1417b9c00,dropped,,nothing in the executable refers to it
-0x1417fb910,todo,,
+0x1417fb910,ported,f4_physics::distance::between,crates/f4-oracle/tests/contacts/steps.rs::solid_bodies_touch_at_the_same_points
 0x1417fd4d0,dropped,,only functions that nothing reaches refer to it
 0x1417fe200,dropped,,nothing in the executable refers to it
 0x1417fe270,dropped,,nothing in the executable refers to it

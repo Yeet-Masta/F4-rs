@@ -177,6 +177,7 @@ impl Engine {
         if let Some(body) = self.bodies.get_mut(key).filter(|body| body.bounds != bounds) {
             body.bounds = bounds;
             body.has_new_bounds = true;
+            self.surround(key);
         }
     }
 
@@ -197,6 +198,7 @@ impl Engine {
         let Some(body) = self.bodies.get_mut(key) else { return };
         body.bounds = new;
         let last = body.last_bounds;
+        self.surround(key);
         if !is_added || waking == Waking::Nobody {
             return;
         }
@@ -444,6 +446,7 @@ impl Engine {
         let bounds = self.grid.bounds(&body.bounds);
         let moved = Bounds { min: bounds.min + way, max: bounds.max + way };
         body.bounds = self.grid.cells(&bounds.with(moved));
+        self.surround(key);
     }
 
     /// Gives a body another size. Its weight stays as it is, as in the original.

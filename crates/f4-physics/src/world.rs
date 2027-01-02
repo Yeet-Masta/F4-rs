@@ -144,6 +144,16 @@ impl World {
         self.bodies.get(body).map(|body| body.bounds)
     }
 
+    /// The shape of a body with what makes questions about it fast, and how large the body is.
+    pub(crate) fn form(&self, body: BodyKey) -> Option<(&Arc<Form>, f32)> {
+        self.bodies.get(body).map(|body| (&body.form, body.place.scale))
+    }
+
+    /// What a piece of a body with some material collides with.
+    pub(crate) fn filter_of(&self, body: BodyKey, material: u16) -> Option<Filter> {
+        self.bodies.get(body).map(|body| body.filter_of(material))
+    }
+
     /// What collides with what here.
     pub fn layers(&self) -> &Layers {
         &self.layers
