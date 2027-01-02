@@ -19,45 +19,45 @@ address,status,rust_path,note
 0x140696fd0,dropped,,nothing in the executable refers to it
 0x140697050,dropped,,nothing in the executable refers to it
 0x1406970e0,dropped,,nothing in the executable refers to it
-0x140697130,todo,,
+0x140697130,dropped,,nothing in the executable refers to it
 0x1406971b0,dropped,,nothing in the executable refers to it
-0x1406971d0,todo,,
-0x140697200,todo,,
+0x1406971d0,dropped,,nothing in the executable refers to it
+0x140697200,generated,,
 0x140697270,dropped,,nothing in the executable refers to it
 0x1406972e0,todo,,
-0x140697470,todo,,
-0x140697560,todo,,
-0x1406975f0,todo,,
-0x140697750,todo,,
+0x140697470,merged,,0x14011f850
+0x140697560,merged,,0x14011f940
+0x1406975f0,merged,,0x14011f940
+0x140697750,dropped,,nothing in the executable refers to it
 0x140697830,todo,,
 0x140697950,todo,,
-0x140697a20,todo,,
-0x140697aa0,todo,,
+0x140697a20,dropped,,nothing in the executable refers to it
+0x140697aa0,dropped,,nothing in the executable refers to it
 0x140697b20,dropped,,nothing in the executable refers to it
-0x140697b40,todo,,
+0x140697b40,generated,,
 0x140697bd0,dropped,,nothing in the executable refers to it
 0x140697bf0,dropped,,nothing in the executable refers to it
 0x140697c10,dropped,,nothing in the executable refers to it
-0x140697c80,todo,,
+0x140697c80,dropped,,nothing in the executable refers to it
 0x140697cb0,todo,,
 0x140697d60,dropped,,nothing in the executable refers to it
-0x140697da0,todo,,
-0x140697e10,todo,,
+0x140697da0,generated,,
+0x140697e10,generated,,
 0x140698010,dropped,,nothing in the executable refers to it
 0x140698150,dropped,,nothing in the executable refers to it
-0x1406981c0,todo,,
+0x1406981c0,generated,,
 0x140698230,dropped,,nothing in the executable refers to it
-0x140698290,todo,,
+0x140698290,generated,,
 0x140698320,dropped,,nothing in the executable refers to it
 0x140698360,dropped,,nothing in the executable refers to it
 0x1406983a0,dropped,,nothing in the executable refers to it
 0x1406983e0,dropped,,nothing in the executable refers to it
 0x140698420,todo,,
 0x140698430,dropped,,nothing in the executable refers to it
-0x140698460,todo,,
-0x1406984e0,todo,,
-0x140698580,todo,,
-0x1406985d0,todo,,
+0x140698460,dropped,,nothing in the executable refers to it
+0x1406984e0,dropped,,nothing in the executable refers to it
+0x140698580,dropped,,nothing in the executable refers to it
+0x1406985d0,dropped,,nothing in the executable refers to it
 0x140698620,dropped,,nothing in the executable refers to it
 0x140698690,todo,,
 0x1406986a0,dropped,,nothing in the executable refers to it
@@ -65,32 +65,32 @@ address,status,rust_path,note
 0x1406986c0,dropped,,nothing in the executable refers to it
 0x140698700,dropped,,nothing in the executable refers to it
 0x140698760,todo,,
-0x140698770,todo,,
-0x140698780,todo,,
-0x140698790,todo,,
-0x1406987a0,todo,,
-0x1406987b0,todo,,
-0x1406987c0,todo,,
-0x1406987d0,todo,,
-0x1406987e0,todo,,
-0x1406987f0,todo,,
-0x140698800,todo,,
-0x140698810,todo,,
-0x140698820,todo,,
-0x140698830,todo,,
-0x140698840,todo,,
-0x140698850,todo,,
-0x140698860,todo,,
-0x140698870,todo,,
-0x140698880,todo,,
-0x140698890,todo,,
-0x1406988a0,todo,,
-0x1406988b0,todo,,
-0x1406988c0,todo,,
+0x140698770,merged,,0x140698760
+0x140698780,merged,,0x140698760
+0x140698790,merged,,0x140698760
+0x1406987a0,merged,,0x140698760
+0x1406987b0,merged,,0x140698760
+0x1406987c0,merged,,0x140698760
+0x1406987d0,merged,,0x140698760
+0x1406987e0,merged,,0x140698760
+0x1406987f0,merged,,0x140698760
+0x140698800,merged,,0x140698760
+0x140698810,merged,,0x140698760
+0x140698820,merged,,0x140698760
+0x140698830,merged,,0x140698760
+0x140698840,merged,,0x140698760
+0x140698850,merged,,0x140698760
+0x140698860,merged,,0x140698760
+0x140698870,merged,,0x140698760
+0x140698880,merged,,0x140698760
+0x140698890,merged,,0x140698760
+0x1406988a0,merged,,0x140698760
+0x1406988b0,merged,,0x140698760
+0x1406988c0,merged,,0x140698760
 0x1406988d0,dropped,,nothing in the executable refers to it
 0x140698900,dropped,,nothing in the executable refers to it
 0x1406989d0,todo,,
-0x140698ab0,todo,,
+0x140698ab0,merged,,0x1406989d0
 0x140698e50,dropped,,nothing in the executable refers to it
 0x142a54700,dropped,,nothing in the executable refers to it
 0x142a54710,dropped,,nothing in the executable refers to it

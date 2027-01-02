@@ -15,7 +15,7 @@ use super::{
     AliasId, ObjectiveState, Quests, Request, Start, Surroundings, World,
     event::{Event, EventKind, Told},
     request::{Notice, RoleChange},
-    without_fraction,
+    truncated,
     world::{Asked, Creation, Search, Status},
 };
 
@@ -555,6 +555,6 @@ fn whom_somebody_talks_about_stays_in_aliases() {
 
 #[test]
 fn large_numbers_lose_more_than_their_fraction() {
-    assert_eq!([2.9, -2.9, 2_147_483_520.0].map(without_fraction), [2, -2, 2_147_483_520]);
-    assert_eq!([2_147_483_648.0, -3e9, f32::NAN].map(without_fraction), [i32::MIN; 3]);
+    assert_eq!([2.9, -2.9, 2_147_483_520.0].map(truncated), [2, -2, 2_147_483_520]);
+    assert_eq!([2_147_483_648.0, -3e9, f32::NAN].map(truncated), [i32::MIN; 3]);
 }

@@ -30,6 +30,8 @@ use f4_formats::{
 use f4_forms::cell::Cell;
 use glam::Vec2;
 
+pub use f4_world::cells::LoadedCells;
+
 pub use tree_files::{DistantTree, TreeGroup, TreeLook, read_tree_looks, read_trees};
 
 use changes::Layer;
@@ -118,15 +120,6 @@ pub enum FileState {
     Waiting,
     /// It can be drawn.
     Ready,
-}
-
-/// The cells around the player whose real land and objects are there.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct LoadedCells {
-    /// The cell in the south-west.
-    pub first: [i32; 2],
-    /// How many cells the sides are long.
-    pub size: i32,
 }
 
 /// What the editor found out about which squares can be seen from a cell: a bit for each number of a square.
@@ -220,27 +213,6 @@ impl Block {
             Kind::Trees => (r"Trees\", "btt"),
         };
         format!(r"Meshes\Terrain\{world}\{folder}{world}.{size}.{west}.{south}.{extension}")
-    }
-}
-
-impl LoadedCells {
-    /// The cells around one, where `size` is `uGridsToLoad`, an odd number.
-    pub fn around(cell: [i32; 2], size: i32) -> Self {
-        Self { first: cell.map(|place| place - size / 2), size }
-    }
-
-    /// The south-western and the north-eastern corner, in game units.
-    pub fn bounds(self) -> [Vec2; 2] {
-        [0, self.size].map(|size| corner(self.first.map(|place| place + size)))
-    }
-
-    /// Whether they reach into a square or lie right beside it.
-    pub fn touch(self, square: Square) -> bool {
-        let size = i32::from(square.size);
-        self.first
-            .iter()
-            .zip(square.first())
-            .all(|(&loaded, place)| loaded + self.size >= place && loaded <= place + size)
     }
 }
 

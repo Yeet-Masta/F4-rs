@@ -15,7 +15,7 @@ use super::{
     event::{Event, Member},
     flags::{AliasFlags, QuestFlags},
     state::{PLAYER_ALIAS, alias_flags, alias_place},
-    without_fraction,
+    truncated,
     world::{Asked, Creation, PLAYER, Search, Status, World},
 };
 
@@ -551,7 +551,7 @@ impl Filling<'_> {
             };
             sort(&mut places, &|a, b| match (distance(a), distance(b)) {
                 // Those less than a unit apart count as equally far away.
-                (Some(a), Some(b)) => without_fraction(a - b).cmp(&0),
+                (Some(a), Some(b)) => truncated(a - b).cmp(&0),
                 (a, b) => a.is_none().cmp(&b.is_none()),
             });
         }
