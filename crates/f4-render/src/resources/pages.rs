@@ -230,30 +230,26 @@ impl Pages {
 
     /// Puts bytes on the graphics card.
     pub fn stretch(&self, device: &Device, bytes: &[u8]) -> Stretch {
-        if self.0.queue.get().is_none() {
-            return buffer(device, bytes, USAGES).into();
-        }
+        let Some(queue) = self.0.queue.get() else { return buffer(device, bytes, USAGES).into() };
         let mut state = self.state();
         let place = state.borrow(device, bytes.len() as u64);
         state.write(place, bytes);
         let buffer = state.pages[place.page].clone();
-        drop(state);
-        self.0.is_waiting.store(true, Ordering::Release);
+        self.note_writes(state, queue);
         let loan = Loan { pages: self.clone(), places: vec![place] };
         Stretch { buffer, range: place.offset..place.offset + bytes.len() as u64, loan: Some(Arc::new(loan)) }
     }
 
     /// Gives a shader what it needs, with the numbers of its bindings.
     pub fn group(&self, device: &Device, layout: &BindGroupLayout, given: &[(u32, Given<'_>)]) -> Group {
-        let Shared { queue, is_waiting, .. } = &*self.0;
         let bytes = given.iter().filter_map(|(_, given)| match given {
             Given::Bytes(bytes) => Some(&**bytes),
             _ => None,
         });
-        if queue.get().is_none() {
+        let Some(queue) = self.0.queue.get() else {
             let buffers: Vec<_> = bytes.map(|bytes| buffer(device, bytes, USAGES).into()).collect();
             return new_group(device, layout, given, &buffers).into();
-        }
+        };
 
         let parts = given.iter().map(|(number, given)| (*number, given.part())).collect();
         let key = Key { layout: layout.clone(), parts };
@@ -273,8 +269,7 @@ impl Pages {
             };
             places.iter().zip(bytes).map(buffer).collect::<Vec<_>>()
         });
-        drop(state);
-        is_waiting.store(true, Ordering::Release);
+        self.note_writes(state, queue);
         let group = group.unwrap_or_else(|buffers| new_group(device, layout, given, &buffers));
         let loan = Loan { pages: self.clone(), places };
         Group(Arc::new(Bound { group, borrowed: Some(Borrowed { key, loan, picture }) }))
@@ -297,6 +292,16 @@ impl Pages {
     pub fn sampler(&self, device: &Device, tiling: Tiling) -> Sampler {
         let new = || new_sampler(device, tiling);
         self.state().samplers.entry([tiling.u, tiling.v]).or_insert_with(new).clone()
+    }
+
+    /// Remembers that there is something to write. Whoever makes much ready at once, such as a cell, writes it themselves,
+    /// so that it does not wait for a picture.
+    fn note_writes(&self, mut state: MutexGuard<'_, State>, queue: &Queue) {
+        let is_much = state.contents.len() as u64 >= Places::PAGE;
+        if is_much {
+            state.write_all(queue);
+        }
+        self.0.is_waiting.store(!is_much, Ordering::Release);
     }
 
     /// Puts everything on the graphics card that was borrowed, for commands that are there after this.

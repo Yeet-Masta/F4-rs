@@ -19,16 +19,17 @@ struct Crowd {
 
 impl Crowd {
     fn new(device: &Device, count: usize) -> Self {
-        /// In units, from the middle of one to that of the next.
+        /// From the middle of one to that of the next. Nothing hides anything else.
         const APART: f32 = 2.0;
+        const DISTANCE: f32 = 90.0;
         let side = (count as f32).sqrt().ceil() as usize;
         let at = |place: usize| (place as f32 - side as f32 / 2.0) * APART;
         // The camera looks along the x axis.
         let places = (0..count).map(|number| Transform {
-            translation: Vec3::new(300.0 - (number % 7) as f32, at(number / side), at(number % side)),
+            translation: Vec3::new(DISTANCE, at(number / side), at(number % side)),
             ..Transform::IDENTITY
         });
-        let shape = square(Vec3::ZERO, Vec3::Z, Vec3::Y, -Vec3::X);
+        let shape = square(Vec3::ZERO, Vec3::Z * 0.9, Vec3::Y * 0.9, -Vec3::X);
         Self { meshes: (0..count).map(|_| Mesh::new(device, &shape)).collect(), places: places.collect() }
     }
 }
@@ -48,7 +49,7 @@ struct Cost {
 }
 
 /// Draws so many things once for each place of the camera, which counts from the middle to the side. Every fifth thing is
-/// clear and made ready for each picture, and the others stay ready and throw shadows.
+/// clear, has one of three colors and is made ready for each picture, in another order each time. The others stay ready and throw shadows.
 fn draw_crowd(count: usize, cameras: &[f32]) -> Cost {
     const FINISH: Finish = Finish {
         exposure: [2.0, 0.5],
@@ -84,8 +85,16 @@ fn draw_crowd(count: usize, cameras: &[f32]) -> Cost {
     let tiling = Tiling { u: true, v: true };
     let technique = Technique::TEXTURE | Technique::NORMALS | Technique::TANGENTS;
     let of_solid = Material { technique, look: &plain, textures, tiling, two_sided: false };
-    let of_clear =
-        forward_pass::Material { look: &glass, textures, environment: &environment, tiling, two_sided: false };
+    let colors_of_clear =
+        [[250, 20, 20], [20, 250, 20], [20, 20, 250]].map(|color| texture(&device, &queue, [color; 4], true));
+    let of_clear = colors_of_clear.each_ref().map(|color| [(Slot::Diffuse, color), textures[1], textures[2]]);
+    let of_clear = of_clear.each_ref().map(|textures| forward_pass::Material {
+        look: &glass,
+        textures,
+        environment: &environment,
+        tiling,
+        two_sided: false,
+    });
 
     let crowd = Crowd::new(&device, count);
     let things = || crowd.meshes.iter().zip(&crowd.places).enumerate();
@@ -102,7 +111,7 @@ fn draw_crowd(count: usize, cameras: &[f32]) -> Cost {
 
     let shadow = Some(Shadow { near: 1.0, bias: 1.0, never_fades: false });
     let lamps = (0..8).map(|number| Lamp {
-        position: Vec3::new(250.0, number as f32 * 10.0 - 40.0, 0.0),
+        position: Vec3::new(50.0, number as f32 * 10.0 - 40.0, 0.0),
         radius: 120.0,
         shadow: shadow.filter(|_| number % 4 == 0),
         ..Lamp::default()
@@ -112,14 +121,16 @@ fn draw_crowd(count: usize, cameras: &[f32]) -> Cost {
     let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
     let lit = LightTargets::new(&device, SIZE as u32, SIZE as u32);
     let mut cost = Cost { buffers: Vec::new(), processor: Vec::new(), ready, away: Duration::ZERO, images: Vec::new() };
-    for &side in cameras {
+    for (picture, &side) in cameras.iter().enumerate() {
         let (begin, before) = (Instant::now(), buffers_made());
         let camera = Transform { translation: Vec3::Y * side, ..Transform::IDENTITY };
         let view = view_from(&camera);
         frame.set(&queue, &frame_of(view));
-        let clear = things()
-            .filter(|(number, _)| is_clear(*number))
-            .map(|(_, (mesh, place))| clear.prepare(mesh, &of_clear, place.into(), (&view, &lights)).unwrap());
+        let mut shown: Vec<_> = things().filter(|(number, _)| is_clear(*number)).collect();
+        shown.rotate_left(picture);
+        let clear = shown.into_iter().map(|(number, (mesh, place))| {
+            clear.prepare(mesh, &of_clear[number % 3], place.into(), (&view, &lights)).unwrap()
+        });
         let clear: Vec<_> = clear.collect();
         let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
         solid.draw(&mut commands, &targets, &view, &objects);
@@ -145,13 +156,15 @@ fn draw_crowd(count: usize, cameras: &[f32]) -> Cost {
 #[test]
 #[ignore = "needs the game's files, and llvmpipe"]
 fn pictures_of_the_same_things_need_no_new_buffers() {
+    /// If nobody got a place again, ten pictures of so many would need another page.
+    const COUNT: usize = 2_000;
     let cameras = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(|picture| picture as f32 * 5.0);
-    let Cost { buffers, images, .. } = draw_crowd(200, &cameras);
-    assert!(buffers_made() > 200, "nobody counts the buffers of the meshes");
+    let Cost { buffers, images, .. } = draw_crowd(COUNT, &cameras);
+    assert!(buffers_made() > COUNT as u64, "nobody counts the buffers of the meshes");
     assert_eq!(buffers[2..], [0; 8], "{buffers:?}");
     // What the last pictures have left behind must not be seen in this one.
     for picture in [1, 9] {
-        let alone = draw_crowd(200, &cameras[picture..=picture]);
+        let alone = draw_crowd(COUNT, &cameras[picture..=picture]);
         assert!(alone.images[0] == images[picture], "picture {picture} is another one without those before it");
     }
     assert!(images.array_windows().all(|[one, next]| one != next), "the camera stands still");

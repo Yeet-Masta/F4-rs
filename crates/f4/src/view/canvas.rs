@@ -71,6 +71,8 @@ struct SunSight {
     glare: f32,
     /// What the graphics card is still to say about one of the last pictures.
     coming: Option<Copied>,
+    /// Room for the next answer.
+    room: Option<Copied>,
 }
 
 impl SunSight {
@@ -425,11 +427,14 @@ impl<'a> Canvas<'a> {
                     Some(None) => {}
                     Some(Some(seen)) => {
                         self.sun.take(&seen);
-                        self.sun.coming = None;
+                        self.sun.room = self.sun.coming.take();
                     }
                     None => {
                         let image = self.sky.draw_visible_sun(&mut commands, sun, place, view, depth)?;
-                        self.sun.coming = Some(Copied::new(&self.device, &mut commands, &image));
+                        self.sun.coming = Some(match self.sun.room.take() {
+                            Some(room) => room.again(&self.device, &mut commands, &image),
+                            None => Copied::new(&self.device, &mut commands, &image),
+                        });
                     }
                 }
             }
