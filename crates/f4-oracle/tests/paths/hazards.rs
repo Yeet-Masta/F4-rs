@@ -93,7 +93,7 @@ impl Wish {
 #[ignore = "needs the game's executable and files"]
 fn ways_around_hazards_are_the_same() {
     let mut counts = Counts { has_hazards: true, ..Counts::default() };
-    for seed in some_places(120) {
+    for seed in some_places(400) {
         let mut random = Random::new(seed);
         let mut both = Both::new(game());
         both.load_around(seed, 4);
@@ -101,7 +101,6 @@ fn ways_around_hazards_are_the_same() {
             counts.compare(&both, 30, &mut random);
         }
     }
-    show_things(HashMap::new());
     println!("{counts:?}");
     assert!(counts.lines > 100 && counts.lines_without_way > 10 && counts.second_tries > 0, "{counts:?}");
 }

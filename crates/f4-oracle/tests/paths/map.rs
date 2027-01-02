@@ -9,7 +9,7 @@ use f4_oracle::game::{Game, game};
 use glam::Vec3;
 
 use crate::{
-    Both, List, MAP, bits, read, records, room,
+    Both, List, MAP, bits, read, records, room, some_places,
     world::{GameSpot, Maps, World, cell_of, locks, set_up_pathing, spot},
 };
 
@@ -60,7 +60,7 @@ fn game_route(
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn ways_over_whole_meshes_are_the_same() {
-    const PAIRS: usize = 5000;
+    let pairs = if std::env::var_os("F4_PATHS").is_some() { 5000 } else { 1000 };
     let mut game = game();
     let maps = Maps::new(&mut game);
     let pathing = set_up_pathing(&game);
@@ -71,7 +71,7 @@ fn ways_over_whole_meshes_are_the_same() {
         all.iter().copied().filter(|&mesh| !maps.map.info(mesh).unwrap().doors.is_empty()).collect();
     let (mut complete, mut doors, mut most, mut without) = (0, 0, 0, 0);
     let mut times = [std::time::Duration::ZERO; 2];
-    for _ in 0..PAIRS {
+    for _ in 0..pairs {
         let closed_doors = [ClosedDoors::Avoid, ClosedDoors::Open, ClosedDoors::IfAllowed, ClosedDoors::IfAllowed]
             [random.below(4) as usize];
         let ends = [(); 2].map(|()| {
@@ -95,7 +95,7 @@ fn ways_over_whole_meshes_are_the_same() {
         most = most.max(ours.meshes.len());
     }
     println!("{complete} ways, {without} without one, {doors} doors, at most {most} meshes, {times:?}");
-    assert!(complete > PAIRS / 4 && without > PAIRS / 20 && doors > PAIRS / 2);
+    assert!(complete > pairs / 4 && without > pairs / 20 && doors > pairs / 2);
 }
 
 /// Any position in or around a cell with this mesh, mostly close to it.
@@ -130,8 +130,8 @@ fn game_stands(both: &Both, spot: GameSpot) -> Stands {
         let best = both.game.function::<unsafe extern "win64" fn(*mut GameSpot) -> usize>(BEST)(&mut around);
         let around = is_found.then(|| link(best));
         let is_found = both.game.function::<Find>(CLOSEST)(&mut closest);
-        let closest = (Maps::id(closest.mesh), closest.triangle, bits(closest.position));
-        (stand, around, is_found.then_some(closest))
+        let closest = is_found.then(|| (Maps::id(closest.mesh), closest.triangle, bits(closest.position)));
+        (stand, around, closest)
     }
 }
 
@@ -140,7 +140,7 @@ fn game_stands(both: &Both, spot: GameSpot) -> Stands {
 fn people_are_on_the_same_meshes() {
     let mut random = Random::new(6);
     let (mut counts, mut different) = ([0; 7], 0);
-    for (&seed, _) in records().iter().step_by(13) {
+    for seed in some_places(13) {
         let mut game = game();
         let maps = Maps::new(&mut game);
         let mut both = Both::with_infos(game, maps.infos);

@@ -37,7 +37,7 @@ use f4_oracle::{
 };
 use glam::Vec3;
 
-use self::world::{World, door, locks, set_up_pathing};
+use self::world::{World, door, locks, set_up_pathing, show_things};
 
 /// The main plugin of the game. Others could differ from one owner to the next.
 const PLUGIN: &str = "Fallout4.esm";
@@ -238,6 +238,8 @@ impl Both {
     fn with(game: MutexGuard<'static, Game>, infos: Option<&'static BTreeMap<u32, usize>>) -> Self {
         let settings = game.settings(0);
         INFOS.lock().unwrap_or_else(PoisonError::into_inner).clear();
+        // Another test may have left some.
+        show_things(HashMap::new());
         Self {
             game,
             infos,
@@ -393,8 +395,9 @@ fn room(size: usize) -> Box<[u128]> {
     vec![0; size.div_ceil(16)].into_boxed_slice()
 }
 
-/// The numbers of some meshes to begin with: one of this many. `F4_PATHS=3/40` takes the third of each 40 instead, so
-/// that several programs can share the work.
+/// The numbers of some meshes to begin with: one of this many, so that all tests together end within a minute.
+///
+/// `F4_PATHS=3/40` takes the third of each 40 instead, and `1/1` all. So several programs can share the work.
 fn some_places(usual: usize) -> Vec<u32> {
     let part = std::env::var("F4_PATHS").unwrap_or_else(|_| format!("1/{usual}"));
     let (number, of) = part.split_once('/').unwrap();
@@ -740,9 +743,8 @@ impl Counts {
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn ways_are_the_same() {
-    // Almost 330 meshes from all parts of the plugin, with up to five others around each.
     let (mut random, mut counts) = (Random::new(1), Counts::default());
-    for &seed in records().keys().step_by(24) {
+    for seed in some_places(200) {
         let mut both = Both::new(game());
         both.load_around(seed, 6);
         if !both.places.is_empty() {
@@ -750,9 +752,9 @@ fn ways_are_the_same() {
         }
     }
     println!("{counts:?}");
-    assert!(counts.meshes >= 300 && counts.lines >= 10_000, "{counts:?}");
+    assert!(counts.meshes >= 30 && counts.lines >= 1000, "{counts:?}");
     let others = [counts.routes_without_way, counts.routes_to_other_meshes, counts.lines_without_way];
-    assert!(others.iter().all(|&count| count > 500), "{counts:?}");
+    assert!(others.iter().all(|&count| count > 50), "{counts:?}");
     assert!([counts.lines_in_water, counts.jumps, counts.second_tries].iter().all(|&count| count > 0), "{counts:?}");
 }
 
@@ -799,9 +801,10 @@ fn settings_change_ways_in_the_same_way() {
 #[ignore = "needs the game's executable and files"]
 fn meshes_with_the_same_last_digits_are_mixed_up_in_the_same_way() {
     let (mut random, mut counts) = (Random::new(4), Counts::default());
-    for (number, record) in records().iter().step_by(60) {
+    for number in some_places(200) {
+        let record = &records()[&number];
         let Some(mesh) = read(record) else { continue };
-        let Some(neighbor) = mesh.links.iter().find_map(|link| Some(link.mesh?.id.0).filter(|id| id != number)) else {
+        let Some(neighbor) = mesh.links.iter().find_map(|link| Some(link.mesh?.id.0).filter(|&id| id != number)) else {
             continue;
         };
         let mut both = Both::new(game());
@@ -817,7 +820,7 @@ fn meshes_with_the_same_last_digits_are_mixed_up_in_the_same_way() {
 #[ignore = "needs the game's executable and files"]
 fn deleted_triangles_are_used_in_the_same_way() {
     let mut counts = Counts::default();
-    for seed in some_places(120) {
+    for seed in some_places(400) {
         let mut random = Random::new(seed);
         let mut both = Both::new(game());
         both.deleted = 1 + random.below(20);

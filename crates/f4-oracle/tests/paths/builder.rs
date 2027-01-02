@@ -369,24 +369,24 @@ fn paths_are_the_same() {
     let mut counts = Counts::default();
     /// Around this mesh, a large walker finds no way over a short stretch. That is rare.
     const SHORT_STRETCH: u32 = 0x0017_66E4;
-    for seed in some_places(400).into_iter().chain([SHORT_STRETCH]) {
+    for seed in some_places(1600).into_iter().chain([SHORT_STRETCH]) {
         counts.compare_around(seed, 6, 30);
     }
     println!("{counts:?}");
     let Counts { complete, incomplete, nowhere, with_doors, not_loaded_to_the_end, gaps, .. } = counts;
     let seen = [complete, incomplete, nowhere, with_doors, not_loaded_to_the_end, gaps];
-    assert!(counts.compared > 300 && seen.iter().all(|&count| count > 0), "{counts:?}");
+    assert!(counts.compared > 100 && seen.iter().all(|&count| count > 0), "{counts:?}");
 }
 
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn long_paths_are_the_same() {
     let mut counts = Counts::default();
-    for seed in some_places(1500) {
-        counts.compare_around(seed, 60, 20);
+    for seed in some_places(4000) {
+        counts.compare_around(seed, 60, 10);
     }
     println!("{counts:?}");
-    assert!(counts.complete > 20 && counts.most_stops > 10, "{counts:?}");
+    assert!(counts.complete > 5 && counts.most_stops > 10, "{counts:?}");
 }
 
 /// Gives settings that only this part of the game has other values, in both programs.
@@ -414,11 +414,11 @@ fn change_settings(both: &mut Both, random: &mut Random) {
 #[ignore = "needs the game's executable and files"]
 fn settings_change_paths_in_the_same_way() {
     let mut counts = Counts { has_settings: true, ..Counts::default() };
-    for seed in some_places(800) {
+    for seed in some_places(3000) {
         counts.compare_around(seed, 6, 30);
     }
     // For the other tests of this program.
     let _: PathSettings = game().settings(0);
     println!("{counts:?}");
-    assert!(counts.complete > 50, "{counts:?}");
+    assert!(counts.complete > 20, "{counts:?}");
 }
