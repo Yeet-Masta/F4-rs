@@ -6,7 +6,7 @@ use f4_core::{name::Name, settings};
 use f4_forms::{FormId, Link, cell::Cell, world::World, world_location::WorldLocation};
 use f4_platform::input::gamepad::Side;
 use f4_world::{Message, MessageKind, Payload, ReferenceKey, world::Worldspace};
-use glam::{Vec2, Vec3};
+use glam::Vec2;
 
 use super::{
     Change, Scope, names,
@@ -149,7 +149,7 @@ impl MapPage {
                 (area, place.extend(0.0))
             }
         };
-        reach.engine.put_marker(Vec3::truncate(place), area);
+        reach.engine.put_marker(place.truncate(), area);
     }
 
     /// Shows what another page asked for, or else the player, in the middle of the map.

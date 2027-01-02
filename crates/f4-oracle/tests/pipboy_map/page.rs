@@ -1072,7 +1072,7 @@ struct Both<'a> {
 impl<'a> Both<'a> {
     fn new(game: &'a Game, random: &mut Random) -> Self {
         let mut stage = Stage::new(game, random);
-        let their_tree = TheirMap::new(game, &stage);
+        let their_tree = TheirMap::new(game);
         add_ways(&mut stage, random);
         on_screen(|screen| *screen = Screen::new());
         let mut both = Self {

@@ -54,7 +54,7 @@ pub struct TheirMap<'a> {
 impl<'a> TheirMap<'a> {
     const MAP: usize = 0x7f0;
 
-    pub fn new(game: &'a Game, stage: &Stage) -> Self {
+    pub fn new(game: &'a Game) -> Self {
         /// The number that the next value gets, and where the game looks for its manager and for the place of the player.
         const NEXT: usize = 0x1_45a6_9d70;
         const MANAGER: usize = 0x1_458d_0af0;
@@ -72,7 +72,6 @@ impl<'a> TheirMap<'a> {
         // SAFETY: as above.
         let marker = unsafe { *game.global::<u32>(MARKER_OF_PLAYER) };
         assert_ne!(marker, NO_HANDLE);
-        let _ = stage;
         let theirs = Self { game, manager };
         call!(game, 0x1_40c2_39f0, (usize, bool), manager + Self::MAP, false);
         theirs
@@ -331,7 +330,7 @@ fn the_same_things_are_on_the_map() {
             };
             TheirMap::use_settings(game, &settings);
             let mut stage = Stage::new(game, &mut random);
-            let theirs = TheirMap::new(game, &stage);
+            let theirs = TheirMap::new(game);
             let mut tree = Tree::default();
             let mut ours = MapSource::new(settings);
             ours.fill(&mut tree, &stage, false);

@@ -133,7 +133,7 @@ impl PicturePass {
     fn draw_darkness(&self, pass: &mut RenderPass<'_>, camera: &Camera, darkness: &[Darkness]) {
         let (view, position) = (camera.view().combined(), camera.place().translation);
         pass.set_pipeline(&self.darkness);
-        for Darkness { corners, triangles } in darkness {
+        for Darkness { corners, triangles } in darkness.iter().filter(|darkness| !darkness.triangles.is_empty()) {
             let corners = corners.iter().flat_map(|corner| {
                 let place = view.project_point3(corner.place.extend(0.0) - position);
                 let numbers: [f32; CORNER_NUMBERS] = [place.x, place.y, corner.seen];

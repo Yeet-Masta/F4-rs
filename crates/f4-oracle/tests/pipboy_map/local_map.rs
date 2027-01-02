@@ -425,16 +425,15 @@ fn the_same_things_are_left_out() {
 }
 
 thread_local! {
-    /// The cells that the game has put on the map, and where it puts the next one.
-    static ON_MAP: RefCell<Vec<Box<usize>>> = const { RefCell::new(Vec::new()) };
+    /// The places where the game has put the cells on the map.
+    static ON_MAP: RefCell<Vec<usize>> = const { RefCell::new(Vec::new()) };
 }
 
 /// Stands for the list of cells, which gives a place for a new one.
-unsafe extern "win64" fn place_for_cell(_: usize) -> *mut usize {
-    ON_MAP.with_borrow_mut(|cells| {
-        cells.push(Box::new(0));
-        &raw mut **cells.last_mut().expect("just added")
-    })
+unsafe extern "win64" fn place_for_cell(_: usize) -> usize {
+    let place = zeros(8);
+    ON_MAP.with_borrow_mut(|places| places.push(place));
+    place
 }
 
 thread_local! {
@@ -491,7 +490,8 @@ fn the_same_squares_are_on_the_map() {
             LOADED.set(loaded.clone());
             let [least, greatest] = camera.bounds().map(|corner| corner.to_array());
             call!(game, 0x1_403a_fb80, (*const [f32; 3], *const [f32; 3], usize), &least, &greatest, 0);
-            let theirs: Vec<usize> = ON_MAP.take().into_iter().map(|cell| *cell).collect();
+            // SAFETY: the game has put a cell there.
+            let theirs: Vec<usize> = ON_MAP.take().into_iter().map(|place| unsafe { field(place, 0) }).collect();
             // SAFETY: as above.
             let is_loaded = |cell: &usize| unsafe { field::<u8>(*cell, 0x44) } == LOADED_ALL;
             let ours: Vec<_> = camera.squares().filter_map(|square| loaded.get(&square).copied()).collect();
