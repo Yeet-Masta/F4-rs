@@ -456,7 +456,7 @@ impl Explosion {
 
     /// Leaves a mark, hurts and pushes, each when it is time.
     fn reach(&mut self, moment: &mut Moment<'_>) {
-        if self.frames > 0 && self.state.contains(State::HURT) && !self.state.contains(State::PUSHED) {
+        if self.state.contains(State::HURT) && !self.state.contains(State::PUSHED) {
             self.push(moment);
         }
         if self.state.contains(State::LOOKED) && !self.state.contains(State::MARKED) {

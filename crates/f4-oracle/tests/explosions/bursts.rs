@@ -525,6 +525,10 @@ impl Show<'_> {
         );
         compare(&format!("frame {}", ROOM.with_borrow(|room| room.frame)), &ours, &theirs, self.theater.to_game);
         assert_eq!(fades, their_fades, "what is gone after it faded");
+        let (list, count): (Address, u32) = (read(manager, 0x28), read(manager, 0x38));
+        let theirs_left = (0..count as usize).map(|index| read::<(u32, f32)>(list, index * 8));
+        let ours_left = self.ours.fading().iter().map(|fading| (number_of(fading.object), fading.seconds));
+        assert!(ours_left.eq(theirs_left), "what fades: {:?}", self.ours.fading());
         for (number, part) in dimmed {
             let pair = self.pairs.iter().find(|pair| pair.number == number).unwrap();
             let light: f32 = read(read(pair.address, at::LIGHT), 0x144);

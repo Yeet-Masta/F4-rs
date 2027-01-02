@@ -284,8 +284,12 @@ impl Room {
     /// What is on the way to somebody: which part of the way is before it, and which body. Not sorted.
     pub fn on_way(&self, to: u32) -> Vec<(f32, usize)> {
         let count = self.roll(&[41, to]) % 4;
-        let any =
-            |index| (self.number(&[42, to, index], 1.0), self.roll(&[43, to, index]) as usize % self.bodies.len());
+        // Some things are so near that they do not always count.
+        let most = if self.is(68, to, 3) { 0.01 } else { 1.0 };
+        let any = |index| {
+            let body = self.roll(&[43, to, index]) as usize % self.bodies.len();
+            (self.number(&[42, to, index], most), body)
+        };
         (0..count).map(any).collect()
     }
 
@@ -303,9 +307,11 @@ impl Room {
         }
         let hit = |(nth, index): (usize, usize)| {
             let about = turn * 1000 + seed * 100 + nth as u32;
-            let normal = match self.roll(&[47, about]) % 6 {
+            let normal = match self.roll(&[47, about]) % 8 {
                 0 => Vec3::ZERO,
                 1 => Vec3::NAN,
+                // A ceiling, below which what is near does not count.
+                2 | 3 => Vec3::NEG_Z,
                 _ => self.vector(48, about, 1.0),
             };
             (index, normal, self.is(49, about, 3))
