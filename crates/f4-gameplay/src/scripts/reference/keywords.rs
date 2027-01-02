@@ -21,7 +21,7 @@ use super::{
     classes::{Form, FormList, Keyword, Location, LocationRefType, Message},
     complain_about, find, link, note_change, number, object,
 };
-use crate::inventory::Particulars;
+use crate::inventory::{Held, Inventory, Particulars, Stack};
 
 /// What the functions need to know and to change about what something is.
 pub trait Labels: Things {
@@ -36,8 +36,11 @@ pub trait Labels: Things {
     /// the game made for them.
     fn chosen_base(&self, thing: ReferenceKey) -> Option<FormId>;
 
-    /// What is known about an item that somebody carries, if they have it.
-    fn item(&self, item: Carried) -> Option<CarriedItem<'_>>;
+    /// What somebody carries, if anything was ever different from what their base has.
+    fn inventory(&self, owner: FormId) -> Option<&Inventory>;
+
+    /// What scripts changed about the keywords of an item that somebody carries.
+    fn item_keywords(&self, item: Carried) -> Option<&KeywordChanges>;
 
     /// Changes an item that somebody carries, and only this one if it lies in a stack with others.
     fn change_item(&mut self, item: Carried, change: &mut dyn FnMut(&mut Particulars, &mut KeywordChanges));
@@ -47,15 +50,6 @@ pub trait Labels: Things {
 
     /// Keywords of furniture or of somebody are other ones now. Which animations people have at it depends on them.
     fn choose_animations_again(&mut self, thing: ReferenceKey);
-}
-
-/// An item that somebody carries.
-#[derive(Clone, Copy, Debug)]
-pub struct CarriedItem<'a> {
-    /// What it is one of.
-    pub base: FormId,
-    /// What scripts changed about its keywords, if they did.
-    pub keywords: Option<&'a KeywordChanges>,
 }
 
 /// Keywords that a single thing has or lacks, whatever else says so.
@@ -121,6 +115,12 @@ fn place(world: &impl Labels, thing: ReferenceOrItem) -> Option<Place> {
     }
 }
 
+/// What an item is among the things that somebody carries, if they have it.
+fn find_item(world: &impl Labels, item: Carried) -> Option<&Held> {
+    let has_number = |stack: &Stack| stack.particulars.unique.is_some_and(|unique| unique.number == item.item);
+    world.inventory(item.owner)?.held().iter().find(|held| held.stacks().iter().any(has_number))
+}
+
 /// Whether something in the world has a keyword, with all that scripts changed.
 pub fn thing_has_keyword(world: &impl Labels, thing: ReferenceKey, keyword: Link<keyword::Keyword>) -> bool {
     let changed = world.marks().keywords.get(thing).and_then(|changes| changes.get(keyword));
@@ -136,7 +136,7 @@ fn base_object(_: &mut Call<'_>, world: &mut impl Labels, thing: ReferenceOrItem
             let base = || world.references().get(key)?.base.map(|base| base.id);
             world.chosen_base(key).or_else(base)?
         }
-        Place::Inventory(item) => world.item(item)?.base,
+        Place::Inventory(item) => find_item(world, item)?.object(),
     };
     Some(object(base))
 }
@@ -179,8 +179,8 @@ pub(super) fn as_keyword(forms: &Forms, form: FormId) -> Option<Link<keyword::Ke
 fn has_any(world: &impl Labels, thing: ReferenceOrItem, keywords: &[Link<keyword::Keyword>]) -> bool {
     let has = |place: &Place, keyword| match *place {
         Place::World(key) => thing_has_keyword(world, key, keyword),
-        Place::Inventory(item) => world.item(item).is_some_and(|known| {
-            let changed = known.keywords.and_then(|changes| changes.get(keyword));
+        Place::Inventory(item) => find_item(world, item).is_some_and(|_| {
+            let changed = world.item_keywords(item).and_then(|changes| changes.get(keyword));
             changed.unwrap_or_else(|| world.item_has_own_keyword(item, keyword))
         }),
     };

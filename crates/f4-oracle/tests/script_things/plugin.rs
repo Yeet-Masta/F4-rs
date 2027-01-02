@@ -41,7 +41,7 @@ pub const LISTS: [FormId; 3] = [FormId(0x890), FormId(0x891), FormId(0x892)];
 pub const CHOICE: FormId = FormId(0x8a0);
 /// Conditions of limbs, and the parts of a body that have them: number, value, and whether they can be crippled.
 pub const LIMBS: [(u8, FormId, bool); 4] =
-    [(5, FormId(880), true), (2, FormId(881), true), (7, FormId(880), false), (9, FormId(880), true)];
+    [(9, FormId(880), true), (2, FormId(881), true), (7, FormId(880), false), (5, FormId(880), true)];
 
 /// What the lists have: nothing, keywords among others, and bases among others.
 pub fn listed(list: FormId) -> Vec<FormId> {

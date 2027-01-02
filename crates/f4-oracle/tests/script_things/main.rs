@@ -201,7 +201,7 @@ impl Both {
         for (number, base) in ITEMS {
             let item = Carried { owner: OWNER, item: number };
             self.items.push((item, self.original.carry(owner, base, number)));
-            self.ours.items.insert(item, Item { base, ..Item::default() });
+            self.ours.carry(item, base);
         }
     }
 

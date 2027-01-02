@@ -8,11 +8,11 @@ use f4_forms::{
     FormId, Forms, Link, actor_value::ActorValue, body::BodyParts, cell::Cell, keyword::Keyword, list::FormList,
 };
 use f4_gameplay::{
-    inventory::Particulars,
+    inventory::{Inventory, Particulars, Stack, stack::UniqueNumber},
     scripts::reference::{
         Marks, Parts, Things,
         activity::{Activity, PlaceUse},
-        keywords::{CarriedItem, KeywordChanges, Labels},
+        keywords::{KeywordChanges, Labels},
         links::Links,
         usage::{OpenState, Usage},
         values::{Blow, Values},
@@ -50,6 +50,7 @@ pub struct World {
     pub marks: Marks,
     pub side: Side,
     pub items: HashMap<Carried, Item>,
+    pub inventories: HashMap<FormId, Inventory>,
     /// What scripts forbid, with bits as in the game: using it, and the text for it.
     pub limits: HashMap<ReferenceKey, u32>,
     /// Who is at which place of which furniture.
@@ -74,6 +75,7 @@ impl World {
             marks: Marks::default(),
             side: Side::new(seed),
             items: HashMap::new(),
+            inventories: HashMap::new(),
             limits: HashMap::new(),
             places: HashMap::new(),
             used_with: HashMap::new(),
@@ -93,6 +95,14 @@ impl World {
                 self.cells.enter_world(world, position, &mut game)
             }
         };
+    }
+
+    /// Gives somebody a stack with a single item, which scripts know by this number.
+    pub fn carry(&mut self, item: Carried, base: FormId) {
+        let unique = Some(UniqueNumber { number: item.item, container: item.owner });
+        let stack = Stack::new(1, Particulars { unique, ..Particulars::default() });
+        self.inventories.entry(item.owner).or_default().add(base, stack, &self.forms);
+        self.items.insert(item, Item { base, ..Item::default() });
     }
 
     pub fn id(&self, key: impl Into<ReferenceKey>) -> FormId {
@@ -166,9 +176,12 @@ impl Labels for World {
         chosen.then_some(plugin::BASES[10].1)
     }
 
-    fn item(&self, item: Carried) -> Option<CarriedItem<'_>> {
-        let Item { base, keywords, .. } = self.items.get(&item)?;
-        Some(CarriedItem { base: *base, keywords: Some(keywords) })
+    fn inventory(&self, owner: FormId) -> Option<&Inventory> {
+        self.inventories.get(&owner)
+    }
+
+    fn item_keywords(&self, item: Carried) -> Option<&KeywordChanges> {
+        self.items.get(&item).map(|item| &item.keywords)
     }
 
     fn change_item(&mut self, item: Carried, change: &mut dyn FnMut(&mut Particulars, &mut KeywordChanges)) {
