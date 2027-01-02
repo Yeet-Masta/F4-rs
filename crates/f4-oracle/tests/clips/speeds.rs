@@ -130,9 +130,11 @@ fn assert_same(ours: &Answer, theirs: &Answer, about: std::fmt::Arguments) {
 /// Directions that are likely to be at a border of something.
 fn any_direction(random: &mut Random) -> f32 {
     let eighth = random.integer_between(-4, 5) as f32 * FRAC_PI_4;
-    match random.below(4) {
+    match random.below(6) {
         0 => eighth,
         1 => eighth + random.signed_unit() * 0.04,
+        // What counts as the same, and as near enough to use.
+        2 => eighth + [-15_f32, -1.0, 1.0, 15.0][random.below(4) as usize].to_radians(),
         _ => random.signed_unit() * PI,
     }
 }

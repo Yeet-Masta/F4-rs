@@ -31,7 +31,7 @@ impl Role {
 /// What kind of label it is, as far as the choice depends on it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LabelKind {
-    /// How somebody moves in general, such as old or nervous people: `AnimArchetype`.
+    /// How somebody moves in general, such as scared or friendly people: `AnimArchetype`.
     Archetype,
     /// Men or women: `AnimGender`.
     Gender,

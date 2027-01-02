@@ -210,7 +210,7 @@ impl Arena {
         const { assert!(size_of::<T>() == 0x10) };
         // SAFETY: the signature of `Reserve` for an arena with items of this size, which gives a place for one.
         unsafe {
-            game.function::<unsafe extern "win64" fn(Address) -> *mut T>(0x1_40e6_dba0)(self.address()).write(item)
+            game.function::<unsafe extern "win64" fn(Address) -> *mut T>(0x1_40e6_dba0)(self.address()).write(item);
         };
     }
 }

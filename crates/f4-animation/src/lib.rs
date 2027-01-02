@@ -5,6 +5,9 @@
 //! time, [`Pose::apply`] puts one over another, and [`Pose::transforms`] gives what a scene needs for each bone.
 //! [`Motion`] is the way that an animation moves the whole actor.
 //!
+//! [`library`] finds the animations for somebody with a certain race and weapon, and [`speeds`] knows how fast one has to
+//! play them, so that feet do not slide.
+//!
 //! Nothing here knows about forms or the world. Lengths are in the game's units and times in seconds.
 
 #![forbid(unsafe_code)]
@@ -59,8 +62,13 @@ impl Contents {
     }
 }
 
-/// Animations are read and sampled on several threads.
+/// Animations and what is known about them are used on several threads.
 const _: () = {
     const fn is_shared<T: Send + Sync>() {}
     is_shared::<Contents>();
+    is_shared::<library::Clips>();
+    is_shared::<library::Idles>();
+    is_shared::<library::Races<u32, u32>>();
+    is_shared::<speeds::Speeds>();
+    is_shared::<speeds::stances::Stances>();
 };

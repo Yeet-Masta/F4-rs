@@ -12,10 +12,13 @@ use glam::{Quat, Vec3};
 use half::f16;
 
 use super::{
-    GraphId, Named,
+    GraphId,
     lines::{name, next, real, whole},
     version,
 };
+
+/// Names in the order of a file, with one more thing each.
+type Named<T> = Vec<(Name, T)>;
 
 /// The first version whose files go on with binary numbers after the first line.
 const BINARY: u32 = 3;

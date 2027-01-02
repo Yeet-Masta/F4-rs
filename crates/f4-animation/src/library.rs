@@ -18,7 +18,7 @@ mod lines;
 
 use std::{borrow::Cow, fmt};
 
-use f4_core::{crc::crc32, name::Name};
+use f4_core::crc::crc32;
 use f4_formats::{Result, reader::Reader};
 
 pub(crate) use self::lines::name;
@@ -70,9 +70,6 @@ fn version(reader: &mut Reader) -> Result<u32> {
     let digits: Cow<str> = line.chars().skip(1).collect();
     Ok(lines::whole(&digits))
 }
-
-/// Names in the order of a file, with one more thing each.
-type Named<T> = Vec<(Name, T)>;
 
 #[cfg(test)]
 mod tests {

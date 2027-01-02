@@ -18,7 +18,8 @@ pub struct Contour {
     event: Option<Name>,
     /// The variable that chooses the state with this, and its number.
     state: Option<(Name, i32)>,
-    /// By which part of its speed somebody goes on after they want to stop. What it is for was not looked up further.
+    /// How far somebody still goes who wants to stop, for each unit of their speed. They do not slow down on the way, as
+    /// the animation decides how they move.
     pub stop_distance_factor: f32,
     /// The lowest speed for each direction.
     slowest: Vec<Entry>,
@@ -36,7 +37,7 @@ enum Kind {
 /// An animation that goes one way at one speed.
 #[derive(Clone, Debug, PartialEq)]
 struct OneClip {
-    /// The direction. Nothing for one that stays where it is.
+    /// The direction, from 0 to a full turn. Nothing for one that stays where it is.
     direction: Option<f32>,
     /// The variable for how fast it plays. Without one, it goes only at its own speed.
     playback: Option<Name>,
@@ -228,18 +229,18 @@ impl OneClip {
         let movement = Vec3::from(reader.read::<[f32; 3]>()?);
         let playback = name(reader)?;
         let playback = (!playback.is_empty()).then_some(playback);
-        Ok(Self { direction: heading(movement).map(signed), playback, speed: reader.read()? })
+        Ok(Self { direction: heading(movement), playback, speed: reader.read()? })
     }
 
     fn extremes(&self, limits: &SpeedLimits) -> (Vec<Entry>, Vec<Entry>) {
-        let Some(direction) = self.direction else { return Default::default() };
+        let Some(direction) = self.direction.map(signed) else { return Default::default() };
         let adjustment = if self.playback.is_some() { limits.adjustment } else { 0.0 };
         let speed = |factor: f32| vec![(direction, factor * self.speed)];
         (speed(1.0 - adjustment), speed(1.0 + adjustment))
     }
 
     fn answer(&self, limits: &SpeedLimits, wanted: f32, direction: f32) -> Answer {
-        if !self.direction.is_some_and(|own| are_close(direction, own)) {
+        if !self.direction.is_some_and(|own| are_close(direction, signed(own))) {
             return Answer::default();
         }
         let Some(playback) = self.playback else {
@@ -378,12 +379,11 @@ impl Choice {
         if are_same_or_next(direction, before_direction) {
             return before_part.answer(limits, wanted, direction, last);
         }
-        let ask = |part: &Self, index: usize, there| {
+        let ask = |index: usize, there| {
             let is_near = are_close(direction, there);
-            if is_near { part.parts[index].answer(limits, wanted, there, last) } else { Answer::default() }
+            if is_near { self.parts[index].answer(limits, wanted, there, last) } else { Answer::default() }
         };
-        let from = ask(self, before, before_direction);
-        let to = ask(self, after, after_direction);
+        let (from, to) = (ask(before, before_direction), ask(after, after_direction));
         let speed = match (from.speed, to.speed) {
             (Some(from), Some(to)) => {
                 let step = positive(after_direction - before_direction);
