@@ -67,13 +67,13 @@ impl<'a> Mover<'a> {
         guest: &Guest<'_>,
         viewpoint: &Viewpoint,
     ) -> Result<Self> {
-        let mut painter = Painter::new(&game.files, card);
+        let mut painter = Painter::new(&game.installed.files, card);
         let looks = looks(game, &mut painter, guest.who)?;
-        let read = |path: &str| game.files.read(&in_folder(path, r"Meshes\"));
+        let read = |path: &str| game.installed.files.read(&in_folder(path, r"Meshes\"));
         let project = Project::load(&looks.behavior, read)?;
-        let skeleton = contents(&game.files, &project.skeleton)?.skeletons.into_iter().next();
+        let skeleton = contents(&game.installed.files, &project.skeleton)?.skeletons.into_iter().next();
         let skeleton = skeleton.with_context(|| format!("there is no skeleton in {}", project.skeleton))?;
-        let animation = animation(&game.files, &project, &looks.animations, guest.animation)?;
+        let animation = animation(&game.installed.files, &project, &looks.animations, guest.animation)?;
 
         let actor = Actor::new(&looks.bones.file, &skeleton, looks.root);
         let mut actor = actor.with_context(|| format!("{} has no bones", guest.who))?;

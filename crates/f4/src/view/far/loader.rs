@@ -213,7 +213,7 @@ impl Workshop<'_> {
 
     fn block(&self, block: Block) -> Result<Vec<Part>> {
         let world = self.far_world.name.as_deref().unwrap_or_default();
-        let file = Nif::read(&self.game.files.read(&block.path(world))?)?;
+        let file = Nif::read(&self.game.installed.files.read(&block.path(world))?)?;
         // Land has its corner at 0, buildings are in their place.
         let corner = match block.kind {
             Kind::Land => Vec2::new(block.square.west.into(), block.square.south.into()) * Cell::SIZE,
@@ -274,12 +274,12 @@ impl Workshop<'_> {
         let name = in_folder(name, TEXTURES).to_ascii_lowercase();
         let make = || Some(self.read_texture(slot, &name));
         // Without a file, each slot has another substitute.
-        let key = if self.game.files.exists(&name) { name.clone() } else { format!("{slot:?}") };
+        let key = if self.game.installed.files.exists(&name) { name.clone() } else { format!("{slot:?}") };
         self.textures.get((key, slot.has_colors()), make).unwrap_or_else(|| self.read_texture(slot, ""))
     }
 
     fn read_texture(&self, slot: Slot, name: &str) -> TextureView {
-        let texture = self.game.files.read_texture(&in_folder(name, TEXTURES));
+        let texture = self.game.installed.files.read_texture(&in_folder(name, TEXTURES));
         upload(&self.device, &self.queue, &texture.unwrap_or_else(|_| slot.substitute()), slot.has_colors())
     }
 
@@ -317,7 +317,7 @@ impl Workshop<'_> {
     /// What a sort of grass looks like: the first shape of its mesh. Where that is in the mesh does not matter.
     fn grass_model(&self, sort: &Form<Grass>) -> Result<GrassModel> {
         let path = sort.data.model.path.as_deref().unwrap_or_default();
-        let files = &self.game.files;
+        let files = &self.game.installed.files;
         let file = Nif::read(&files.read(&in_folder(path, r"Meshes\"))?)?;
         let root = file.roots.first().and_then(|&root| file.get(root)?.node()).context("grass without a mesh")?;
         let shape =
