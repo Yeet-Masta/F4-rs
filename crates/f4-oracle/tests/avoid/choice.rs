@@ -7,7 +7,7 @@ use f4_navigation::{
         choice::{ChoiceSettings, Evasion, Goal, Obstacles, Wanted},
         outline::{MovingBall, Outline},
     },
-    walk::Motion,
+    walk::{Motion, speed::SLOWEST},
 };
 use f4_oracle::game::{Game, game};
 use glam::Vec3;
@@ -114,7 +114,12 @@ fn people_choose_the_same_speed() {
             let balls: Vec<_> = (0..count)
                 .map(|_| {
                     let center = near(choices, 250.0);
-                    let velocity = if choices.one_in(4) { Vec3::ZERO } else { choices.vector(250.0) };
+                    let velocity = match choices.0.below(8) {
+                        0 | 1 => Vec3::ZERO,
+                        // Nearly as fast as what counts as standing still.
+                        2 => choices.vector(SLOWEST * 1.5),
+                        _ => choices.vector(250.0),
+                    };
                     MovingBall { center, radius: choices.between(20.0, 90.0), velocity }
                 })
                 .collect();
@@ -124,9 +129,11 @@ fn people_choose_the_same_speed() {
                     Outline { points: outline.points.iter().map(|&point| point + position).collect(), ..outline }
                 })
                 .collect();
-            let goal = choices.one_in(3).then(|| Goal {
-                position: if choices.one_in(3) && count > 0 { balls[0].center } else { near(choices, 200.0) },
-                radius: choices.between(0.0, 60.0),
+            let goal = choices.one_in(3).then(|| match balls.first().filter(|_| choices.one_in(3)) {
+                // Somebody who is exactly as large as the goal does not cover it.
+                Some(ball) if choices.one_in(3) => Goal { position: ball.center, radius: ball.radius },
+                Some(ball) => Goal { position: ball.center, radius: choices.between(0.0, 60.0) },
+                None => Goal { position: near(choices, 200.0), radius: choices.between(0.0, 60.0) },
             });
             let wanted = Wanted {
                 motion: Motion { direction: choices.vector(3.2), speed: choices.speed() },

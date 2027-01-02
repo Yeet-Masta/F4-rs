@@ -188,7 +188,7 @@ impl Course<'_> {
         };
         let steps = distance.abs() / self.radius;
         // Somebody without any width would take steps for ever.
-        let steps = if steps.is_finite() { steps as usize + 1 } else { 1 };
+        let steps = if steps.is_finite() { (steps as usize).saturating_add(1) } else { 1 };
         let mut mark = track.closest(self.position, 0.0, Nearness::Straight).mark;
         let Some(mut before) = track.position(mark) else { return false };
         for _ in 0..steps {

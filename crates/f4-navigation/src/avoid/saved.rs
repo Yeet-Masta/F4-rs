@@ -43,7 +43,7 @@ pub trait AvoidArchive<K>: Archive {
     fn locks(&mut self, has_locks: &mut bool);
 }
 
-/// Shows a list, which begins with its length. That is not trusted: a list that ends early stays short.
+/// Shows a list, which begins with its length. That is not trusted, so there is a limit.
 fn visit_list<T: Clone, A: Archive + ?Sized>(
     list: &mut Vec<T>,
     empty: impl Fn() -> T,
