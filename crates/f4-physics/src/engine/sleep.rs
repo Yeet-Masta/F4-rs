@@ -4,10 +4,11 @@
 //! still [for long enough](Motion::watch) rests, until something [wakes](super::Engine::wake_marked) it: a
 //! [change](crate::Change) of one of its bodies, or something awake that comes near one.
 //!
-//! Bodies rest in groups, which are [islands](super::islands). Two belong to the same one if they move by themselves and
-//! are near enough to touch each other, or if a joint holds them. An island rests only as a whole, and wakes as a whole. So
-//! a pile lies still when the last piece of it does, and moves when somebody takes one away. What never moves, and what
-//! only the game moves, connects nothing: two things on the same floor know nothing of each other.
+//! Bodies rest in groups, which are [islands](super::islands). Two belong to the same one if both can move and are near
+//! enough to touch each other, or if a joint holds them. An island rests only as a whole, and wakes as a whole. So a pile
+//! lies still when the last piece of it does, and moves when somebody takes one away. What never moves connects nothing:
+//! two things on the same floor know nothing of each other. But a lift connects all that lies on it, and wakes it when it
+//! goes.
 //!
 //! # Order
 //!
@@ -43,8 +44,8 @@ impl Engine {
             awake.iter().enumerate().map(|(place, &motion)| (motion, place)).collect();
         let place_of = |body: BodyKey| places.get(self.bodies.get(body)?.motion?).copied();
         let mut groups = Groups::new(awake.len());
-        let near = self.contacts.pairs().filter(|pair| pair.iter().all(|&body| self.moves_by_itself(body)));
-        for [one, other] in near.chain(joined.iter().copied()) {
+        // What never moves or rests already has no place.
+        for [one, other] in self.contacts.pairs().chain(joined.iter().copied()) {
             if let (Some(one), Some(other)) = (place_of(one), place_of(other)) {
                 groups.join(one, other);
             }
@@ -61,11 +62,6 @@ impl Engine {
                 self.rest_together(&motions);
             }
         }
-    }
-
-    /// Whether a body moves as it is pushed, and not only as the game wants.
-    fn moves_by_itself(&self, body: BodyKey) -> bool {
-        self.motion_of(body).is_some_and(|(_, motion)| !motion.is_keyframed())
     }
 
     /// Puts motions that are awake into a new island.

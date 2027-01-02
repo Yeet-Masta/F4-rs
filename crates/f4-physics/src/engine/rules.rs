@@ -62,7 +62,8 @@ pub struct Soft {
     pub force: f32,
     /// How much of a push it gives, from 0 to 1. With less, something is stopped more slowly.
     pub damping: f32,
-    /// How fast it pushes something out at most, in meters a second.
+    /// How fast it pushes something out at once, in meters a second. The rest of its depth comes out slowly, as of any
+    /// surface.
     pub way_out: f32,
 }
 
@@ -318,7 +319,7 @@ mod tests {
         };
         let pact = Pact::new([rules(0.4, 3.0, 0.1), rules(0.25, 2.0, 0.5)], [HERE; 2]);
         assert_eq!(pact.soft.map(|soft| (soft.way_out, soft.part_out())), Some((0.25, 0.5)));
-        assert_eq!(pact.strongest, Some(Strongest { impulse: 2.0, left: 0.1 }));
+        assert_eq!(pact.strongest, Some(Strongest { impulse: 2.0, left: 25.0 / 255.0 }));
         let pact = Pact::new([Rules::default(), rules(1.0, 2.0, 0.5)], [HERE; 2]);
         assert_eq!(pact.soft.map(|soft| soft.part_out()), Some(1.0));
     }

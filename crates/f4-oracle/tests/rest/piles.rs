@@ -8,7 +8,7 @@ use std::{
 
 use f4_core::random::Random;
 use f4_oracle::game::{Game, game};
-use f4_physics::{BodyKey, Change, METER, Physics, Pose, engine::body::Activity};
+use f4_physics::{BodyKey, Change, METER, Motion, Physics, Pose, engine::body::Activity};
 use glam::{Quat, Vec3};
 
 use crate::{
@@ -57,14 +57,13 @@ impl Rest {
         other.groups.difference(&self.groups).any(|group| group.iter().any(waits))
     }
 
-    /// What was told, in its order, but for each group that rested before by itself. If one thing wakes several groups at
-    /// once, we begin with the one that has the lowest number, and the game with what its tree of boxes finds first.
-    fn told_by_group(&self, last: &BTreeSet<BTreeSet<Number>>) -> (Vec<Vec<Number>>, Vec<(Number, bool)>) {
-        let (woke, others): (Vec<_>, Vec<_>) =
-            self.told.iter().partition(|(body, wakes)| *wakes && last.iter().any(|group| group.contains(body)));
-        let of =
-            |group: &BTreeSet<Number>| woke.iter().map(|(body, _)| *body).filter(|body| group.contains(body)).collect();
-        (last.iter().map(of).collect(), others)
+    /// What was told, in no order.
+    ///
+    /// The order is the same, but for two things. If one thing wakes several groups at once, we begin with the one that has
+    /// the lowest number, and the game with what its tree of boxes finds first. And what comes to rest together goes by the
+    /// cells of the solver, of which this world of the game has only one.
+    fn told_to_all(&self) -> BTreeSet<(Number, bool)> {
+        self.told.iter().copied().collect()
     }
 }
 
@@ -102,7 +101,7 @@ fn near(pairs: impl IntoIterator<Item = [Number; 2]>) -> BTreeSet<[Number; 2]> {
 }
 
 /// What can happen to something in a pile.
-const CHANGES: u32 = 8;
+const CHANGES: u32 = 9;
 
 /// Does something to one of the bodies in both worlds, or adds one.
 fn change<'a>(both: &mut Both<'a>, movers: &'a [Sample], count: &mut usize, random: &mut Random) -> u32 {
@@ -126,12 +125,18 @@ fn change<'a>(both: &mut Both<'a>, movers: &'a [Sample], count: &mut usize, rand
             both.ours.change(key, Change::Pose(pose));
             both.theirs.put(number, pose, 1);
         }
+        // The game does not expect the others for something that is hidden.
+        _ if both.is_hidden(index) => {}
         5 | 6 => {
             both.ours.allow_rest(key, change == 5);
             both.theirs.allow_rest(number, change == 5);
         }
-        // One that is not there stays so.
-        _ if both.is_hidden(index) => {}
+        // Only the game moves it from now on, as a lift.
+        7 => {
+            both.ours.change(key, Change::Motion(Motion::Keyframed));
+            both.theirs.set_mass(number, 0.0);
+            both.set_speed(index, Vec3::Z * random.unit() * 0.3, Vec3::ZERO);
+        }
         _ => {
             both.ours.change(key, Change::Sleep);
             both.theirs.let_rest(number);
@@ -158,7 +163,7 @@ fn compare(game: &Game, movers: &[Sample], floors: &[Sample]) {
     let (mut same, mut parted, mut changes) = (0, 0, [0; CHANGES as usize]);
     // For each body and step, how often one was seen to stand still, and where both worlds do not agree.
     let (mut sights, mut others) = (0, 0);
-    // How often several groups woke at once and in another order.
+    // How often something was told in another order.
     let mut reordered = 0;
     // How often a body came to rest or woke, and how large the largest group was.
     let (mut slept, mut woke, mut largest) = (0, 0, 0);
@@ -171,7 +176,7 @@ fn compare(game: &Game, movers: &[Sample], floors: &[Sample]) {
             count += 1;
         }
         TOLD.take();
-        let (mut pause, mut last) = (PAUSE * 2, BTreeSet::new());
+        let mut pause = PAUSE * 2;
         for step in 0..STEPS {
             pause = pause.saturating_sub(1);
             if pause == 0 && random.below(30) == 0 {
@@ -182,7 +187,7 @@ fn compare(game: &Game, movers: &[Sample], floors: &[Sample]) {
             let [ours, theirs] = rests(&both, count);
             sights += theirs.sights.len();
             others += ours.sights.iter().filter(|(body, sights)| theirs.sights[body] != **sights).count();
-            if ours.groups != theirs.groups || ours.told_by_group(&last) != theirs.told_by_group(&last) {
+            if ours.groups != theirs.groups || ours.told_to_all() != theirs.told_to_all() {
                 // What is at the border of a cell of the grid can be near something in one world only.
                 let is_near_others = near(both.ours.contacts().pairs().map(|pair| pair.map(number)))
                     != near(theirs::pairs(&both.theirs));
@@ -191,7 +196,6 @@ fn compare(game: &Game, movers: &[Sample], floors: &[Sample]) {
                 parted += 1;
                 break;
             }
-            last.clone_from(&ours.groups);
             same += 1;
             reordered += usize::from(ours.told != theirs.told);
             slept += ours.told.iter().filter(|(_, wakes)| !wakes).count();
@@ -202,7 +206,7 @@ fn compare(game: &Game, movers: &[Sample], floors: &[Sample]) {
     }
     println!("{others} of {sights} counts differ");
     println!(
-        "{same} steps are the same, and {parted} of {WORLDS} worlds part. Groups wake in another order {reordered} times"
+        "{same} steps are the same, and {parted} of {WORLDS} worlds part. {reordered} times the order was another one"
     );
     println!("{slept} bodies came to rest, {woke} woke, {largest} were the most together, {changes:?} changes");
     assert!(others * 200 < sights && parted * 3 < WORLDS && reordered * 1000 < same);
