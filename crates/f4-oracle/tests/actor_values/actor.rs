@@ -12,7 +12,7 @@ use std::{
 
 use f4_ai::{
     perks::Place,
-    values::{Body, Consequence, Fall, Owner, State, Traits},
+    values::{Body, Consequence, Fall, Hand, Owner, State, Traits},
 };
 use f4_formats::plugin::Tag;
 use f4_forms::{FormId, Link, actor_value::ActorValue};
@@ -333,6 +333,12 @@ extern "win64" fn ward_state(_: usize, _: u32) {
     tell(Consequence::WardBroken);
 }
 
+/// What the actor casts with a hand, which the game wants to end if it has no charge. There is nothing.
+extern "win64" fn caster(_: usize, which: u32) -> usize {
+    tell(Consequence::ChargeUsedUp(if which == 0 { Hand::Left } else { Hand::Right }));
+    0
+}
+
 extern "win64" fn action_points(_: usize, before: f32, change: f32) {
     tell(Consequence::ActionPoints { before, change });
 }
@@ -492,7 +498,7 @@ impl Made {
             (0x600, is_dead as *const c_void),
             (0x7f0, is_in_combat as *const c_void),
             (0x880, lost_health as *const c_void),
-            (0x3e0, nothing as *const c_void),
+            (0x3e0, caster as *const c_void),
             (0x460, nothing as *const c_void),
             (0x988, 0x1_40df_9200 as *const c_void),
         ];

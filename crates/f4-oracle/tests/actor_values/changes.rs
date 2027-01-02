@@ -235,17 +235,10 @@ fn act_here(values: &mut ActorValues<'_, World>, act: Act, source: ActorKey) {
 
 /// What only this side says, or the game says in a way that the stand-ins do not see.
 fn is_seen(consequence: &Consequence) -> bool {
-    use Consequence::{ChargeUsedUp, Confidence, Grounded, Invisible, Limb, Paralyzed, ReloadSpeed, WardHit};
+    use Consequence::{Confidence, Grounded, Invisible, Limb, Paralyzed, ReloadSpeed, WardHit};
     !matches!(
         consequence,
-        ChargeUsedUp(_)
-            | Confidence(_)
-            | Grounded(_)
-            | Invisible(_)
-            | Limb { .. }
-            | Paralyzed(_)
-            | ReloadSpeed(_)
-            | WardHit
+        Confidence(_) | Grounded(_) | Invisible(_) | Limb { .. } | Paralyzed(_) | ReloadSpeed(_) | WardHit
     )
 }
 
@@ -451,9 +444,10 @@ proptest! {
     /// Flags that the game sets in the actor itself.
     #[test]
     #[ignore = "needs the game's executable"]
-    fn switches(changes in proptest::collection::vec((any::<bool>(), select(vec![-1.0f32, 0.0, 1.0, 2.5])), 1..8)) {
+    fn switches(changes in proptest::collection::vec((0usize..3, select(vec![-1.0f32, 0.0, 1.0, 2.5])), 1..8)) {
         const IS_PARALYZED: (usize, u32) = (0x2d0, 31);
         const IS_INVISIBLE: (usize, u32) = (0x120, 1);
+        const IS_GROUNDED: (usize, u32) = (0x134, 5);
 
         let mut game = game();
         actor::prepare(&mut game);
@@ -463,9 +457,9 @@ proptest! {
         let made = Made::new(&game);
         let world = world().clone();
         let mut values = Values::default();
-        let mut is = [false; 2];
-        for (is_paralysis, by) in changes {
-            let value = if is_paralysis { Known::Paralysis } else { Known::Invisibility }.link();
+        let mut is = [false; 3];
+        for (which, by) in changes {
+            let value = [Known::Paralysis, Known::Invisibility, Known::Dragonrend][which].link();
             let act = Act::Change(Layer::Temporary, value, by, false);
             act_there(&game, &infos, &made, act, 0);
             let mut consequences = Vec::new();
@@ -474,10 +468,11 @@ proptest! {
                 match consequence {
                     Consequence::Paralyzed(now) => is[0] = now,
                     Consequence::Invisible(now) => is[1] = now,
+                    Consequence::Grounded(now) => is[2] = now,
                     _ => {}
                 }
             }
-            let there = [IS_PARALYZED, IS_INVISIBLE].map(|(place, bit)| {
+            let there = [IS_PARALYZED, IS_INVISIBLE, IS_GROUNDED].map(|(place, bit)| {
                 // SAFETY: the actor has flags there.
                 unsafe { *((made.actor + place) as *const u32) >> bit & 1 != 0 }
             });
