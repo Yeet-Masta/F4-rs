@@ -29,6 +29,7 @@ mod node;
 mod project;
 mod random;
 mod read;
+mod rule;
 mod running;
 mod sequence;
 mod sync;
@@ -54,6 +55,7 @@ pub use self::{
     family::Files,
     look::{PlayedClip, PlayedSequence, SequencePlace, State},
     project::{Behavior, Project},
+    rule::{Tween, Tweening},
 };
 
 /// An event that came out of a graph.

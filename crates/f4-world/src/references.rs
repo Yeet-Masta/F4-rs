@@ -16,6 +16,7 @@ mod extra;
 
 use std::collections::HashMap;
 
+use f4_core::maths::{AngleOrder, Transform, rotation};
 use f4_forms::{Any, FormId, Link, cell::Cell, placed::PlacedObject};
 use f4_save::{ObjectChanges, ReferenceChanges};
 use glam::Vec3;
@@ -71,6 +72,12 @@ pub struct Reference {
 impl Reference {
     /// The flag of something that is not there for now.
     pub const DISABLED: u32 = 1 << 11;
+
+    /// Where it is, how it is turned and how large it is, as what is drawn or collides takes it.
+    pub fn place(&self) -> Transform {
+        let rotation = rotation::from_angles(AngleOrder::Xyz, self.angle);
+        Transform { rotation, translation: self.position, scale: self.scale.factor() }
+    }
 
     /// An object that nothing is known about but its number.
     pub fn object(id: FormId) -> Self {

@@ -28,13 +28,14 @@ pub struct Heads<'a> {
     game: &'a Game,
     people: &'a People<'a>,
     maker: HeadMaker<'a>,
+    settings: HeadSettings,
 }
 
 impl<'a> Heads<'a> {
     /// Begins without any files.
     pub fn new(game: &'a Game, people: &'a People<'a>) -> Self {
         let maker = HeadMaker::new(&game.forms, |path| game.installed.files.read(path).ok());
-        Self { game, people, maker }
+        Self { game, people, maker, settings: game.installed.settings.group() }
     }
 
     /// Adds the head of somebody who stands at a place, and says whether they have one.
@@ -46,7 +47,7 @@ impl<'a> Heads<'a> {
         let owner = face_owner(person, self.people);
         let Some(skeleton) = skeleton(game, &owner.data, painter) else { return Ok(false) };
         let mut body = Body { place: *place, skeleton, painter };
-        if let Some(head) = finished_head(game, owner)? {
+        if let Some(head) = finished_head(game, owner, &self.settings)? {
             if !game.installed.files.exists(&head.mesh) {
                 body.painter.library.note("person without a finished head, such as one from a list".to_owned());
                 return Ok(false);
@@ -72,14 +73,11 @@ fn skeleton(game: &Game, person: &Person, painter: &Painter<'_>) -> Option<Arc<N
     painter.library.model(path?).map(|model| model.file)
 }
 
-/// The files of somebody's finished head, if the game takes one. All plugins here are the game's own, so it does not matter
-/// which of them changed the person last.
-fn finished_head(game: &Game, person: &Form<Person>) -> Result<Option<FinishedHead>> {
-    let mut plugins = game.plugins().map(|(plugin, _)| plugin);
-    let plugin = plugins.find(|plugin| plugin.slot.form_id(person.id.0) == person.id);
-    let plugin = plugin.with_context(|| format!("no plugin has {}", person.id))?;
-    let source = Source { made_by: plugin, changed_by: plugin, creations: &[] };
-    Ok(finished(person, source, &game.forms, &HeadSettings::default()))
+/// The files of somebody's finished head, if the game takes one.
+fn finished_head(game: &Game, person: &Form<Person>, settings: &HeadSettings) -> Result<Option<FinishedHead>> {
+    let [made_by, changed_by] = game.plugins_of(person.id).with_context(|| format!("no plugin has {}", person.id))?;
+    let creations: Vec<&str> = game.installed.creations.iter().map(|name| &**name).collect();
+    Ok(finished(person, Source { made_by, changed_by, creations: &creations }, &game.forms, settings))
 }
 
 /// What a head is put on.

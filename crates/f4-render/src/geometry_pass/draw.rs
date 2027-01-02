@@ -111,7 +111,7 @@ pub enum Slot {
 
 impl Slot {
     /// The number that the pass's shaders have for it.
-    fn number(self) -> u32 {
+    pub(crate) fn number(self) -> u32 {
         match self {
             Self::Diffuse => 0,
             Self::Normal => 1,

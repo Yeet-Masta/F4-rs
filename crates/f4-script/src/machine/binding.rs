@@ -44,8 +44,12 @@ pub(super) struct Nursery {
 impl Nursery {
     /// The objects that are still needed here.
     pub fn objects(&self) -> impl Iterator<Item = ObjectId> {
-        let unfilled = self.unfilled.iter().map(|&(object, _)| object);
-        unfilled.chain(self.resets.iter().map(|&(object, _)| object))
+        self.unfilled.iter().map(|&(object, _)| object).chain(self.resets())
+    }
+
+    /// Those that begin anew, in the order in which that is tried.
+    pub fn resets(&self) -> impl Iterator<Item = ObjectId> {
+        self.resets.iter().map(|&(object, _)| object)
     }
 }
 
@@ -81,17 +85,20 @@ impl Machine {
     ///
     /// Scripts whose variables never change stay as they are.
     pub fn reset(&mut self, handle: Handle, given: Given<'_>) {
-        let mut starts = given.merged();
         for id in self.objects_on(handle).to_vec() {
             let Some(object) = self.heap.objects.get_mut(id) else { continue };
-            let class = self.classes.class(object.class);
-            if class.is_const || object.awaits_reset {
-                continue;
+            if !self.classes.class(object.class).is_const && !object.awaits_reset {
+                object.awaits_reset = true;
+                self.add_reset(id, given);
             }
-            object.awaits_reset = true;
-            let start = take_start(&mut starts, class.name);
-            self.nursery.resets.push((id, start));
         }
+    }
+
+    /// Notes down that an object is to begin anew, and with what.
+    pub(super) fn add_reset(&mut self, id: ObjectId, given: Given<'_>) {
+        let Some(object) = self.heap.objects.get(id) else { return };
+        let start = take_start(&mut given.merged(), self.classes.class(object.class).name);
+        self.nursery.resets.push((id, start));
     }
 
     /// Gives one thing all that belongs to another, such as an item that somebody drops: its scripts, and who listens to
@@ -126,6 +133,9 @@ impl Machine {
                 }
             } else if let Some(class) = class.filter(|&class| self.can_be_on(surroundings, class, handle)) {
                 let object = self.make(class);
+                if let Some(object) = self.heap.objects.get_mut(object) {
+                    object.is_from_plugin = true;
+                }
                 self.bind(object, handle);
                 if self.nursery.is_holding {
                     self.nursery.unfilled.push((object, start));
@@ -168,6 +178,7 @@ impl Machine {
             unset_properties: 0,
             is_ready: false,
             awaits_reset: false,
+            is_from_plugin: false,
         })
     }
 

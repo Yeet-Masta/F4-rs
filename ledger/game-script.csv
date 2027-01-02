@@ -382,9 +382,9 @@ address,status,rust_path,note
 0x1412d4520,dropped,,nothing in the executable refers to it
 0x1412d45e0,generated,,
 0x1412d4600,ported,f4_gameplay::scripts::frame::Scripts::do_deeds,crates/f4-oracle/tests/script_frame/frames.rs::any_frames_do_the_same
-0x1412d4610,todo,,
-0x1412d4710,todo,,
-0x1412d4820,todo,,
+0x1412d4610,ported,f4_save::scripts::deed::DelayedDeed::write,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
+0x1412d4710,ported,f4_save::scripts::deed::DelayedDeed::read,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
+0x1412d4820,ported,f4_save::scripts::deed::DelayedDeed::read,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
 0x1412d48a0,generated,,
 0x1412d48c0,dropped,,nothing in the executable refers to it
 0x1412d4920,todo,,
@@ -1782,9 +1782,9 @@ address,status,rust_path,note
 0x1413129c0,todo,,
 0x141312a60,dropped,,nothing in the executable refers to it
 0x141312ab0,todo,,
-0x141312bb0,todo,,
-0x141312cc0,todo,,
-0x141312e60,todo,,
+0x141312bb0,ported,f4_script::machine::saved::write::Writer::targets,crates/f4-oracle/tests/script_saves/lives.rs::any_life_is_saved_as_by_the_game
+0x141312cc0,ported,f4_script::machine::saved::write::Writer::write,crates/f4-oracle/tests/script_saves/lives.rs::any_life_is_saved_as_by_the_game
+0x141312e60,ported,f4_script::machine::saved::read::Loader::fill_listeners,crates/f4-oracle/tests/script_saves/lives.rs::damaged_wishes_do_the_same
 0x1413131a0,ported,f4_script::machine::events::Machine::listen_to_script,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x141313320,ported,f4_script::machine::events::Machine::listen_to_script,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x141313570,ported,f4_script::machine::events::listeners::Listeners::remove_from_script,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
@@ -1798,17 +1798,17 @@ address,status,rust_path,note
 0x141313dd0,ported,f4_script::machine::events::listeners::Listeners::remove_from_script,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x141313f10,dropped,,nothing in the executable refers to it
 0x141313f40,ported,f4_script::machine::events::Machine::send_custom,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
-0x141314120,todo,,
-0x1413141d0,todo,,
-0x141314310,todo,,
-0x141314390,todo,,
+0x141314120,ported,f4_script::machine::saved::write::Writer::targets,crates/f4-oracle/tests/script_saves/lives.rs::any_life_is_saved_as_by_the_game
+0x1413141d0,ported,f4_script::machine::saved::write::Writer::targets,crates/f4-oracle/tests/script_saves/lives.rs::any_life_is_saved_as_by_the_game
+0x141314310,dropped,,"writes an empty entry, which there is none of here"
+0x141314390,ported,f4_script::machine::saved::read::Loader::listeners,crates/f4-oracle/tests/script_saves/lives.rs::damaged_wishes_do_the_same
 0x141314b10,dropped,,nothing in the executable refers to it
 0x141314b40,todo,,
 0x141314c20,dropped,,nothing in the executable refers to it
 0x141314cf0,ported,f4_script::machine::events::Machine::custom_sender,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x1413150e0,ported,f4_script::machine::events::Machine::send_custom,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x141315200,dropped,,nothing in the executable refers to it
-0x141315260,todo,,
+0x141315260,ported,f4_script::machine::saved::write::Writer::targets,crates/f4-oracle/tests/script_saves/lives.rs::any_life_is_saved_as_by_the_game
 0x141315440,todo,,
 0x141315500,dropped,,nothing in the executable refers to it
 0x141315580,dropped,,nothing in the executable refers to it
@@ -1818,7 +1818,7 @@ address,status,rust_path,note
 0x1413158a0,todo,,
 0x1413159a0,todo,,
 0x141315aa0,dropped,,nothing in the executable refers to it
-0x141315ae0,todo,,
+0x141315ae0,ported,f4_script::machine::saved::write::Writer::write,crates/f4-oracle/tests/script_saves/lives.rs::any_life_is_saved_as_by_the_game
 0x141315bf0,dropped,,nothing in the executable refers to it
 0x141315c60,dropped,,nothing in the executable refers to it
 0x141315cd0,dropped,,nothing in the executable refers to it
@@ -1927,8 +1927,8 @@ address,status,rust_path,note
 0x14131a130,merged,,0x141302750
 0x14131a1f0,todo,,
 0x14131a2c0,generated,,
-0x14131a340,todo,,
-0x14131a410,todo,,
+0x14131a340,ported,f4_script::machine::saved::problem::LoadProblem,crates/f4-oracle/tests/script_saves/lives.rs::damaged_wishes_do_the_same
+0x14131a410,ported,f4_script::machine::saved::problem::LoadProblem,crates/f4-oracle/tests/script_saves/lives.rs::damaged_wishes_do_the_same
 0x14131a4e0,generated,,
 0x14131a560,generated,,
 0x14131a5e0,generated,,
@@ -3260,7 +3260,7 @@ address,status,rust_path,note
 0x141353840,merged,,0x1412d3f20
 0x1413538d0,merged,,0x1412d3f20
 0x141353a70,generated,,
-0x141353a90,todo,,
+0x141353a90,dropped,,does nothing
 0x141353aa0,generated,,
 0x141353b60,generated,f4_script::registrations::Registrations,
 0x141353c00,generated,f4_script::registrations::Registrations,
@@ -3976,10 +3976,10 @@ address,status,rust_path,note
 0x141371810,generated,f4_gameplay::scripts::frame::Scripts,
 0x141371c50,dropped,,"waits until scripts on other threads have stopped, and here none run on another one"
 0x141371d90,todo,,
-0x141371dc0,todo,,
+0x141371dc0,dropped,,scripts stop at once as none runs on another thread
 0x141371e30,todo,,
-0x141371e70,todo,,
-0x141371f90,todo,,
+0x141371e70,ported,f4_save::scripts::deed::Callback::write_optional,crates/f4-save/src/scripts/tests.rs::a_machine_is_read
+0x141371f90,ported,f4_save::scripts::deed::Callback::read_optional,crates/f4-save/src/scripts/tests.rs::a_machine_is_read
 0x141371fb0,ported,f4_script::machine::binding::Machine::fill_properties,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x141371fd0,ported,f4_gameplay::scripts::frame::Scripts::tick,crates/f4-oracle/tests/script_frame/frames.rs::clocks_go_on_the_same
 0x1413720d0,ported,f4_gameplay::scripts::frame::Scripts::catch_up,crates/f4-oracle/tests/script_frame/frames.rs::scripts_catch_up_after_travelling
@@ -3995,10 +3995,10 @@ address,status,rust_path,note
 0x141372f30,todo,,
 0x1413730b0,ported,f4_gameplay::scripts::later::Later::put_off,crates/f4-oracle/tests/script_frame/frames.rs::any_frames_do_the_same
 0x141373170,ported,f4_gameplay::scripts::later::Later::put_off,crates/f4-oracle/tests/script_frame/frames.rs::any_frames_do_the_same
-0x141373230,todo,,
-0x1413732a0,todo,,
-0x141373470,todo,,
-0x1413734e0,todo,,
+0x141373230,dropped,,scripts stop at once as none runs on another thread
+0x1413732a0,dropped,,scripts stop at once as none runs on another thread
+0x141373470,dropped,,scripts stop at once as none runs on another thread
+0x1413734e0,dropped,,scripts stop at once as none runs on another thread
 0x141373570,ported,f4_script::machine::crowd::Machine::watch_crowd,crates/f4-oracle/tests/script_machine/stacks.rs::too_many_stacks
 0x141373610,todo,,
 0x1413736a0,todo,,
@@ -4049,15 +4049,15 @@ address,status,rust_path,note
 0x1413779c0,todo,,
 0x141377af0,todo,,
 0x141377cd0,ported,f4_gameplay::scripts::frame::Scripts::do_deeds,crates/f4-oracle/tests/script_frame/frames.rs::any_frames_do_the_same
-0x141377f20,todo,,
-0x141377ff0,todo,,
+0x141377f20,ported,f4_save::scripts::deed::Callback::write_optional,crates/f4-save/src/scripts/tests.rs::a_machine_is_read
+0x141377ff0,ported,f4_save::scripts::deed::Callback::read_optional,crates/f4-save/src/scripts/tests.rs::a_machine_is_read
 0x1413781c0,dropped,,nothing in the executable refers to it
 0x141378220,todo,,
-0x1413782d0,todo,,
-0x1413782f0,todo,,
+0x1413782d0,ported,f4_save::scripts::deed::EventCallback::write,crates/f4-save/src/scripts/tests.rs::the_game_waits_for_results
+0x1413782f0,ported,f4_save::scripts::deed::EventCallback::read,crates/f4-save/src/scripts/tests.rs::the_game_waits_for_results
 0x141378310,todo,,
-0x141378330,todo,,
-0x141378420,todo,,
+0x141378330,ported,f4_save::scripts::deed::Callback::write_optional,crates/f4-save/src/scripts/tests.rs::a_machine_is_read
+0x141378420,ported,f4_save::scripts::deed::Callback::read_optional,crates/f4-save/src/scripts/tests.rs::a_machine_is_read
 0x1413784e0,todo,,
 0x1413785d0,ported,f4_gameplay::scripts::debug::logs::Logs::open_user,crates/f4-oracle/tests/script_frame/debugging.rs::scripts_debug_the_same
 0x141378650,todo,,
@@ -4490,11 +4490,11 @@ address,status,rust_path,note
 0x1413864c0,todo,,
 0x1413865c0,todo,,
 0x141386760,todo,,
-0x141386dd0,todo,,
-0x141386e80,todo,,
+0x141386dd0,ported,f4_save::scripts::deed::DelayedDeed::write,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
+0x141386e80,ported,f4_save::scripts::deed::DelayedDeed::read,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
 0x141386fa0,todo,,
-0x1413870f0,todo,,
-0x141387170,todo,,
+0x1413870f0,ported,f4_save::scripts::deed::DelayedDeed::write,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
+0x141387170,ported,f4_save::scripts::deed::DelayedDeed::read,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
 0x141387250,todo,,
 0x141387360,todo,,
 0x141387400,todo,,
@@ -4562,8 +4562,8 @@ address,status,rust_path,note
 0x141389b80,todo,,
 0x141389bb0,todo,,
 0x141389c60,todo,,
-0x141389dd0,todo,,
-0x141389e50,todo,,
+0x141389dd0,ported,f4_save::scripts::deed::DelayedDeed::write,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
+0x141389e50,ported,f4_save::scripts::deed::DelayedDeed::read,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
 0x141389f30,todo,,
 0x14138a0d0,todo,,
 0x14138a100,todo,,
@@ -5972,8 +5972,8 @@ address,status,rust_path,note
 0x1413bfce0,dropped,,nothing in the executable refers to it
 0x1413bfd10,merged,,0x1412e1d90
 0x1413bfd40,todo,,
-0x1413bfdd0,todo,,
-0x1413bff20,todo,,
+0x1413bfdd0,ported,f4_save::scripts::deed::DelayedDeed::write,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
+0x1413bff20,ported,f4_save::scripts::deed::DelayedDeed::read,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
 0x1413c00e0,todo,,
 0x1413c01f0,todo,,
 0x1413c02b0,todo,,
@@ -6788,8 +6788,8 @@ address,status,rust_path,note
 0x1413e58b0,merged,,0x1413b8680
 0x1413e5900,dropped,,nothing in the executable refers to it
 0x1413e5950,todo,,
-0x1413e5c10,todo,,
-0x1413e5c80,todo,,
+0x1413e5c10,ported,f4_save::scripts::deed::DelayedDeed::write,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
+0x1413e5c80,ported,f4_save::scripts::deed::DelayedDeed::read,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
 0x1413e5d70,todo,,
 0x1413e5e80,todo,,
 0x1413e5ea0,todo,,
@@ -6833,8 +6833,8 @@ address,status,rust_path,note
 0x1413e7170,dropped,,nothing in the executable refers to it
 0x1413e71c0,todo,,
 0x1413e73d0,todo,,
-0x1413e75b0,todo,,
-0x1413e7690,todo,,
+0x1413e75b0,ported,f4_save::scripts::deed::DelayedDeed::write,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
+0x1413e7690,ported,f4_save::scripts::deed::DelayedDeed::read,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
 0x1413e77f0,todo,,
 0x1413e7920,todo,,
 0x1413e7a70,todo,,
@@ -6911,8 +6911,8 @@ address,status,rust_path,note
 0x1413e9ea0,dropped,,nothing in the executable refers to it
 0x1413e9ed0,dropped,,nothing in the executable refers to it
 0x1413e9ef0,todo,,
-0x1413ea030,todo,,
-0x1413ea0d0,todo,,
+0x1413ea030,ported,f4_save::scripts::deed::DelayedDeed::write,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
+0x1413ea0d0,ported,f4_save::scripts::deed::DelayedDeed::read,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
 0x1413ea130,todo,,
 0x1413ea170,todo,,
 0x1413ea190,todo,,
@@ -7401,78 +7401,78 @@ address,status,rust_path,note
 0x1413fbfc0,todo,,
 0x1413fc1e0,todo,,
 0x1413fc330,todo,,
-0x1413fc6c0,todo,,
-0x1413fc830,todo,,
+0x1413fc6c0,ported,f4_save::scripts::deed::DelayedDeed::write,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
+0x1413fc830,ported,f4_save::scripts::deed::DelayedDeed::read,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
 0x1413fc950,todo,,
 0x1413fcb30,todo,,
 0x1413fd3b0,dropped,,nothing in the executable refers to it
 0x1413fd460,todo,,
-0x1413fd730,todo,,
-0x1413fd8b0,todo,,
+0x1413fd730,ported,f4_save::scripts::deed::DelayedDeed::write,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
+0x1413fd8b0,ported,f4_save::scripts::deed::DelayedDeed::read,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
 0x1413fd9f0,todo,,
-0x1413fdd10,todo,,
-0x1413fde20,todo,,
+0x1413fdd10,ported,f4_save::scripts::deed::DelayedDeed::write,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
+0x1413fde20,ported,f4_save::scripts::deed::DelayedDeed::read,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
 0x1413fdf10,ported,f4_gameplay::scripts::reference::links::is_activate_child,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x1413fe0a0,todo,,
 0x1413fe100,todo,,
 0x1413fe430,todo,,
-0x1413fe600,todo,,
-0x1413fe700,todo,,
+0x1413fe600,ported,f4_save::scripts::deed::DelayedDeed::write,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
+0x1413fe700,ported,f4_save::scripts::deed::DelayedDeed::read,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
 0x1413fe7e0,todo,,
 0x1413fec20,todo,,
 0x1413fede0,todo,,
 0x1413fee80,todo,,
 0x1413fef20,dropped,,nothing in the executable refers to it
 0x1413fef90,todo,,
-0x1413ff200,todo,,
-0x1413ff570,todo,,
+0x1413ff200,ported,f4_save::scripts::deed::DelayedDeed::write,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
+0x1413ff570,ported,f4_save::scripts::deed::DelayedDeed::read,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
 0x1413ff7a0,todo,,
-0x1413ff820,todo,,
-0x1413ff830,todo,,
+0x1413ff820,ported,f4_save::scripts::deed::DelayedDeed::write,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
+0x1413ff830,ported,f4_save::scripts::deed::DelayedDeed::read,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
 0x1413ff920,todo,,
 0x1413ffa90,todo,,
-0x1413ffbe0,todo,,
-0x1413ffc90,todo,,
+0x1413ffbe0,ported,f4_save::scripts::deed::DelayedDeed::write,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
+0x1413ffc90,ported,f4_save::scripts::deed::DelayedDeed::read,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
 0x1413ffd30,todo,,
 0x1413ffdd0,todo,,
 0x1413ffef0,todo,,
 0x141400070,todo,,
-0x141400270,todo,,
-0x141400310,todo,,
+0x141400270,ported,f4_save::scripts::deed::DelayedDeed::write,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
+0x141400310,ported,f4_save::scripts::deed::DelayedDeed::read,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
 0x1414003f0,todo,,
-0x141400590,todo,,
-0x141400630,todo,,
+0x141400590,ported,f4_save::scripts::deed::DelayedDeed::write,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
+0x141400630,ported,f4_save::scripts::deed::DelayedDeed::read,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
 0x141400710,todo,,
-0x141400860,todo,,
-0x141400880,todo,,
+0x141400860,ported,f4_save::scripts::deed::DelayedDeed::write,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
+0x141400880,ported,f4_save::scripts::deed::DelayedDeed::read,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
 0x141400900,todo,,
-0x1414009d0,todo,,
-0x141400b40,todo,,
+0x1414009d0,ported,f4_save::scripts::deed::DelayedDeed::write,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
+0x141400b40,ported,f4_save::scripts::deed::DelayedDeed::read,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
 0x141400c70,todo,,
-0x141400d40,todo,,
-0x141400eb0,todo,,
+0x141400d40,ported,f4_save::scripts::deed::DelayedDeed::write,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
+0x141400eb0,ported,f4_save::scripts::deed::DelayedDeed::read,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
 0x141400fe0,todo,,
-0x141401220,todo,,
-0x141401330,todo,,
+0x141401220,ported,f4_save::scripts::deed::DelayedDeed::write,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
+0x141401330,ported,f4_save::scripts::deed::DelayedDeed::read,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
 0x141401420,todo,,
-0x141401640,todo,,
-0x1414016e0,todo,,
+0x141401640,ported,f4_save::scripts::deed::DelayedDeed::write,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
+0x1414016e0,ported,f4_save::scripts::deed::DelayedDeed::read,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
 0x141401790,todo,,
-0x141401a00,todo,,
-0x141401be0,todo,,
+0x141401a00,ported,f4_save::scripts::deed::DelayedDeed::write,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
+0x141401be0,ported,f4_save::scripts::deed::DelayedDeed::read,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
 0x141401d10,todo,,
 0x141401e70,todo,,
-0x1414021f0,todo,,
-0x141402240,todo,,
+0x1414021f0,ported,f4_save::scripts::deed::DelayedDeed::write,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
+0x141402240,ported,f4_save::scripts::deed::DelayedDeed::read,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
 0x1414022e0,todo,,
-0x1414023e0,todo,,
-0x141402480,todo,,
+0x1414023e0,ported,f4_save::scripts::deed::DelayedDeed::write,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
+0x141402480,ported,f4_save::scripts::deed::DelayedDeed::read,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
 0x141402530,todo,,
-0x141402620,todo,,
-0x1414026c0,todo,,
+0x141402620,ported,f4_save::scripts::deed::DelayedDeed::write,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
+0x1414026c0,ported,f4_save::scripts::deed::DelayedDeed::read,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
 0x141402770,todo,,
-0x1414028b0,todo,,
-0x1414028d0,todo,,
+0x1414028b0,ported,f4_save::scripts::deed::DelayedDeed::write,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
+0x1414028d0,ported,f4_save::scripts::deed::DelayedDeed::read,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
 0x141402950,ported,f4_gameplay::scripts::reference::usage::activate,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x141402a10,todo,,
 0x141402b40,todo,,
@@ -7678,15 +7678,15 @@ address,status,rust_path,note
 0x14140ec70,todo,,
 0x14140ed10,ported,f4_gameplay::scripts::reference::keywords::set_attraction_active,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x14140ed50,todo,,
-0x14140edc0,todo,,
-0x14140ee70,todo,,
+0x14140edc0,ported,f4_save::scripts::deed::DelayedDeed::write,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
+0x14140ee70,ported,f4_save::scripts::deed::DelayedDeed::read,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
 0x14140ef10,todo,,
 0x14140f010,todo,,
 0x14140f1a0,todo,,
 0x14140f200,ported,f4_gameplay::scripts::reference::usage::set_lock_level,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x14140f280,ported,f4_gameplay::scripts::reference::keywords::set_location_ref_type,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
-0x14140f330,todo,,
-0x14140f430,todo,,
+0x14140f330,ported,f4_save::scripts::deed::DelayedDeed::write,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
+0x14140f430,ported,f4_save::scripts::deed::DelayedDeed::read,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
 0x14140f510,todo,,
 0x14140f760,ported,f4_gameplay::scripts::reference::usage::set_open,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x14140f810,todo,,
@@ -8783,7 +8783,7 @@ address,status,rust_path,note
 0x14143c990,dropped,,nothing in the executable refers to it
 0x14143c9c0,dropped,,nothing in the executable refers to it
 0x14143ca00,dropped,,nothing in the executable refers to it
-0x14143ca40,todo,,
+0x14143ca40,ported,f4_save::scripts::deed::DelayedDeed::read,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
 0x14143ca50,merged,,0x1412c89e0
 0x14143cab0,merged,,0x1412c89e0
 0x14143cb10,merged,,0x1412c89e0
@@ -8930,7 +8930,7 @@ address,status,rust_path,note
 0x141444c40,dropped,,nothing in the executable refers to it
 0x141444ce0,dropped,,nothing in the executable refers to it
 0x141444d70,dropped,,nothing in the executable refers to it
-0x141444dd0,todo,,
+0x141444dd0,ported,f4_save::scripts::deed::DelayedDeed::write,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
 0x141444de0,dropped,,nothing in the executable refers to it
 0x141444df0,dropped,,nothing in the executable refers to it
 0x141444e00,dropped,,nothing in the executable refers to it

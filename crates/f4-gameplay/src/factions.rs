@@ -60,7 +60,7 @@ pub fn attitude_of_faction(faction: Link<Faction>, other: Link<Faction>, forms: 
 }
 
 /// What a faction thinks of another one, or of itself: more is better, and 0 is nothing.
-fn liking(faction: Link<Faction>, other: Link<Faction>, forms: &Forms) -> i32 {
+pub(crate) fn liking(faction: Link<Faction>, other: Link<Faction>, forms: &Forms) -> i32 {
     reaction(faction, other, forms).map_or(0, |reaction| reaction.reaction)
 }
 

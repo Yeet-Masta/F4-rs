@@ -1,6 +1,6 @@
 //! Whole graphs, made by hand. That real ones act as in the original is shown by `f4-oracle`.
 
-use std::{collections::HashMap, sync::Arc};
+use std::{collections::HashMap, num::NonZeroU32, sync::Arc};
 
 use super::{
     Event, Graph, PlayedClip, Project,
@@ -337,21 +337,32 @@ fn signal(event: LocalEvent) -> Signal {
     Signal { event: Some(event), payload: None }
 }
 
-#[test]
-fn a_modifier_that_was_off_begins_again() {
+/// Whether an alarm of half a second rings in steps that take `seconds`, with the modifier on or off.
+fn rings(ends_when_off: bool, steps: [(i32, f32); 4]) -> [bool; 4] {
     let project = project(|family| {
         let stand = clip(family, "Stand", 4.0);
-        modified(family, stand, Modifier::Alarm { after: 0.5, sent: signal(ARRIVED), repeats: false })
+        let alarm = Modifier::Alarm { after: 0.5, sent: signal(ARRIVED), repeats: false, ends_when_off };
+        modified(family, stand, alarm)
     });
     let mut graph = Graph::new(&project, 1);
-    let mut rings = |is_on: i32, seconds| {
+    steps.map(|(is_on, seconds)| {
         graph.set_integer("iState", is_on);
         !graph.step(seconds).is_empty()
-    };
-    assert_eq!(
-        [(1, 0.375), (0, 0.25), (1, 0.375), (1, 0.375)].map(|(is_on, seconds)| rings(is_on, seconds)),
-        [false, false, false, true]
-    );
+    })
+}
+
+#[test]
+fn a_modifier_that_was_off_begins_again() {
+    let steps = [(1, 0.375), (0, 0.25), (1, 0.375), (1, 0.375)];
+    assert_eq!(rings(true, steps), [false, false, false, true]);
+}
+
+#[test]
+fn some_modifiers_go_on_where_they_were() {
+    let steps = [(1, 0.375), (0, 0.25), (1, 0.375), (1, 0.375)];
+    assert_eq!(rings(false, steps), [false, false, true, false]);
+    // One that rang does not ring again.
+    assert_eq!(rings(false, [(1, 0.625), (0, 0.25), (1, 0.625), (1, 0.625)]), [true, false, false, false]);
 }
 
 /// Each time that the event comes, the machine goes one state up, and the event is sent once more.
@@ -367,7 +378,13 @@ fn events_that_lead_to_themselves_come_to_an_end() {
         if let Kind::Machine(machine) = &mut family.nodes[stairs.0 as usize].kind {
             machine.higher_event = Some(GO);
         }
-        let again = Modifier::EveryNth { wanted: Some(GO), sent: signal(GO), count: 1, least: 1, is_random: false };
+        let again = Modifier::EveryNth {
+            wanted: Some(GO),
+            sent: signal(GO),
+            count: 1,
+            least: 1,
+            period: Some(NonZeroU32::MIN),
+        };
         modified(family, stairs, again)
     });
     let mut graph = Graph::new(&project, 1);
@@ -447,7 +464,8 @@ fn what_plays_between_begins_again() {
 fn a_pose_changes_nothing_else() {
     let mut project = project(|family| {
         let stand = clip(family, "Stand", 4.0);
-        modified(family, stand, Modifier::Alarm { after: 0.5, sent: signal(ARRIVED), repeats: false })
+        let alarm = Modifier::Alarm { after: 0.5, sent: signal(ARRIVED), repeats: false, ends_when_off: false };
+        modified(family, stand, alarm)
     });
     let bone = |x| Bone {
         name: f4_core::name::Name::new("Bone"),

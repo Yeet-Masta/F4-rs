@@ -306,6 +306,14 @@ mod tests {
     }
 
     #[test]
+    fn areas_can_have_a_dent() {
+        let corners = vec![[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [5.0, 2.0], [0.0, 10.0]];
+        let area = RegionArea { corners, fade_distance: 0 };
+        let inside = [[5.0, 1.0], [1.0, 7.0], [5.0, 5.0], [11.0, 1.0]].map(|place| is_inside(&area, place.into()));
+        assert_eq!(inside, [true, true, false, false]);
+    }
+
+    #[test]
     fn the_map_shows_the_region_that_counts_most() {
         let world = record(b"WRLD", 0x860, 0, &[bytes_field(b"FULL", b"World\0")]);
         let usual = [region(0x870, 0, 100.0, false, 60), region(0x871, 0, 200.0, false, 50)];

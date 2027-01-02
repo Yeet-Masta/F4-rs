@@ -609,12 +609,12 @@ address,status,rust_path,note
 0x1402cd190,generated,,
 0x1402cd340,dropped,,nothing in the executable refers to it
 0x1402cd390,dropped,,nothing in the executable refers to it
-0x1402cd3e0,todo,,
+0x1402cd3e0,generated,,
 0x1402cd480,ported,f4_forms::component::Component,
 0x1402cd4a0,ported,f4_forms::component::Component::read,
 0x1402cd7c0,ported,f4_forms::component::Component::read,
 0x1402cd880,ported,f4_gameplay::crafting::scrap::left_of_component,crates/f4-oracle/tests/crafting.rs::scrap_is_the_same
-0x1402cd8b0,todo,,
+0x1402cd8b0,dropped,,gives out a field
 0x1402cd8d0,dropped,,nothing in the executable refers to it
 0x1402cd8e0,dropped,,nothing in the executable refers to it
 0x1402cd960,dropped,,nothing in the executable refers to it
@@ -762,8 +762,8 @@ address,status,rust_path,note
 0x1402d1ab0,merged,,0x1402a2bd0
 0x1402d1ac0,todo,,
 0x1402d1ad0,ported,f4_forms::combat::DamageType::read,
-0x1402d1b70,todo,,
-0x1402d1cf0,todo,,
+0x1402d1b70,ported,f4_forms::list::DefaultObject,crates/f4-oracle/tests/form_basics/numbers.rs::text_finds_the_same_forms
+0x1402d1cf0,generated,,
 0x1402d1db0,ported,f4_forms::list::DefaultObject,
 0x1402d1fa0,todo,,
 0x1402d2020,ported,f4_forms::list::DefaultObject,
@@ -775,11 +775,11 @@ address,status,rust_path,note
 0x1402d2210,dropped,,only functions and tables that nothing uses refer to it
 0x1402d2240,dropped,,nothing in the executable refers to it
 0x1402d2290,generated,,
-0x1402d22f0,todo,,
+0x1402d22f0,generated,,
 0x1402d2360,dropped,,nothing in the executable refers to it
 0x1402d23c0,dropped,,nothing in the executable refers to it
-0x1402d2400,todo,,
-0x1402d2460,todo,,
+0x1402d2400,generated,,
+0x1402d2460,ported,f4_forms::list::DefaultObject,crates/f4-oracle/tests/form_basics/numbers.rs::text_finds_the_same_forms
 0x1402d2470,todo,,
 0x1402d2480,todo,,
 0x1402d2490,todo,,
@@ -787,7 +787,7 @@ address,status,rust_path,note
 0x1402d24b0,todo,,
 0x1402d24c0,dropped,,nothing in the executable refers to it
 0x1402d24f0,dropped,,nothing in the executable refers to it
-0x1402d2550,todo,,
+0x1402d2550,dropped,,a form that knows its name answers with it; Forms::named and FormRef::name do that here
 0x1402d25a0,dropped,,nothing in the executable refers to it
 0x1402d25f0,dropped,,nothing in the executable refers to it
 0x1402d2640,todo,,
@@ -1497,7 +1497,7 @@ address,status,rust_path,note
 0x1402eaa70,dropped,,only functions and tables that nothing uses refer to it
 0x1402eaba0,dropped,,nothing in the executable refers to it
 0x1402eabf0,dropped,,nothing in the executable refers to it
-0x1402eac40,todo,,
+0x1402eac40,dropped,,sets a field and says that the form has to go into the save; changes are beside the form here
 0x1402ead10,dropped,,nothing in the executable refers to it
 0x1402ead50,dropped,,nothing in the executable refers to it
 0x1402ead90,dropped,,nothing in the executable refers to it
@@ -1508,7 +1508,7 @@ address,status,rust_path,note
 0x1402eb270,dropped,,nothing in the executable refers to it
 0x1402eb2b0,todo,,
 0x1402eb3e0,ported,f4_forms::effect::Debris::read,
-0x1402eb690,todo,,
+0x1402eb690,dropped,,only says which files to read early; f4_scene reads them when they are shown
 0x1402eb710,ported,f4_forms::effect::Debris::read,
 0x1402eb7f0,ported,f4_forms::effect::Debris::read,
 0x1402eba10,dropped,,nothing in the executable refers to it
@@ -1520,7 +1520,7 @@ address,status,rust_path,note
 0x1402ebe10,dropped,,nothing in the executable refers to it
 0x1402ebe30,dropped,,nothing in the executable refers to it
 0x1402ebe60,dropped,,nothing in the executable refers to it
-0x1402ebea0,todo,,
+0x1402ebea0,generated,,
 0x1402ebf10,merged,,0x14001fbd0
 0x1402ebfb0,dropped,,nothing in the executable refers to it
 0x1402ebff0,dropped,,nothing in the executable refers to it
@@ -1529,14 +1529,14 @@ address,status,rust_path,note
 0x1402ec100,dropped,,nothing in the executable refers to it
 0x1402ec160,generated,,
 0x1402ec1d0,generated,,
-0x1402ec240,todo,,
+0x1402ec240,generated,,
 0x1402ec2d0,dropped,,nothing in the executable refers to it
 0x1402ec330,generated,,
 0x1402ec380,dropped,,nothing that the game calls leads to it
 0x1402ec420,dropped,,nothing in the executable refers to it
 0x1402ec450,todo,,
 0x1402ec460,todo,,
-0x1402ec470,todo,,
+0x1402ec470,generated,,
 0x1402ec510,todo,,
 0x1402ec520,merged,,0x1402a2bb0
 0x1402ec530,dropped,,nothing in the executable refers to it
@@ -1896,7 +1896,7 @@ address,status,rust_path,note
 0x1402f8330,dropped,,nothing in the executable refers to it
 0x1402f8350,dropped,,only functions and tables that nothing uses refer to it
 0x1402f83c0,dropped,,nothing in the executable refers to it
-0x1402f8410,todo,,
+0x1402f8410,generated,,
 0x1402f84c0,todo,,
 0x1402f8530,ported,f4_forms::list::Outfit::read,
 0x1402f8880,todo,,
@@ -1909,7 +1909,7 @@ address,status,rust_path,note
 0x1402f8b50,generated,,
 0x1402f8bc0,generated,,
 0x1402f8c20,dropped,,nothing in the executable refers to it
-0x1402f8c80,todo,,
+0x1402f8c80,generated,,
 0x1402f8d10,todo,,
 0x1402f8d20,merged,,0x1402a2bb0
 0x1402f8d30,merged,,0x1402ea3a0
@@ -3004,13 +3004,13 @@ address,status,rust_path,note
 0x14031b8a0,ported,f4_forms::leveled::LeveledCharacter,
 0x14031b920,dropped,,nothing in the executable refers to it
 0x14031b980,ported,f4_forms::leveled::LeveledCharacter,
-0x14031be90,todo,,
-0x14031bec0,todo,,
+0x14031be90,dropped,,a list of people has no model of its own: f4_gameplay picks one of its people
+0x14031bec0,dropped,,gives the memory of a model back; models of the scene belong to f4_scene
 0x14031bed0,ported,f4_forms::draw::Draw::list,crates/f4-oracle/tests/record_values/draws.rs::leveled_lists_give_the_same
 0x14031bee0,ported,f4_forms::added::can_be_in,crates/f4-oracle/tests/record_values/added.rs::lists_can_have_the_same_types
 0x14031bf00,ported,f4_save::form::ChangedForm::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
-0x14031bf40,todo,,
-0x14031bf80,todo,,
+0x14031bf40,ported,f4_save::form::ChangedForm::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
+0x14031bf80,dropped,,"undoes what a save changed; that is beside the form here, and goes with the world"
 0x14031bfd0,dropped,,nothing in the executable refers to it
 0x14031c050,dropped,,nothing in the executable refers to it
 0x14031c0e0,dropped,,only functions and tables that nothing uses refer to it
@@ -3035,15 +3035,15 @@ address,status,rust_path,note
 0x14031c650,dropped,,nothing in the executable refers to it
 0x14031c6b0,dropped,,nothing in the executable refers to it
 0x14031c720,dropped,,nothing in the executable refers to it
-0x14031c770,todo,,
+0x14031c770,generated,,
 0x14031c7f0,ported,f4_forms::draw::Draw::list,crates/f4-oracle/tests/record_values/draws.rs::leveled_lists_give_the_same
 0x14031c800,ported,f4_forms::leveled::LeveledItem,
 0x14031c8b0,ported,f4_forms::added::can_be_in,crates/f4-oracle/tests/record_values/added.rs::lists_can_have_the_same_types
 0x14031c8e0,ported,f4_forms::leveled::LeveledItem,
 0x14031cdf0,ported,f4_forms::leveled::LeveledItem,
 0x14031ce40,ported,f4_save::form::ChangedForm::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
-0x14031ce80,todo,,
-0x14031cec0,todo,,
+0x14031ce80,ported,f4_save::form::ChangedForm::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
+0x14031cec0,dropped,,"undoes what a save changed; that is beside the form here, and goes with the world"
 0x14031cef0,dropped,,nothing in the executable refers to it
 0x14031cf10,dropped,,nothing in the executable refers to it
 0x14031cf30,merged,,0x140159cc0
@@ -3065,7 +3065,7 @@ address,status,rust_path,note
 0x14031d890,generated,,
 0x14031d8f0,dropped,,nothing in the executable refers to it
 0x14031d940,generated,,
-0x14031d980,todo,,
+0x14031d980,generated,,
 0x14031da10,dropped,,nothing in the executable refers to it
 0x14031da80,dropped,,nothing in the executable refers to it
 0x14031dae0,dropped,,only functions and tables that nothing uses refer to it
@@ -3098,8 +3098,8 @@ address,status,rust_path,note
 0x14031eb20,ported,f4_forms::leveled_spells::leveled_spells,crates/f4-oracle/tests/record_values/added.rs::the_same_spells_are_in_lists
 0x14031ed20,ported,f4_forms::added::can_be_in,crates/f4-oracle/tests/record_values/added.rs::lists_can_have_the_same_types
 0x14031ed40,ported,f4_save::list::AddedEntries::write,crates/f4-save/src/form.rs::lists_count_in_three_ways
-0x14031ed80,todo,,
-0x14031edc0,todo,,
+0x14031ed80,ported,f4_save::form::ChangedForm::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
+0x14031edc0,dropped,,"undoes what a save changed; that is beside the form here, and goes with the world"
 0x14031ee00,ported,f4_forms::leveled_spells::leveled_spells,crates/f4-oracle/tests/record_values/added.rs::the_same_spells_are_in_lists
 0x14031f030,dropped,,nothing in the executable refers to it
 0x14031f0b0,dropped,,nothing in the executable refers to it
@@ -3118,9 +3118,9 @@ address,status,rust_path,note
 0x14031f540,generated,,
 0x14031f5a0,generated,,
 0x14031f610,generated,,
-0x14031f680,todo,,
+0x14031f680,generated,,
 0x14031f710,dropped,,nothing in the executable refers to it
-0x14031f7b0,todo,,
+0x14031f7b0,generated,,
 0x14031f840,todo,,
 0x14031f850,merged,,0x1402a2bb0
 0x14031f860,dropped,,nothing in the executable refers to it
@@ -3230,42 +3230,42 @@ address,status,rust_path,note
 0x1403234d0,dropped,,nothing in the executable refers to it
 0x1403234f0,dropped,,nothing in the executable refers to it
 0x140323530,dropped,,nothing in the executable refers to it
-0x140323560,todo,,
+0x140323560,generated,,
 0x140323590,generated,,
 0x1403235b0,dropped,,nothing in the executable refers to it
 0x1403235c0,todo,,
-0x1403235d0,todo,,
-0x140323630,todo,,
-0x140323650,todo,,
-0x140323720,todo,,
+0x1403235d0,dropped,,gives the memory of a model back; models of the scene belong to f4_scene
+0x140323630,dropped,,does nothing
+0x140323650,ported,f4_forms::form::marker::Forms::is_marker,crates/f4-oracle/tests/form_basics/objects.rs::the_same_objects_are_markers
+0x140323720,ported,f4_forms::form::marker::FormId::is_for_visibility,crates/f4-oracle/tests/form_basics/objects.rs::the_same_objects_are_markers
 0x140323750,todo,,
 0x1403237d0,dropped,,nothing in the executable refers to it
 0x140323890,todo,,
 0x140323910,dropped,,nothing in the executable refers to it
 0x140323970,dropped,,nothing in the executable refers to it
-0x140323a00,todo,,
-0x140323ac0,todo,,
+0x140323a00,ported,f4_forms::form::file_names::directional_material,crates/f4-oracle/tests/form_basics/objects.rs::files_have_the_same_names
+0x140323ac0,ported,f4_forms::form::file_names::directional_material,crates/f4-oracle/tests/form_basics/objects.rs::files_have_the_same_names
 0x140323bb0,todo,,
 0x140324160,generated,,
-0x140324180,todo,,
-0x140324190,todo,,
-0x1403241a0,todo,,
-0x1403241b0,todo,,
-0x1403241c0,todo,,
-0x1403241d0,todo,,
-0x1403241e0,todo,,
-0x1403241f0,todo,,
-0x140324200,todo,,
-0x140324210,todo,,
-0x140324220,todo,,
-0x140324230,todo,,
-0x140324240,todo,,
-0x140324250,todo,,
-0x140324260,todo,,
-0x140324270,todo,,
+0x140324180,dropped,,always the same answer: only other classes have a real one
+0x140324190,dropped,,does nothing
+0x1403241a0,dropped,,does nothing
+0x1403241b0,dropped,,always the same answer: only other classes have a real one
+0x1403241c0,dropped,,does nothing
+0x1403241d0,dropped,,does nothing
+0x1403241e0,dropped,,always the same answer: only other classes have a real one
+0x1403241f0,dropped,,does nothing
+0x140324200,dropped,,does nothing
+0x140324210,dropped,,always the same answer: only other classes have a real one
+0x140324220,dropped,,does nothing
+0x140324230,dropped,,does nothing
+0x140324240,dropped,,always the same answer: only other classes have a real one
+0x140324250,dropped,,always the same answer: only other classes have a real one
+0x140324260,dropped,,always the same answer: only other classes have a real one
+0x140324270,dropped,,always the same answer: only other classes have a real one
 0x140324280,todo,,
-0x140324300,todo,,
-0x140324310,todo,,
+0x140324300,dropped,,does nothing
+0x140324310,generated,,
 0x140324400,generated,,
 0x140324450,ported,f4_forms::instance::weapon::MadeWeapon::new,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x140324540,todo,,
@@ -3273,29 +3273,29 @@ address,status,rust_path,note
 0x140324940,ported,f4_forms::inheritance::take_part,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
 0x140324960,todo,,
 0x140324b10,todo,,
-0x1403250f0,todo,,
-0x140325130,todo,,
-0x140325170,todo,,
-0x1403251c0,todo,,
-0x140325200,todo,,
-0x140325210,todo,,
-0x140325220,todo,,
-0x140325270,todo,,
-0x140325290,todo,,
-0x1403252a0,todo,,
+0x1403250f0,ported,f4_forms::form::bounds::Form::corners,crates/f4-oracle/tests/form_basics/objects.rs::objects_are_as_large
+0x140325130,ported,f4_forms::form::bounds::Form::corners,crates/f4-oracle/tests/form_basics/objects.rs::objects_are_as_large
+0x140325170,ported,f4_forms::form::bounds::Form::radius,crates/f4-oracle/tests/form_basics/objects.rs::objects_are_as_large
+0x1403251c0,ported,f4_forms::form::bounds::Form::ground_radius,crates/f4-oracle/tests/form_basics/objects.rs::objects_are_as_large
+0x140325200,dropped,,always the same answer: only other classes have a real one
+0x140325210,dropped,,does nothing
+0x140325220,ported,f4_forms::form::Form::read,crates/f4-oracle/tests/form_basics/objects.rs::objects_are_as_large
+0x140325270,dropped,,only calls the readers of parts; those are ours
+0x140325290,dropped,,gives out a field
+0x1403252a0,dropped,,gives out a field
 0x1403252b0,todo,,
 0x140325540,todo,,
 0x140325560,todo,,
 0x1403255f0,todo,,
-0x140325630,todo,,
-0x140325660,todo,,
-0x1403256d0,todo,,
-0x1403257b0,todo,,
-0x140325830,todo,,
+0x140325630,dropped,,marks what the memory is used for; the global allocator of Rust takes its place
+0x140325660,ported,f4_gameplay::activate::items::Activation::take,crates/f4-oracle/tests/using_things.rs::using_things_does_the_same
+0x1403256d0,ported,f4_gameplay::activate::crosshair::Activation::text,crates/f4-oracle/tests/using_things.rs::the_crosshair_says_the_same
+0x1403257b0,ported,f4_gameplay::activate::refusal::Activation::refusal,crates/f4-oracle/tests/using_things.rs::companions_refuse_the_same
+0x140325830,ported,f4_forms::form::file_names::distant_model,crates/f4-oracle/tests/form_basics/objects.rs::files_have_the_same_names
 0x140325920,todo,,
-0x140326c70,todo,,
+0x140326c70,generated,,
 0x140326ca0,generated,,
-0x140326cf0,todo,,
+0x140326cf0,dropped,,marks what the memory is used for; the global allocator of Rust takes its place
 0x140326d20,dropped,,nothing in the executable refers to it
 0x140326d30,dropped,,nothing in the executable refers to it
 0x140326d80,dropped,,nothing in the executable refers to it
@@ -6361,7 +6361,7 @@ address,status,rust_path,note
 0x1403a61f0,ported,f4_forms::land::Land,
 0x1403a63a0,todo,,
 0x1403a67a0,ported,f4_scene::land::mix,
-0x1403a6a60,todo,,
+0x1403a6a60,ported,f4_scene::collision::ground::ground,crates/f4-oracle/tests/havok/ground.rs::quarters_are_where_the_game_has_them
 0x1403a6d30,ported,f4_forms::land::extra::Land::is_detailed,crates/f4-oracle/tests/plugin_world/land.rs::land_says_the_same_about_its_detail
 0x1403a6d40,todo,,
 0x1403a6e40,ported,f4_scene::land::surface::Surface::kind_at,crates/f4-oracle/tests/worlds.rs::the_ground_is_as_high
@@ -6469,7 +6469,7 @@ address,status,rust_path,note
 0x1403ab490,dropped,,nothing in the executable refers to it
 0x1403ab590,dropped,,nothing in the executable refers to it
 0x1403ab5f0,dropped,,nothing in the executable refers to it
-0x1403ab690,todo,,
+0x1403ab690,ported,f4_scene::collision::ground::surface,crates/f4-oracle/tests/havok/filters.rs::plugins_say_what_collides
 0x1403ab6b0,dropped,,nothing in the executable refers to it
 0x1403ab6e0,dropped,,nothing in the executable refers to it
 0x1403ab710,dropped,,nothing in the executable refers to it
@@ -11218,12 +11218,12 @@ address,status,rust_path,note
 0x14048bd70,dropped,,nothing in the executable refers to it
 0x14048be80,todo,,
 0x14048bf70,ported,f4_forms::weather::Weather,
-0x14048c060,todo,,
+0x14048c060,ported,f4_world::weather::sound::hit,crates/f4-oracle/tests/sky/sounds.rs::weathers_sound_the_same
 0x14048c090,ported,f4_forms::weather::Weather,
 0x14048c170,todo,,
-0x14048c220,todo,,
+0x14048c220,ported,f4_scene::sky::clouds::drawn_as,crates/f4-oracle/tests/sky/moment.rs::changes_of_the_weather_look_the_same
 0x14048c280,dropped,,nothing in the executable refers to it
-0x14048c2b0,todo,,
+0x14048c2b0,ported,f4_scene::sky::clouds::drawn_as,crates/f4-oracle/tests/sky/moment.rs::changes_of_the_weather_look_the_same
 0x14048c2f0,ported,f4_forms::weather::Weather,
 0x14048d330,todo,,
 0x14048d700,ported,f4_forms::weather::Weather,
@@ -11282,9 +11282,9 @@ address,status,rust_path,note
 0x14048f3f0,todo,,
 0x14048f420,todo,,
 0x14048f570,todo,,
-0x14048f660,todo,,
-0x14048f730,todo,,
-0x14048f7a0,todo,,
+0x14048f660,ported,f4_world::weather::choice::WeatherChances::pick,crates/f4-oracle/tests/sky/course.rs::the_same_weathers_follow_each_other
+0x14048f730,ported,f4_world::weather::choice::WeatherChances::rarest,crates/f4-oracle/tests/sky/course.rs::the_same_weathers_follow_each_other
+0x14048f7a0,ported,f4_world::weather::choice::WeatherChances::have,crates/f4-oracle/tests/sky/course.rs::the_same_weathers_follow_each_other
 0x14048f7f0,ported,f4_forms::sky::Climate,
 0x14048faf0,dropped,,only functions and tables that nothing uses refer to it
 0x14048fb90,dropped,,nothing in the executable refers to it
@@ -11821,7 +11821,7 @@ address,status,rust_path,note
 0x1404a70c0,todo,,
 0x1404a7290,ported,f4_forms::physics::CollisionLayer,
 0x1404a72c0,todo,,
-0x1404a72d0,todo,,
+0x1404a72d0,ported,f4_scene::collision::layers::layers,crates/f4-oracle/tests/havok/filters.rs::plugins_say_what_collides
 0x1404a7310,todo,,
 0x1404a7390,dropped,,nothing in the executable refers to it
 0x1404a73b0,todo,,
@@ -11893,14 +11893,14 @@ address,status,rust_path,note
 0x1404a8df0,merged,,0x1402a2bc0
 0x1404a8e00,merged,,0x1402a2bd0
 0x1404a8e10,todo,,
-0x1404a8e20,todo,,
-0x1404a8e50,todo,,
+0x1404a8e20,dropped,,changes are a list that the next stage reads; nobody is called
+0x1404a8e50,dropped,,changes are a list that the next stage reads; nobody is called
 0x1404a8e80,ported,f4_forms::list::DefaultObjects,
 0x1404a8ee0,generated,,
 0x1404a8f00,ported,f4_forms::list::DefaultObjects,
 0x1404a90e0,ported,f4_forms::list::DefaultObjects,
 0x1404a9120,todo,,
-0x1404a92a0,todo,,
+0x1404a92a0,dropped,,changes are a list that the next stage reads; nobody is called
 0x1404a9370,dropped,,nothing in the executable refers to it
 0x1404a93c0,dropped,,nothing in the executable refers to it
 0x1404a9410,dropped,,nothing in the executable refers to it
@@ -12111,22 +12111,22 @@ address,status,rust_path,note
 0x1404affd0,dropped,,only functions and tables that nothing uses refer to it
 0x1404b0130,generated,,
 0x1404b01a0,generated,,
-0x1404b0210,todo,,
-0x1404b0270,todo,,
+0x1404b0210,generated,,
+0x1404b0270,generated,,
 0x1404b02d0,todo,,
 0x1404b03b0,ported,f4_forms::list::FormList::read,
 0x1404b0650,todo,,
 0x1404b07c0,todo,,
 0x1404b0880,todo,,
 0x1404b08e0,todo,,
-0x1404b0940,todo,,
-0x1404b0960,todo,,
-0x1404b09c0,todo,,
+0x1404b0940,dropped,,gives out a field
+0x1404b0960,ported,f4_forms::list::packages::FormList::has_only,crates/f4-oracle/tests/form_basics/lists.rs::quests_use_the_same_packages
+0x1404b09c0,dropped,,gives out a field
 0x1404b09d0,todo,,
 0x1404b0ac0,todo,,
 0x1404b0c70,todo,,
 0x1404b0d50,ported,f4_save::form::ChangedForm::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
-0x1404b0e40,todo,,
+0x1404b0e40,ported,f4_save::form::ChangedForm::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x1404b0ff0,todo,,
 0x1404b1030,dropped,,nothing in the executable refers to it
 0x1404b10a0,dropped,,nothing in the executable refers to it
@@ -12139,8 +12139,8 @@ address,status,rust_path,note
 0x1404b13a0,dropped,,only functions and tables that nothing uses refer to it
 0x1404b1420,generated,,
 0x1404b1490,generated,,
-0x1404b1500,todo,,
-0x1404b15a0,todo,,
+0x1404b1500,generated,,
+0x1404b15a0,generated,,
 0x1404b1650,todo,,
 0x1404b1660,merged,,0x1402a2bb0
 0x1404b1670,merged,,0x1402a2bc0
@@ -12205,7 +12205,7 @@ address,status,rust_path,note
 0x1404b3600,dropped,,nothing in the executable refers to it
 0x1404b3630,todo,,
 0x1404b3660,dropped,,nothing in the executable refers to it
-0x1404b36f0,todo,,
+0x1404b36f0,ported,f4_scene::collision::ground::surface,crates/f4-oracle/tests/havok/filters.rs::plugins_say_what_collides
 0x1404b3730,merged,,0x14001ca10
 0x1404b3800,dropped,,nothing in the executable refers to it
 0x1404b3870,generated,,
@@ -13530,8 +13530,8 @@ address,status,rust_path,note
 0x1404dee80,dropped,,nothing in the executable refers to it
 0x1404deec0,dropped,,nothing in the executable refers to it
 0x1404def10,dropped,,nothing in the executable refers to it
-0x1404def70,todo,,
-0x1404defb0,todo,,
+0x1404def70,generated,,
+0x1404defb0,generated,,
 0x1404df030,ported,f4_forms::global::Global::read,
 0x1404df220,todo,,
 0x1404df3b0,dropped,,nothing in the executable refers to it
@@ -13541,14 +13541,14 @@ address,status,rust_path,note
 0x1404df480,generated,,
 0x1404df4f0,generated,,
 0x1404df560,generated,,
-0x1404df5c0,todo,,
-0x1404df640,todo,,
+0x1404df5c0,generated,,
+0x1404df640,dropped,,a form that knows its name answers with it; Forms::named and FormRef::name do that here
 0x1404df660,todo,,
 0x1404df670,merged,,0x1402a2bb0
 0x1404df680,merged,,0x1402a2bc0
 0x1404df690,merged,,0x1402a2bd0
 0x1404df6a0,todo,,
-0x1404df6b0,todo,,
+0x1404df6b0,dropped,,a form that knows its name answers with it; Forms::named and FormRef::name do that here
 0x1404df740,dropped,,nothing in the executable refers to it
 0x1404df790,dropped,,nothing in the executable refers to it
 0x1404df7e0,dropped,,nothing in the executable refers to it
@@ -13809,7 +13809,7 @@ address,status,rust_path,note
 0x1404ef080,todo,,
 0x1404ef090,todo,,
 0x1404ef3b0,todo,,
-0x1404ef510,todo,,
+0x1404ef510,ported,f4_gameplay::commands::answers::answer,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
 0x1404ef590,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x1404ef5d0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x1404ef670,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
@@ -13827,7 +13827,7 @@ address,status,rust_path,note
 0x1404f0670,todo,,
 0x1404f0720,todo,,
 0x1404f0770,todo,,
-0x1404f0910,todo,,
+0x1404f0910,ported,f4_gameplay::commands::answers::about_references,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
 0x1404f09f0,todo,,
 0x1404f0bb0,todo,,
 0x1404f0bc0,todo,,
@@ -13845,7 +13845,7 @@ address,status,rust_path,note
 0x1404f1180,todo,,
 0x1404f1270,todo,,
 0x1404f15c0,todo,,
-0x1404f16b0,todo,,
+0x1404f16b0,ported,f4_gameplay::commands::answers::about_the_game,crates/f4-oracle/tests/commands/settings.rs::settings_have_the_same_numbers
 0x1404f1900,todo,,
 0x1404f1d10,ported,f4_platform::settings::current::CurrentSettings::console_get,crates/f4-oracle/tests/start/console.rs::the_console_and_scripts_do_the_same
 0x1404f1fa0,ported,f4_platform::settings::current::CurrentSettings::console_set,crates/f4-oracle/tests/start/console.rs::the_console_and_scripts_do_the_same
@@ -13924,7 +13924,7 @@ address,status,rust_path,note
 0x1404f6830,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x1404f6870,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x1404f68b0,todo,,
-0x1404f69e0,todo,,
+0x1404f69e0,ported,f4_gameplay::commands::answers::about_references,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
 0x1404f6b30,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x1404f6bd0,todo,,
 0x1404f6d30,todo,,
@@ -13939,9 +13939,9 @@ address,status,rust_path,note
 0x1404f78b0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x1404f7950,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x1404f79f0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
-0x1404f7a90,todo,,
-0x1404f7ae0,todo,,
-0x1404f7b30,todo,,
+0x1404f7a90,ported,f4_gameplay::commands::answers::ask_condition,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
+0x1404f7ae0,ported,f4_gameplay::commands::answers::ask_condition,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
+0x1404f7b30,ported,f4_gameplay::commands::answers::ask_condition,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
 0x1404f7b80,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x1404f7c20,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x1404f7c60,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
@@ -14009,7 +14009,7 @@ address,status,rust_path,note
 0x1404f9b20,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x1404f9bc0,todo,,
 0x1404f9c80,todo,,
-0x1404f9d50,todo,,
+0x1404f9d50,ported,f4_gameplay::commands::answers::about_the_game,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
 0x1404f9e90,todo,,
 0x1404f9f30,todo,,
 0x1404f9fd0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
@@ -14058,7 +14058,7 @@ address,status,rust_path,note
 0x1404fc4a0,todo,,
 0x1404fc550,todo,,
 0x1404fc740,todo,,
-0x1404fc920,todo,,
+0x1404fc920,ported,f4_gameplay::commands::answers::controls,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
 0x1404fca80,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x1404fcb30,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x1404fcb80,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
@@ -14083,7 +14083,7 @@ address,status,rust_path,note
 0x1404fd320,todo,,
 0x1404fd480,todo,,
 0x1404fd580,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
-0x1404fd660,todo,,
+0x1404fd660,ported,f4_gameplay::commands::answers::about_the_game,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
 0x1404fd770,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x1404fd7c0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x1404fd800,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
@@ -14112,7 +14112,7 @@ address,status,rust_path,note
 0x1404fe980,todo,,
 0x1404fea80,todo,,
 0x1404fec30,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
-0x1404fec80,todo,,
+0x1404fec80,ported,f4_gameplay::commands::answers::about_the_game,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
 0x1404fecc0,todo,,
 0x1404fed30,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x1404fed70,todo,,
@@ -14126,17 +14126,17 @@ address,status,rust_path,note
 0x1404ff230,todo,,
 0x1404ff2c0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x1404ff300,todo,,
-0x1404ff390,todo,,
-0x1404ff430,todo,,
-0x1404ff4d0,todo,,
-0x1404ff550,todo,,
-0x1404ff640,todo,,
-0x1404ff730,todo,,
+0x1404ff390,ported,f4_gameplay::commands::answers::about_references,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
+0x1404ff430,ported,f4_gameplay::commands::answers::about_references,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
+0x1404ff4d0,ported,f4_gameplay::commands::answers::about_references,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
+0x1404ff550,ported,f4_gameplay::commands::answers::about_actors,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
+0x1404ff640,ported,f4_gameplay::commands::answers::about_actors,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
+0x1404ff730,ported,f4_gameplay::commands::answers::about_references,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
 0x1404ff810,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
-0x1404ff8c0,todo,,
-0x1404ff9b0,todo,,
+0x1404ff8c0,ported,f4_gameplay::commands::answers::about_references,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
+0x1404ff9b0,ported,f4_gameplay::commands::answers::about_actors,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
 0x1404ffa50,todo,,
-0x1404ffb70,todo,,
+0x1404ffb70,ported,f4_gameplay::commands::answers::about_actors,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
 0x1404ffc10,todo,,
 0x1404ffd30,todo,,
 0x1404ffd70,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
@@ -14186,9 +14186,9 @@ address,status,rust_path,note
 0x140501830,todo,,
 0x1405018f0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x1405019c0,todo,,
-0x140501a70,todo,,
+0x140501a70,ported,f4_gameplay::commands::answers::about_references,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
 0x140501b10,todo,,
-0x140501bb0,todo,,
+0x140501bb0,ported,f4_gameplay::commands::answers::about_references,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
 0x140501bf0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x140501c30,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x140501c70,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
@@ -14218,13 +14218,13 @@ address,status,rust_path,note
 0x140502a10,todo,,
 0x140502a70,todo,,
 0x140502b80,todo,,
-0x140502c00,todo,,
+0x140502c00,ported,f4_gameplay::commands::answers::about_references,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
 0x140502d80,todo,,
 0x140502d90,todo,,
 0x140502da0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x140502de0,todo,,
 0x140502e60,todo,,
-0x140502f30,todo,,
+0x140502f30,ported,f4_gameplay::commands::answers::about_actors,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
 0x140503000,todo,,
 0x140503060,todo,,
 0x1405030d0,todo,,
@@ -14318,9 +14318,9 @@ address,status,rust_path,note
 0x1405064c0,todo,,
 0x1405065b0,todo,,
 0x140506680,todo,,
-0x140506750,todo,,
-0x140506820,todo,,
-0x1405068f0,todo,,
+0x140506750,ported,f4_gameplay::commands::answers::about_the_game,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
+0x140506820,ported,f4_gameplay::commands::answers::about_the_game,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
+0x1405068f0,ported,f4_gameplay::commands::answers::about_the_game,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
 0x1405069d0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x140506a10,todo,,
 0x140506a80,todo,,
@@ -14340,7 +14340,7 @@ address,status,rust_path,note
 0x1405070b0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x140507150,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x1405071e0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
-0x140507290,todo,,
+0x140507290,ported,f4_gameplay::commands::answers::ask_condition,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
 0x140507340,todo,,
 0x1405073e0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x140507420,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
@@ -14348,11 +14348,11 @@ address,status,rust_path,note
 0x1405074f0,todo,,
 0x140507560,todo,,
 0x140507590,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
-0x1405075d0,todo,,
+0x1405075d0,ported,f4_gameplay::commands::answers::about_the_game,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
 0x1405076a0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x140507740,todo,,
 0x140507a60,todo,,
-0x140507b10,todo,,
+0x140507b10,ported,f4_gameplay::commands::answers::about_references,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
 0x140507c40,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x140507c80,todo,,
 0x140507ca0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
@@ -14361,7 +14361,7 @@ address,status,rust_path,note
 0x140507e20,todo,,
 0x140507ec0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x140507f60,todo,,
-0x140507ff0,todo,,
+0x140507ff0,ported,f4_gameplay::commands::answers::ask_condition,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
 0x140508090,todo,,
 0x1405080a0,todo,,
 0x140508220,todo,,
@@ -14415,19 +14415,19 @@ address,status,rust_path,note
 0x14050a820,todo,,
 0x14050a8e0,todo,,
 0x14050a950,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
-0x14050aa00,todo,,
+0x14050aa00,ported,f4_gameplay::commands::answers::ask_condition,crates/f4-oracle/tests/commands/world_answers.rs::commands_about_the_world_answer_the_same
 0x14050aac0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x14050ab40,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x14050abf0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x14050aca0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x14050ad40,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
-0x14050ade0,todo,,
+0x14050ade0,ported,f4_gameplay::commands::answers::ask_condition,crates/f4-oracle/tests/commands/world_answers.rs::commands_about_the_world_answer_the_same
 0x14050ae80,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x14050af20,todo,,
-0x14050afa0,todo,,
+0x14050afa0,ported,f4_gameplay::commands::answers::ask_condition,crates/f4-oracle/tests/commands/world_answers.rs::commands_about_the_world_answer_the_same
 0x14050b040,todo,,
-0x14050b0f0,todo,,
-0x14050b1a0,todo,,
+0x14050b0f0,ported,f4_gameplay::commands::answers::ask_condition,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
+0x14050b1a0,ported,f4_gameplay::commands::answers::ask_condition,crates/f4-oracle/tests/commands/world_answers.rs::commands_about_the_world_answer_the_same
 0x14050b250,todo,,
 0x14050b310,todo,,
 0x14050b3e0,todo,,
@@ -14483,7 +14483,7 @@ address,status,rust_path,note
 0x14050cf50,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x14050cfe0,todo,,
 0x14050d1a0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
-0x14050d230,todo,,
+0x14050d230,ported,f4_gameplay::commands::answers::about_actors,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
 0x14050d2e0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x14050d320,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x14050d360,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
@@ -14539,7 +14539,7 @@ address,status,rust_path,note
 0x14050f2f0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x14050f330,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x14050f370,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
-0x14050f3b0,todo,,
+0x14050f3b0,ported,f4_gameplay::commands::answers::ask_condition,crates/f4-oracle/tests/commands/world_answers.rs::commands_about_the_world_answer_the_same
 0x14050f470,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x14050f4b0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x14050f4f0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
@@ -14554,15 +14554,15 @@ address,status,rust_path,note
 0x14050f850,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x14050f8d0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x14050f950,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
-0x14050f9e0,todo,,
-0x14050fac0,todo,,
-0x14050fba0,todo,,
+0x14050f9e0,ported,f4_gameplay::commands::answers::arithmetic,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
+0x14050fac0,ported,f4_gameplay::commands::answers::arithmetic,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
+0x14050fba0,ported,f4_gameplay::commands::answers::arithmetic,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
 0x14050fc60,todo,,
 0x14050fce0,todo,,
 0x14050fdc0,todo,,
 0x14050fe40,todo,,
 0x14050fe50,todo,,
-0x14050fe60,todo,,
+0x14050fe60,ported,f4_gameplay::commands::answers::about_the_game,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
 0x14050ffa0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x140510040,todo,,
 0x1405100e0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
@@ -14576,33 +14576,33 @@ address,status,rust_path,note
 0x140510520,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x1405105c0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x140510660,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
-0x140510700,todo,,
-0x140510790,todo,,
-0x140510820,todo,,
+0x140510700,ported,f4_gameplay::commands::answers::ask_condition,crates/f4-oracle/tests/commands/world_answers.rs::commands_about_the_world_answer_the_same
+0x140510790,ported,f4_gameplay::commands::answers::ask_condition,crates/f4-oracle/tests/commands/world_answers.rs::commands_about_the_world_answer_the_same
+0x140510820,ported,f4_gameplay::commands::answers::ask_condition,crates/f4-oracle/tests/commands/world_answers.rs::commands_about_the_world_answer_the_same
 0x1405108b0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
-0x140510950,todo,,
+0x140510950,ported,f4_gameplay::commands::answers::ask_condition,crates/f4-oracle/tests/commands/world_answers.rs::commands_about_the_world_answer_the_same
 0x1405109f0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
-0x140510a90,todo,,
-0x140510b30,todo,,
+0x140510a90,ported,f4_gameplay::commands::answers::ask_condition,crates/f4-oracle/tests/commands/world_answers.rs::commands_about_the_world_answer_the_same
+0x140510b30,ported,f4_gameplay::commands::answers::ask_condition,crates/f4-oracle/tests/commands/world_answers.rs::commands_about_the_world_answer_the_same
 0x140510bd0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x140510c70,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x140510d10,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x140510db0,todo,,
-0x140510e50,todo,,
+0x140510e50,ported,f4_gameplay::commands::answers::ask_condition,crates/f4-oracle/tests/commands/world_answers.rs::commands_about_the_world_answer_the_same
 0x140510ef0,todo,,
-0x140510fb0,todo,,
+0x140510fb0,ported,f4_gameplay::commands::answers::ask_condition,crates/f4-oracle/tests/commands/world_answers.rs::commands_about_the_world_answer_the_same
 0x140511050,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x1405110e0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x140511170,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x1405111b0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x1405111f0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x140511230,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
-0x1405112d0,todo,,
-0x140511420,todo,,
+0x1405112d0,ported,f4_gameplay::commands::answers::about_references,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
+0x140511420,ported,f4_gameplay::commands::answers::ask_condition,crates/f4-oracle/tests/commands/world_answers.rs::commands_about_the_world_answer_the_same
 0x140511460,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
-0x1405114a0,todo,,
-0x140511530,todo,,
-0x1405115c0,todo,,
+0x1405114a0,ported,f4_gameplay::commands::answers::ask_condition,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
+0x140511530,ported,f4_gameplay::commands::answers::ask_condition,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
+0x1405115c0,ported,f4_gameplay::commands::answers::ask_condition,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
 0x140511650,todo,,
 0x140511770,todo,,
 0x140511880,todo,,
@@ -16435,8 +16435,8 @@ address,status,rust_path,note
 0x14055adc0,dropped,,nothing in the executable refers to it
 0x14055adf0,generated,,
 0x14055ae60,generated,,
-0x14055aed0,todo,,
-0x14055af40,todo,,
+0x14055aed0,generated,,
+0x14055af40,generated,,
 0x14055afc0,todo,,
 0x14055afd0,merged,,0x1402a2bb0
 0x14055afe0,merged,,0x140306bb0
@@ -16840,19 +16840,19 @@ address,status,rust_path,note
 0x1405686b0,dropped,,"compares a field, or whether a pointer is there"
 0x1405686c0,dropped,,nothing in the executable refers to it
 0x1405686f0,dropped,,only functions and tables that nothing uses refer to it
-0x140568740,todo,,
-0x140568790,todo,,
-0x1405687d0,todo,,
+0x140568740,generated,,
+0x140568790,generated,,
+0x1405687d0,dropped,,tables that are made and freed with the program; whoever owns them has them as fields
 0x140568820,todo,,
 0x140568830,todo,,
 0x140568900,ported,f4_forms::keyword::Keyword::read,
-0x140568cd0,todo,,
+0x140568cd0,ported,f4_forms::keyword::Keyword,crates/f4-oracle/tests/form_basics/keywords.rs::keywords_are_of_the_same_kind
 0x140568cf0,todo,,
-0x140568f60,todo,,
-0x140568f70,todo,,
-0x140568ff0,todo,,
-0x140569070,todo,,
-0x1405690b0,todo,,
+0x140568f60,ported,f4_forms::keyword::Keyword,crates/f4-oracle/tests/form_basics/keywords.rs::keywords_are_of_the_same_kind
+0x140568f70,ported,f4_forms::keyword::Keyword,crates/f4-oracle/tests/form_basics/keywords.rs::keywords_are_of_the_same_kind
+0x140568ff0,dropped,,"links to keywords are kept, not places in a list of their kind"
+0x140569070,dropped,,"links to keywords are kept, not places in a list of their kind"
+0x1405690b0,dropped,,tables that are made and freed with the program; whoever owns them has them as fields
 0x1405690e0,merged,,0x14021ef30
 0x140569190,dropped,,only functions and tables that nothing uses refer to it
 0x1405691b0,dropped,,nothing in the executable refers to it
@@ -16877,12 +16877,12 @@ address,status,rust_path,note
 0x140569bf0,dropped,,nothing in the executable refers to it
 0x140569c40,generated,,
 0x140569cb0,generated,,
-0x140569d20,todo,,
+0x140569d20,generated,,
 0x140569d90,dropped,,nothing in the executable refers to it
 0x140569df0,dropped,,nothing in the executable refers to it
 0x140569e30,dropped,,nothing in the executable refers to it
 0x140569e80,dropped,,nothing in the executable refers to it
-0x140569ed0,todo,,
+0x140569ed0,generated,,
 0x140569f50,dropped,,nothing in the executable refers to it
 0x140569fa0,generated,,
 0x140569fb0,dropped,,nothing in the executable refers to it
@@ -22787,7 +22787,7 @@ address,status,rust_path,note
 0x1429d3ba0,generated,,
 0x1429d3bc0,generated,,
 0x1429d3bf0,generated,,
-0x1429d3c20,todo,,
+0x1429d3c20,generated,,
 0x1429d3c70,generated,,
 0x1429d3c80,generated,,
 0x1429d3cc0,generated,,
@@ -24333,7 +24333,7 @@ address,status,rust_path,note
 0x142b6d2e0,generated,,
 0x142b6d340,generated,,
 0x142b6d370,generated,,
-0x142b6d3a0,todo,,
+0x142b6d3a0,generated,,
 0x142b6d410,generated,,
 0x142b6d420,generated,,
 0x142b6d460,generated,,

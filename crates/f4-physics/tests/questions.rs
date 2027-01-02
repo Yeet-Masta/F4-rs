@@ -6,9 +6,9 @@ use f4_core::maths::Transform;
 use f4_physics::{
     Body, Bounds, Filter, Hit, Layers, METER, Material, Motion, Near, Pose, Ray, Shape, Sought, Sweep, System, World,
     body::{Damping, Mass, TopSpeed},
-    shape::{Mesh, Part, Triangle},
+    shape::{Heights, Mesh, Part, Triangle},
 };
-use glam::{Mat3, Quat, Vec3};
+use glam::{Mat3, Quat, Vec2, Vec3};
 
 fn body(shape: Shape, surfaces: &[u32]) -> Body {
     Body {
@@ -220,4 +220,72 @@ fn empty_shapes_are_never_found() {
     }
     assert_eq!(world.ray(&ray(Vec3::ZERO, Vec3::splat(2.0))), None);
     assert_eq!(world.ray(&ray(Vec3::ONE, Vec3::ONE)), None);
+}
+
+/// Ground of two squares from west to east and one from south to north, 10 wide and 20 deep. Only its north-eastern
+/// corner is not at 0, but 8 high.
+fn hill() -> Shape {
+    Shape::Heights(Heights {
+        width: 3,
+        spacing: Vec2::new(10.0, 20.0),
+        heights: vec![0.0, 0.0, 0.0, 0.0, 0.0, 8.0],
+        materials: vec![1],
+    })
+}
+
+#[test]
+fn rays_meet_both_sides_of_ground() {
+    let mut world = world();
+    world.add(&system(body(hill(), &[20, 21])), &at(Vec3::new(100.0, 0.0, 50.0)));
+    let down = |x: f32, y: f32| ray(Vec3::new(100.0 + x, y, 90.0), Vec3::new(100.0 + x, y, 10.0));
+    // North-west and south-east of the line between the south-western and the north-eastern corner.
+    for (x, y, height, triangle, surface) in [
+        (1.0, 18.0, 0.0, 0, 21),
+        (9.0, 2.0, 0.0, 1, 21),
+        // The second square has no material of its own. Its halves go up to the corner that is 8 high.
+        (11.0, 18.0, 0.8, 2, 20),
+        (19.0, 10.0, 4.0, 3, 20),
+    ] {
+        let hit = world.ray(&down(x, y)).unwrap();
+        assert_eq!(piece(&hit), (surface, None, Some(triangle), None), "{x} {y}");
+        assert!((hit.point.z - 50.0 - height).abs() < 1e-3, "{x} {y}: {hit:?}");
+    }
+    let Ray { from, to, .. } = down(1.0, 18.0);
+    assert_eq!(world.ray(&ray(to, from)).unwrap().normal, -Vec3::Z);
+    for (x, y) in [(-1.0, 1.0), (21.0, 1.0), (1.0, -1.0), (1.0, 21.0)] {
+        assert_eq!(world.ray(&down(x, y)), None, "{x} {y} is beside it");
+    }
+}
+
+#[test]
+fn things_stop_on_ground_and_are_near_it() {
+    let mut world = world();
+    world.add(&system(body(hill(), &[20, 21])), &Transform::IDENTITY);
+    let shape = ball(2.0);
+    let from = Pose { position: Vec3::new(5.0, 16.0, 12.0), rotation: Quat::IDENTITY };
+    let sweep = Sweep { shape: &shape, from, to: Vec3::new(5.0, 16.0, 0.0), sought: Sought::default() };
+    let hit = world.sweep(&sweep).unwrap();
+    // It goes 1 mm into the ground.
+    assert!((hit.distance - 10.0 - 1e-3 * METER).abs() < 1e-3 && hit.normal.abs_diff_eq(Vec3::Z, 1e-4), "{hit:?}");
+    let mut hits = Vec::new();
+    world.closest(&Near { shape: &shape, pose: from, distance: 10.1, sought: Sought::default() }, &mut hits);
+    assert!((hits[0].distance - 10.0).abs() < 1e-4 && hits[0].triangle == Some(0), "{hits:?}");
+    // Ground can ask as well: it is taken apart into its triangles.
+    let mut others = self::world();
+    others.add(&system(body(ball(2.0), &[])), &at(from.position));
+    hits.clear();
+    let ground = hill();
+    others
+        .closest(&Near { shape: &ground, pose: Pose::default(), distance: 10.1, sought: Sought::default() }, &mut hits);
+    assert!((hits[0].distance - 10.0).abs() < 1e-4, "{hits:?}");
+}
+
+#[test]
+fn ground_without_squares_is_never_found() {
+    for (width, count) in [(0, 0), (0, 5), (1, 5), (5, 5), (7, 5), (3, 5)] {
+        let heights = Heights { width, spacing: Vec2::ONE, heights: vec![1.0; count], materials: Vec::new() };
+        let mut world = world();
+        world.add(&system(body(Shape::Heights(heights), &[])), &Transform::IDENTITY);
+        assert_eq!(world.ray(&ray(Vec3::new(0.5, 0.2, 9.0), Vec3::new(0.5, 0.2, -9.0))), None, "{width} {count}");
+    }
 }

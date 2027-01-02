@@ -1,14 +1,19 @@
 # 2-wire: the pieces become one game that runs (X1)
 
-Built on group 5 (`claude/2-train5`), with group 4 in it. No new package from outside. Between our own crates: `f4` uses `f4-game` and `f4-world`, and `f4-game` uses `f4-core`, `f4-forms`, `f4-platform` and `f4-world`.
+Built on group 5 (`claude/2-train5`), with group 4 in it. Groups 6 to 10 came with `main` later. No new package from outside. Between our own crates: `f4` uses `f4-game` and `f4-world`, and `f4-game` uses `f4-core`, `f4-formats`, `f4-forms`, `f4-physics`, `f4-platform`, `f4-save`, `f4-scene` and `f4-world`.
 
 ## Result
 
 - **There is one frame.** `f4 walk` runs `f4_game::Game::frame`, which goes through the stages in their order. The clock, the time of day, `Pace`, the controls, the settings, the viewpoint and the world belong to the game. The window only has the devices and the graphics card, and gets a `Picture` of the game in `Stage::Picture` through the trait `Screen`.
 - **The world follows the player.** `Cells::update` runs in `Stage::Begin`, and the viewer follows the `Change`s. Models, lamps, land, water, people, grass and the distant land come and go with the cells. One can go anywhere in the Commonwealth, and E goes through the door before one.
 - **The same without a window**: `f4 walk ... by <list of keys> <folder>` holds keys, turns, writes pictures, and says how long the frames took.
-
-One still flies through walls and things. Solid ground is the next step.
+- **The ground carries the player**, walls stop them, and they climb stairs. G lets them fly as before. This has come with `2-ground`.
+- **Walls hide what is behind them** in rooms, with `2-view-visibility`.
+- **The weather is that of the game**: clouds, wind, rain and wet ground go on with the time and change with the region, with `2-weather`.
+- **Something can be hit**, which leaves a mark on it, with `2-decals-draw`. Nobody shoots yet, so the option `--hits` does it.
+- **A game can go on from a save**: `f4 walk --save <file>`. Place, time, weather, things, cells, global variables and statistics are as in the save.
+- **What is open stands open**, such as a door that somebody has left open in the save. One sees it, can go through it, and sees the next room behind it. A closed door hides that room.
+- **What the running game has made is there too**, such as the houses that somebody has built in a settlement.
 
 ## How it works
 
@@ -28,15 +33,33 @@ In `f4-render`, clones of a pass share their shaders (`Pipelines`), and nothing 
 
 **Two changes that saved most of the time of a frame:** asking the graphics card how much of the sun one sees no longer waits for the answer, which took 12 ms of each frame outside. The answer of a few frames ago is used. And shaders of effects are made ready in the background, where one frame took 70 ms before.
 
+**What is solid** (`crates/f4-game/src/solids.rs`, with `2-ground`). `Solids` follows the `Change`s as the viewer does, and has the `f4_physics::World`. Another thread reads the land and the meshes of a cell, and turns them into bodies. The frame then puts those of one cell into the world. Bodies leave it as soon as one cannot touch their cell any more, so those of a world are not in a room, which has the same coordinates. `footing.rs` walks: it is the walk of `2-ground`, moved from the window into the game.
+
+For that, `CellRecords::land` reads the land of a cell from the plugins, also if the last one that has it is no master. `Reference::place` says where something is, for drawing and for bodies.
+
+**What the weather does** (`crates/f4-game/src/day.rs`). `Engine` has the calendar and the weather. `Day` goes on with them in `Stage::Surroundings`, and has what comes of them: wind, rain, wet ground, lightning, and how far the clouds are. The viewer only asks it. A game begins with the likeliest weather of its climate, so that a picture of a place is the same each time.
+
+**What walls hide** (`crates/f4/src/view/hidden.rs`). The map of a room is made when one comes into it. A room with a broken map, or without one, is drawn as before, as a whole.
+
+**Hits** (`crates/f4-game/src/hits.rs`). `Game::hit` sends a ray through the bodies of `Solids`, and keeps the mark. The marks of a cell go with it. The branch had its own rays through triangles that one sees, which are not needed any more.
+
+**Saves** (`crates/f4-game/src/saved.rs`). `SavedGame::read` turns the file into parts with the numbers of today's load order, and `Game::go_on_from` puts them into a game that has not begun, in the order of `notes/2-save-load.md`. What belongs to cells that are not loaded waits in `Waiting`, and changes them as soon as they come, before anybody looks at them. Nothing is written into a save yet.
+
+**What stands in a cell** (`crates/f4-game/src/things.rs`). `things_in` gives everything in a cell to those who draw it and to those who make it solid, also what has no record in a plugin. `opening::is_open` knows from a reference whether it is open, by the same rule as `InitNonNPCAnimation`, and `standing` puts the mesh where its animation `Open` ends. Nothing opens before one's eyes yet.
+
+`standing` also takes away the place that the root of a mesh has. The original replaces it by the place of the thing (`TESObjectREFR::Load3D`), and we had both. One mesh of 27 has such a place, mostly half a turn: walls of vaults and buildings, roads and signs. So these stood the wrong way around, for the eyes and for the body. What people wear keeps it, as it hangs on their bones.
+
+**Heads and mods.** `Game::plugins_of` in `crates/f4/src/view/load.rs` says which plugin was the last to change somebody. So a person whom a mod changes gets a newly made head, as `notes/2-heads.md` says, and creations count as the game's own.
+
 ## Stand-ins
 
 Each is small, says in its first lines that it is one, and can go without a change elsewhere.
 
 | What | Instead of |
 |---|---|
-| `f4_game::calendar` | The calendar of `2-weather` |
 | `f4_game::doors` | What the player aims at, found by a ray. No lock stops anybody, and nothing asks whose door it is |
-| `f4_game::viewpoint` | A body that walks, and the camera of `2-camera` |
+| `f4_game::footing` | How somebody walks, jumps and slides (slices 17 and 18 of `notes/2-map-havok.md`) |
+| `f4_game::viewpoint` | `f4_gameplay::camera`, which needs the bones of the player |
 | E in the table of `f4_platform::input::tables` for those without `Fallout4.exe` | The game's own table, which has it |
 
 ## Proof
@@ -49,7 +72,24 @@ Each is small, says in its first lines that it is one, and can go without a chan
 - `nothing_of_a_room_is_left_behind_its_door`: out of the museum in Concord, where the room is gone and 25 cells are there, and back in through the same door, where all is as it was.
 - Both make sure that the viewer keeps no cell that the game has let go of.
 
+What came later has its tests too:
+
+| What | Without the game | With it |
+|---|---|---|
+| Ground | `footing.rs`: walls, steps, falling, passing what only notices, being stuck | `nobody_falls_through_real_places`: walks in all directions from a street and from a room |
+| Walls | Lamps reach as far as they shine, and what has no known box is drawn | `walls_hide_only_what_nobody_sees`: three rooms with and without it, and no picture differs. With `F4_ALL_ROOMS=6`, one of 159 does, as before |
+| Weather | It follows the player, waits in rooms, and changes at the border of a region | The branch's own, and the pictures of saves |
+| Hits | Marks last as long as their cell, and nothing behind the player is hit | Looked at in pictures |
+| Saves | `a_game_goes_on_from_a_save`: time, weather, place, and things near and far that are moved, switched off or made | Four saves of the owner |
+| What stands open | A made-up door with an animation and with a root that is turned, and the record and the changes of a thing | The door in one of the saves |
+
 **Pictures** before and after: the same rooms (the museum in Concord, Vault 111) have the same pixels. Outside, only the grass and the distant trees of group 5 are new. Counts of things, lamps and particle systems are the same.
+
+**Against pictures of the game.** A save has a picture of the moment in which it was made. Four saves of the owner were drawn from where the player stood, and compared by eye with theirs: two without mods, two with. Place, direction, hour, weather, sky, land, buildings and things are the same. This showed the walls that stood the wrong way around, and a door that was open in the save and closed here. What is still different:
+
+- One of the two rooms, a house before the war, is brighter here: 169 of 255 on average, and 116 in the game. The other one, a vault, has the same mean color to 1 of 255, so the light of rooms is right. Saves have a part for effects on the whole picture that go on (`Part::ScreenEffects`), which nobody reads yet. That this is the reason is a guess.
+- With many mods, things are missing that come from plugins which were not loaded for the test.
+- The player's own body and weapon are not there, and people have heads only.
 
 ## Repairs of the joined groups
 
@@ -62,32 +102,42 @@ Group 4 compiled as it was joined. Group 5 did not. Each repair has a commit of 
 | `Event` has a field `also` since `2-script-events`, and statistics did not fill it | Tell only the script that waits for a statistic |
 | A draw has to know what scripts added to lists since `2-who-appears`, and three tests came from before that | Draw from lists without what scripts added in the tests of other slices |
 | Calling a function of the game needs `Surroundings` since `2-script-linking`, and the test of statistics had none | Say what there is around scripts in the test of statistics |
+| `main` and the branches for ground, weather and grass had three functions twice: what ground is made of, which world another one takes something from, and which region is somewhere. One of each is left | Have one function for what ground is made of, and one for parents of worlds |
+| The tests of marks load the game, which limits the memory of their program to 6 GB, and the drawing tests beside them need as much. Together they ended with "memory allocation failed", and each alone did not | Test what the game says about marks in a program of its own |
+| `World::add` gives bodies a group since `2-ground`, as `bhkWorld` does, and the test of the engine from `2-bodies` gave the original bodies that had not been through `bhkWorld`. Only the test was wrong | Give the original's bodies their group too where its engine is compared |
 
 **A worktree inside of the checkout cannot be built as it is.** Cargo joins the lists of `.cargo/config.toml` of both folders, so the linker gets `libudev` twice and refuses. `private/work/wire/c.sh` starts Cargo from a folder outside of both, with `--config`.
 
 ## Measured
 
-A walk from Sanctuary over five borders, at first walking and then running, in 15 seconds: release, 1280 by 720, on the owner's PC with an RTX 3080. Two walks, as the longest frame differs each time.
+A flight from Sanctuary over five borders, at first as fast as one walks and then as one runs, in 15 seconds: release, 1280 by 720, on the owner's PC with an RTX 3080. Two flights each, as the longest frame differs each time. "First" is the first delivery, with group 5. "Now" has ground, weather, walls, marks and groups 6 to 10 in it.
 
 | | Half below | 99 of 100 below | Longest |
 |---|---:|---:|---:|
-| Until the processor is done | 16.1 and 16.2 ms | 24.9 and 26.3 ms | 38 and 59 ms |
-| Until the graphics card is done too | 22.8 and 22.6 ms | 35.0 and 33.9 ms | 58 and 72 ms |
+| First, until the processor is done | 16.1 and 16.2 ms | 24.9 and 26.3 ms | 38 and 59 ms |
+| First, until the graphics card is done too | 22.8 and 22.6 ms | 35.0 and 33.9 ms | 58 and 72 ms |
+| Now, until the processor is done | 17.1 and 17.6 ms | 29.7 and 27.6 ms | 38 and 33 ms |
+| Now, until the graphics card is done too | 20.4 and 20.8 ms | 34.9 and 31.8 ms | 43 and 37 ms |
 
 - Before the two changes above, the longest frame took 97 ms until the processor was done.
+- **Walking on the ground** takes half of the frames less than 17.4 µs in Sanctuary, 99 of 100 less than 43 µs, and the longest 2.4 ms. In the vault it is 32, 79 and 102 µs.
+- **Leaving out what walls hide** takes a picture of a room from 23 to 17 ms on average, over 159 pictures of 320 by 180 in 53 rooms. Two of three lamps are left out. One of the pictures differs, in `TheCastleAttackersHoldingCell`, which `notes/2-view-visibility.md` knows.
+- **A save** is loaded and drawn in 3.3 to 3.9 s, with 1.8 to 2.2 GB of memory.
 - **The longest frames come while cells arrive**, mostly in `LightPass::draw` and while water is prepared. Threads fill the graphics card then. That both wait for the same lock in `wgpu` is a guess, which fits but was not proven.
 - Making a cell ready takes 0.4 s in the background, of which 0.24 s go to waiting for others and making shaders ready.
 - In each frame, most of the processor's time goes to particles, water, and lights with shadows, which are all prepared anew. 6 ms go to what `wgpu` does when the commands are finished.
-- The program uses 2.4 GB of memory during the walk.
+- The program uses 2.4 GB of memory during the flight.
 
 ## Planted errors
 
-36, one after the other. Of those in `f4-game`, 4 of 22 were missed at first: doors at any distance, a clock of play that stands still, running that is not faster, and T that does nothing. The tests ask for these now and find each.
+81, one after the other. Seven were missed at first, and the tests ask for them now and find each: doors at any distance, a clock of play that stands still, running that is not faster, T that does nothing, things that are there although the save has switched them off, a mesh that keeps the turn of its root, and things without a known box that are left out. One for the ground changed nothing, as the code that it broke was not needed. That code is gone.
 
 | Where | Found | Missed |
 |---|---|---|
 | `f4-game`: stages, pause, time, doors, viewpoint, keys | 22 | |
 | `shelf.rs`, `script.rs`, `camera.rs`, `costs.rs` | 9 | |
+| Weather, hits, saves, what stands open, what walls hide | 30 | |
+| Ground | 14 | |
 | Cells of the viewer, with the real game | 3: cells that are gone are kept, cells that are too far away stay in the picture, the first picture does not wait | 2 |
 
 Missed are:
@@ -131,25 +181,47 @@ What is finished, who calls it in the running game now, and what is missing for 
 | All records (`f4_forms`) | `Game::new` | |
 | Input, rumble, controls (`f4_platform::input`, `f4_gameplay::controls`) | `Game`, in `Stage::Controls` | What one aims at, and a menu for Escape |
 | Cells, what is always there, resetting (`f4_world::cells`) | `Game`, in `Stage::Begin` | Nobody knows yet where all enemies are dead. `Cells::follow` has no caller, as nothing moves |
-| Doors (`f4_world::door`) | `Game` | Opening and closing, locks (`f4_world::lock`), sounds |
+| Worlds and what they take from their parents (`f4_world::world::Worldspace`) | `Day`, `Solids` and the viewer. My own function for that is gone, and so is `water::usual` | The map, flying, trespassing, and what the player has seen (`f4_world::seen`) |
+| Doors (`f4_world::door`) | `Game` | Opening and closing while one looks, locks (`f4_world::lock`), sounds |
 | Models, land, water, sky, lamps, shadows, particles, grass, distant land (`f4_scene`, `f4_render`) | The viewer | |
-| Heads (`f4_scene::head`) | The viewer, for everybody in a cell | Bodies. People whom a mod changes: `finished_head` still takes the plugin that made them for the last that changed them |
+| Lamps that flicker, which lamps light what, sharper shadows (`f4_scene::light::flicker`, `rooms`, `f4_render::light::reach`, `focus`) | Nobody | Work in the viewer alone. `notes/2-lamps.md` lists it, with a distance for shadows that is wrong today |
+| What walls hide (`f4_render::visibility`) | The viewer, in rooms | |
+| Weather, calendar, wind, rain (`f4_world::weather`, `calendar`) | `Day`, in `Stage::Surroundings`, and the viewer | Thunder and the sound of rain. Snow on the ground |
+| Marks of hits (`f4_scene::decals::marks`, `f4_render::mark_pass`) | `Game::hit`, which only the option `--hits` calls | Whoever shoots. Marks on people (`mark_pass::skin`) and glow need bodies |
+| Heads (`f4_scene::head`) | The viewer, for everybody in a cell | Bodies |
 | Animations (`f4_animation`) | The viewer, for one guest | Everybody else. Feet, reaching and looking need the ground and targets |
 | `f4_world::enabling`, `links`, `placing` | `Cells` | What is switched on or off while its cell is there is not drawn anew. Nothing switches yet |
-| Collision of meshes (`f4_scene::collision`), physics (`f4_physics::world`) | Nobody. `Stage::Physics` steps if there is an engine | The next step here |
-| Scripts (`f4_script::machine`) | Nobody | `Surroundings` for the game, `Request`s in the frame, the functions of the game (`notes/2-script-events.md`, number 2), `Machine::expect_native` for each (`notes/2-script-linking.md`) |
-| Menus (`f4_ui`) | `Game` has an empty `Menus` | A Flash player for movies, and `notes/2-ui-stack.md` with group 6 |
+| Collision of meshes, ground and layers (`f4_scene::collision`), questions about bodies (`f4_physics::world`) | `Solids`, in `Stage::Begin`, and the walk | Bodies that move. Doors do not move |
+| Scripts (`f4_script::machine`, `f4_gameplay::scripts::frame`, `f4_script::timers`, `registrations`) | Nobody | `frame::Host` and `Surroundings` for the game, `Request`s in the frame, the functions of the game (`notes/2-script-events.md`, number 2), `Machine::expect_native` for each (`notes/2-script-linking.md`) |
+| Menus (`f4_ui::stack`, `movie`, `objects`, `translate`, `names`), the Pip-Boy, locks and terminals (`f4_ui::pipboy`, `menus`, `f4_gameplay::hacking`) | `Game` has an empty `Menus` | A Flash player for movies. Then `Surroundings` for the engine, in a type of `f4-game`, as both belong to other crates |
 | Sound (`f4_audio`) | Nobody | Who plays what: steps, doors, music. The mixer runs on its own thread, so a channel with changes fits (`notes/2-mixer.md`) |
-| Statistics (`f4_gameplay::statistics`) | Nobody | A field in `Engine`, `impl Counting for Engine`, and those who send events |
+| Statistics (`f4_gameplay::statistics`) | `Engine` has them, from a save too | `impl Counting for Engine`, and those who send events |
+| Global variables (`f4_gameplay::saved::Globals`) | `Engine` has them, from a save too. The weather asks for them | Scripts and conditions |
+| Using things (`f4_gameplay::activate`, `furnishings`) | Nobody. `f4_game::doors` stands in for doors that lead somewhere | An answer to its trait `Surroundings`: inventory, crime, who sees whom, and animations that open a door. Then drawing and bodies of what moves |
+| The camera (`f4_gameplay::camera`) | Nobody | The skeleton and animations of the player, and their controls. `Solids` can answer `Walls` |
+| Meshes that move by themselves (`f4_scene::moving`) | `standing`, for how things stand when they appear | One `Moving` for each thing in the world, and drawing that takes new places, looks and lamps in each picture (`notes/2-node-animations.md`, slice 1) |
+| Shapes and their mass (`f4_physics::Polyhedron`, `Mass::of`) | Nobody | Bodies that move, and triggers |
+| The engine for physics (`f4_physics::Engine`) | Nobody. `Engine::physics` is empty, and `Stage::Physics` steps it as soon as it is not | Time: it has bodies, changes and weight, but nothing moves in it yet (`notes/2-bodies.md`, slices 9 to 13). Then `Solids` can use it in place of a `World` |
+| Cloth and what hangs on it (`f4_scene::cloth`, `f4_physics::cloth`) | Nobody | Clothes on bodies, and flags |
+| Quests (`f4_gameplay::quests`) | Nobody | Scripts for their stages, and things and people that their aliases can find |
+| Things that fly (`f4_gameplay::projectile`) | Nobody | A weapon in the hands of somebody. What it hits can go to `Game::hit` |
+| Radio (`f4_gameplay::radio`) | Nobody | Its trait `Sounds`, for which nobody has the mixer in the game yet, and the player's Pip-Boy |
+| Conditions about the world and people (`f4_gameplay::conditions`) | Nobody | Somebody who implements their traits for the game: `Objects`, `Quests`, `Scripts` and `Game` answer most. Then values, things and quests of actors |
+| Functions of scripts about things (`f4_gameplay::scripts::reference`) | Nobody | `Things` and five more traits for `Engine`, and a field for `Marks` (`notes/2-script-things.md`) |
+| The console (`f4_script::console`) | Nobody | Its menu, and the traits that say what one has selected |
+| Workbenches (`f4_gameplay::crafting`) | Nobody | The inventory of the player, and a menu |
+| Which animation is for whom (`f4_animation::library`, `speeds`) | Nobody | Actors with labels from their weapons |
 | Places and areas (`f4_world::places`) | Nobody | `Atlas` right after the forms, `Places` in `Engine`, and `Cells` that use both (`notes/2-places.md`) |
 | Crime and factions (`f4_gameplay::crime`, `factions`) | Nobody | `Law` in `Engine`, and somebody who answers its trait `People`: detection, fights, lists of who is near (`notes/2-ai-crime.md`) |
-| Detection, fights, packages, values, perks, faces, looking, conditions (`f4_ai`) | Nobody | Actors. There are only references for people now, without values, without a package and without a place in `Stage::Actors` or `Stage::Minds` |
-| Paths (`f4_navigation`) | Nobody | Actors that walk, and the meshes of cells that are there |
+| Detection, fights from frame to frame, packages and their inputs, values, perks, faces, looking, heads that follow somebody, conditions (`f4_ai`) | Nobody | Actors. There are only references for people now, without values, without a package and without a place in `Stage::Actors` or `Stage::Minds` |
+| Paths, also around what is in the way and through doors, and how one walks along them (`f4_navigation`, `f4_navigation::walk`) | Nobody | Actors that walk, and the meshes of cells that are there |
 | Inventory, magic, progress, settlements, impacts, scenes, dialogue (`f4_gameplay`) | Nobody | Actors, and things that one can pick up, hit or talk to |
 | Who appears (`f4_forms::draw`, `templates`) | Nobody | People from lists have no head and no body, as nobody draws them from their lists |
 | Limbs that come off (`f4_scene::limbs`), effects for a time (`f4_scene::temporary`) | Nobody | Hits |
-| Saves (`f4_save`) | Nobody | Somebody who loads one and gives its parts to `Cells`, `Places` and the others |
-| What walls hide (`f4_render::visibility`) | Nobody | `2-view-visibility`, which I join next |
+| Saves (`f4_save`, `f4_world::saved`) | `SavedGame`, with `--save` | Inventories, people, quests, places and scripts are left out, as nobody has them. Nothing is saved: `SavedForms::left_out` says that people would be missing |
+| Files of saves, when one may save, and the order of loading (`f4_save::files`, `f4_game::load`) | Nobody. `Game::go_on_from` only begins a game, and has its own short order | A menu or a key that asks. Then `LoadStep::ORDER` in a game that runs already |
 
-**What most of it waits for is an actor**: a person in the world with values, things, a package, a skeleton and a body that walks. It needs solid ground first. That is the slice that I would do next after it.
+**What most of it waits for is an actor**: a person in the world with values, things, a package, a skeleton and a body that walks. The ground is there now, so this is the slice that I would do next.
+
+**The second is something that moves.** Cells are drawn and made solid as a whole, and nothing in them changes while they are there. Doors that open, things that fall over and lamps that are switched need one way to change a single thing, in drawing and in physics.
 
