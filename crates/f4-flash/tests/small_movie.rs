@@ -7,8 +7,8 @@ use f4_flash::{Flash, OpenError, Request, Wanted};
 use ruffle_core::{
     PLAYERGLOBAL_ABC_PATH,
     swf::{
-        self, Compression, DoAbc2, DoAbc2Flag, FileAttributes, Fixed8, Header, Rectangle, SwfStr, SymbolClassLink, Tag,
-        Twips,
+        self, Compression, DoAbc2, DoAbc2Flag, ExportedAsset, FileAttributes, Fixed8, Header, PlaceObject,
+        PlaceObjectAction, Rectangle, Sprite, SwfStr, SymbolClassLink, Tag, Twips,
     },
 };
 
@@ -16,20 +16,45 @@ use ruffle_core::{
 const FRAME: f32 = 0.125;
 
 /// `Small.as` as a movie of 320 x 200 pixels with three frames, eight in a second.
-static SMALL: LazyLock<Vec<u8>> = LazyLock::new(|| {
+static SMALL: LazyLock<Vec<u8>> = LazyLock::new(|| small(None));
+
+/// Makes that movie, with a clip of eight frames in it, and a tag in front of its first frame if there is one.
+fn small(first: Option<Tag>) -> Vec<u8> {
     /// The thing that is the movie itself.
     const MOVIE: u16 = 0;
+    const CLIP: u16 = 1;
 
-    let classes = compile();
+    static CLASSES: LazyLock<Vec<u8>> = LazyLock::new(compile);
     let name = SwfStr::from_utf8_str("Small");
-    let tags = [
-        Tag::FileAttributes(FileAttributes::IS_ACTION_SCRIPT_3),
-        Tag::DoAbc2(DoAbc2 { flags: DoAbc2Flag::empty(), name, data: &classes }),
+    let mut tags = vec![Tag::FileAttributes(FileAttributes::IS_ACTION_SCRIPT_3)];
+    tags.extend(first);
+    tags.extend([
+        Tag::DoAbc2(DoAbc2 { flags: DoAbc2Flag::empty(), name, data: &CLASSES }),
+        Tag::DefineSprite(Sprite { id: CLIP, num_frames: 8, tags: (0..8).map(|_| Tag::ShowFrame).collect() }),
         Tag::SymbolClass(vec![SymbolClassLink { id: MOVIE, class_name: name }]),
+        Tag::PlaceObject(Box::new(PlaceObject {
+            version: 2,
+            action: PlaceObjectAction::Place(CLIP),
+            depth: 1,
+            name: Some(SwfStr::from_utf8_str("clip")),
+            matrix: None,
+            color_transform: None,
+            ratio: None,
+            clip_depth: None,
+            class_name: None,
+            filters: None,
+            background_color: None,
+            blend_mode: None,
+            clip_actions: None,
+            has_image: false,
+            is_bitmap_cached: None,
+            is_visible: None,
+            amf_data: None,
+        })),
         Tag::ShowFrame,
         Tag::ShowFrame,
         Tag::ShowFrame,
-    ];
+    ]);
     let header = Header {
         compression: Compression::None,
         version: 15,
@@ -45,7 +70,7 @@ static SMALL: LazyLock<Vec<u8>> = LazyLock::new(|| {
     let mut movie = Vec::new();
     swf::write_swf(&header, &tags, &mut movie).unwrap();
     movie
-});
+}
 
 /// Compiles the scripts of the movie, which needs Java, as building this crate does.
 fn compile() -> Vec<u8> {
@@ -99,7 +124,31 @@ fn it_asks_for_files_and_pictures_and_has_the_classes_of_scaleform() {
     assert_eq!(wanted(&first), [file("Interface/scaleform true")]);
     movie.advance(FRAME);
     let map = Wanted::Picture("Map".to_owned());
-    assert_eq!(wanted(&movie.take_requests()), [file("Interface/stage 320 x 200"), map]);
+    let expected = [file("Interface/text $OK"), file("Interface/stage 320 x 200"), map, file("Interface/drawn")];
+    let second = movie.take_requests();
+    assert_eq!(wanted(&second), expected);
+    // The clip stands still while nobody can see it.
+    for _ in 0..3 {
+        movie.advance(FRAME);
+    }
+    assert_eq!(wanted(&movie.take_requests()), [file("Interface/hidden clip in frame 2")]);
+}
+
+#[test]
+fn it_waits_for_what_it_imports() {
+    const FONTS: &str = "fonts_en.swf";
+
+    let imports = vec![ExportedAsset { id: 7, name: SwfStr::from_utf8_str("$MAIN_Font") }];
+    let import = Tag::ImportAssets { url: SwfStr::from_utf8_str(FONTS), imports };
+    let mut movie = Flash::open("Interface/Small.swf", &small(Some(import))).unwrap();
+    movie.advance(FRAME);
+    let request = movie.take_requests().pop().unwrap();
+    assert_eq!(*request.wanted(), file("Interface/fonts_en.swf"));
+    movie.advance(FRAME);
+    assert_eq!(movie.frame(), None);
+    request.answer(Some(SMALL.clone()));
+    movie.advance(FRAME);
+    assert_eq!(movie.frame(), Some(1));
 }
 
 #[test]
@@ -108,8 +157,9 @@ fn it_goes_on_when_it_is_answered() {
     movie.advance(FRAME);
     let request = movie.take_requests().pop().unwrap();
     request.answer(Some("50% é".into()));
-    movie.advance(0.0);
-    assert_eq!(wanted(&movie.take_requests()), [file("got 50% é in frame 1")]);
+    // The answer is there before the next frame.
+    movie.advance(2.0 * FRAME);
+    assert_eq!(wanted(&movie.take_requests())[0], file("got 50% é in frame 1"));
 }
 
 #[test]

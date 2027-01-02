@@ -85,8 +85,7 @@ impl ExternalInterfaceProvider for Program {
                 self.is_invisible_stopped.set(*is_stopped);
                 Value::Null
             }
-            // No translations are known yet.
-            ("translate", [Value::String(text)]) => Value::String(text.clone()),
+            // `translate` asks what a text that begins with `$` stands for. Nobody knows yet, and so it stays as it is.
             // Movies can also call the page around them, which the game does not have.
             _ => Value::Null,
         }

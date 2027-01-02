@@ -58,8 +58,7 @@ impl Request {
 ///
 /// Ruffle knows files by address only. This one names no drive, so that it is the same on all systems.
 pub fn address(path: &str) -> Result<Url, ParseError> {
-    let path = path.replace('\\', "/");
-    let path: String = utf8_percent_encode(&path, NOT_IN_PATHS).collect();
+    let path: String = utf8_percent_encode(path, NOT_IN_PATHS).collect();
     Url::parse("file:///")?.join(&path)
 }
 
@@ -175,5 +174,27 @@ impl SuccessResponse for Found {
 
     fn expected_length(&self) -> Result<Option<u64>, Error> {
         Ok(self.contents.as_ref().map(|contents| contents.len() as u64))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use url::Url;
+
+    use super::{address, path_of};
+
+    #[test]
+    fn paths_come_back_from_their_addresses() {
+        for (path, expected_address, expected) in [
+            (r"Interface\HUDMenu.swf", "file:///Interface/HUDMenu.swf", "Interface/HUDMenu.swf"),
+            (r"Interface\..\MCM\a b.ini", "file:///MCM/a%20b.ini", "MCM/a b.ini"),
+            ("100%25 #1?.swf", "file:///100%2525%20%231%3F.swf", "100%25 #1?.swf"),
+            ("a:b/é.swf", "file:///a%3Ab/%C3%A9.swf", "a:b/é.swf"),
+        ] {
+            let address = address(path).unwrap();
+            assert_eq!(address.as_str(), expected_address);
+            assert_eq!(path_of(&address).as_deref(), Some(expected));
+        }
+        assert_eq!(path_of(&Url::parse("http://a/b.swf").unwrap()), None);
     }
 }

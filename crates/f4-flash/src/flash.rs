@@ -103,10 +103,10 @@ impl Flash {
         let step = FloatDuration::from_secs(f64::from(seconds) / f64::from(STEPS));
         for _ in 0..STEPS {
             lock(&self.player).tick(step);
-            self.executor.run();
         }
         // Many things of the menus arrange themselves only when they are told that they will be drawn.
         lock(&self.player).render_no_draw();
+        self.executor.run();
     }
 
     /// The frame that its timeline is at, from 1. Nothing if the first has not run yet.
