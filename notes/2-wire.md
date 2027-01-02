@@ -1,6 +1,6 @@
 # 2-wire: the pieces become one game that runs (X1)
 
-Built on group 5 (`claude/2-train5`), with group 4 in it. Groups 6 to 10 came with `main` later, and group 11 with `claude/2-train11`. No new package from outside. Between our own crates: `f4` uses `f4-game` and `f4-world`, and `f4-game` uses `f4-animation`, `f4-core`, `f4-formats`, `f4-forms`, `f4-navigation`, `f4-physics`, `f4-platform`, `f4-save`, `f4-scene` and `f4-world`.
+Built on group 5 (`claude/2-train5`), with group 4 in it. Groups 6 to 10 came with `main` later, and groups 11 and 12 too. No new package from outside. Between our own crates: `f4` uses `f4-game` and `f4-world`, and `f4-game` uses `f4-animation`, `f4-core`, `f4-formats`, `f4-forms`, `f4-navigation`, `f4-physics`, `f4-platform`, `f4-save`, `f4-scene` and `f4-world`.
 
 ## Result
 
@@ -119,6 +119,7 @@ Group 4 compiled as it was joined. Group 5 did not. Each repair has a commit of 
 | `main` and the branches for ground, weather and grass had three functions twice: what ground is made of, which world another one takes something from, and which region is somewhere. One of each is left | Have one function for what ground is made of, and one for parents of worlds |
 | The tests of marks load the game, which limits the memory of their program to 6 GB, and the drawing tests beside them need as much. Together they ended with "memory allocation failed", and each alone did not | Test what the game says about marks in a program of its own |
 | The same with `2-cut-limbs`: two of its tests in `drawing` load the game, so that no test there ended | Test what the game says about cut limbs in a program of its own |
+| `2-contacts` and I had both written `World::is_back`. Theirs is compared with the game, so it is the one that is left | Merge main, which has group 12 now |
 | `World::add` gives bodies a group since `2-ground`, as `bhkWorld` does, and the test of the engine from `2-bodies` gave the original bodies that had not been through `bhkWorld`. Only the test was wrong | Give the original's bodies their group too where its engine is compared |
 
 **A worktree inside of the checkout cannot be built as it is.** Cargo joins the lists of `.cargo/config.toml` of both folders, so the linker gets `libudev` twice and refuses. `private/work/wire/c.sh` starts Cargo from a folder outside of both, with `--config`.
@@ -223,7 +224,7 @@ What is finished, who calls it in the running game now, and what is missing for 
 | The camera (`f4_gameplay::camera`) | `Game`, in `Stage::Surroundings`: first person, third person, and the way between them | The other views: who talks, rides, sits, bleeds or aims. `start_vanity`, as nobody counts the time without input. `shake`. `Effect`s for arms, the HUD and the whole picture |
 | Meshes that move by themselves (`f4_scene::moving`) | `standing`, for how things stand when they appear | One `Moving` for each thing in the world, and drawing that takes new places, looks and lamps in each picture (`notes/2-node-animations.md`, slice 1) |
 | Shapes and their mass (`f4_physics::Polyhedron`, `Mass::of`) | Nobody | Bodies that move, and triggers |
-| The engine for physics (`f4_physics::Engine`) | Nobody. `Engine::physics` is empty, and `Stage::Physics` steps it as soon as it is not | Time: it has bodies, changes and weight, but nothing moves in it yet (`notes/2-bodies.md`, slices 9 to 13). Then `Solids` can use it in place of a `World` |
+| The engine for physics (`f4_physics::Engine`) | Nobody. `Engine::physics` is empty, and `Stage::Physics` steps it as soon as it is not | Time: it has bodies, changes and weight, but nothing moves in it yet (`notes/2-bodies.md`, slices 10 to 13). Then `Solids` can use it in place of a `World` |
 | Cloth and what hangs on it (`f4_scene::cloth`, `f4_physics::cloth`) | Nobody | Clothes on bodies, and flags |
 | Quests (`f4_gameplay::quests`) | Nobody | Scripts for their stages, and things and people that their aliases can find |
 | Things that fly (`f4_gameplay::projectile`) | Nobody | A weapon in the hands of somebody. What it hits can go to `Game::hit` |
@@ -244,6 +245,12 @@ What is finished, who calls it in the running game now, and what is missing for 
 | Saves (`f4_save`, `f4_world::saved`) | `SavedGame`, with `--save` | Inventories, people, quests, places and scripts are left out, as nobody has them. Nothing is saved: `SavedForms::left_out` says that people would be missing |
 | Files of saves, when one may save, and the order of loading (`f4_save::files`, `f4_game::load`) | Nobody. `Game::go_on_from` only begins a game, and has its own short order | A menu or a key that asks. Then `LoadStep::ORDER` in a game that runs already |
 
+| Things with bodies that can be moved, and who touches whom (`f4_scene::collision::blueprint`, `f4_physics::Engine`, `engine::contact`) | Nobody | Slice 10 of `notes/2-bodies.md`, as nothing is pushed yet. Triggers could tell already what comes and goes, if `Solids` had an `Engine` |
+| Which clip comes after an event, and animations for two (`f4_animation::library::events`, `partners`) | Nobody | Attacks and furniture |
+| Magic that works on somebody (`f4_gameplay::magic::active`) | Nobody | Values of the player. They need no actor with a package, so this can come before one |
+| The HUD (`f4_ui::hud`) | Nobody | A Flash player, like all menus, and its trait `Host` |
+| Pages of the Pip-Boy: status, things, maps (`f4_ui::pipboy::person`, `items`, `map`) | Nobody | The same, and inventory and values of the player |
+| Life and death, where fighters aim, who fights together (`f4_ai::life`, `combat::aim`, `combat::group`) | Nobody | Actors |
 | Walking speeds, and getting faster and slower (`f4_navigation::walk::player`) | Nobody | The speeds of the race in place of 400, and a key for walking |
 
 **What most of it waits for is an actor**: a person in the world with values, things, a package, a skeleton and a body that walks. Ground, body and graph are there now, and work for the player. The next slice gives the same `Body` to everybody in a cell, first standing, then walking on navigation meshes.
