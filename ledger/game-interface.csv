@@ -319,7 +319,7 @@ address,status,rust_path,note
 0x1409f5220,dropped,,nothing in the executable refers to it
 0x1409f5240,dropped,,nothing in the executable refers to it
 0x1409f5260,dropped,,nothing in the executable refers to it
-0x1409f5280,todo,,
+0x1409f5280,ported,f4_ui::controls::Keys::hand_out,crates/f4-oracle/tests/ui_names/keys.rs::the_same_keys_do_the_same
 0x1409f53a0,dropped,,nothing in the executable refers to it
 0x1409f54c0,dropped,,nothing in the executable refers to it
 0x1409f5500,dropped,,nothing in the executable refers to it
@@ -2268,120 +2268,120 @@ address,status,rust_path,note
 0x140a383f0,generated,,
 0x140a385e0,dropped,,nothing in the executable refers to it
 0x140a38630,dropped,,nothing in the executable refers to it
-0x140a38680,todo,,
-0x140a386e0,todo,,
-0x140a38940,todo,,
-0x140a38a20,todo,,
-0x140a38b10,todo,,
-0x140a39000,todo,,
-0x140a39060,todo,,
-0x140a390d0,todo,,
-0x140a39150,todo,,
-0x140a39170,todo,,
-0x140a392c0,todo,,
-0x140a39320,todo,,
-0x140a39380,todo,,
-0x140a393e0,todo,,
-0x140a39440,todo,,
-0x140a394a0,todo,,
-0x140a39500,todo,,
+0x140a38680,generated,f4_ui::hud::markers::Marker,
+0x140a386e0,ported,f4_ui::hud::markers::Marker::new,crates/f4-oracle/tests/ui_names/markers.rs::markers_say_the_same
+0x140a38940,ported,f4_ui::hud::markers::Marker::frame,crates/f4-oracle/tests/ui_names/markers.rs::markers_say_the_same
+0x140a38a20,ported,f4_ui::hud::markers::Marker::detail,crates/f4-oracle/tests/ui_names/markers.rs::markers_say_the_same
+0x140a38b10,ported,f4_ui::hud::markers::Marker::symbol,crates/f4-oracle/tests/ui_names/markers.rs::symbols_belong_to_the_same_numbers
+0x140a39000,ported,f4_ui::hud::markers::Marker::quest_size,crates/f4-oracle/tests/ui_names/markers.rs::markers_say_the_same
+0x140a39060,ported,f4_ui::hud::markers::Marker::place_size,crates/f4-oracle/tests/ui_names/markers.rs::markers_say_the_same
+0x140a390d0,ported,f4_ui::hud::markers::Marker::place_alpha,crates/f4-oracle/tests/ui_names/markers.rs::markers_say_the_same
+0x140a39150,ported,f4_ui::hud::markers::Marker::is_like,crates/f4-oracle/tests/ui_names/markers.rs::the_same_markers_are_alike
+0x140a39170,ported,f4_ui::hud::markers::Marker::place_in_movie,crates/f4-oracle/tests/ui_names/markers.rs::markers_say_the_same
+0x140a392c0,ported,f4_ui::hud::markers::Marker::floating_alpha,crates/f4-oracle/tests/ui_names/markers.rs::markers_say_the_same
+0x140a39320,ported,f4_ui::hud::markers::Marker::frame,crates/f4-oracle/tests/ui_names/markers.rs::markers_say_the_same
+0x140a39380,ported,f4_ui::hud::markers::Marker::frame,crates/f4-oracle/tests/ui_names/markers.rs::markers_say_the_same
+0x140a393e0,ported,f4_ui::hud::markers::Marker::frame,crates/f4-oracle/tests/ui_names/markers.rs::markers_say_the_same
+0x140a39440,ported,f4_ui::hud::markers::Marker::frame,crates/f4-oracle/tests/ui_names/markers.rs::markers_say_the_same
+0x140a394a0,ported,f4_ui::hud::markers::Marker::frame,crates/f4-oracle/tests/ui_names/markers.rs::markers_say_the_same
+0x140a39500,ported,f4_ui::hud::markers::Marker::frame,crates/f4-oracle/tests/ui_names/markers.rs::markers_say_the_same
 0x140a39560,dropped,,nothing in the executable refers to it
-0x140a395c0,todo,,
+0x140a395c0,ported,f4_ui::hud::markers::Marker::frame,crates/f4-oracle/tests/ui_names/markers.rs::markers_say_the_same
 0x140a39620,dropped,,nothing in the executable refers to it
-0x140a39680,todo,,
-0x140a396e0,todo,,
-0x140a39740,todo,,
-0x140a397a0,todo,,
-0x140a39800,todo,,
-0x140a39860,todo,,
-0x140a398c0,todo,,
-0x140a39920,todo,,
-0x140a39980,todo,,
-0x140a399e0,todo,,
-0x140a39a40,todo,,
-0x140a39aa0,todo,,
-0x140a39b00,todo,,
-0x140a39b60,todo,,
-0x140a39bc0,todo,,
-0x140a39c20,todo,,
-0x140a39c80,todo,,
-0x140a39ce0,todo,,
-0x140a39d40,todo,,
-0x140a39da0,todo,,
-0x140a39e00,todo,,
-0x140a39e60,todo,,
-0x140a39ec0,todo,,
-0x140a39f20,todo,,
-0x140a39f80,todo,,
-0x140a39fe0,todo,,
-0x140a3a040,todo,,
-0x140a3a0a0,todo,,
-0x140a3a100,todo,,
-0x140a3a160,todo,,
-0x140a3a1c0,todo,,
-0x140a3a220,todo,,
-0x140a3a280,todo,,
-0x140a3a2e0,todo,,
-0x140a3a340,todo,,
-0x140a3a3a0,todo,,
-0x140a3a400,todo,,
-0x140a3a460,todo,,
-0x140a3a4c0,todo,,
-0x140a3a520,todo,,
-0x140a3a580,todo,,
-0x140a3a5e0,todo,,
-0x140a3a640,todo,,
-0x140a3a6a0,todo,,
-0x140a3a700,todo,,
-0x140a3a760,todo,,
-0x140a3a7c0,todo,,
-0x140a3a820,todo,,
-0x140a3a880,todo,,
-0x140a3a8e0,todo,,
-0x140a3a940,todo,,
-0x140a3a9a0,todo,,
-0x140a3aa00,todo,,
-0x140a3aa60,todo,,
-0x140a3aac0,todo,,
-0x140a3ab20,todo,,
-0x140a3ab80,todo,,
-0x140a3abe0,todo,,
-0x140a3ac40,todo,,
-0x140a3aca0,todo,,
-0x140a3ad00,todo,,
-0x140a3ad60,todo,,
-0x140a3adc0,todo,,
-0x140a3ae20,todo,,
-0x140a3ae80,todo,,
-0x140a3aee0,todo,,
-0x140a3af40,todo,,
-0x140a3afa0,todo,,
-0x140a3b000,todo,,
-0x140a3b060,todo,,
-0x140a3b0c0,todo,,
-0x140a3b120,todo,,
-0x140a3b180,todo,,
-0x140a3b1e0,todo,,
-0x140a3b240,todo,,
-0x140a3b2a0,todo,,
-0x140a3b300,todo,,
-0x140a3b360,todo,,
-0x140a3b3c0,todo,,
-0x140a3b420,todo,,
-0x140a3b480,todo,,
-0x140a3b4e0,todo,,
-0x140a3b540,todo,,
-0x140a3b5a0,todo,,
-0x140a3b600,todo,,
-0x140a3b660,todo,,
-0x140a3b6c0,todo,,
-0x140a3b720,todo,,
-0x140a3b780,todo,,
-0x140a3b7e0,todo,,
-0x140a3b840,todo,,
-0x140a3b8a0,todo,,
-0x140a3b900,todo,,
-0x140a3b960,todo,,
+0x140a39680,ported,f4_ui::hud::markers::Marker::detail,crates/f4-oracle/tests/ui_names/markers.rs::markers_say_the_same
+0x140a396e0,ported,f4_ui::hud::markers::Marker::detail,crates/f4-oracle/tests/ui_names/markers.rs::markers_say_the_same
+0x140a39740,ported,f4_ui::hud::markers::Marker::detail,crates/f4-oracle/tests/ui_names/markers.rs::markers_say_the_same
+0x140a397a0,ported,f4_ui::hud::markers::Marker::detail,crates/f4-oracle/tests/ui_names/markers.rs::markers_say_the_same
+0x140a39800,ported,f4_ui::hud::markers::Marker::detail,crates/f4-oracle/tests/ui_names/markers.rs::markers_say_the_same
+0x140a39860,dropped,,no marker is ever in this state
+0x140a398c0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a39920,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a39980,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a399e0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a39a40,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a39aa0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a39b00,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a39b60,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a39bc0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a39c20,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a39c80,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a39ce0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a39d40,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a39da0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a39e00,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a39e60,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a39ec0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a39f20,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a39f80,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a39fe0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3a040,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3a0a0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3a100,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3a160,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3a1c0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3a220,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3a280,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3a2e0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3a340,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3a3a0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3a400,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3a460,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3a4c0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3a520,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3a580,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3a5e0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3a640,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3a6a0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3a700,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3a760,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3a7c0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3a820,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3a880,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3a8e0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3a940,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3a9a0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3aa00,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3aa60,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3aac0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3ab20,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3ab80,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3abe0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3ac40,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3aca0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3ad00,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3ad60,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3adc0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3ae20,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3ae80,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3aee0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3af40,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3afa0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3b000,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3b060,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3b0c0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3b120,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3b180,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3b1e0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3b240,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3b2a0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3b300,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3b360,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3b3c0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3b420,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3b480,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3b4e0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3b540,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3b5a0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3b600,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3b660,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3b6c0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3b720,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3b780,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3b7e0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3b840,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3b8a0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3b900,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
+0x140a3b960,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::markers_have_the_same_names
 0x140a3b9d0,dropped,,nothing in the executable refers to it
 0x140a3ba50,dropped,,nothing in the executable refers to it
 0x140a3bae0,dropped,,nothing in the executable refers to it
@@ -2912,77 +2912,77 @@ address,status,rust_path,note
 0x140a4ed20,dropped,,nothing in the executable refers to it
 0x140a4eda0,dropped,,nothing in the executable refers to it
 0x140a4ede0,dropped,,nothing in the executable refers to it
-0x140a4ee40,todo,,
+0x140a4ee40,ported,f4_ui::hud::modes::Mode::top,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
 0x140a4eeb0,dropped,,nothing in the executable refers to it
-0x140a4eef0,todo,,
+0x140a4eef0,generated,f4_ui::hud::modes::Shown,
 0x140a4eff0,todo,,
-0x140a4f110,todo,,
-0x140a4f260,todo,,
-0x140a4f390,todo,,
-0x140a4f4a0,todo,,
-0x140a4f520,todo,,
-0x140a4f570,todo,,
-0x140a4f5c0,todo,,
-0x140a4f600,todo,,
-0x140a4f650,todo,,
-0x140a4f6a0,todo,,
-0x140a4f6e0,todo,,
+0x140a4f110,ported,f4_ui::hud::modes::shows_cockpit,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x140a4f260,ported,f4_ui::hud::modes::Shown::is_hidden_by_dialogue_camera,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x140a4f390,ported,f4_ui::hud::modes::Shown::is_shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x140a4f4a0,ported,f4_ui::hud::modes::Mode::of_beginning,crates/f4-oracle/tests/ui_names/main.rs::modes_have_the_same_names
+0x140a4f520,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x140a4f570,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x140a4f5c0,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x140a4f600,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x140a4f650,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x140a4f6a0,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x140a4f6e0,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
 0x140a4f720,dropped,,nothing in the executable refers to it
-0x140a4f760,todo,,
-0x140a4f7a0,todo,,
-0x140a4f7e0,todo,,
-0x140a4f820,todo,,
-0x140a4f860,todo,,
-0x140a4f8a0,todo,,
-0x140a4f8e0,todo,,
-0x140a4f930,todo,,
-0x140a4f970,todo,,
-0x140a4f9b0,todo,,
-0x140a4f9f0,todo,,
-0x140a4fa40,todo,,
-0x140a4fa80,todo,,
-0x140a4fac0,todo,,
-0x140a4fb10,todo,,
-0x140a4fb50,todo,,
-0x140a4fb90,todo,,
-0x140a4fbd0,todo,,
-0x140a4fc10,todo,,
-0x140a4fc60,todo,,
+0x140a4f760,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x140a4f7a0,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x140a4f7e0,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x140a4f820,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x140a4f860,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x140a4f8a0,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x140a4f8e0,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x140a4f930,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x140a4f970,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x140a4f9b0,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x140a4f9f0,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x140a4fa40,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x140a4fa80,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x140a4fac0,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x140a4fb10,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x140a4fb50,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x140a4fb90,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x140a4fbd0,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x140a4fc10,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x140a4fc60,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::modes_have_the_same_names
 0x140a4fcc0,dropped,,nothing in the executable refers to it
-0x140a4fd20,todo,,
-0x140a4fd80,todo,,
-0x140a4fde0,todo,,
-0x140a4fe40,todo,,
-0x140a4fea0,todo,,
-0x140a4ff00,todo,,
-0x140a4ff60,todo,,
+0x140a4fd20,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::modes_have_the_same_names
+0x140a4fd80,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::modes_have_the_same_names
+0x140a4fde0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::modes_have_the_same_names
+0x140a4fe40,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::modes_have_the_same_names
+0x140a4fea0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::modes_have_the_same_names
+0x140a4ff00,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::modes_have_the_same_names
+0x140a4ff60,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::modes_have_the_same_names
 0x140a4ffc0,dropped,,nothing in the executable refers to it
-0x140a50020,todo,,
-0x140a50080,todo,,
-0x140a500e0,todo,,
-0x140a50140,todo,,
-0x140a501a0,todo,,
-0x140a50200,todo,,
-0x140a50260,todo,,
-0x140a502c0,todo,,
-0x140a50320,todo,,
-0x140a50380,todo,,
+0x140a50020,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::modes_have_the_same_names
+0x140a50080,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::modes_have_the_same_names
+0x140a500e0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::modes_have_the_same_names
+0x140a50140,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::modes_have_the_same_names
+0x140a501a0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::modes_have_the_same_names
+0x140a50200,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::modes_have_the_same_names
+0x140a50260,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::modes_have_the_same_names
+0x140a502c0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::modes_have_the_same_names
+0x140a50320,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::modes_have_the_same_names
+0x140a50380,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::modes_have_the_same_names
 0x140a503e0,dropped,,nothing in the executable refers to it
-0x140a50440,todo,,
-0x140a504a0,todo,,
-0x140a50500,todo,,
-0x140a50560,todo,,
-0x140a505c0,todo,,
-0x140a50620,todo,,
-0x140a50680,todo,,
-0x140a506e0,todo,,
-0x140a50740,todo,,
-0x140a507a0,todo,,
-0x140a50800,todo,,
-0x140a50860,todo,,
-0x140a508c0,todo,,
-0x140a50920,todo,,
-0x140a50980,todo,,
+0x140a50440,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::modes_have_the_same_names
+0x140a504a0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::modes_have_the_same_names
+0x140a50500,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::modes_have_the_same_names
+0x140a50560,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::modes_have_the_same_names
+0x140a505c0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::modes_have_the_same_names
+0x140a50620,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::modes_have_the_same_names
+0x140a50680,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::modes_have_the_same_names
+0x140a506e0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::modes_have_the_same_names
+0x140a50740,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::modes_have_the_same_names
+0x140a507a0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::modes_have_the_same_names
+0x140a50800,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::modes_have_the_same_names
+0x140a50860,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::modes_have_the_same_names
+0x140a508c0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::modes_have_the_same_names
+0x140a50920,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::modes_have_the_same_names
+0x140a50980,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::modes_have_the_same_names
 0x140a509f0,dropped,,nothing in the executable refers to it
 0x140a50a50,dropped,,nothing in the executable refers to it
 0x140a50a80,dropped,,nothing in the executable refers to it
@@ -8469,7 +8469,7 @@ address,status,rust_path,note
 0x140b37720,merged,,0x140a02a40
 0x140b378e0,merged,,0x140a02c50
 0x140b37b50,todo,,
-0x140b37bc0,todo,,
+0x140b37bc0,ported,f4_ui::names::News::sound,crates/f4-oracle/tests/ui_names/main.rs::news_sound_the_same
 0x140b37eb0,dropped,,nothing in the executable refers to it
 0x140b37ee0,merged,,0x1409fb6c0
 0x140b37f10,dropped,,nothing in the executable refers to it
@@ -10691,14 +10691,14 @@ address,status,rust_path,note
 0x140bbf130,generated,,
 0x140bbf2a0,generated,,
 0x140bbf320,merged,,0x1409e6910
-0x140bbf720,todo,,
-0x140bbf730,todo,,
+0x140bbf720,ported,f4_ui::controls::remap::show_all,crates/f4-oracle/tests/ui_names/remapping.rs::keys_are_changed_the_same
+0x140bbf730,ported,f4_ui::controls::remap::Remapping::start,crates/f4-oracle/tests/ui_names/remapping.rs::keys_are_changed_the_same
 0x140bbf7d0,todo,,
-0x140bbf890,todo,,
+0x140bbf890,ported,f4_ui::controls::remap::Remapping::follow,untested: it only hands on the events of the frame while an action waits
 0x140bbf8e0,todo,,
-0x140bbf990,todo,,
-0x140bbfa10,todo,,
-0x140bbfa30,todo,,
+0x140bbf990,ported,f4_ui::controls::remap::reset,crates/f4-oracle/tests/ui_names/remapping.rs::keys_are_changed_the_same
+0x140bbfa10,ported,f4_ui::controls::remap::Remapping::is_waiting,crates/f4-oracle/tests/ui_names/remapping.rs::keys_are_changed_the_same
+0x140bbfa30,ported,f4_ui::controls::remap::Changeable::all,crates/f4-oracle/tests/ui_names/remapping.rs::keys_are_changed_the_same
 0x140bbfc50,dropped,,nothing in the executable refers to it
 0x140bbfcd0,dropped,,nothing in the executable refers to it
 0x140bbfd60,merged,,0x140a24760
@@ -10708,9 +10708,9 @@ address,status,rust_path,note
 0x140bbfe80,dropped,,nothing in the executable refers to it
 0x140bbff00,generated,,
 0x140bbff70,dropped,,nothing in the executable refers to it
-0x140bbffc0,todo,,
+0x140bbffc0,generated,f4_ui::controls::remap::Changeable,
 0x140bc0110,generated,,
-0x140bc02a0,todo,,
+0x140bc02a0,generated,f4_ui::controls::remap::Remapping,
 0x140bc02b0,dropped,,nothing in the executable refers to it
 0x140bc02d0,dropped,,nothing in the executable refers to it
 0x140bc0300,dropped,,nothing in the executable refers to it
@@ -10720,14 +10720,14 @@ address,status,rust_path,note
 0x140bc0340,dropped,,nothing in the executable refers to it
 0x140bc0350,dropped,,nothing in the executable refers to it
 0x140bc03d0,dropped,,nothing in the executable refers to it
-0x140bc0480,todo,,
+0x140bc0480,ported,f4_ui::controls::remap::Changeable::to_movie,crates/f4-oracle/tests/ui_names/remapping.rs::keys_are_changed_the_same
 0x140bc0790,dropped,,nothing in the executable refers to it
-0x140bc0830,todo,,
+0x140bc0830,generated,f4_ui::controls::remap::Changeable,
 0x140bc08f0,merged,,0x1409e6910
-0x140bc0bf0,todo,,
+0x140bc0bf0,ported,f4_ui::controls::remap::Remapping::follow,crates/f4-oracle/tests/ui_names/remapping.rs::keys_are_changed_the_same
 0x140bc0e10,generated,,
 0x140bc0eb0,dropped,,nothing in the executable refers to it
-0x140bc0f30,todo,,
+0x140bc0f30,ported,f4_ui::controls::remap::Remapping::follow,crates/f4-oracle/tests/ui_names/remapping.rs::keys_are_changed_the_same
 0x140bc10d0,dropped,,nothing in the executable refers to it
 0x140bc1120,dropped,,nothing in the executable refers to it
 0x140bc1170,todo,,
@@ -14933,18 +14933,18 @@ address,status,rust_path,note
 0x1412a79a0,dropped,,nothing in the executable refers to it
 0x1412a7a50,dropped,,nothing in the executable refers to it
 0x1412a7aa0,dropped,,nothing in the executable refers to it
-0x1412a7af0,todo,,
-0x1412a7b90,todo,,
-0x1412a7bf0,todo,,
-0x1412a7c10,todo,,
-0x1412a7c30,todo,,
-0x1412a7c50,todo,,
-0x1412a7e40,todo,,
-0x1412a7e90,todo,,
+0x1412a7af0,generated,f4_ui::controls::Keys,
+0x1412a7b90,generated,f4_ui::controls::Keys,
+0x1412a7bf0,ported,f4_ui::controls::Keys::take_screenshot,crates/f4-oracle/tests/ui_names/keys.rs::the_same_keys_do_the_same
+0x1412a7c10,dropped,,nobody ever asks for several pictures at once
+0x1412a7c30,ported,f4_ui::controls::Keys::ask_for_screenshot,crates/f4-oracle/tests/ui_names/keys.rs::the_same_keys_do_the_same
+0x1412a7c50,ported,f4_ui::controls::Keys::window_changed,crates/f4-oracle/tests/ui_names/keys.rs::the_same_keys_do_the_same
+0x1412a7e40,ported,f4_ui::controls::Keys::window_changed,crates/f4-oracle/tests/ui_names/keys.rs::the_same_keys_do_the_same
+0x1412a7e90,ported,f4_ui::controls::Keys::hand_out,crates/f4-oracle/tests/ui_names/keys.rs::the_same_keys_do_the_same
 0x1412a7fa0,todo,,
-0x1412a8010,todo,,
-0x1412a80f0,todo,,
-0x1412a8630,todo,,
+0x1412a8010,dropped,,all handlers of keys are functions of f4_ui::controls::Keys
+0x1412a80f0,dropped,,all handlers of keys are functions of f4_ui::controls::Keys
+0x1412a8630,dropped,,all handlers of keys are functions of f4_ui::controls::Keys
 0x1412a8770,dropped,,nothing in the executable refers to it
 0x1412a87a0,merged,,0x1409fb6c0
 0x1412a87e0,dropped,,nothing in the executable refers to it
@@ -14999,7 +14999,7 @@ address,status,rust_path,note
 0x1412a9a70,generated,,
 0x1412a9b70,dropped,,nothing in the executable refers to it
 0x1412a9bc0,dropped,,nothing in the executable refers to it
-0x1412a9c00,todo,,
+0x1412a9c00,generated,f4_ui::controls::Keys,
 0x1412a9cc0,dropped,,nothing in the executable refers to it
 0x1412a9e10,generated,,
 0x1412a9e60,merged,,0x140a052e0
@@ -15009,7 +15009,7 @@ address,status,rust_path,note
 0x1412aa010,generated,,
 0x1412aa060,generated,,
 0x1412aa0b0,generated,,
-0x1412aa100,todo,,
+0x1412aa100,generated,f4_ui::controls::Keys,
 0x1412aa1a0,generated,,
 0x1412aa1f0,generated,,
 0x1412aa240,dropped,,nothing in the executable refers to it
@@ -15019,20 +15019,20 @@ address,status,rust_path,note
 0x1412aa380,dropped,,nothing in the executable refers to it
 0x1412aa3b0,dropped,,nothing in the executable refers to it
 0x1412aa3e0,dropped,,nothing in the executable refers to it
-0x1412aa4c0,todo,,
-0x1412aa5e0,todo,,
-0x1412aa710,todo,,
-0x1412aa7d0,todo,,
-0x1412aa8c0,todo,,
-0x1412aa9b0,todo,,
-0x1412aaa00,todo,,
-0x1412aaf50,todo,,
-0x1412aafe0,todo,,
-0x1412ab100,todo,,
-0x1412ab480,todo,,
-0x1412ab6f0,todo,,
-0x1412ab7f0,todo,,
-0x1412ab8c0,todo,,
+0x1412aa4c0,ported,f4_ui::controls::Keys::press_key,crates/f4-oracle/tests/ui_names/keys.rs::every_key_has_the_same_number_in_flash
+0x1412aa5e0,ported,f4_ui::controls::Keys::use_pipboy,crates/f4-oracle/tests/ui_names/keys.rs::the_same_keys_do_the_same
+0x1412aa710,ported,f4_ui::controls::arrow,crates/f4-oracle/tests/ui_names/keys.rs::the_same_keys_do_the_same
+0x1412aa7d0,ported,f4_ui::controls::Keys::block_pipboy,crates/f4-oracle/tests/ui_names/keys.rs::the_same_keys_do_the_same
+0x1412aa8c0,ported,f4_ui::controls::Keys::hand_on,crates/f4-oracle/tests/ui_names/keys.rs::the_same_keys_do_the_same
+0x1412aa9b0,ported,f4_ui::controls::Keys::hand_on,crates/f4-oracle/tests/ui_names/keys.rs::the_same_keys_do_the_same
+0x1412aaa00,ported,f4_ui::controls::Keys::tell_movie,crates/f4-oracle/tests/ui_names/keys.rs::the_same_keys_do_the_same
+0x1412aaf50,ported,f4_ui::controls::Keys::tell_movie,crates/f4-oracle/tests/ui_names/keys.rs::the_same_keys_do_the_same
+0x1412aafe0,ported,f4_ui::controls::Keys::tell_movie,crates/f4-oracle/tests/ui_names/keys.rs::the_same_keys_do_the_same
+0x1412ab100,ported,f4_ui::controls::Keys::open_menu,crates/f4-oracle/tests/ui_names/keys.rs::the_same_keys_do_the_same
+0x1412ab480,ported,f4_ui::controls::Keys::use_pipboy,crates/f4-oracle/tests/ui_names/keys.rs::the_same_keys_do_the_same
+0x1412ab6f0,ported,f4_ui::controls::save_or_load,crates/f4-oracle/tests/ui_names/keys.rs::the_same_keys_do_the_same
+0x1412ab7f0,ported,f4_ui::controls::Keys::hand_on,crates/f4-oracle/tests/ui_names/keys.rs::the_same_keys_do_the_same
+0x1412ab8c0,ported,f4_ui::controls::Known::opens_pipboy,crates/f4-oracle/tests/ui_names/keys.rs::the_same_keys_do_the_same
 0x1412ab990,dropped,,nothing in the executable refers to it
 0x1412ab9c0,dropped,,nothing in the executable refers to it
 0x1412ab9f0,dropped,,nothing in the executable refers to it
@@ -15042,29 +15042,29 @@ address,status,rust_path,note
 0x1412ac050,merged,,0x140a05f20
 0x1412ac0f0,merged,,0x140a05fc0
 0x1412ac100,merged,,0x140a010f0
-0x1412ac150,todo,,
-0x1412ac1d0,todo,,
-0x1412ac230,todo,,
-0x1412ac300,todo,,
-0x1412ac370,todo,,
-0x1412ac3d0,todo,,
-0x1412ac430,todo,,
-0x1412ac4a0,todo,,
-0x1412ac500,todo,,
+0x1412ac150,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::actions_have_the_same_names
+0x1412ac1d0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::actions_have_the_same_names
+0x1412ac230,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::actions_have_the_same_names
+0x1412ac300,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::actions_have_the_same_names
+0x1412ac370,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::actions_have_the_same_names
+0x1412ac3d0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::actions_have_the_same_names
+0x1412ac430,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::actions_have_the_same_names
+0x1412ac4a0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::actions_have_the_same_names
+0x1412ac500,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::actions_have_the_same_names
 0x1412ac560,dropped,,nothing in the executable refers to it
 0x1412ac5d0,merged,,0x140a02a40
 0x1412ac780,generated,,
 0x1412ac7e0,dropped,,nothing in the executable refers to it
-0x1412ac850,todo,,
-0x1412ac900,todo,,
-0x1412ac960,todo,,
-0x1412ac970,todo,,
-0x1412ac9a0,todo,,
-0x1412acab0,todo,,
-0x1412acbb0,todo,,
-0x1412acc50,todo,,
+0x1412ac850,ported,f4_ui::controls::Keys::hand_on,crates/f4-oracle/tests/ui_names/keys.rs::the_same_keys_do_the_same
+0x1412ac900,ported,f4_ui::controls::Keys::hand_on,crates/f4-oracle/tests/ui_names/keys.rs::the_same_keys_do_the_same
+0x1412ac960,ported,f4_ui::controls::Keys::hand_on,crates/f4-oracle/tests/ui_names/keys.rs::the_same_keys_do_the_same
+0x1412ac970,ported,f4_ui::controls::Keys::tell_movie,crates/f4-oracle/tests/ui_names/keys.rs::the_same_keys_do_the_same
+0x1412ac9a0,ported,f4_ui::controls::Keys::hand_on,crates/f4-oracle/tests/ui_names/keys.rs::the_same_keys_do_the_same
+0x1412acab0,ported,f4_ui::controls::can_use_pipboy,crates/f4-oracle/tests/ui_names/keys.rs::the_same_keys_do_the_same
+0x1412acbb0,ported,f4_ui::controls::Keys::hand_on,crates/f4-oracle/tests/ui_names/keys.rs::the_same_keys_do_the_same
+0x1412acc50,ported,f4_ui::controls::Keys::hand_on,crates/f4-oracle/tests/ui_names/keys.rs::the_same_keys_do_the_same
 0x1412accd0,merged,,0x140a02c50
-0x1412ace70,todo,,
+0x1412ace70,ported,f4_ui::controls::Keys::follow_zoom,crates/f4-oracle/tests/ui_names/keys.rs::the_same_keys_do_the_same
 0x1412ad040,todo,,
 0x1412ad0b0,todo,,
 0x1412ad190,todo,,
@@ -15491,14 +15491,14 @@ address,status,rust_path,note
 0x1412be5e0,dropped,,nothing in the executable refers to it
 0x1412be630,todo,,
 0x1412be980,dropped,,nothing in the executable refers to it
-0x1412bea10,todo,,
-0x1412c05b0,todo,,
-0x1412c0af0,todo,,
+0x1412bea10,ported,f4_platform::input::Input::label,crates/f4-oracle/tests/input.rs::labels_are_the_same
+0x1412c05b0,ported,f4_platform::input::pictures::picture,crates/f4-oracle/tests/input.rs::labels_are_the_same
+0x1412c0af0,ported,f4_ui::hints::ButtonNames::of,crates/f4-oracle/tests/ui_names/remapping.rs::keys_are_changed_the_same
 0x1412c0b80,todo,,
 0x1412c0c10,todo,,
-0x1412c0e20,todo,,
-0x1412c1220,todo,,
-0x1412c1230,todo,,
+0x1412c0e20,ported,f4_ui::names::Workbench::when_used,crates/f4-oracle/tests/ui_names/main.rs::workbenches_open_the_same_menus
+0x1412c1220,dropped,,empty
+0x1412c1230,ported,f4_ui::movie::decode,crates/f4-oracle/tests/ui_names/remapping.rs::names_become_the_same_text
 0x1412c13d0,todo,,
 0x1412c14a0,ported,f4_gameplay::progress::attribute::Attribute::value,crates/f4-oracle/tests/progress.rs::attributes_are_those_of_the_game
 0x1412c14c0,dropped,,nothing in the executable refers to it
@@ -16102,8 +16102,8 @@ address,status,rust_path,note
 0x142a7a6e0,dropped,,nothing in the executable refers to it
 0x142a7a6f0,dropped,,nothing in the executable refers to it
 0x142a7a700,dropped,,nothing in the executable refers to it
-0x142a7a710,todo,,
-0x142a7a730,todo,,
+0x142a7a710,ported,f4_ui::hud::markers::Marker::place_alpha,crates/f4-oracle/tests/ui_names/markers.rs::markers_say_the_same
+0x142a7a730,ported,f4_ui::hud::markers::Marker::place_size,crates/f4-oracle/tests/ui_names/markers.rs::markers_say_the_same
 0x142a7a750,generated,,
 0x142a7a770,generated,,
 0x142a7a790,generated,,
@@ -16157,34 +16157,34 @@ address,status,rust_path,note
 0x142a7ae80,generated,,
 0x142a7ae90,dropped,,nothing in the executable refers to it
 0x142a7aea0,generated,,
-0x142a7aeb0,todo,,
-0x142a7b0b0,todo,,
-0x142a7b380,todo,,
-0x142a7b610,todo,,
-0x142a7b850,todo,,
-0x142a7b980,todo,,
-0x142a7ba70,todo,,
-0x142a7bd40,todo,,
-0x142a7bda0,todo,,
-0x142a7bf10,todo,,
-0x142a7c1e0,todo,,
-0x142a7c5c0,todo,,
-0x142a7c850,todo,,
-0x142a7c9c0,todo,,
-0x142a7cc90,todo,,
-0x142a7ced0,todo,,
-0x142a7d110,todo,,
-0x142a7d240,todo,,
-0x142a7d400,todo,,
-0x142a7d600,todo,,
-0x142a7dbc0,todo,,
-0x142a7e140,todo,,
-0x142a7e3d0,todo,,
-0x142a7e950,todo,,
-0x142a7ec20,todo,,
-0x142a7ed90,todo,,
-0x142a7f1b0,todo,,
-0x142a7f770,todo,,
+0x142a7aeb0,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x142a7b0b0,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x142a7b380,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x142a7b610,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x142a7b850,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x142a7b980,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x142a7ba70,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x142a7bd40,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x142a7bda0,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x142a7bf10,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x142a7c1e0,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x142a7c5c0,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x142a7c850,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x142a7c9c0,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x142a7cc90,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x142a7ced0,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x142a7d110,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x142a7d240,dropped,,nothing reads this list of modes
+0x142a7d400,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x142a7d600,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x142a7dbc0,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x142a7e140,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x142a7e3d0,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x142a7e950,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x142a7ec20,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x142a7ed90,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x142a7f1b0,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
+0x142a7f770,ported,f4_ui::hud::modes::Part::shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
 0x142a7f9f0,generated,,
 0x142a7fa10,generated,,
 0x142a7fa30,generated,,
@@ -19400,7 +19400,7 @@ address,status,rust_path,note
 0x142bd0320,dropped,,nothing in the executable refers to it
 0x142bd0330,dropped,,nothing in the executable refers to it
 0x142bd0340,generated,,
-0x142bd0350,todo,,
+0x142bd0350,generated,f4_ui::controls::remap::Remapping,
 0x142bd03e0,generated,,
 0x142bd0440,dropped,,nothing in the executable refers to it
 0x142bd0450,dropped,,nothing in the executable refers to it
