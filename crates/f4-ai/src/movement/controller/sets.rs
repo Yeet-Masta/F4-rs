@@ -13,6 +13,55 @@ pub enum Detail {
     Far,
 }
 
+impl Detail {
+    /// All parts that somebody has, in the order of saves.
+    pub fn parts(self, can_fly: bool) -> impl Iterator<Item = Part> {
+        const NEAR: [Part; 29] = [
+            Part::Sprint,
+            Part::PlayerActions,
+            Part::PlannedMotion,
+            Part::PlannedTurn,
+            Part::PlannedSpeed,
+            Part::PlannedDirection,
+            Part::Follower,
+            Part::Gaze,
+            Part::Flyer,
+            Part::FlightTurn,
+            Part::Animation,
+            Part::Ahead,
+            Part::Player,
+            Part::Bounds,
+            Part::Progress,
+            Part::Others,
+            Part::Clearance,
+            Part::Glide,
+            Part::Attached,
+            Part::Forced,
+            Part::Ordered,
+            Part::SeenUncorrected,
+            Part::SeenOnPath,
+            Part::Stairs,
+            Part::Warp,
+            Part::Approach,
+            Part::AddedAnimation,
+            Part::Planned,
+            Part::Steering,
+        ];
+        const FAR: [Part; 2] = [Part::Traveler, Part::Flyer];
+        let all: &[Part] = if self == Self::Near { &NEAR } else { &FAR };
+        let flies = |part: Part| matches!(part, Part::PlannedMotion | Part::Flyer | Part::FlightTurn);
+        all.iter().copied().filter(move |&part| can_fly || !flies(part))
+    }
+
+    /// The stages that run these parts, in the order of saves.
+    pub const fn stages(self) -> &'static [Stage] {
+        match self {
+            Self::Near => &[Stage::Paths, Stage::Plans, Stage::Steps, Stage::Nudges, Stage::Last],
+            Self::Far => &[Stage::Paths, Stage::Plans],
+        }
+    }
+}
+
 /// The parts that run together.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Set {

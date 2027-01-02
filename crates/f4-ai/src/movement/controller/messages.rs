@@ -176,19 +176,34 @@ impl MessageKind {
             Self::WarpAlong => "MovementMessageWarpToMultiple",
             Self::Play => "MovementMessagePlayIdle",
             Self::Legs => "MovementMessageFreezeDirection",
-            Self::Renew => "MovementMessageUpdateRequestImmediate",
+            Self::Renew => "MovementMessageNewPathImmediate",
             Self::FightWarp => "CombatPathMovementMessage",
         }
     }
 
-    /// The number that it has in saves, which comes from its name.
+    /// The number by which those who want to hear of it know it. It comes from its name.
+    ///
+    /// For two kinds, the original takes the length of the name by mistake. Saves have that, so it stays.
     pub fn number(self) -> u32 {
-        crc32(0, self.name().bytes())
+        match self {
+            Self::RanInto | Self::Jump => self.name().len() as u32,
+            _ => crc32(0, self.name().bytes()),
+        }
+    }
+
+    /// The number that it has in saves. Only a warp in a fight has another one there, as it is one of several events that
+    /// fights could have.
+    pub fn saved_number(self) -> u32 {
+        const EVENT: [&str; 2] = ["CombatPathMovementMessageEvent", "CombatPathTeleportEvent"];
+        match self {
+            Self::FightWarp => EVENT.into_iter().fold(0, |number, name| number ^ crc32(0, name.bytes())),
+            _ => self.number(),
+        }
     }
 
     /// The kind with a number in saves.
-    pub fn from_number(number: u32) -> Option<Self> {
-        Self::ALL.into_iter().find(|kind| kind.number() == number)
+    pub fn from_saved_number(number: u32) -> Option<Self> {
+        Self::ALL.into_iter().find(|kind| kind.saved_number() == number)
     }
 }
 
@@ -267,7 +282,7 @@ impl Mailbox {
         self.messages.iter().flatten().any(|message| message.kind() == kind)
     }
 
-    /// Forgets all messages of a kind. Says whether there was any.
+    /// Forgets all messages of a kind. Says whether there was any, but of warps it always says so, as the original does.
     ///
     /// Warps after such a message come one earlier among the others then. For [`MessageKind::Warp`], all warps are
     /// forgotten.
@@ -283,11 +298,11 @@ impl Mailbox {
                 place += 1;
             }
         }
-        let has_warps = kind == MessageKind::Warp && !self.warps.is_empty();
-        if has_warps {
+        if kind == MessageKind::Warp {
             self.warps.clear();
+            return true;
         }
-        has_warps || self.messages.len() < before
+        self.messages.len() < before
     }
 
     /// Tells all that waits, in the order in which it happened, until somebody says that the rest does not matter. What

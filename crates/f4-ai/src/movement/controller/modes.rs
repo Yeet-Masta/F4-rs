@@ -122,6 +122,11 @@ impl Modes {
         self.detail
     }
 
+    /// Whether they have the parts to fly.
+    pub fn can_fly(&self) -> bool {
+        self.can_fly
+    }
+
     /// Whether the hands of the player move them.
     pub fn is_played(&self) -> bool {
         self.is_played

@@ -22,6 +22,7 @@ pub mod messages;
 pub mod modes;
 pub mod parts;
 mod path;
+mod saved;
 mod scene;
 pub mod sets;
 
@@ -56,6 +57,7 @@ use self::{
 };
 pub use self::{
     errand::{Errand, Keeper, Terms},
+    saved::{FOLLOWER, Papers},
     scene::{AnimationNow, Deed, Guides, LegsNow, Lifts, Outcome, Person, Scene, Settings, Wings},
 };
 use crate::movement::agents::{forced::Forced, ordered::Ordered, sprint::Sprint, warp::Warp};
@@ -433,3 +435,6 @@ impl<A: Copy> Controller<A> {
         (self.waiting, self.correction) = (None, None);
     }
 }
+
+#[cfg(test)]
+mod tests;

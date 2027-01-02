@@ -17,3 +17,6 @@ pub mod gaze;
 pub mod last;
 pub mod planning;
 pub mod trip;
+
+#[cfg(test)]
+mod tests;

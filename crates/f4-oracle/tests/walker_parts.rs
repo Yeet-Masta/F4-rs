@@ -1,6 +1,8 @@
 //! `f4_ai::movement::controller` and `f4_navigation::controller` against the game: the parts of somebody who walks, and
 //! how they work together.
 
+#[path = "walker_parts/bodies.rs"]
+mod bodies;
 #[path = "walker_parts/ends.rs"]
 mod ends;
 #[path = "walker_parts/gazes.rs"]
