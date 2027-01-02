@@ -2,6 +2,7 @@
 
 pub mod barter;
 pub mod book;
+pub mod caravan;
 pub mod container;
 pub mod credits;
 pub mod dialogue;
@@ -26,3 +27,4 @@ pub mod special;
 pub mod terminal;
 pub mod video;
 pub mod wait;
+pub mod workshop;
