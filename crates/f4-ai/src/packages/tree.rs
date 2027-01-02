@@ -9,6 +9,7 @@
 
 pub mod behavior;
 mod groups;
+pub mod guard;
 pub mod live;
 mod needs;
 pub mod saves;
