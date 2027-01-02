@@ -9,7 +9,7 @@ use std::{
 use f4_forms::FormId;
 
 use crate::{
-    border::{Address, get, lock},
+    border::{Address, call, get, lock},
     settlement::mix,
 };
 
@@ -32,4 +32,12 @@ pub fn title(id: FormId) -> &'static str {
 /// `TESFullName::GetFullName`
 pub extern "win64" fn title_in_game(form: Address) -> *const c_char {
     title(FormId(get(form, 0x14))).as_ptr().cast()
+}
+
+/// Gives a perk of the game its name, which the menu takes from there.
+pub fn name_perk(perk: Address, id: FormId) {
+    const NAME: usize = 0x28;
+    /// Gives a `BSFixedStringCS` another text.
+    const ASSIGN: usize = 0x1_41b4_27f0;
+    call!(ASSIGN, (Address, *const c_char) -> Address, perk + NAME, title(id).as_ptr().cast());
 }

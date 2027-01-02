@@ -62,7 +62,7 @@ pub(super) struct Hold {
     is_adjusting: bool,
     /// Whether the left stick moves it up and down.
     is_lifting: bool,
-    /// Whether the thing keeps its place until a stick is let go.
+    /// Whether the thing keeps its place until a stick is moved again.
     keeps_place: bool,
     /// Whether letting go of the key does nothing, as it did something while it was down.
     is_used_up: bool,
@@ -514,9 +514,8 @@ impl WorkshopMenu {
                     shift(Axis::Sideways, stick.x < 0.0, stick.x);
                 }
             }
-            Hand::LeftStick(stick) | Hand::RightStick(stick) => {
-                let is_over = stick == glam::Vec2::ZERO;
-                if !self.hold.is_adjusting && is_over && std::mem::take(&mut self.hold.keeps_place) {
+            Hand::LeftStick(_) | Hand::RightStick(_) => {
+                if !self.hold.is_adjusting && std::mem::take(&mut self.hold.keeps_place) {
                     reach.engine.perform(Deed::KeepPlace(false));
                 }
             }

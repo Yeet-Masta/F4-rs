@@ -30,7 +30,7 @@ use crate::{
     },
     building::{self, Constants, Engine, text},
     loaded::{Loaded, judge, nothing, set_seed, with_forms},
-    names::{title, title_in_game},
+    names::{name_perk, title, title_in_game},
     original::{self, known_form},
     ours::Ours,
     player::{Replaced, Running},
@@ -476,11 +476,14 @@ fn building_shows_and_does_the_same() {
             let game = unsafe { &*address };
             // What gives the menu the texts of its messages when the program starts.
             [0x1_42a8_e480, 0x1_42a8_e4b0, 0x1_42a8_e4e0].into_iter().for_each(|start| call!(start, (),));
+            for perk in loaded.forms.perks.iter() {
+                name_perk(loaded.address(perk.id), perk.id);
+            }
             let _saves = Changed::new(SAVES_AT_END, true);
             let _menus = Changed::new(global::MENUS, memory(0x1000));
             let _effects = Changed::new(EFFECTS, effects());
             let mut seen = BTreeMap::new();
-            for seed in 1..=crate::rounds(12) {
+            for seed in crate::rounds(12) {
                 set_seed(seed);
                 let mut random = Random::new(seed);
                 original::world().keywords.clear();

@@ -296,6 +296,12 @@ impl Loaded {
         };
         Recipes::new(&self.forms, labels)
     }
+
+    /// Everything that recipes make, as far as it is no list.
+    pub fn products(&self) -> Vec<FormId> {
+        let products = self.forms.recipes.iter().filter_map(|recipe| Some(recipe.data.product?.id));
+        products.filter(|id| self.addresses.contains_key(&id.0) && self.forms.lists.get(*id).is_none()).collect()
+    }
 }
 
 /// A plugin with these records, which is not packed.

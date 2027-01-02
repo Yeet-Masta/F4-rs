@@ -11,6 +11,7 @@ mod icons;
 mod keys;
 mod look;
 mod origin;
+mod questions;
 mod ratings;
 mod shelf;
 mod tags;
@@ -29,6 +30,7 @@ pub use self::{
         Situation, Texts, Thing, Traits, WorkshopSettings,
     },
     origin::Origin,
+    questions::{Questions, ReturnOffer},
     shelf::Model,
 };
 use self::{keys::Hold, look::Look, shelf::Shelf};
@@ -302,6 +304,11 @@ impl WorkshopMenu {
     }
 }
 
+/// Whether the player does something in another menu now.
+fn is_covered<E: Host>(reach: &Reach<'_, E>) -> bool {
+    reach.engine.moment().is(Situation::IS_PAUSED) || reach.is_open(GameMenu::WorkshopCaravan.name())
+}
+
 /// How little transparent a thing is. What cannot be built is a little transparent.
 fn opacity(host: &impl Host, rows: &[Row], exhibit: &icons::Exhibit) -> f32 {
     let place = rows.get(exhibit.row).and_then(|row| row.places.get(exhibit.column));
@@ -350,8 +357,7 @@ impl<E: Host> Menu<E> for WorkshopMenu {
     }
 
     fn act(&mut self, action: &Action, reach: &mut Reach<'_, E>) -> bool {
-        let is_covered =
-            reach.engine.moment().is(Situation::IS_PAUSED) || reach.is_open(GameMenu::WorkshopCaravan.name());
+        let is_covered = is_covered(reach);
         if !is_covered {
             self.press(action, reach);
         }
@@ -360,7 +366,9 @@ impl<E: Host> Menu<E> for WorkshopMenu {
 
     fn update(&mut self, seconds: f32, reach: &mut Reach<'_, E>) {
         for hand in reach.engine.take_hands() {
-            self.feel(hand, reach);
+            if !is_covered(reach) {
+                self.feel(hand, reach);
+            }
         }
         if !self.is_ready && reach.engine.has_glass() {
             self.is_ready = true;

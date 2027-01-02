@@ -463,7 +463,7 @@ fn with_caravans(action: impl FnOnce(&f4_oracle::game::Game)) {
 fn settlements_are_offered_the_same() {
     with_caravans(|game| {
         let (mut offered, mut most) = (0, 0);
-        for seed in 1..=super::rounds(1_500) {
+        for seed in super::rounds(1_500) {
             let mut random = Random::new(seed);
             let situation = make_up(&mut random, game);
             let settlements = with_places(|places| places.settlements.clone());
@@ -482,7 +482,7 @@ fn the_menu_for_settlements_shows_and_answers_the_same() {
     const CONSTRUCTOR: usize = 0x1_40c0_0ab0;
     with_caravans(|game| {
         let (mut entries, mut answers) = (0, 0);
-        for seed in 1..=super::rounds(60) {
+        for seed in super::rounds(60) {
             let mut random = Random::new(seed);
             let situation = make_up(&mut random, game);
             let colors = choose_colors(&mut random);

@@ -42,7 +42,8 @@ impl WorkshopMenu {
                 Change::Clear => host.is_tagged(form),
                 Change::Mark => !host.is_tagged(form) && host.owned(form) < count,
             };
-            if is_wanted {
+            // One cannot look for what has no name.
+            if is_wanted && !host.title(form).is_empty() {
                 host.toggle_tag(form);
             }
         }
