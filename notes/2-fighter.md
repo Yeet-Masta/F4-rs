@@ -66,13 +66,17 @@ The profile is `exe plugins saves`. All is C1 unless it says otherwise.
 |---|---|
 | `fighters`, 21 tests, 7 s in debug | The people are actors that the game constructs, in the factions of the owner's plugins. Who is an enemy and who helps; fights that begin and end, and attacks, with all requests in their order; hands over 8 steps each; aims; the player's fights; the frame (0x140dff330), and what a package changes. The stand-ins answer both sides from the same tables |
 | `fighters_minds`, 2 tests, 23 s | The 2,000 made-up fights of `combat_attacks`, up to 60 frames each, walked with the mind of a whole fighter. The same deeds in the same order, and the same bytes in saves |
-| `f4-ai`, 16 tests without the game | A whole warrior in a made-up world. They take a gun, draw and shoot, or cast a spell; nothing is left when the fight is over; after a save both go on with the same deeds; near and far; paused, tied up, seated |
+| `f4-ai`, 21 tests without the game | A whole warrior in a made-up world. They take a gun, draw and shoot, or cast a spell; nothing is left when the fight is over; after a save both go on with the same deeds; near and far; paused, tied up, seated |
 
 More cases that were run once: enmity 15,000 crowds; begin and end 12,000 each; attacks 60,000; hands 20,000; aims 20,000.
 
 ### Planted errors
 
-PLANTED
+105 were planted one at a time, in places chosen by chance: 60 in all files, and 45 more in `fighter*`. 80 were found at once. The other 25:
+
+- **Eleven showed gaps, and are found now.** For `Hands::can_throw` the test had its own formula in place of the call. Ten were in what ties the parts of a fighter together: what listens after a save was loaded, whom the world is told about, whether an aim or a glance is really gone, where the target is as seen from somebody who does not stand in the middle of the world, and being quiet for a while.
+- **One is an exact limit of a distance**, in `EnemiesNear::is_enemy`.
+- **13 are not found.** Most change nothing that can happen: answers for somebody without a group or an item without magic, the fighter who stands in for the real one, or questions that the trees never ask in this way. Three are not tested: that the fighter hears of another area when they stop to hold one, what happens while the trees run, and paths and cover in the save of a whole fighter.
 
 ## What was not tested
 
