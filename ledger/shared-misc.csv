@@ -285,44 +285,44 @@ address,status,rust_path,note
 0x140176230,todo,,
 0x140176400,merged,,0x140008400
 0x140176450,dropped,,nothing in the executable refers to it
-0x1401764d0,todo,,
-0x140176560,todo,,
+0x1401764d0,dropped,,loading a save does not read records again: what a save changes is beside the record
+0x140176560,dropped,,loading a save does not read records again: what a save changes is beside the record
 0x1401766b0,dropped,,nothing in the executable refers to it
-0x1401766e0,todo,,
-0x1401768e0,todo,,
+0x1401766e0,dropped,,loading a save does not read records again: what a save changes is beside the record
+0x1401768e0,dropped,,loading a save does not read records again: what a save changes is beside the record
 0x140176aa0,dropped,,nothing in the executable refers to it
-0x140176ad0,todo,,
-0x140176c80,todo,,
+0x140176ad0,dropped,,loading a save does not read records again: what a save changes is beside the record
+0x140176c80,dropped,,loading a save does not read records again: what a save changes is beside the record
 0x140176e70,dropped,,nothing in the executable refers to it
-0x140176ea0,todo,,
-0x1401770f0,todo,,
-0x140177370,todo,,
+0x140176ea0,dropped,,loading a save does not read records again: what a save changes is beside the record
+0x1401770f0,dropped,,loading a save does not read records again: what a save changes is beside the record
+0x140177370,dropped,,loading a save does not read records again: what a save changes is beside the record
 0x1401773e0,dropped,,nothing in the executable refers to it
-0x140177410,todo,,
-0x1401775c0,todo,,
+0x140177410,dropped,,loading a save does not read records again: what a save changes is beside the record
+0x1401775c0,dropped,,loading a save does not read records again: what a save changes is beside the record
 0x1401777a0,generated,,
-0x140177890,todo,,
-0x140177c30,todo,,
-0x140177d80,todo,,
-0x140177e50,todo,,
+0x140177890,dropped,,loading a save does not read records again: what a save changes is beside the record
+0x140177c30,dropped,,loading a save does not read records again: what a save changes is beside the record
+0x140177d80,dropped,,loading a save does not read records again: what a save changes is beside the record
+0x140177e50,dropped,,loading a save does not read records again: what a save changes is beside the record
 0x140178a80,dropped,,nothing in the executable refers to it
 0x140178ad0,dropped,,nothing in the executable refers to it
 0x140178b50,dropped,,only functions and tables that nothing uses refer to it
-0x140178be0,todo,,
-0x140178c50,todo,,
-0x140178cd0,todo,,
-0x140178db0,todo,,
-0x140178fd0,todo,,
-0x1401791d0,todo,,
+0x140178be0,dropped,,loading a save does not read records again: what a save changes is beside the record
+0x140178c50,dropped,,loading a save does not read records again: what a save changes is beside the record
+0x140178cd0,dropped,,loading a save does not read records again: what a save changes is beside the record
+0x140178db0,dropped,,loading a save does not read records again: what a save changes is beside the record
+0x140178fd0,dropped,,loading a save does not read records again: what a save changes is beside the record
+0x1401791d0,dropped,,loading a save does not read records again: what a save changes is beside the record
 0x1401793e0,dropped,,nothing in the executable refers to it
-0x140179470,todo,,
-0x140179590,todo,,
-0x140179780,todo,,
+0x140179470,dropped,,loading a save does not read records again: what a save changes is beside the record
+0x140179590,dropped,,loading a save does not read records again: what a save changes is beside the record
+0x140179780,dropped,,loading a save does not read records again: what a save changes is beside the record
 0x140179840,dropped,,nothing in the executable refers to it
 0x140179870,dropped,,nothing in the executable refers to it
 0x140179890,dropped,,nothing in the executable refers to it
 0x1401798f0,dropped,,only functions and tables that nothing uses refer to it
-0x140179910,todo,,
+0x140179910,dropped,,loading a save does not read records again: what a save changes is beside the record
 0x140179950,dropped,,nothing in the executable refers to it
 0x1401799d0,dropped,,nothing in the executable refers to it
 0x140179a60,dropped,,nothing in the executable refers to it
@@ -338,12 +338,12 @@ address,status,rust_path,note
 0x140179d30,dropped,,nothing in the executable refers to it
 0x140179ef0,dropped,,nothing in the executable refers to it
 0x140179f60,dropped,,nothing in the executable refers to it
-0x140179fd0,todo,,
+0x140179fd0,dropped,,loading a save does not read records again: what a save changes is beside the record
 0x14017a0a0,dropped,,nothing in the executable refers to it
 0x14017a100,dropped,,nothing in the executable refers to it
-0x14017a190,todo,,
-0x14017a240,todo,,
-0x14017a2f0,todo,,
+0x14017a190,generated,,
+0x14017a240,generated,,
+0x14017a2f0,generated,,
 0x14017a420,dropped,,only functions and tables that nothing uses refer to it
 0x14017a4b0,dropped,,nothing in the executable refers to it
 0x14017a520,dropped,,nothing in the executable refers to it
@@ -494,7 +494,7 @@ address,status,rust_path,note
 0x14017f450,generated,,
 0x14017f560,generated,,
 0x14017f670,dropped,,nothing in the executable refers to it
-0x14017f6b0,todo,,
+0x14017f6b0,dropped,,loading a save does not read records again: what a save changes is beside the record
 0x14017f7b0,generated,,
 0x14017f900,generated,,
 0x14017fa50,generated,,
@@ -1753,13 +1753,13 @@ address,status,rust_path,note
 0x1401b1220,dropped,,nothing in the executable refers to it
 0x1401b1240,dropped,,nothing in the executable refers to it
 0x1401b1270,dropped,,nothing in the executable refers to it
-0x1401b1290,todo,,
+0x1401b1290,ported,f4_forms::keyword::call::ModelCall::of,crates/f4-oracle/tests/form_basics/keywords.rs::keywords_do_the_same_with_models
 0x1401b14f0,todo,,
 0x1401b15e0,dropped,,nothing in the executable refers to it
-0x1401b17f0,todo,,
+0x1401b17f0,dropped,,names for functions of keywords; they are an enum here
 0x1401b18d0,dropped,,nothing in the executable refers to it
 0x1401b1940,generated,,
-0x1401b1a00,todo,,
+0x1401b1a00,generated,,
 0x1401b1b70,dropped,,only functions and tables that nothing uses refer to it
 0x1401b1c00,todo,,
 0x1401b1e70,dropped,,nothing in the executable refers to it
@@ -1781,7 +1781,7 @@ address,status,rust_path,note
 0x1401b25b0,dropped,,nothing in the executable refers to it
 0x1401b2660,dropped,,nothing in the executable refers to it
 0x1401b26c0,dropped,,only functions and tables that nothing uses refer to it
-0x1401b2770,todo,,
+0x1401b2770,generated,,
 0x1401b27d0,todo,,
 0x1401b27e0,dropped,,nothing in the executable refers to it
 0x1401b2800,dropped,,nothing in the executable refers to it
@@ -1797,35 +1797,35 @@ address,status,rust_path,note
 0x1401b28c0,dropped,,nothing in the executable refers to it
 0x1401b28d0,generated,,
 0x1401b29e0,dropped,,nothing in the executable refers to it
-0x1401b2a70,todo,,
+0x1401b2a70,generated,,
 0x1401b2bc0,dropped,,only functions and tables that nothing uses refer to it
 0x1401b2c50,todo,,
-0x1401b2cf0,todo,,
-0x1401b2d50,todo,,
-0x1401b2e10,todo,,
-0x1401b2e60,todo,,
-0x1401b2eb0,todo,,
-0x1401b2f10,todo,,
-0x1401b2f70,todo,,
-0x1401b3030,todo,,
+0x1401b2cf0,generated,,
+0x1401b2d50,dropped,,texts are plain: a text does not begin with its number here
+0x1401b2e10,dropped,,texts are plain: a text does not begin with its number here
+0x1401b2e60,dropped,,texts are plain: a text does not begin with its number here
+0x1401b2eb0,dropped,,texts are plain: a text does not begin with its number here
+0x1401b2f10,dropped,,texts are plain: a text does not begin with its number here
+0x1401b2f70,dropped,,texts are plain: a text does not begin with its number here
+0x1401b3030,dropped,,texts are plain: a text does not begin with its number here
 0x1401b30b0,ported,f4_forms::record::Field::translated,
-0x1401b3370,todo,,
+0x1401b3370,generated,,
 0x1401b3380,ported,f4_forms::record::Field::description,
-0x1401b3400,todo,,
-0x1401b3520,todo,,
+0x1401b3400,ported,f4_forms::record::Field::description,untested: needs the files of texts of a plugin inside the game
+0x1401b3520,ported,f4_forms::record::Field::description,untested: needs the files of texts of a plugin inside the game
 0x1401b37a0,ported,f4_forms::record::Field::speech,
-0x1401b3880,todo,,
+0x1401b3880,dropped,,texts are plain: a text does not begin with its number here
 0x1401b38d0,dropped,,nothing in the executable refers to it
-0x1401b3930,todo,,
-0x1401b3ba0,todo,,
-0x1401b3bb0,todo,,
+0x1401b3930,ported,f4_forms::record::Field::translated,untested: needs the files of texts of a plugin inside the game
+0x1401b3ba0,dropped,,tables that are made and freed with the program; whoever owns them has them as fields
+0x1401b3bb0,dropped,,tables that are made and freed with the program; whoever owns them has them as fields
 0x1401b3db0,ported,f4::view::load::Installed::texts,crates/f4/src/view/load.rs::texts_are_in_the_language_or_else_english
-0x1401b4270,todo,,
+0x1401b4270,dropped,,texts are plain: a text does not begin with its number here
 0x1401b42e0,dropped,,nothing in the executable refers to it
-0x1401b4330,todo,,
-0x1401b4490,todo,,
+0x1401b4330,ported,f4_forms::record::Field::translated,crates/f4-oracle/tests/record_values/simple.rs::records_mean_the_same
+0x1401b4490,ported,f4_forms::record::Field::translated,crates/f4-oracle/tests/record_values/simple.rs::records_mean_the_same
 0x1401b45e0,dropped,,nothing in the executable refers to it
-0x1401b46b0,todo,,
+0x1401b46b0,ported,f4_forms::record::Field::description,untested: needs the files of texts of a plugin inside the game
 0x1401b47c0,dropped,,nothing in the executable refers to it
 0x1401b4830,dropped,,nothing in the executable refers to it
 0x1401b48a0,dropped,,nothing in the executable refers to it
@@ -1855,7 +1855,7 @@ address,status,rust_path,note
 0x1401b6350,merged,,0x14088b570
 0x1401b6420,merged,,0x14088b570
 0x1401b65c0,dropped,,only functions and tables that nothing uses refer to it
-0x1401b65e0,todo,,
+0x1401b65e0,generated,,
 0x1401b66d0,generated,,
 0x1401b67a0,dropped,,nothing in the executable refers to it
 0x1401b6800,dropped,,nothing in the executable refers to it
@@ -1873,7 +1873,7 @@ address,status,rust_path,note
 0x1401b6c30,dropped,,nothing in the executable refers to it
 0x1401b6c70,dropped,,only functions and tables that nothing uses refer to it
 0x1401b6cb0,dropped,,nothing in the executable refers to it
-0x1401b6d30,todo,,
+0x1401b6d30,dropped,,texts are plain: a text does not begin with its number here
 0x1401b6de0,dropped,,nothing in the executable refers to it
 0x1401b6e40,dropped,,nothing in the executable refers to it
 0x1401b6ea0,dropped,,nothing in the executable refers to it
@@ -1893,7 +1893,7 @@ address,status,rust_path,note
 0x1401b7650,generated,,
 0x1401b7760,generated,,
 0x1401b7880,generated,,
-0x1401b7940,todo,,
+0x1401b7940,ported,f4_forms::record::Field::translated,untested: needs the files of texts of a plugin inside the game
 0x1401b79d0,ported,f4_formats::strings::StringTable::get,
 0x1401b7e70,ported,f4_formats::strings::StringTable::get,
 0x1401b81a0,generated,,
@@ -2042,9 +2042,9 @@ address,status,rust_path,note
 0x1401bd460,dropped,,nothing in the executable refers to it
 0x1401bd480,ported,f4_gameplay::furnishings::area::Areas::contains,crates/f4-oracle/tests/using_things/themselves.rs::areas_have_the_same_inside
 0x1401bd4a0,dropped,,nothing in the executable refers to it
-0x1401bd4b0,todo,,
-0x1401bd4c0,todo,,
-0x1401bd4d0,todo,,
+0x1401bd4b0,dropped,,names of the build for messages to who looks for errors
+0x1401bd4c0,dropped,,names of the build for messages to who looks for errors
+0x1401bd4d0,dropped,,names of the build for messages to who looks for errors
 0x1401bd4e0,dropped,,nothing in the executable refers to it
 0x1401bd500,dropped,,nothing in the executable refers to it
 0x1401bd540,dropped,,nothing in the executable refers to it
@@ -2616,7 +2616,7 @@ address,status,rust_path,note
 0x1401d4a10,dropped,,nothing in the executable refers to it
 0x1401d4a40,crate,,std
 0x1401d4aa0,crate,,std
-0x1401d4bf0,todo,,
+0x1401d4bf0,dropped,,tables that are made and freed with the program; whoever owns them has them as fields
 0x1401d4c00,dropped,,nothing in the executable refers to it
 0x1401d4c80,dropped,,nothing in the executable refers to it
 0x1401d4d00,dropped,,nothing in the executable refers to it
@@ -2624,7 +2624,7 @@ address,status,rust_path,note
 0x1401d4de0,dropped,,only functions and tables that nothing uses refer to it
 0x1401d4e60,dropped,,nothing in the executable refers to it
 0x1401d4e80,dropped,,only functions and tables that nothing uses refer to it
-0x1401d4ed0,todo,,
+0x1401d4ed0,dropped,,tables that are made and freed with the program; whoever owns them has them as fields
 0x1401d4fe0,dropped,,nothing in the executable refers to it
 0x1401d5040,dropped,,nothing in the executable refers to it
 0x1401d5080,todo,,
@@ -2916,10 +2916,10 @@ address,status,rust_path,note
 0x1401e1e80,dropped,,nothing in the executable refers to it
 0x1401e1ec0,crate,,std
 0x1401e1f40,crate,,std
-0x1401e1fd0,todo,,
+0x1401e1fd0,dropped,,a plain Vec does its work
 0x1401e20f0,dropped,,nothing in the executable refers to it
-0x1401e21a0,todo,,
-0x1401e21e0,todo,,
+0x1401e21a0,dropped,,a plain Vec does its work
+0x1401e21e0,dropped,,gives out a field
 0x1401e2200,dropped,,nothing in the executable refers to it
 0x1401e2210,generated,,
 0x1401e2380,dropped,,nothing in the executable refers to it

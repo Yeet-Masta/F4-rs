@@ -9,10 +9,13 @@ use std::{
 };
 
 use f4_core::random::Random;
+use f4_formats::plugin::{Header, Record};
 use f4_forms::{
     Form, FormType,
     form::file_names::{directional_material, distant_model, far_model, normal_map},
     furnishing::Static,
+    load_order::{Plugin, Slot},
+    record::Origin,
 };
 use glam::Vec3;
 
@@ -84,8 +87,12 @@ fn objects_are_as_large() {
     // The box is read from its field, whatever the type.
     let bounds = [[1_i16, -2, 3], [-4, 5, -6]];
     let bytes: Vec<u8> = bounds.as_flattened().iter().flat_map(|number| number.to_le_bytes()).collect();
-    let read_form = game.load_form(Static::TAG, 131, &[&b"OBND\x0C\0"[..], &bytes].concat()).address;
-    assert_eq!(read::<[[i16; 3]; 2]>(read_form, BOUNDS), bounds);
+    let data = [&b"OBND\x0C\0"[..], &bytes].concat();
+    let plugin = Plugin { name: String::new(), header: Header::default(), slot: Slot::Normal(0), masters: Vec::new() };
+    let origin = Origin { plugin: &plugin, texts: None };
+    let (ours, _) = Form::<Static>::read(&Record::new(Static::TAG, 0x800, 131, &data), origin, None).unwrap();
+    let theirs = game.load_form(Static::TAG, 131, &data).address;
+    assert_eq!((ours.bounds, read(theirs, BOUNDS)), (Some(bounds), bounds));
 }
 
 #[test]

@@ -13,8 +13,9 @@ use std::{
 use f4_core::{name::Name, random::Random};
 use f4_formats::plugin::{Header, Tag};
 use f4_forms::{
-    FormId, Forms,
+    FormId, FormType, Forms,
     form::made::MadeNumbers,
+    list::DefaultObject,
     load_order::{Plugin, Slot},
 };
 
@@ -230,6 +231,9 @@ fn text_finds_the_same_forms() {
     const CREATE: usize = 0x1_402d_1b70;
     const SIZE: usize = 0x38;
     const NAME_OF_FORM: usize = 0x1_402d_2460;
+    const TYPE_BY_NUMBER: usize = 0x1_4015_2c60;
+    /// The game's number for such forms.
+    const DEFAULT_OBJECT: u8 = 0x6F;
     /// Names that the game does not have itself. Two could be numbers.
     const NAMES: [&str; 5] = ["BasicsFirst", "BasicsSecond", "ABC0123", "Basics Third", "0BA51C5"];
 
@@ -275,6 +279,12 @@ fn text_finds_the_same_forms() {
         let c_name = CString::new(name.to_lowercase()).unwrap();
         let form = call!(game, FIND_NAME, fn(*const c_char) -> Object, c_name.as_ptr());
         assert_eq!(forms.named(Name::new(name)).map(|id| theirs[&id]), Some(form));
+    }
+    // The game gives the number of the type, which is 0 if there is no such form.
+    for id in theirs.keys().copied().chain([FormId(0xA50), FormId(0xFF12_3456)]) {
+        let kind = call!(game, TYPE_BY_NUMBER, fn(u32) -> u8, id.0);
+        let expected = if forms.type_of(id) == Some(DefaultObject::TAG) { DEFAULT_OBJECT } else { 0 };
+        assert_eq!(kind, expected, "{id}");
     }
     let spaces = ["", "", " ", "\t ", "\r\n", "\x0B\x0C"];
     let one_of = |random: &mut Random, texts: &[&str]| texts[random.below(texts.len() as u32) as usize].to_owned();
