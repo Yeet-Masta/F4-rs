@@ -226,8 +226,9 @@ impl ChanceSettings {
     }
 }
 
+/// A part within 0 and 1. It is 0 if it is not defined, as with settings that leave no room between the least and the most.
 fn unit(part: f32) -> f32 {
-    part.clamp(0.0, 1.0)
+    part.max(0.0).min(1.0)
 }
 
 #[cfg(test)]

@@ -104,7 +104,7 @@ impl Meter {
 
 /// The charge that the meter keeps of one.
 fn limited(charge: f32, full: f32) -> f32 {
-    if charge > full || charge < 0.0 { full } else { charge }
+    if charge > full { full } else { charge.max(0.0) }
 }
 
 #[cfg(test)]
