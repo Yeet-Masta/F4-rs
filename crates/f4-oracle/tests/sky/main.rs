@@ -182,6 +182,8 @@ proptest! {
         prop_assert!(is_same, "{} {direction} {rows:?}", sun.direction);
         let colors: [Vec3; SkyColor::COUNT] = theirs.get(COLORS);
         prop_assert!(is_close(sun.color, colors[SkyColor::Sunlight as usize]), "{} {colors:?}", sun.color);
+        let on_effects = colors[SkyColor::EffectLighting as usize];
+        prop_assert!(is_close(sun.effect_color, on_effects), "{} {on_effects}", sun.effect_color);
         for which in [SkyColor::SkyUpper, SkyColor::Horizon] {
             prop_assert!(is_close(sky.color(which), colors[which as usize]), "{which:?}");
         }

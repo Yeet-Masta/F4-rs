@@ -15,7 +15,7 @@ use f4_forms::{
     global::Global,
     keyword::{Keyword, LocationRefType},
     magic::Delivery,
-    package::Input,
+    package::Inputs,
     projectile::Projectile,
     quest::Quest,
     relationship::Association,
@@ -182,7 +182,13 @@ impl Surroundings for Place {
         None
     }
 
-    fn target_of_input(&self, _: &Input, _: Option<ReferenceKey>, _: Option<Link<Quest>>) -> Option<ReferenceKey> {
+    fn target_of_input(
+        &self,
+        _: &Inputs,
+        _: u8,
+        _: Option<ReferenceKey>,
+        _: Option<Link<Quest>>,
+    ) -> Option<ReferenceKey> {
         None
     }
 
