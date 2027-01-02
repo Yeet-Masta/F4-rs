@@ -1,6 +1,6 @@
 # 2-camera: where the eye is and where it looks (slices 56 and 57 of the map of the AI)
 
-New dependencies: `f4-gameplay` uses `f4-core`, `f4-physics` and `glam`. For its tests, `f4-oracle` uses `f4-gameplay`, `f4-world` and `slotmap`. All were in the workspace already.
+No new dependency. What `f4-gameplay` and `f4-oracle` need beyond what they had came in with other tasks.
 
 ## Result
 
