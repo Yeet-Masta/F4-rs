@@ -941,7 +941,7 @@ address,status,rust_path,note
 0x1424c28f0,todo,,
 0x1424c2930,todo,,
 0x1424c29d0,todo,,
-0x1424c2a60,dropped,,messages for people who look for errors: the game has only the tracker that does nothing with them
+0x1424c2a60,todo,,
 0x1424c2a70,todo,,
 0x1424c2ad0,ported,f4_navigation::walker::Walker::is_large,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x1424c2b00,todo,,
@@ -982,7 +982,7 @@ address,status,rust_path,note
 0x1424c3b60,dropped,,nothing in the executable refers to it
 0x1424c3c10,dropped,,nothing in the executable refers to it
 0x1424c3cf0,dropped,,nothing in the executable refers to it
-0x1424c3d40,dropped,,messages for people who look for errors: the game has only the tracker that does nothing with them
+0x1424c3d40,todo,,
 0x1424c3e00,todo,,
 0x1424c3f20,dropped,,nothing in the executable refers to it
 0x1424c3f80,dropped,,nothing in the executable refers to it
@@ -1703,45 +1703,45 @@ address,status,rust_path,note
 0x1424e98b0,todo,,
 0x1424e9a00,todo,,
 0x1424e9a10,merged,,0x1424e9a00
-0x1424e9a20,todo,,
+0x1424e9a20,ported,f4_navigation::walk::angles::turn_speed,crates/f4-oracle/tests/walk_speeds/formulas.rs::angles_are_the_same
 0x1424e9ac0,dropped,,nothing in the executable refers to it
-0x1424e9b50,todo,,
-0x1424e9ba0,todo,,
-0x1424e9be0,todo,,
-0x1424e9d80,todo,,
-0x1424e9fa0,todo,,
-0x1424e9fc0,todo,,
-0x1424e9ff0,todo,,
-0x1424ea060,todo,,
-0x1424ea110,todo,,
-0x1424ea160,todo,,
-0x1424ea180,todo,,
-0x1424ea320,todo,,
-0x1424ea3d0,todo,,
-0x1424ea5a0,todo,,
-0x1424ea5d0,todo,,
-0x1424ea800,todo,,
-0x1424eaa70,todo,,
-0x1424eaae0,todo,,
-0x1424eab50,todo,,
-0x1424eabd0,todo,,
+0x1424e9b50,ported,f4_navigation::walk::angles::direction,crates/f4-oracle/tests/walk_speeds/formulas.rs::angles_are_the_same
+0x1424e9ba0,ported,f4_navigation::walk::angles::angles_to,crates/f4-oracle/tests/walk_speeds/formulas.rs::directions_from_rotations_are_the_same
+0x1424e9be0,ported,f4_navigation::walk::angles::facing,crates/f4-oracle/tests/walk_speeds/formulas.rs::directions_from_rotations_are_the_same
+0x1424e9d80,ported,f4_core::maths::rotation::from_angles,crates/f4-oracle/tests/walk_speeds/formulas.rs::directions_from_rotations_are_the_same
+0x1424e9fa0,ported,f4_navigation::walk::angles::heading,crates/f4-oracle/tests/walk_speeds/formulas.rs::angles_are_the_same
+0x1424e9fc0,ported,f4_navigation::walk::angles::elevation,crates/f4-oracle/tests/walk_speeds/formulas.rs::angles_are_the_same
+0x1424e9ff0,ported,f4_navigation::walk::angles::heading_between,crates/f4-oracle/tests/walk_speeds/formulas.rs::angles_are_the_same
+0x1424ea060,ported,f4_navigation::walk::angles::elevation_between,crates/f4-oracle/tests/walk_speeds/formulas.rs::angles_are_the_same
+0x1424ea110,ported,f4_navigation::walk::angles::between,crates/f4-oracle/tests/walk_speeds/formulas.rs::angles_are_the_same
+0x1424ea160,ported,f4_navigation::walk::speed::at_pace_in_direction,crates/f4-oracle/tests/walk_speeds/formulas.rs::speeds_are_the_same
+0x1424ea180,ported,f4_navigation::walk::speed::at_pace_in_direction,crates/f4-oracle/tests/walk_speeds/formulas.rs::speeds_are_the_same
+0x1424ea320,ported,f4_navigation::walk::speed::in_direction,crates/f4-oracle/tests/walk_speeds/formulas.rs::speeds_are_the_same
+0x1424ea3d0,ported,f4_navigation::walk::speed::in_direction,crates/f4-oracle/tests/walk_speeds/formulas.rs::speeds_are_the_same
+0x1424ea5a0,ported,f4_navigation::walk::speed::can_strafe,crates/f4-oracle/tests/walk_speeds/formulas.rs::speeds_are_the_same
+0x1424ea5d0,ported,f4_navigation::walk::speed::can_reach_by_turning,crates/f4-oracle/tests/walk_speeds/formulas.rs::speeds_are_the_same
+0x1424ea800,ported,f4_navigation::walk::angles::direction_from_body,crates/f4-oracle/tests/walk_speeds/formulas.rs::directions_from_rotations_are_the_same
+0x1424eaa70,ported,f4_navigation::walk::speed::Change::of_speed,crates/f4-oracle/tests/walk_speeds/formulas.rs::changes_of_speed_are_the_same
+0x1424eaae0,ported,f4_navigation::walk::speed::after,crates/f4-oracle/tests/walk_speeds/formulas.rs::changes_of_speed_are_the_same
+0x1424eab50,ported,f4_navigation::walk::speed::before,crates/f4-oracle/tests/walk_speeds/formulas.rs::changes_of_speed_are_the_same
+0x1424eabd0,ported,f4_navigation::walk::speed::braked_turn,crates/f4-oracle/tests/walk_speeds/formulas.rs::changes_of_speed_are_the_same
 0x1424eace0,dropped,,nothing in the executable refers to it
-0x1424eb0e0,todo,,
-0x1424eb130,todo,,
+0x1424eb0e0,ported,f4_navigation::walk::speed::pace,crates/f4-oracle/tests/walk_speeds/formulas.rs::speeds_are_the_same
+0x1424eb130,ported,f4_navigation::walk::speed::at_pace,crates/f4-oracle/tests/walk_speeds/formulas.rs::speeds_are_the_same
 0x1424eb190,dropped,,nothing in the executable refers to it
 0x1424eb210,ported,f4_gameplay::controls::fastest_turn,crates/f4-oracle/tests/turning.rs::hands_turn_the_view_alike
 0x1424eb280,ported,f4_gameplay::controls::fastest_turn,crates/f4-oracle/tests/turning.rs::hands_turn_the_view_alike
-0x1424eb320,todo,,
-0x1424eb330,todo,,
-0x1424eb3e0,todo,,
-0x1424eb490,todo,,
-0x1424eb720,todo,,
-0x1424ebe50,todo,,
-0x1424ebeb0,todo,,
-0x1424ebff0,todo,,
-0x1424ec270,todo,,
-0x1424ec2a0,todo,,
-0x1424ec2c0,todo,,
+0x1424eb320,ported,f4_navigation::walk::speed::acceleration,crates/f4-oracle/tests/walk_speeds/formulas.rs::speeds_are_the_same
+0x1424eb330,ported,f4_navigation::walk::speed::part_of_fastest_turn,crates/f4-oracle/tests/walk_speeds/formulas.rs::speeds_are_the_same
+0x1424eb3e0,ported,f4_navigation::walk::speed::turn_acceleration,crates/f4-oracle/tests/walk_speeds/formulas.rs::speeds_are_the_same
+0x1424eb490,ported,f4_navigation::walk::smoothing::steer,crates/f4-oracle/tests/walk_speeds/formulas.rs::values_are_smoothed_in_the_same_way
+0x1424eb720,ported,f4_navigation::walk::smoothing::steer_and_turn,crates/f4-oracle/tests/walk_speeds/formulas.rs::values_are_smoothed_in_the_same_way
+0x1424ebe50,ported,f4_navigation::walk::speed::Change::to_stop,crates/f4-oracle/tests/walk_speeds/formulas.rs::changes_of_speed_are_the_same
+0x1424ebeb0,ported,f4_navigation::walk::speed::through_curve,crates/f4-oracle/tests/walk_speeds/formulas.rs::changes_of_speed_are_the_same
+0x1424ebff0,ported,f4_navigation::walk::smoothing::Following::next,crates/f4-oracle/tests/walk_speeds/formulas.rs::values_follow_others_in_the_same_way
+0x1424ec270,ported,f4_navigation::walk::smoothing::part_in_frame,crates/f4-oracle/tests/walk_speeds/formulas.rs::values_are_smoothed_in_the_same_way
+0x1424ec2a0,ported,f4_navigation::walk::smoothing::part_way,crates/f4-oracle/tests/walk_speeds/formulas.rs::values_are_smoothed_in_the_same_way
+0x1424ec2c0,ported,f4_navigation::walk::smoothing::part_way,crates/f4-oracle/tests/walk_speeds/formulas.rs::values_are_smoothed_in_the_same_way
 0x1424ec310,dropped,,nothing in the executable refers to it
 0x1424ec330,dropped,,nothing in the executable refers to it
 0x1424ec3c0,dropped,,nothing in the executable refers to it
@@ -1901,48 +1901,48 @@ address,status,rust_path,note
 0x1424f3230,dropped,,nothing in the executable refers to it
 0x1424f3260,dropped,,nothing in the executable refers to it
 0x1424f32a0,dropped,,nothing in the executable refers to it
-0x1424f32f0,todo,,
+0x1424f32f0,generated,,
 0x1424f3300,dropped,,nothing in the executable refers to it
 0x1424f3340,dropped,,nothing in the executable refers to it
-0x1424f3390,todo,,
-0x1424f33a0,todo,,
-0x1424f33f0,todo,,
-0x1424f3490,todo,,
-0x1424f34c0,todo,,
-0x1424f34f0,todo,,
-0x1424f3830,todo,,
-0x1424f38b0,todo,,
+0x1424f3390,generated,,
+0x1424f33a0,ported,f4_navigation::walk::saved::Saved::visit,crates/f4-oracle/tests/walk_speeds/steering.rs::walks_are_the_same
+0x1424f33f0,ported,f4_navigation::walk::saved::Saved::visit,crates/f4-oracle/tests/walk_speeds/steering.rs::walks_are_the_same
+0x1424f3490,ported,f4_navigation::walk::transitions::From::from_number,crates/f4-oracle/tests/walk_speeds/transitions.rs::transitions_have_the_same_numbers_and_names
+0x1424f34c0,ported,f4_navigation::walk::transitions::To::from_number,crates/f4-oracle/tests/walk_speeds/transitions.rs::transitions_have_the_same_numbers_and_names
+0x1424f34f0,ported,f4_navigation::walk::transitions::Transition::of,crates/f4-oracle/tests/walk_speeds/steering.rs::walks_are_the_same
+0x1424f3830,ported,f4_navigation::walk::transitions::From::name,crates/f4-oracle/tests/walk_speeds/transitions.rs::transitions_have_the_same_numbers_and_names
+0x1424f38b0,ported,f4_navigation::walk::transitions::To::name,crates/f4-oracle/tests/walk_speeds/transitions.rs::transitions_have_the_same_numbers_and_names
 0x1424f3950,generated,,
-0x1424f3970,todo,,
-0x1424f39f0,todo,,
+0x1424f3970,ported,f4_navigation::walk::transitions::From::all,crates/f4-oracle/tests/walk_speeds/transitions.rs::transitions_have_the_same_numbers_and_names
+0x1424f39f0,ported,f4_navigation::walk::transitions::To::all,crates/f4-oracle/tests/walk_speeds/transitions.rs::transitions_have_the_same_numbers_and_names
 0x1424f3ab0,dropped,,nothing in the executable refers to it
 0x1424f3ad0,dropped,,nothing in the executable refers to it
 0x1424f3af0,dropped,,nothing in the executable refers to it
 0x1424f3b40,generated,,
-0x1424f3b60,todo,,
-0x1424f3b70,todo,,
+0x1424f3b60,dropped,,counts the references to what is a value here
+0x1424f3b70,dropped,,counts the references to what is a value here
 0x1424f3b80,dropped,,nothing in the executable refers to it
 0x1424f3ba0,dropped,,nothing in the executable refers to it
-0x1424f3bd0,todo,,
-0x1424f3d30,todo,,
-0x1424f3eb0,todo,,
-0x1424f4290,todo,,
+0x1424f3bd0,ported,f4_navigation::walk::choice::path_start,crates/f4-oracle/tests/walk_speeds/corrections.rs::paths_begin_with_the_same_animation
+0x1424f3d30,ported,f4_navigation::walk::choice::play_transition_on_path,crates/f4-oracle/tests/walk_speeds/steering.rs::walks_are_the_same
+0x1424f3eb0,ported,f4_navigation::walk::choice::play_transition_on_path,crates/f4-oracle/tests/walk_speeds/steering.rs::walks_are_the_same
+0x1424f4290,ported,f4_navigation::walk::choice::play_transition,crates/f4-oracle/tests/walk_speeds/steering.rs::walks_are_the_same
 0x1424f4530,todo,,
 0x1424f4570,todo,,
 0x1424f4610,dropped,,nothing in the executable refers to it
 0x1424f4650,dropped,,nothing in the executable refers to it
-0x1424f47c0,todo,,
-0x1424f5380,todo,,
+0x1424f47c0,ported,f4_navigation::walk::choice::Judge::score,crates/f4-oracle/tests/walk_speeds/steering.rs::walks_are_the_same
+0x1424f5380,ported,f4_navigation::walk::choice::best_for_start,crates/f4-oracle/tests/walk_speeds/corrections.rs::paths_begin_with_the_same_animation
 0x1424f58f0,generated,,
 0x1424f5940,generated,,
 0x1424f5990,generated,,
 0x1424f59e0,generated,,
 0x1424f5a30,dropped,,nothing in the executable refers to it
-0x1424f5aa0,todo,,
-0x1424f5c60,todo,,
+0x1424f5aa0,ported,f4_navigation::walk::choice::start_correction,crates/f4-oracle/tests/walk_speeds/corrections.rs::paths_begin_with_the_same_animation
+0x1424f5c60,ported,f4_navigation::walk::choice::start_request,crates/f4-oracle/tests/walk_speeds/corrections.rs::paths_begin_with_the_same_animation
 0x1424f5df0,dropped,,nothing in the executable refers to it
-0x1424f5e30,todo,,
-0x1424f5e40,todo,,
+0x1424f5e30,ported,f4_navigation::walk::steering::Steering::ask,crates/f4-oracle/tests/walk_speeds/steering.rs::walks_are_the_same
+0x1424f5e40,ported,f4_navigation::walk::choice::start_request,crates/f4-oracle/tests/walk_speeds/corrections.rs::paths_begin_with_the_same_animation
 0x1424f5e50,dropped,,nothing in the executable refers to it
 0x1424f5f30,todo,,
 0x1424f5f60,generated,,
@@ -2022,23 +2022,23 @@ address,status,rust_path,note
 0x1424f7eb0,merged,,0x1424e9a00
 0x1424f7ec0,generated,,
 0x1424f7ee0,generated,,
-0x1424f7f00,todo,,
-0x1424f8060,todo,,
-0x1424f8120,todo,,
-0x1424f8150,todo,,
-0x1424f8260,todo,,
-0x1424f82b0,todo,,
-0x1424f8300,todo,,
-0x1424f8360,todo,,
-0x1424f83c0,todo,,
+0x1424f7f00,generated,,
+0x1424f8060,generated,,
+0x1424f8120,dropped,,"keeps the number of who is moved, which nothing reads"
+0x1424f8150,ported,f4_navigation::walk::correction::Glide::new,crates/f4-oracle/tests/walk_speeds/corrections.rs::animations_are_corrected_in_the_same_way
+0x1424f8260,dropped,,a walker gets its surroundings as arguments; there is no list in which parts are found by name
+0x1424f82b0,dropped,,a walker gets its surroundings as arguments; there is no list in which parts are found by name
+0x1424f8300,dropped,,only names the kind of walker; each is a type or an enum of its own here
+0x1424f8360,dropped,,only names the kind of walker; each is a type or an enum of its own here
+0x1424f83c0,dropped,,only names the kind of walker; each is a type or an enum of its own here
 0x1424f83d0,dropped,,nothing in the executable refers to it
-0x1424f83e0,todo,,
-0x1424f86c0,todo,,
-0x1424f8840,todo,,
-0x1424f89c0,todo,,
-0x1424f8a40,todo,,
-0x1424f8a80,todo,,
-0x1424f8ab0,todo,,
+0x1424f83e0,ported,f4_navigation::walk::correction::Glide::next,crates/f4-oracle/tests/walk_speeds/corrections.rs::animations_are_corrected_in_the_same_way
+0x1424f86c0,ported,f4_navigation::walk::saved::Saved::visit,crates/f4-oracle/tests/walk_speeds/corrections.rs::animations_are_corrected_in_the_same_way
+0x1424f8840,ported,f4_navigation::walk::saved::Saved::visit,crates/f4-oracle/tests/walk_speeds/corrections.rs::animations_are_corrected_in_the_same_way
+0x1424f89c0,ported,f4_navigation::walk::correction::Glide::new,crates/f4-oracle/tests/walk_speeds/corrections.rs::animations_are_corrected_in_the_same_way
+0x1424f8a40,ported,f4_navigation::walk::correction::Glide::is_active,crates/f4-oracle/tests/walk_speeds/corrections.rs::animations_are_corrected_in_the_same_way
+0x1424f8a80,ported,f4_navigation::walk::correction::Glide::seconds_left,crates/f4-oracle/tests/walk_speeds/corrections.rs::animations_are_corrected_in_the_same_way
+0x1424f8ab0,ported,f4_navigation::walk::correction::Glide::new,crates/f4-oracle/tests/walk_speeds/corrections.rs::animations_are_corrected_in_the_same_way
 0x1424f8e70,dropped,,nothing in the executable refers to it
 0x1424f8ec0,dropped,,nothing in the executable refers to it
 0x1424f8f10,dropped,,nothing in the executable refers to it
@@ -2923,15 +2923,15 @@ address,status,rust_path,note
 0x142520350,todo,,
 0x1425203f0,ported,f4_navigation::line::straight::Search::can_cross_dry,crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same
 0x142520440,dropped,,"a PathBuilder is a few references, which Rust makes and frees itself"
-0x142520460,dropped,,messages for people who look for errors: the game has only the tracker that does nothing with them
-0x142520480,dropped,,messages for people who look for errors: the game has only the tracker that does nothing with them
-0x1425204b0,dropped,,messages for people who look for errors: the game has only the tracker that does nothing with them
-0x1425204f0,dropped,,messages for people who look for errors: the game has only the tracker that does nothing with them
-0x142520530,dropped,,messages for people who look for errors: the game has only the tracker that does nothing with them
-0x142520570,dropped,,messages for people who look for errors: the game has only the tracker that does nothing with them
-0x142520590,dropped,,messages for people who look for errors: the game has only the tracker that does nothing with them
-0x1425205a0,dropped,,messages for people who look for errors: the game has only the tracker that does nothing with them
-0x1425205b0,dropped,,messages for people who look for errors: the game has only the tracker that does nothing with them
+0x142520460,todo,,
+0x142520480,todo,,
+0x1425204b0,todo,,
+0x1425204f0,todo,,
+0x142520530,todo,,
+0x142520570,todo,,
+0x142520590,todo,,
+0x1425205a0,todo,,
+0x1425205b0,todo,,
 0x1425205c0,dropped,,"a PathBuilder is a few references, which Rust makes and frees itself"
 0x1425206a0,dropped,,"a PathBuilder is a few references, which Rust makes and frees itself"
 0x142520750,ported,f4_navigation::path::Job::run,crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same
@@ -3393,20 +3393,20 @@ address,status,rust_path,note
 0x142536c40,generated,,
 0x142536ca0,generated,,
 0x142536d00,merged,,0x1402822b0
-0x142536d20,todo,,
+0x142536d20,generated,,
 0x142536d40,generated,,
-0x142536d50,todo,,
-0x142536dc0,todo,,
-0x142536e30,todo,,
-0x142536f60,todo,,
-0x142537000,todo,,
-0x142537130,todo,,
-0x142537140,todo,,
-0x142537170,todo,,
-0x142537250,todo,,
-0x142537330,todo,,
-0x142537360,todo,,
-0x142537aa0,todo,,
+0x142536d50,generated,,
+0x142536dc0,generated,,
+0x142536e30,ported,f4_navigation::walk::correction::Correction,crates/f4-oracle/tests/walk_speeds/corrections.rs::corrections_are_saved_in_the_same_way
+0x142536f60,ported,f4_navigation::walk::choice::Leftover::as_way,crates/f4-oracle/tests/walk_speeds/corrections.rs::corrections_are_saved_in_the_same_way
+0x142537000,ported,f4_navigation::walk::choice::Leftover::as_goal,crates/f4-oracle/tests/walk_speeds/corrections.rs::corrections_are_saved_in_the_same_way
+0x142537130,dropped,,to correct nothing is a None
+0x142537140,ported,f4_navigation::walk::correction::Correction::course,crates/f4-oracle/tests/walk_speeds/corrections.rs::animations_are_corrected_in_the_same_way
+0x142537170,ported,f4_navigation::walk::saved::Saved::visit,crates/f4-oracle/tests/walk_speeds/corrections.rs::corrections_are_saved_in_the_same_way
+0x142537250,ported,f4_navigation::walk::saved::Saved::visit,crates/f4-oracle/tests/walk_speeds/corrections.rs::corrections_are_saved_in_the_same_way
+0x142537330,ported,f4_navigation::walk::correction::Correction::set_goal,crates/f4-oracle/tests/walk_speeds/corrections.rs::corrections_are_saved_in_the_same_way
+0x142537360,ported,f4_navigation::walk::correction::Correction::course,crates/f4-oracle/tests/walk_speeds/corrections.rs::animations_are_corrected_in_the_same_way
+0x142537aa0,ported,f4_navigation::walk::correction::Correction::course,crates/f4-oracle/tests/walk_speeds/corrections.rs::animations_are_corrected_in_the_same_way
 0x142537e00,dropped,,nothing in the executable refers to it
 0x142537e30,todo,,
 0x142537e80,todo,,
@@ -3854,14 +3854,14 @@ address,status,rust_path,note
 0x142546e20,dropped,,nothing in the executable refers to it
 0x142546e40,todo,,
 0x142546f70,dropped,,nothing in the executable refers to it
-0x142546fb0,todo,,
-0x142547010,todo,,
-0x142547070,todo,,
+0x142546fb0,dropped,,only names the kind of walker; each is a type or an enum of its own here
+0x142547010,dropped,,only names the kind of walker; each is a type or an enum of its own here
+0x142547070,dropped,,only names the kind of walker; each is a type or an enum of its own here
 0x142547080,dropped,,nothing in the executable refers to it
-0x142547090,todo,,
-0x1425473b0,todo,,
-0x1425473c0,todo,,
-0x142547560,todo,,
+0x142547090,ported,f4_navigation::walk::flight::turn,crates/f4-oracle/tests/walk_speeds/flight.rs::what_flies_turns_in_the_same_way
+0x1425473b0,dropped,,does nothing
+0x1425473c0,ported,f4_navigation::walk::flight::straight_blend,crates/f4-oracle/tests/walk_speeds/flight.rs::what_flies_turns_in_the_same_way
+0x142547560,ported,f4_navigation::walk::flight::short_way,crates/f4-oracle/tests/walk_speeds/flight.rs::what_flies_turns_in_the_same_way
 0x142547680,dropped,,nothing in the executable refers to it
 0x1425476d0,dropped,,nothing in the executable refers to it
 0x142547720,dropped,,nothing in the executable refers to it
@@ -3873,12 +3873,12 @@ address,status,rust_path,note
 0x1425479a0,generated,,
 0x142547a10,merged,,0x1402822b0
 0x142547a30,dropped,,nothing in the executable refers to it
-0x142547a70,todo,,
-0x142547ad0,todo,,
-0x142547b30,todo,,
+0x142547a70,dropped,,only names the kind of walker; each is a type or an enum of its own here
+0x142547ad0,dropped,,only names the kind of walker; each is a type or an enum of its own here
+0x142547b30,dropped,,only names the kind of walker; each is a type or an enum of its own here
 0x142547b40,dropped,,nothing in the executable refers to it
-0x142547b50,todo,,
-0x142547b70,todo,,
+0x142547b50,ported,f4_navigation::walk::flight::follow,crates/f4-oracle/tests/walk_speeds/flight.rs::plans_are_followed_in_the_same_way
+0x142547b70,dropped,,does nothing
 0x142547b80,dropped,,nothing in the executable refers to it
 0x142547bd0,dropped,,nothing in the executable refers to it
 0x142547c20,dropped,,nothing in the executable refers to it
@@ -3890,12 +3890,12 @@ address,status,rust_path,note
 0x142547ea0,generated,,
 0x142547f10,merged,,0x1402822b0
 0x142547f30,dropped,,nothing in the executable refers to it
-0x142547f70,todo,,
-0x142547fd0,todo,,
-0x142548030,todo,,
+0x142547f70,dropped,,only names the kind of walker; each is a type or an enum of its own here
+0x142547fd0,dropped,,only names the kind of walker; each is a type or an enum of its own here
+0x142548030,dropped,,only names the kind of walker; each is a type or an enum of its own here
 0x142548040,dropped,,nothing in the executable refers to it
-0x142548050,todo,,
-0x1425480d0,todo,,
+0x142548050,ported,f4_navigation::walk::flight::follow,crates/f4-oracle/tests/walk_speeds/flight.rs::plans_are_followed_in_the_same_way
+0x1425480d0,dropped,,does nothing
 0x1425480e0,dropped,,nothing in the executable refers to it
 0x142548130,dropped,,nothing in the executable refers to it
 0x142548180,dropped,,nothing in the executable refers to it
@@ -3907,12 +3907,12 @@ address,status,rust_path,note
 0x142548400,generated,,
 0x142548470,merged,,0x1402822b0
 0x142548490,dropped,,nothing in the executable refers to it
-0x1425484d0,todo,,
-0x142548530,todo,,
-0x142548590,todo,,
+0x1425484d0,dropped,,only names the kind of walker; each is a type or an enum of its own here
+0x142548530,dropped,,only names the kind of walker; each is a type or an enum of its own here
+0x142548590,dropped,,only names the kind of walker; each is a type or an enum of its own here
 0x1425485a0,dropped,,nothing in the executable refers to it
-0x1425485b0,todo,,
-0x142548710,todo,,
+0x1425485b0,ported,f4_navigation::walk::flight::seen_from,crates/f4-oracle/tests/walk_speeds/flight.rs::plans_are_followed_in_the_same_way
+0x142548710,dropped,,does nothing
 0x142548720,dropped,,nothing in the executable refers to it
 0x142548770,dropped,,nothing in the executable refers to it
 0x1425487c0,dropped,,nothing in the executable refers to it
@@ -3924,12 +3924,12 @@ address,status,rust_path,note
 0x142548a40,generated,,
 0x142548ab0,merged,,0x1402822b0
 0x142548ad0,dropped,,nothing in the executable refers to it
-0x142548b10,todo,,
-0x142548b70,todo,,
-0x142548bd0,todo,,
+0x142548b10,dropped,,only names the kind of walker; each is a type or an enum of its own here
+0x142548b70,dropped,,only names the kind of walker; each is a type or an enum of its own here
+0x142548bd0,dropped,,only names the kind of walker; each is a type or an enum of its own here
 0x142548be0,dropped,,nothing in the executable refers to it
-0x142548bf0,todo,,
-0x142548c00,todo,,
+0x142548bf0,dropped,,does nothing
+0x142548c00,dropped,,does nothing
 0x142548c10,dropped,,nothing in the executable refers to it
 0x142548c60,dropped,,nothing in the executable refers to it
 0x142548cb0,dropped,,nothing in the executable refers to it
@@ -4112,24 +4112,24 @@ address,status,rust_path,note
 0x14254f380,generated,,
 0x14254f3e0,generated,,
 0x14254f460,merged,,0x1402822b0
-0x14254f480,todo,,
-0x14254f5e0,todo,,
-0x14254f690,todo,,
-0x14254f6c0,todo,,
-0x14254f7e0,todo,,
-0x14254f830,todo,,
-0x14254f880,todo,,
-0x14254f8e0,todo,,
-0x14254f940,todo,,
+0x14254f480,generated,,
+0x14254f5e0,generated,,
+0x14254f690,dropped,,"keeps the number of who is moved, which nothing reads"
+0x14254f6c0,ported,f4_navigation::walk::correction::Approach::new,untested: read in the machine code; it sets the fields that the test sets itself
+0x14254f7e0,dropped,,a walker gets its surroundings as arguments; there is no list in which parts are found by name
+0x14254f830,dropped,,a walker gets its surroundings as arguments; there is no list in which parts are found by name
+0x14254f880,dropped,,only names the kind of walker; each is a type or an enum of its own here
+0x14254f8e0,dropped,,only names the kind of walker; each is a type or an enum of its own here
+0x14254f940,dropped,,only names the kind of walker; each is a type or an enum of its own here
 0x14254f950,dropped,,nothing in the executable refers to it
-0x14254f960,todo,,
-0x14254ffb0,todo,,
-0x142550140,todo,,
-0x1425502d0,todo,,
-0x142550330,todo,,
-0x142550350,todo,,
-0x142550370,todo,,
-0x142550440,todo,,
+0x14254f960,ported,f4_navigation::walk::correction::Approach::next,crates/f4-oracle/tests/walk_speeds/corrections.rs::animations_are_corrected_in_the_same_way
+0x14254ffb0,ported,f4_navigation::walk::saved::Saved::visit,crates/f4-oracle/tests/walk_speeds/corrections.rs::animations_are_corrected_in_the_same_way
+0x142550140,ported,f4_navigation::walk::saved::Saved::visit,crates/f4-oracle/tests/walk_speeds/corrections.rs::animations_are_corrected_in_the_same_way
+0x1425502d0,ported,f4_navigation::walk::correction::Approach::new,crates/f4-oracle/tests/walk_speeds/corrections.rs::animations_are_corrected_in_the_same_way
+0x142550330,ported,f4_navigation::walk::correction::Approach::is_active,crates/f4-oracle/tests/walk_speeds/corrections.rs::animations_are_corrected_in_the_same_way
+0x142550350,ported,f4_navigation::walk::correction::Approach::seconds_left,crates/f4-oracle/tests/walk_speeds/corrections.rs::animations_are_corrected_in_the_same_way
+0x142550370,ported,f4_navigation::walk::correction::Approach::new,crates/f4-oracle/tests/walk_speeds/corrections.rs::animations_are_corrected_in_the_same_way
+0x142550440,ported,f4_navigation::walk::correction::Approach::next,crates/f4-oracle/tests/walk_speeds/corrections.rs::animations_are_corrected_in_the_same_way
 0x142550560,dropped,,nothing in the executable refers to it
 0x1425505b0,dropped,,nothing in the executable refers to it
 0x142550600,dropped,,nothing in the executable refers to it
@@ -4141,19 +4141,19 @@ address,status,rust_path,note
 0x1425508e0,generated,,
 0x142550930,merged,,0x1402822b0
 0x142550950,dropped,,nothing in the executable refers to it
-0x1425509b0,todo,,
-0x142550a50,todo,,
-0x142550ac0,todo,,
-0x142550b20,todo,,
-0x142550b30,todo,,
-0x142550b60,todo,,
-0x142550ba0,todo,,
-0x142550c60,todo,,
-0x142550c70,todo,,
-0x142550c80,todo,,
-0x142550cd0,todo,,
-0x142550d40,todo,,
-0x142550dd0,todo,,
+0x1425509b0,generated,,
+0x142550a50,dropped,,only names the kind of walker; each is a type or an enum of its own here
+0x142550ac0,dropped,,only names the kind of walker; each is a type or an enum of its own here
+0x142550b20,dropped,,only names the kind of walker; each is a type or an enum of its own here
+0x142550b30,dropped,,a walker gets its surroundings as arguments; there is no list in which parts are found by name
+0x142550b60,dropped,,a walker gets its surroundings as arguments; there is no list in which parts are found by name
+0x142550ba0,ported,f4_navigation::walk::flight::Planned::new,crates/f4-oracle/tests/walk_speeds/flight.rs::plans_are_remembered_in_the_same_way
+0x142550c60,dropped,,does nothing
+0x142550c70,ported,f4_navigation::walk::flight::Planned::speed,crates/f4-oracle/tests/walk_speeds/flight.rs::plans_are_remembered_in_the_same_way
+0x142550c80,ported,f4_navigation::walk::flight::Planned::direction,crates/f4-oracle/tests/walk_speeds/flight.rs::plans_are_remembered_in_the_same_way
+0x142550cd0,ported,f4_navigation::walk::flight::Planned::turn,crates/f4-oracle/tests/walk_speeds/flight.rs::plans_are_remembered_in_the_same_way
+0x142550d40,ported,f4_navigation::walk::saved::Saved::visit,crates/f4-oracle/tests/walk_speeds/flight.rs::plans_are_remembered_in_the_same_way
+0x142550dd0,ported,f4_navigation::walk::saved::Saved::visit,crates/f4-oracle/tests/walk_speeds/flight.rs::plans_are_remembered_in_the_same_way
 0x142550e80,dropped,,nothing in the executable refers to it
 0x142550ed0,dropped,,nothing in the executable refers to it
 0x142550f20,dropped,,nothing in the executable refers to it
@@ -4165,28 +4165,28 @@ address,status,rust_path,note
 0x1425511c0,generated,,
 0x142551230,generated,,
 0x142551280,merged,,0x1402822b0
-0x1425512a0,todo,,
+0x1425512a0,generated,,
 0x142551370,dropped,,nothing in the executable refers to it
-0x1425513d0,todo,,
-0x142551410,todo,,
-0x142551470,todo,,
-0x1425514d0,todo,,
+0x1425513d0,dropped,,a walker gets its surroundings as arguments; there is no list in which parts are found by name
+0x142551410,dropped,,only names the kind of walker; each is a type or an enum of its own here
+0x142551470,dropped,,only names the kind of walker; each is a type or an enum of its own here
+0x1425514d0,dropped,,only names the kind of walker; each is a type or an enum of its own here
 0x1425514e0,dropped,,nothing in the executable refers to it
-0x1425514f0,todo,,
-0x142551510,todo,,
-0x142551530,todo,,
-0x142551540,todo,,
-0x142551560,todo,,
-0x142551650,todo,,
-0x1425526b0,todo,,
-0x1425526c0,todo,,
-0x142552710,todo,,
-0x1425527e0,todo,,
-0x1425528f0,todo,,
-0x142552c30,todo,,
+0x1425514f0,dropped,,only names the kind of walker; each is a type or an enum of its own here
+0x142551510,dropped,,only names the kind of walker; each is a type or an enum of its own here
+0x142551530,dropped,,a walker gets its surroundings as arguments; there is no list in which parts are found by name
+0x142551540,dropped,,a walker gets its surroundings as arguments; there is no list in which parts are found by name
+0x142551560,ported,f4_navigation::walk::steering::Steering::resume,crates/f4-oracle/tests/walk_speeds/steering.rs::walks_are_the_same
+0x142551650,ported,f4_navigation::walk::steering::Steering::next,crates/f4-oracle/tests/walk_speeds/steering.rs::walks_are_the_same
+0x1425526b0,dropped,,does nothing
+0x1425526c0,dropped,,adds a turn that is always 0
+0x142552710,ported,f4_navigation::walk::saved::Saved::visit,crates/f4-oracle/tests/walk_speeds/steering.rs::walks_are_the_same
+0x1425527e0,ported,f4_navigation::walk::saved::Saved::visit,crates/f4-oracle/tests/walk_speeds/steering.rs::walks_are_the_same
+0x1425528f0,ported,f4_navigation::walk::steering::Steering::ask,crates/f4-oracle/tests/walk_speeds/steering.rs::walks_are_the_same
+0x142552c30,ported,f4_navigation::walk::steering::Steering::update,crates/f4-oracle/tests/walk_speeds/steering.rs::walks_are_the_same
 0x142552ee0,dropped,,nothing in the executable refers to it
-0x142552fc0,todo,,
-0x1425539c0,todo,,
+0x142552fc0,ported,f4_navigation::walk::steering::Steering::turn_and_go,crates/f4-oracle/tests/walk_speeds/steering.rs::walks_are_the_same
+0x1425539c0,ported,f4_navigation::walk::steering::has_to_adjust,crates/f4-oracle/tests/walk_speeds/steering.rs::walks_are_the_same
 0x142553ac0,dropped,,nothing in the executable refers to it
 0x142553af0,dropped,,nothing in the executable refers to it
 0x142553b40,dropped,,nothing in the executable refers to it
@@ -4197,7 +4197,7 @@ address,status,rust_path,note
 0x142553e20,dropped,,nothing that the game calls leads to it
 0x142553e70,generated,,
 0x142553f10,generated,,
-0x142553f60,todo,,
+0x142553f60,ported,f4_navigation::walk::smoothing::turn_by,crates/f4-oracle/tests/walk_speeds/steering.rs::walks_are_the_same
 0x142554060,merged,,0x1402822b0
 0x142554080,dropped,,nothing in the executable refers to it
 0x1425540c0,generated,,
@@ -4774,21 +4774,21 @@ address,status,rust_path,note
 0x142b39a20,generated,,
 0x142b39a40,generated,,
 0x142b39a60,generated,,
-0x142b39a80,todo,,
+0x142b39a80,generated,,
 0x142b39aa0,generated,,
 0x142b39ac0,generated,,
 0x142b39ae0,generated,,
 0x142b39b00,generated,,
 0x142b39b20,generated,,
 0x142b39b40,generated,,
-0x142b39b60,todo,,
-0x142b39b80,todo,,
+0x142b39b60,generated,,
+0x142b39b80,generated,,
 0x142b39ba0,generated,f4_core::settings::Settings,
 0x142b39c10,generated,f4_core::settings::Settings,
 0x142b39c80,generated,,
 0x142b39ca0,generated,f4_core::settings::Settings,
 0x142b39d10,generated,f4_core::settings::Settings,
-0x142b39d80,todo,,
+0x142b39d80,generated,,
 0x142b39da0,generated,f4_core::settings::Settings,
 0x142b39e10,generated,,
 0x142b39e30,generated,,
@@ -4810,7 +4810,7 @@ address,status,rust_path,note
 0x142b3a310,generated,,
 0x142b3a340,generated,,
 0x142b3a360,generated,,
-0x142b3a380,todo,,
+0x142b3a380,generated,,
 0x142b3a4a0,generated,,
 0x142b3a4c0,generated,,
 0x142b3a4e0,generated,,
@@ -5036,7 +5036,7 @@ address,status,rust_path,note
 0x142b3df00,generated,,
 0x142b3df20,generated,,
 0x142b3df40,generated,,
-0x142b3df60,todo,,
+0x142b3df60,generated,,
 0x142b3e080,generated,f4_core::settings::Settings,
 0x142b3e0f0,generated,f4_core::settings::Settings,
 0x142b3e160,generated,,
@@ -5044,23 +5044,23 @@ address,status,rust_path,note
 0x142b3e1a0,generated,,
 0x142b3e1c0,generated,,
 0x142b3e1e0,generated,,
-0x142b3e200,todo,,
+0x142b3e200,generated,,
 0x142b3e320,generated,,
 0x142b3e340,generated,,
 0x142b3e360,generated,,
 0x142b3e380,generated,,
 0x142b3e3a0,generated,,
-0x142b3e3c0,todo,,
+0x142b3e3c0,generated,,
 0x142b3e4e0,generated,,
 0x142b3e500,generated,,
 0x142b3e520,generated,,
 0x142b3e540,generated,,
 0x142b3e560,generated,,
-0x142b3e580,todo,,
+0x142b3e580,generated,,
 0x142b3e6a0,generated,,
 0x142b3e6c0,generated,,
 0x142b3e6e0,generated,,
-0x142b3e700,todo,,
+0x142b3e700,generated,,
 0x142b3e820,generated,,
 0x142b3e840,generated,,
 0x142b3e860,generated,,
@@ -5098,15 +5098,15 @@ address,status,rust_path,note
 0x142b3f220,generated,,
 0x142b3f240,generated,,
 0x142b3f260,generated,,
-0x142b3f280,todo,,
+0x142b3f280,generated,,
 0x142b3f3a0,generated,f4_core::settings::Settings,
 0x142b3f400,generated,,
-0x142b3f420,todo,,
+0x142b3f420,generated,,
 0x142b3f440,generated,,
 0x142b3f460,generated,,
 0x142b3f480,generated,,
 0x142b3f4a0,generated,,
-0x142b3f4c0,todo,,
+0x142b3f4c0,generated,,
 0x142b3f5e0,generated,,
 0x142b3f600,generated,,
 0x142b3f620,generated,,
@@ -5114,7 +5114,7 @@ address,status,rust_path,note
 0x142b3f660,generated,,
 0x142b3f680,generated,,
 0x142b3f6a0,generated,,
-0x142b3f6c0,todo,,
+0x142b3f6c0,generated,,
 0x142b3f7e0,generated,f4_core::settings::Settings,
 0x142b3f840,generated,f4_core::settings::Settings,
 0x142b3f8a0,generated,f4_core::settings::Settings,
