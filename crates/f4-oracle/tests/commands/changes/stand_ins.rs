@@ -476,17 +476,19 @@ fn basics() -> [StandIn; 18] {
             };
             if from != 0 && fits { from } else { 0 }
         };
-        // SAFETY: the game passes a format and what fits to it.
         0x1_4126_2e90 (_: usize, line: usize, a: usize, b: usize, c: usize, d: usize) => {
+            // SAFETY: the game passes a format and what fits to it.
             notes::print(unsafe { format(line, [a, b, c, d]) });
         };
         0x1_4040_bc60 (what: usize) -> *const c_void => memory::text(notes::name(memory::base(number(what))));
         0x1_4015_99b0 (what: usize) -> *const c_void => name_of(what);
         // SAFETY: the game passes a handle and room for a pointer, and counts who has it.
         0x1_4002_3870 (handle: usize, found: usize) => unsafe { find(handle, found) };
+        // SAFETY: as above.
         0x1_4000_ac90 (handle: usize, found: usize) => unsafe { find(handle, found) };
         // SAFETY: the game passes room for a handle.
         0x1_4041_1410 (what: usize, handle: usize) -> usize => unsafe { write_handle(handle, what) };
+        // SAFETY: as above.
         0x1_4000_aac0 (handle: usize, what: usize) -> usize => unsafe { write_handle(handle, what) };
         // SAFETY: the game passes room for an interned text.
         0x1_41b4_1d40 (to: usize, text: usize) -> usize => unsafe {
@@ -928,20 +930,21 @@ fn about_things() -> [StandIn; 31] {
         0x1_400e_3d80 (_: usize, what: usize) => note(Deed::ReloadModel(thing(number(what))));
         // SAFETY: an item begins with what it is.
         0x1_401a_6c20 (item: usize, _: u32) -> bool => wears(number(item), number(unsafe { read(item, 0) }));
+        // SAFETY: as above.
         0x1_401a_61d0 (item: usize) -> u16 => memory::carried(number(item), number(unsafe { read(item, 0) })) as u16;
         0x1_403f_bb00 (to: usize, what: usize) => note(Deed::AddOne { to: actor(number(to)), what: form(what) });
-        // SAFETY: what is put on begins with what it is.
         0x1_40e1_bcd0 (
             _: usize, who: usize, what: usize, _: u32, count: u32, _: usize, _: bool, is_fixed: bool
         ) -> bool => {
+            // SAFETY: what is put on begins with what it is.
             note(Deed::Equip { who: actor(number(who)), what: form(unsafe { read(what, 0) }), count, is_fixed });
             true
         };
         0x1_40e1_1710 (_: usize, hand: u32) -> usize => hand as usize;
-        // SAFETY: as above.
         0x1_40e1_c0b0 (
             _: usize, who: usize, what: usize, _: u32, slot: usize, _: u32, _: bool, is_forbidden: bool
         ) -> bool => {
+            // SAFETY: as above.
             let what = form(unsafe { read(what, 0) });
             note(Deed::Unequip { who: actor(number(who)), what, hand: slot as u32, is_forbidden });
             true
@@ -1112,10 +1115,10 @@ fn about_looks() -> [StandIn; 15] {
         0x1_403b_49a0 (cell: usize) -> usize => {
             if facts::whether(key::HAS_PHYSICS, number(cell), 0) { cell } else { 0 }
         };
-        // SAFETY: the game passes texts and a direction.
         0x1_40d1_a130 (
             _: usize, from: usize, impacts: usize, node: usize, direction: *const [f32; 3], length: f32,
             turns_with_node: bool, is_local: bool
+        // SAFETY: the game passes texts and a direction.
         ) -> bool => unsafe {
             let (impacts, node, direction) = (text(impacts), text(node), *direction);
             let from = thing(number(from));
@@ -1140,8 +1143,8 @@ fn about_looks() -> [StandIn; 15] {
             note(Deed::TellAnimation { of, event: text(event), with: text(with) });
             works()
         };
-        // SAFETY: the game passes an interned text.
         0x1_4160_8610 (behavior: usize, name: usize) -> bool =>
+            // SAFETY: the game passes an interned text.
             facts::whether(key::IS_DRIVEN, number(behavior), hash(&unsafe { interned(name) }));
         // SAFETY: the game passes the place of a request: the name, three words and whether it worked.
         0x1_4051_4320 (behavior: usize, request: usize) => unsafe { set_variable(behavior, request) };
@@ -1239,14 +1242,14 @@ fn about_behavior() -> [StandIn; 28] {
             note(Deed::Dismount(actor(number(who))));
             works()
         };
-        // SAFETY: the game passes the place of a handle.
         0x1_4009_7d80 (extra: usize, handle: usize) => note(Deed::SetHorse {
             who: actor(number(extra)),
+            // SAFETY: the game passes the place of a handle.
             horse: actor(unsafe { read(handle, 0) }),
         });
-        // SAFETY: a limb has its condition here.
         0x1_40db_9ce0 (who: usize, limb: usize) => note(Deed::CrippleLimbs {
             of: actor(number(who)),
+            // SAFETY: a limb has its condition here.
             condition: link(number(unsafe { read(limb, 0x100) })),
         });
         0x1_40da_8e60 (_: usize) -> usize => 0;
@@ -1283,9 +1286,9 @@ fn about_quests() -> [StandIn; 23] {
             let place = memory::OBJECTIVES.iter().position(|&number| number == objective);
             place.map_or(0, |place| quest + memory::objective_part(place))
         };
-        // SAFETY: the objects of objectives have their number here.
         0x1_4057_7840 (objective: usize, state: u32) => note(Deed::SetObjective {
             quest: link(number(objective)),
+            // SAFETY: the objects of objectives have their number here.
             objective: unsafe { read(objective, 0x1c) },
             to: STATES[state as usize],
         });
@@ -1295,8 +1298,8 @@ fn about_quests() -> [StandIn; 23] {
             note(Deed::UpdateQuestText { quest: link(number(quest)), variable: some(number(variable), link) });
             variable != 0 && works()
         };
-        // SAFETY: as above.
         0x1_401b_2e10 (objective: usize) -> *const c_void =>
+            // SAFETY: as above.
             memory::text(objective_text(number(objective), unsafe { read(objective, 0x1c) }, 0));
         // SAFETY: the game passes one of the objectives that the player knows of, and room for a text.
         0x1_4056_84f0 (known: usize, line: usize) => unsafe {
@@ -1307,13 +1310,13 @@ fn about_quests() -> [StandIn; 23] {
         0x1_4057_5430 (line: usize, quest: usize, instance: u32) => unsafe {
             write(line, 0, memory::text(quest_title(number(quest), instance)));
         };
-        // SAFETY: a stage has its number here.
         0x1_405f_8ef0 (stage: usize, entry: u32) -> usize => {
             let stages = memory::stages(number(stage));
+            // SAFETY: a stage has its number here.
             let wanted: u16 = unsafe { read(stage, 0x18) };
             stages.iter().any(|&(number, entries, _)| number == wanted && entry < entries).into()
         };
-        // Texts that the game puts together are kept for as long as the test runs.
+        // SAFETY: the game passes room for a pointer. What it gets is kept for as long as the test runs.
         0x1_4004_4040 (line: usize, text: usize, _: u32) => unsafe { write(line, 0, text) };
         0x1_41b0_f2e0 (_: usize, _: usize, _: bool) => ();
         // SAFETY: the game passes room for a text, a format and what fits to it.
@@ -1336,6 +1339,7 @@ fn about_quests() -> [StandIn; 23] {
             write(place, 0, 0_usize);
             place
         };
+        // SAFETY: the game passes room for a pointer.
         0x1_4072_6850 (place: usize, what: usize) => unsafe { write(place, 0, what) };
     }
 }

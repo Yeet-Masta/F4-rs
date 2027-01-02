@@ -81,7 +81,7 @@ Twenty commands of the group `People` are not compared: the five above, and 15 w
 
 ### Planted errors
 
-42 different ones, one at a time: 25 in the commands and 1 in `carry_out`, which `commands_change_people` and `commands` find, and 13 in `society.rs`, which `changing.rs` finds. Three more were counted wrong by the script or not in the code, and are not among them.
+42 different ones, one at a time: 28 in the commands, for `commands_change_people`, and 14 in `society.rs` and `carry_out`, for `commands`. 38 were found at once.
 
 - One cannot be seen: the rank that `AddToFaction` had if none was typed. The command always has one, so the number is gone.
 - Three in `society.rs` were missed at first: which values are a choice, in which order quests hear who changed their mind, and that failing objectives is not completing them. `changing.rs` now checks all three, and finds them.
