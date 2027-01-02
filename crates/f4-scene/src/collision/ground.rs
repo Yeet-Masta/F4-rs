@@ -19,6 +19,7 @@ use f4_physics::{
 use glam::{Quat, Vec2};
 
 use super::tagfile::{self, Object};
+use crate::land::surface::{Kind, kind};
 
 /// How far a quarter of a land reaches.
 const QUARTER: f32 = Cell::SIZE / 2.0;
@@ -103,7 +104,11 @@ fn seen(
     let mut surfaces = Vec::new();
     let squares = (0..SQUARES * SQUARES).map(|square| {
         let north_west = (square / SQUARES + 1) * Quarter::WIDTH + square % SQUARES;
-        place_of(surface(main_ground(&land.quarters[quarter], north_west)), &mut surfaces)
+        let ground = match kind(&land.quarters[quarter], north_west) {
+            Kind::Usual => None,
+            Kind::Is(ground) => Some(ground),
+        };
+        place_of(surface(ground), &mut surfaces)
     });
     let heights = Heights {
         width: Quarter::WIDTH as u32,
@@ -122,21 +127,6 @@ fn place_of(surface: u32, surfaces: &mut Vec<u32>) -> u16 {
     });
     // There are not more of them than sorts of ground in a quarter.
     place as u16
-}
-
-/// What a point of a quarter is mostly made of.
-fn main_ground(quarter: &Quarter, point: usize) -> Option<Link<GroundTexture>> {
-    /// As the original calculates, whose rounding decides where two sorts of ground are equally strong.
-    const PART: f32 = 1.0 / 255.0;
-    let (mut main, mut most, mut sum) = (quarter.texture, 0.0, 0.0);
-    for layer in quarter.layers.iter().flatten() {
-        let amount = f32::from(layer.amounts[point]) * PART;
-        if amount > most {
-            (main, most) = (layer.texture, amount);
-        }
-        sum += amount;
-    }
-    if most > 1.0 - sum { main } else { quarter.texture }
 }
 
 /// Ground from a file of the physics engine.
