@@ -163,24 +163,16 @@ fn it_waits_for_what_it_imports() {
 fn what_several_parts_import_is_read_once() {
     let import = || Tag::ImportAssets { url: SwfStr::from_utf8_str("Parts.swf"), imports: Vec::new() };
     let importer = write(&[import(), import(), Tag::ShowFrame]);
-    let mut movie = Flash::open("Interface/Parts/Small.swf", &small(Some(import()))).unwrap();
+    let mut movie = Flash::open("Interface/Small.swf", &importer).unwrap();
     movie.advance(FRAME);
-    let request = movie.take_requests().pop().unwrap();
-    assert_eq!(*request.wanted(), file("Interface/Parts/Parts.swf"));
+    let mut requests = movie.take_requests();
+    assert_eq!(wanted(&requests), [file("Interface/Parts.swf")]);
     // It imports itself twice, which is known by then.
-    request.answer(Some(importer));
-    for _ in 0..3 {
-        movie.advance(FRAME);
-    }
-    let others = movie.take_requests();
-    assert!(others.iter().all(|request| !wanted_path(request).ends_with("Parts.swf")), "{others:?}");
+    requests.remove(0).answer(Some(importer));
+    movie.advance(FRAME);
+    movie.advance(FRAME);
     assert!(movie.frame().is_some());
-}
-
-fn wanted_path(request: &Request) -> &str {
-    match request.wanted() {
-        Wanted::File(path) | Wanted::Picture(path) => path,
-    }
+    assert_eq!(wanted(&movie.take_requests()), []);
 }
 
 /// A font with two letters, `A` and `B`, without anything to see. They are as wide as the font is high, times these.
