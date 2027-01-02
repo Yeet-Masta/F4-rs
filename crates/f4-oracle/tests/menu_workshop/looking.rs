@@ -140,18 +140,18 @@ fn the_player_looks_at_the_same_things() {
     // How often something is found and not, for each way to look.
     let mut seen = [[0; 2]; 3];
     let (mut total, mut known, mut edges, mut wrong) = (0, 0, 0, Vec::new());
-    for case in 0..200 {
+    for case in 0..300 {
         let mut random = Random::new(900 + case);
         let mut place = Place::new(&game);
         for number in 0..9 {
             let mut what = parts[random.below(parts.len() as u32) as usize].clone();
             what.kind = Kind::Solid { is_stackable: true };
             let at = Vec3::from_array(std::array::from_fn(|_| random.signed_unit() * 300.0));
-            let is_joined = number > 0 && random.below(3) == 0;
+            let is_joined = number > 0 && random.below(2) == 0;
             place.add(&what, at, random.between(0.0, 6.0), is_joined);
             if random.below(3) == 0 {
                 // Something that is not seen, the ground, areas, and things without a reference that are no joined mesh.
-                let layer = [1, 2, 12, 13, 15, 17][random.below(6) as usize];
+                let layer = [1, 2, 12, 13, 15, 15, 17][random.below(7) as usize];
                 let group = (is_joined && random.below(2) == 0).then_some(30);
                 place.change_layer(layer, group);
             }
@@ -232,7 +232,7 @@ fn the_player_looks_at_the_same_things() {
     assert!(seen.iter().flatten().all(|&count| count > 100), "{seen:?}");
     // Where the ball meets an edge, the game sometimes says another place on the same thing, by less than the size of the
     // ball.
-    assert!(wrong.len() <= 3 && edges * 100 <= total, "{} of {total} differ, {edges} at edges", wrong.len());
+    assert!(wrong.is_empty() && edges * 100 <= total, "{} of {total} differ, {edges} at edges", wrong.len());
 }
 
 /// What the game asks before something can be chosen.

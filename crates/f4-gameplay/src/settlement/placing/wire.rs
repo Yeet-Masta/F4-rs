@@ -53,7 +53,8 @@ pub struct Laying<T> {
     side: Side,
     /// Where the other end was fixed before the player took it off.
     taken_from: Option<Fixed<T>>,
-    /// Half of the way between both ends.
+    /// Half of the way between both ends. The next wire has that of the last one until its first picture, which was short
+    /// enough.
     half_extents: Vec3,
     /// Whether the wire goes through something.
     is_blocked: bool,
@@ -215,7 +216,6 @@ impl<T: Copy + PartialEq> Laying<T> {
             return Fixing::Refused;
         }
         self.start = None;
-        self.half_extents = Vec3::ZERO;
         Fixing::Done([goal, start])
     }
 
