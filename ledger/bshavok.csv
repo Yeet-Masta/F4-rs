@@ -179,7 +179,7 @@ address,status,rust_path,note
 0x141d70600,dropped,,the global allocator of Rust takes its place
 0x141d70640,todo,,
 0x141d70a50,todo,,
-0x141d70b30,todo,,
+0x141d70b30,ported,f4_world::body::Bodies::enter,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
 0x141d70d60,todo,,
 0x141d70df0,todo,,
 0x141d70e90,todo,,
@@ -243,7 +243,7 @@ address,status,rust_path,note
 0x141d732b0,todo,,
 0x141d73940,dropped,,nothing in the executable refers to it
 0x141d739d0,dropped,,nothing in the executable refers to it
-0x141d73bc0,todo,,
+0x141d73bc0,ported,f4_world::body::Bodies::enter,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
 0x141d73f30,dropped,,nothing in the executable refers to it
 0x141d73f90,dropped,,only functions that nothing reaches refer to it
 0x141d74010,dropped,,only functions that nothing reaches refer to it
@@ -569,88 +569,88 @@ address,status,rust_path,note
 0x141d7e1c0,dropped,,nothing in the executable refers to it
 0x141d7e210,dropped,,nothing in the executable refers to it
 0x141d7e280,dropped,,only functions that nothing reaches refer to it
-0x141d7e3e0,todo,,
-0x141d7e7d0,todo,,
-0x141d7e8b0,todo,,
+0x141d7e3e0,ported,f4_world::body::follow::Bodies::moved_by_body,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d7e7d0,ported,f4_world::body::Bodies::new,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d7e8b0,ported,f4_world::body::Bodies::new,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
 0x141d7e930,ported,f4_formats::nif::object::Collision,
 0x141d7e9d0,ported,f4_formats::nif::Nif::get,
-0x141d7ea60,todo,,
-0x141d7eaa0,todo,,
-0x141d7eb20,todo,,
-0x141d7ebe0,todo,,
-0x141d7ef70,todo,,
-0x141d7eff0,todo,,
-0x141d7f060,todo,,
-0x141d7f260,todo,,
-0x141d7f270,todo,,
-0x141d7f280,todo,,
-0x141d7f2f0,todo,,
-0x141d7f370,todo,,
-0x141d7f3a0,todo,,
+0x141d7ea60,dropped,,the game writes no meshes: only names what a file would have to contain
+0x141d7eaa0,dropped,,the game writes no meshes; only the table of the class refers to it
+0x141d7eb20,generated,,
+0x141d7ebe0,ported,f4_world::body::hold::Bodies::set_motion,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d7ef70,ported,f4_world::body::change::Bodies::put_apart,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d7eff0,generated,,
+0x141d7f060,ported,f4_world::body::Bodies::leave,crates/f4-world/src/body/tests.rs::nothing_collides_any_more_without_bodies
+0x141d7f260,generated,,
+0x141d7f270,ported,f4_world::body::Bodies::part_of,crates/f4-world/src/body/tests.rs::what_falls_takes_its_object_along
+0x141d7f280,ported,f4_world::body::Bodies::part_of,crates/f4-world/src/body/tests.rs::what_falls_takes_its_object_along
+0x141d7f2f0,ported,f4_world::body::Bodies::part_of,crates/f4-world/src/body/tests.rs::what_falls_takes_its_object_along
+0x141d7f370,ported,f4_world::body::Bodies::tie,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d7f3a0,ported,f4_world::body::Bodies::enter,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
 0x141d7f490,dropped,,does nothing
 0x141d7f4a0,dropped,,nothing in the executable refers to it
 0x141d7f4b0,dropped,,only functions that nothing reaches refer to it
-0x141d7f4c0,todo,,
-0x141d7f640,todo,,
-0x141d7f660,todo,,
-0x141d7f710,todo,,
-0x141d7f7c0,todo,,
-0x141d7f810,todo,,
-0x141d7f860,todo,,
-0x141d7f880,todo,,
-0x141d7f8a0,todo,,
-0x141d7f930,todo,,
-0x141d7f9c0,todo,,
-0x141d7fa50,todo,,
+0x141d7f4c0,ported,f4_world::body::Bodies::enter,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d7f640,ported,f4_world::body::Bodies::leave,crates/f4-world/src/body/tests.rs::nothing_collides_any_more_without_bodies
+0x141d7f660,ported,f4_world::body::Bodies::body,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d7f710,ported,f4_world::body::Bodies::body,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d7f7c0,ported,f4_world::body::Bodies::body,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d7f810,ported,f4_physics::world::World::shape,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x141d7f860,dropped,,the world of physics is a parameter here
+0x141d7f880,dropped,,the world of physics is a parameter here
+0x141d7f8a0,ported,f4_physics::engine::change::Engine::state,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x141d7f930,ported,f4_physics::engine::change::Engine::set_speed,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x141d7f9c0,ported,f4_physics::engine::change::Engine::state,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x141d7fa50,ported,f4_physics::engine::change::Engine::set_speed,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x141d7fae0,dropped,,only functions that nothing reaches refer to it
-0x141d7fb80,todo,,
-0x141d7fc20,todo,,
+0x141d7fb80,ported,f4_physics::engine::change::Engine::set_speed,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x141d7fc20,ported,f4_world::body::engine::Engine::last_velocity,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
 0x141d7fd10,dropped,,only functions that nothing reaches refer to it
-0x141d7fe00,todo,,
-0x141d7fe90,todo,,
-0x141d7ff20,todo,,
-0x141d7ffc0,todo,,
-0x141d80260,todo,,
-0x141d80350,todo,,
-0x141d803e0,todo,,
-0x141d804e0,todo,,
-0x141d805c0,todo,,
-0x141d80640,todo,,
-0x141d80740,todo,,
-0x141d807d0,todo,,
-0x141d80870,todo,,
-0x141d80920,todo,,
-0x141d809c0,todo,,
-0x141d80a50,todo,,
-0x141d80ae0,todo,,
-0x141d80bf0,todo,,
-0x141d80cd0,todo,,
-0x141d80d70,todo,,
-0x141d80e10,todo,,
-0x141d80eb0,todo,,
-0x141d80f50,todo,,
+0x141d7fe00,ported,f4_physics::engine::change::Engine::hit,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x141d7fe90,ported,f4_physics::engine::change::Engine::hit,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x141d7ff20,ported,f4_physics::engine::change::Engine::hit,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x141d7ffc0,ported,f4_world::body::follow::drive,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d80260,ported,f4_physics::engine::change::Engine::state,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x141d80350,ported,f4_physics::engine::change::Engine::put,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x141d803e0,ported,f4_world::body::hold::Bodies::mass,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d804e0,ported,f4_physics::engine::change::Engine::set_mass,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x141d805c0,ported,f4_world::body::engine::Engine::own_mass,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d80640,ported,f4_world::body::change::Bodies::filter,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d80740,ported,f4_physics::engine::change::Engine::set_filter,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x141d807d0,ported,f4_physics::engine::change::Engine::state,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x141d80870,ported,f4_world::body::hold::Bodies::center_of_mass,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d80920,ported,f4_world::body::hold::Bodies::is_anchored,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d809c0,ported,f4_world::body::hold::Bodies::is_jointed,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d80a50,ported,f4_world::body::hold::Bodies::hangs,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d80ae0,ported,f4_world::body::engine::Engine::held_with,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d80bf0,ported,f4_world::body::follow::is_first,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d80cd0,ported,f4_world::body::hold::Bodies::motion,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d80d70,ported,f4_world::body::hold::Bodies::motion,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d80e10,ported,f4_world::body::hold::Bodies::motion,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d80eb0,ported,f4_physics::engine::change::Engine::state,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x141d80f50,ported,f4_world::body::engine::Engine::is_there,crates/f4-world/src/body/tests.rs::a_part_that_comes_off_keeps_its_own_joints
 0x141d80ff0,todo,,
-0x141d810a0,todo,,
-0x141d810c0,todo,,
-0x141d81150,todo,,
-0x141d81170,todo,,
+0x141d810a0,ported,f4_world::body::Bodies::body,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d810c0,ported,f4_physics::engine::change::Engine::state,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x141d81150,ported,f4_world::body::change::Bodies::jump,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d81170,ported,f4_world::body::follow::Bodies::update_part,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
 0x141d815a0,dropped,,only functions that nothing reaches refer to it
 0x141d817b0,todo,,
-0x141d81840,todo,,
-0x141d81880,todo,,
+0x141d81840,ported,f4_world::body::Bodies::leave,crates/f4-world/src/body/tests.rs::nothing_collides_any_more_without_bodies
+0x141d81880,ported,f4_world::body::hold::Bodies::set_motion,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
 0x141d81890,todo,,
 0x141d81930,todo,,
 0x141d819b0,todo,,
-0x141d81c90,todo,,
-0x141d81d10,todo,,
-0x141d81eb0,todo,,
-0x141d81f90,todo,,
+0x141d81c90,ported,f4_world::body::Bodies::go_along,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d81d10,ported,f4_world::body::follow::Bodies::update_part,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d81eb0,ported,f4_world::body::hold::Bodies::set_motion,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d81f90,generated,,
 0x141d81ff0,dropped,,nothing in the executable refers to it
 0x141d82040,dropped,,only functions that nothing reaches refer to it
 0x141d820a0,dropped,,nothing in the executable refers to it
 0x141d820c0,dropped,,nothing in the executable refers to it
 0x141d820e0,todo,,
-0x141d82270,todo,,
+0x141d82270,ported,f4_world::body::Bodies::leave,crates/f4-world/src/body/tests.rs::nothing_collides_any_more_without_bodies
 0x141d823f0,dropped,,only functions that nothing reaches refer to it
 0x141d824c0,dropped,,nothing in the executable refers to it
 0x141d824e0,dropped,,nothing in the executable refers to it
@@ -670,16 +670,16 @@ address,status,rust_path,note
 0x141d82de0,generated,,
 0x141d82e40,dropped,,only functions that nothing reaches refer to it
 0x141d82ea0,generated,,
-0x141d82f00,todo,,
+0x141d82f00,generated,,
 0x141d82f90,dropped,,nothing in the executable refers to it
 0x141d83040,dropped,,does nothing
 0x141d83050,dropped,,nothing in the executable refers to it
 0x141d830e0,generated,,
 0x141d83130,dropped,,only functions that nothing reaches refer to it
-0x141d83150,todo,,
+0x141d83150,generated,,
 0x141d83160,dropped,,only functions that nothing reaches refer to it
-0x141d83170,todo,,
-0x141d83180,todo,,
+0x141d83170,generated,,
+0x141d83180,generated,,
 0x141d83190,dropped,,nothing in the executable refers to it
 0x141d831e0,dropped,,does nothing
 0x141d831f0,dropped,,nothing in the executable refers to it
@@ -701,43 +701,43 @@ address,status,rust_path,note
 0x141d83650,dropped,,nothing that the game calls leads to it
 0x141d83730,ported,f4_formats::nif::object::HavokSystem,
 0x141d837c0,ported,f4_formats::nif::Nif::get,
-0x141d837d0,todo,,
-0x141d837e0,todo,,
-0x141d83820,todo,,
-0x141d83830,todo,,
-0x141d838b0,todo,,
-0x141d839e0,todo,,
-0x141d83b60,todo,,
-0x141d83bd0,todo,,
-0x141d83c60,todo,,
-0x141d83ce0,todo,,
-0x141d83d00,todo,,
-0x141d83d10,todo,,
-0x141d83d40,todo,,
-0x141d83d90,todo,,
-0x141d83db0,todo,,
-0x141d83de0,todo,,
-0x141d83e00,todo,,
-0x141d83e30,todo,,
-0x141d83e90,todo,,
-0x141d83ed0,todo,,
-0x141d83fb0,todo,,
-0x141d83fd0,todo,,
-0x141d83ff0,todo,,
-0x141d84010,todo,,
-0x141d84030,todo,,
-0x141d84050,todo,,
-0x141d84070,todo,,
-0x141d84090,todo,,
-0x141d84cc0,todo,,
-0x141d84ef0,todo,,
-0x141d84f00,todo,,
+0x141d837d0,dropped,,the game writes no meshes: only names what a file would have to contain
+0x141d837e0,dropped,,the game writes no meshes; only the table of the class refers to it
+0x141d83820,dropped,,nothing in the executable asks whether two scene objects are equal
+0x141d83830,generated,,
+0x141d838b0,ported,f4_world::body::Bodies::new,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d839e0,ported,f4_world::body::Bodies::new,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d83b60,generated,,
+0x141d83bd0,ported,f4_world::body::Bodies::enter,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d83c60,ported,f4_world::body::Bodies::leave,crates/f4-world/src/body/tests.rs::nothing_collides_any_more_without_bodies
+0x141d83ce0,ported,f4_world::body::Bodies::body,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d83d00,dropped,,compares a field that the caller can see
+0x141d83d10,ported,f4_world::body::Bodies::body,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d83d40,ported,f4_world::body::Bodies::part_of,crates/f4-world/src/body/tests.rs::what_falls_takes_its_object_along
+0x141d83d90,dropped,,the world of physics is a parameter here
+0x141d83db0,dropped,,the world of physics is a parameter here
+0x141d83de0,dropped,,the world of physics is a parameter here
+0x141d83e00,dropped,,the world of physics is a parameter here
+0x141d83e30,ported,f4_world::body::Bodies::enter,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d83e90,ported,f4_world::body::Bodies::leave,crates/f4-world/src/body/tests.rs::nothing_collides_any_more_without_bodies
+0x141d83ed0,ported,f4_world::body::Bodies::leave,untested: the original moves bodies to another world with it; here they leave one and enter the other
+0x141d83fb0,dropped,,the fields of a system are public here
+0x141d83fd0,dropped,,the fields of a system are public here
+0x141d83ff0,dropped,,the fields of a system are public here
+0x141d84010,dropped,,the fields of a system are public here
+0x141d84030,dropped,,the fields of a system are public here
+0x141d84050,dropped,,the fields of a system are public here
+0x141d84070,dropped,,the fields of a system are public here
+0x141d84090,ported,f4_world::body::part::part_of,crates/f4-oracle/tests/scene_bodies/parts.rs::parts_come_off_with_their_bodies_as_in_the_game
+0x141d84cc0,ported,f4_world::body::part::Bodies::split_off,crates/f4-oracle/tests/scene_bodies/parts.rs::parts_come_off_with_their_bodies_as_in_the_game
+0x141d84ef0,dropped,,the fields of a system are public here
+0x141d84f00,ported,f4_world::body::Bodies::enter,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
 0x141d84f20,ported,f4_formats::nif::object::HavokSystem,
 0x141d84fb0,ported,f4_formats::nif::Nif::get,
-0x141d84fc0,todo,,
-0x141d84fd0,todo,,
-0x141d85010,todo,,
-0x141d85020,todo,,
+0x141d84fc0,dropped,,the game writes no meshes: only names what a file would have to contain
+0x141d84fd0,dropped,,the game writes no meshes; only the table of the class refers to it
+0x141d85010,dropped,,nothing in the executable asks whether two scene objects are equal
+0x141d85020,generated,,
 0x141d850a0,todo,,
 0x141d851d0,todo,,
 0x141d85ca0,dropped,,nothing in the executable refers to it
@@ -747,9 +747,9 @@ address,status,rust_path,note
 0x141d85e10,todo,,
 0x141d85e20,todo,,
 0x141d85e30,todo,,
-0x141d85e50,todo,,
-0x141d87260,todo,,
-0x141d87270,todo,,
+0x141d85e50,ported,f4_world::body::Bodies::new,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d87260,generated,,
+0x141d87270,generated,,
 0x141d87310,dropped,,nothing in the executable refers to it
 0x141d87360,dropped,,nothing in the executable refers to it
 0x141d873b0,dropped,,nothing in the executable refers to it
@@ -778,7 +778,7 @@ address,status,rust_path,note
 0x141d87d30,dropped,,nothing in the executable refers to it
 0x141d87e30,dropped,,nothing in the executable refers to it
 0x141d87e90,dropped,,only functions that nothing reaches refer to it
-0x141d87f30,todo,,
+0x141d87f30,generated,,
 0x141d88000,dropped,,only functions that nothing reaches refer to it
 0x141d88030,dropped,,nothing in the executable refers to it
 0x141d88070,dropped,,nothing in the executable refers to it
@@ -796,8 +796,8 @@ address,status,rust_path,note
 0x141d885d0,dropped,,nothing in the executable refers to it
 0x141d88600,dropped,,nothing in the executable refers to it
 0x141d88630,dropped,,nothing in the executable refers to it
-0x141d88690,todo,,
-0x141d886a0,todo,,
+0x141d88690,generated,,
+0x141d886a0,generated,,
 0x141d886b0,dropped,,nothing in the executable refers to it
 0x141d886c0,dropped,,nothing in the executable refers to it
 0x141d88700,dropped,,nothing in the executable refers to it
@@ -838,72 +838,72 @@ address,status,rust_path,note
 0x141d8ba60,todo,,
 0x141d8bae0,todo,,
 0x141d8bbc0,dropped,,does nothing
-0x141d8bbd0,todo,,
-0x141d8bcd0,todo,,
+0x141d8bbd0,ported,f4_world::body::part::Bodies::split_off,crates/f4-oracle/tests/scene_bodies/parts.rs::parts_come_off_with_their_bodies_as_in_the_game
+0x141d8bcd0,ported,f4_world::body::part::Bodies::split_off,crates/f4-oracle/tests/scene_bodies/parts.rs::parts_come_off_with_their_bodies_as_in_the_game
 0x141d8bf10,dropped,,only functions that nothing reaches refer to it
 0x141d8c200,ported,f4_scene::collision::ground::place_of,crates/f4-oracle/tests/havok/ground.rs::rays_meet_the_same_ground
-0x141d8c310,todo,,
-0x141d8c540,todo,,
-0x141d8c5f0,todo,,
-0x141d8c620,todo,,
-0x141d8c7a0,todo,,
+0x141d8c310,ported,f4_scene::collision::shape::Surfaces::add,crates/f4-oracle/tests/havok/shapes.rs::rays_meet_the_same
+0x141d8c540,ported,f4_world::body::change::Bodies::put,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d8c5f0,ported,f4_world::body::Bodies::part_of,crates/f4-world/src/body/tests.rs::what_falls_takes_its_object_along
+0x141d8c620,ported,f4_world::body::follow::Bodies::lead,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d8c7a0,ported,f4_scene::collision::joined::joined,crates/f4-oracle/tests/scene_bodies/shapes.rs::several_bodies_become_one_of_the_same_shape
 0x141d8c7b0,dropped,,nothing that the game calls leads to it
-0x141d8c7c0,todo,,
-0x141d8ce00,todo,,
-0x141d8ce30,todo,,
-0x141d8ce50,todo,,
-0x141d8ce70,todo,,
-0x141d8ceb0,todo,,
-0x141d8cee0,todo,,
+0x141d8c7c0,dropped,,"only keeps solids of more than 2 KB out of a joined shape, which has no such limit here"
+0x141d8ce00,ported,f4_world::body::hold::Bodies::center_of_mass,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d8ce30,ported,f4_world::body::Bodies::bodies_below,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d8ce50,ported,f4_world::body::Bodies::tied_below,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d8ce70,ported,f4_world::body::Bodies::first_tied,crates/f4-oracle/tests/scene_bodies/parts.rs::parts_come_off_with_their_bodies_as_in_the_game
+0x141d8ceb0,ported,f4_world::body::change::Bodies::set_velocity,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d8cee0,ported,f4_world::body::change::Bodies::set_velocity,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
 0x141d8cf50,dropped,,nothing in the executable refers to it
-0x141d8cf80,todo,,
+0x141d8cf80,ported,f4_world::body::change::Bodies::set_spin,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
 0x141d8cff0,dropped,,nothing in the executable refers to it
-0x141d8d020,todo,,
-0x141d8d040,todo,,
-0x141d8d080,todo,,
-0x141d8d220,todo,,
-0x141d8d5e0,todo,,
+0x141d8d020,ported,f4_world::body::change::Bodies::forget_bodies,crates/f4-world/src/body/tests.rs::nothing_collides_any_more_without_bodies
+0x141d8d040,ported,f4_world::body::Bodies::highest_tied,crates/f4-oracle/tests/scene_bodies/parts.rs::parts_come_off_with_their_bodies_as_in_the_game
+0x141d8d080,ported,f4_world::body::part::Bodies::hand_over,crates/f4-oracle/tests/scene_bodies/parts.rs::bodies_get_the_objects_that_they_get_in_the_game
+0x141d8d220,ported,f4_physics::world::World::is_back,crates/f4-oracle/tests/havok/shapes.rs::rays_meet_the_same
+0x141d8d5e0,ported,f4_physics::world::World::is_back,crates/f4-oracle/tests/havok/shapes.rs::moving_shapes_meet_the_same
 0x141d8d980,dropped,,nothing in the executable refers to it
-0x141d8da30,todo,,
-0x141d8da50,todo,,
-0x141d8da80,todo,,
-0x141d8dab0,todo,,
-0x141d8dae0,todo,,
-0x141d8dbc0,todo,,
-0x141d8dca0,todo,,
-0x141d8e160,todo,,
+0x141d8da30,ported,f4_world::body::change::Bodies::change_filter,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d8da50,ported,f4_world::body::change::Bodies::change_filter,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d8da80,ported,f4_world::body::change::Bodies::set_following,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d8dab0,ported,f4_world::body::hold::Bodies::scale_mass,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d8dae0,ported,f4_world::body::hold::attach,crates/f4-oracle/tests/scene_bodies/parts.rs::things_are_joined_to_others_as_in_the_game
+0x141d8dbc0,ported,f4_world::body::hold::own_mass_of_all,crates/f4-oracle/tests/scene_bodies/parts.rs::things_are_joined_to_others_as_in_the_game
+0x141d8dca0,ported,f4_world::body::hold::Bodies::join,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d8e160,ported,f4_world::body::hold::Bodies::take_apart,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
 0x141d8e5e0,dropped,,only functions that nothing reaches refer to it
-0x141d8e900,todo,,
-0x141d8eae0,todo,,
-0x141d8eca0,todo,,
-0x141d8f480,todo,,
-0x141d8f4a0,todo,,
+0x141d8e900,ported,f4_world::body::part::Bodies::tie_first_to_root,crates/f4-oracle/tests/scene_bodies/parts.rs::bodies_get_the_objects_that_they_get_in_the_game
+0x141d8eae0,ported,f4_world::body::hold::connected,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d8eca0,ported,f4_physics::size::System::for_size,crates/f4-oracle/tests/scene_bodies/shapes.rs::shapes_in_another_size_are_met_at_the_same_places
+0x141d8f480,ported,f4_world::body::change::Bodies::left_is_up,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d8f4a0,ported,f4_world::body::change::Bodies::looks_up,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
 0x141d8f4c0,dropped,,only functions that nothing reaches refer to it
 0x141d8f640,todo,,
 0x141d8f650,todo,,
 0x141d8f670,dropped,,only functions that nothing reaches refer to it
-0x141d8f7f0,todo,,
-0x141d8f860,todo,,
-0x141d8f8f0,todo,,
-0x141d8f980,todo,,
-0x141d8fa50,todo,,
+0x141d8f7f0,ported,f4_world::body::change::Bodies::change_filter,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d8f860,ported,f4_world::body::change::Bodies::change_filter,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d8f8f0,ported,f4_world::body::change::Bodies::set_following,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d8f980,ported,f4_world::body::change::Bodies::put,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d8fa50,ported,f4_world::body::Bodies::bodies_below,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
 0x141d8fab0,dropped,,nothing in the executable refers to it
-0x141d8fb20,todo,,
-0x141d8fba0,todo,,
-0x141d8fc80,todo,,
+0x141d8fb20,ported,f4_world::body::part::Bodies::split_off,crates/f4-oracle/tests/scene_bodies/parts.rs::parts_come_off_with_their_bodies_as_in_the_game
+0x141d8fba0,ported,f4_world::body::part::Bodies::split_off,crates/f4-oracle/tests/scene_bodies/parts.rs::parts_come_off_with_their_bodies_as_in_the_game
+0x141d8fc80,ported,f4_world::body::part::Bodies::split_off,crates/f4-oracle/tests/scene_bodies/parts.rs::parts_come_off_with_their_bodies_as_in_the_game
 0x141d8fd10,dropped,,only functions that nothing reaches refer to it
 0x141d8fde0,dropped,,only functions that nothing reaches refer to it
-0x141d8fe90,todo,,
-0x141d8ff40,todo,,
+0x141d8fe90,ported,f4_world::body::change::Bodies::set_velocity,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d8ff40,ported,f4_world::body::change::Bodies::set_spin,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
 0x141d8ffe0,dropped,,only functions that nothing reaches refer to it
 0x141d90040,dropped,,nothing in the executable refers to it
 0x141d900a0,dropped,,only functions that nothing reaches refer to it
-0x141d90130,todo,,
-0x141d90260,todo,,
-0x141d905c0,todo,,
-0x141d90670,todo,,
-0x141d90840,todo,,
-0x141d90aa0,todo,,
+0x141d90130,ported,f4_world::body::hold::Bodies::center_of_mass,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d90260,ported,f4_world::body::hold::connected,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d905c0,ported,f4_world::body::hold::connected,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d90670,ported,f4_world::body::hold::connected,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d90840,ported,f4_world::body::follow::Bodies::lead,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d90aa0,ported,f4_scene::collision::joined::Pieces::add,crates/f4-oracle/tests/scene_bodies/shapes.rs::several_bodies_become_one_of_the_same_shape
 0x141d90bf0,dropped,,nothing in the executable refers to it
 0x141d90ca0,dropped,,nothing in the executable refers to it
 0x141d90cc0,dropped,,nothing in the executable refers to it
@@ -913,32 +913,32 @@ address,status,rust_path,note
 0x141d90ea0,dropped,,only functions that nothing reaches refer to it
 0x141d90f40,dropped,,only functions that nothing reaches refer to it
 0x141d90ff0,dropped,,nothing in the executable refers to it
-0x141d91060,todo,,
-0x141d910d0,todo,,
-0x141d91140,todo,,
+0x141d91060,ported,f4_world::body::change::Bodies::left_is_up,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d910d0,ported,f4_world::body::change::Bodies::looks_up,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d91140,ported,f4_world::body::hold::connected,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
 0x141d911d0,dropped,,only functions that nothing reaches refer to it
-0x141d91270,todo,,
+0x141d91270,generated,,
 0x141d913f0,dropped,,nothing in the executable refers to it
 0x141d91480,dropped,,nothing that the game calls leads to it
-0x141d91a30,todo,,
+0x141d91a30,ported,f4_scene::collision::joined::joined,crates/f4-oracle/tests/scene_bodies/shapes.rs::several_bodies_become_one_of_the_same_shape
 0x141d91ef0,merged,,0x141d75e30
-0x141d91fe0,todo,,
-0x141d920c0,todo,,
+0x141d91fe0,ported,f4_world::body::hold::Bodies::scale_mass,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d920c0,ported,f4_world::body::change::Bodies::put,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
 0x141d921a0,dropped,,only functions that nothing reaches refer to it
-0x141d92280,todo,,
-0x141d92360,todo,,
-0x141d92440,todo,,
-0x141d92520,todo,,
-0x141d92600,todo,,
-0x141d926d0,todo,,
+0x141d92280,ported,f4_world::body::part::Bodies::split_off,crates/f4-oracle/tests/scene_bodies/parts.rs::parts_come_off_with_their_bodies_as_in_the_game
+0x141d92360,ported,f4_world::body::change::Bodies::change_filter,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d92440,ported,f4_world::body::part::Bodies::split_off,crates/f4-oracle/tests/scene_bodies/parts.rs::parts_come_off_with_their_bodies_as_in_the_game
+0x141d92520,ported,f4_world::body::change::Bodies::change_filter,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d92600,ported,f4_world::body::Bodies::tied_below,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d926d0,ported,f4_world::body::change::Bodies::set_following,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
 0x141d927b0,dropped,,only functions that nothing reaches refer to it
-0x141d92890,todo,,
-0x141d92970,todo,,
-0x141d92a50,todo,,
-0x141d92b30,todo,,
+0x141d92890,ported,f4_world::body::hold::Bodies::center_of_mass,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d92970,ported,f4_world::body::Bodies::bodies_below,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d92a50,ported,f4_world::body::Bodies::first_tied,crates/f4-oracle/tests/scene_bodies/parts.rs::parts_come_off_with_their_bodies_as_in_the_game
+0x141d92b30,ported,f4_world::body::change::Bodies::set_spin,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
 0x141d92c10,dropped,,only functions that nothing reaches refer to it
-0x141d92cf0,todo,,
-0x141d92dd0,todo,,
+0x141d92cf0,ported,f4_world::body::change::Bodies::set_velocity,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d92dd0,ported,f4_world::body::part::Bodies::split_off,crates/f4-oracle/tests/scene_bodies/parts.rs::parts_come_off_with_their_bodies_as_in_the_game
 0x141d92ff0,dropped,,only functions that nothing reaches refer to it
 0x141d93060,dropped,,only functions that nothing reaches refer to it
 0x141d93080,dropped,,nothing in the executable refers to it
@@ -960,7 +960,7 @@ address,status,rust_path,note
 0x141d937a0,dropped,,nothing in the executable refers to it
 0x141d937d0,dropped,,nothing in the executable refers to it
 0x141d93840,generated,,
-0x141d93930,todo,,
+0x141d93930,generated,,
 0x141d93a60,dropped,,nothing in the executable refers to it
 0x141d93a90,dropped,,nothing in the executable refers to it
 0x141d93ac0,dropped,,nothing in the executable refers to it
@@ -974,13 +974,13 @@ address,status,rust_path,note
 0x141d93e00,generated,,
 0x141d93e40,dropped,,nothing in the executable refers to it
 0x141d93ea0,dropped,,nothing in the executable refers to it
-0x141d93ed0,todo,,
+0x141d93ed0,ported,f4_scene::collision::joined::Pieces::add,crates/f4-oracle/tests/scene_bodies/shapes.rs::several_bodies_become_one_of_the_same_shape
 0x141d949a0,dropped,,nothing in the executable refers to it
 0x141d94a40,dropped,,nothing in the executable refers to it
 0x141d94a70,dropped,,nothing in the executable refers to it
 0x141d94b50,dropped,,nothing in the executable refers to it
 0x141d94bc0,dropped,,only functions that nothing reaches refer to it
-0x141d94c70,todo,,
+0x141d94c70,ported,f4_scene::collision::joined::Pieces::material,crates/f4-oracle/tests/scene_bodies/shapes.rs::several_bodies_become_one_of_the_same_shape
 0x141d94da0,generated,,
 0x141d94e20,dropped,,nothing in the executable refers to it
 0x141d94e90,dropped,,nothing in the executable refers to it
@@ -1000,18 +1000,18 @@ address,status,rust_path,note
 0x141d950e0,dropped,,nothing in the executable refers to it
 0x141d950f0,dropped,,nothing in the executable refers to it
 0x141d95100,dropped,,nothing in the executable refers to it
-0x141d95110,todo,,
+0x141d95110,generated,,
 0x141d951f0,generated,,
-0x141d95290,todo,,
+0x141d95290,generated,,
 0x141d953e0,dropped,,nothing that the game calls leads to it
 0x141d954a0,dropped,,nothing in the executable refers to it
 0x141d95510,dropped,,nothing in the executable refers to it
 0x141d95570,dropped,,nothing in the executable refers to it
 0x141d955c0,dropped,,only functions that nothing reaches refer to it
 0x141d95730,dropped,,only functions that nothing reaches refer to it
-0x141d957b0,todo,,
+0x141d957b0,dropped,,"an empty answer of a base class, which the class that joins shapes has its own for"
 0x141d957c0,dropped,,nothing in the executable refers to it
-0x141d957d0,todo,,
+0x141d957d0,dropped,,"an empty answer of a base class, which the class that joins shapes has its own for"
 0x141d957e0,dropped,,nothing in the executable refers to it
 0x141d957f0,dropped,,nothing in the executable refers to it
 0x141d95800,dropped,,nothing in the executable refers to it
@@ -1615,21 +1615,21 @@ address,status,rust_path,note
 0x141db9fb0,dropped,,only functions that nothing reaches refer to it
 0x141dba100,dropped,,nothing in the executable refers to it
 0x141dba260,dropped,,nothing in the executable refers to it
-0x141dba420,todo,,
-0x141dba610,todo,,
+0x141dba420,dropped,,the game writes no meshes; only the table of the class refers to it
+0x141dba610,ported,f4_scene::collision::system,crates/f4-oracle/tests/havok/bodies.rs::bodies_are_where_and_as_heavy_as_in_the_game
 0x141dba830,todo,,
 0x141dbaa10,todo,,
 0x141dbac00,dropped,,nothing in the executable refers to it
 0x141dbac20,dropped,,nothing in the executable refers to it
 0x141dbac50,todo,,
-0x141dbacf0,todo,,
-0x141dbad60,todo,,
+0x141dbacf0,dropped,,starts and ends the memory of Havok and its threads; the global allocator does that
+0x141dbad60,dropped,,starts and ends the memory of Havok and its threads; the global allocator does that
 0x141dbada0,dropped,,the global allocator of Rust takes its place
 0x141dbb030,dropped,,nothing in the executable refers to it
 0x141dbb050,dropped,,nothing in the executable refers to it
 0x141dbb070,dropped,,the global allocator of Rust takes its place
 0x141dbb190,dropped,,only functions that nothing reaches refer to it
-0x141dbb230,todo,,
+0x141dbb230,dropped,,starts and ends the memory of Havok and its threads; the global allocator does that
 0x141dbb320,dropped,,the global allocator of Rust takes its place
 0x141dbb4d0,dropped,,nothing in the executable refers to it
 0x141dbb7c0,dropped,,the global allocator of Rust takes its place
@@ -2026,13 +2026,13 @@ address,status,rust_path,note
 0x141dcdab0,dropped,,nothing in the executable refers to it
 0x141dcdac0,dropped,,nothing in the executable refers to it
 0x141dcdae0,dropped,,nothing in the executable refers to it
-0x141dcdaf0,todo,,
-0x141dcdbe0,todo,,
-0x141dcdbf0,todo,,
-0x141dcdc10,todo,,
-0x141dcdc90,todo,,
-0x141dcdce0,todo,,
-0x141dcdd20,todo,,
+0x141dcdaf0,dropped,,"one tree has all bodies, and filters decide about each pair"
+0x141dcdbe0,dropped,,"one tree has all bodies, and filters decide about each pair"
+0x141dcdbf0,dropped,,"one tree has all bodies, and filters decide about each pair"
+0x141dcdc10,dropped,,"one tree has all bodies, and filters decide about each pair"
+0x141dcdc90,dropped,,"one tree has all bodies, and filters decide about each pair"
+0x141dcdce0,dropped,,"one tree has all bodies, and filters decide about each pair"
+0x141dcdd20,dropped,,"one tree has all bodies, and filters decide about each pair"
 0x141dcdd90,dropped,,nothing in the executable refers to it
 0x141dcdda0,dropped,,nothing in the executable refers to it
 0x141dcddf0,generated,,
@@ -2238,7 +2238,7 @@ address,status,rust_path,note
 0x141dd71f0,todo,,
 0x141dd75f0,todo,,
 0x141dd7600,todo,,
-0x141dd76e0,todo,,
+0x141dd76e0,ported,f4_scene::collision::shape::Surfaces::listed,crates/f4-oracle/tests/havok/shapes.rs::rays_meet_the_same
 0x141e14a70,todo,,
 0x141e14a80,todo,,
 0x141e14ac0,todo,,
@@ -2517,8 +2517,8 @@ address,status,rust_path,note
 0x142af8520,generated,f4_core::settings::Settings,
 0x142af8590,generated,,
 0x142af85b0,generated,,
-0x142af85e0,todo,,
-0x142af85f0,todo,,
+0x142af85e0,dropped,,starts and ends the memory of Havok and its threads; the global allocator does that
+0x142af85f0,dropped,,starts and ends the memory of Havok and its threads; the global allocator does that
 0x142af8600,generated,,
 0x142af8630,generated,,
 0x142af8650,generated,,
@@ -2563,7 +2563,7 @@ address,status,rust_path,note
 0x142af9300,generated,,
 0x142af9330,generated,,
 0x142af9340,generated,,
-0x142af9370,todo,,
+0x142af9370,dropped,,starts and ends the memory of Havok and its threads; the global allocator does that
 0x142b146d0,generated,,
 0x142b146f0,generated,,
 0x142b14710,generated,f4_core::settings::Settings,

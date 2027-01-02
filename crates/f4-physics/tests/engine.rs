@@ -23,10 +23,13 @@ fn block(motion: Motion) -> Body {
         pose: Pose::default(),
         motion,
         mass: Mass { kilograms: 10.0, ..Mass::default() },
+        shape_mass: None,
         damping: Damping::default(),
         top_speed: TopSpeed::default(),
         filter: Filter::default(),
         is_trigger: false,
+        reports_hits: false,
+        starts_held: false,
     }
 }
 
@@ -55,11 +58,11 @@ fn a_body_is_known_in_units_of_the_game() {
     assert!(state.center.abs_diff_eq(Vec3::X * 3.0 * METER, 1e-2) && state.is_awake);
     assert!((state.kilograms - 10.0).abs() < 0.1, "{state:?}");
 
-    // A hit of 20 kg m/s, 1 m beside the center. The inertia is 10 / 12 * (2² + 2²).
+    // A hit of 20 kg m/s, 1 m beside the center. The inertia is 1.5 * 10 / 12 * (2² + 2²).
     let at = state.center + Vec3::X * METER;
     physics.change(body, Change::Push { impulse: Vec3::Y * 20.0 * METER, at: Some(at) });
     let spin = physics.body(body).unwrap().velocity.angular;
-    assert!(spin.abs_diff_eq(Vec3::Z * 3.0, 0.03), "{spin}");
+    assert!(spin.abs_diff_eq(Vec3::Z * 2.0, 0.02), "{spin}");
 
     physics.remove(system);
     physics.change(body, Change::Wake);

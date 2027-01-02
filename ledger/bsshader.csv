@@ -981,8 +981,8 @@ address,status,rust_path,note
 0x1427f2980,todo,,
 0x1427f2ac0,todo,,
 0x1427f2ba0,todo,,
-0x1427f2d20,todo,,
-0x1427f2f10,todo,,
+0x1427f2d20,ported,f4_scene::local_map::picture::PicturePass::new,crates/f4-oracle/tests/pipboy_map/picture.rs::pictures_look_as_computed
+0x1427f2f10,dropped,,"only the app on a phone, which is left out"
 0x1427f3100,todo,,
 0x1427f3260,todo,,
 0x1427f3540,todo,,
@@ -2154,7 +2154,7 @@ address,status,rust_path,note
 0x14282d670,dropped,,nothing in the executable refers to it
 0x14282d6e0,todo,,
 0x14282d6f0,todo,,
-0x14282d770,todo,,
+0x14282d770,ported,f4_scene::local_map::picture::is_on_map,crates/f4-oracle/tests/pipboy_map/local_map.rs::the_same_things_are_left_out
 0x14282d800,todo,,
 0x14282d900,todo,,
 0x14282d980,todo,,

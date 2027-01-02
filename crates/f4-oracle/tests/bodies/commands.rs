@@ -9,7 +9,6 @@ use std::{
 use f4_core::{maths::Transform, random::Random};
 use f4_formats::{
     archive::Archive,
-    hkx::{Packfile, Value},
     nif::{Block, Nif},
 };
 use f4_oracle::{data, game::game};
@@ -43,8 +42,7 @@ fn samples(game: &f4_oracle::game::Game, every: usize) -> [Vec<Sample>; 2] {
         let Ok(mesh) = Nif::read(&archive.read(entry).unwrap()) else { continue };
         for block in &mesh.blocks {
             let Block::BhkPhysicsSystem(system) = block else { continue };
-            let mut ours = collision::system(&system.data).unwrap();
-            add_held_centers(&system.data, &mut ours);
+            let ours = collision::system(&system.data).unwrap();
             let is_moving = ours.bodies.iter().any(|body| body.motion != Motion::Fixed);
             if is_moving || fixed.len() < MOST_FIXED {
                 let sample = Sample { ours, theirs: Collision::load(game, &system.data) };
@@ -53,23 +51,6 @@ fn samples(game: &f4_oracle::game::Game, every: usize) -> [Vec<Sample>; 2] {
         }
     }
     [fixed, moving]
-}
-
-/// Adds the centers of bodies that only the game moves. `f4_scene` leaves them out, as they have no mass.
-fn add_held_centers(data: &[u8], system: &mut f4_physics::System) {
-    let file = Packfile::read(data).unwrap();
-    let found = file.objects().find(|object| object.is_a("hknpPhysicsSystemData")).unwrap();
-    let list = |name: &str| found.get(name).unwrap().as_list().unwrap();
-    let held = system.bodies.iter_mut().zip(list("bodyCinfos").iter());
-    for (body, known) in held.filter(|(body, _)| body.motion == Motion::Keyframed) {
-        let motion = known.as_object().unwrap().get("motionId").unwrap().as_integer().unwrap();
-        let motion = list("motionCinfos").get(motion as usize).unwrap().as_object().unwrap();
-        let center = motion.get("centerOfMassWorld").unwrap().as_vector().unwrap().truncate();
-        let Some(Value::Quaternion(axes)) = motion.get("orientation") else { panic!("no orientation") };
-        let back = body.pose.rotation.inverse();
-        body.mass.center = back * (center * METER - body.pose.position);
-        body.mass.axes = back * axes;
-    }
 }
 
 const WEIGHINGS: [Weighing; 2] = [Weighing::Anew, Weighing::Keep];

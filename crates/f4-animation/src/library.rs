@@ -7,11 +7,14 @@
 //! A graph with its folders has a number, a [`GraphId`]. The editor wrote down for each number what the game would otherwise
 //! have to find out from many files, in `Meshes\AnimTextData`: which files there are ([`files`]), which animation a clip of
 //! the graph is, how long it takes and what it says while it plays ([`clips`]), and which idles there are ([`idles`]). How
-//! fast somebody walks with it is in [`speeds`](crate::speeds).
+//! fast somebody walks with it is in [`speeds`](crate::speeds). Which clip comes after which event is in [`events`], and
+//! which animations of two people belong together in [`partners`].
 
 pub mod clips;
+pub mod events;
 pub mod files;
 pub mod idles;
+pub mod partners;
 pub mod races;
 
 mod lines;
@@ -24,8 +27,10 @@ use f4_formats::{Result, reader::Reader};
 pub(crate) use self::lines::name;
 pub use self::{
     clips::{Clip, Clips, Found, Track},
+    events::Events,
     files::FileList,
     idles::Idles,
+    partners::Partners,
     races::{AnimationSet, LabelKind, Races, Role},
 };
 

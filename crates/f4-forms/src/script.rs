@@ -5,6 +5,8 @@ use f4_formats::{plugin::Tag, reader::text};
 
 use crate::{FormId, record::Field};
 
+pub mod extra;
+
 /// All that a form gives to scripts.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Scripts {

@@ -269,7 +269,7 @@ impl<'a> Both<'a> {
 
     fn their_answers(&self, hits: &[original::Hit]) -> Vec<Answer> {
         let answer = |hit: &original::Hit| {
-            let original::Hit { body, key, point, normal, distance, surface } = *hit;
+            let original::Hit { body, key, point, normal, distance, surface, .. } = *hit;
             Answer { piece: (body, self.squares[body].triangle(key)), point, normal, distance, surface }
         };
         hits.iter().map(answer).collect()

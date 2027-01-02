@@ -353,6 +353,18 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Small questions about forms** (`2-form-basics`): keywords, names, sizes, parts, slots, needed objects and numbers for what is made while playing.
 - **Scripts in saves** (`2-script-saves`): the machine of the scripts is read from the four saves and written back, with all that waits and runs.
 - **Limbs that come off** (`2-cut-limbs`): with `--lost` in `f4 view`. Nobody loses one by themselves yet.
+- **Life and death** (`2-ai-life`): who is down, dies, bleeds, swims, sits or is commanded, who vanishes when, and when bodies are taken away.
+- **Who casts magic** (`2-casters`): from aiming to the effects on somebody, rows of effects, drugs and addictions. What each kind of effect does comes next.
+- **The person in the Pip-Boy** (`2-pipboy-person`): health, limbs, effects, special and perks as its movie gets them.
+- **The HUD** (`2-ui-hud`): which parts there are and when each shows itself. What is in the meters, the messages and the compass comes next. `iMapMarkerFadeStartDistance` and `iMapMarkerFullAlphaDistance` do work in the original, other than `2-ui-names` says, so `hud::markers` has to read them yet.
+- **Where bodies touch** (`2-contacts`): shapes against shapes, and the points between two bodies over time. The solver comes next.
+- **The Pip-Boy's map** (`2-pipboy-map`): markers, goals, supply lines and doors of the world and of a place, fast travel, and the picture of the local map. Nobody compared that picture with the game on a screen yet.
+- **Who fights together** (`2-combat-groups`): what a group knows of its targets, how it searches, clusters, and how strong both sides are. Targets and places come next.
+- **What plugins ask of forms, scripts and menus** (`2-plugin-forms`): 153 of 202 functions that the script extender's plugins call; 35 wait for other tasks.
+- **Things in the Pip-Boy** (`2-pipboy-items`): the list with its stacks and order, cards with differences to what is worn, components, favorites, and what one does with a thing.
+- **Where fighters aim and look** (`2-combat-aim`): places to aim at with their ranks, leading a moving target, missing on purpose, where the eyes go, the cone and the kick of a weapon, and which animation fits a movement.
+- **Events of animations** (`2-anim-events`): which clip comes after which event, where it leads somebody and when their feet touch the ground, and which animations belong together for two people.
+- **Things with bodies** (`2-objects`): which objects of a mesh have which bodies, one following the other, joining, taking apart and holding them, limbs that come off, sizes, and bodies in saves.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting
