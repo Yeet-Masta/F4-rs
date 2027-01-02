@@ -388,7 +388,7 @@ impl<E: Host> Menu<E> for WorkshopMenu {
             self.shelf.begin();
             reach.behavior.is_hidden = false;
         }
-        if !self.shelf.slide(seconds) {
+        if !self.shelf.slide(seconds) && self.shelf.is_waiting() {
             self.show_arrived(reach);
         }
         self.shelf.turn(seconds * reach.engine.settings().turn_speed);

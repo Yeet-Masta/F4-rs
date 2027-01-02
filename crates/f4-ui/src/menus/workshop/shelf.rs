@@ -163,6 +163,11 @@ impl Shelf {
         self.waiting.iter().map(|exhibit| exhibit.form).collect()
     }
 
+    /// Whether something waits for its model.
+    pub fn is_waiting(&self) -> bool {
+        !self.waiting.is_empty()
+    }
+
     /// Shows the models that came meanwhile. Says whether there are any.
     pub fn arrive(&mut self, has_model: impl Fn(FormId) -> bool, opacity: impl Fn(&Exhibit) -> f32) -> bool {
         let count = self.waiting.len();
