@@ -12,7 +12,7 @@ use f4_save::{
 use super::extra::as_text;
 use crate::{
     cell::{CellState, CellStates},
-    cells::{self, Cells, Place},
+    cells::{Cells, Place},
     ownership::{Owner, Who},
 };
 
@@ -117,9 +117,9 @@ impl SavedCells {
 
 /// The squares around a middle, in the order of a save: column by column.
 fn places_around(world: Link<World>, middle: [i32; 2], side: u32) -> impl Iterator<Item = Place> {
-    let [x, y] = cells::LoadedCells::around(middle, side.cast_signed()).first;
     let side = side.cast_signed();
     // Worlds end long before the numbers do. In a world whose grid never moves, a save can have the highest number.
+    let [x, y] = middle.map(|middle| middle.wrapping_sub(side / 2));
     let at = |first: i32, place: i32| first.wrapping_add(place) as i16;
     (0..side).flat_map(move |column| (0..side).map(move |row| Place::Square(world, [at(x, column), at(y, row)])))
 }

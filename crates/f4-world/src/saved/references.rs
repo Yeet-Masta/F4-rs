@@ -8,7 +8,7 @@ use f4_save::{ChangedForm, LongList, ReferenceChanges, SavedPlugins, cell::SkyCe
 
 use super::{
     player::location_of,
-    reference::{Rest, cell_now, created, home, parts},
+    reference::{Rest, cell_now, created, home, is_astray, parts},
 };
 use crate::{
     Reference, ReferenceKey, References,
@@ -197,7 +197,10 @@ impl SavedReferences {
             return None;
         }
         let (place, is_deleted) = (cell_now(&contents, sky, game.forms), is_deleted(&contents));
-        let rest = game.references.change(key, changes, contents, (sky, plugins));
+        let here = cells.place(key);
+        let is_astray = is_astray(&contents, game.references.get(key)?, here, place);
+        let place = place.filter(|_| !is_astray);
+        let rest = game.references.change(key, changes, contents, is_astray, (sky, plugins));
         self.rests.insert(id, rest);
         if is_reset && kind != Kind::Person {
             reset_in_world(key, kind, cells.record(key), game.references);
@@ -207,7 +210,7 @@ impl SavedReferences {
             return None;
         }
         if let Some(place) = place
-            && cells.place(key) != Some(place)
+            && here != Some(place)
             && cells.put_into(key, place, game) == Moved::Gone
         {
             return None;

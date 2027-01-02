@@ -9,10 +9,10 @@
 //! - [`SavedReferences`]: objects and people, with what makes them special.
 //! - [`SkyRest`]: the weather, as a [`Course`](crate::weather::Course).
 //!
-//! **Nothing of a save gets lost.** What the world does not know yet, such as what people think, is kept beside it as
-//! the save had it, and is in the next save again. The same goes for what belongs to a cell that was not loaded since, or
-//! to a plugin that is gone. But a value that the world does know is never kept a second time. So whatever the world
-//! does with it is in the next save.
+//! **Nothing that a save says about the world gets lost.** What it does not know yet, such as what people think, is kept
+//! beside it as the save had it, and is in the next save again. The same goes for what belongs to a cell that was not
+//! loaded since, or to a plugin that is gone. But a value that the world does know is never kept a second time. So
+//! whatever the world does with it is in the next save.
 //!
 //! Some of what is kept names forms by their place in the save's list ([`f4_save::FormNumbers`]), so the next save has
 //! to begin with that list.

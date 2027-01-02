@@ -33,10 +33,10 @@ use f4_save::{
     Reader, ReferenceChanges, SavedPlugins, Text, Writer,
     actor::{LastThought, OnlyActor},
     cell::{CellChanges, CellFlags, ChangedCell, SkyCell},
-    extra::{ChangedName, Essential, Lock, NameSource, Override},
+    extra::{ChangedName, Essential, Lock, NameSource, Override, Teleport},
     location::EncounterZoneChanges,
     quest::GlobalValue,
-    reference::{ACTOR_EXTRA, ChangedPlace, FormFlags, Place},
+    reference::{ACTOR_EXTRA, ChangedPlace, FormFlags, Place, Position},
     sky::{Sky, Weather},
 };
 use f4_world::{
@@ -321,34 +321,45 @@ impl World {
 #[test]
 #[ignore = "needs saves and plugins of the game"]
 fn references_go_into_the_world_and_back() {
+    let (mut following, mut astray) = (0, 0);
     for data in saves() {
         let mut save = Contents::read(&data);
         let mut world = World::load(&save);
         let before = world.changed;
-        let following = compare(&mut save, &world);
+        compare(&mut save, &world);
         // To places where something waits, and back.
         let visited = world.visit_places_that_wait(&save);
         let place = world.player;
         world.go(&save.plugins, |cells, game| place.enter(cells, game));
+        let exceptions = compare(&mut save, &world);
+        let (all, changed) = (save.references().len(), world.changed);
         println!(
-            "{visited} places, {before} of {} references changed at once, and {} at the end; {following} follow others",
-            save.references().len(),
-            world.changed
+            "{visited} places, {before} of {all} references changed at once, {changed} at the end: {exceptions:?}"
         );
-        assert!(visited > 2 && world.changed > before + 20, "nothing waited for its cell");
-        assert!(following < 10, "{following} are not as the save says");
-        compare(&mut save, &world);
+        assert!(visited > 2 && changed > before + 20, "nothing waited for its cell");
+        following += exceptions.following;
+        astray += exceptions.astray;
     }
+    assert!((1..10).contains(&following) && (1..4).contains(&astray), "{following} follow others, {astray} are astray");
 }
 
-/// The world gives the same bytes as the save had, but for references that are only there with others: as in the
-/// original (`TESObjectREFR::InitLoadGame`), these follow the others when a save is loaded, whatever it says. Gives how many
-/// of them were not as the save said.
-fn compare(save: &mut Contents<'_>, world: &World) -> usize {
+/// How many references are not as the save says, for the reasons that the original has.
+#[derive(Clone, Copy, Debug, Default)]
+struct Exceptions {
+    /// Those that are only there with others: these follow the others when a save is loaded, whatever it says
+    /// (`TESObjectREFR::InitLoadGame`).
+    following: usize,
+    /// Those that the save has in the cell of their record, but at a place in another one. They are where their record
+    /// says (`BGSSaveLoadInitialData::LoadInitialData`).
+    astray: usize,
+}
+
+/// The world gives the same bytes as the save had, but for these exceptions, of which each is checked.
+fn compare(save: &mut Contents<'_>, world: &World) -> Exceptions {
     let references = world.saved_references.saved(&world.cells, &world.references, |_| None);
     assert_eq!(references.left_out, []);
     let mut ours: BTreeMap<_, _> = references.references.into_iter().map(|form| (form.id, form)).collect();
-    let (mut wrong, mut following) = (Vec::new(), 0);
+    let (mut wrong, mut exceptions) = (Vec::new(), Exceptions::default());
     for (theirs, data) in save.references() {
         let Some(mut ours) = ours.remove(&theirs.id) else {
             wrong.push(format!("{theirs:?} is missing"));
@@ -358,8 +369,18 @@ fn compare(save: &mut Contents<'_>, world: &World) -> usize {
             && *ours ^ *theirs_flags == Reference::DISABLED
         {
             assert_eq!(Some(*ours & Reference::DISABLED != 0), is_parent_disabled(theirs.id, world), "{:?}", theirs.id);
-            following += 1;
+            exceptions.following += 1;
             *ours = *theirs_flags;
+        }
+        if let (Some(ours), Some(theirs_near)) = (near(&mut ours.contents), near(&mut theirs.contents.clone()))
+            && ours.position != theirs_near.position
+        {
+            let square = |position: &Position| square_at(Vec3::from(position.position).truncate());
+            let home = square_of_record(theirs.id, world);
+            assert_eq!((square(ours), ours.location), (home, theirs_near.location));
+            assert_ne!(square(theirs_near), home, "{:?} is not astray", theirs.id);
+            exceptions.astray += 1;
+            *ours = theirs_near.clone();
         }
         let mut writer = Writer::new(&mut save.numbers);
         ours.contents.write(&mut writer);
@@ -369,7 +390,27 @@ fn compare(save: &mut Contents<'_>, world: &World) -> usize {
     }
     wrong.extend(ours.keys().map(|id| format!("{id:?} is new")));
     assert!(wrong.is_empty(), "{} are different, such as {}", wrong.len(), wrong[0]);
-    following
+    exceptions
+}
+
+/// Where a save has a reference that is in the cell of its record.
+fn near(contents: &mut ChangedForm) -> Option<&mut Position> {
+    let place = match contents {
+        ChangedForm::Object(object) => &mut object.place,
+        ChangedForm::Actor(actor) => &mut actor.place,
+        other => panic!("{other:?} is no reference"),
+    };
+    match place.place.as_mut()? {
+        Place::Near(position) => Some(position),
+        Place::Far(_) | Place::Created(_) => None,
+    }
+}
+
+/// The square that the record of something in the world, or of a cell that was there, has it in.
+fn square_of_record(id: FormId, world: &World) -> [i16; 2] {
+    let record = world.references.key(id).and_then(|key| world.cells.record(key));
+    let kept = || world.cells.kept().find(|kept| kept.reference.id() == id)?.origin.as_ref();
+    record.or_else(|| Some(&*kept()?.thing)).unwrap().square()
 }
 
 /// The flags of the record that a save has for a reference.
@@ -684,6 +725,12 @@ fn some_extra(name_flags: u16, random: &mut Random) -> Vec<Extra> {
         Extra::OwnerRank(rank as i32 - 500),
         Extra::Lock(Lock { level: level as u8, flags: random.below(8) as u8, key: FormId(0), tries }),
         Extra::Ghost(true),
+        Extra::Teleport(Teleport {
+            position: [charge, time, health],
+            angles: [health, charge, time],
+            flags: random.below(8) as u8,
+            door: FormId(0),
+        }),
         Extra::Name(ChangedName {
             source: NameSource::Given(Text(name.as_bytes().into())),
             flags: name_flags,

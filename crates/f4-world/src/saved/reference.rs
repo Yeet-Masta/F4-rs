@@ -12,6 +12,7 @@ use f4_save::{
         Place as SavedPlace, Position, Unread,
     },
 };
+use glam::Vec3;
 
 use super::{
     order::Order,
@@ -89,12 +90,24 @@ fn sky_at(location: FormId, sky: &[SkyCell]) -> Option<&SkyCell> {
     sky.iter().find(|sky| sky.cell == location)
 }
 
+/// Whether the original does not believe where a save has something: it says that this is in the cell of its record, and
+/// it is not. That does not go for what is always there.
+pub(super) fn is_astray(
+    contents: &ChangedForm,
+    reference: &Reference,
+    here: Option<Place>,
+    now: Option<Place>,
+) -> bool {
+    let is_near = parts(contents).is_some_and(|(place, _)| matches!(place.place, Some(SavedPlace::Near(_))));
+    is_near && now != here && reference.flags & CellRecords::IS_ALWAYS_THERE == 0
+}
+
 /// The cell that has the record of a reference which is somewhere else now, or has to be there always.
 pub(super) fn home(contents: &ChangedForm, forms: &Forms) -> Option<Place> {
     let Some(SavedPlace::Far(FarPlace { original, original_cell, .. })) = &parts(contents)?.0.place else {
         return None;
     };
-    match place_at(*original, glam::Vec3::ZERO, forms)? {
+    match place_at(*original, Vec3::ZERO, forms)? {
         Place::Square(world, _) => Some(Place::Square(world, *original_cell)),
         room @ Place::Room(_) => Some(room),
     }
@@ -113,12 +126,13 @@ pub(super) fn created(id: FormId, contents: &ChangedForm) -> Option<Reference> {
 
 impl References {
     /// Changes a reference in the world to how a save has it, and gives what the world does not know. The cell that it
-    /// is in stays.
+    /// is in stays. One that [is astray](is_astray) keeps its place.
     pub(super) fn change(
         &mut self,
         key: ReferenceKey,
         changes: ReferenceChanges,
         contents: ChangedForm,
+        is_astray: bool,
         (sky, plugins): (&[SkyCell], &SavedPlugins),
     ) -> Rest {
         let (place, saved, actor) = match contents {
@@ -140,8 +154,10 @@ impl References {
             }
             if let Some(place) = &place.place {
                 let (position, flags) = position(place);
-                reference.position = position.position.into();
-                reference.angle = position.angles.into();
+                let (at, angle) = (Vec3::from(position.position), Vec3::from(position.angles));
+                if !is_astray && at.is_finite() {
+                    (reference.position, reference.angle) = (at, angle);
+                }
                 if changes.contains(ReferenceChanges::PROMOTED) || flags.contains(CreatedFlags::PERSISTENT) {
                     reference.flags |= CellRecords::IS_ALWAYS_THERE;
                 }

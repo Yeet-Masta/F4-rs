@@ -18,6 +18,7 @@ use super::{Globals, SavedInventory};
 use crate::inventory::{Marks, Then};
 
 const HOUR: FormId = FormId(0x38);
+const DAYS_PASSED: FormId = FormId(0x39);
 const PLAY_CREDITS: FormId = FormId(0x63);
 const CHANGES: FormId = FormId(0x900);
 const CONSTANT: FormId = FormId(0x901);
@@ -44,12 +45,15 @@ fn forms() -> Forms {
 #[test]
 fn constants_and_the_gone_are_not_taken_from_a_save() {
     let (forms, mut calendar) = (forms(), Calendar::default());
-    let values = [(HOUR, 7.5), (CHANGES, 10.0), (CONSTANT, 11.0), (GONE, 12.0)];
+    let values = [(HOUR, 6.0), (DAYS_PASSED, 10.25), (CHANGES, 10.0), (CONSTANT, 11.0), (GONE, 12.0)];
     let values = values.map(|(global, value)| GlobalValue { global, value }).to_vec();
     let mut globals = Globals::load(&player::Globals { values }, &mut calendar, &forms);
     let get = |globals: &Globals, calendar: &Calendar, id| globals.get(Link::new(id), calendar, &forms);
     assert_eq!([CHANGES, CONSTANT, GONE].map(|id| get(&globals, &calendar, id)), [Some(10.0), Some(2.5), None]);
-    assert_eq!(calendar.hour, 7.5);
+    assert_eq!(calendar.hour, 6.0);
+    // Days go on from there.
+    calendar.go_on(0.0);
+    assert_eq!(calendar.days_passed, 10.25);
 
     globals.set(Link::new(CHANGES), 20.0, &mut calendar);
     globals.set(Link::new(HOUR), 8.0, &mut calendar);

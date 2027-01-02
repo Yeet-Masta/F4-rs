@@ -23,7 +23,7 @@ pub struct PlayerPlace {
 
 impl PlayerPlace {
     /// Takes the place out of a save. Gives nothing if its world or room is gone with a plugin. The original puts the
-    /// player at the marker that the setting `sSaveGameSafeCellID` names then.
+    /// player at the marker that the setting `sSaveGameSafeMarkerID` names then.
     pub fn load(saved: &cell::PlayerPlace, forms: &Forms) -> Option<Self> {
         let position = Vec3::from(saved.position);
         Some(Self {

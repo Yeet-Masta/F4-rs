@@ -10,6 +10,7 @@ use f4_forms::{
 use f4_save::{
     ChangedActor, ChangedForm, ChangedObject, ChangedReference, Extra, LongList, ReferenceChanges, SavedPlugins,
     actor::{LastThought, OnlyActor},
+    base_actor::FactionRank,
     cell::{self, CellChanges, CellFlags, ChangedCell, Left, Outdoors, SkyCell},
     extra,
     inventory::{self, Stack},
@@ -24,12 +25,14 @@ use super::{
 };
 use crate::{
     Reference, ReferenceKey,
+    actor::CrimeFaction,
     cells::{
         Cells, Change, Game, Place, Zones,
         reset::ZoneTimes,
-        tests::{CONTAINER, ITEM, PERSON, ROOM, WORLD, World, bases, lock, room, rooms, square, thing, world},
+        tests::{CONTAINER, ITEM, PERSON, ROOM, WORLD, World, bases, field, lock, room, rooms, square, thing, world},
     },
     item::Item,
+    ownership::{Owner, Who},
 };
 
 const OTHER_ROOM: FormId = FormId(0xb00);
@@ -38,6 +41,8 @@ const CREATED: FormId = FormId(0xff00_0801);
 const BALL: FormId = FormId(0xc01);
 const CHEST: FormId = FormId(0xc02);
 const GUARD: FormId = FormId(0xc03);
+/// Something that is only there with the ball.
+const LAMP: FormId = FormId(0xc04);
 
 /// Two rooms, and a world with a square that has something in it.
 fn game() -> World {
@@ -45,6 +50,7 @@ fn game() -> World {
         thing(BALL.0, ITEM, 0, [1.0; 2], &[]),
         thing(CHEST.0, CONTAINER, 0, [2.0; 2], &[lock(50)]),
         thing(GUARD.0, PERSON, 0, [3.0; 2], &[]),
+        thing(LAMP.0, ITEM, 0, [4.0; 2], &[field(b"XESP", &[BALL.0.to_le_bytes(), [0; 4]].concat())]),
     ];
     let inside = rooms(&[
         room(ROOM.0, &[], &things),
@@ -174,6 +180,60 @@ fn what_is_in_another_room_is_not_in_its_own() {
 }
 
 #[test]
+fn what_is_only_there_with_something_follows_it() {
+    let lamp = |is_disabled| {
+        let record = if is_disabled { Reference::DISABLED } else { 0 };
+        let form_flags = Some(FormFlags { record, game: 0 });
+        let reference = ChangedReference { form_flags, ..ChangedReference::default() };
+        object(LAMP, ReferenceChanges::FORM_FLAGS, None, reference)
+    };
+    let is_disabled = |world: &World, id: FormId| world.references.get(world.key(id.0)).map(Reference::is_disabled);
+    // Somebody hid the ball. The save says nothing about the lamp, or that it is there.
+    for saved in [vec![moved_ball()], vec![moved_ball(), lamp(false)]] {
+        let mut world = game();
+        world.enter(ROOM);
+        let (rest, _) = load(&mut world, &saved);
+        assert_eq!([BALL, LAMP].map(|id| is_disabled(&world, id)), [Some(true); 2]);
+        // Nobody did that to the lamp, so it is no change.
+        assert_eq!(saved_of(&world, &rest).references.len(), saved.len());
+    }
+    // It is the same if they come with their cell.
+    let mut world = game();
+    let (mut rest, _) = load(&mut world, &[moved_ball(), lamp(false)]);
+    enter(&mut world, &mut rest, ROOM);
+    assert_eq!([BALL, LAMP].map(|id| is_disabled(&world, id)), [Some(true); 2]);
+}
+
+#[test]
+fn places_that_cannot_be_are_not_believed() {
+    let near =
+        |position| object(BALL, ReferenceChanges::MOVED, Some(SavedPlace::Near(position)), ChangedReference::default());
+    let nowhere = Position { position: [f32::NAN, 0.0, 0.0], ..at(ROOM, 0.0) };
+    // It says itself that it is in its own room, and then names another one.
+    for place in [at(OTHER_ROOM, 5.0), nowhere] {
+        let mut world = game();
+        world.enter(ROOM);
+        load(&mut world, &[near(place)]);
+        let ball = world.key(BALL.0);
+        assert_eq!(world.references.get(ball).unwrap().position, Vec3::new(1.0, 1.0, 0.0));
+        assert_eq!(world.cells.place(ball), Some(Place::Room(Link::new(ROOM))));
+    }
+}
+
+#[test]
+fn what_physics_moves_is_saved_where_it_is() {
+    let mut world = game();
+    world.enter(ROOM);
+    let ball = world.references.get_mut(world.references.key(BALL).unwrap()).unwrap();
+    ball.changes = ReferenceChanges::MOVED_BY_PHYSICS | ReferenceChanges::ANIMATION | ReferenceChanges::INVENTORY;
+    let saved = saved_of(&world, &SavedReferences::default()).references;
+    let position = Position { location: ROOM, position: [1.0, 1.0, 0.0], angles: [0.0; 3] };
+    let place = Some(SavedPlace::Near(position));
+    // How it moves, what its animation does and what it has in it is not known, so nothing is said of that.
+    assert_eq!(saved, [object(BALL, ReferenceChanges::MOVED, place, ChangedReference::default())]);
+}
+
+#[test]
 fn what_the_game_made_comes_back() {
     let mut world = game();
     world.enter(ROOM);
@@ -287,6 +347,69 @@ fn people_need_what_a_save_says_about_them() {
     let expected = [promoters.clone(), voice.clone(), scene.clone(), Extra::Essential(essential)];
     assert_eq!(again.reference.extra.as_deref(), Some(&expected[..]));
     assert_eq!((again.flags, &again.actor), (5, &actor.actor));
+}
+
+#[test]
+fn extra_data_has_its_meaning_in_the_world() {
+    const QUEST: FormId = FormId(0x66);
+    let of_quest = |message, quest, instance| {
+        let source = extra::NameSource::Quest { message: FormId(message), quest, instance };
+        Extra::Name(extra::ChangedName { source, flags: 0, replacements: Vec::new() })
+    };
+    let links = [(0, 0x31), (0x30, 0x32)];
+    let links = links
+        .map(|(keyword, reference)| extra::LinkedReference { keyword: FormId(keyword), reference: FormId(reference) });
+    let teleport = extra::Teleport { position: [1.0, 2.0, 3.0], angles: [0.0, 0.0, 4.0], flags: 2, door: CHEST };
+    let factions = extra::ChangedFactions {
+        ranks: vec![FactionRank { faction: FormId(0x40), rank: -1 }],
+        crime_faction: FormId(0),
+        has_no_crime_faction: true,
+    };
+    let all = vec![
+        Extra::Count(0xffff),
+        Extra::Owner(extra::Owner { owner: FormId(0), reference: GUARD, is_free_to_take: true }),
+        Extra::OwnerGlobal(FormId(0x50)),
+        Extra::OwnerRank(3),
+        Extra::Poison(extra::Poison { poison: FormId(0x51), count: 4 }),
+        Extra::Enchantment(extra::Enchantment { enchantment: FormId(0x52), charge: 5 }),
+        Extra::Teleport(teleport),
+        // Without a record, there is nothing that a map could show.
+        Extra::MapMarker(3),
+        Extra::Links(links.to_vec()),
+        Extra::PowerLinks(vec![extra::PowerLink { reference: BALL, number: 6 }]),
+        Extra::EncounterZone(FormId(0x53)),
+        Extra::Factions(factions),
+        of_quest(0x54, FormId(0), -1),
+    ];
+    let mut world = game();
+    world.enter(ROOM);
+    let guard = world.key(GUARD.0);
+    let references = &mut world.references;
+    let changes = ReferenceChanges::all();
+    let order = references.take_over(guard, &all, changes, &SavedPlugins::default());
+
+    assert_eq!(references.count(guard), -1);
+    let owner = references.extra.ownerships[guard];
+    assert_eq!(owner.owner, Some(Owner { who: Who::Actor(GUARD), is_no_crime: true }));
+    assert_eq!((references.other_door(guard), references.cell_behind(guard)), (Some(world.key(CHEST.0)), ROOM.link()));
+    let references = &world.references;
+    assert_eq!(references.linked(guard, FormId(0x30).link()), FormId(0x32).link());
+    assert_eq!(references.extra.links.children(FormId(0x31)).len(), 1);
+    let actor = &references.extra.actors[references.actor(guard).unwrap()];
+    assert_eq!(actor.crime_faction, CrimeFaction::Nobody);
+    assert_eq!(references.extra.map_markers.get(guard), None);
+    assert_eq!(order.arrange(references.extra_data(guard)), all);
+
+    // A quest knows which of its runs a name is from.
+    let mut item = Item::default();
+    assert!(item.take_over(&of_quest(0x54, QUEST, 7), &SavedPlugins::default()));
+    assert_eq!(item.name.as_ref().unwrap().quest, Some((Link::new(QUEST), 7)));
+    assert_eq!(item.saved(), [of_quest(0x54, QUEST, 7)]);
+
+    // A save that says nothing of all that takes it away, and what is linked to others too.
+    world.references.take_over(guard, &[], changes, &SavedPlugins::default());
+    assert_eq!(world.references.extra_data(guard), []);
+    assert_eq!(world.references.extra.links.children(FormId(0x31)).len(), 0);
 }
 
 #[test]
