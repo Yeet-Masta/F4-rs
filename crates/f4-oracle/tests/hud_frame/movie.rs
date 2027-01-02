@@ -19,6 +19,9 @@ use f4_ui::{
     cursor::Cursor,
     hud::{
         self, Host, Hud, Make, Place, Player, Scene, Settings, Widget,
+        compass::{self, Compass, FloatingMarkers, LongSubtitle},
+        crosshair::{self, Aim, Crosshair, IsCrime, Lens, Spread},
+        markers::{Area, Marker, View},
         message::{MeterKind, Order},
         meter::{Bar, FlashSounds, Meter, Staying, ValueMeter, percent_left},
         modes::{Mode, Part},
@@ -31,19 +34,23 @@ use f4_ui::{
         },
     },
     menu::{Reach, Surface},
-    movie::{Input, Nobody},
+    movie::{
+        Input, Nobody,
+        screen::{Rect, Stage},
+    },
     names::{GameMenu, Named},
     objects::{self, Clip, color::GameColors},
     stack::{Change as Told, Surroundings},
 };
-use f4_world::{Message, MessageKind, Payload};
+use f4_world::{Message, MessageKind, Payload, Reference, ReferenceKey, References};
 use proptest::{
     prelude::*,
+    strategy::ValueTree,
     test_runner::{TestCaseError, TestRunner},
 };
 
 use super::{
-    cases,
+    cases, marks,
     meters::{self, Meters},
     orders,
     player::{Raw, Replaced, Running, original},
@@ -123,6 +130,10 @@ pub struct Engine {
     hits: Fact<Hits>,
     /// What the parts in `meters` ask.
     pub meters: Meters,
+    sights: marks::Sights,
+    long_subtitle: Fact<LongSubtitle>,
+    aim: Fact<Aim>,
+    crime: Fact<IsCrime>,
 }
 
 impl Default for Engine {
@@ -155,6 +166,10 @@ impl Default for Engine {
             explosives: Fact::default(),
             hits: Fact::default(),
             meters: Meters::default(),
+            sights: marks::Sights::default(),
+            long_subtitle: Fact::default(),
+            aim: Fact::default(),
+            crime: Fact::default(),
         }
     }
 }
@@ -236,7 +251,7 @@ impl power_armor::Host for Engine {
     }
 
     fn is_first_person(&self) -> bool {
-        false
+        self.sights.is_first_person
     }
 
     fn load_cockpit(&mut self) -> bool {
@@ -274,6 +289,58 @@ impl Host for Engine {
     fn hud_opened(&mut self) {}
 }
 
+impl compass::Host for Engine {
+    fn compass(&self) -> &compass::Settings {
+        &self.sights.compass
+    }
+
+    fn markers(&self) -> &[Marker] {
+        &self.sights.markers
+    }
+
+    fn direction(&self) -> f32 {
+        self.sights.direction[0] + self.sights.direction[1]
+    }
+
+    fn shows_waiting(&self) -> bool {
+        self.sights.is_waiting
+    }
+
+    fn view(&self) -> Option<&View> {
+        Some(&self.sights.view)
+    }
+
+    fn visible_area(&self) -> Area {
+        self.sights.area
+    }
+}
+
+impl crosshair::Host for Engine {
+    fn crosshair(&self) -> &crosshair::Settings {
+        &self.sights.crosshair
+    }
+
+    fn is_mounted(&self) -> bool {
+        self.sights.is_mounted
+    }
+
+    fn spread(&self) -> Option<Spread> {
+        self.sights.spread
+    }
+
+    fn lens(&self) -> Lens {
+        self.sights.lens
+    }
+
+    fn screen_width(&self) -> u32 {
+        marks::SCREEN_WIDTH
+    }
+
+    fn visible_area(&self) -> Area {
+        self.sights.area
+    }
+}
+
 macro_rules! knows {
     ($($type:ty: $field:ident),*) => {$(
         impl Knows<$type> for Engine {
@@ -283,7 +350,9 @@ macro_rules! knows {
         }
     )*};
 }
-knows!(Stealth: stealth, Condition: condition, LightIsOn: light, LowBattery: low_battery, Explosives: explosives, Hits: hits);
+knows!(Stealth: stealth, Condition: condition, LightIsOn: light, LowBattery: low_battery, Explosives: explosives, Hits: hits,
+    LongSubtitle: long_subtitle, Aim: aim, IsCrime: crime
+);
 
 /// Our HUD with its game.
 pub struct Ours {
@@ -411,6 +480,9 @@ fn small_parts() -> Vec<(Place, Make<Engine>)> {
         (Place::HitIndicator, |scene, clip| Box::new(HitMark::new(scene, clip))),
         (Place::LocationText, |scene, clip| Box::new(Location::new(scene, clip))),
         (Place::Flashlight, |scene, clip| Box::new(Flashlight::new(scene, clip))),
+        (Place::FloatingQuestMarkers, |scene, clip| Box::new(FloatingMarkers::new(scene, clip))),
+        (Place::Crosshair, |scene, clip| Box::new(Crosshair::new(scene, clip))),
+        (Place::Compass, |scene, clip| Box::new(Compass::new(scene, clip))),
     ]
 }
 
@@ -427,15 +499,18 @@ struct Theirs {
 
 impl Theirs {
     /// `HUDMenu::AddHUDObject` for the small parts.
-    const SMALL: [(usize, Place); 8] = [
+    const SMALL: [(usize, Place); 11] = [
         (0x1_4128_06d0, Place::StealthMeter),
         (0x1_4127_e580, Place::VaultBoyCondition),
         (0x1_4127_e2a0, Place::Explosives),
         (0x1_4127_e120, Place::DirectionalHits),
+        (0x1_4127_edc0, Place::Crosshair),
         (0x1_4127_e420, Place::HitIndicator),
         (0x1_4127_f780, Place::LocationText),
+        (0x1_4127_eb00, Place::Compass),
         (0x1_4127_f4a0, Place::Flashlight),
         (0x1_4127_fe90, Place::BatteryWarning),
+        (0x1_4127_f620, Place::FloatingQuestMarkers),
     ];
 
     fn new(mut movie: Running, world: &mut World, cast: Cast) -> Self {
@@ -516,13 +591,41 @@ impl Drop for Theirs {
         let count: u32 = get(self.menu, 0x1f8);
         for index in (0..count as usize).rev() {
             let part: Address = get(self.menu, 0xf8 + index * 8);
-            let destroy: usize = get(get(part, 0), 0);
             // Only the meter was not made by the game.
-            let frees = u32::from(part != self.meter);
-            call!(destroy, (Address, u32) -> Address, part, frees);
+            destroy(part, part != self.meter);
         }
         call!(0x1_420f_16d0, (Address), get::<Address>(self.menu, 0x88));
     }
+}
+
+/// Calls the destructor of a part. Otherwise it would hear of the next colors, when its movie is gone.
+fn destroy(part: Address, frees: bool) {
+    let destroy: usize = get(get(part, 0), 0);
+    call!(destroy, (Address, u32) -> Address, part, u32::from(frees));
+}
+
+/// A part of the game in memory of ours, which ends with this, also if a test fails.
+struct Borrowed(Address);
+
+impl Drop for Borrowed {
+    fn drop(&mut self) {
+        destroy(self.0, false);
+    }
+}
+
+/// Something new about the compass, the crosshair, or what floats.
+#[derive(Clone, Debug)]
+enum Sight {
+    /// What there is to find, and where the camera looks and north is.
+    Mark(Vec<marks::Seen>, [f32; 2]),
+    LongSubtitle(Option<LongSubtitle>),
+    Waits(bool),
+    Aim(Option<Aim>),
+    Crime(Option<IsCrime>),
+    /// Who aims: whether one sees it with their eyes, and whether they ride.
+    Spread(Option<Spread>, Lens, [bool; 2]),
+    /// What the player wants to see of the compass, the crosshair and what floats, and how much of the crosshair.
+    Wish([bool; 3], f32),
 }
 
 /// Something that happens to both.
@@ -540,6 +643,7 @@ pub enum Step {
     Die(bool),
     Recolor(GameColors),
     Label(&'static str),
+    Sight(Sight),
     /// So many frames pass, each with so many milliseconds.
     Wait(u32, u32),
 }
@@ -598,6 +702,24 @@ fn angle() -> impl Strategy<Value = f32> {
     prop_oneof![-7.0..7.0_f32, prop::sample::select(vec![0.0, std::f32::consts::PI])]
 }
 
+fn any_sight() -> impl Strategy<Value = Sight> {
+    let direction = prop::array::uniform2(angle());
+    let lens = (prop::sample::select(vec![1280, 1920]), 30.0..110.0_f32)
+        .prop_map(|(picture_width, field_of_view)| Lens { picture_width, field_of_view });
+    let wish = prop::array::uniform3(prop::bool::weighted(0.8));
+    let alpha = prop_oneof![-20.0..130.0_f32, Just(100.0_f32)];
+    prop_oneof![
+        6 => (prop::collection::vec(marks::any_seen(), 0..14), direction).prop_map(|(seen, at)| Sight::Mark(seen, at)),
+        1 => prop::option::of(any::<bool>().prop_map(LongSubtitle)).prop_map(Sight::LongSubtitle),
+        1 => any::<bool>().prop_map(Sight::Waits),
+        3 => prop::option::weighted(0.9, marks::any_aim()).prop_map(Sight::Aim),
+        2 => prop::option::of(any::<bool>().prop_map(IsCrime)).prop_map(Sight::Crime),
+        3 => (prop::option::weighted(0.9, marks::any_spread()), lens, any::<[bool; 2]>())
+            .prop_map(|(spread, lens, who)| Sight::Spread(spread, lens, who)),
+        1 => (wish, alpha).prop_map(|(wish, alpha)| Sight::Wish(wish, alpha)),
+    ]
+}
+
 fn any_step(cast: Cast) -> BoxedStrategy<Step> {
     match cast {
         Cast::Small => prop_oneof![
@@ -637,6 +759,7 @@ fn any_small_step() -> impl Strategy<Value = Step> {
     let explosive = (kind, angle()).prop_map(|(kind, angle)| Explosive { kind, angle });
     let hit = (angle(), any::<bool>()).prop_map(|(angle, is_new)| Hit { angle, is_new });
     prop_oneof![
+        12 => any_sight().prop_map(Step::Sight),
         8 => any_order().prop_map(Step::Order),
         3 => prop::option::weighted(0.8, stealth).prop_map(Step::Stealth),
         3 => prop::option::weighted(0.8, condition).prop_map(Step::Condition),
@@ -664,6 +787,15 @@ fn list<T>(items: Option<&[T]>, size: usize, write: impl Fn(Address, &T)) -> Add
         set(event, 0x8, items.len() as u32);
         set(event, 0x10, items.len() as u32);
         set(event, 0x18, true);
+    }
+    event
+}
+
+/// A `BSTOptional` with a `bool` in it.
+fn yes_or_no(answer: Option<bool>) -> Address {
+    let event = memory(0x10);
+    if let Some(is_so) = answer {
+        set(event, 0, [is_so, true]);
     }
     event
 }
@@ -704,11 +836,15 @@ struct Both {
     our_movie: Running,
     theirs: Theirs,
     world: World,
+    objects: marks::Objects,
+    /// What can have a marker.
+    targets: Vec<ReferenceKey>,
 }
 
 impl Both {
     fn new(given: &Given, colors: &GameColors, cast: Cast) -> Self {
         let mut world = World::new(given.clone());
+        let objects = marks::Objects::new(&mut world);
         let mut engine = Engine { colors: *colors, is_loading: given.is_loading, ..Engine::default() };
         engine.player = Player {
             can_move: !given.cannot_move,
@@ -723,13 +859,17 @@ impl Both {
             }
             movie
         });
+        let Rect { left, top, right, bottom } = our_movie.visible_frame();
+        engine.sights.area = Area { first: [left, top], last: [right, bottom] };
         set_colors(colors);
         let mut ours = Ours::new(cast.parts(), engine);
         assert_eq!(ours.receive(&mut our_movie, MessageKind::Show), Reaction::Handled);
         let theirs = Theirs::new(their_movie, &mut world, cast);
         // `HUDMenu::InitializeHUD`
         call!(0x1_4127_9470, (Address), theirs.menu);
-        let mut both = Self { ours, our_movie, theirs, world };
+        let mut references = References::default();
+        let targets = (1..).map(|id| references.add(Reference::object(FormId(id))).unwrap()).take(marks::TARGETS);
+        let mut both = Self { ours, our_movie, theirs, world, objects, targets: targets.collect() };
         // In the game, whoever knows a value is there first, and answers at once that there is none yet.
         for step in [Step::Condition(None), Step::Light(None), Step::Explosives(None), Step::Hits(None)] {
             both.tell(&step);
@@ -753,11 +893,70 @@ impl Both {
         }
     }
 
+    fn tell_sight(&mut self, sight: &Sight) {
+        let Self { ours, theirs, objects, targets, .. } = self;
+        let engine = &mut ours.engine;
+        match sight {
+            Sight::Mark(seen, direction) => {
+                let sights = &mut engine.sights;
+                sights.direction = *direction;
+                sights.view = marks::view(direction[0]);
+                let settings = sights.compass.markers;
+                sights.markers = seen.iter().map(|seen| seen.marker(targets, &settings)).collect();
+                objects.tell(sights);
+            }
+            Sight::LongSubtitle(subtitle) => {
+                theirs.tell(Place::Compass, 0x568, 0x1_40a2_0440, yes_or_no(subtitle.map(|LongSubtitle(is)| is)));
+                match subtitle {
+                    Some(subtitle) => engine.long_subtitle.tell(*subtitle),
+                    None => engine.long_subtitle.clear(),
+                }
+            }
+            Sight::Waits(is_waiting) => engine.sights.is_waiting = *is_waiting,
+            Sight::Aim(aim) => {
+                let event = memory(0x10);
+                match aim {
+                    Some(aim) => {
+                        set(event, 0, marks::number(*aim));
+                        set(event, 4, true);
+                        engine.aim.tell(*aim);
+                    }
+                    None => engine.aim.clear(),
+                }
+                theirs.tell(Place::Crosshair, 0x5c8, 0x1_40a1_76b0, event);
+            }
+            Sight::Crime(crime) => {
+                theirs.tell(Place::Crosshair, 0x5e8, 0x1_40a2_6540, yes_or_no(crime.map(|IsCrime(is)| is)));
+                match crime {
+                    Some(crime) => engine.crime.tell(*crime),
+                    None => engine.crime.clear(),
+                }
+            }
+            Sight::Spread(spread, lens, [is_first_person, is_mounted]) => {
+                let sights = &mut engine.sights;
+                (sights.spread, sights.lens) = (*spread, *lens);
+                (sights.is_first_person, sights.is_mounted) = (*is_first_person, *is_mounted);
+                objects.tell(sights);
+            }
+            Sight::Wish([compass, crosshair, floating], alpha) => {
+                let sights = &mut engine.sights;
+                sights.compass.strip.is_shown = *compass;
+                sights.compass.floating.is_shown = *floating;
+                (sights.crosshair.is_shown, sights.crosshair.alpha) = (*crosshair, *alpha);
+                objects.tell(sights);
+            }
+        }
+    }
+
     /// Lets both know what is new, before the next frame.
     fn tell(&mut self, step: &Step) {
-        let Self { ours, our_movie, theirs, world } = self;
+        if let Step::Sight(sight) = step {
+            return self.tell_sight(sight);
+        }
+        let Self { ours, our_movie, theirs, world, .. } = self;
         let engine = &mut ours.engine;
         match step {
+            Step::Sight(_) => unreachable!("`tell_sight` has them"),
             Step::Order(order) => {
                 let reaction = ours.take(our_movie, &order.message());
                 assert_eq!(orders::give(theirs.menu, 0, Some(orders::data_of(order))), reaction);
@@ -852,7 +1051,8 @@ impl Both {
     }
 
     fn frame(&mut self, milliseconds: u32) {
-        let Self { ours, our_movie, theirs, world } = self;
+        let Self { ours, our_movie, theirs, world, objects, .. } = self;
+        objects.prepare(&ours.engine.sights, &orders::modes(theirs.menu));
         let seconds = milliseconds as f32 / 1000.0;
         let moment = &mut ours.engine.moment;
         moment.milliseconds += u64::from(milliseconds);
@@ -948,10 +1148,8 @@ fn read_all(movie: &mut Running) -> Vec<Reading> {
 /// Lets both do these steps, and compares them after each.
 fn compare(given: &Given, colors: &GameColors, cast: Cast, steps: &[Step]) -> Result<(), TestCaseError> {
     let mut both = Both::new(given, colors, cast);
-    if cast == Cast::Meters {
-        // The HUD gives each part one color when it opens. Those that have several put that right in the first frame.
-        both.frame(0);
-    }
+    // The HUD gives each part one color when it opens. Those that have several put that right in their first frame.
+    both.frame(0);
     let different = both.differences();
     prop_assert!(different.is_empty(), "at the beginning: {different:#?}");
     prop_assert_eq!(both.ours.engine.modes(), orders::modes(both.theirs.menu));
@@ -969,9 +1167,15 @@ fn compare(given: &Given, colors: &GameColors, cast: Cast, steps: &[Step]) -> Re
 }
 
 /// Series for what is rare by chance.
-fn chosen_steps() -> [Vec<Step>; 4] {
+fn chosen_steps() -> [Vec<Step>; 6] {
     let flash = || Step::Order(Order::FlashMeter(LIFE));
     let arrive = |place: &str| Step::Order(Order::ShowLocation(place.into()));
+    let aim = |aim| Step::Sight(Sight::Aim(Some(aim)));
+    let aims_from = |is_first_person, is_mounted| {
+        let spread = Spread { least: 0.01, most: 0.05, now: 0.03 };
+        let lens = Lens { picture_width: 1920, field_of_view: 70.0 };
+        Step::Sight(Sight::Spread(Some(spread), lens, [is_first_person, is_mounted]))
+    };
     let hits = Step::Hits(Some(Hits(vec![Hit { angle: 1.0, is_new: true }])));
     [
         // A bar blinks until it is done, and then once more.
@@ -991,6 +1195,20 @@ fn chosen_steps() -> [Vec<Step>; 4] {
             arrive("Concord"),
             Step::Wait(3, 33),
         ],
+        // Who rides and does not look along the gun has no crosshair.
+        vec![
+            aim(Aim::Gun),
+            aims_from(false, true),
+            Step::Wait(9, 33),
+            aims_from(true, true),
+            Step::Wait(9, 33),
+            aim(Aim::Sights),
+            Step::Wait(9, 33),
+            aims_from(false, false),
+            Step::Wait(9, 33),
+        ],
+        // There is only room for two digits: 99 is shown, and 100 is not.
+        vec![Step::Sight(Sight::Mark(marks::Seen::quests(&[9_999.0, 10_000.0, 10_099.0, 950.0]), [0.0; 2]))],
     ]
 }
 
@@ -1022,8 +1240,8 @@ fn compare_many(cast: Cast, chosen: impl IntoIterator<Item = (Given, Vec<Step>)>
     let player = prop_oneof![3 => Just(Given::default()), 1 => player];
     let mut game = game();
     set_usual_settings(&game);
-    let _stand_ins = stand_ins(&mut game);
-    let _meters = meters::stand_ins(&mut game);
+    let (_stand_ins, _sights, _meters) =
+        (stand_ins(&mut game), marks::stand_ins(&mut game), meters::stand_ins(&mut game));
     // The cockpit has a test of its own.
     // SAFETY: `PowerArmorGeometry::UpdatePowerArmorHUD` has one argument, and nobody looks for what it does.
     let _replaced = unsafe { Replaced::new(&mut game, [(0x1_4127_a3e0, nothing as *const c_void)]) };
@@ -1092,6 +1310,91 @@ fn the_compass_of_the_cockpit_learns_the_modes() {
     });
 }
 
+/// The game's `PowerArmorHUDCompass` and ours, in two movies of the cockpit's compass.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn the_compass_of_the_cockpit_shows_the_same() {
+    const COCKPIT: &str = r"Interface\PowerArmorHUDMenu.swf";
+    let mut game = game();
+    set_usual_settings(&game);
+    let (_stand_ins, _sights) = (stand_ins(&mut game), marks::stand_ins(&mut game));
+    game.with_scaleform(files(), |_| {
+        let mut world = World::new(Given::default());
+        let objects = marks::Objects::new(&mut world);
+        world.set_global(0x1_45a6_01b0, memory(0x180) as u64);
+        let colors = GameColors { hud: [0.1, 0.9, 0.2], warning: [0.9, 0.1, 0.0], ..GameColors::default() };
+        set_colors(&colors);
+        let [mut ours, mut theirs] = [(); 2].map(|()| Running::open(COCKPIT));
+
+        let root = theirs.variable("root1");
+        let (root, compass) = (theirs.raw(&root), memory(0x600));
+        let path = c"CompassWidget_mc".as_ptr();
+        call!(0x1_40a1_cc50, (Address, *const Raw, *const c_char) -> Address, compass, &root, path);
+        let _ends = Borrowed(compass);
+
+        let mut engine = Engine { colors, ..Engine::default() };
+        let mut menu =
+            (power_armor::kind::<Engine>(|scene, clip| Box::new(Compass::in_cockpit(scene, clip))).open)(&mut engine);
+        let mut behavior = hud::kind::<Engine>([]).behavior;
+        let show = Message { menu: GameMenu::PowerArmorHud.name(), kind: MessageKind::Show, payload: Payload::None };
+        let mut references = References::default();
+        let targets: Vec<_> =
+            (1..).map(|id| references.add(Reference::object(FormId(id))).unwrap()).take(marks::TARGETS).collect();
+
+        let mut runner = TestRunner::new(cases(1));
+        let steps = prop::collection::vec(prop::collection::vec(marks::any_seen(), 0..10), 60);
+        let steps = steps.new_tree(&mut runner).unwrap().current();
+        let mut times_seen = 0;
+        for (number, seen) in steps.iter().enumerate() {
+            // It is there in power armor, but not in the Pip-Boy's own mode on a screen without it.
+            let modes: &[Mode] = if number % 9 == 8 { &[Mode::PowerArmor, Mode::Pause] } else { &[Mode::PowerArmor] };
+            let direction = number as f32 * 0.7 - 20.0;
+            let sights = &mut engine.sights;
+            (sights.direction, sights.view) = ([direction, 0.3], marks::view(direction));
+            // What hides the compass of the HUD does not hide this one.
+            (sights.compass.strip.is_shown, sights.is_waiting) = (number % 2 == 0, number % 3 == 0);
+            let settings = sights.compass.markers;
+            sights.markers = seen.iter().map(|seen| seen.marker(&targets, &settings)).collect();
+            objects.tell(sights);
+            objects.prepare(sights, modes);
+            set(get::<Address>(0x1_45a6_01b0 as Address, 0), 0x15c, hud::modes::shows_cockpit(modes));
+            engine.modes.tell(modes.to_vec());
+            engine.moment = Moment { seconds: 0.033, ..engine.moment };
+            world.set_time(0, 0.033);
+
+            let cursor = &mut Cursor::default();
+            let (movie, engine, behavior) = (&mut ours, &mut engine, &mut behavior);
+            let reach = &mut Reach { movie, engine, behavior, cursor, open: &[], functions: &[], added: &[] };
+            if number == 0 {
+                assert_eq!(menu.receive(&show, reach), Reaction::Handled);
+            }
+            menu.update(0.033, reach);
+            ours.advance(0.033, &mut Nobody);
+
+            // `HUDComponentBase::UpdateHUDMode`, if there is another mode, and `HUDCompassBase::UpdateDisplayObject`.
+            if number == 0 || number % 9 == 8 || number % 9 == 0 {
+                let (list, names) = (memory(0x20), memory(0x20));
+                for (index, mode) in modes.iter().enumerate() {
+                    set(names, index * 8, name(mode.text()));
+                }
+                set(list, 0, names);
+                set(list, 0x10, modes.len() as u32);
+                call!(0x1_40a2_2c10, (Address, Address), compass, list);
+            }
+            call!(0x1_40a1_bcf0, (Address), compass);
+            theirs.advance(0.033, &mut Nobody);
+
+            let (ours, theirs) = (read_all(&mut ours), read_all(&mut theirs));
+            assert_eq!(ours.len(), theirs.len(), "{number}");
+            for (ours, theirs) in ours.iter().zip(&theirs) {
+                assert!(is_same(ours, theirs), "{number}: {ours:?} and {theirs:?}");
+            }
+            times_seen += u32::from(hud::modes::shows_cockpit(modes) && !seen.is_empty());
+        }
+        assert!(times_seen > 30);
+    });
+}
+
 /// How many series are compared. Others can be asked for with `F4_CASES`.
 fn count() -> u32 {
     std::env::var("F4_CASES").ok().and_then(|cases| cases.parse().ok()).unwrap_or(40)
@@ -1103,4 +1406,8 @@ extern "win64" fn nothing() {}
 fn set_usual_settings(game: &Game) {
     let _: (Fading, widgets::Naming, widgets::Recovering) = (game.settings(0), game.settings(0), game.settings(0));
     let _: (widgets::Pointing, Staying) = (game.settings(0), game.settings(0));
+    let _: (compass::Strip, compass::Floating) = (game.settings(0), game.settings(0));
+    let _: (f4_ui::hud::markers::Settings, crosshair::Settings) = (game.settings(0), game.settings(0));
+    // `HUDMenuUtils::InitializeMarkerDistances`
+    call!(0x1_40ae_2750, (),);
 }
