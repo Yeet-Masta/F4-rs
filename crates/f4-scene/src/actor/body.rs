@@ -189,3 +189,99 @@ fn put_on<'a>(
         places[place] = Some(Layer { armor: armor.id, model, shows });
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testing::{forms, record};
+
+    const HUMAN: u32 = 0x800;
+    const GHOUL: u32 = 0x801;
+
+    fn race(id: u32, fields: &[(&str, &[u8])]) -> Vec<u8> {
+        record("RACE", id, 0, fields)
+    }
+
+    /// A model for a race on these places, with a priority and a file for men.
+    fn model(id: u32, race: u32, places: u32, priority: u8, more: &[(&str, &[u8])]) -> Vec<u8> {
+        let file = format!("{id:x}.nif\0");
+        let priorities = [priority, priority, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        let fields: [(&str, &[u8]); 4] = [
+            ("BOD2", &places.to_le_bytes()),
+            ("RNAM", &race.to_le_bytes()),
+            ("DNAM", &priorities),
+            ("MOD2", file.as_bytes()),
+        ];
+        record("ARMA", id, 0, &[&fields[..], more].concat())
+    }
+
+    /// A piece on these places, with its number and its models with theirs.
+    fn piece(id: u32, places: u32, index: u16, models: &[(u16, u32)]) -> Vec<u8> {
+        let models: Vec<_> = models.iter().map(|(number, model)| (number.to_le_bytes(), model.to_le_bytes())).collect();
+        let (places, index) = (places.to_le_bytes(), [0, index, 0, 0].map(u16::to_le_bytes));
+        let mut fields: Vec<(&str, &[u8])> = vec![("BOD2", &places), ("FNAM", index.as_flattened())];
+        fields.extend(models.iter().flat_map(|(number, model)| [("INDX", &number[..]), ("MODL", &model[..])]));
+        record("ARMO", id, 0, &fields)
+    }
+
+    fn seen(forms: &Forms, worn: &[u32], race: u32, is_female: bool) -> Vec<String> {
+        let worn = worn.iter().map(|&id| forms.armor.get(FormId(id)).unwrap());
+        let models = models_on(worn, forms.races.get(FormId(race)).unwrap(), is_female, forms);
+        models.into_iter().map(|look| look.model.path.clone().unwrap()).collect()
+    }
+
+    #[test]
+    fn clothes_cover_what_is_below() {
+        let forms = forms(&[
+            race(HUMAN, &[]),
+            race(GHOUL, &[("RNAM", &HUMAN.to_le_bytes())]),
+            model(0x900, HUMAN, 0b01, 0, &[]),
+            model(0x901, HUMAN, 0b10, 0, &[]),
+            model(0x902, HUMAN, 0b11, 5, &[("MOD3", b"coat of a woman.nif\0")]),
+            model(0x903, GHOUL, 0b01, 9, &[]),
+            piece(0xa00, 0b11, 0, &[(0, 0x900), (0, 0x901)]),
+            piece(0xa01, 0b01, 0, &[(0, 0x902)]),
+            piece(0xa02, 0b01, 0, &[(0, 0x903)]),
+        ]);
+        assert_eq!(seen(&forms, &[0xa00], HUMAN, false), ["900.nif", "901.nif"]);
+        // The coat is only on the first place, but its model covers both.
+        assert_eq!(seen(&forms, &[0xa00, 0xa01], HUMAN, false), ["902.nif"]);
+        assert_eq!(seen(&forms, &[0xa00, 0xa01], HUMAN, true), ["coat of a woman.nif"]);
+        // The armor of humans fits ghouls, but not the other way around.
+        assert_eq!(seen(&forms, &[0xa00], GHOUL, true), ["900.nif", "901.nif"]);
+        assert_eq!(seen(&forms, &[0xa00, 0xa02], HUMAN, false), ["900.nif", "901.nif"]);
+        assert_eq!(seen(&forms, &[0xa00, 0xa02], GHOUL, false), ["903.nif", "901.nif"]);
+    }
+
+    #[test]
+    fn the_number_of_a_piece_chooses_its_models() {
+        let models = [(0, 0x900), (1, 0x901), (3, 0x902)];
+        let forms = forms(&[
+            race(HUMAN, &[]),
+            model(0x900, HUMAN, 1 << 0, 0, &[]),
+            model(0x901, HUMAN, 1 << 1, 0, &[]),
+            model(0x902, HUMAN, 1 << 2, 0, &[]),
+            piece(0xa00, 0b111, 0, &models),
+            piece(0xa01, 0b111, 1, &models),
+            piece(0xa02, 0b111, 2, &models),
+            piece(0xa03, 0b111, 3, &models),
+        ]);
+        let seen = |piece| seen(&forms, &[piece], HUMAN, false);
+        assert_eq!(seen(0xa00), ["900.nif"]);
+        assert_eq!(seen(0xa01), ["900.nif", "901.nif"]);
+        // There is none with the number 2, so the one below it is taken.
+        assert_eq!(seen(0xa02), ["900.nif", "901.nif"]);
+        assert_eq!(seen(0xa03), ["900.nif", "902.nif"]);
+    }
+
+    #[test]
+    fn races_in_a_circle_end() {
+        let forms = forms(&[
+            race(HUMAN, &[("RNAM", &GHOUL.to_le_bytes())]),
+            race(GHOUL, &[("RNAM", &HUMAN.to_le_bytes())]),
+            model(0x900, 0x802, 1, 0, &[]),
+            piece(0xa00, 1, 0, &[(0, 0x900)]),
+        ]);
+        assert_eq!(seen(&forms, &[0xa00], HUMAN, false), [""; 0]);
+    }
+}

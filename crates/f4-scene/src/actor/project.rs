@@ -90,3 +90,33 @@ fn beside(folder: &str, path: &str) -> String {
     let stem = path.rsplit_once('.').map_or(&*path, |(stem, _)| stem);
     format!("{stem}.hkx")
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn files_name_others_from_the_folder_of_the_project() {
+        let folder = r"Actors\Dogmeat";
+        assert_eq!(beside(folder, r"Characters\Dogmeat.hkt"), r"Actors\Dogmeat\Characters\Dogmeat.hkx");
+        assert_eq!(beside(folder, r"..\Shared\rig.v2.HKX"), r"Actors\Shared\rig.v2.hkx");
+        assert_eq!(beside("", "rig"), "rig.hkx");
+    }
+
+    #[test]
+    fn animations_are_in_several_folders() {
+        let project = Project { folder: r"Actors\Dogmeat".to_owned(), skeleton: String::new() };
+        let places = |name| project.places_of(name, &[r"Actors\Dog\Animations"]).collect::<Vec<_>>();
+        let expected = [r"Actors\Dogmeat\Animations\MT\Walk.hkx", r"MT\Walk.hkx", r"Actors\Dog\Animations\MT\Walk.hkx"];
+        assert_eq!(places(r"MT\Walk"), expected);
+        assert_eq!(places(r"MT\Walk.HKX"), expected);
+        assert_eq!(places("Walk.1").last().unwrap(), r"Actors\Dog\Animations\Walk.1.hkx");
+    }
+
+    #[test]
+    fn files_that_cannot_be_read_are_errors() {
+        let missing = |_: &str| Err(Error::Invalid { position: 0, problem: "missing".to_owned() });
+        assert!(Project::load(r"Actors\Dogmeat\Dogmeat.hkx", missing).is_err());
+        assert!(Project::load(r"Actors\Dogmeat\Dogmeat.hkx", |_| Ok(vec![0; 100])).is_err());
+    }
+}

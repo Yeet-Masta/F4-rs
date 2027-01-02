@@ -51,3 +51,54 @@ fn halves(bytes: &[u8]) -> Option<Vec4> {
     let numbers = numbers.first_chunk::<4>()?;
     Some(Vec4::from(numbers.map(|number| f16::from_le_bytes(number).to_f32())))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn at(x: f32) -> Transform {
+        Transform { translation: Vec3::X * x, ..Transform::IDENTITY }
+    }
+
+    #[test]
+    fn spheres_move_with_their_bones() {
+        let sphere = Sphere { center: Vec3::X, radius: 1.0 };
+        let large = Transform { scale: 2.0, ..at(10.0) };
+        assert_eq!(bound([(large, sphere)]), Some(Sphere { center: Vec3::X * 12.0, radius: 2.0 }));
+        // From 0 on the left to 14 on the right.
+        assert_eq!(bound([(large, sphere), (at(0.0), sphere)]), Some(Sphere { center: Vec3::X * 7.0, radius: 7.0 }));
+        assert_eq!(bound([]), None);
+    }
+
+    /// A place, four factors and the numbers of four bones, of which the place has 16 or 32 bits for each number.
+    fn corner(position: [f32; 4], factors: [f32; 4], bones: [u8; 4], is_precise: bool) -> (VertexLayout, Vec<u8>) {
+        let half = |number: f32| f16::from_f32(number).to_le_bytes();
+        let (place, size, more) = if is_precise {
+            (position.map(f32::to_le_bytes).concat(), 4, 1 << 54)
+        } else {
+            (position.map(half).concat(), 2, 0)
+        };
+        let bits = (size + 3) | size << 28 | 1 << 44 | 1 << 50 | more;
+        (VertexLayout { bits }, [&place[..], factors.map(half).as_flattened(), &bones].concat())
+    }
+
+    #[test]
+    fn several_bones_share_a_corner() {
+        let bones = [at(0.0), at(8.0), at(100.0)];
+        for is_precise in [false, true] {
+            let moved = |factors, numbers| {
+                let (layout, bytes) = corner([1.0, 2.0, 3.0, 9.0], factors, numbers, is_precise);
+                corners(layout, &bytes.repeat(2), &bones)
+            };
+            let expected = |x: f32| Some(vec![Vec3::new(x, 2.0, 3.0); 2]);
+            assert_eq!(moved([1.0, 0.0, 0.0, 0.0], [1, 0, 0, 0]), expected(9.0));
+            assert_eq!(moved([0.5, 0.25, 0.25, 0.0], [0, 1, 2, 0]), expected(1.0 + 2.0 + 25.0));
+            // The last factor is what is left, whatever the file says.
+            assert_eq!(moved([0.25, 0.25, 0.25, 0.75], [0, 0, 0, 1]), expected(1.0 + 2.0));
+            // Bones without a part in it need not be there.
+            assert_eq!(moved([1.0, 0.0, 0.0, 0.0], [0, 7, 7, 7]), expected(1.0));
+            assert_eq!(moved([0.5, 0.5, 0.0, 0.0], [0, 7, 0, 0]), None);
+        }
+        assert_eq!(corners(VertexLayout { bits: 0 }, &[0; 16], &bones), None);
+    }
+}
