@@ -54,7 +54,7 @@ By default, they look at a part of the meshes, which takes 11 seconds in debug. 
 
 Left out of the comparison: where particles of systems with balls are (a mistake that `2-particles-rest` fixed; `tests/particles.rs` compares them), and `SwanWaterSplash.nif` after the two do not have as many any more. What turns to the camera is where the game has it in the test, as the game turns it when it draws; `Places::seen_from` has a test of its own, and `facing.rs` is proven elsewhere.
 
-Planted errors: 25. 24 were found at once, two of them only with `F4_ALL_MESHES`. Missed was the variation of how fast particles turn, which one mesh has and does not use in the test. `animations_change_the_number_that_they_mean` finds it now.
+Planted errors: 25. 22 were found at once, two of them only with `F4_ALL_MESHES`. Three were missed, and each has a test now that finds it: how much the speed of a turn varies (`animations_change_the_number_that_they_mean`), timelines taken for plain switches (`timelines_do_not_miss_keys_between_two_looks`), and systems that an animation hides (`animations_hide_particles_and_stop_modifiers`).
 
 Run in debug and release: `cargo test --locked`, and with `--include-ignored` the programs `particle_forces` and `particles`. In debug also the tests `effects` of `layers`. Clippy, `fmt`, `xtask tidy` and `xtask ledger` pass. Profiles: `exe base meshes plugins`.
 

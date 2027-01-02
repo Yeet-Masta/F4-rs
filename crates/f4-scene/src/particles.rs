@@ -467,4 +467,20 @@ mod tests {
         };
         assert_eq!((turn.speed, *strength), ([7.0, 8.0], 9.0));
     }
+
+    #[test]
+    fn animations_hide_particles_and_stop_modifiers() {
+        let mut cloud = cloud();
+        cloud.particles.push(Particle::default());
+        let mut system = System { controllers: Vec::new(), waits_for: None, cloud };
+        let mut after = |block, value| {
+            system.follow(&[moving::Change { block, value }], &mut Random::new(1));
+            (system.particles().len(), system.cloud.steps[1].active)
+        };
+        // Something else in the mesh is hidden, and then the system.
+        assert_eq!(after(7, Value::Shown(false)), (1, true));
+        assert_eq!(after(0, Value::Shown(false)), (0, true));
+        assert_eq!(after(0, Value::Shown(true)), (1, true));
+        assert_eq!(after(3, Value::Active(false)), (1, false));
+    }
 }

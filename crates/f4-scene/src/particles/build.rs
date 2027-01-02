@@ -524,3 +524,28 @@ pub fn colors(mesh: &Nif, interpolator: Link) -> Option<Keys<Vec3>> {
 fn constant<T>(value: T) -> Keys<T> {
     Keys { keys: vec![Key { time: 0.0, value, tangents: None, tcb: None }], curve: Curve::Step }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn timelines_do_not_miss_keys_between_two_looks() {
+        let key = |(time, value)| Key { time, value, tangents: None, tcb: None };
+        // It is off for a tenth of a second.
+        let keys = [(0.0, 1), (1.0, 0), (1.1, 1)].map(key).to_vec();
+        let interpolator = || Box::new(ValueInterpolator { value: 2, keys: Link(Some(0)) });
+        let blocks = vec![
+            Block::NiBoolData(Box::new(Keys { curve: Curve::Step, keys })),
+            Block::NiBoolInterpolator(interpolator()),
+            Block::NiBoolTimelineInterpolator(interpolator()),
+        ];
+        let mesh = Nif { blocks, roots: Vec::new() };
+        let look = |block| {
+            let mut on_off = on_off(&mesh, Link(Some(block))).unwrap();
+            [0.5, 0.9, 1.2, 1.3].map(|time| on_off.at(time))
+        };
+        assert_eq!(look(1), [true; 4]);
+        assert_eq!(look(2), [true, true, false, true]);
+    }
+}
