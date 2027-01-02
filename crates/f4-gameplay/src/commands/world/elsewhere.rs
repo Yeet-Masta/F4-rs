@@ -29,6 +29,10 @@ pub enum Wish {
         /// For how long.
         seconds: f32,
     },
+    /// Everything outside is this wet, from 0 to 1, until the weather changes that.
+    Wetness(f32),
+    /// The rain is this strong, from 0 to 1, until the weather changes that.
+    Rain(f32),
     /// The camera shakes.
     ShakeCamera {
         /// How hard, from 0 to 1.
@@ -84,6 +88,16 @@ pub fn go_to_world(game: &mut Running<'_>, call: &Call<'_>) -> Option<f32> {
     let given = Given::to(call);
     let Some(world) = given.link(0) else { return DONE };
     ask(game, call, Wish::Enter(Place::Square(world, square(given, [1, 2]))))
+}
+
+/// `SetWetnessLevel wetness`
+pub fn wet(game: &mut Running<'_>, call: &Call<'_>) -> Option<f32> {
+    ask(game, call, Wish::Wetness(Given::to(call).number(0, 0.0)))
+}
+
+/// `SetRainLevel strength`
+pub fn rain(game: &mut Running<'_>, call: &Call<'_>) -> Option<f32> {
+    ask(game, call, Wish::Rain(Given::to(call).number(0, 0.0)))
 }
 
 /// `SetRumble heavy light seconds`

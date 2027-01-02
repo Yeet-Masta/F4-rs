@@ -95,6 +95,7 @@ const EXTRA_OF_CELL: usize = 0x48;
 
 const PLAYER: usize = 0x1_45aa_4388;
 const DATA_HANDLER: usize = 0x1_458c_f080;
+const SHADERS: usize = 0x1_4672_1b70;
 const PLAY_CREDITS: usize = 0x1_458d_3060;
 
 /// Stand-ins for functions of the game.
@@ -657,6 +658,38 @@ impl Original {
         call!(self.game, 0x1_4008_f990, fn(Object) -> u32, extra)
     }
 
+    /// How wet everything is for the shaders, and how strong the rain is.
+    pub fn downpour(&self) -> [f32; 2] {
+        // SAFETY: the game has a pointer to what all shaders share there.
+        read(unsafe { *self.game.global::<Object>(SHADERS) }, 0x2f8)
+    }
+
+    /// Whether blocks for the game run while this many menus stop it, or without any menus yet.
+    pub fn is_time_for_game(&self, menus: Option<u32>) -> bool {
+        const MENUS: usize = 0x1_458d_0898;
+        let ui = menus.map_or(0, |count| {
+            let ui = room(0x400);
+            write(ui, 0x1e0, count);
+            ui
+        });
+        self.global(MENUS, ui);
+        let mut value = 0.5;
+        call!(
+            self.game,
+            0x1_404f_62e0,
+            fn(Object, Object, Object, Object, Object, Object, &mut f32) -> bool,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            &mut value,
+        );
+        self.global::<Object>(MENUS, 0);
+        value == 1.0
+    }
+
     /// Whether the credits are wanted.
     pub fn plays_credits(&self) -> f32 {
         // SAFETY: the game has a pointer to a global there.
@@ -718,4 +751,5 @@ fn make_forms(game: &Game) {
     global(0x1_45a7_3360, room(0x400));
     global(0x1_45aa_4278, room(0x100));
     global(PLAY_CREDITS, room(0x40));
+    global(SHADERS, room(0x400));
 }

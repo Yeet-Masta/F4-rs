@@ -31,13 +31,8 @@ pub fn all(game: &Game) -> Vec<Asked> {
 }
 
 impl Asked {
-    /// The command with this name.
-    pub fn named(game: &Game, name: &str) -> Self {
-        let command = COMMANDS.iter().find(|command| &*command.name == name);
-        Self::read(game, command.unwrap_or_else(|| panic!("there is no command {name}")))
-    }
-
-    fn read(game: &Game, command: &'static Command) -> Self {
+    /// A command, with what the game's table says of it.
+    pub fn read(game: &Game, command: &'static Command) -> Self {
         /// Where the tables are, and the number of the first command in each.
         const TABLES: [(u16, usize); 2] = [(0x1000, 0x1_436f_6dd0), (0x100, 0x1_4370_6dc0)];
         const SIZE: usize = 0x50;

@@ -62,7 +62,11 @@ struct AfterLine(Vec<WorldWish>);
 impl Elsewhere for AfterLine {
     fn take(&mut self, wish: WorldWish) -> Option<WorldWish> {
         match wish {
-            WorldWish::Enter(_) | WorldWish::Stand { .. } | WorldWish::Rumble { .. } => {
+            WorldWish::Enter(_)
+            | WorldWish::Stand { .. }
+            | WorldWish::Rumble { .. }
+            | WorldWish::Wetness(_)
+            | WorldWish::Rain(_) => {
                 self.0.push(wish);
                 None
             }
@@ -99,6 +103,9 @@ impl Game {
                 self.go_to(place, Viewpoint { pitch: angle.x, ..Viewpoint::standing(position, angle) });
             }
             WorldWish::Rumble { strengths, seconds } => self.hands.shake(strengths, seconds),
+            // Without wet surfaces in the settings, the next step of the weather dries them again.
+            WorldWish::Wetness(wetness) => self.day.downpour.wetness = wetness,
+            WorldWish::Rain(rain) => self.day.downpour.rain = rain,
             WorldWish::ShakeCamera { .. } => {}
         }
     }

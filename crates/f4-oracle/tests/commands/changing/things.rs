@@ -24,7 +24,7 @@ use glam::Vec3;
 
 use super::{
     super::asking::{Asked, Typed, bits},
-    any,
+    any, command,
     forms::{self, AT, CELLS, KINDS, MAP_MARKER, SQUARE, WORLD},
     original::{Now, Object, Original, SEEN_FLAGS, Start, find},
 };
@@ -305,7 +305,7 @@ fn commands_change_the_same() {
     let mut said = BTreeMap::<&str, usize>::new();
     for _ in 0..WORLDS {
         let mut both = Both::new(&forms, &mut random);
-        let commands = COMMANDS.map(|name| Asked::named(&both.original.game, name));
+        let commands = COMMANDS.map(|name| command(&both.original.game, name));
         for _ in 0..LINES {
             let command = &commands[random.below(commands.len() as u32) as usize];
             let name = &*command.command.name;
@@ -315,7 +315,7 @@ fn commands_change_the_same() {
             let about = random.below(count) as usize;
             *said.entry(name).or_default() += both.carry_out(command, about, &given).len();
         }
-        let delete = Asked::named(&both.original.game, "MarkForDelete");
+        let delete = command(&both.original.game, "MarkForDelete");
         let player = both.things.len() - 1;
         both.carry_out(&delete, player, &[]);
         both.carry_out(&delete, random.below(player as u32) as usize, &[]);

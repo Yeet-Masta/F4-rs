@@ -13,7 +13,7 @@ use f4_gameplay::{
     scripts::form_list::AddedForms,
     statistics::Statistics,
 };
-use f4_script::console::Argument;
+use f4_script::console::{Argument, Call, World};
 use f4_world::{
     Reference,
     cells::{self, Clock, Place},
@@ -23,8 +23,8 @@ use f4_world::{
 use glam::Vec3;
 
 use super::{
-    super::asking::{Asked, Typed, bits},
-    any,
+    super::asking::{COMMANDS, Typed, bits},
+    any, command,
     forms::{self, KEYWORD, LIST, LOCATIONS, MESSAGE, MESSAGE_TITLE, ROOMS, SQUARE, WEATHER, WORLD},
     original::{Original, Start, find},
     things::{NoFiles, PLAYER, place},
@@ -57,6 +57,8 @@ impl Elsewhere for Notes {
                 let [position, angle] = [position, angle].map(|vector| vector.to_array());
                 self.0.push(format!("player in {cell:x} of {world:x} at {position:?} turned {angle:?}"));
             }
+            Wish::Wetness(wetness) => self.0.push(format!("wet {wetness}")),
+            Wish::Rain(rain) => self.0.push(format!("rain {rain}")),
             Wish::Enter(Place::Room(_)) => return Some(wish),
         }
         None
@@ -110,14 +112,14 @@ impl Both {
 
     /// Carries out a command on both sides, and compares the value. Gives what the game said, and what came of it here.
     fn carry_out(&mut self, name: &str, given: &[Typed]) -> (Vec<String>, Ours) {
-        let command = Asked::named(&self.original.game, name);
-        let (value, said) = self.original.carry_out(&command, find(PLAYER), given);
+        let asked = command(&self.original.game, name);
+        let (value, said) = self.original.carry_out(&asked, find(PLAYER), given);
         let typed: Vec<Argument> = given.iter().map(|typed| typed.ours.clone()).collect();
         let (mut files, mut notes) = (NoFiles, Notes(Vec::new(), name == "CenterOnCell"));
         let mut running = Running::new(&mut self.engine, &mut files);
         running.parts =
             Parts { places: Some(&mut self.places), lists: Some(&mut self.lists), elsewhere: Some(&mut notes) };
-        let ours = carry_out(&mut running, &command.call(PLAYER, &typed));
+        let ours = carry_out(&mut running, &asked.call(PLAYER, &typed));
         let lines = running.lines;
         assert_eq!(bits(ours), bits(value), "{name} {typed:?}");
         (said, Ours { value, lines, wishes: notes.0 })
@@ -376,5 +378,37 @@ fn the_player_goes_to_the_same_place() {
             assert_eq!(said, ours.wishes);
             assert_eq!(said.len(), 1);
         }
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn it_gets_as_wet() {
+    let mut both = Both::new();
+    for level in [0.5, 0.0, 1.0, -2.0, 30.0] {
+        let given = [Typed::number(level)];
+        let (_, ours) = both.carry_out("SetWetnessLevel", &given);
+        let wet = ours.wishes;
+        let (_, ours) = both.carry_out("SetRainLevel", &given);
+        let [wetness, rain] = both.original.downpour();
+        assert_eq!([wet, ours.wishes].concat(), [format!("wet {wetness}"), format!("rain {rain}")]);
+        assert_eq!([wetness, rain], [level; 2]);
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn blocks_for_the_game_wait_for_menus() {
+    let mut both = Both::new();
+    for count in [None, Some(0), Some(1), Some(7)] {
+        let is_time = both.original.is_time_for_game(count);
+        // Only its name counts, and nobody gets at the real one.
+        let mut command = COMMANDS.named("GetSelf").unwrap().clone();
+        command.name = "GameMode".to_owned();
+        let call = Call { command: &command, about: None, arguments: &[] };
+        let mut files = NoFiles;
+        let mut running = Running::new(&mut both.engine, &mut files);
+        running.is_in_menu = count.is_some_and(|count| count > 0);
+        assert_eq!(World::is_time_for(&mut running, &call), is_time, "{count:?}");
     }
 }

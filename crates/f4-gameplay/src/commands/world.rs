@@ -77,6 +77,8 @@ pub fn carry_out(game: &mut Running<'_>, call: &Call<'_>) -> Option<f32> {
         "SetWeather" => sky::change_weather(game, call),
         "ForceWeather" => sky::set_weather(game, call),
         "ReleaseWeatherOverride" => sky::release_weather(game),
+        "SetWetnessLevel" => elsewhere::wet(game, call),
+        "SetRainLevel" => elsewhere::rain(game, call),
 
         "Sqrt" => game::square_root(call),
         "Log" => game::logarithm(call),

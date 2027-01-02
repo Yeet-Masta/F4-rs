@@ -119,10 +119,13 @@ pub fn set_scale(game: &mut Running<'_>, call: &Call<'_>) -> Option<f32> {
 
 /// `ModScale factor`, which makes nothing larger than twice its model or smaller than half of it.
 pub fn change_scale(game: &mut Running<'_>, call: &Call<'_>) -> Option<f32> {
+    const LEAST: f32 = 0.5;
+    const MOST: f32 = 2.0;
     let key = subject(game, call)?;
     let size = size(game, key)? + Given::to(call).number(0, 0.0);
-    // What is no number becomes the least.
-    resize(game.engine, key, size.max(0.5).min(2.0))?;
+    // What is no number becomes the least, as in the original.
+    let size = if size.is_nan() { LEAST } else { size.clamp(LEAST, MOST) };
+    resize(game.engine, key, size)?;
     DONE
 }
 
