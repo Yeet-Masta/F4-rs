@@ -552,13 +552,17 @@ impl Drop for Theirs {
         let count: u32 = get(self.menu, 0x1f8);
         for index in (0..count as usize).rev() {
             let part: Address = get(self.menu, 0xf8 + index * 8);
-            let destroy: usize = get(get(part, 0), 0);
             // Only the meter was not made by the game.
-            let frees = u32::from(part != self.meter);
-            call!(destroy, (Address, u32) -> Address, part, frees);
+            destroy(part, part != self.meter);
         }
         call!(0x1_420f_16d0, (Address), get::<Address>(self.menu, 0x88));
     }
+}
+
+/// Calls the destructor of a part. Otherwise it would hear of the next colors, when its movie is gone.
+fn destroy(part: Address, frees: bool) {
+    let destroy: usize = get(get(part, 0), 0);
+    call!(destroy, (Address, u32) -> Address, part, u32::from(frees));
 }
 
 /// Something new about the compass, the crosshair, or what floats.
@@ -1270,6 +1274,7 @@ fn the_compass_of_the_cockpit_shows_the_same() {
             times_seen += u32::from(hud::modes::shows_cockpit(modes) && !seen.is_empty());
         }
         assert!(times_seen > 30);
+        destroy(compass, false);
     });
 }
 
