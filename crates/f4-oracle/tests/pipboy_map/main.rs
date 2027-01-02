@@ -3,6 +3,8 @@
 
 mod local_map;
 #[path = "../pipboy/original.rs"]
+#[expect(dead_code, reason = "the tests of the other pages need more of it")]
 mod original;
+mod page;
 mod stage;
 mod tree;

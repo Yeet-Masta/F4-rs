@@ -11,7 +11,7 @@ use std::{
     sync::{Mutex, OnceLock, PoisonError},
 };
 
-use f4_core::random::Random;
+use f4_core::{name::Name, random::Random};
 use f4_formats::plugin::{self, Header, Item, Tag};
 use f4_forms::{
     Any, FormId, Forms, Link,
@@ -27,9 +27,12 @@ use f4_oracle::{
     game::{Game, text},
     records::GameForm,
 };
-use f4_ui::pipboy::map::{
-    Change, Corners, Guide, Known, Objective, Player, SettlementValue,
-    way::{Goal, Way, WayDoor},
+use f4_ui::pipboy::{
+    data::{Group, Tree, Value},
+    map::{
+        Change, Corners, Guide, Known, Objective, Player, SettlementValue,
+        way::{Goal, Way, WayDoor},
+    },
 };
 use f4_world::{
     Reference, ReferenceKey, References,
@@ -1173,6 +1176,51 @@ impl Stage {
         self.corners = Some(Corners { north_west, north_east, south_west });
         let corners = [north_west, north_east, south_west].map(|corner| corner.extend(1.0).to_array());
         NOW.with_borrow_mut(|now| now.corners = corners);
+    }
+
+    /// The numbers of the locations that share what they have.
+    pub fn linked_locations(&self) -> Vec<[u32; 2]> {
+        let links = self.links.pairs(Link::new(FormId(SHARE)));
+        links.iter().map(|link| link.map(|location| location.id.0)).collect()
+    }
+
+    pub fn location_object(&self, location: Link<WorldLocation>) -> Object {
+        self.location_objects[(location.id.0 - LOCATIONS) as usize]
+    }
+
+    /// Whether a line to a settlement that is not on the map would end at a marker that is there, but not shown.
+    pub fn has_hidden_doors(&self, tree: &Tree) -> bool {
+        let map = tree.group(Group::Map);
+        let world = tree.member(map, Name::new("World"));
+        let places = world.and_then(|world| tree.member(world, Name::new("Locations")));
+        let places = places.map_or(&[][..], |places| tree.items(places));
+        let value = |place, name| tree.member(place, Name::new(name)).and_then(|value| tree.value(value));
+        let is_shown = |place| value(place, "Visible") == Some(&Value::Bool(true));
+        let has = |place, name, id: FormId| value(place, name) == Some(&Value::Unsigned(id.0));
+
+        let known = self.known();
+        let marker_of = |location: Link<WorldLocation>| Some(known.forms.get(location)?.data.marker?.id);
+        let is_on_map = |location: Link<WorldLocation>| {
+            places.iter().any(|place| is_shown(*place) && has(*place, "LocationFormId", location.id))
+        };
+        let is_hidden = |door| {
+            let marker = known.atlas.location_of(door, known.references, known.forms).and_then(marker_of);
+            marker.is_some_and(|marker| {
+                places.iter().any(|place| !is_shown(*place) && has(*place, "LocationMarkerFormId", marker))
+            })
+        };
+        let ends_at_hidden = |from, to| {
+            let key = |location| known.references.key(marker_of(location)?);
+            let ends = key(from).zip(key(to));
+            let way = ends.and_then(|ends| self.ways.get(&ends));
+            way.is_some_and(|way| way.doors.iter().any(|door| is_hidden(door.door)))
+        };
+        let links = self.links.pairs(Link::new(FormId(SHARE)));
+        links.iter().any(|&[one, other]| match (is_on_map(one), is_on_map(other)) {
+            (true, false) => ends_at_hidden(one, other),
+            (false, true) => ends_at_hidden(other, one),
+            _ => false,
+        })
     }
 
     /// The handle of something, by its key.

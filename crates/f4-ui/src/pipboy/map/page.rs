@@ -33,8 +33,9 @@ settings! {
     }
 }
 
-/// The name of the movie for a marker that the player put on the map. The movie translates it.
+/// The names for the marker that the player put on the map, and for their power armor. The movie translates them.
 const OWN_MARKER: &str = "$PlayerSetMarkerName";
+const POWER_ARMOR: &str = "$PowerArmorMarkerName";
 /// The picture of the world for worlds that have none.
 const USUAL_IMAGE: &str = r"Textures\Interface\Pip-Boy\WorldMap_d.dds";
 
@@ -68,14 +69,6 @@ pub trait Mapmaker: Host + Traveler {
     fn real_seconds(&self) -> f32;
 }
 
-/// What the movie shows first.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Center {
-    Quest(u32),
-    /// The marker with this number of a form.
-    Place(u32),
-}
-
 /// Shows [`Group::Map`].
 #[derive(Debug, Default)]
 pub struct MapPage {
@@ -84,8 +77,10 @@ pub struct MapPage {
     map: Option<Object>,
     /// What the movie fills with markers and corners.
     info: Option<Object>,
-    /// What another page wants to be shown.
-    center: Option<Center>,
+    /// The quest that another page wants to be shown. It comes before `center_place`.
+    center_quest: Option<u32>,
+    /// The marker that another page wants to be shown, by the number of its form.
+    center_place: Option<u32>,
     /// Whether the player has to be told at their first look at the map why they cannot travel.
     checks_travel: bool,
 }
@@ -160,19 +155,19 @@ impl MapPage {
     /// Shows what another page asked for, or else the player, in the middle of the map.
     fn center<E: Mapmaker>(&mut self, scope: Scope, reach: &mut Reach<'_, E>) {
         let tree = &reach.engine.pipboy().tree;
-        let wanted = self.center.take();
-        let found = match wanted {
-            Some(Center::Quest(quest)) => items(tree, scope, *names::QUESTS).find(|marker| {
+        let (quest, place) = (self.center_quest.take(), self.center_place.take());
+        let found = match (quest, place) {
+            (Some(quest), _) => items(tree, scope, *names::QUESTS).find(|marker| {
                 let quests = tree.member(*marker, *names::QUEST_IDS);
                 let quests = quests.map_or(&[][..], |quests| tree.items(quests));
                 quests.iter().any(|other| tree.value(*other) == Some(&data::Value::Unsigned(quest)))
             }),
-            Some(Center::Place(form)) => items(tree, Scope::World, *names::PLACES)
+            (None, Some(form)) => items(tree, Scope::World, *names::PLACES)
                 .find(|marker| value(tree, *marker, *names::MARKER_ID) == Some(&data::Value::Unsigned(form))),
-            None => None,
+            (None, None) => None,
         };
         let center = found.or_else(|| member(tree, scope, *names::PLAYER));
-        if wanted.is_some() && found.is_none() {
+        if (quest.is_some() || place.is_some()) && found.is_none() {
             reach.engine.request(Request::MenuSound("UIMenuCancel"));
         }
         if let Some(center) = center {
@@ -196,7 +191,7 @@ impl MapPage {
             add(marker, list, reach);
         }
         for (name, title, kind) in
-            [(*names::OWN_MARKER, OWN_MARKER, Kind::PlayerSet), (*names::POWER_ARMOR, "", Kind::PowerArmor)]
+            [(*names::OWN_MARKER, OWN_MARKER, Kind::PlayerSet), (*names::POWER_ARMOR, POWER_ARMOR, Kind::PowerArmor)]
         {
             let tree = &reach.engine.pipboy().tree;
             let marker = member(tree, scope, name).filter(|marker| is_true(tree, *marker, *names::IS_VISIBLE));
@@ -238,11 +233,12 @@ impl<E: Mapmaker> Part<E> for MapPage {
         }
         let tree = &reach.engine.pipboy().tree;
         let map = tree.group(Group::Map);
-        let texts: &[_] = match scope {
-            Scope::World => &[("CurrLocationName", *names::WORLD_NAME), ("WorldMapTextureName", *names::WORLD_IMAGE)],
-            Scope::Local => &[("CurrLocationName", *names::CELL_NAME)],
+        let place = match scope {
+            Scope::World => *names::WORLD_NAME,
+            Scope::Local => *names::CELL_NAME,
         };
-        let texts: Vec<_> = texts.iter().map(|(name, value)| (*name, movie_value(tree, map, *value))).collect();
+        let texts = [("CurrLocationName", place), ("WorldMapTextureName", *names::WORLD_IMAGE)];
+        let texts = texts.map(|(name, value)| (name, movie_value(tree, map, value)));
         for (name, text) in texts {
             reach.movie.set_member(info, name, text);
         }
@@ -252,8 +248,8 @@ impl<E: Mapmaker> Part<E> for MapPage {
         let argument = arguments.first().unwrap_or(&Value::Undefined);
         let number = argument.unsigned();
         match function {
-            "ShowQuestOnMap" => self.center = (number != 0).then_some(Center::Quest(number)),
-            "ShowWorkshopOnMap" => self.center = (number != 0).then_some(Center::Place(number)),
+            "ShowQuestOnMap" => self.center_quest = (number != 0).then_some(number),
+            "ShowWorkshopOnMap" => self.center_place = (number != 0).then_some(number),
             "RegisterMap" => {
                 self.map = argument.object().cloned();
                 self.invoke("onMapTexturesLoaded", &[], reach);

@@ -165,6 +165,21 @@ impl<'a> TheirMap<'a> {
         self.tell(0x1_40c2_4730, 0xa0, 0);
     }
 
+    /// Takes over all that happened in a frame.
+    pub fn follow(&self, stage: &Stage) {
+        for change in &stage.changes {
+            self.take(change, stage);
+        }
+        self.update();
+    }
+
+    /// The handle of what a marker of a place is for.
+    pub fn handle_of(&self, number: u32) -> Option<u32> {
+        let mut handle = 0_u32;
+        call!(self.game, 0x1_40c2_36d0, (usize, *mut u32, u32) -> usize, self.manager + Self::MAP, &mut handle, number);
+        Some(handle)
+    }
+
     /// The groups that are different are not any more.
     fn take_changes(&self) {
         call!(self.game, 0x1_40c0_6300, (usize), self.manager);
@@ -220,7 +235,7 @@ impl<'a> TheirMap<'a> {
     }
 
     /// Compares a value with all that is in it.
-    fn compare(&self, tree: &Tree, ours: Entry, theirs: Object, path: &str) -> usize {
+    pub fn compare(&self, tree: &Tree, ours: Entry, theirs: Object, path: &str) -> usize {
         // SAFETY: fields of every `PipboyValue`.
         let (number, is_changed) = unsafe { (field::<u32>(theirs, 8), field::<bool>(theirs, 0xc)) };
         let kind = self.kind(theirs);
@@ -325,10 +340,7 @@ fn the_same_things_are_on_the_map() {
             for step in 0..40 {
                 stage.changes = happen(game, &mut stage, &mut random);
                 ours.update(&mut tree, &stage);
-                for change in &stage.changes {
-                    theirs.take(change, &stage);
-                }
-                theirs.update();
+                theirs.follow(&stage);
                 let what = format!("round {round}, step {step}, after {:?}", stage.changes);
                 compared += theirs.compare(&tree, map, theirs.object(), &what);
                 count(&tree, map, &mut counts);

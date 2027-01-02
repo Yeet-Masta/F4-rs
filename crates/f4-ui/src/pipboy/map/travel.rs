@@ -49,24 +49,16 @@ impl Obstacle {
     }
 }
 
-/// What the player is carried by.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Ride {
-    /// Something that they steer, or that flies where they want.
-    Mount,
-    /// Something that carries passengers.
-    Passenger {
-        /// Whether its keywords have `PassengerMountCanFastTravel_DO`, or it is not known what it is.
-        can_travel: bool,
-    },
-}
-
 /// What there is to know of somebody who wants to travel.
 pub trait Traveler: Guide {
     /// What became of cells.
     fn cells(&self) -> &CellStates;
-    /// What carries the player.
-    fn ride(&self) -> Option<Ride>;
+    /// Whether the player rides or flies on somebody, also as a passenger.
+    fn is_on_mount(&self) -> bool;
+    /// Whether the player is a passenger of somebody.
+    fn is_passenger(&self) -> bool;
+    /// Whether who carries the player as a passenger has the keyword `PassengerMountCanFastTravel_DO`, or is not known.
+    fn can_mount_travel(&self) -> bool;
     /// Whether somebody hostile is near.
     fn has_enemies_near(&self) -> bool;
     /// Whether somebody is after the player because of a crime.
@@ -99,8 +91,7 @@ pub struct Survival<'a> {
 /// Why the player cannot travel to a marker, or anywhere at all without one. If there are several reasons, it is the one
 /// that the original tells.
 pub fn obstacle(to: Option<ReferenceKey>, traveler: &impl Traveler) -> Option<Obstacle> {
-    let ride = traveler.ride();
-    let is_passenger = matches!(ride, Some(Ride::Passenger { .. }));
+    let is_passenger = traveler.is_passenger();
     if !is_passenger && traveler.has_enemies_near() {
         Some(Obstacle::Enemies)
     } else if traveler.is_pursued() {
@@ -113,12 +104,12 @@ pub fn obstacle(to: Option<ReferenceKey>, traveler: &impl Traveler) -> Option<Ob
         Some(Obstacle::Load)
     } else if !is_passenger && traveler.is_in_air() {
         Some(Obstacle::InAir)
-    } else if traveler.is_helpless() || ride == Some(Ride::Passenger { can_travel: false }) {
+    } else if traveler.is_helpless() || is_passenger && !traveler.can_mount_travel() {
         Some(Obstacle::Helpless)
     } else if !can_leave(traveler) {
         Some(Obstacle::Cell)
     } else if let Some(marker) = to
-        && ride == Some(Ride::Mount)
+        && traveler.is_on_mount()
         && !traveler.can_land_at(marker)
     {
         Some(Obstacle::Landing)
@@ -142,5 +133,5 @@ fn can_leave(traveler: &impl Traveler) -> bool {
 pub fn survival_allows(to: Option<ReferenceKey>, traveler: &impl Traveler) -> bool {
     let Some(Survival { allows_all, allowed }) = traveler.survival() else { return true };
     let marker = to.and_then(|marker| traveler.known().references.get(marker));
-    allows_all || traveler.ride() == Some(Ride::Mount) || marker.is_some_and(|marker| allowed.contains(&marker.id()))
+    allows_all || traveler.is_on_mount() || marker.is_some_and(|marker| allowed.contains(&marker.id()))
 }
