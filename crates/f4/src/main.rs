@@ -53,7 +53,8 @@ usage: f4 inspect <file> [<path in it>]
        f4 walk ... by <list of keys> <folder for pictures>
 
   Does the same without a window, as a file says, and tells how long the pictures took. Its lines
-  are such as `hold 2.5 W Shift`, `look 90 0`, `mouse 100 -20` and `picture street`.
+  are such as `hold 2.5 W Shift`, `look 90 0`, `mouse 100 -20`, `picture street`
+  and `type getcurrenttime`, which types a line into the console and says what that prints.
 
   Without a Data folder, the game is the one in the current folder, beside this program, or in
   Steam. Both load what the player has chosen: settings, plugins, archives and loose files of

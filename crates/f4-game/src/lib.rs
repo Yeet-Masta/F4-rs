@@ -10,11 +10,13 @@ pub mod hands;
 pub mod load;
 pub mod picture;
 pub mod stage;
+mod typing;
 pub mod viewpoint;
 
 pub use self::{
     game::Game,
     picture::{Picture, Screen},
     stage::Stage,
+    typing::Typing,
     viewpoint::Viewpoint,
 };
