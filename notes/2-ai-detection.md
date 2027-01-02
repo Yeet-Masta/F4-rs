@@ -60,6 +60,8 @@ Made up in these tests: actors are memory with the fields that are read. What th
 
 **Left out of the comparison:** settings that make the formula for noises 0 / 0. The game takes the result for noticed in one place and for unnoticed in another.
 
+**Planted errors:** 63, one at a time, in all files but `rounds`. 60 were found. Of the other three, two change no result (a level of the formula is never 0, and two equal levels are the same whichever is taken), and one was in a check that was made twice. It is made once now.
+
 ## What was not tested
 
 - No line went through real physics, and no light was measured. Both need the systems above.
