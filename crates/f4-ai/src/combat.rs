@@ -1,6 +1,7 @@
 //! Fights: who fights whom and how it goes, the trees that choose what to do next, shapes in which it is dangerous, and
 //! the numbers that decide what somebody does.
 
+pub mod actor;
 pub mod aim;
 pub mod area;
 pub mod attacks;
