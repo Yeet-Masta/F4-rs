@@ -7,12 +7,12 @@ address,status,rust_path,note
 0x140046e70,todo,,
 0x140046ed0,ported,f4_forms::part::Part,
 0x140046f80,todo,,
-0x140047310,todo,,
+0x140047310,ported,f4_forms::instance::Assembly::group_of,crates/f4-oracle/tests/record_values/instances.rs::parts_fit_and_change_the_same
 0x140047410,todo,,
 0x140047620,ported,f4_forms::record::Field::links,
 0x140047740,ported,f4_forms::part::Part,
 0x1400478b0,ported,f4_forms::inheritance::take_traits,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
-0x140047980,todo,,
+0x140047980,ported,f4_forms::instance::Assembly::group_of,crates/f4-oracle/tests/record_values/instances.rs::parts_fit_and_change_the_same
 0x140047a20,dropped,,nothing in the executable refers to it
 0x140047a90,dropped,,nothing in the executable refers to it
 0x140047b10,generated,,
@@ -123,11 +123,11 @@ address,status,rust_path,note
 0x14004a5d0,dropped,,nothing in the executable refers to it
 0x14004a6c0,todo,,
 0x14004a7d0,todo,,
-0x14004a8d0,todo,,
+0x14004a8d0,ported,f4_forms::instance::choice::Assembler::assemble,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x14004b000,dropped,,nothing in the executable refers to it
 0x14004b070,dropped,,nothing in the executable refers to it
 0x14004b120,ported,f4_forms::template::Modifications,
-0x14004b240,todo,,
+0x14004b240,dropped,,"Sorts changes by operation in advance. They are applied by operation anyway, so it changes nothing"
 0x14004b390,todo,,
 0x14004b460,dropped,,nothing in the executable refers to it
 0x14004b4b0,dropped,,nothing in the executable refers to it
@@ -140,9 +140,9 @@ address,status,rust_path,note
 0x14004b9f0,dropped,,nothing in the executable refers to it
 0x14004ba30,dropped,,nothing in the executable refers to it
 0x14004ba70,dropped,,nothing in the executable refers to it
-0x14004baa0,todo,,
+0x14004baa0,ported,f4_forms::instance::choice::Collecting::collect,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x14004c2a0,dropped,,nothing in the executable refers to it
-0x14004c2f0,todo,,
+0x14004c2f0,ported,f4_forms::instance::choice::Collecting::pick_from,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x14004c530,dropped,,nothing in the executable refers to it
 0x14004c570,dropped,,nothing in the executable refers to it
 0x14004c5b0,dropped,,nothing in the executable refers to it
@@ -163,7 +163,7 @@ address,status,rust_path,note
 0x14004d020,dropped,,nothing in the executable refers to it
 0x14004d140,dropped,,nothing in the executable refers to it
 0x14004d1a0,dropped,,nothing in the executable refers to it
-0x14004d200,todo,,
+0x14004d200,ported,f4_forms::instance::choice::Collecting::remove_loose,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x14004d310,dropped,,nothing in the executable refers to it
 0x14004d3f0,dropped,,nothing in the executable refers to it
 0x14004d4d0,dropped,,nothing in the executable refers to it
@@ -235,25 +235,25 @@ address,status,rust_path,note
 0x1400504d0,todo,,
 0x140050580,ported,f4_forms::template::Template,
 0x140050720,dropped,,nothing in the executable refers to it
-0x140050810,todo,,
+0x140050810,ported,f4_forms::instance::choice::Assembler::fits,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x140050950,todo,,
 0x1400509e0,dropped,,nothing in the executable refers to it
-0x140050a40,todo,,
-0x140050a90,todo,,
-0x140050ae0,todo,,
-0x140050bd0,todo,,
+0x140050a40,ported,f4_forms::instance::choice::levels,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140050a90,ported,f4_forms::instance::choice::levels,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140050ae0,ported,f4_forms::instance::choice::Assembler::fits,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140050bd0,ported,f4_forms::instance::Buildable::lineage,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x140050c00,dropped,,only functions and tables that nothing uses refer to it
 0x140050c80,todo,,
 0x140050d00,ported,f4_forms::template::Template,
-0x140050ef0,todo,,
+0x140050ef0,ported,f4_forms::instance::choice::levels,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x140051060,todo,,
 0x1400510c0,ported,f4_forms::template::Template,
 0x140051140,ported,f4_forms::inheritance::take_part,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
-0x140051370,todo,,
+0x140051370,ported,f4_forms::instance::Buildable::lineage,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x140051400,ported,f4_forms::template::Template,
 0x140051600,todo,,
 0x140051700,todo,,
-0x1400517b0,todo,,
+0x1400517b0,ported,f4_forms::instance::choice::Assembler::choose,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x140051be0,dropped,,nothing in the executable refers to it
 0x140051c30,dropped,,nothing in the executable refers to it
 0x140051cb0,dropped,,nothing in the executable refers to it
@@ -269,7 +269,7 @@ address,status,rust_path,note
 0x140052080,dropped,,only functions and tables that nothing uses refer to it
 0x140052110,dropped,,nothing in the executable refers to it
 0x140052170,dropped,,nothing in the executable refers to it
-0x1400521e0,todo,,
+0x1400521e0,ported,f4_forms::instance::choice::Assembler::fits,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x1400522d0,dropped,,nothing in the executable refers to it
 0x140052320,dropped,,nothing in the executable refers to it
 0x140052390,dropped,,nothing in the executable refers to it
@@ -293,7 +293,7 @@ address,status,rust_path,note
 0x140052970,dropped,,nothing in the executable refers to it
 0x140052980,ported,f4_forms::template::Template,
 0x140052990,todo,,
-0x1400529a0,todo,,
+0x1400529a0,ported,f4_forms::instance::choice::Assembler::fits,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x140052a30,todo,,
 0x140052a40,dropped,,nothing in the executable refers to it
 0x140052a50,dropped,,nothing in the executable refers to it
@@ -491,8 +491,8 @@ address,status,rust_path,note
 0x140138e40,todo,,
 0x140138f10,todo,,
 0x140138f60,todo,,
-0x140138fc0,todo,,
-0x140139080,todo,,
+0x140138fc0,ported,f4_forms::instance::change::Block::set_impacts,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140139080,ported,f4_forms::instance::change::Block::set_material,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x140139150,generated,,
 0x140139240,dropped,,only functions and tables that nothing uses refer to it
 0x140139270,ported,f4_forms::destructible::Destructible,
@@ -672,10 +672,10 @@ address,status,rust_path,note
 0x1401413c0,todo,,
 0x1401414d0,todo,,
 0x1401414e0,todo,,
-0x140141640,todo,,
-0x1401416e0,todo,,
-0x140141840,todo,,
-0x140141880,todo,,
+0x140141640,ported,f4_forms::instance::change::Labels::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1401416e0,ported,f4_forms::instance::change::Labels::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140141840,ported,f4_forms::instance::change::Labels::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140141880,ported,f4_forms::instance::change::Labels::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x1401419f0,dropped,,nothing in the executable refers to it
 0x140141a40,dropped,,nothing in the executable refers to it
 0x140141aa0,dropped,,nothing in the executable refers to it
@@ -1141,8 +1141,8 @@ address,status,rust_path,note
 0x140150470,todo,,
 0x140150480,todo,,
 0x140150540,todo,,
-0x1401505a0,todo,,
-0x140150610,todo,,
+0x1401505a0,ported,f4_gameplay::inventory::worth::price,crates/f4-oracle/tests/inventories/worth.rs::things_weigh_and_cost_the_same
+0x140150610,ported,f4_gameplay::inventory::worth::price,crates/f4-oracle/tests/inventories/worth.rs::things_weigh_and_cost_the_same
 0x140150690,dropped,,nothing in the executable refers to it
 0x140150710,dropped,,nothing in the executable refers to it
 0x1401507a0,dropped,,nothing in the executable refers to it
@@ -1322,7 +1322,7 @@ address,status,rust_path,note
 0x1401554f0,todo,,
 0x140155510,todo,,
 0x140155560,todo,,
-0x140155580,todo,,
+0x140155580,ported,f4_forms::instance::change::Change::apply_to_amounts,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x1401556a0,ported,f4_forms::record::Field::links_with_numbers,
 0x1401558d0,todo,,
 0x140155b50,ported,f4_forms::class::Properties::read,
@@ -1482,7 +1482,7 @@ address,status,rust_path,note
 0x14015ac40,dropped,,only functions and tables that nothing uses refer to it
 0x14015ac50,dropped,,only functions and tables that nothing uses refer to it
 0x14015ac60,dropped,,only functions and tables that nothing uses refer to it
-0x14015acb0,todo,,
+0x14015acb0,ported,f4_gameplay::inventory::worth::Carried::full_health,crates/f4-oracle/tests/inventories/worth.rs::things_weigh_and_cost_the_same
 0x14015ad70,dropped,,nothing in the executable refers to it
 0x14015ae00,dropped,,nothing in the executable refers to it
 0x14015ae20,dropped,,only functions and tables that nothing uses refer to it
@@ -1888,7 +1888,7 @@ address,status,rust_path,note
 0x14016a220,todo,,
 0x14016a230,todo,,
 0x14016a240,todo,,
-0x14016a290,todo,,
+0x14016a290,ported,f4_gameplay::inventory::worth::Carried::weight,crates/f4-oracle/tests/inventories/worth.rs::things_weigh_and_cost_the_same
 0x14016a440,dropped,,nothing in the executable refers to it
 0x14016a4c0,dropped,,nothing in the executable refers to it
 0x14016a540,dropped,,nothing in the executable refers to it

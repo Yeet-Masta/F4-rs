@@ -638,6 +638,7 @@ dependencies = [
 name = "f4-oracle"
 version = "0.0.0"
 dependencies = [
+ "anyhow",
  "ba2",
  "encoding_rs",
  "f4-ai",
@@ -657,6 +658,7 @@ dependencies = [
  "f4-world",
  "flate2",
  "glam",
+ "half",
  "libc",
  "naga",
  "object",
@@ -720,6 +722,7 @@ dependencies = [
  "f4-forms",
  "f4-physics",
  "f4-render",
+ "f4-world",
  "glam",
  "half",
 ]

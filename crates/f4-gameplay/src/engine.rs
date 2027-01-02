@@ -3,7 +3,7 @@
 use f4_forms::Forms;
 use f4_physics::{Event, Physics};
 use f4_script::Request;
-use f4_world::{Message, References};
+use f4_world::{Message, References, cells::Cells};
 
 /// The state of the running game, one field for each of its parts.
 ///
@@ -19,6 +19,8 @@ pub struct Engine {
     pub forms: Forms,
     /// What is in the world now.
     pub references: References,
+    /// The cells around the player, and what is remembered about the others.
+    pub cells: Cells,
     /// The world of physics that the player is in, if they are in one.
     pub physics: Option<Box<dyn Physics>>,
     /// What happened in the last steps of physics. Each frame begins with an empty list.

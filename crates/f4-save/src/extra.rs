@@ -387,7 +387,7 @@ fields! {
 
     /// A limb that came off.
     pub struct LostLimb {
-        /// Where it was cut. In which unit is not known yet.
+        /// How far along the bone it was cut, in the units of the game.
         pub offset: f32,
         /// Which one it is.
         pub limb: u8,
