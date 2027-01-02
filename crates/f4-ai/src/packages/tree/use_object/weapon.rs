@@ -419,7 +419,7 @@ impl<T> Armed<T> {
     /// Notes that somebody has fired a weapon.
     pub fn note_shot(&mut self, shooter: ReferenceKey) {
         if self.attacker == Some(shooter) {
-            self.shots_fired += 1;
+            self.shots_fired = self.shots_fired.wrapping_add(1);
         }
     }
 

@@ -215,7 +215,8 @@ impl<T> Armed<T> {
         if self.shots_fired < self.shots {
             return;
         }
-        self.volleys_fired += 1;
+        // Somebody can go on forever, and the original begins again below zero as well.
+        self.volleys_fired = self.volleys_fired.wrapping_add(1);
         self.shots = -1;
         self.shots_fired = 0;
         let is_last = volleys(order).is_some_and(|volleys| i32::from(self.volleys_fired) >= volleys);
