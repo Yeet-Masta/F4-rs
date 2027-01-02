@@ -110,9 +110,8 @@ impl Levels {
     /// Makes sure that somebody is in the list for the attention that they have, and if they were found in a wrong one,
     /// in no other.
     fn stay(&mut self, actor: ActorKey) {
-        let Some(mind) = self.minds.get_mut(actor) else { return };
-        let attention = mind.attention;
-        if std::mem::take(&mut mind.is_misplaced) {
+        let Some(attention) = self.attention(actor) else { return };
+        if self.misplaced.remove(actor).is_some() {
             for other in [Attention::High, Attention::MiddleHigh, Attention::MiddleLow, Attention::Low] {
                 if other != attention {
                     self.lists.remove(actor, other);

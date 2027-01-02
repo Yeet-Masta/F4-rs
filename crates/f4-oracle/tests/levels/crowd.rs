@@ -283,7 +283,7 @@ fn the_same_crowd_walks_through_cells() {
     let mut seen = std::collections::BTreeMap::new();
     let mut frames = 0;
     // So many crowds, or more if somebody asks for it.
-    let crowds = if std::env::var_os("F4_ALL_CROWDS").is_some() { 3_000 } else { 60 };
+    let crowds = if std::env::var_os("F4_ALL_CROWDS").is_some() { 3_000 } else { 300 };
     for _ in 0..crowds {
         let mut both = start(&mut game, &mut random);
         for who in 0..CROWD {

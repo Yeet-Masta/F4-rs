@@ -217,7 +217,7 @@ impl Levels {
         }
         let Some(mind) = self.minds.get_mut(actor) else { return };
         if person.is_disabled || person.is_deleted || mind.attention != list {
-            mind.is_misplaced = true;
+            self.misplaced.insert(actor, ());
             self.lists.wait(actor);
             return;
         }

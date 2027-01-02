@@ -62,8 +62,6 @@ pub struct Mind {
     pub made_up_hours: f32,
     /// Whether somebody whom they follow lets them think, and not the lists.
     pub is_led: bool,
-    /// Whether they were found in a list that is not theirs.
-    is_misplaced: bool,
 }
 
 impl Mind {
@@ -76,7 +74,6 @@ impl Mind {
             last: LastThought { hour: Self::NEVER, day: 0 },
             made_up_hours: 0.0,
             is_led: false,
-            is_misplaced: false,
         }
     }
 
@@ -107,6 +104,8 @@ impl Mind {
 pub struct Levels {
     lists: Lists,
     minds: SecondaryMap<ActorKey, Mind>,
+    /// Who was found in a list that is not theirs. It is remembered also if they stop thinking and begin again.
+    misplaced: SecondaryMap<ActorKey, ()>,
     places: turns::Places,
 }
 
@@ -144,6 +143,7 @@ impl Levels {
         if let Some(mind) = self.minds.remove(actor) {
             self.lists.remove(actor, mind.attention);
         }
+        self.misplaced.remove(actor);
         self.lists.stop_waiting(actor);
     }
 
