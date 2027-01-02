@@ -99,8 +99,9 @@ fn nothing_of_a_room_is_left_behind_its_door() {
     play("doors", ("ConcordMuseum01", None), |running, screen| {
         let inside = around(running, screen);
         assert_eq!(inside.len(), 1);
-        for is_outside in [true, false] {
-            stand_before_door(running);
+        let (out, back) = doors_outside(running);
+        for (door, is_outside) in [(out, true), (back, false)] {
+            stand_before(door, running);
             let steps = script::read("hold 0.05 E\nhold 0.05").unwrap();
             follow(&steps, running, screen, Path::new("")).unwrap();
             arrive(running, screen);
@@ -116,27 +117,23 @@ fn nothing_of_a_room_is_left_behind_its_door() {
     });
 }
 
-/// Brings the player before a door that leads somewhere else, so that they look at it: one that leads out of a room, or
-/// else the one that they came through.
-fn stand_before_door(running: &mut Running) {
+/// The door nearest to the player that leads out of their room, and the door on its other side.
+fn doors_outside(running: &Running) -> (ReferenceKey, ReferenceKey) {
     let (references, cells) = (&running.engine.references, &running.engine.cells);
-    let here = cells.nearby();
-    let is_here = |place| match (place, here.room()) {
-        (Place::Room(room), Some(here)) => room == here,
-        (Place::Square(..), None) => true,
-        _ => false,
-    };
-    let leads_on = |key: &ReferenceKey| {
-        let other = references.other_door(*key).and_then(|other| cells.place(other));
-        other.is_some_and(|other| matches!(other, Place::Square(..)) == here.room().is_some())
-    };
-    let doors = references.extra.doors.keys().filter(|&key| cells.place(key).is_some_and(is_here)).filter(leads_on);
-    let eyes = running.viewpoint.place;
-    let door = doors.min_by(|&one, &other| {
-        let [one, other] = [one, other].map(|key| references.get(key).unwrap().position.distance(eyes));
-        one.total_cmp(&other)
+    let here = cells.nearby().room().map(Place::Room);
+    let doors = references.extra.doors.keys().filter(|&key| cells.place(key) == here).filter_map(|key| {
+        let door = references.get(key).filter(|door| !door.is_disabled())?;
+        let other = references.other_door(key)?;
+        let leads_out = matches!(cells.place(other), Some(Place::Square(..)));
+        leads_out.then(|| (door.position.distance(running.viewpoint.place), key, other))
     });
-    let door = references.get(door.unwrap()).unwrap().position;
+    let (_, door, other) = doors.min_by(|(one, ..), (other, ..)| one.total_cmp(other)).unwrap();
+    (door, other)
+}
+
+/// Brings the player before a door, so that they look at it.
+fn stand_before(door: ReferenceKey, running: &mut Running) {
+    let door = running.engine.references.get(door).unwrap().position;
     let place = door + glam::Vec3::new(0.0, -100.0, Viewpoint::HEIGHT);
     running.viewpoint = Viewpoint { place, heading: 0.0, pitch: 0.0 };
 }
