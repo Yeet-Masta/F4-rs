@@ -4,6 +4,7 @@
 mod combat_styles;
 mod filters;
 mod forms;
+mod logs;
 mod models;
 mod scripts;
 mod trees;
