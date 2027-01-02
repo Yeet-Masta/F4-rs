@@ -40,10 +40,10 @@ const TOLERANCE: f32 = 4e-5;
 /// How much the way of the whole character in a step may be off in game units, beside its own [`TOLERANCE`]. It is the difference of two places in an
 /// animation, which can be hundreds of units from its start.
 const MOTION_TOLERANCE: f32 = 4e-4;
-/// The original divides times by way of an estimate too. Where a bone jumps from one place to another within an
-/// animation, it can be on the other side of the jump than ours, so that ours has to be there this many seconds sooner
-/// or later.
-const TIME_TOLERANCE: f32 = 1e-5;
+/// The original divides times by way of an estimate too. Where a bone jumps within an animation, or is turned by half a
+/// turn so that both ways round are as short, it can be on the other side than ours. Then ours has to be there this many
+/// seconds sooner or later.
+const TIME_TOLERANCE: f32 = 2e-6;
 
 /// A graph that is added to a character: its file, and the folders of its animations.
 type Added = (&'static str, &'static [&'static str]);
