@@ -10,7 +10,7 @@ use f4_core::random::Random;
 use f4_forms::{actor_value::ActorValueKind, body::BodyParts, equipment::{Weapon, WeaponKind}};
 use f4_gameplay::vats::{
     chance::strikes,
-    plan::{Arm, Arsenal, Plan, PlanSettings, Step, Wish, places},
+    plan::{Arm, Arsenal, Boosts, Plan, PlanSettings, Step, Wish, health_left, places},
     targets::{Candidate, Chooser, Somebody, Target, TargetSettings, Targets, View, limbs_for_blows, next_part},
 };
 use f4_oracle::{game::Game, records::GameForm, shading::{Memory, nothing}};
@@ -48,6 +48,10 @@ struct Facts {
     is_ghost: bool,
     fade: u32,
     refraction: usize,
+    /// Each command whose damage the game asked for: its factor, and whether it is critical.
+    foreseen: Vec<(u32, bool)>,
+    health: [f32; 2],
+    shown: f32,
 }
 
 thread_local! {
@@ -152,6 +156,27 @@ mod stand_ins {
     pub extern "win64" fn actor_values() -> usize {
         static VALUES: [usize; 0x200] = [0; 0x200];
         VALUES.as_ptr().addr()
+    }
+
+    pub extern "win64" fn foresee(pointer: &usize) -> f32 {
+        const IS_CRITICAL: u8 = 2;
+        let memory = GameForm { address: *pointer };
+        // SAFETY: a command has both.
+        let (factor, state) = unsafe { (memory.get::<u32>(command::DAMAGE), memory.get::<u8>(command::STATE + 1)) };
+        facts(|facts| facts.foreseen.push((factor, state & IS_CRITICAL != 0)));
+        // The game has one command for all of these, and never takes this back. It only changes what the menu shows.
+        // SAFETY: as above.
+        unsafe { ((*pointer + command::STATE + 1) as *mut u8).write(state & !IS_CRITICAL) };
+        DAMAGE
+    }
+    pub extern "win64" fn health(_: usize, _: usize) -> f32 {
+        facts(|facts| facts.health[0])
+    }
+    pub extern "win64" fn full_health(_: usize, _: usize) -> f32 {
+        facts(|facts| facts.health[1])
+    }
+    pub extern "win64" fn show_health(_: usize, percent: &f32) {
+        facts(|facts| facts.shown = *percent);
     }
 
     pub extern "win64" fn is_child(_: usize) -> bool {
@@ -789,6 +814,156 @@ fn the_same_is_planned() {
         println!("{steps} steps, {reloads} of them to load the weapon");
         assert!(steps > 5000 && reloads > 300);
     });
+}
+
+/// What each command does here.
+const DAMAGE: f32 = 12.5;
+
+#[test]
+#[ignore = "needs the game's executable and plugins"]
+fn perks_help_the_same_way() {
+    /// What comes on top when the menu shows what is planned.
+    const MORE: [(usize, *const c_void); 8] = [
+        (0x1_420f_f050, nothing as *const c_void),
+        (0x1_420c_2970, nothing as *const c_void),
+        (0x1_420f_0a60, nothing as *const c_void),
+        (0x1_40bd_e050, nothing as *const c_void),
+        (0x1_40fd_ffa0, stand_ins::foresee as *const c_void),
+        (0x1_40be_7030, nothing as *const c_void),
+        (0x1_40be_7330, stand_ins::show_health as *const c_void),
+        (0x1_402b_fcd0, nothing as *const c_void),
+    ];
+    const QUEUE: usize = 0x1_40bd_8890;
+    const REFRESH: usize = 0x1_40bd_d3e0;
+    /// Where the game has who hears of targets and of their health.
+    const LISTENERS: [usize; 2] = [0x1_45a6_4320, 0x1_45a6_4348];
+    /// Where the menu has how far one can strike, from where on distance helps, and how much.
+    const AFAR: usize = 0x15bc;
+    /// Where it has the command with which it foresees harm.
+    const FORESEEN: usize = 0x1510;
+
+    let mut game = prepared();
+    let all: Vec<_> = REPLACED.iter().filter(|(address, _)| *address != REFRESH).copied().chain(MORE).collect();
+    let counts = RefCell::new([0; 2]);
+    // SAFETY: the stand-ins take the arguments of the originals that they look at.
+    unsafe {
+        with_all(&mut game, &all, |game| {
+            FACTS.set(Facts { missing: 9, ..Facts::default() });
+            let (mut menu, mut random) = (Menu::new(game), Random::new(1));
+            let [player, weapon, ammo, listener, node] = [(); 5].map(|()| kept());
+            let parts = [(); 3].map(|()| kept());
+            set_player(game, player);
+            let values = functions(&[
+                (0x8, stand_ins::health as *const c_void),
+                (0x10, stand_ins::full_health as *const c_void),
+            ]);
+            player.set(0x58, functions(&[(8, stand_ins::action_points as *const c_void)]));
+            for person in &mut menu.people {
+                person.set(0x58, values);
+            }
+            for place in LISTENERS {
+                *game.global::<usize>(place) = listener.address();
+            }
+            menu.this.set(FORESEEN, kept_command(game));
+            for number in 0..4000 {
+                let settings: PlanSettings = game.settings(0);
+                let is_blow = random.below(3) == 0;
+                let kind = if is_blow { WeaponKind::OneHandSword } else { WeaponKind::Gun };
+                let arsenal = Arsenal {
+                    weapon: Some(Arm { flags: 0, kind: Some(kind), capacity: 6, has_long_bursts: false }),
+                    bullets: (!is_blow).then_some(50),
+                    loaded: 1 + random.below(6),
+                    cost: 1.0,
+                    reload_cost: 1.0,
+                    action_points: 1000.0,
+                };
+                weapon.set(0x2cf, kind as u8);
+                weapon.set(0x2c8, 6u16);
+                facts(|facts| {
+                    facts.weapon = weapon.address();
+                    facts.ammo = if is_blow { 0 } else { ammo.address() };
+                    (facts.total, facts.loaded) = (50, arsenal.loaded);
+                    (facts.cost, facts.reload_cost, facts.action_points) = (1.0, 1.0, 1000.0);
+                    facts.health = [random.unit() * 200.0 - 10.0, random.unit() * 200.0];
+                });
+                menu.this.set(object::STRIKES, u8::from(is_blow));
+                menu.set_targets(5);
+                let place = vector(&mut random, 500.0);
+                player.set(POSITION, place);
+                let places: Vec<_> = (0..5).map(|_| vector(&mut random, 500.0)).collect();
+                for (person, place) in menu.people.iter_mut().zip(&places) {
+                    person.set(POSITION, *place);
+                }
+                for (kind, part) in parts.iter().enumerate() {
+                    (part.address() as *mut u8).add(0x115).write(kind as u8);
+                    node.set(8, 1_000_000u32);
+                    let entry = object::PARTS + 8 + kind * object::SIZE_OF_PART;
+                    menu.this.set(entry, [part.address(), node.address()]);
+                    menu.this.set(entry + 0x2c, 1.0f32);
+                }
+                menu.this.set(object::PART_COUNT, 3u32);
+
+                // Without changes while the plan is made, as the menu asks about perks then too.
+                perks::set(Perks { factor: 1.0, bonus: 0.0 });
+                let mut plan = Plan::default();
+                let count = random.below(8);
+                let (mut target, mut part) = (0, 0);
+                for step in 0..=count {
+                    if random.below(2) == 0 {
+                        target = random.below(5) as usize;
+                    }
+                    part = random.below(3) as u8;
+                    menu.this.set(object::TARGET, target as u32);
+                    menu.this.set(object::PART, u32::from(part));
+                    if step < count {
+                        let wish = Wish { target: key(target), part: Some(part), chance: 1.0 };
+                        assert_eq!(plan.add(&settings, &arsenal, &wish, &mut Random::new(1)), Ok(()));
+                        menu.call::<()>(QUEUE, 0);
+                    }
+                }
+
+                let perks = Perks { factor: 1.0 + random.unit(), bonus: random.unit() * 0.5 };
+                let change = |place, number| perks.change(place, number);
+                let boosts = if is_blow { Boosts::of_blows(&settings, change) } else { Boosts::of_shots(change) };
+                perks::set(perks);
+                if let Some(afar) = boosts.afar {
+                    menu.this.set(AFAR, afar.reach);
+                    menu.this.set(AFAR + 8, [afar.from, afar.factor]);
+                } else {
+                    menu.this.set(AFAR, 400.0f32);
+                    menu.this.set(AFAR + 8, [400.0f32, 1.0]);
+                }
+                facts(|facts| facts.foreseen.clear());
+                menu.set_targets(5);
+                menu.call::<()>(REFRESH, 1);
+
+                plan.strengthen(&boosts, |target| (place - places[person(target)]).length());
+                let to_target = |step: &&Step| step.action.is_attack() && step.target == key(target);
+                let mut ours: Vec<_> = plan
+                    .steps()
+                    .filter(to_target)
+                    .map(|step| (step.damage_factor.to_bits(), step.is_critical))
+                    .collect();
+                let (factor, is_critical) = plan.boost_of_next(&boosts, key(target), Some(part));
+                ours.push((factor.to_bits(), is_critical));
+                let (theirs, [health, full], shown) =
+                    facts(|facts| (facts.foreseen.clone(), facts.health, facts.shown));
+                assert_eq!(ours, theirs, "plan {number}: {boosts:?} {:?}", plan.groups());
+                let left = health_left(health, full, DAMAGE * ours.len() as f32);
+                assert!((left * 100.0 - shown).abs() < 1e-3, "{left} here, {shown} in the game");
+                counts.borrow_mut()[0] += ours.len();
+                counts.borrow_mut()[1] += ours.iter().filter(|(_, is_critical)| *is_critical).count();
+
+                while menu.this.get::<u32>(object::GROUP_COUNT) > 0 {
+                    menu.set_targets(5);
+                    menu.call::<()>(0x1_40bd_9900, 0);
+                }
+            }
+        });
+    }
+    let [all, critical] = counts.into_inner();
+    println!("{all} attacks, {critical} of them critical");
+    assert!(critical > 500 && critical < all);
 }
 
 /// Where a weapon has the part that knows its keywords.

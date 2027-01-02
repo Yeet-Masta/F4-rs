@@ -387,6 +387,23 @@ impl Plan {
         }
     }
 
+    /// What perks would do for one more attack: the factor for its damage, and whether it would be a critical hit. The
+    /// menu shows with it what is left of the target. Distance does not count here, as in the original.
+    pub fn boost_of_next(&self, boosts: &Boosts, target: ReferenceKey, part: Option<u8>) -> (f32, bool) {
+        let attacks = || self.steps().filter(|step| step.action.is_attack());
+        let is_same_limb = attacks().any(|step| (step.target, step.part) == (target, part));
+        let mut targets: Vec<ReferenceKey> = Vec::new();
+        for step in attacks() {
+            if !targets.contains(&step.target) {
+                targets.push(step.target);
+            }
+        }
+        let place = targets.iter().position(|&other| other == target).unwrap_or(targets.len());
+        let same_limb = if is_same_limb { boosts.same_limb - 1.0 } else { 0.0 };
+        let is_critical = boosts.critical_from.is_some_and(|from| place >= from);
+        (boosts.for_target(place) - 1.0 + same_limb + 1.0, is_critical)
+    }
+
     /// What is to be shown: one command for each group, with all of its shots. Loading is decided anew meanwhile.
     /// `limbs` are all limbs that blows can hit, with how easy each is to hit.
     pub fn commands(
@@ -414,6 +431,13 @@ impl Plan {
         });
         commands.collect()
     }
+}
+
+/// Which part of somebody's health is left after all that is planned, from 0 to 1. `full` is their health without any
+/// harm.
+pub fn health_left(health: f32, full: f32, damage: f32) -> f32 {
+    let left = (health.max(0.0) - damage).max(0.0);
+    (left / full.max(health)).clamp(0.0, 1.0)
 }
 
 /// A limb that a blow hits. Large ones are more likely.

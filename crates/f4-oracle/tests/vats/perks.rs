@@ -35,6 +35,10 @@ pub fn asked() -> Vec<Place> {
 impl Perks {
     /// What perks make of a number.
     pub fn change(self, place: Place, number: f32) -> f32 {
+        if number == f32::MAX {
+            // Without a perk, a number of targets is above all others.
+            return if self.bonus < 0.1 { number } else { 1.0 + self.bonus * 6.0 };
+        }
         number * self.factor + self.bonus * (place.0 % 3) as f32
     }
 }
