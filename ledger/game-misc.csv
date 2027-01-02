@@ -688,144 +688,144 @@ address,status,rust_path,note
 0x140cc0970,dropped,,nothing in the executable refers to it
 0x140cc0a60,dropped,,nothing in the executable refers to it
 0x140cc0ab0,dropped,,nothing in the executable refers to it
-0x140cc0b00,todo,,
-0x140cc0b60,todo,,
-0x140cc0bc0,todo,,
-0x140cc0e80,todo,,
-0x140cc0ed0,todo,,
-0x140cc10b0,todo,,
-0x140cc10c0,todo,,
-0x140cc10d0,todo,,
-0x140cc14c0,todo,,
-0x140cc1720,todo,,
-0x140cc1860,todo,,
-0x140cc1870,todo,,
-0x140cc1950,todo,,
-0x140cc19d0,todo,,
-0x140cc1a60,todo,,
-0x140cc1ab0,todo,,
-0x140cc1b20,todo,,
-0x140cc1b90,todo,,
-0x140cc1cf0,todo,,
-0x140cc1d40,todo,,
-0x140cc1e00,todo,,
-0x140cc2340,todo,,
-0x140cc2830,todo,,
-0x140cc28b0,todo,,
-0x140cc2900,todo,,
-0x140cc2b30,todo,,
-0x140cc2ce0,todo,,
-0x140cc2f00,todo,,
-0x140cc3120,todo,,
-0x140cc3260,todo,,
-0x140cc3340,todo,,
-0x140cc3450,todo,,
-0x140cc3580,todo,,
-0x140cc35a0,todo,,
-0x140cc35c0,todo,,
-0x140cc35e0,todo,,
-0x140cc3600,todo,,
-0x140cc3620,todo,,
+0x140cc0b00,dropped,,no singleton: Radio::new and Radio::reset; whoever runs the frame tells it what happens
+0x140cc0b60,dropped,,no singleton: Radio::new and Radio::reset; whoever runs the frame tells it what happens
+0x140cc0bc0,ported,f4_gameplay::radio::Radio::reset,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc0e80,ported,f4_gameplay::radio::pip_boy::Radio::found_stations,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc0ed0,ported,f4_gameplay::radio::pip_boy::Radio::restore_found_stations,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc10b0,ported,f4_gameplay::radio::Radio::reset,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc10c0,ported,f4_gameplay::radio::transmitters::Radio::add_transmitter,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc10d0,ported,f4_gameplay::radio::transmitters::Radio::remove_transmitter,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc14c0,ported,f4_gameplay::radio::Radio::add_receiver,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc1720,ported,f4_gameplay::radio::Radio::remove_receiver,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc1860,dropped,,no station is None
+0x140cc1870,ported,f4_gameplay::radio::pip_boy::Radio::found_stations,"untested: it only copies the list, which was compared"
+0x140cc1950,ported,f4_gameplay::radio::pip_boy::Radio::transmitter_on,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc19d0,ported,f4_gameplay::radio::pip_boy::Radio::tune_pip_boy,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc1a60,ported,f4_gameplay::radio::pip_boy::Radio::pip_boy_frequency,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc1ab0,ported,f4_gameplay::radio::pip_boy::Radio::is_player_in_range,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc1b20,ported,f4_gameplay::radio::pip_boy::Radio::is_player_listening,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc1b90,ported,f4_gameplay::radio::pip_boy::Radio::switch_pip_boy,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc1cf0,ported,f4_gameplay::radio::pip_boy::Radio::is_pip_boy_on,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc1d40,ported,f4_gameplay::radio::pip_boy::Radio::player_distance,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc1e00,ported,f4_gameplay::radio::Radio::play_music,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc2340,ported,f4_gameplay::radio::Radio::play_voice,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc2830,ported,f4_gameplay::radio::Radio::stop_scene,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc28b0,ported,f4_gameplay::radio::Radio::is_heard,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc2900,ported,f4_gameplay::radio::Radio::has_music,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc2b30,ported,f4_gameplay::radio::Radio::music_state,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc2ce0,ported,f4_gameplay::radio::Radio::music,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc2f00,ported,f4_gameplay::radio::Radio::music_length,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc3120,ported,f4_gameplay::radio::Radio::switch,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc3260,ported,f4_gameplay::radio::Radio::set_volume,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc3340,ported,f4_gameplay::radio::Radio::set_frequency,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc3450,ported,f4_gameplay::radio::Radio::update,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc3580,dropped,,Radio::notices takes the place of event sources
+0x140cc35a0,dropped,,Radio::notices takes the place of event sources
+0x140cc35c0,dropped,,Radio::notices takes the place of event sources
+0x140cc35e0,dropped,,Radio::notices takes the place of event sources
+0x140cc3600,dropped,,Radio::notices takes the place of event sources
+0x140cc3620,dropped,,Radio::notices takes the place of event sources
 0x140cc3640,dropped,,nothing in the executable refers to it
 0x140cc36d0,dropped,,nothing in the executable refers to it
-0x140cc3700,todo,,
-0x140cc3780,todo,,
-0x140cc3800,todo,,
-0x140cc38c0,todo,,
-0x140cc3980,todo,,
-0x140cc3a00,todo,,
-0x140cc3a70,todo,,
+0x140cc3700,ported,f4_gameplay::radio::sounds::Channel::catch_up,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc3780,ported,f4_gameplay::radio::sounds::Channel::music_sound,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc3800,ported,f4_gameplay::radio::sounds::Channel::end,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc38c0,ported,f4_gameplay::radio::Radio::tune_to,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc3980,ported,f4_gameplay::radio::Receiver::set_noise_beside,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc3a00,ported,f4_gameplay::radio::Radio::retune,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc3a70,ported,f4_gameplay::radio::Receiver::hears,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
 0x140cc3b20,dropped,,nothing in the executable refers to it
-0x140cc3b60,todo,,
-0x140cc4250,todo,,
-0x140cc4400,todo,,
+0x140cc3b60,ported,f4_gameplay::radio::reception::Meter::measure,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc4250,ported,f4_gameplay::radio::Radio::set_noise,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc4400,generated,,
 0x140cc44d0,dropped,,nothing in the executable refers to it
-0x140cc4510,todo,,
+0x140cc4510,ported,f4_gameplay::radio::pip_boy::Radio::find,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
 0x140cc4800,dropped,,nothing in the executable refers to it
-0x140cc4880,todo,,
+0x140cc4880,ported,f4_gameplay::radio::sounds::Listener::place,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
 0x140cc4910,dropped,,nothing in the executable refers to it
 0x140cc4970,dropped,,nothing in the executable refers to it
-0x140cc4a00,todo,,
+0x140cc4a00,ported,f4_gameplay::radio::Radio::is_heard,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
 0x140cc4af0,dropped,,nothing in the executable refers to it
-0x140cc4b40,todo,,
-0x140cc4c30,todo,,
-0x140cc4e40,todo,,
-0x140cc4f00,todo,,
+0x140cc4b40,ported,f4_gameplay::radio::Radio::leave_channels,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc4c30,ported,f4_gameplay::radio::Radio::leave_channels,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc4e40,ported,f4_gameplay::radio::sounds::Channel::leave,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc4f00,ported,f4_gameplay::radio::Radio::tune_to,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
 0x140cc4fd0,dropped,,nothing in the executable refers to it
-0x140cc5040,todo,,
+0x140cc5040,ported,f4_gameplay::radio::sounds::Channel::join,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
 0x140cc5430,dropped,,nothing in the executable refers to it
 0x140cc5540,dropped,,nothing in the executable refers to it
 0x140cc55a0,dropped,,nothing in the executable refers to it
-0x140cc5600,todo,,
-0x140cc5700,todo,,
-0x140cc57a0,todo,,
-0x140cc5860,todo,,
-0x140cc5ba0,todo,,
-0x140cc5d60,todo,,
-0x140cc5dd0,todo,,
-0x140cc5e20,todo,,
-0x140cc5ea0,todo,,
+0x140cc5600,ported,f4_gameplay::radio::Radio::new,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc5700,ported,f4_gameplay::radio::pip_boy::Radio::enter_room,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc57a0,ported,f4_gameplay::radio::pip_boy::Radio::enter_room,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc5860,ported,f4_gameplay::radio::pip_boy::Radio::enter_room,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc5ba0,ported,f4_gameplay::radio::pip_boy::Radio::after_loading,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc5d60,generated,,
+0x140cc5dd0,ported,f4_gameplay::radio::reception::RadioSettings::strength,crates/f4-oracle/tests/radio/main.rs::stations_are_as_strong
+0x140cc5e20,ported,f4_gameplay::radio::pip_boy::Radio::announce,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc5ea0,ported,f4_gameplay::radio::pip_boy::Radio::tell_of_source,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
 0x140cc6030,dropped,,nothing in the executable refers to it
-0x140cc60a0,todo,,
+0x140cc60a0,ported,f4_gameplay::radio::pip_boy::Radio::lose,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
 0x140cc63c0,dropped,,nothing in the executable refers to it
-0x140cc6420,todo,,
+0x140cc6420,ported,f4_gameplay::radio::sounds::Channel::end,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
 0x140cc6480,dropped,,nothing in the executable refers to it
-0x140cc64b0,todo,,
-0x140cc6560,todo,,
-0x140cc68b0,todo,,
-0x140cc6ba0,todo,,
+0x140cc64b0,generated,,
+0x140cc6560,ported,f4_gameplay::radio::reception::Meter::measure_own,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc68b0,ported,f4_gameplay::radio::reception::Meter::finish_search,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc6ba0,ported,f4_gameplay::radio::reception::Meter::signal,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
 0x140cc6c80,dropped,,nothing in the executable refers to it
-0x140cc6ca0,todo,,
-0x140cc6e50,todo,,
+0x140cc6ca0,ported,f4_gameplay::radio::reception::Meter::combine,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc6e50,ported,f4_gameplay::radio::Radio::retune,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
 0x140cc6fb0,dropped,,nothing in the executable refers to it
-0x140cc6fe0,todo,,
-0x140cc7010,todo,,
+0x140cc6fe0,generated,,
+0x140cc7010,ported,f4_gameplay::radio::transmitters::Radio::register,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
 0x140cc7900,dropped,,nothing in the executable refers to it
-0x140cc79a0,todo,,
-0x140cc7a80,todo,,
-0x140cc7ae0,todo,,
+0x140cc79a0,ported,f4_gameplay::radio::transmitters::Radio::try_new_transmitter,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc7a80,ported,f4_gameplay::radio::transmitters::Radio::remove_transmitter,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc7ae0,ported,f4_gameplay::radio::transmitters::Radio::remove_transmitter,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
 0x140cc7b70,dropped,,nothing in the executable refers to it
 0x140cc7bb0,dropped,,nothing in the executable refers to it
-0x140cc7be0,todo,,
+0x140cc7be0,generated,,
 0x140cc7c10,dropped,,nothing in the executable refers to it
-0x140cc7c60,todo,,
+0x140cc7c60,ported,f4_gameplay::radio::Radio::reset,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
 0x140cc7cc0,dropped,,nothing in the executable refers to it
-0x140cc7cf0,todo,,
+0x140cc7cf0,generated,,
 0x140cc7d30,dropped,,nothing in the executable refers to it
 0x140cc7da0,dropped,,nothing in the executable refers to it
-0x140cc7e40,todo,,
-0x140cc7f30,todo,,
-0x140cc8090,todo,,
-0x140cc81e0,todo,,
-0x140cc8270,todo,,
+0x140cc7e40,ported,f4_gameplay::radio::pip_boy::Radio::is_player_in_range,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc7f30,ported,f4_gameplay::radio::Radio::update_receiver,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc8090,ported,f4_gameplay::radio::pip_boy::Radio::look_for,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc81e0,generated,,
+0x140cc8270,ported,f4_gameplay::radio::Radio::follow,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
 0x140cc8440,dropped,,nothing in the executable refers to it
-0x140cc84c0,todo,,
-0x140cc85d0,todo,,
-0x140cc87b0,todo,,
-0x140cc8870,todo,,
+0x140cc84c0,ported,f4_gameplay::radio::sounds::Channel::leave,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc85d0,ported,f4_gameplay::radio::Radio::update_channels,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc87b0,ported,f4_gameplay::radio::pip_boy::Radio::transmitter_on,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc8870,merged,,0x140008400
 0x140cc88f0,dropped,,nothing in the executable refers to it
 0x140cc8970,dropped,,nothing in the executable refers to it
 0x140cc8a00,dropped,,nothing in the executable refers to it
-0x140cc8a20,todo,,
+0x140cc8a20,merged,,0x140001590
 0x140cc8a70,dropped,,nothing in the executable refers to it
-0x140cc8ac0,todo,,
+0x140cc8ac0,merged,,0x1400014f0
 0x140cc8b40,dropped,,nothing in the executable refers to it
-0x140cc8b90,todo,,
-0x140cc8c50,todo,,
+0x140cc8b90,merged,,0x1400014f0
+0x140cc8c50,ported,f4_gameplay::radio::Radio::follow,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
 0x140cc8d40,dropped,,nothing in the executable refers to it
 0x140cc8d60,dropped,,nothing in the executable refers to it
-0x140cc8e60,todo,,
-0x140cc8f30,todo,,
-0x140cc9000,todo,,
-0x140cc90e0,todo,,
-0x140cc91b0,todo,,
-0x140cc9280,todo,,
-0x140cc9420,todo,,
-0x140cc96b0,todo,,
+0x140cc8e60,generated,,
+0x140cc8f30,generated,,
+0x140cc9000,generated,,
+0x140cc90e0,generated,,
+0x140cc91b0,generated,,
+0x140cc9280,ported,f4_gameplay::radio::Radio::update_channels,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc9420,ported,f4_gameplay::radio::Radio::update_channels,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc96b0,generated,,
 0x140cc9750,dropped,,nothing in the executable refers to it
 0x140cc97a0,dropped,,nothing in the executable refers to it
 0x140cc97f0,dropped,,nothing in the executable refers to it
-0x140cc9840,todo,,
+0x140cc9840,generated,,
 0x140cc9890,dropped,,nothing in the executable refers to it
 0x140cc98e0,dropped,,nothing in the executable refers to it
 0x140cc9930,dropped,,nothing in the executable refers to it
@@ -834,32 +834,32 @@ address,status,rust_path,note
 0x140cc9a90,dropped,,nothing in the executable refers to it
 0x140cc9b20,dropped,,nothing in the executable refers to it
 0x140cc9b70,dropped,,nothing in the executable refers to it
-0x140cc9b90,todo,,
-0x140cc9c30,todo,,
-0x140cc9ce0,todo,,
-0x140cc9d60,todo,,
-0x140cc9e10,todo,,
-0x140cc9fd0,todo,,
-0x140cca120,todo,,
-0x140cca1d0,todo,,
-0x140cca270,todo,,
-0x140cca340,todo,,
-0x140cca3e0,todo,,
-0x140cca490,todo,,
-0x140cca530,todo,,
-0x140cca610,todo,,
-0x140cca6c0,todo,,
-0x140cca770,todo,,
-0x140cca880,todo,,
-0x140cca930,todo,,
-0x140cca9d0,todo,,
-0x140ccab50,todo,,
-0x140ccac00,todo,,
-0x140ccad10,todo,,
-0x140ccadc0,todo,,
-0x140ccaeb0,todo,,
-0x140ccafa0,todo,,
-0x140ccb050,todo,,
+0x140cc9b90,generated,,
+0x140cc9c30,generated,,
+0x140cc9ce0,ported,f4_gameplay::radio::Radio::update_receiver,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc9d60,generated,,
+0x140cc9e10,ported,f4_gameplay::radio::Radio::retune,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cc9fd0,ported,f4_gameplay::radio::Radio::stop_scene,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cca120,generated,,
+0x140cca1d0,ported,f4_gameplay::radio::transmitters::Radio::try_new_transmitter,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cca270,ported,f4_gameplay::radio::Radio::is_heard,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cca340,generated,,
+0x140cca3e0,generated,,
+0x140cca490,generated,,
+0x140cca530,ported,f4_gameplay::radio::Radio::tune_to,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cca610,generated,,
+0x140cca6c0,generated,,
+0x140cca770,ported,f4_gameplay::radio::Radio::play,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cca880,generated,,
+0x140cca930,generated,,
+0x140cca9d0,ported,f4_gameplay::radio::sounds::Channel::join,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140ccab50,generated,,
+0x140ccac00,generated,,
+0x140ccad10,generated,,
+0x140ccadc0,ported,f4_gameplay::radio::transmitters::Radio::add_transmitter,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140ccaeb0,ported,f4_gameplay::radio::pip_boy::Radio::tell_of_source,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140ccafa0,generated,,
+0x140ccb050,ported,f4_gameplay::radio::pip_boy::Radio::found_stations,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
 0x140ccb130,dropped,,nothing in the executable refers to it
 0x140ccb1f0,dropped,,nothing in the executable refers to it
 0x140ccb260,dropped,,nothing in the executable refers to it
@@ -873,28 +873,28 @@ address,status,rust_path,note
 0x140ccb610,dropped,,nothing in the executable refers to it
 0x140ccb670,dropped,,nothing in the executable refers to it
 0x140ccb6d0,dropped,,nothing in the executable refers to it
-0x140ccb730,todo,,
-0x140ccb7f0,todo,,
-0x140ccb8b0,todo,,
-0x140ccb970,todo,,
-0x140ccba30,todo,,
-0x140ccbaf0,todo,,
-0x140ccbbb0,todo,,
-0x140ccbc70,todo,,
-0x140ccbd70,todo,,
-0x140ccbe30,todo,,
-0x140ccbef0,todo,,
-0x140ccbfe0,todo,,
-0x140ccc0a0,todo,,
-0x140ccc160,todo,,
-0x140ccc2d0,todo,,
-0x140ccc440,todo,,
-0x140ccc570,todo,,
-0x140ccc6e0,todo,,
-0x140ccc850,todo,,
-0x140ccc9c0,todo,,
-0x140cccb30,todo,,
-0x140ccccf0,todo,,
+0x140ccb730,generated,,
+0x140ccb7f0,generated,,
+0x140ccb8b0,generated,,
+0x140ccb970,generated,,
+0x140ccba30,generated,,
+0x140ccbaf0,generated,,
+0x140ccbbb0,generated,,
+0x140ccbc70,generated,,
+0x140ccbd70,generated,,
+0x140ccbe30,generated,,
+0x140ccbef0,generated,,
+0x140ccbfe0,generated,,
+0x140ccc0a0,generated,,
+0x140ccc160,generated,,
+0x140ccc2d0,generated,,
+0x140ccc440,generated,,
+0x140ccc570,generated,,
+0x140ccc6e0,generated,,
+0x140ccc850,generated,,
+0x140ccc9c0,generated,,
+0x140cccb30,generated,,
+0x140ccccf0,generated,,
 0x140ccce40,dropped,,nothing in the executable refers to it
 0x140cccee0,dropped,,nothing in the executable refers to it
 0x140cccf70,dropped,,nothing in the executable refers to it
@@ -911,10 +911,10 @@ address,status,rust_path,note
 0x140ccd590,dropped,,nothing in the executable refers to it
 0x140ccd5b0,dropped,,nothing in the executable refers to it
 0x140ccd5d0,dropped,,nothing in the executable refers to it
-0x140ccd780,todo,,
+0x140ccd780,generated,,
 0x140ccd7f0,dropped,,nothing in the executable refers to it
 0x140ccd860,dropped,,nothing in the executable refers to it
-0x140ccdfb0,todo,,
+0x140ccdfb0,generated,,
 0x140cce060,dropped,,nothing in the executable refers to it
 0x140cce0f0,dropped,,nothing in the executable refers to it
 0x140cce140,dropped,,nothing in the executable refers to it
@@ -956,30 +956,30 @@ address,status,rust_path,note
 0x140cce600,dropped,,nothing in the executable refers to it
 0x140cce640,dropped,,nothing in the executable refers to it
 0x140cce680,dropped,,nothing in the executable refers to it
-0x140cce7e0,todo,,
-0x140cce880,todo,,
-0x140cce920,todo,,
-0x140cceb10,todo,,
-0x140ccebd0,todo,,
-0x140ccec90,todo,,
-0x140cced60,todo,,
-0x140ccee30,todo,,
-0x140ccef00,todo,,
-0x140ccefd0,todo,,
-0x140ccf240,todo,,
+0x140cce7e0,generated,,
+0x140cce880,generated,,
+0x140cce920,generated,,
+0x140cceb10,generated,,
+0x140ccebd0,generated,,
+0x140ccec90,generated,,
+0x140cced60,generated,,
+0x140ccee30,generated,,
+0x140ccef00,generated,,
+0x140ccefd0,generated,,
+0x140ccf240,generated,,
 0x140ccf310,dropped,,nothing in the executable refers to it
 0x140ccf360,dropped,,nothing in the executable refers to it
-0x140ccf3a0,todo,,
+0x140ccf3a0,generated,,
 0x140ccf4b0,dropped,,nothing in the executable refers to it
 0x140ccf5b0,dropped,,nothing in the executable refers to it
-0x140ccf9b0,todo,,
+0x140ccf9b0,generated,,
 0x140ccf9d0,dropped,,nothing in the executable refers to it
 0x140ccf9f0,dropped,,nothing in the executable refers to it
 0x140ccfa10,dropped,,nothing in the executable refers to it
 0x140ccfa80,dropped,,nothing in the executable refers to it
 0x140ccfaf0,dropped,,nothing in the executable refers to it
 0x140ccfb10,dropped,,nothing in the executable refers to it
-0x140ccfbd0,todo,,
+0x140ccfbd0,generated,,
 0x140ccfc20,dropped,,nothing in the executable refers to it
 0x140ccfc70,dropped,,nothing in the executable refers to it
 0x140ccfcc0,dropped,,nothing in the executable refers to it
@@ -987,22 +987,22 @@ address,status,rust_path,note
 0x140ccfd60,dropped,,nothing in the executable refers to it
 0x140ccfdb0,dropped,,nothing in the executable refers to it
 0x140ccfe00,dropped,,nothing in the executable refers to it
-0x140ccfe50,todo,,
-0x140ccfea0,todo,,
-0x140ccfef0,todo,,
+0x140ccfe50,generated,,
+0x140ccfea0,generated,,
+0x140ccfef0,generated,,
 0x140ccff40,dropped,,nothing in the executable refers to it
 0x140ccffb0,dropped,,nothing in the executable refers to it
 0x140cd0010,dropped,,nothing in the executable refers to it
 0x140cd0070,dropped,,nothing in the executable refers to it
 0x140cd00f0,dropped,,nothing in the executable refers to it
-0x140cd0150,todo,,
-0x140cd01a0,todo,,
-0x140cd0320,todo,,
-0x140cd0480,todo,,
-0x140cd0560,todo,,
-0x140cd0670,todo,,
-0x140cd0790,todo,,
-0x140cd07f0,todo,,
+0x140cd0150,generated,,
+0x140cd01a0,generated,,
+0x140cd0320,generated,,
+0x140cd0480,generated,,
+0x140cd0560,generated,,
+0x140cd0670,generated,,
+0x140cd0790,generated,,
+0x140cd07f0,generated,,
 0x140cd0850,dropped,,nothing in the executable refers to it
 0x140cd08b0,dropped,,nothing in the executable refers to it
 0x140cd0910,dropped,,nothing in the executable refers to it
@@ -1010,10 +1010,10 @@ address,status,rust_path,note
 0x140cd09d0,dropped,,nothing in the executable refers to it
 0x140cd0a10,dropped,,nothing in the executable refers to it
 0x140cd0a50,dropped,,nothing in the executable refers to it
-0x140cd0a90,todo,,
+0x140cd0a90,generated,,
 0x140cd0ad0,dropped,,nothing in the executable refers to it
 0x140cd0b20,dropped,,nothing in the executable refers to it
-0x140cd0b70,todo,,
+0x140cd0b70,generated,,
 0x140cd0bc0,dropped,,nothing in the executable refers to it
 0x140cd0c10,dropped,,nothing in the executable refers to it
 0x140cd0c60,dropped,,nothing in the executable refers to it
@@ -1031,11 +1031,11 @@ address,status,rust_path,note
 0x140cd12a0,dropped,,nothing in the executable refers to it
 0x140cd12e0,dropped,,nothing in the executable refers to it
 0x140cd1320,dropped,,nothing in the executable refers to it
-0x140cd1570,todo,,
-0x140cd15e0,todo,,
-0x140cd1650,todo,,
-0x140cd16c0,todo,,
-0x140cd1730,todo,,
+0x140cd1570,generated,,
+0x140cd15e0,generated,,
+0x140cd1650,generated,,
+0x140cd16c0,generated,,
+0x140cd1730,generated,,
 0x140cd17a0,dropped,,nothing in the executable refers to it
 0x140cd17b0,dropped,,nothing in the executable refers to it
 0x140cd17c0,dropped,,nothing in the executable refers to it
@@ -1051,19 +1051,19 @@ address,status,rust_path,note
 0x140cd19f0,dropped,,nothing in the executable refers to it
 0x140cd1aa0,dropped,,nothing in the executable refers to it
 0x140cd1b30,dropped,,nothing in the executable refers to it
-0x140cd1bc0,todo,,
+0x140cd1bc0,generated,,
 0x140cd1c50,dropped,,nothing in the executable refers to it
 0x140cd1ce0,dropped,,nothing in the executable refers to it
-0x140cd1d70,todo,,
-0x140cd1e00,todo,,
-0x140cd1ea0,todo,,
-0x140cd1f00,todo,,
-0x140cd1f50,todo,,
-0x140cd1fa0,todo,,
-0x140cd2000,todo,,
-0x140cd2060,todo,,
-0x140cd20c0,todo,,
-0x140cd2120,todo,,
+0x140cd1d70,generated,,
+0x140cd1e00,generated,,
+0x140cd1ea0,generated,,
+0x140cd1f00,generated,,
+0x140cd1f50,generated,,
+0x140cd1fa0,generated,,
+0x140cd2000,generated,,
+0x140cd2060,generated,,
+0x140cd20c0,generated,,
+0x140cd2120,generated,,
 0x140cd2170,dropped,,nothing in the executable refers to it
 0x140cd2190,dropped,,nothing in the executable refers to it
 0x140cd21b0,dropped,,nothing in the executable refers to it
@@ -1076,42 +1076,42 @@ address,status,rust_path,note
 0x140cd2520,dropped,,nothing in the executable refers to it
 0x140cd2560,dropped,,nothing in the executable refers to it
 0x140cd26a0,dropped,,nothing in the executable refers to it
-0x140cd26d0,todo,,
+0x140cd26d0,ported,f4_gameplay::radio::reception::Meter::measure_own,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
 0x140cd2730,dropped,,nothing in the executable refers to it
 0x140cd2760,dropped,,nothing in the executable refers to it
 0x140cd2790,dropped,,nothing in the executable refers to it
-0x140cd27c0,todo,,
-0x140cd27d0,todo,,
-0x140cd27e0,todo,,
-0x140cd27f0,todo,,
-0x140cd2800,todo,,
-0x140cd2810,todo,,
-0x140cd2820,todo,,
-0x140cd2830,todo,,
-0x140cd2b30,todo,,
-0x140cd2e30,todo,,
+0x140cd27c0,generated,,
+0x140cd27d0,generated,,
+0x140cd27e0,generated,,
+0x140cd27f0,generated,,
+0x140cd2800,generated,,
+0x140cd2810,generated,,
+0x140cd2820,generated,,
+0x140cd2830,dropped,,Radio::notices takes the place of event sources
+0x140cd2b30,dropped,,Radio::notices takes the place of event sources
+0x140cd2e30,dropped,,Radio::notices takes the place of event sources
 0x140cd3130,todo,,
-0x140cd31a0,todo,,
+0x140cd31a0,ported,f4_gameplay::radio::pip_boy::Radio::after_loading,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
 0x140cd3200,todo,,
 0x140cd3260,todo,,
 0x140cd32a0,dropped,,nothing in the executable refers to it
-0x140cd3300,todo,,
-0x140cd3620,todo,,
-0x140cd37d0,todo,,
-0x140cd3980,todo,,
-0x140cd3b30,todo,,
-0x140cd3c40,todo,,
-0x140cd3d50,todo,,
-0x140cd3e60,todo,,
-0x140cd3f70,todo,,
-0x140cd4080,todo,,
-0x140cd4190,todo,,
-0x140cd42a0,todo,,
-0x140cd43b0,todo,,
-0x140cd4490,todo,,
-0x140cd4570,todo,,
-0x140cd4640,todo,,
-0x140cd4720,todo,,
+0x140cd3300,generated,,
+0x140cd3620,dropped,,Radio::notices takes the place of event sources
+0x140cd37d0,dropped,,Radio::notices takes the place of event sources
+0x140cd3980,dropped,,Radio::notices takes the place of event sources
+0x140cd3b30,generated,,
+0x140cd3c40,generated,,
+0x140cd3d50,generated,,
+0x140cd3e60,generated,,
+0x140cd3f70,generated,,
+0x140cd4080,generated,,
+0x140cd4190,generated,,
+0x140cd42a0,generated,,
+0x140cd43b0,generated,,
+0x140cd4490,generated,,
+0x140cd4570,generated,,
+0x140cd4640,ported,f4_gameplay::radio::sounds::Channel::end,crates/f4-oracle/tests/radio/main.rs::radios_play_the_same_in_a_made_up_world
+0x140cd4720,generated,,
 0x140cd47d0,dropped,,nothing in the executable refers to it
 0x140cd4820,dropped,,nothing in the executable refers to it
 0x140cd4870,dropped,,nothing in the executable refers to it
@@ -1124,34 +1124,34 @@ address,status,rust_path,note
 0x140cd4a30,dropped,,nothing in the executable refers to it
 0x140cd4a60,dropped,,nothing in the executable refers to it
 0x140cd4b60,dropped,,nothing in the executable refers to it
-0x140cd4bc0,todo,,
+0x140cd4bc0,generated,,
 0x140cd4c20,dropped,,nothing in the executable refers to it
 0x140cd4d30,dropped,,nothing in the executable refers to it
-0x140cd4d90,todo,,
-0x140cd4df0,todo,,
-0x140cd4e50,todo,,
+0x140cd4d90,generated,,
+0x140cd4df0,generated,,
+0x140cd4e50,generated,,
 0x140cd4eb0,dropped,,nothing in the executable refers to it
 0x140cd4f00,dropped,,nothing in the executable refers to it
-0x140cd5000,todo,,
-0x140cd5150,todo,,
-0x140cd52e0,todo,,
-0x140cd5470,todo,,
-0x140cd55c0,todo,,
-0x140cd5710,todo,,
-0x140cd5860,todo,,
-0x140cd59b0,todo,,
-0x140cd5b40,todo,,
-0x140cd5be0,todo,,
-0x140cd5c70,todo,,
-0x140cd5d00,todo,,
-0x140cd5d90,todo,,
-0x140cd5e20,todo,,
-0x140cd5eb0,todo,,
-0x140cd5f40,todo,,
-0x140cd5fd0,todo,,
-0x140cd6340,todo,,
-0x140cd64e0,todo,,
-0x140cd6680,todo,,
+0x140cd5000,generated,,
+0x140cd5150,generated,,
+0x140cd52e0,generated,,
+0x140cd5470,generated,,
+0x140cd55c0,generated,,
+0x140cd5710,generated,,
+0x140cd5860,generated,,
+0x140cd59b0,generated,,
+0x140cd5b40,generated,,
+0x140cd5be0,generated,,
+0x140cd5c70,generated,,
+0x140cd5d00,generated,,
+0x140cd5d90,generated,,
+0x140cd5e20,generated,,
+0x140cd5eb0,generated,,
+0x140cd5f40,generated,,
+0x140cd5fd0,generated,,
+0x140cd6340,dropped,,Radio::notices takes the place of event sources
+0x140cd64e0,dropped,,Radio::notices takes the place of event sources
+0x140cd6680,dropped,,Radio::notices takes the place of event sources
 0x140d0b100,dropped,,nothing in the executable refers to it
 0x140d0b160,todo,,
 0x140d0b230,todo,,
@@ -3686,25 +3686,25 @@ address,status,rust_path,note
 0x142a9b950,dropped,,nothing in the executable refers to it
 0x142a9b960,generated,,
 0x142a9b980,generated,,
-0x142a9b9a0,todo,,
+0x142a9b9a0,generated,,
 0x142a9b9b0,generated,,
-0x142a9b9c0,todo,,
-0x142a9ba40,todo,,
-0x142a9bac0,todo,,
-0x142a9bb40,todo,,
-0x142a9bb50,todo,,
-0x142a9bb60,todo,,
-0x142a9bb80,todo,,
-0x142a9bc10,todo,,
-0x142a9bc20,todo,,
-0x142a9bc80,todo,,
-0x142a9bc90,todo,,
-0x142a9bcf0,todo,,
-0x142a9bd00,todo,,
-0x142a9bd10,todo,,
-0x142a9bd20,todo,,
-0x142a9bd30,todo,,
-0x142a9bda0,todo,,
+0x142a9b9c0,generated,,
+0x142a9ba40,generated,,
+0x142a9bac0,generated,,
+0x142a9bb40,generated,,
+0x142a9bb50,generated,,
+0x142a9bb60,generated,,
+0x142a9bb80,generated,,
+0x142a9bc10,generated,,
+0x142a9bc20,generated,,
+0x142a9bc80,generated,,
+0x142a9bc90,generated,,
+0x142a9bcf0,generated,,
+0x142a9bd00,generated,,
+0x142a9bd10,generated,,
+0x142a9bd20,generated,,
+0x142a9bd30,generated,,
+0x142a9bda0,generated,,
 0x142a9bdb0,generated,,
 0x142a9bdd0,generated,,
 0x142a9bdf0,generated,f4_core::settings::Settings,
@@ -4272,23 +4272,23 @@ address,status,rust_path,note
 0x142bd7a90,dropped,,nothing in the executable refers to it
 0x142bd7aa0,generated,,
 0x142bd7ab0,dropped,,nothing in the executable refers to it
-0x142bd7ac0,todo,,
-0x142bd7ad0,todo,,
-0x142bd7ae0,todo,,
-0x142bd7af0,todo,,
-0x142bd7b00,todo,,
-0x142bd7b10,todo,,
-0x142bd7b20,todo,,
-0x142bd7b70,todo,,
-0x142bd7b80,todo,,
-0x142bd7bc0,todo,,
-0x142bd7bd0,todo,,
-0x142bd7be0,todo,,
-0x142bd7bf0,todo,,
-0x142bd7c00,todo,,
-0x142bd7c10,todo,,
-0x142bd7c20,todo,,
-0x142bd7c60,todo,,
+0x142bd7ac0,generated,,
+0x142bd7ad0,generated,,
+0x142bd7ae0,generated,,
+0x142bd7af0,generated,,
+0x142bd7b00,generated,,
+0x142bd7b10,generated,,
+0x142bd7b20,generated,,
+0x142bd7b70,generated,,
+0x142bd7b80,generated,,
+0x142bd7bc0,generated,,
+0x142bd7bd0,generated,,
+0x142bd7be0,generated,,
+0x142bd7bf0,generated,,
+0x142bd7c00,generated,,
+0x142bd7c10,generated,,
+0x142bd7c20,generated,,
+0x142bd7c60,generated,,
 0x142bd7c70,generated,f4_core::settings::Settings,
 0x142bd7cb0,generated,f4_core::settings::Settings,
 0x142bd7cf0,generated,f4_core::settings::Settings,
