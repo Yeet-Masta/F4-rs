@@ -1,6 +1,13 @@
 //! Calls each of the game's functions through the game's own machine, and hands the same values to the port.
 
-use std::{collections::HashMap, env, ffi::c_void, fs, rc::Rc, sync::Arc};
+use std::{
+    collections::{HashMap, HashSet},
+    env,
+    ffi::c_void,
+    fs,
+    rc::Rc,
+    sync::Arc,
+};
 
 use f4_core::{name::Name, random::Random};
 use f4_forms::FormId;
@@ -31,6 +38,13 @@ const ANY: usize = 6;
 struct Both {
     theirs: Variable,
     ours: Value,
+}
+
+/// What a call was like that is the same in both.
+struct Seen {
+    is_called: bool,
+    /// How many arguments were scripts that are on nothing.
+    without_thing: u32,
 }
 
 /// The game with its functions, and the same things for the port.
@@ -300,6 +314,33 @@ impl Bench<'_> {
         let (number, result) = result.unwrap_or_else(|| panic!("{signature:?} did not end: {:?}", self.original.log()));
         assert_eq!(number, self.calls);
         (call, result)
+    }
+
+    /// Calls a function in the original on a thing, and compares what arrives with what the port makes of the same.
+    fn compare(&mut self, signature: &Signature, handle: Option<Handle>, given: &[Both]) -> Result<Seen, String> {
+        let class = Name::new(&signature.class);
+        let script = signature.is_method.then(|| self.object(class, handle));
+        let (answer, expected) = self.answer(signature);
+        let theirs: Vec<_> = given.iter().map(|value| value.theirs).collect();
+        let (call, result) = self.call(signature, script, &theirs, answer);
+
+        let ours = ours(signature, Scripted { handle, class }, given, &self.world);
+        let expected = if ours.is_some() { expected } else { Value::None };
+        let mut seen = Seen { is_called: ours.is_some(), without_thing: 0 };
+        let mut theirs = call.map(|call| (call.receiver, call.arguments));
+        for argument in theirs.iter_mut().flat_map(|(_, arguments)| arguments) {
+            // A `Value` cannot be a script that is on nothing, so the port gives nothing at all.
+            if matches!(argument, Arrived::Script(Some(Scripted { handle: None, .. }))) {
+                *argument = Arrived::Script(None);
+                seen.without_thing += 1;
+            }
+        }
+        if ours == theirs && is_same(&expected, &result) {
+            return Ok(seen);
+        }
+        Err(format!(
+            "{signature} on {handle:?} with {given:?}:\nours   {ours:?} {expected:?}\ntheirs {theirs:?} {result:?}"
+        ))
     }
 
     /// Finds out how a function reads what it is given, by what arrives.
@@ -609,38 +650,71 @@ fn the_same_arrives_and_comes_back() {
         let (mut refused, mut without_thing, mut differences) = (0, 0, Vec::new());
         for signature in functions {
             for _ in 0..TIMES {
-                let class = Name::new(&signature.class);
-                let handle = bench.handle(class);
-                let script = signature.is_method.then(|| bench.object(class, handle));
+                let handle = bench.handle(Name::new(&signature.class));
                 let given: Vec<_> = signature.parameters.iter().map(|kind| bench.value(kind)).collect();
-                let (answer, expected) = bench.answer(signature);
-                let theirs: Vec<_> = given.iter().map(|value| value.theirs).collect();
-                let (call, result) = bench.call(signature, script, &theirs, answer);
-
-                let ours = ours(signature, Scripted { handle, class }, &given, &bench.world);
-                let expected = if ours.is_some() { expected } else { Value::None };
-                refused += u32::from(ours.is_none());
-                let mut theirs = call.map(|call| (call.receiver, call.arguments));
-                for argument in theirs.iter_mut().flat_map(|(_, arguments)| arguments) {
-                    // A `Value` cannot be a script that is on nothing, so the port gives nothing at all.
-                    if matches!(argument, Arrived::Script(Some(Scripted { handle: None, .. }))) {
-                        *argument = Arrived::Script(None);
-                        without_thing += 1;
+                match bench.compare(signature, handle, &given) {
+                    Ok(seen) => {
+                        refused += u32::from(!seen.is_called);
+                        without_thing += seen.without_thing;
                     }
-                }
-                if ours != theirs || !is_same(&expected, &result) {
-                    differences.push(format!(
-                        "{}.{} on {handle:?} with {given:?}:\nours   {ours:?} {expected:?}\ntheirs {theirs:?} {result:?}",
-                        signature.class, signature.name
-                    ));
+                    Err(difference) => differences.push(difference),
                 }
             }
         }
         println!("{} calls, {refused} on nothing that is there", bench.calls);
         assert!(refused > 1000 && without_thing > 20, "{refused} on what is gone, {without_thing} without a thing");
-        let first = differences.iter().take(10).cloned().collect::<Vec<_>>().join("\n");
-        assert!(differences.is_empty(), "{} differ:\n{first}", differences.len());
+        assert_none(&differences);
     });
+}
+
+/// Every handle that there is, for each way to read a thing of each class.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn every_thing_arrives_the_same() {
+    with_functions(|bench, functions| {
+        let (mut looked_at, mut differences) = (HashSet::new(), Vec::new());
+        for signature in functions {
+            let class = Name::new(&signature.class);
+            let mut is_new = signature.receiver.is_some_and(|reading| looked_at.insert((class, reading)));
+            for (kind, &reading) in signature.parameters.iter().zip(&signature.readings) {
+                if let ValueType::Object(class) = kind {
+                    is_new |= looked_at.insert((*class, reading));
+                }
+            }
+            if !is_new {
+                continue;
+            }
+            let right = |bench: &Bench<'_>| {
+                bench.handles.iter().copied().find(|&handle| {
+                    bench.world.is_kind(handle, class) != Some(false) && bench.world.place(handle).is_some()
+                })
+            };
+            for handle in bench.handles.clone() {
+                // Once on that thing, and once on one that is there, so that the arguments count.
+                for receiver in [Some(handle), right(bench)] {
+                    let mut given = Vec::new();
+                    for kind in &signature.parameters {
+                        given.push(match kind {
+                            ValueType::Object(class) => {
+                                let ours = Value::Object { handle, class: *class };
+                                Both { theirs: bench.object(*class, Some(handle)), ours }
+                            }
+                            _ => bench.value(kind),
+                        });
+                    }
+                    differences.extend(bench.compare(signature, receiver, &given).err());
+                }
+            }
+        }
+        println!("{} classes and ways to read them, {} calls", looked_at.len(), bench.calls);
+        assert!(looked_at.len() > 60, "only {looked_at:?}");
+        assert_none(&differences);
+    });
+}
+
+fn assert_none(differences: &[String]) {
+    let first = differences.iter().take(10).cloned().collect::<Vec<_>>().join("\n");
+    assert!(differences.is_empty(), "{} differ:\n{first}", differences.len());
 }
 
 /// What the port hands to a function: what it is called on, and the arguments. Nothing if it is not called.
