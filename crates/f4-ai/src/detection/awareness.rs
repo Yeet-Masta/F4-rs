@@ -157,21 +157,23 @@ impl Awareness {
         self.looked_at = TimeStamp::from_now(seconds, clock);
     }
 
-    /// Makes the observer notice something at `place`, unless they notice more already.
-    pub fn force_hint(&mut self, cause: Cause, place: Vec3, clock: Clock) {
-        if self.levels.highest() < 0 {
-            let look = Look {
-                levels: Levels { sight: 0, sound: 0 },
-                cause,
-                in_sight: self.in_sight,
-                unobstructed: self.unobstructed,
-                visible_part: self.visible_part,
-                target: self.unobstructed_place,
-                visible_place: self.visible_place,
-                noticed_place: place,
-            };
-            self.learn(&look, clock);
+    /// Makes the observer notice something at `place`, unless they notice more already. Gives whether it did.
+    pub fn force_hint(&mut self, cause: Cause, place: Vec3, clock: Clock) -> bool {
+        if self.levels.highest() >= 0 {
+            return false;
         }
+        let look = Look {
+            levels: Levels { sight: 0, sound: 0 },
+            cause,
+            in_sight: self.in_sight,
+            unobstructed: self.unobstructed,
+            visible_part: self.visible_part,
+            target: self.unobstructed_place,
+            visible_place: self.visible_place,
+            noticed_place: place,
+        };
+        self.learn(&look, clock);
+        true
     }
 
     fn learn(&mut self, look: &Look, clock: Clock) {
@@ -298,10 +300,10 @@ mod tests {
     #[test]
     fn a_hint_does_not_replace_more() {
         let mut awareness = Awareness::default();
-        awareness.force_hint(Cause::Noise, Vec3::X, at(1.0));
+        assert!(awareness.force_hint(Cause::Noise, Vec3::X, at(1.0)));
         assert_eq!((awareness.levels.highest(), awareness.suspicious_place), (0, Vec3::X));
         awareness.force(Vec3::Y, Vec3::Z, false, 5.0, at(1.0));
-        awareness.force_hint(Cause::Noise, Vec3::Y, at(2.0));
+        assert!(!awareness.force_hint(Cause::Noise, Vec3::Y, at(2.0)));
         assert_eq!((awareness.levels.highest(), awareness.suspicious_place), (100, Vec3::X));
         assert!(!awareness.unobstructed);
         assert_eq!(awareness.looked_at, TimeStamp::from_now(5.0, at(1.0)));

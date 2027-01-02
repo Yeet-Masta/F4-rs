@@ -1,6 +1,7 @@
 //! Lines through the world, the parts of a body, and directions.
 
 use std::{
+    f32::consts::TAU,
     ffi::c_void,
     sync::{Mutex, PoisonError},
 };
@@ -475,7 +476,7 @@ proptest! {
     fn directions(
         [position, point, eyes] in [place(), place(), place()],
         is_above in prop::bool::weighted(0.1),
-        [facing, other] in [0.0f32..6.28, 0.0f32..6.28],
+        [facing, other] in [0.0..TAU, 0.0..TAU],
         pitch in -1.5f32..1.5,
         height in prop_oneof![Just(0.0f32), 0.0f32..300.0],
         [cone, left, right] in [0.0f32..7.0, 0.0f32..3.5, 0.0f32..3.5],

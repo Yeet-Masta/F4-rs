@@ -320,12 +320,34 @@ impl Both {
     }
 
     fn apply(&mut self, step: &Step) -> Result<(), TestCaseError> {
-        let clock = self.clock;
         match *step {
             Step::Wait(seconds) => {
                 self.seconds += seconds;
                 self.clock = set_time(&self.game, self.seconds);
             }
+            Step::Run => self.run(),
+            Step::Tell => {
+                // SAFETY: the signature of `ActorKnowledge::UpdateQueuedDetectionListeners`.
+                unsafe { self.game.function::<unsafe extern "win64" fn()>(0x140f5d6a0)() };
+                self.ours.tell(self.clock, &mut Ears { keys: &self.keys, script: &mut self.script });
+            }
+            Step::Disable(actor, is_disabled) => {
+                self.actors[actor].actor.set(offset::FORM_FLAGS, if is_disabled { DISABLED } else { 0 });
+            }
+            Step::Vanish(actor) => {
+                self.actors[actor].vanish(&self.game);
+                self.is_there[actor] = false;
+            }
+            Step::Request(..) | Step::Notices(..) | Step::Listen(..) | Step::StopListening(..) => self.ask(step)?,
+            _ => self.change(step),
+        }
+        Ok(())
+    }
+
+    /// Somebody asks or listens.
+    fn ask(&mut self, step: &Step) -> Result<(), TestCaseError> {
+        let clock = self.clock;
+        match *step {
             Step::Request(observer, target, number) => {
                 // SAFETY: the signature of `Actor::RequestDetectionState`.
                 let theirs = unsafe {
@@ -376,12 +398,15 @@ impl Both {
                     self.ours.stop_listening(key, listener, hearers);
                 }
             }
-            Step::Run => self.run(),
-            Step::Tell => {
-                // SAFETY: the signature of `ActorKnowledge::UpdateQueuedDetectionListeners`.
-                unsafe { self.game.function::<unsafe extern "win64" fn()>(0x140f5d6a0)() };
-                self.ours.tell(clock, &mut Ears { keys: &self.keys, script: &mut self.script });
-            }
+            _ => unreachable!("another kind of step"),
+        }
+        Ok(())
+    }
+
+    /// An observer learns or forgets something without a look.
+    fn change(&mut self, step: &Step) {
+        let clock = self.clock;
+        match *step {
             Step::Force(observer, target, in_sight, seconds) => {
                 let head = Vec3::new(1.0, 2.0, 3.0);
                 script(|script| script.visible_place = head);
@@ -427,9 +452,6 @@ impl Both {
                 }
                 self.ours.forget_all(self.keys[observer]);
             }
-            Step::Disable(actor, is_disabled) => {
-                self.actors[actor].actor.set(offset::FORM_FLAGS, if is_disabled { DISABLED } else { 0 });
-            }
             Step::LookAround(observer, target, matters) => {
                 const SHOULD_LISTEN: usize = 0x1_40e6_4d70;
 
@@ -447,12 +469,8 @@ impl Both {
                 let hearers = &mut Ears { keys: &self.keys, script: &mut self.script };
                 self.ours.look_around(self.keys[observer], [near], OWN, clock, hearers);
             }
-            Step::Vanish(actor) => {
-                self.actors[actor].vanish(&self.game);
-                self.is_there[actor] = false;
-            }
+            _ => unreachable!("another kind of step"),
         }
-        Ok(())
     }
 
     fn run(&mut self) {

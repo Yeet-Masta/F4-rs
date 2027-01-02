@@ -54,7 +54,7 @@ impl Hints {
 pub struct Passing {
     /// Whether the target shot or threw it.
     pub is_from_target: bool,
-    /// The place on its way in the [last moments](Hints::projectile_seconds) that is closest to the head of the observer.
+    /// The place on its way in the [last moments](Hints::projectile_seconds) that is closest to the eyes of the observer.
     pub place: Vec3,
     /// How loud it is.
     pub loudness: i32,
@@ -89,7 +89,7 @@ pub struct Deeds<'a> {
     /// Everything that flies through cells with everything in them, also what others shot, in the order of the game's
     /// list. See [`Looker::look`].
     pub projectiles: &'a [Passing],
-    /// The last noise that they caused.
+    /// The last noise that they caused. Without its source, if that is gone by now.
     pub noise: Option<&'a Noise>,
 }
 
@@ -116,8 +116,6 @@ pub struct Looker<'a> {
     pub view: &'a FieldOfView,
     /// Where they are and where they look.
     pub viewer: Viewer,
-    /// Where their head is.
-    pub head: Vec3,
 }
 
 impl Looker<'_> {
@@ -194,7 +192,7 @@ impl Looker<'_> {
         mut lines: impl Lines,
     ) -> Option<Levels> {
         let range = if relation.is_player { self.hints.projectile_of_player } else { self.hints.projectile };
-        let distance = self.head.distance_squared(projectile.place);
+        let distance = self.viewer.eyes.distance_squared(projectile.place);
         if distance >= range * range {
             return None;
         }

@@ -282,7 +282,7 @@ impl<L: Copy + PartialEq> Detection<L> {
         }
     }
 
-    /// Lets somebody look around at those who are `near`: the `listener` of the observer hears of each of whom they
+    /// Lets somebody look around at those who are `near`, loaded and not far from the player: the `listener` of the observer hears of each of whom they
     /// have a reason to.
     ///
     /// The player does not do this. They come last in the list of the others.
@@ -433,8 +433,7 @@ impl<L: Copy + PartialEq> Detection<L> {
     /// Makes the observer notice something at `place`, unless they notice more already.
     pub fn force_hint(&mut self, key: KnowledgeKey, cause: Cause, place: Vec3, clock: Clock) {
         let Some(knowledge) = self.knowledge.get_mut(key) else { return };
-        if knowledge.awareness.is_none_or(|known| known.levels.highest() < 0) {
-            knowledge.awareness.get_or_insert_default().force_hint(cause, place, clock);
+        if knowledge.awareness.get_or_insert_default().force_hint(cause, place, clock) {
             self.report(key);
         }
     }

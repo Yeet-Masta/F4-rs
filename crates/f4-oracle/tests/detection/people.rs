@@ -490,6 +490,7 @@ struct Cast {
     quarry: Actor,
     /// What only has to stay.
     _rest: Vec<Object>,
+    #[expect(clippy::vec_box, reason = "the game has their addresses")]
     _functions: Vec<Box<[*const c_void; 0x40]>>,
 }
 
@@ -711,7 +712,6 @@ proptest! {
                 eyes: watcher.gaze.eyes,
                 is_loaded: true,
             },
-            head: watcher.gaze.eyes,
         };
         let relation = Relation {
             reaction: stage.reaction,
