@@ -10,7 +10,7 @@ use f4_oracle::{game::Game, records::GameForm};
 use f4_world::ActorKey;
 use glam::Vec3;
 
-use crate::{ground::Ground, room, world::Maps};
+use crate::{edges::is_broken, ground::Ground, room, world::Maps};
 
 /// Objects count those that use them at 8. With so many, the game never frees one.
 pub const MANY_USERS: u32 = 1 << 20;
@@ -134,7 +134,9 @@ pub fn place_with_cover(ground: &Ground, random: &mut Random) -> Option<Location
     (0..60).find_map(|_| {
         let place = ground.any_place(random);
         let mesh = ground.meshes.get(place.at.mesh())?;
-        (mesh.triangles[usize::from(place.at.triangle())].flags & HAS_COVER != 0).then_some(place)
+        let triangle = place.at.triangle();
+        let has_cover = mesh.triangles[usize::from(triangle)].flags & HAS_COVER != 0;
+        (has_cover && !is_broken(mesh, triangle)).then_some(place)
     })
 }
 

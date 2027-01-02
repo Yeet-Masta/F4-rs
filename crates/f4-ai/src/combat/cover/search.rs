@@ -4,7 +4,7 @@ use std::{collections::HashSet, fmt::Debug};
 
 use f4_core::maths::Sphere;
 use f4_forms::navmesh::Place;
-use f4_navigation::{Location, Meshes, PathBuilder, Reach, Stop, TriangleAt, place_around};
+use f4_navigation::{Footing, Location, Meshes, PathBuilder, PathPoint, Reach, Stop, TriangleAt, place_around};
 use glam::Vec3;
 
 use super::{
@@ -123,19 +123,40 @@ impl CoverGround<'_> {
         }
     }
 
+    /// The triangle that somebody stands on behind an edge. It is in the cell of the edge, also if the place is a little
+    /// outside of that.
+    fn triangle_behind(&self, edge: &Edge, place: Vec3) -> Option<TriangleAt> {
+        let space = self.ground.map.info(edge.mesh).and_then(|info| info.place).unwrap_or(self.space);
+        let mut stop = Stop::at(place, space);
+        self.ground.find_mesh(&mut stop, &standing(self.ground.walker.moves));
+        self.ground.triangle_of(&stop)
+    }
+
+    /// The triangle that somebody stands on close to one that is known.
+    fn triangle_near(&self, known: Option<TriangleAt>, place: Vec3) -> Option<TriangleAt> {
+        let hint = PathPoint {
+            footing: known.map_or(Footing::Unknown, Footing::Triangle),
+            position: place,
+            tangent: Vec3::ZERO,
+            is_in_water: false,
+            action: None,
+            is_not_loaded: false,
+        };
+        let beside = self.ground.triangle_beside(&hint, place);
+        beside.or_else(|| self.triangle_at(place, &standing(self.ground.walker.moves)))
+    }
+
     /// Whether somebody of a radius can stand at a place, and nobody else does.
-    fn is_open(&self, place: Vec3, radius: f32) -> bool {
+    fn is_open(&self, place: Vec3, at: Option<TriangleAt>, radius: f32) -> bool {
         let moves = self.ground.walker.moves;
-        self.triangle_at(place, &standing(moves))
-            .is_some_and(|at| has_room(self.ground.meshes, Location { at, position: place }, radius, moves))
+        at.is_some_and(|at| has_room(self.ground.meshes, Location { at, position: place }, radius, moves))
             && self.world.is_free(place)
     }
 
     /// Whether one of several enemies near a place has nothing between them and it, as far as the meshes say.
-    fn is_open_to(&self, place: Vec3, enemies: &[Vec3]) -> bool {
+    fn is_open_to(&self, place: Vec3, at: Option<TriangleAt>, enemies: &[Vec3]) -> bool {
         /// Who is farther away does not matter.
         const FARTHEST: f32 = 2048.0;
-        let at = self.triangle_at(place, &standing(self.ground.walker.moves));
         enemies.iter().any(|&enemy| {
             (enemy - place).length_squared() < FARTHEST * FARTHEST
                 && at.is_some_and(|at| Line::Walk.go(self, Location { at, position: place }, enemy).is_ok())
@@ -235,9 +256,8 @@ impl<'a> CoverSearch<'a> {
         let Candidate { edge, stretch, offset } = candidate;
         let settings = self.settings();
         let mut spots = self.spots(candidate)?;
-        let shoots = seeker.wishes.contains(Wishes::SHOOT);
         // Who leans past an end is at that place all the time.
-        let leans = shoots && offset.is_at_end() && spots.attack_offset.is_some();
+        let leans = seeker.can_lean() && offset.is_at_end() && spots.attack_offset.is_some();
         let main = if leans { spots.attacks_from } else { spots.hides_at };
         let other = spots.attack_offset.filter(|_| !leans).map(|_| spots.attacks_from);
         let side = offset.side();
@@ -256,21 +276,22 @@ impl<'a> CoverSearch<'a> {
             squared >= min * min && squared <= max * max
         };
         let threatens = |center: Vec3| around.danger.threatens(Sphere { center, radius: seeker.radius }, seconds);
+        let at = around.triangle_behind(edge, main);
         let is_good = around.is_allowed(main)
             && stretch.protects(edge, body, side, seeker.threat, settings)
             && can_aim(edge, spots.attacks_from, seeker.threat, past, settings.angle_margin, settings)
             && seeker.is_in_range(main, 0.0)
             && other.is_none_or(is_in_range)
             && seeker.is_away_from_others(main, settings.other_threats)
-            && around.is_open(main, seeker.radius)
-            && other.is_none_or(|place| around.is_open(place, seeker.radius))
+            && around.is_open(main, at, seeker.radius)
+            && other.is_none_or(|place| around.is_open(place, around.triangle_near(at, place), seeker.radius))
             && !threatens(spots.hides_at)
             && !other.is_some_and(threatens)
-            && !around.is_open_to(body, &seeker.other_threats);
+            && !around.is_open_to(body, around.triangle_near(at, body), &seeker.other_threats);
         if !is_good {
             return None;
         }
-        if shoots {
+        if seeker.wishes.contains(Wishes::SHOOT) {
             if !stretch.kind.is_past_end()
                 && let Some(ground) = around.world.ground_near(spots.attacks_from, settings.ground_height)
             {
@@ -299,7 +320,7 @@ impl<'a> CoverSearch<'a> {
         let place = edge.at(along) + back;
         if stretch.kind == Kind::Ledge {
             let height = f32::from(seeker.heights.crouched);
-            let needed = distance_behind_ledge(edge, edge.at(along), seeker.threat, height).unwrap_or(f32::MAX);
+            let needed = distance_behind_ledge(edge, edge.at(along), seeker.aims_at, height).unwrap_or(f32::MAX);
             let farthest = settings.from_ledge + margin;
             if needed < farthest {
                 let hides_at = place + edge.back * settings.from_ledge;
