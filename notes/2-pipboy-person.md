@@ -38,20 +38,20 @@ The parts are `InfoPage`, `StatsPage`, `SpecialPage` and `PerksPage`, and the so
 
 ## Proof
 
-`crates/f4-oracle/tests/pipboy_person/`, C1, profiles `exe` and `plugins`, 7 tests in 8 seconds in debug. The game has the owner's weapons, armor and magic. Both sides have the same made-up player.
+`crates/f4-oracle/tests/pipboy_person/`, C1, profiles `exe` and `plugins`, 8 tests in 8 seconds in debug. The game has the owner's weapons, armor and magic. Both sides have the same made-up player.
 
 | Test | What is equal |
 |---|---|
-| `the_tree_and_the_movie_are_the_same_after_the_same_news` | 60 series of 40 frames, with news of all kinds but `Rank`: three groups of the game's own tree with each mark, and after every third frame all that the movie has. With `F4_ALL_NEWS`, 2,000 series |
+| `the_tree_and_the_movie_are_the_same_after_the_same_news` | 60 series of 40 frames, with news of all kinds but `Rank`: three groups of the game's own tree with each mark, and after every third frame all that the movie has. With `F4_ALL_NEWS`, 2,000 series, which were run in release: 23 seconds |
 | `perks_are_listed_the_same` | 220 made-up perks with 1 to 5 ranks, in circles and alone, with other ranks of the player 240 times: the tree with its marks, and the list in the movie |
 | `effects_are_as_strong` | The strength of each effect of food and spells, bit for bit, with 6 sets of flags, perks, difficulties and resistances |
 | `the_buttons_do_the_same` | The four functions that the movie calls: what the player takes, and what is heard, for each perk and for other forms |
 | `radiation_is_the_same_part_of_what_kills`, `what_has_no_picture_has_the_same_number` | Single functions |
-| `two_weapons_are_listed_once` | Where ours differs, see below |
+| `two_weapons_are_listed_once`, `what_is_worn_counts_from_behind_another_stack` | Where ours differs, see below |
 
 The big test checks at its end that each rare thing was shown: both hands empty, effects with their own name, in percent and without a time, all nine flags of the figure, health that comes back.
 
-**What reading alone had wrong**, and the tests corrected: the highest number that a description is asked with stands for the effect's own strength; whether the player gets health back is decided only when an effect begins or ends, and not in each frame; `PlayPerkSound` gets the number of the perk, not that of a sound.
+**What reading alone had wrong**, and the tests corrected: the highest number that a description is asked with stands for the effect's own strength; whether the player gets health back is decided only when an effect begins or ends, and not in each frame; `PlayPerkSound` gets the number of the perk, not that of a sound. The long run found another one: two worn stacks of one form count once.
 
 **54 errors were planted**, one at a time. 52 were found at once, and two were missed: the number for a resistance without a picture, of which the owner has none, and a stimpak that works for ever. The tests are stricter now: the first has a test of its own on both sides, and the second is found.
 
@@ -79,6 +79,7 @@ Changed:
 | What | The original | Here | Test |
 |---|---|---|---|
 | Two weapons held at once, by a mod | Lists each kind of damage once more for every weapon, with 0 in all but one | Lists each kind once, with the sum | `two_weapons_are_listed_once` |
+| Something worn that is not the first stack of its form | Protects nothing and does no damage on the page, as the game only looks whether the first stack is worn | Counts | `what_is_worn_counts_from_behind_another_stack` |
 | The count of stimpaks when one is used | Counts one less before it is gone, and then again | Is counted when it is gone | the big test |
 
 Found and not fixed:

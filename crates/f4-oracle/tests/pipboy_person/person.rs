@@ -26,7 +26,7 @@ use f4_oracle::{
 };
 use f4_ui::{
     Movie, Value,
-    items::{Judge, Thing, Worn},
+    items::{Judge, Thing},
     movie,
     pipboy::person::{
         Changes, Load, Medicine, News, Person, Ranks, Time,
@@ -730,7 +730,7 @@ impl Person for Ours {
 
     fn worn(&self) -> Vec<Thing<'_>> {
         let things = self.own.things(&self.loaded.forms).into_iter();
-        things.filter(|thing| thing.worn.contains(Worn::FIRST)).collect()
+        things.filter(Thing::is_worn).collect()
     }
 
     fn icon(&self, thing: &Thing<'_>) -> u32 {

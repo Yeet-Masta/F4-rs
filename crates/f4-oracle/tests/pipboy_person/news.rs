@@ -2,11 +2,12 @@
 
 use std::{collections::BTreeSet, sync::atomic::Ordering::Relaxed};
 
-use f4_core::random::Random;
+use f4_core::{name::Name, random::Random};
 use f4_forms::{FormId, Link, actor_value::ActorValueKind};
+use f4_gameplay::inventory::{Marks, Particulars, Stack};
 use f4_oracle::game::Game;
 use f4_ui::{
-    items::{Object as Item, Worn, figures::Kind},
+    items::{Object as Item, Thing, figures::Kind},
     movie::{Movie, Object, Value},
     pipboy::{
         data::{Group, Source, Tree},
@@ -25,9 +26,9 @@ use super::{
     loaded::Loaded,
     locked,
     person::{MEDICINE, Ours, World, with_person, with_world},
-    player::{ARMOR_FACTOR, dress},
+    player::{self, ARMOR_FACTOR, dress},
     read,
-    trees::Theirs,
+    trees::{Theirs, described},
     values::{Raw, Store, THEIRS, Tree as Shown},
     write, zeros,
 };
@@ -93,24 +94,31 @@ impl<'a> Both<'a> {
     }
 
     fn change_clothes(&mut self, random: &mut Random) {
-        // Of two weapons at once, the game lists each kind twice. That is a test of its own.
+        // Of two weapons at once, the game lists each kind twice, and it does not see what is worn from behind another
+        // stack. Both are tests of their own.
         loop {
             self.ours.own = dress(self.player, random, self.loaded, self.game);
-            if self.weapons() < 2 {
+            if self.weapons() < 2 && !self.hides_worn() {
                 break;
             }
         }
         ARMOR_FACTOR.store([0.0_f32, 1.0, 1.35][random.below(3) as usize].to_bits(), Relaxed);
     }
 
-    /// How many weapons the player holds in the first place, without grenades and mines.
+    /// How many kinds of weapons the player holds, without grenades and mines.
     fn weapons(&self) -> usize {
-        let things = self.ours.own.things(&self.loaded.forms);
-        let is_held = |thing: &&f4_ui::items::Thing<'_>| {
-            let is_thrown = (30..=40).contains(&self.ours.icon(thing));
-            matches!(thing.object, Item::Weapon(_)) && thing.worn.contains(Worn::FIRST) && !is_thrown
-        };
-        things.iter().filter(is_held).count()
+        let is_held =
+            |thing: &&Thing<'_>| matches!(thing.object, Item::Weapon(_)) && !(30..=40).contains(&self.ours.icon(thing));
+        let worn = self.ours.worn();
+        worn.iter().filter(is_held).map(|thing| thing.object.id()).collect::<BTreeSet<_>>().len()
+    }
+
+    /// Whether the player wears something of which the first stack is not worn.
+    fn hides_worn(&self) -> bool {
+        let worn = self.ours.worn();
+        let has_first =
+            |thing: &Thing<'_>| worn.iter().any(|other| other.stack == 0 && other.object.id() == thing.object.id());
+        !worn.iter().all(has_first)
     }
 
     fn update(&mut self, news: Option<News>) {
@@ -124,6 +132,12 @@ impl<'a> Both<'a> {
         for group in GROUPS {
             self.theirs.compare(&self.tree, group, when);
         }
+    }
+
+    /// What protects each place of the figure, as text.
+    fn places(&self) -> String {
+        let group = self.tree.group(Group::PlayerInfo);
+        described(&self.tree, self.tree.member(group, Name::new("SlotResists")).unwrap()).join("\n")
     }
 
     fn take_changes(&mut self) {
@@ -477,6 +491,38 @@ fn radiation_is_the_same_part_of_what_kills() {
     });
 }
 
+/// Ours shows what is worn. The game only looks whether the first stack of a form is.
+#[test]
+#[ignore = "needs the game"]
+fn what_is_worn_counts_from_behind_another_stack() {
+    with_person(|loaded, game, player| {
+        let random = &mut Random::new(5);
+        let mut both = Both::new(game, loaded, player, random);
+        both.fill(random);
+        let armor = loaded.forms.armor.iter().find(|armor| armor.data.rating > 20 && armor.data.body_parts == 1 << 11);
+        let armor = armor.expect("something for the chest");
+        ARMOR_FACTOR.store(1.0_f32.to_bits(), Relaxed);
+        for is_first in [true, false] {
+            let mut own = player::Both::new(game);
+            for is_worn in [is_first, !is_first] {
+                let marks = Marks::from_bits_retain(u16::from(is_worn));
+                // Another health keeps the stacks apart.
+                let mut particulars = Particulars::default();
+                particulars.item.set_health(if is_worn { 1.5 } else { 1.0 });
+                own.add(armor.id, Stack { count: 1, marks, particulars }, loaded, game);
+            }
+            write(player, 0xf8, own.theirs);
+            both.ours.own = own;
+            both.tell_of_list(&ListEvent { kind: 3, owner: 0, object: loaded.address(armor.id) });
+            both.update(Some(News::Thing(armor.id)));
+            let (ours, theirs) = (both.places(), both.theirs.places());
+            assert!(ours.contains("value:"), "{ours}");
+            assert_eq!(theirs.contains("value:"), is_first, "{theirs}");
+            assert!(!is_first || ours == theirs, "{ours}\n{theirs}");
+        }
+    });
+}
+
 /// None of the owner's resistances is without a picture, so that the big test never has one.
 #[test]
 #[ignore = "needs the game"]
@@ -504,7 +550,7 @@ fn two_weapons_are_listed_once() {
         while compared < 20 {
             both.fill(random);
             both.ours.own = dress(player, random, loaded, game);
-            if both.weapons() != 2 {
+            if both.weapons() != 2 || both.hides_worn() {
                 continue;
             }
             // The player's strength decides about weapons.

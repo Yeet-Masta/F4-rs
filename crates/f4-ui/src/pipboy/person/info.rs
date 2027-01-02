@@ -186,7 +186,7 @@ impl Entries {
 
     /// Lists what the player's weapons do, or else their fists. Grenades and mines do not count.
     fn update_weapons(&self, tree: &mut Tree, person: &impl Person) {
-        let worn = person.worn();
+        let worn = worn_kinds(person);
         let is_wielded =
             |thing: &&Thing<'_>| matches!(thing.object, Item::Weapon(_)) && !THROWN.contains(&person.icon(thing));
         let weapons: Vec<_> = worn.iter().filter(is_wielded).collect();
@@ -215,7 +215,7 @@ impl Entries {
             }
         }
         let mut by_place = Place::ALL.map(|_| Amounts::default());
-        for thing in person.worn().iter().filter(|thing| matches!(thing.object, Item::Armor(_))) {
+        for thing in worn_kinds(person).iter().filter(|thing| matches!(thing.object, Item::Armor(_))) {
             let share = share(places(thing.object, self.frame));
             let figures = Figures::resistance(thing, person, forms);
             for place in places(thing.object, self.frame) {
@@ -231,6 +231,13 @@ impl Entries {
             amounts.list(tree, list);
         }
     }
+}
+
+/// What the player wears and holds, where two stacks of the same kind of thing count once.
+fn worn_kinds(person: &impl Person) -> Vec<Thing<'_>> {
+    let mut worn = person.worn();
+    worn.dedup_by_key(|thing| thing.object.id());
+    worn
 }
 
 /// The label of the frame of power armor, if there is one.

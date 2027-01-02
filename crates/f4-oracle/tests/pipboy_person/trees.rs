@@ -110,6 +110,12 @@ impl<'a> Theirs<'a> {
         }
     }
 
+    /// What protects each place of the figure, as text.
+    pub fn places(&self) -> String {
+        let places = self.members(self.content(Group::PlayerInfo)).remove("slotresists");
+        self.describe(places.expect("the list of places")).join("\n")
+    }
+
     fn kind(&self, value: Address) -> u8 {
         let function: usize = read(read(value, 0), 4 * 8);
         call!(self.game, function, fn(Address) -> u8, value)
@@ -180,7 +186,7 @@ impl<'a> Theirs<'a> {
 }
 
 /// The same as [`Theirs::describe`] for our tree.
-fn described(tree: &Tree, entry: Entry) -> Vec<String> {
+pub fn described(tree: &Tree, entry: Entry) -> Vec<String> {
     let is_changed = tree.is_changed(entry);
     if let Some(value) = tree.value(entry) {
         let value = match value {

@@ -69,7 +69,8 @@ pub trait Person: Judge {
     /// Which part of their health the player gets back each second, by all effects that they feel.
     fn health_gain(&self) -> f32;
 
-    /// What the player wears and holds in the [first](crate::items::Worn::FIRST) place, in the order of their things.
+    /// What the player wears and holds, in whatever place, in the order of their things. Stacks of the same form are
+    /// beside each other.
     fn worn(&self) -> Vec<Thing<'_>>;
 
     /// The number of the picture that the movie has for a thing.
