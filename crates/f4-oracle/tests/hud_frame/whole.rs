@@ -396,6 +396,22 @@ fn each_place_of_the_movie_has_a_part() {
     assert!(Place::ALL.iter().all(|place| made.contains(place)), "{made:?}");
 }
 
+/// A container that the player can use.
+fn safe(key: ReferenceKey) -> Picked {
+    Picked {
+        container: key,
+        inventory: key,
+        name: "Safe".into(),
+        kind: Kind::Loot,
+        candidate: Candidate { has_container: true, is_near: true, ..Candidate::default() },
+        is_locked: false,
+        is_inventory_locked: false,
+        is_actor: false,
+        is_useless_in_fight: false,
+        has_ingredients: false,
+    }
+}
+
 /// What the HUD shows follows from what the player looks at, and nobody asks for that without a reason.
 #[test]
 fn a_list_comes_before_the_prompt() {
@@ -415,19 +431,7 @@ fn a_list_comes_before_the_prompt() {
     assert_eq!(facts.finder.aim.get(), Some(&Aim::Activate));
 
     // A container gets open, which the facts only learn if somebody says so.
-    let candidate = Candidate { has_container: true, is_near: true, ..Candidate::default() };
-    world.container = Some(Picked {
-        container: world.somebody,
-        inventory: world.somebody,
-        name: "Safe".into(),
-        kind: Kind::Loot,
-        candidate,
-        is_locked: false,
-        is_inventory_locked: false,
-        is_actor: false,
-        is_useless_in_fight: false,
-        has_ingredients: false,
-    });
+    world.container = Some(safe(world.somebody));
     assert!(!asks(&mut facts, &mut world).0);
     assert_eq!(prompt(&facts), stealing);
     facts.look_again();
@@ -437,12 +441,12 @@ fn a_list_comes_before_the_prompt() {
     assert_eq!((prompt(&facts), facts.finder.aim.get()), (None, Some(&Aim::Activate)), "the list says it all");
     assert_eq!(deeds[0], Deed::List(quick_container::Deed::SetListShown(true)));
 
-    // In the Pip-Boy there is neither, and both come back after it.
+    // In the Pip-Boy there is neither. In power armor there is, although health and others are hidden.
     facts.modes.tell(vec![Mode::All, Mode::Pipboy]);
     assert!(asks(&mut facts, &mut world).0);
     assert_eq!((facts.keeper.contents.get(), prompt(&facts)), (None, None));
     assert!(!asks(&mut facts, &mut world).0);
-    facts.modes.tell(vec![Mode::All]);
+    facts.modes.tell(vec![Mode::All, Mode::PowerArmor]);
     assert!(asks(&mut facts, &mut world).0);
     assert!(facts.keeper.contents.get().is_some());
 }
@@ -494,6 +498,15 @@ fn what_perks_offer_reaches_the_list_and_the_prompt() {
     let prompt = facts.finder.prompt.get().unwrap();
     assert_eq!([&*prompt.name, &prompt.button, &prompt.second_button], ["Safe", "Talk", "Hotwire"]);
     assert_eq!(deeds[0], Deed::Prompt(rollover::Told::AddKeys(Context::SecondActivate)));
+
+    // The list has room for the second one only.
+    world.container = Some(safe(world.somebody));
+    facts.look_again();
+    let deeds = facts.update(&mut world);
+    let of_list = deeds.iter().rposition(|deed| matches!(deed, Deed::List(_))).unwrap();
+    assert_eq!(deeds[of_list + 1], Deed::Prompt(rollover::Told::RemoveKeys(Context::SecondActivate)));
+    let contents = facts.keeper.contents.get().unwrap();
+    assert_eq!((&*contents.perk_button, contents.is_perk_enabled), ("Hotwire", true));
 }
 
 /// Each answer arrives where the HUD looks for it.
