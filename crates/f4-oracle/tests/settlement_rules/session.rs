@@ -13,10 +13,8 @@ use f4_oracle::game::Game;
 
 use crate::{
     loaded::nothing,
-    original::{Object, call, known, known_form, make_thing, read, room, world, write},
-    stage::{
-        CURRENT_WORKSHOP, WORKSHOP, add_settlement, alone, named, note, noting, replace_method, take_deeds, with_all,
-    },
+    original::{Object, call, change_functions, known, known_form, make_thing, read, room, world, write},
+    stage::{CURRENT_WORKSHOP, WORKSHOP, add_settlement, alone, named, note, noting, take_deeds, with_all},
 };
 
 /// Where the game has the workbench of the last time.
@@ -136,7 +134,7 @@ fn prepare(game: &Game) -> Object {
     write(BORDER, 0, game.create_form(Tag(*b"KYWD")).unwrap().address);
     let player = room(PERSON);
     write(player, 0, [nothing as *const c_void; 400].to_vec().leak().as_ptr().expose_provenance());
-    replace_method(player, PUT_WEAPON_AWAY, noting!(Step::PutWeaponAway));
+    change_functions(player, 0, &[(PUT_WEAPON_AWAY, noting!(Step::PutWeaponAway))]);
     write(PLAYER, 0, player);
     player
 }
