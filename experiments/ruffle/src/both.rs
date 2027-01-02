@@ -1,11 +1,9 @@
 //! Runs a movie in both players at once, and tells where they differ.
 
 use std::{
-    ffi::c_void,
-    sync::{
-        Arc,
-        atomic::{AtomicU64, Ordering},
-    },
+    cell::Cell,
+    ffi::{CStr, CString, c_char, c_void},
+    sync::Arc,
 };
 
 use f4_oracle::{
@@ -15,7 +13,7 @@ use f4_oracle::{
 };
 
 use crate::{
-    Movie,
+    Movie, clock,
     compare::{self, Difference},
 };
 
@@ -29,25 +27,108 @@ pub struct Both<'a> {
 
 /// Starts the game's own player, and gives it what it needs to be compared with another.
 pub fn with_scaleform<R>(files: &Arc<Files>, action: impl FnOnce(&mut Scaleform) -> R) -> R {
+    /// Where the table of `BSScaleformFileOpener` has `OpenFileEx`.
+    const OPENER: usize = 0x1_42eb_9728;
+
     let mut game = game::game();
     let_time_pass(&mut game);
-    game.with_scaleform(Arc::clone(files), action)
+    let opener = game.global::<OpenFile>(OPENER);
+    game.with_scaleform(Arc::clone(files), |scaleform| {
+        // SAFETY: the place has a function of this signature, which reads the files of tests until this closure ends. It
+        // is put back by whoever has put it there. Only one thread at a time has the game.
+        let theirs = unsafe { opener.replace(open_short_path) };
+        THEIRS.set(Some(theirs));
+        action(scaleform)
+    })
 }
 
-/// Microseconds since the first movie was opened. It goes on with the movies, so that `getTimer` gives the same in both
-/// players, and as much as in a game that runs.
-static CLOCK: AtomicU64 = AtomicU64::new(0);
+/// `BSScaleformFileOpener::OpenFileEx`
+type OpenFile = unsafe extern "win64" fn(*const c_void, *const c_char, *const c_void, i32, i32) -> *mut c_void;
+
+thread_local! {
+    /// What opens files for the game's player in tests.
+    static THEIRS: Cell<Option<OpenFile>> = const { Cell::new(None) };
+}
+
+/// Opens a file after `.` and `..` are taken out of its path. Windows follows them in folders, and tests do not.
+///
+/// # Safety
+///
+/// Only for the game, which gives a path that ends with a zero byte.
+unsafe extern "win64" fn open_short_path(
+    opener: *const c_void,
+    path: *const c_char,
+    log: *const c_void,
+    flags: i32,
+    mode: i32,
+) -> *mut c_void {
+    let theirs = THEIRS.get().expect("it is set before the first file is opened");
+    // SAFETY: the caller vouches for the path.
+    let path = unsafe { CStr::from_ptr(path) }.to_string_lossy();
+    let path = CString::new(short_path(&path)).expect("no zero byte was added");
+    // SAFETY: the same as the game gives, but for the path, which ends with a zero byte too and is copied.
+    unsafe { theirs(opener, path.as_ptr(), log, flags, mode) }
+}
+
+/// A path without `.` and `..`.
+fn short_path(path: &str) -> String {
+    let mut names = Vec::new();
+    for name in path.split(['\\', '/']) {
+        match name {
+            "." => {}
+            ".." => drop(names.pop()),
+            _ => names.push(name),
+        }
+    }
+    names.join("\\")
+}
+
+/// What `_ftime64` gives.
+#[repr(C)]
+struct Now {
+    /// Since 1970.
+    seconds: i64,
+    milliseconds: u16,
+    /// In minutes, west of London.
+    zone: i16,
+    is_summer: i16,
+}
+
+/// `TIME_ZONE_INFORMATION`, in which every zero stands for the time of London without a summer time.
+type Zone = [u32; 43];
 
 fn let_time_pass(game: &mut Game) {
     /// `Scaleform::Timer::GetTicks`
     const TICKS: usize = 0x1_4212_2970;
+    /// Where the game has its pointers to these two functions of Windows. `Date` of scripts needs them, and tests of the
+    /// game have neither.
+    const NOW: usize = 0x1_42c1_7dd8;
+    const ZONE: usize = 0x1_42c1_72b8;
 
     extern "win64" fn ticks() -> u64 {
-        CLOCK.load(Ordering::Relaxed)
+        clock::passed()
     }
 
-    // SAFETY: the signature of the function.
-    unsafe { game.replace(TICKS, ticks as *const c_void) };
+    unsafe extern "win64" fn now(place: *mut Now) {
+        let now = clock::now();
+        let now =
+            Now { seconds: now.div_euclid(1000), milliseconds: now.rem_euclid(1000) as u16, zone: 0, is_summer: 0 };
+        // SAFETY: the game gives a place for it.
+        unsafe { place.write(now) };
+    }
+
+    unsafe extern "win64" fn zone(place: *mut Zone) -> u32 {
+        // SAFETY: the game gives a place for it.
+        unsafe { place.write([0; 43]) };
+        0
+    }
+
+    // SAFETY: the signatures of the three functions.
+    unsafe {
+        game.replace(TICKS, ticks as *const c_void);
+        game.global::<unsafe extern "win64" fn(*mut Now)>(NOW).write(now);
+        game.global::<unsafe extern "win64" fn(*mut Zone) -> u32>(ZONE).write(zone);
+    }
 }
 
 impl<'a> Both<'a> {
@@ -75,7 +156,8 @@ impl<'a> Both<'a> {
         let functions = scaleform.functions(menu);
         let game =
             scaleform.open_menu_with(menu, opening).map_err(|error| format!("the game: {:?}", error.messages))?;
-        let ruffle = Movie::open_menu(files, menu, functions, opening).map_err(|error| format!("Ruffle: {error}"))?;
+        let ruffle =
+            Movie::open_menu(files, menu, functions, opening, None).map_err(|error| format!("Ruffle: {error}"))?;
         Ok(Self { game, ruffle })
     }
 
@@ -92,31 +174,30 @@ impl<'a> Both<'a> {
 
     /// Lets so many frames of the game pass.
     pub fn run(&mut self, frames: u32) {
+        self.run_frames_of(FRAME, frames);
+    }
+
+    /// The same with frames that are as long as a movie wants: the game's player calls a timer once in each at most, and
+    /// Ruffle as often as it is due.
+    pub fn run_frames_of(&mut self, seconds: f32, frames: u32) {
         for _ in 0..frames {
-            CLOCK.fetch_add((f64::from(FRAME) * 1e6) as u64, Ordering::Relaxed);
-            self.game.advance(FRAME);
-            self.ruffle.advance(FRAME);
+            clock::advance(seconds);
+            self.game.advance(seconds);
+            self.ruffle.advance(seconds);
         }
     }
 
     /// Does one step of a conversation. A [`Step::Look`] does nothing here, as looking is up to the test.
     pub fn step(&mut self, step: &Step) {
         match step {
-            Step::Game(action) => {
-                self.game.act(action);
-                self.ruffle.act(action);
-            }
-            Step::Answer(answers) => {
-                self.game.answer(answers);
-                self.ruffle.answer(answers);
-            }
-            Step::Input(input) => {
-                self.game.handle(*input);
-                self.ruffle.handle(*input);
-            }
-            Step::Frames(frames) => self.run(*frames),
+            Step::Game(action) => self.game.act(action),
+            Step::Answer(answers) => self.game.answer(answers),
+            Step::Input(input) => self.game.handle(*input),
+            // Both have one clock, which goes on with the frames.
+            Step::Frames(frames) => return self.run(*frames),
             Step::Look => {}
         }
+        self.ruffle.step(step);
     }
 
     /// Somebody does something, and a frame passes.
@@ -168,5 +249,21 @@ impl<'a> Both<'a> {
             let paths = requests.into_iter().map(|request| request.path.replace('/', "\\"));
             paths.filter(|path| !path.contains("fonts_")).collect()
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ways_back_are_taken_out_of_paths() {
+        for (path, short) in [
+            (r"Interface\HUDMenu.swf", r"Interface\HUDMenu.swf"),
+            (r"Interface\../MCM/Settings/a.ini", r"MCM\Settings\a.ini"),
+            (r"Interface\.\DEF_CONF\a.xml", r"Interface\DEF_CONF\a.xml"),
+        ] {
+            assert_eq!(short_path(path), short);
+        }
     }
 }
