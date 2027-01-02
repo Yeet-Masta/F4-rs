@@ -445,6 +445,7 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **The menus for building a settlement** (`2-menu-build`): the tree with its rows of models, what a thing needs, the bar about the settlement, all keys, and choosing a settlement for a supply line.
 - **People in the running game** (`2-real-people`): `Engine::people` and the inventories beside it: who somebody becomes by chance and level, values, perks, life, recovery, commands and conditions that ask them, and what saves say of them. Magic, scripts and crimes do not ask them yet.
 - **The menu for mods** (`2-menu-mods`): the game's own page with the plugins on the disk, without signing in anywhere: turning on and off, moving, deleting with each file named first, and what is wrong with a plugin. `f4_platform::mods::ModFolder` is the only thing that deletes files of mods, and only in `Data`.
+- **Looking at somebody, more exactly** (`2-look-exact`): what differed was no estimate of a root, but the sign of numbers that are 0 but for rounding. Both sides have one rule for that now in the tests, and the tolerances are 3 to 10 times smaller. 3 of 3,800 runs still differ, as a bone arrives one step sooner.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting

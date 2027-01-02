@@ -640,6 +640,7 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Turning on a plugin that needs no other | It looks turned on until the game starts again | The list shows at once that it stays off, and the page says why | Players with mods | `a_plugin_that_needs_nothing_stays_off` in `crates/f4-oracle/tests/menu_mods/page.rs` |
 | Deleting a mod | Asks without saying which files go; a manifest can name files anywhere in the game's folder, also the game's own | Names each file, and deletes only in `Data`, never outside through a link, and nothing of the game itself | Players with mods | `only_files_of_the_mod_are_deleted` in `crates/f4-platform/src/mods/folder.rs` |
 | The page with mods | Begins with signing in at Bethesda.net | Begins with the list of plugins | Everybody who opens it | `players_change_their_mods_the_same` in `crates/f4-oracle/tests/menu_mods/page.rs` |
+| Necks that lie exactly on their side, and bones exactly in line with the one before, of whoever looks at somebody | The last digit says which way they turn, and how far they can look down, so a head can jump to the other side | On their side is not upside down, and in line counts as it does for people | Few | `a_bone_on_its_side_is_not_upside_down` in `crates/f4-animation/src/graph/aim/look.rs` |
 
 ## Found, and not changed yet
 
