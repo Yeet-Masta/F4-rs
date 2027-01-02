@@ -249,7 +249,8 @@ fn person(town: &Town, seconds: f32) -> Person<'_> {
         legs: LegsNow::default(),
         is_on_stairs: false,
         flight: Wings { gain: town.gain, hovers: town.hovers, most: town.most },
-        animation: AnimationNow::default(),
+        // Without an animation, the game never hears that one has blended in.
+        animation: AnimationNow { blends: true, ..AnimationNow::default() },
         carried_to: None,
         time: 0.0,
         seconds,
@@ -302,7 +303,8 @@ impl<'g> Both<'g> {
         town::show(&self.town);
         let output = memory(0x100);
         call!(self.game, 0x1_424e_c720, (Address, f32, Address), self.original.controller, seconds, output);
-        with_ours!(self, |ours, person, scene| ours.travel(person, scene));
+        let deeds = with_ours!(self, |ours, person, scene| ours.travel(person, scene));
+        assert_eq!(deeds, [], "{when}: nobody far away does anything");
         let theirs = get::<u32>(self.stage("Path Manager Stage"), 0x48);
         assert_eq!(self.ours.trip().stage() as u32, theirs, "{when}");
         self.read_mail(when);
@@ -553,6 +555,18 @@ impl<'g> Both<'g> {
         Some(())
     }
 
+    /// Lets others come and go around them, and walk on.
+    fn meet_others(&mut self, choices: &mut Choices) {
+        if choices.one_in(90) {
+            let count = choices.0.below(4);
+            let around = self.town.body.position;
+            self.town.people = (0..count).map(|who| any_neighbor(choices, who + 20, around)).collect();
+        }
+        for other in &mut self.town.people {
+            other.position += other.direction * other.speed * self.seconds;
+        }
+    }
+
     /// Lets an animation, a script or somebody themselves move them from now on, or none of that. Gives what it was.
     pub fn let_others_decide(&mut self, choices: &mut Choices) -> u32 {
         let (direction, pace, seconds) =
@@ -567,7 +581,10 @@ impl<'g> Both<'g> {
                 let correction = any_correction(choices, &self.town);
                 self.set_correction(correction);
                 self.drive(Drive::Animation, 1);
-                self.correct();
+                // The first animation begins its correction by itself, and another one after it has to be told.
+                if !choices.one_in(4) {
+                    self.correct();
+                }
             }
             6 => self.drive(Drive::AnimationButTurning, 3),
             7 | 8 => self.drive(Drive::Themselves, 2),
@@ -690,6 +707,8 @@ struct Theirs {
 impl Theirs {
     fn is_same(&self, ours: &Outcome, stage: TripStage, set: Option<Set>) -> bool {
         const TOLERANCE: f32 = 1e-3;
+        /// Who begins to walk has a direction that depends on the last bits, and that changes how fast they get faster.
+        const SPEED: f32 = 2e-3;
         /// In units per second, squared.
         const NEARLY_STILL: f32 = 0.5;
         /// Velocities are differences of positions, divided by the seconds of a frame.
@@ -701,7 +720,7 @@ impl Theirs {
         let Outcome { step, push, .. } = ours;
         let off = Vec3::from((step.motion.direction - self.direction).to_array().map(wrapped));
         // Who comes to a stop has a speed like the root of the way that is left, and the last bits of that count much then.
-        let is_as_fast = (step.motion.speed - self.speed).abs() <= TOLERANCE * self.speed.max(1.0)
+        let is_as_fast = (step.motion.speed - self.speed).abs() <= SPEED * self.speed.max(1.0)
             || (step.motion.speed.powi(2) - self.speed.powi(2)).abs() <= NEARLY_STILL;
         is_as_fast
             && stage as u32 == self.stage
@@ -751,14 +770,7 @@ fn walk(seeds: Range<u32>) -> [u32; 3] {
                 let errand = any_errand(choices, &course);
                 both.follow(&errand, &course);
             }
-            if choices.one_in(90) {
-                let count = choices.0.below(4);
-                let around = both.town.body.position;
-                both.town.people = (0..count).map(|who| any_neighbor(choices, who + 20, around)).collect();
-            }
-            for other in &mut both.town.people {
-                other.position += other.direction * other.speed * both.seconds;
-            }
+            both.meet_others(choices);
             if choices.one_in(60) {
                 both.seconds = choices.between(0.01, 0.05);
             }
@@ -836,6 +848,7 @@ fn be_moved(seeds: Range<u32>) -> (BTreeMap<Set, u32>, u32) {
                 let errand = any_errand(choices, &course);
                 both.follow(&errand, &course);
             }
+            both.meet_others(choices);
             let what = both.let_others_decide(choices);
             *seen.entry(both.ours.set().unwrap()).or_insert(0) += 1;
             if both.next(&format!("{seed} {frame} {what} {:?}", both.ours.set())).is_none() {

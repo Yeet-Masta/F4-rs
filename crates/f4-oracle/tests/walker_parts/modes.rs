@@ -5,7 +5,7 @@ use std::{cell::Cell, collections::BTreeMap, ffi::c_void};
 use f4_ai::movement::controller::{
     modes::{Drive, Modes, Now},
     parts::{OldPart, Part, Stage},
-    sets::Set,
+    sets::{Seen, Set},
 };
 use f4_navigation::walk::{correction::Correction, saved::Saved};
 use f4_oracle::game::{Game, game};
@@ -43,7 +43,8 @@ fn names(set: Set, stage: Stage) -> Vec<String> {
     set.parts(stage).iter().map(|part| part.name().to_owned()).collect()
 }
 
-/// Checks that the game runs the parts of a set. The order only counts for steps, as it depends on the past elsewhere.
+/// Checks that the game runs the parts of a set, and that each of them sees somebody in the same way. The order only
+/// counts for steps, as it depends on the past elsewhere.
 fn assert_runs(original: &Original<'_>, set: Set, when: &str) {
     let lineup = original.lineup();
     let stages = if set.is_far() { &Stage::ALL[..2] } else { &Stage::ALL[..] };
@@ -59,6 +60,15 @@ fn assert_runs(original: &Original<'_>, set: Set, when: &str) {
     let active: Vec<_> = original.active_parts();
     for part in Part::ALL {
         assert_eq!(set.has(part), active.iter().any(|name| name == part.name()), "{part:?} in {set:?}, {when}");
+    }
+    for (name, theirs) in original.views() {
+        let part = Part::ALL.into_iter().find(|part| part.name() == name).unwrap();
+        let ours = match set.seen_by(part) {
+            Seen::AsTheyAre => None,
+            Seen::Uncorrected => Some(Part::SeenUncorrected.name()),
+            Seen::OnPath => Some(Part::SeenOnPath.name()),
+        };
+        assert_eq!(ours, theirs.as_deref(), "how {part:?} sees somebody in {set:?}, {when}");
     }
 }
 

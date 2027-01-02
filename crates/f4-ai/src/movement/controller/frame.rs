@@ -25,7 +25,7 @@ use f4_navigation::{
 use glam::Vec3;
 
 use super::{
-    Controller, Deed, Errand, Keeper, Outcome, Parts, Person, Scene, Settings,
+    Controller, Deed, Errand, Outcome, Parts, Person, Scene, Settings,
     company::mover,
     messages::Message,
     parts::{Part, Stage},
@@ -42,6 +42,7 @@ impl<A: Copy> Controller<A> {
     /// Lets all parts do what they do in a frame, and says how somebody moves.
     ///
     /// The mail has to be delivered after that.
+    #[must_use = "others have to do what comes out of it"]
     pub fn next<M: PathAnimations<Animation = A>, H: Player>(
         &mut self,
         person: &Person<'_>,
@@ -55,13 +56,13 @@ impl<A: Copy> Controller<A> {
         (outcome.step, outcome.blend) = self.step(&mut plan, person, scene, &mut outcome.deeds);
         outcome.push = self.nudge(drift, person, scene);
         self.last = LastStep::new(outcome.step, person.body, person.seconds);
-        let set = self.modes.end_frame(self.now(plays_idle));
-        self.enter(set, person, scene);
+        self.change(plays_idle, person, scene, |modes, now| modes.end_frame(now));
         outcome
     }
 
     /// The same for somebody far away, for whom more time has gone by. They do not walk, but are put to where they would
     /// have got to.
+    #[must_use = "others have to do what comes out of it"]
     pub fn travel<M: PathAnimations<Animation = A>, H: Player>(
         &mut self,
         person: &Person<'_>,
@@ -75,16 +76,13 @@ impl<A: Copy> Controller<A> {
         let Person { body, place, seconds, .. } = *person;
         let places = scene.places;
         let (_, mut company) = self.company(person, scene);
-        let (events, course) = if company.runs(Part::Traveler) {
-            let course = company.parts.traveler.course.clone();
-            (company.parts.traveler.part.next(body, place, seconds, places), course)
+        if company.runs(Part::Traveler) {
+            let events = company.parts.traveler.part.next(body, place, seconds, places);
+            company.tell_all(Part::Traveler, events);
         } else if company.runs(Part::Flyer) {
-            let course = company.parts.flyer.course.clone();
-            (company.parts.flyer.part.jump_ahead(body, seconds).into_iter().collect(), course)
-        } else {
-            return deeds;
-        };
-        events.into_iter().for_each(|event| company.tell(event, course.as_ref()));
+            let event = company.parts.flyer.part.jump_ahead(body, seconds);
+            company.tell_all(Part::Flyer, event);
+        }
         deeds
     }
 
@@ -127,10 +125,9 @@ impl<A: Copy> Controller<A> {
         for part in company.running(Stage::Plans) {
             let proposal = match part {
                 Part::Follower => {
-                    let Keeper { errand, course, .. } = &company.parts.follower;
-                    let (vigor, course) = (errand.as_ref().map(Errand::vigor), course.clone());
+                    let vigor = company.parts.follower.errand.as_ref().map(Errand::vigor);
                     let steps = company.with_follower(|follower, now, surroundings| follower.next(now, surroundings));
-                    steps.events.into_iter().for_each(|event| company.tell(event, course.as_ref()));
+                    company.tell_all(Part::Follower, steps.events);
                     drift = steps.drift;
                     // Whoever follows a path and wants anything also says how quickly they change.
                     let vigor = vigor.filter(|_| steps.wish.look.is_some()).map(Weighted::fully);
@@ -278,7 +275,7 @@ impl<A: Copy> Controller<A> {
     ) -> Push {
         let settings = scene.settings;
         let Person { body, seconds, viewer, .. } = *person;
-        if self.parts.approach.keeps_facing {
+        if self.set.is_some_and(|set| set.has(Part::Approach)) && self.parts.approach.keeps_facing {
             let (_, company) = self.company(person, scene);
             let view = company.view(Part::Gaze);
             if let Some(target) = view.target.filter(|_| view.body.must_face) {

@@ -1,4 +1,4 @@
-//! Everything that somebody who moves can have: the four stages of a frame, and the parts that take part in them.
+//! Everything that somebody who moves can have: the five stages of a frame, and the parts that take part in them.
 //!
 //! Saves know all of them by number, and the original also by name.
 

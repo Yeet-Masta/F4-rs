@@ -47,6 +47,8 @@ struct Things {
 thread_local! {
     static THINGS: RefCell<Things> = RefCell::default();
     static HAS_ANIMATIONS: Cell<bool> = const { Cell::new(false) };
+    /// Where the game has written numbers with fractions.
+    static FRACTIONS_AT: RefCell<Vec<usize>> = const { RefCell::new(Vec::new()) };
     /// Where the game has written the numbers of requests, paths and listeners, and which ones.
     static NUMBERS_AT: RefCell<Vec<(usize, usize, u32)>> = const { RefCell::new(Vec::new()) };
     /// The lists of what was written already.
@@ -117,6 +119,10 @@ mod answers {
     /// The functions of a stream for whole numbers. Those that read and those that write have the same place.
     const WHOLE: usize = 4;
 
+    /// Where a stream has its buffer, and that how much is in there.
+    const BUFFER: usize = 8;
+    const LENGTH: usize = 0x14;
+
     unsafe fn write(stream: Address, values: [u32; 2]) -> bool {
         let write: unsafe extern "win64" fn(Address, u32) = get(get(stream, 0), 8 * WHOLE);
         // SAFETY: the signature is that of the original.
@@ -176,9 +182,6 @@ mod answers {
         /// How large a list is, and the functions that write something of each.
         const SIZE: usize = 0x20;
         const WRITE: [usize; 3] = [0x1_40f4_1e20, 0x1_40f4_1f00, 0x1_40f4_2080];
-        /// Where a stream has its buffer, and that how much is in there.
-        const BUFFER: usize = 8;
-        const LENGTH: usize = 0x14;
         let at = get::<u32>(get(stream, BUFFER), LENGTH) as usize;
         // SAFETY: the game passes a smart pointer.
         let number = unsafe { *pointer }.addr() as u32;
@@ -187,6 +190,16 @@ mod answers {
         let write: Write = unsafe { std::mem::transmute(std::ptr::with_exposed_provenance::<c_void>(WRITE[LIST])) };
         // SAFETY: as above.
         unsafe { write(part(WRITTEN.get(), SIZE * LIST), stream, pointer) }
+    }
+
+    /// Does what the original does, and notes where the number is.
+    pub unsafe extern "win64" fn write_fraction(stream: Address, value: f32) -> bool {
+        let buffer: Address = get(stream, BUFFER);
+        let at = get::<u32>(buffer, LENGTH) as usize;
+        FRACTIONS_AT.with_borrow_mut(|all| all.push(at));
+        put(get(buffer, 8), at, value);
+        put(buffer, LENGTH, (at + size_of::<f32>()) as u32);
+        true
     }
 
     pub unsafe extern "win64" fn nobody(_: Address) -> usize {
@@ -229,8 +242,9 @@ const REPLACED: [(usize, *const c_void); 5] = [
     (0x1_40d7_d780, answers::nobody as *const c_void),
 ];
 
-/// The functions of a stream that write what is in a save only once.
-const SHARED: [(usize, *const c_void); 3] = [
+/// The functions of a stream that write fractions, and what is in a save only once.
+const SHARED: [(usize, *const c_void); 4] = [
+    (0x1_40f4_01e0, answers::write_fraction as *const c_void),
     (0x1_40f4_0290, answers::write_shared::<0> as *const c_void),
     (0x1_40f4_02c0, answers::write_shared::<1> as *const c_void),
     (0x1_40f4_0300, answers::write_shared::<2> as *const c_void),
@@ -310,6 +324,8 @@ struct Theirs {
     written: Vec<u8>,
     /// The same with our numbers for requests, paths and listeners. The game takes their addresses.
     numbered: Vec<u8>,
+    /// Where it has numbers with fractions.
+    fractions: Vec<usize>,
 }
 
 /// Lets the game write a controller.
@@ -317,6 +333,7 @@ fn save_theirs(game: &Game, controller: Address) -> Theirs {
     const ROOM: u32 = 0x8000;
     clear_unused(controller);
     NUMBERS_AT.take();
+    FRACTIONS_AT.take();
     begin_save(game);
     let lists = memory(0x80);
     call!(game, 0x1_40de_2910, (Address) -> Address, lists);
@@ -354,7 +371,7 @@ fn save_theirs(game: &Game, controller: Address) -> Theirs {
         });
         numbered[at..at + 4].copy_from_slice(&(place as u32 + 1).to_le_bytes());
     }
-    Theirs { written, numbered }
+    Theirs { written, numbered, fractions: FRACTIONS_AT.take() }
 }
 
 /// Lets the game read a controller, all of it.
@@ -378,6 +395,22 @@ fn save_ours(both: &Both<'_>, has_animations: bool) -> (Vec<u8>, FormNumbers) {
     (writer.finish(), forms)
 }
 
+/// Checks that ours differs from what the game has written in nothing but the last digits of numbers.
+fn compare_nearly(ours: &[u8], theirs: &Theirs, when: &str) {
+    /// Positions, angles and speeds add up small differences of many frames.
+    const TOLERANCE: f32 = 0.05;
+    let mut same = theirs.numbered.clone();
+    for &at in &theirs.fractions {
+        let [one, other] = [ours, &theirs.numbered].map(|data| data.get(at..at + 4).and_then(<[u8]>::as_array));
+        let (Some(one), Some(other)) = (one, other) else { break };
+        let [number, expected] = [one, other].map(|bytes| f32::from_le_bytes(*bytes));
+        if (number - expected).abs() <= TOLERANCE * expected.abs().max(1.0) {
+            same[at..at + 4].copy_from_slice(one);
+        }
+    }
+    compare(ours, &same, when);
+}
+
 /// Where two saves differ first, and what is around it.
 fn compare(ours: &[u8], theirs: &[u8], when: &str) {
     let Some(at) = (0..ours.len().max(theirs.len())).find(|&at| ours.get(at) != theirs.get(at)) else { return };
@@ -399,7 +432,8 @@ fn controllers_are_saved_in_the_same_way() {
     theirs::make_sets(&game);
     let mut seen = BTreeMap::new();
     HAS_ANIMATIONS.set(false);
-    for seed in 0..walks::walks(300) {
+    // Each of the last ones has found an error once.
+    for seed in (0..walks::walks(300)).chain([867, 3104]) {
         original::begin();
         streams::prepare(&mut game);
         THINGS.take();
@@ -420,8 +454,7 @@ fn controllers_are_saved_in_the_same_way() {
         *seen.entry(set).or_insert(0) += 1;
         let theirs = save_theirs(&game, both.original.controller);
         let (ours, forms) = save_ours(&both, false);
-        // The two can differ in the last bits of numbers, but in nothing else.
-        assert_eq!(ours.len(), theirs.written.len(), "{seed} {set:?}");
+        compare_nearly(&ours, &theirs, &format!("{seed} {set:?}"));
 
         // Both read what one of them has written, and then write the same.
         let is_ours = choices.one_in(2);

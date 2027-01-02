@@ -165,6 +165,21 @@ fn the_gravest_verdict_counts() {
     assert_eq!((trip.request(), notes.take().as_str()), (None, "end, failed Some('c'), fixed false"));
 }
 
+#[test]
+fn a_search_begins_anew_after_loading() {
+    let (mut trip, mut notes) = (Trip::default(), Notes::new());
+    trip.ask(request(1), &mut notes);
+    notes.take();
+    trip.resume(|_| true, &mut notes);
+    assert_eq!((trip.stage(), notes.take().as_str()), (TripStage::Searches, "search 1 in round 2"));
+    trip.answer(2, Answer::Found('a'), &mut notes);
+    notes.take();
+    trip.resume(|_| true, &mut notes);
+    assert_eq!((trip.stage(), notes.take().as_str()), (TripStage::Follows, ""));
+    trip.resume(|&path| path != 'a', &mut notes);
+    assert_eq!((trip.stage(), notes.take().as_str()), (TripStage::Nothing, "end, failed Some('a')"));
+}
+
 fn body() -> Body {
     // To the left and right, ahead and back, and how they turn: standing, walking, running and sprinting.
     let ways = [0.0, 100.0, 300.0, 400.0];

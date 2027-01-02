@@ -246,7 +246,8 @@ impl<A> Default for Follower<A> {
             stage: Stage::Rests,
             task: None,
             course: None,
-            spot: Spot::default(),
+            // Nowhere yet. Saves have that.
+            spot: Spot { mark: f32::MAX, position: Vec3::MAX },
             edge: 0.0,
             next: f32::MAX,
             next_speed: Speed::Units(0.0),

@@ -15384,7 +15384,7 @@ address,status,rust_path,note
 0x140f2ad40,ported,f4_ai::movement::controller::modes::Modes::end_frame,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
 0x140f2add0,ported,f4_ai::movement::controller::messages::Mailbox::post_warp,crates/f4-oracle/tests/walker_parts/walks.rs::people_fly_and_travel_in_the_same_way
 0x140f2ae50,ported,f4_ai::movement::controller::messages::Mailbox::post,crates/f4-oracle/tests/walker_parts/walks.rs::people_walk_in_the_same_way
-0x140f2af10,ported,f4_ai::movement::controller::frame::Controller::next,"untested: gives a message to the actor at once, as `Outcome::deeds` and `Deed::Renew` do"
+0x140f2af10,ported,f4_ai::movement::controller::company::Company::begin,untested: gives a message about a new path to the actor at once; `Guides::accept` does that here
 0x140f2af90,todo,,
 0x140f2afe0,todo,,
 0x140f2b1b0,todo,,
