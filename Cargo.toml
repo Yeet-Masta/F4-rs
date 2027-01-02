@@ -28,7 +28,7 @@ f4-ui = { path = "crates/f4-ui" }
 f4-world = { path = "crates/f4-world" }
 
 anyhow = "1.0.105"
-asc = { git = "https://github.com/Yeet-Masta/ruffle", rev = "7cad8d977f93030136224ece21e700d6b060b29e" }
+asc = { git = "https://github.com/Yeet-Masta/ruffle", rev = "1e71e6486636de8b376d2e71f9a50560261d011a" }
 async-channel = "2.5.0"
 ba2 = "3.0.1"
 bitflags = "2.13.3"
@@ -50,7 +50,8 @@ pulseaudio = "0.3.2"
 rand_mt = { version = "6.1.0", default-features = false }
 rayon = "1.12.0"
 regex = "1.13.2"
-ruffle_core = { git = "https://github.com/Yeet-Masta/ruffle", rev = "7cad8d977f93030136224ece21e700d6b060b29e" }
+ruffle_core = { git = "https://github.com/Yeet-Masta/ruffle", rev = "1e71e6486636de8b376d2e71f9a50560261d011a" }
+ruffle_render_wgpu = { git = "https://github.com/Yeet-Masta/ruffle", rev = "1e71e6486636de8b376d2e71f9a50560261d011a", default-features = false }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = { version = "1.0.158", default-features = false, features = ["std"] }
 slotmap = "1.1.1"
@@ -81,8 +82,3 @@ undocumented_unsafe_blocks = "warn"
 # Unpacking the game's archives is slow without this.
 [profile.dev.package."*"]
 opt-level = 3
-
-# Our Ruffle wants exactly `thiserror` 2.0.21, and we 2.0.27 or later. This is the next commit of `flash-lso`, which only
-# moves that. Cargo takes no patch from the same address, hence the second slash.
-[patch."https://github.com/ruffle-rs/rust-flash-lso"]
-flash-lso = { git = "https://github.com//ruffle-rs/rust-flash-lso", rev = "8d76d894eb9e6998a403d6326e3e92c42272587a" }
