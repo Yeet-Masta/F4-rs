@@ -106,6 +106,17 @@ extern "win64" fn resting(_: Address) -> Address {
     })
 }
 
+/// Stands for `CanUseIdle`: whether the graph of somebody can play an idle.
+unsafe extern "win64" fn knows(_: Address, idle: Address) -> bool {
+    // SAFETY: the game passes an idle, which has its number there.
+    let id = unsafe { field::<u32>(idle, NUMBER) };
+    with_scene(|scene| is_known(scene.seed, FormId(id)))
+}
+
+fn is_known(seed: u32, id: FormId) -> bool {
+    is_true(seed.rotate_left(9), id.0)
+}
+
 /// The game with all idles in their trees.
 pub struct Original {
     manager: Box<Memory>,
@@ -128,6 +139,7 @@ impl Original {
             game.replace(0x1_4072_b6b0, conditions_hold as *const _);
             game.replace(0x1_405b_2fa0, own_graph as *const _);
             game.replace(0x1_40d7_14d0, resting as *const _);
+            game.replace(0x1_40d7_1320, knows as *const _);
         }
         let manager = Memory::new();
         // SAFETY: the signature of its constructor.
@@ -275,6 +287,11 @@ impl Original {
         found.items().iter().filter_map(|&idle| Self::number(idle)).collect()
     }
 
+    /// Where an idle is.
+    pub fn form(&self, id: FormId) -> Address {
+        self.idles[&id]
+    }
+
     /// Where an action is.
     pub fn action(&self, id: FormId) -> Address {
         self.actions[&id].0
@@ -295,6 +312,42 @@ impl Original {
         unsafe {
             let check: unsafe extern "win64" fn(Address, Address, Address, bool) -> bool = game.function(0x1_405a_9450);
             check(self.idles[&id], who, target, true)
+        }
+    }
+}
+
+/// The idles of a marker, as the game keeps them when it has read them: a `BGSIdleCollection`.
+struct Listed {
+    collection: Box<Memory>,
+    _idles: Vec<Address>,
+}
+
+impl Listed {
+    fn new(original: &Original, idles: &[FormId]) -> Self {
+        let idles: Vec<Address> = idles.iter().map(|id| original.idles[id]).collect();
+        let mut collection = Memory::new();
+        collection.set(9, idles.len() as u8);
+        collection.set(0x10, idles.as_ptr());
+        Self { collection, _idles: idles }
+    }
+
+    fn possible(&self, game: &Game, original: &Original) -> Vec<FormId> {
+        type Possible = unsafe extern "win64" fn(Address, Address, Address, *mut Scrap<Address>) -> u32;
+        let mut found = Scrap::empty();
+        let [who, target] = [original.somebody.address(), original.somebody_else.address()];
+        // SAFETY: the signature of `GetIdlesForActor`.
+        let count =
+            unsafe { game.function::<Possible>(0x1_4014_0990)(self.collection.address(), who, target, &raw mut found) };
+        assert_eq!(count as usize, found.items().len());
+        found.items().iter().filter_map(|&idle| Original::number(idle)).collect()
+    }
+
+    fn is_any_possible(&self, game: &Game, original: &Original) -> bool {
+        let [who, target] = [original.somebody.address(), original.somebody_else.address()];
+        // SAFETY: the signature of `HasIdleForActor`.
+        unsafe {
+            let has: unsafe extern "win64" fn(Address, Address, Address) -> bool = game.function(0x1_4014_08a0);
+            has(self.collection.address(), who, target)
         }
     }
 }
@@ -422,7 +475,7 @@ fn the_same_idle_is_chosen() {
 fn the_same_idles_are_possible() {
     with_both(|game, original, trees| {
         let plugins = plugins();
-        let mut found = 0;
+        let (mut found, mut at_markers) = (0, 0);
         let ids: Vec<FormId> = plugins.idles.iter().map(|loaded| loaded.id).collect();
         each_wish(trees, plugins, 5_000, |random, seed, wish, own| {
             original.set_scene(seed, wish, own);
@@ -432,11 +485,21 @@ fn the_same_idles_are_possible() {
             assert_eq!(trees.has_action(wish.graphs, wish.action), original.has_action(game, wish.action));
             let other = plugins.actions[random.below(plugins.actions.len() as u32) as usize];
             assert_eq!(trees.has_action(wish.graphs, other), original.has_action(game, other));
+            let listed: Vec<FormId> =
+                (0..random.below(6)).map(|_| ids[random.below(ids.len() as u32) as usize]).collect();
+            let with_event = |id: &FormId| trees.idle(*id).unwrap().event.is_some();
+            let marker = Listed::new(original, &listed.iter().copied().filter(with_event).collect::<Vec<_>>());
+            let knows = move |id| is_known(seed, id);
+            let holds = move |id: FormId| is_true(seed, id.0);
+            let ours: Vec<FormId> = trees.possible(listed.clone(), knows, holds).collect();
+            assert_eq!(ours, marker.possible(game, original), "{listed:?}");
+            assert_eq!(trees.is_any_possible(listed, knows, holds), marker.is_any_possible(game, original));
+            at_markers += ours.len();
             let id = ids[random.below(ids.len() as u32) as usize];
             assert_eq!(trees.is_possible(id, |id| is_true(seed, id.0)), original.is_possible(game, id), "{id:?}");
         });
-        println!("{found} idles");
-        assert!(found > 10_000);
+        println!("{found} idles, {at_markers} at markers");
+        assert!(found > 10_000 && at_markers > 2_000);
     });
 }
 

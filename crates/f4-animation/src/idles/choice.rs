@@ -159,10 +159,23 @@ impl<I: Copy + Eq + Hash, A: Copy + Eq + Hash> IdleTrees<I, A> {
         knows: impl Fn(I) -> bool + 'a,
         mut holds: impl FnMut(I) -> bool + 'a,
     ) -> impl Iterator<Item = I> + 'a {
-        // The original takes those without an event out of such lists when it has read them.
-        listed
-            .into_iter()
-            .filter(|&id| self.idle(id).is_some_and(|idle| idle.event.is_some()))
-            .filter(move |&id| knows(id) && self.is_possible(id, &mut holds))
+        self.with_event(listed).filter(move |&id| knows(id) && self.is_possible(id, &mut holds))
+    }
+
+    /// Whether somebody can play any of these idles, and so has something to do at a marker. Without idles, everybody can
+    /// use it.
+    pub fn is_any_possible<'a>(
+        &'a self,
+        listed: impl IntoIterator<Item = I, IntoIter: Clone> + 'a,
+        knows: impl Fn(I) -> bool + 'a,
+        holds: impl FnMut(I) -> bool + 'a,
+    ) -> bool {
+        let listed = listed.into_iter();
+        self.with_event(listed.clone()).next().is_none() || self.possible(listed, knows, holds).next().is_some()
+    }
+
+    /// The idles of a list that have an event. The original takes the others out of such lists when it has read them.
+    fn with_event<'a>(&'a self, listed: impl IntoIterator<Item = I> + 'a) -> impl Iterator<Item = I> + 'a {
+        listed.into_iter().filter(|&id| self.idle(id).is_some_and(|idle| idle.event.is_some()))
     }
 }

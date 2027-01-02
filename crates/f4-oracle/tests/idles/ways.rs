@@ -6,7 +6,9 @@ use std::{
 };
 
 use f4_animation::{
-    idles::interactions::{Attack, Files, Graph, GraphEvent, Sex, attacks, find, own_graphs, sets_for},
+    idles::interactions::{
+        self, Attack, Files, Graph, GraphEvent, Sex, attacks, find, interaction, own_graphs, sets_for,
+    },
     library::{AnimationSet, GraphId, LabelKind, Races, Role},
 };
 use f4_core::{name::Name, random::Random};
@@ -99,7 +101,7 @@ impl MadeUp {
 impl Files for MadeUp {
     fn clip_for(&self, behavior: Name, event: Name) -> Option<Name> {
         let clip = self.chance(&[&behavior, &event], 9);
-        (clip > 0).then(|| Name::new(&format!("Clip{clip}")))
+        (clip > 0 && !event.is_empty()).then(|| Name::new(&format!("Clip{clip}")))
     }
 
     fn has_clip(&self, graph: GraphId, clip: Name, animation: Option<Name>) -> bool {
@@ -547,6 +549,106 @@ fn the_same_can_be_done_with_things() {
         }
         println!("{found} found, {with_animation} with an animation, {nothing} times none");
         assert!(found > 10_000 && with_animation > 1_000 && nothing > 300);
+    });
+}
+
+/// A `BGSBehaviorRootData`.
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct Root {
+    idles: Text,
+    behavior: Text,
+    id: u64,
+    is_first_person: u64,
+}
+
+static RUNNING: Mutex<Vec<Graph>> = Mutex::new(Vec::new());
+
+/// Stands for `GetBehaviorRootData`: the graphs that run for somebody.
+unsafe extern "win64" fn running_graphs(_: Address, _: bool, found: *mut Scrap<Root>) -> bool {
+    let running = RUNNING.lock().unwrap_or_else(PoisonError::into_inner);
+    let root = |graph: &Graph| Root {
+        idles: Text::new(&graph.idles),
+        behavior: Text::new(&graph.behavior),
+        id: graph.id.0,
+        is_first_person: 0,
+    };
+    let roots: Vec<Root> = running.iter().map(root).collect();
+    // SAFETY: the game has made room for 16.
+    unsafe { (*found).fill(&roots) };
+    !roots.is_empty()
+}
+
+static RACE_OF_ALL: Mutex<Address> = Mutex::new(0);
+
+extern "win64" fn race_of(_: Address) -> Address {
+    *RACE_OF_ALL.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+#[test]
+#[ignore = "needs the game and its files"]
+fn running_graphs_can_play_the_same() {
+    type Collect = unsafe extern "win64" fn(Address, Address, u32, bool, *mut Scrap<Interaction>) -> bool;
+    type OfIdle = unsafe extern "win64" fn(Address, Address, *const Text, *mut Scrap<Interaction>) -> bool;
+    const COLLECT: usize = 0x1_4019_9410;
+    const OF_IDLE: usize = 0x1_4019_9b60;
+
+    with_both(|game, original, trees| {
+        let _replaced = replaced(game);
+        let plugins = plugins();
+        let graphs = plugins.graphs();
+        let has_idles = |graph, action| trees.root(graph, action).is_some();
+        let actions = plugins.actions.iter().copied();
+        let actions: Vec<FormId> =
+            actions.filter(|&action| graphs.iter().filter(|&&graph| has_idles(graph, action)).count() > 3).collect();
+        let random = &mut Random::new(24);
+        let (mut found, mut alone) = (0, 0);
+        for seed in 0..3_000 {
+            let action = actions[random.below(actions.len() as u32) as usize];
+            let case = Case::new(random, &graphs, action, has_idles);
+            let stage = case.set_scene(seed, original.action(action));
+            let running = case.graphs(&case.races.sets_of(RACE).take(4).collect::<Vec<_>>());
+            running.clone_into(&mut RUNNING.lock().unwrap());
+            *RACE_OF_ALL.lock().unwrap() = stage.race.address();
+            let somebody =
+                object(0x41, functions(&[(0x488, race_of as *const _), (0x4b8, running_graphs as *const _)]));
+            let files = MadeUp(seed);
+            let mut theirs = Scrap::empty();
+            // SAFETY: the signature of `CollectActionIdlesAndInteractionData`.
+            let any = unsafe { game.function::<Collect>(COLLECT)(somebody.address(), 0, ENTER, true, &raw mut theirs) };
+            let read = |theirs: &Interaction| {
+                (Original::number(theirs.idle), GraphId(theirs.graph), theirs.animation.read().to_ascii_lowercase())
+            };
+            let ours = find(trees, &running, action, &files, |id| is_true(seed, id.0));
+            let written = |ours: &interactions::Interaction<FormId>| {
+                let animation = ours.animation.as_deref().unwrap_or_default().to_ascii_lowercase();
+                (Some(ours.idle), ours.graph, animation)
+            };
+            assert_eq!(any, !ours.is_empty());
+            found += ours.len();
+            let list: Vec<_> = ours.iter().map(written).collect();
+            assert_eq!(list, theirs.items().iter().map(read).collect::<Vec<_>>(), "{seed}");
+
+            let id = plugins.idles[random.below(plugins.idles.len() as u32) as usize].id;
+            let animation = (random.below(2) == 0).then(|| r"Folder\Any.hkx".to_owned());
+            let mut theirs = Scrap::empty();
+            // SAFETY: the signature of `GetInteractionDataForIdle`.
+            unsafe {
+                let name = Text::new(animation.as_deref().unwrap_or_default());
+                game.function::<OfIdle>(OF_IDLE)(
+                    somebody.address(),
+                    original.form(id),
+                    &raw const name,
+                    &raw mut theirs,
+                );
+            }
+            let ours = running.iter().filter_map(|graph| interaction(trees, graph, id, animation.clone(), &files));
+            let ours: Vec<_> = ours.map(|ours| written(&ours)).collect();
+            assert_eq!(ours, theirs.items().iter().map(read).collect::<Vec<_>>(), "{seed} {id:?}");
+            alone += ours.len();
+        }
+        println!("{found} found, {alone} for one idle");
+        assert!(found > 5_000 && alone > 2_000);
     });
 }
 

@@ -104,6 +104,19 @@ fn steps_come_one_after_the_other() {
 }
 
 #[test]
+fn markers_are_for_those_who_can_do_something() {
+    let trees = IdleTrees::new([(1, root()), (2, below(1, None)), (3, below(1, Some(2)))]);
+    let possible = |knows: u32, holds: u32| -> Vec<u32> {
+        trees.possible([1, 2, 3], move |id| id >= knows, move |id| id != holds).collect()
+    };
+    assert_eq!(possible(0, 0), [2, 3], "1 has no event");
+    assert_eq!(possible(3, 0), [3]);
+    assert_eq!(possible(0, 1), [0; 0], "all are below 1");
+    let is_any = |listed: &[u32]| trees.is_any_possible(listed.to_vec(), |_| false, |_| true);
+    assert!(is_any(&[]) && is_any(&[1]) && !is_any(&[1, 2]));
+}
+
+#[test]
 fn what_waits_goes_on_when_the_graph_says_so() {
     assert_eq!(Follows::after("JumpUp", true), Follows::Waits);
     assert_eq!(Follows::after("na_Turn", true), Follows::AtOnce);

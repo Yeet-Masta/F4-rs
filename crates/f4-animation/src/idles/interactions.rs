@@ -131,24 +131,27 @@ pub fn find<I: Copy + Eq + Hash, A: Copy + Eq + Hash>(
     let mut found = Vec::new();
     for (index, graph) in graphs.iter().enumerate() {
         let own = if index > 0 { trees.all_of(graph.idles, action, &mut holds) } else { Vec::new() };
-        found.extend(shared.iter().chain(&own).filter_map(|&id| interaction(trees, graph, id, files)));
+        found.extend(shared.iter().chain(&own).filter_map(|&id| {
+            let animation = match &trees.idle(id)?.animation {
+                Some(name) => Some(graph.animation(name, files)?),
+                None => None,
+            };
+            interaction(trees, graph, id, animation, files)
+        }));
     }
     found
 }
 
-/// One idle with a graph, whether its conditions are true or not.
+/// What an idle is with one graph, whether its conditions are true or not. `animation` is the file for idles that name
+/// one, without parts that somebody has to replace.
 pub fn interaction<I: Copy + Eq + Hash, A: Copy + Eq + Hash>(
     trees: &IdleTrees<I, A>,
     graph: &Graph,
     id: I,
+    animation: Option<String>,
     files: &impl Files,
 ) -> Option<Interaction<I>> {
-    let idle = trees.idle(id)?;
-    let animation = match &idle.animation {
-        Some(name) => Some(graph.animation(name, files)?),
-        None => None,
-    };
-    let clip = files.clip_for(graph.behavior, idle.event?)?;
+    let clip = files.clip_for(graph.behavior, trees.idle(id)?.event?)?;
     let stem = animation.as_deref().map(|path| Name::new(path.rsplit_once('.').map_or(path, |(stem, _)| stem)));
     files.has_clip(graph.id, clip, stem).then_some(Interaction { idle: id, graph: graph.id, clip, animation })
 }
