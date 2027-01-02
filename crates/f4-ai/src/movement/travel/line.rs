@@ -99,6 +99,8 @@ pub struct Guide<'a> {
     pub who: FormId,
     /// Whose keys they have.
     pub keys: Keys,
+    /// How soon they need the path. Who flies cannot wait.
+    pub urgency: Urgency,
     /// Where they are, or whom they ride.
     pub position: Vec3,
     /// The cell around that.
@@ -123,7 +125,7 @@ impl Guides for Guide<'_> {
         }
         let (who, keys) = (self.who, self.keys);
         let wanted = Wanted { who, purpose: Purpose::Now(round), errand: errand.clone(), keys };
-        self.seat.ticket = self.line.ask(wanted, Urgency::Usual, self.settings);
+        self.seat.ticket = self.line.ask(wanted, self.urgency, self.settings);
         self.seat.ticket.is_some()
     }
 
