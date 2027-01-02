@@ -1,5 +1,7 @@
 //! Dark corners, flares of a lens, and what lies over the whole picture, compared with the game.
 
+mod pictures;
+
 use std::{ffi::c_void, ptr, sync::Mutex};
 
 use f4_core::maths::{Frustum, Transform};
@@ -12,12 +14,6 @@ use f4_render::{
     finish_pass::corners::{self, CornerLook},
 };
 use proptest::prelude::*;
-
-/// Constants for a shader, with four numbers each.
-type Constants = [[f32; 4]; 32];
-
-/// What a constant has that nobody sets.
-const UNSET: f32 = 12_345.0;
 
 /// Where the game has the camera that it draws with.
 const CAMERA: usize = 0x1467_21ae0;
