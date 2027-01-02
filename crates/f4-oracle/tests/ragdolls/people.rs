@@ -202,6 +202,11 @@ impl<'a> Person<'a> {
         self.say(controls);
         let bones: Vec<_> = pose.bones.iter().map(bone).collect();
         self.character.set_pose(&bones);
+        self.drive_played(controls, pose, place)
+    }
+
+    /// The same, where the game has played the pose and the controls itself.
+    pub fn drive_played(&mut self, controls: &RagdollControls, pose: &Pose, place: Placement) -> Option<Orders> {
         self.character.drive(&self.game_ragdoll, &bone(&place), SECONDS);
         let scene = Scene { ragdoll: &self.ragdoll, controls, pose, place };
         let orders = self.driver.drive(&scene, SECONDS);
@@ -323,7 +328,7 @@ fn palette<T: Copy + PartialEq>(shares: Option<&Shares<T>>, numbers: impl Fn(T) 
 
 /// Lets the bodies of a ragdoll do what its driver says. The game will do this where it puts physics and animation
 /// together.
-pub fn obey(twins: &mut Twins, ragdoll: &Ragdoll, orders: &Orders, seconds: f32) {
+fn obey(twins: &mut Twins, ragdoll: &Ragdoll, orders: &Orders, seconds: f32) {
     let Twins { ours, system, .. } = twins;
     let bodies = ours.bodies(*system).to_vec();
     let place = |place: &Placement| Place { position: place.translation, rotation: place.rotation };

@@ -395,7 +395,7 @@ impl Character<'_> {
         let context = Memory::new();
         // SAFETY: the signature of its constructor. Nothing is there for attachments.
         unsafe {
-            call(0x1_4172_0530, [context.address(), self.graph.address() + place::CHARACTER, physics.address(), 0])
+            call(0x1_4172_0530, [context.address(), self.graph.address() + place::CHARACTER, physics.address(), 0]);
         };
         context
     }

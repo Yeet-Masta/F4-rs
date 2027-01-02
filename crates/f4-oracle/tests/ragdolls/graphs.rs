@@ -9,20 +9,19 @@ use std::collections::BTreeMap;
 use f4_animation::{
     Placement, Pose,
     graph::{Around, Bodies, Graph, PlaceMode, RagdollControls, Shares},
-    ragdoll::Scene,
 };
 use f4_core::random::Random;
 use f4_oracle::{
     game::game,
     havok::{Bone, Controls, Track},
 };
-use f4_physics::Physics;
+use f4_physics::{BodyKey, Physics};
 use glam::Vec3;
 
 use crate::{
     around, files,
-    people::{Person, bone, obey, placement},
-    twins::SECONDS,
+    people::{Person, bone, placement},
+    twins::{SECONDS, Twins},
 };
 
 /// What the controls of ours are as tracks of the original.
@@ -126,162 +125,161 @@ fn off(ours: &Pose, theirs: &[Bone]) -> (f32, String) {
     bones.max_by(|one, other| one.0.total_cmp(&other.0)).unwrap()
 }
 
+const SAME: &str = "same steps";
+const OTHER: &str = "other steps";
 /// How far somebody falls before they are put back.
 const FARTHEST: f32 = 300.0;
 
-/// How often something happened, by what it is.
+/// How often each class of nodes ran, and how often both ragdolls moved in the same way or not.
 type Seen = BTreeMap<String, usize>;
 
-fn run(person: &mut Person, dice: u32, seed: u32, steps: usize, seen: &mut Seen) -> Result<(), String> {
-    let mut random = Random::new(seed);
-    let mut graph = Graph::new(&person.project, dice);
-    let events: Vec<String> = graph.events().map(str::to_owned).collect();
-    let named = |parts: &[&str]| {
-        let is_one = |event: &&String| parts.iter().any(|part| event.to_ascii_lowercase().contains(part));
-        events.iter().filter(is_one).cloned().collect::<Vec<_>>()
-    };
-    let falling = named(&["ragdoll", "getup", "reanimat"]);
-    let about = named(&["death", "knock", "stagger", "recoil", "start"]);
-    let from =
-        [&falling, &falling, &about, &events].into_iter().filter(|events| !events.is_empty()).collect::<Vec<_>>();
-    let variables: Vec<(String, bool)> = graph
-        .variables()
-        .map(|(name, real)| (name.to_owned(), real))
-        .filter(|(name, _)| {
+/// Somebody whose graph runs in both.
+struct Run<'p, 'g> {
+    person: &'p mut Person<'g>,
+    graph: Graph,
+    random: Random,
+    /// Groups of events, of which each is as likely.
+    events: Vec<Vec<String>>,
+    /// Variables with a fraction that are about ragdolls.
+    variables: Vec<String>,
+    place: Placement,
+    /// How somebody lay last, with what was taken over from the ragdoll.
+    actor: Pose,
+    log: Vec<String>,
+}
+
+impl<'p, 'g> Run<'p, 'g> {
+    fn new(person: &'p mut Person<'g>, dice: u32, seed: u32) -> Self {
+        let graph = Graph::new(&person.project, dice);
+        let named = |parts: &[&str]| {
+            let is_one = |event: &&str| parts.iter().any(|part| event.to_ascii_lowercase().contains(part));
+            graph.events().filter(is_one).map(str::to_owned).collect::<Vec<_>>()
+        };
+        let falling = named(&["ragdoll", "getup", "reanimat"]);
+        let about = named(&["death", "knock", "stagger", "recoil", "start"]);
+        let mut events = vec![falling.clone(), falling, about, named(&[""])];
+        events.retain(|events| !events.is_empty());
+        let is_about = |name: &str| {
             let name = name.to_ascii_lowercase();
             ["ragdoll", "getup", "force", "blendfraction", "powered"].iter().any(|part| name.contains(part))
-        })
-        .collect();
-    let mut place = Placement::IDENTITY;
-    let rest = person.project.skeleton().rest_pose();
-    person.put(&rest, place);
-    person.follow();
-    let mut log = Vec::new();
-    let mut actor = rest.clone();
-    person.character.set_last_pose(&actor.bones.iter().map(bone).collect::<Vec<_>>());
-    for step in 0..steps {
-        if random.below(12) == 0 {
-            let from = from[random.below(from.len() as u32) as usize];
-            let event = &from[random.below(from.len() as u32) as usize];
+        };
+        let variables = graph.variables().filter(|(name, is_real)| *is_real && is_about(name));
+        let variables = variables.map(|(name, _)| name.to_owned()).collect();
+        let (place, actor) = (Placement::IDENTITY, person.project.skeleton().rest_pose());
+        person.put(&actor, place);
+        person.follow();
+        let mut run =
+            Self { person, graph, random: Random::new(seed), events, variables, place, actor, log: Vec::new() };
+        run.lie();
+        run
+    }
+
+    /// Tells the game how the actor lay last.
+    fn lie(&mut self) {
+        let pose: Vec<_> = self.actor.bones.iter().map(bone).collect();
+        self.person.character.set_last_pose(&pose);
+    }
+
+    /// Sends an event to both now and then, or sets a variable.
+    fn tell(&mut self, step: usize) {
+        let Self { person, graph, random, log, .. } = self;
+        let mut one_of = |all: usize| random.below(all as u32) as usize;
+        if one_of(12) == 0 {
+            let events = &self.events[one_of(self.events.len())];
+            let event = &events[one_of(events.len())];
             let both = [graph.send(event), person.character.send(event)];
             log.push(format!("{step}: {event} {both:?}"));
         }
-        if random.below(40) == 0 && !variables.is_empty() {
-            let (name, is_real) = &variables[random.below(variables.len() as u32) as usize];
-            if *is_real {
-                let value = random.unit();
-                graph.set_real(name, value);
-                person.character.set_real(name, value);
-                log.push(format!("{step}: {name} {value}"));
-            }
+        if one_of(40) == 0 && !self.variables.is_empty() {
+            let name = &self.variables[one_of(self.variables.len())];
+            let value = random.unit();
+            graph.set_real(name, value);
+            person.character.set_real(name, value);
+            log.push(format!("{step}: {name} {value}"));
         }
+    }
+
+    /// Says to both where the character and its bodies are.
+    fn show(&mut self) {
         // Nothing holds them, and far from the middle of the world places are less exact.
-        if place.translation.length() > FARTHEST {
-            let mut bodies = person.bodies();
-            bodies.bones.iter_mut().for_each(|bone| bone.translation -= place.translation);
-            place.translation = Vec3::ZERO;
-            person.put_bones(&bodies);
-            person.follow();
+        if self.place.translation.length() > FARTHEST {
+            let mut bodies = self.person.bodies();
+            bodies.bones.iter_mut().for_each(|bone| bone.translation -= self.place.translation);
+            self.place.translation = Vec3::ZERO;
+            self.person.put_bones(&bodies);
+            self.person.follow();
         }
-        let around = Around { place, ..Around::default() };
-        graph.set_around(around);
+        let around = Around { place: self.place, ..Around::default() };
+        self.graph.set_around(around);
         around::show(around);
-        let twins = &person.twins;
-        let velocities: Vec<Vec3> = twins
-            .ours
-            .bodies(twins.system)
-            .iter()
-            .map(|body| twins.ours.body(*body).unwrap().velocity.linear)
-            .collect();
-        graph.set_bodies(Some(Bodies {
-            ragdoll: person.ragdoll.clone(),
-            pose: person.bodies(),
-            velocities,
-            actor: actor.clone(),
+        let Twins { ours, system, .. } = &self.person.twins;
+        let velocity = |body: &BodyKey| ours.body(*body).unwrap().velocity.linear;
+        self.graph.set_bodies(Some(Bodies {
+            ragdoll: self.person.ragdoll.clone(),
+            pose: self.person.bodies(),
+            velocities: ours.bodies(*system).iter().map(velocity).collect(),
+            actor: self.actor.clone(),
         }));
-        let (_, there) = person.character.play_at(place.translation, place.rotation, SECONDS);
-        let played = graph.play(SECONDS);
-        let problem = |what: String| {
-            format!(
-                "{}, seed {seed}, step {step}: {what}\n{}\n{:?}",
-                person.path,
-                log[log.len().saturating_sub(8)..].join("\n"),
-                person.character.nodes().iter().map(|node| format!("{} {}", node.class, node.name)).collect::<Vec<_>>()
-            )
-        };
-        for node in person.character.nodes() {
-            if ["Ragdoll", "GetUp", "PoseMatching", "KeyframeBones"].iter().any(|part| node.class.contains(part)) {
-                *seen.entry(node.class.to_owned()).or_default() += 1;
-            }
+    }
+
+    /// Lets both graphs play, and then both ragdolls go along with that for a step.
+    fn step(&mut self, seen: &mut Seen) -> Result<(), String> {
+        self.show();
+        let Placement { translation, rotation, .. } = self.place;
+        let (_, there) = self.person.character.play_at(translation, rotation, SECONDS);
+        let played = self.graph.play(SECONDS);
+        for node in self.person.character.nodes() {
+            *seen.entry(node.class.to_owned()).or_default() += 1;
         }
-        let none = RagdollControls::default();
-        let controls = played.ragdoll().unwrap_or(&none).clone();
-        check(&controls, person).map_err(&problem)?;
-        let now = place * played.motion;
-        let (way, name) = off(&played.pose, &person.character.played_pose());
+
+        let controls = played.ragdoll().cloned().unwrap_or_default();
+        check(&controls, self.person)?;
+        let theirs = self.person.character.played_pose();
+        let (way, name) = off(&played.pose, &theirs);
         if way > 0.1 {
-            let theirs = person.character.played_pose();
-            let far: Vec<_> = played
-                .pose
-                .bones
-                .iter()
-                .zip(&theirs)
-                .filter(|(a, b)| {
-                    a.translation.distance(b.translation) > 50.05 || a.rotation.dot(b.rotation).abs() < 0.1
-                })
-                .map(|(a, b)| {
-                    format!(
-                        "{} {:.2} {:.3}",
-                        b.name,
-                        a.translation.distance(b.translation),
-                        a.rotation.dot(b.rotation).abs()
-                    )
-                })
-                .collect();
-            return Err(problem(format!(
-                "{name} is {way} away {} {far:?}\nours {:?} theirs {:?} {}",
-                theirs.len(),
-                graph.clips(),
-                person.character.clips(),
-                played
-                    .pose
-                    .bones
-                    .iter()
-                    .zip(&theirs)
-                    .take(3)
-                    .map(|(a, b)| format!("{:?} {:?}; ", a.translation, b.translation))
-                    .collect::<String>()
-            )));
+            return Err(format!(
+                "{name} is {way} away, and ours plays {:?}, theirs {:?}",
+                self.graph.clips(),
+                self.person.character.clips()
+            ));
         }
+        let now = self.place * played.motion;
         let way = now.translation.distance(there.translation);
         // Who gets up is turned by three bones, and the original makes their directions as long as 1 by way of an estimate.
         // Those of a mirelurk king are almost in a line.
         if way > 0.3 || now.rotation.dot(there.rotation).abs() < 0.999 {
-            return Err(problem(format!("the place is {way} away: {now:?} {there:?}")));
+            return Err(format!("the place is {way} away: {now:?} {there:?}"));
         }
-        place = placement(&there);
-        place.scale = Vec3::ONE;
-        place.rotation = place.rotation.normalize();
 
-        let pose = Pose { bones: person.character.played_pose().iter().map(placement).collect() };
-        person.character.drive(&person.game_ragdoll, &there, SECONDS);
-        let scene = Scene { ragdoll: &person.ragdoll, controls: &controls, pose: &pose, place };
-        let orders = person.driver.drive(&scene, SECONDS);
-        match &orders {
-            Some(orders) => obey(&mut person.twins, &person.ragdoll, orders, SECONDS),
-            None => person.twins.ours.pull(person.twins.system, &vec![None; person.ragdoll.skeleton().bones().len()]),
-        }
-        person.twins.step();
-        *seen.entry(format!("{} steps", if person.apart() < 0.2 { "same" } else { "other" })).or_default() += 1;
-        person.follow();
-        let both = person.take_over(&controls, &pose, place);
-        actor = Pose { bones: both[1].0.clone() };
-        person.character.set_last_pose(&actor.bones.iter().map(bone).collect::<Vec<_>>());
-        place = both[1].1;
-        place.rotation = place.rotation.normalize();
-        place.scale = Vec3::ONE;
+        self.place = upright(placement(&there));
+        let pose = Pose { bones: theirs.iter().map(placement).collect() };
+        self.person.drive_played(&controls, &pose, self.place);
+        self.person.twins.step();
+        let steps = if self.person.apart() < 0.2 { SAME } else { OTHER };
+        *seen.entry(steps.to_owned()).or_default() += 1;
+        self.person.follow();
+        let [_, (pose, place)] = self.person.take_over(&controls, &pose, self.place);
+        (self.actor, self.place) = (Pose { bones: pose }, upright(place));
+        self.lie();
+        Ok(())
     }
-    Ok(())
+
+    fn run(mut self, steps: usize, seen: &mut Seen) -> Result<(), String> {
+        const SHOWN: usize = 8;
+        for step in 0..steps {
+            self.tell(step);
+            if let Err(problem) = self.step(seen) {
+                let log = self.log[self.log.len().saturating_sub(SHOWN)..].join("\n");
+                return Err(format!("{}, step {step}: {problem}\n{log}", self.person.path));
+            }
+        }
+        Ok(())
+    }
+}
+
+/// The same place for somebody of the usual size, without what rounding adds.
+fn upright(place: Placement) -> Placement {
+    Placement { rotation: place.rotation.normalize(), scale: Vec3::ONE, ..place }
 }
 
 #[test]
@@ -294,11 +292,9 @@ fn graphs_drive_ragdolls_as_in_the_game() {
     for (found, seed) in files::all().iter().flat_map(|found| seeds.clone().map(move |seed| (found, seed))) {
         let dice = game.random(77).number();
         let Some(mut person) = Person::load(&mut game, found) else { continue };
-        if let Err(problem) = run(&mut person, dice, seed, 400, &mut seen) {
-            problems.push(problem);
-        }
+        problems.extend(Run::new(&mut person, dice, seed).run(400, &mut seen).err());
     }
-    println!("{seen:?}");
+    println!("{:?} {:?}", seen.get(SAME), seen.get(OTHER));
     assert!(problems.is_empty(), "{}:\n{}", problems.len(), problems.join("\n\n"));
     for class in [
         "hkbGetUpModifier",
@@ -309,5 +305,5 @@ fn graphs_drive_ragdolls_as_in_the_game() {
     ] {
         assert!(seen.get(class).is_some_and(|count| *count > 500), "{class} hardly ran");
     }
-    assert!(seen.get("other steps").is_none_or(|others| others * 100 < seen["same steps"]), "{seen:?}");
+    assert!(seen.get(OTHER).is_none_or(|others| others * 100 < seen[SAME]), "{seen:?}");
 }
