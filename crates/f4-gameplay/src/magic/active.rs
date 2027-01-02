@@ -253,31 +253,47 @@ impl ActiveEffects {
 mod tests {
     use f4_world::ReferenceKey;
 
-    use super::{ActiveEffect, ActiveEffects, Condition, Marks, Work};
+    use super::{ActiveEffect, ActiveEffects, Condition, Marks, ValueKind, ValueWork, Work};
+
+    fn effect(number: u16, work: Work) -> ActiveEffect {
+        ActiveEffect {
+            magic: Default::default(),
+            place: 0,
+            caster: None,
+            target: ReferenceKey::default(),
+            object: None,
+            displaced_by: None,
+            elapsed: 0.0,
+            duration: 0.0,
+            magnitude: 0.0,
+            marks: Marks::empty(),
+            condition: Condition::default(),
+            number,
+            hand: None,
+            work,
+        }
+    }
 
     #[test]
     fn numbers_fill_gaps() {
         let mut effects = ActiveEffects::default();
         for number in [0, 2, 1, 4, 2] {
-            let key = effects.effects.insert(ActiveEffect {
-                magic: Default::default(),
-                place: 0,
-                caster: None,
-                target: ReferenceKey::default(),
-                object: None,
-                displaced_by: None,
-                elapsed: 0.0,
-                duration: 0.0,
-                magnitude: 0.0,
-                marks: Marks::empty(),
-                condition: Condition::default(),
-                number,
-                hand: None,
-                work: Work::Other,
-            });
+            let key = effects.effects.insert(effect(number, Work::Other));
             effects.order.push(key);
         }
         assert_eq!(effects.free_number(), 3);
         assert_eq!(ActiveEffects::default().free_number(), 1);
+    }
+
+    #[test]
+    fn a_row_that_leads_back_ends() {
+        let work =
+            |next| Work::Values(ValueWork { value: None, last_change: 0.0, kind: ValueKind::Strongest { next } });
+        let mut effects = ActiveEffects::default();
+        let first = effects.effects.insert(effect(0, work(None)));
+        let second = effects.effects.insert(effect(0, work(Some(first))));
+        effects.order = vec![first, second];
+        effects.effects[first].work = work(Some(second));
+        assert_eq!(effects.behind(first), [second, first]);
     }
 }

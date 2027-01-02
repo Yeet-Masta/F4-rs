@@ -3,6 +3,8 @@
 //! Those that change the same value and have the same label form a row. The strongest stands first and works. The
 //! others wait behind it, from the stronger to the weaker, and the next one takes over when it ends.
 
+use std::iter;
+
 use f4_forms::{FormId, Link, keyword::Keyword, magic::Archetype};
 
 use super::{ActiveEffect, ActiveEffects, Affected, Condition, EffectKey, Marks, Rules, ValueKind, Work, World};
@@ -27,6 +29,14 @@ impl ActiveEffects {
             Work::Values(work) => work.next_in_row(),
             Work::Other => None,
         }
+    }
+
+    /// All that stand behind an effect in its row.
+    ///
+    /// If its strength is worked out again while it is in the row, a row can come to lead back to where it began. So
+    /// this stops once every effect had its turn. The original goes round for good.
+    fn behind(&self, key: EffectKey) -> Vec<EffectKey> {
+        iter::successors(self.next_in_row(key), |&other| self.next_in_row(other)).take(self.len()).collect()
     }
 
     fn set_next_in_row(&mut self, key: EffectKey, next: Option<EffectKey>) {
@@ -108,17 +118,11 @@ impl<W: World> Affected<'_, W> {
                 self.effects.next_in_row(other) == Some(key)
                     || self.effects.has_mark(other, Marks::STRONGEST) && self.effects.compete(key, other, self.rules)
             };
-            let mut before = keys.into_iter().find(is_before);
-            while let Some(other) = before {
-                before = self.effects.next_in_row(other);
-                if before == Some(key) {
-                    self.effects.set_next_in_row(other, next);
-                    break;
-                }
-            }
-            if before.is_none() {
-                return;
-            }
+            let Some(first) = keys.into_iter().find(is_before) else { return };
+            let row = iter::once(first).chain(self.effects.behind(first));
+            let before = row.into_iter().find(|&other| self.effects.next_in_row(other) == Some(key));
+            let Some(before) = before else { return };
+            self.effects.set_next_in_row(before, next);
         }
         self.effects.set_next_in_row(key, None);
     }
@@ -136,11 +140,8 @@ impl<W: World> Affected<'_, W> {
                 self.effects.set_mark(next, Marks::TAKES_OVER, true);
             }
         } else if counts && !was_active {
-            let mut behind = next;
-            // The same one twice means that the row ends here, see `resist_anew`.
-            while let Some(other) = behind {
+            for other in self.effects.behind(key) {
                 self.effects.set_mark(other, Marks::TAKES_OVER, false);
-                behind = self.effects.next_in_row(other).filter(|&after| after != other);
             }
         }
         self.turn(key, counts && holds);

@@ -14,7 +14,7 @@ mod made_up;
 #[expect(dead_code, reason = "this test needs no texts")]
 mod world;
 
-use std::{collections::HashMap, mem, ops::Range, sync::MutexGuard};
+use std::{collections::HashMap, iter, mem, ops::Range, sync::MutexGuard};
 
 use casting::{
     casters::{self, State, Step},
@@ -32,7 +32,10 @@ use f4_gameplay::{
     conditions::people::magic::Hand,
     magic::{
         Costs, Effect, MagicItem, Traits,
-        active::{ActiveEffects, Cast, Chosen, Condition, FirstOf, Hit, Rules, SavedEffect, Tuning, ValueKind, Work},
+        active::{
+            ActiveEffects, Cast, Chosen, Condition, FirstOf, Hit, Rules, SavedEffect, Tuning, ValueKind, ValueWork,
+            Work,
+        },
         cast::{Channel, Landing, QuickRelease, Release, Start, Who},
     },
 };
@@ -184,9 +187,26 @@ impl Scene<'_> {
         original::take_log(change);
     }
 
+    /// Whether effects of which only the strongest counts stand in a circle. The game would go round for good then, so the
+    /// scene ends before it takes its turn.
+    fn is_over_for_game(&mut self) -> bool {
+        let next = |effects: &ActiveEffects, key| match &effects.get(key)?.work {
+            Work::Values(ValueWork { kind: ValueKind::Strongest { next }, .. }) => *next,
+            _ => None,
+        };
+        self.is_over |= self.effects.iter().any(|effects| {
+            let row = |(key, _)| iter::successors(Some(key), |&key| next(effects, key)).nth(effects.len());
+            effects.iter().filter_map(row).next().is_some()
+        });
+        self.is_over
+    }
+
     fn hit(&mut self, who: usize, hit: &Hit, caster: Option<usize>) {
         let whose = self.stage.keys[who].into();
         let attempt = self.rules.on(&mut self.effects[who], whose, &mut self.stage).hit(hit);
+        if self.is_over_for_game() {
+            return;
+        }
         let theirs = original::hit(self.plugins, self.people, who, hit, caster);
         let item = self.rules.item(hit.magic).unwrap();
         let archetype = item.effects[hit.place].base.data.archetype;
@@ -197,6 +217,9 @@ impl Scene<'_> {
     /// Lets both do the same, which must give the same answer.
     fn ask(&mut self, who: usize, caster: Option<usize>, ask: Ask) {
         let ours = self.answer(who, ask);
+        if self.is_over_for_game() {
+            return;
+        }
         let theirs = original::ask(self.plugins, self.people, who, caster, ask);
         self.compare(format!("{ask:?} of {who}"));
         assert_eq!(ours, theirs, "{:?}", self.story.last());
@@ -283,6 +306,9 @@ impl Scene<'_> {
         let whom = |id| find(id).map(ReferenceKey::from);
         self.effects[who] = ActiveEffects::from_saved(&saved, self.rules, whose, whom, find);
         self.rules.on(&mut self.effects[who], whose, &mut self.stage).finish_loading();
+        if self.is_over_for_game() {
+            return;
+        }
         original::load(self.game, who, &theirs);
         self.compare(format!("{who} saved and loaded"));
     }
@@ -290,6 +316,9 @@ impl Scene<'_> {
     fn update(&mut self, who: usize, seconds: f32) {
         let whose = self.stage.keys[who].into();
         self.rules.on(&mut self.effects[who], whose, &mut self.stage).update(seconds);
+        if self.is_over_for_game() {
+            return;
+        }
         original::update(self.people, who, seconds);
         self.compare(format!("{seconds} s for {who}"));
     }
@@ -306,6 +335,9 @@ impl Scene<'_> {
         self.stage.rules = Some(self.rules);
         let ours = self.do_step(&mut channels[who], source, step);
         self.effects = mem::take(&mut self.stage.effects);
+        if self.is_over_for_game() {
+            return;
+        }
         let theirs = casters::step(self.game, self.plugins, self.people, (who, source), step);
         self.compare(format!("{step:?} by {who} with {source}"));
         assert_eq!(ours, theirs, "{:#?}", self.story.iter().rev().take(5).collect::<Vec<_>>());
@@ -420,7 +452,15 @@ fn random_step(scene: &Scene<'_>, source: usize, random: &mut Random) -> Step {
                 // An object never lets magic fly like this.
                 with_both_hands: other && source != casters::OF_OBJECTS,
             };
-            Step::Land(landing, pick(random, &[None, Some(0), Some(1)]), target)
+            let shooter = pick(random, &[None, Some(0), Some(1)]);
+            // If nobody is to blame for what an object lets fly, the game stops working with magic that teaches even if
+            // it hits nobody.
+            let teaches = |effect: &Effect<'_>| {
+                effect.nature().is_some_and(|nature| nature.traits.contains(Traits::TEACHES_WITHOUT_TARGET))
+            };
+            let needs_shooter =
+                source == casters::OF_OBJECTS && scene.rules.item(magic).unwrap().effects.iter().any(teaches);
+            Step::Land(landing, shooter.or(needs_shooter.then_some(0)), target)
         }
         _ => Step::Finish,
     }
@@ -550,16 +590,21 @@ impl Theatre {
 fn people_under_magic_feel_the_same() {
     for world in [World::real(), World::made_up()] {
         let theatre = Theatre::new(world);
-        let mut added = 0;
+        let (mut added, mut events) = (0, 0);
         for seed in seeds() {
             theatre.play(seed, |scene, random| {
                 for _ in 0..200 {
-                    act(scene, random);
+                    if !scene.is_over {
+                        act(scene, random);
+                        events += 1;
+                    }
                 }
                 added += scene.effects.iter().map(ActiveEffects::len).sum::<usize>();
             });
         }
         assert_ne!(added, 0);
+        println!("{events} events");
+        assert!(events > 190 * seeds().len());
     }
 }
 
