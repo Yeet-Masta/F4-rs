@@ -53,7 +53,8 @@ What others have to do for it:
 - The running game: threads, and when in a frame the parts of it call this.
 - In `Happening`: `LocationCleared`, `CellLoaded`, `SpellCast`, and the events of quests and aliases that begin. The original sends these from elsewhere. Their names and arguments are from the decompiled source and the scripts.
 - `Event::also`, and the sender for aliases of many references, against the game.
-- The share of an update for beginning anew (5 %) with a clock that runs: tests have no time, or plenty.
+- The share of an update for beginning anew (5 %) against the game with a clock that runs. A plain test has it, with values that were worked out by hand.
+- Listeners that name different classes for the sender of the same event.
 - How fast it is.
 
 ## Rows for CHANGES.md
@@ -63,6 +64,23 @@ What others have to do for it:
 | In which order a thing gets its scripts, and a script its properties | That of a hash table by address, so another one each time the game starts | The thing's own scripts first, then those of its base, each in the order of the form | Scripts whose `OnInit` needs another script on the same thing | `a_reference_changes_what_its_base_says` |
 | In which order those are told who listen to the same event | By address, too | In the order in which they began to listen | Scripts that depend on each other | `many_listen_to_one` |
 | In which order members of a struct are set | By address, too | That of the form | Only who reads the log | none: messages about them are compared without order |
+
+## Planted errors
+
+36, one at a time, each in copies of the repository whose tests were green before. 28 were found at once by the tests against the game. Seven got a test and were then found:
+
+| Planted | Found now by |
+|---|---|
+| A property gets a constant script of a class that extends the wanted one | `constant_scripts_are_not_taken_for_others` |
+| A script that still waits for its properties is given those that never change | `a_script_that_waits_for_its_properties_is_not_given_others` |
+| `OnInit` begins after the first of two functions that set properties | `all_properties_are_set_before_a_script_begins` |
+| The function for an event has the name of the lowest class that knows it | `events_belong_to_the_first_class_that_has_them` |
+| An object that only listens, or only waits for its properties, goes away (two errors) | `who_still_has_something_to_do_stays` |
+| Beginning anew gets half of the time | `beginning_anew_gets_a_twentieth_of_the_time`, which is without the game |
+
+One is still not found: that the sender of an event that a script made up is cast anew for each listener. It only matters if listeners name different classes for it, and then the result depends on the order, which the original does not fix.
+
+The first try showed something else: the test of the happenings left its own functions in the game, so that all others failed if they came after it. It puts them back now, and the tests pass in any order.
 
 ## Ledger
 

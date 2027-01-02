@@ -185,6 +185,40 @@ fn a_script_that_waits_for_its_properties_is_not_given_others() {
     settle(&mut world);
 }
 
+#[test]
+#[ignore = "needs the game's executable and scripts"]
+fn who_still_has_something_to_do_stays() {
+    let mut game = game();
+    let mut world = World::new(&mut game, lamps::files());
+    let [lamp, next, late] = [0x1000 | REFERENCE, 0x1100 | REFERENCE, 0x1200 | REFERENCE].map(form);
+    world.load(next, vec![script("Lamp", Change::New, Vec::new())]);
+    world.attach(next);
+    world.load(lamp, vec![script("Lamp", Change::New, vec![property("Next", Change::New, object(next))])]);
+    world.attach(lamp);
+    settle(&mut world);
+    let listener = world.script(lamp, "Lamp");
+    world.both.start(1, "Lamp", listener, "Listen", &[Argument::Text("x"), Argument::Integer(0)]);
+    settle(&mut world);
+
+    // Nothing has it any more but what it listens to.
+    world.take_off(lamp);
+    settle(&mut world);
+    assert!(world.script(lamp, "Lamp").is_none());
+    world.send(next, "OnLoad", &[], None);
+    let events = settle(&mut world);
+    assert_eq!(events.len(), 1, "{events:?}");
+
+    // And here, nothing but that it waits for its properties.
+    world.hold();
+    world.load(late, vec![script("Lamp", Change::New, vec![property("Level", Change::New, Value::Integer(30))])]);
+    world.attach(late);
+    world.take_off(late);
+    settle(&mut world);
+    world.fill();
+    let events = settle(&mut world);
+    assert!(events.iter().any(|event| event.ends_with("Tell init 30")), "{events:?}");
+}
+
 /// Persons have an event that all references have, too. Those who listen have the function for references.
 #[test]
 #[ignore = "needs the game's executable and scripts"]

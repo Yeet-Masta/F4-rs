@@ -326,6 +326,14 @@ impl<'a> World<'a> {
         self.both.machine.reset(handle, given(&self.scripts, handle));
     }
 
+    /// Takes all scripts off a thing.
+    pub fn take_off(&mut self, form: FormId) {
+        let handle = Handle::Form(form);
+        // `RemoveAllBoundObjects`, which belongs to the second base class of the machine.
+        call!(0x1_4273_81f0, self.both.original.machine + 0x10, handle.bits() => usize);
+        self.both.machine.unbind_all(handle);
+    }
+
     /// Gives one thing the scripts of another.
     pub fn move_scripts(&mut self, from: FormId, to: FormId) {
         let (from, to) = (Handle::Form(from), Handle::Form(to));
