@@ -560,6 +560,11 @@ const STRAIGHT_DOWN: &str = r"lights\spotlightdetect01\";
 const ROUNDED: &str = r"actors\supermutant\";
 const ROUNDED_TOLERANCE: Tolerance = Tolerance { turn: 0.03, ..FOLLOWING };
 
+/// How many runs there are for each modifier, each with a seed of its own.
+///
+/// With several, about one modifier in fifty comes to a step in which an error of rounding decides something in the
+/// original: whether a foot is above its lowest height, or how to turn something nearly all the way round. Nudges find only
+/// those that depend on what the character sees.
 fn runs() -> u32 {
     env::var("F4_BONE_RUNS").map_or(1, |runs| runs.parse().expect("F4_BONE_RUNS is a number"))
 }

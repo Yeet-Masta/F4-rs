@@ -7,8 +7,8 @@ use glam::{Quat, Vec3, Vec4};
 use super::{Bone, Character, Event, Place, place};
 use crate::game::Game;
 
-/// The functions `modify` of the modifiers that change bones or the place of the character, of those classes that files
-/// have.
+/// The functions `modify` of the modifiers that change bones for a ragdoll or for getting up from one, of those classes
+/// that files have.
 const MODIFY_BONES: [usize; 4] = [
     0x1_41ed_e530, // hkbGetUpModifier
     0x1_41ee_93f0, // hkbKeyframeBonesModifier
@@ -20,8 +20,8 @@ const MODIFY_BONES: [usize; 4] = [
 extern "win64" fn leave_alone(_modifier: usize, _context: usize, _output: usize) {}
 
 impl Game {
-    /// Lets modifiers leave the bones alone, for the rest of the process. They still hear events and say when they are
-    /// active.
+    /// Lets the modifiers of ragdolls leave the bones alone, for the rest of the process. They still hear events and say
+    /// when they are active.
     pub fn leave_bones_alone(&mut self) {
         for modify in MODIFY_BONES {
             // SAFETY: functions that give nothing back, and take no more than what goes into registers, or leave the rest
