@@ -113,7 +113,7 @@ fn objects_change_as_in_the_game() {
         for &(number, object) in nodes {
             let placed = mesh.blocks[number].placed_mut().unwrap();
             // Flags that plugins set.
-            placed.flags = (placed.flags ^ random.number() & 0x2_0810) & OF_FILE;
+            placed.flags = (placed.flags ^ random.number() & 0x2_081e) & OF_FILE;
             // SAFETY: the flags, and the signature of two questions about them.
             unsafe {
                 object.set(FLAGS, object.get::<u32>(FLAGS) & !OF_FILE | placed.flags);
@@ -200,7 +200,24 @@ fn disturb(segments: &mut Segments, data: SceneObject, random: &mut Random) {
         return;
     }
     let number = random.below(segments.segments.len() as u32) as usize;
-    let field = random.below(5) as usize;
+    let field = random.below(6) as usize;
+    // SAFETY: the data has a list of segments here, each with these four numbers and another one.
+    let set = |number: usize, field: usize, value: u32| unsafe { data.at(0x18).set(number * 0x14 + field * 4, value) };
+    if field == 5 {
+        // A part that has a part itself, with nothing else wrong.
+        if let Some([whole, part, of_part]) =
+            segments.segments.get_mut(number..number + 3).and_then(|three| three.first_chunk_mut())
+            && whole.parts >= 2
+        {
+            (whole.parts, part.parts) = (1, 1);
+            (of_part.parent, of_part.triangles) = (number as u32 + 1, 0);
+            set(number, 3, 1);
+            set(number + 1, 3, 1);
+            set(number + 2, 2, number as u32 + 1);
+            set(number + 2, 1, 0);
+        }
+        return;
+    }
     let segment = &mut segments.segments[number];
     let value = [0, 1, 2, 3, u32::MAX, segment.start.wrapping_add(3), segment.triangles.wrapping_add(1)]
         [random.below(7) as usize];
@@ -212,8 +229,7 @@ fn disturb(segments: &mut Segments, data: SceneObject, random: &mut Random) {
         // None at all.
         _ => return,
     }
-    // SAFETY: the data has a list of segments here, each with these four numbers and another one.
-    unsafe { data.at(0x18).set(number * 0x14 + field * 4, value) };
+    set(number, field, value);
 }
 
 #[test]

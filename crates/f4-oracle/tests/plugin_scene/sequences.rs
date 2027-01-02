@@ -144,10 +144,12 @@ impl<'a> Both<'a> {
                 continue;
             };
             let has_other = random.below(6) == 0;
+            // Some begin their round with another beat.
+            let first = if random.below(3) == 0 { 1 } else { 0 };
             for (index, TextKey { text, time }) in keys.keys.iter_mut().enumerate() {
                 let beat = match index {
                     1 if has_other && *time > start => "m:other",
-                    1.. if index <= beats && *time > start => BEATS[index - 1],
+                    1.. if index <= beats && *time > start => BEATS[(index - 1 + first) % beats],
                     _ => BEATS[3],
                 };
                 *text = Name::new(beat);
@@ -327,8 +329,8 @@ fn disturb(both: &mut Both, random: &mut Random) -> Result<&'static str, String>
     both.set_playing();
     // SAFETY: these are the signatures of the functions of `NiControllerManager` and of `NiControllerSequence`.
     unsafe {
-        match random.below(18) {
-            0 => {
+        match random.below(20) {
+            0 | 18 | 19 => {
                 type Function = unsafe extern "win64" fn(Manager, Text, Text, f32, f32, i32, f32, f32, Text) -> bool;
                 let theirs = game.function::<Function>(0x1_41c0_dfc0)(
                     manager,

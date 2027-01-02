@@ -94,6 +94,7 @@ mod tests {
 
     #[test]
     fn texts_have_numbers() {
+        assert_eq!([leading_number(" 7x"), leading_number("x"), leading_number("x-")], [Some(7.0), None, Some(0.0)]);
         assert_eq!(point(" (1.5,-2\t3e1)x"), Some(Vec3::new(1.5, -2.0, 30.0)));
         assert_eq!([point("1 2"), point("1 two 3")], [None; 2]);
         assert_eq!(color("#RGB(1, 0.5, 0)"), Some(Vec3::new(1.0, 0.5, 0.0)));

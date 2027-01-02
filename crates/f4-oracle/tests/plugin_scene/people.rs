@@ -24,8 +24,9 @@ use super::original::{meshes, name};
 #[test]
 #[ignore = "needs the game's executable"]
 fn bones_go_with_their_skin_as_in_the_game() {
-    const BONES: [&str; 6] =
-        ["bone_C_Nose", "skin_bone_C_Nose", "SKIN_BONE_C_NOSE", "skin_", "skin_skin_bone_C_Nose", "x"];
+    // Names keep the letters that they were first made with, so each of these is another one.
+    const BONES: [&str; 7] =
+        ["bone_C_Nose", "skin_bone_C_Nose", "Bone_C_Chin", "SKIN_BONE_c_chin", "skin_", "skin_skin_bone_C_Nose", "x"];
     let game = game();
     for (one, other) in BONES.iter().flat_map(|one| BONES.iter().map(move |other| (one, other))) {
         let names = [name(&game, one), name(&game, other)];
@@ -114,6 +115,21 @@ extern "win64" fn reserve() -> *mut usize {
     ptr::from_mut(&mut **names.last_mut().unwrap())
 }
 
+/// A face of one corner, with more changes than any file of the game has.
+fn face_with_changes(count: u32) -> Vec<u8> {
+    let sizes = [1, 0, 0, 0, 0, 1, 1, count, 0, 0, 0, 0, 0, 0];
+    let mut file = b"FRTRI003".to_vec();
+    file.extend(sizes.iter().flat_map(|size: &u32| size.to_le_bytes()));
+    // The corner, and its place in the texture.
+    file.extend([0; 12 + 8]);
+    for number in 0..count {
+        let name = format!("Change{number}\0");
+        file.extend((name.len() as u32).to_le_bytes());
+        file.extend(name.bytes().chain([0; 4 + 6]));
+    }
+    file
+}
+
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn changes_of_faces_have_the_same_names() {
@@ -123,10 +139,9 @@ fn changes_of_faces_have_the_same_names() {
         let archives = archives();
         let entries =
             archives.iter().flat_map(|(_, archive)| archive.entries().iter().map(move |entry| (archive, entry)));
-        for (archive, entry) in
-            entries.filter(|(_, entry)| path_of(entry).to_ascii_lowercase().ends_with(".tri")).step_by(4)
-        {
-            let contents = archive.read(entry).unwrap();
+        let faces = entries.filter(|(_, entry)| path_of(entry).to_ascii_lowercase().ends_with(".tri")).step_by(4);
+        let files = faces.map(|(archive, entry)| archive.read(entry).unwrap().into());
+        for contents in files.chain([face_with_changes(200)]) {
             let Ok(ours) = FaceShape::read(&contents) else { continue };
             let mut functions = [0; 16];
             functions[6] = read_header as *const () as usize;

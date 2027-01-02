@@ -273,9 +273,14 @@ fn change(
                 let path = [object.to_string(), format!("{object}\nPROP\nNiAlphaProperty")];
                 let path = &path[random.below(2) as usize];
                 let c_path = CString::new(path.as_str()).unwrap();
+                controller.set(0x10, controller.get::<u16>(0x10) | 1 << 4);
                 type Function = unsafe extern "win64" fn(usize, *const i8, usize) -> bool;
                 let expected =
                     game.function::<Function>(0x1_41c1_4780)(sequence, c_path.as_ptr(), controller.address());
+                // No file has one that runs backwards.
+                if let Some(common) = mesh.blocks[block].controller_mut() {
+                    common.flags |= 1 << 4;
+                }
                 let has_added = add_controller(mesh, theirs.block, path, block);
                 let common = mesh.blocks[block].controller().unwrap();
                 let (flags, frequency): (u16, f32) = (controller.get(0x10), controller.get(0x14));

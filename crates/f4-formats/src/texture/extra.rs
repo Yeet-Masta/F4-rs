@@ -85,6 +85,8 @@ impl Texture {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashSet;
+
     use super::*;
 
     #[test]
@@ -95,6 +97,14 @@ mod tests {
         assert_eq!(texture.level(0, 1), [[4; 4], [8; 4], [1; 4], [1; 4]].concat());
         assert_eq!(texture.level(0, 2), [3; 4]);
         assert_eq!([texture.size_from(0), texture.size_from(1), texture.size_from(3)], [84, 20, 0]);
+    }
+
+    #[test]
+    fn noise_has_all_grays() {
+        let texture = Texture::filled(64, 64, Filling::Noise(&mut Random::new(1)));
+        let grays: HashSet<u8> = texture.data.iter().copied().collect();
+        assert_eq!(grays.len(), 256);
+        assert!(texture.data.chunks_exact(PIXEL).all(|pixel| pixel == [pixel[0]; PIXEL]));
     }
 
     #[test]

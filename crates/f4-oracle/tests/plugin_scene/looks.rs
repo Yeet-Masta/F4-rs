@@ -270,7 +270,16 @@ fn lamps_and_matrices_are_those_of_the_game() {
     let mut random = Random::new(6);
     for _ in 0..500 {
         let thing = Sphere { center: random_place(&mut random).translation, radius: random.unit() * 500.0 };
-        let lamps: Vec<_> = (0..random.below(4)).map(|_| lamp(&mut random)).collect();
+        let mut lamps: Vec<_> = (0..random.below(4)).map(|_| lamp(&mut random)).collect();
+        match random.below(4) {
+            // Two that are as near as each other, and one that is far inside.
+            0 if lamps.len() > 1 => lamps[0] = lamps[1].clone(),
+            1 => lamps.iter_mut().for_each(|lamp| {
+                lamp.position = thing.center;
+                lamp.radius = 0.1 + random.unit();
+            }),
+            _ => {}
+        }
         let lights = lamps.iter().map(|lamp| {
             let (mut light, mut of_scene) = (Memory::new(), Memory::new());
             light.set(0xa0, lamp.position);
