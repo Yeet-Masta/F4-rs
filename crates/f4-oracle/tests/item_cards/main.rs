@@ -8,6 +8,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 mod cards;
 mod lists;
 mod loaded;
+mod menus;
 mod moves;
 mod player;
 mod values;
@@ -27,6 +28,11 @@ use call;
 
 fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// How many situations a test makes up: these, or twenty times as many if `F4_ALL_ITEMS` is set.
+fn rounds(usual: u32) -> u32 {
+    if std::env::var_os("F4_ALL_ITEMS").is_some() { usual * 20 } else { usual }
 }
 
 /// Writes into an object of the game.

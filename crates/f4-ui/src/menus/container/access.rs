@@ -36,6 +36,15 @@ impl Mode {
             Self::Loot | Self::Companion | Self::PowerArmor | Self::JunkJet | Self::Workbench | Self::Syringer => false,
         }
     }
+
+    /// What a container is really opened for, if this is what somebody wants.
+    ///
+    /// Taking things is stealing if the container belongs to somebody else, unless its owner does not mind
+    /// (`is_no_crime`). The dead do not mind either.
+    #[must_use]
+    pub fn for_container(self, is_actor: bool, is_own: bool, is_no_crime: bool) -> Self {
+        if self == Self::Loot && !is_actor && !is_own && !is_no_crime { Self::Steal } else { self }
+    }
 }
 
 /// One of the two lists of the menu.

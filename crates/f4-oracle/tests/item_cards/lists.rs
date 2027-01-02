@@ -33,7 +33,7 @@ use f4_ui::{
 use super::{
     Address, call,
     loaded::Loaded,
-    locked, moves,
+    locked, menus, moves,
     player::{
         ARMOR_FACTOR, Both, HAS_PERK_TO_PLANT, IS_IN_POWER_ARMOR, Player, can_steal_worn, dress, is_wanted,
         owner_allows, some_particulars, with_player,
@@ -63,16 +63,22 @@ const PAGES: [Pages; 8] =
     [Pages::all(), Pages::WEAPONS, Pages::APPAREL, Pages::AID, Pages::MISC, Pages::JUNK, Pages::MODS, Pages::AMMO];
 
 /// What the game said about changes of a list.
-static EDITS: Mutex<Vec<Edit>> = Mutex::new(Vec::new());
+static EDITS: Mutex<Vec<(u32, usize)>> = Mutex::new(Vec::new());
 
 /// `BSTEventSource<InvInterfaceStateChangeEvent>::Notify`.
-extern "win64" fn note_edit(_: Address, event: &[u32; 2]) {
+extern "win64" fn note_edit(interface: Address, event: &[u32; 2]) {
     let [kind, place] = *event;
-    locked(&EDITS).push(match kind {
-        0 => Edit::Added(place as usize),
-        1 => Edit::Removed(place as usize),
-        other => panic!("a change of kind {other}"),
-    });
+    locked(&EDITS).push((kind, place as usize));
+    menus::hear(interface, event);
+}
+
+/// What the port says about changes of a list, as the game does.
+fn in_numbers(edits: &[Edit]) -> Vec<(u32, usize)> {
+    let number = |edit: &Edit| match edit {
+        Edit::Added(place, _) => (0, *place),
+        Edit::Removed(place) => (1, *place),
+    };
+    edits.iter().map(number).collect()
 }
 
 /// The function of a companion that says whether they have a label.
@@ -146,7 +152,9 @@ pub fn with_references(action: impl FnOnce(&'static Loaded, &Game, Address, Addr
         write(container, 0, table.as_ptr());
         write(container, 0x20, table.as_ptr());
         write(container, 0x50, labels.as_ptr());
-        write(container, 0x100, call!(game, 0x1_4008_0750, fn(Address) -> Address, zeros(0x28)));
+        for somebody in [player, container] {
+            write(somebody, 0x100, call!(game, 0x1_4008_0750, fn(Address) -> Address, zeros(0x28)));
+        }
         write(container, 0x110, vec![is_invulnerable as *const () as usize; 8].leak().as_ptr());
         write(player, 0x20, table.as_ptr());
         give_handle(player, PLAYER, game);
@@ -188,7 +196,7 @@ fn make_interface(number: u32) -> Address {
 }
 
 /// The entries of the game: the form, and the places of the stacks.
-fn entries_there(interface: Address, things: &Both, game: &Game) -> Vec<(FormId, Vec<u16>)> {
+pub fn entries_there(interface: Address, things: &Both, game: &Game) -> Vec<(FormId, Vec<u16>)> {
     const INLINE: u32 = 1 << 31;
     // SAFETY: the game has a pointer there.
     let inventories = unsafe { *game.global::<Address>(INTERFACE) };
@@ -276,6 +284,8 @@ pub struct Situation {
     /// Whether whoever has the things can wear them.
     pub is_actor: bool,
     pub companion: Option<Companion>,
+    /// The same, whoever has the things.
+    pub clothes: Companion,
     pub sort: SortBy,
     pub page: usize,
 }
@@ -305,6 +315,7 @@ impl Situation {
             is_detected: some(2) == 0,
             is_actor: is_actor || side == Side::Player,
             companion: (is_actor && side == Side::Container).then_some(companion),
+            clothes: companion,
             sort: SORTS[some(7)],
             page: some(PAGES.len() as u32),
         }
@@ -400,7 +411,7 @@ fn lists_have_the_same_entries() {
                 println!("sorted by {:?}", situation.sort);
             }
             assert_eq!(here, there, "{round}: {:?}", situation.mode);
-            assert_eq!(edits, std::mem::take(&mut *locked(&EDITS)), "{round}");
+            assert_eq!(in_numbers(&edits), std::mem::take(&mut *locked(&EDITS)), "{round}");
             entries += list.entries().len();
             shown[situation.mode as usize] += list.entries().len();
             drop(things);
@@ -438,7 +449,7 @@ fn lists_have_the_same_entries() {
             let edits = situation.with_rules(&things, &both, &judge, |rules| list.update(&changed, &things, rules));
             assert_eq!(entries_here(&list), entries_there(interface, &both, game), "{round}, again");
             let theirs = std::mem::take(&mut *locked(&EDITS));
-            assert!(came_back || edits == theirs, "{round}, again: {edits:?} {theirs:?}");
+            assert!(came_back || in_numbers(&edits) == theirs, "{round}, again: {edits:?} {theirs:?}");
         }
         println!("{entries} entries, by mode {shown:?}");
         assert!(shown.iter().all(|count| *count > 20), "{shown:?}");
@@ -556,15 +567,7 @@ fn lines_show_the_same() {
                 let shown = viewer.show(entry, &things).unwrap();
                 let worn: Vec<_> = worn_like(first.object, &own_things).cloned().collect();
                 let card = writer.card(first, Comparison { worn: &worn, ..Comparison::default() });
-                let owner = |thing: &Thing<'_>| {
-                    let held = both.ours.held().iter().find(|held| held.object() == entry.object).unwrap();
-                    let owner = held.stacks()[usize::from(thing.stack)].particulars.ownership.owner;
-                    owner.map(|owner| match owner.who {
-                        f4_world::ownership::Who::Base(base) => base.id,
-                        f4_world::ownership::Who::Actor(_) => panic!("nobody here has things of actors"),
-                    })
-                };
-                let is_stolen = entry.things(&things).any(|thing| !owner_allows(owner(thing), first.price));
+                let is_stolen = entry.things(&things).any(|thing| !owner_allows(both.owner(thing), first.price));
                 let is_to_plant = can_plant && is_explosive(first.object, forms);
                 planted += usize::from(is_to_plant);
                 let load = loads[1 - situation.side as usize];
@@ -575,17 +578,21 @@ fn lines_show_the_same() {
                 let mut store = Store::new();
                 let Value::Object(object) = store.create_object(None) else { unreachable!() };
                 ours.show(&mut store, &object);
-                let (ours, theirs) = (store.object(object.number()), line.tree());
-                let (Tree::Object(ours), Tree::Object(theirs)) = (ours, theirs) else { unreachable!() };
-                for (name, theirs) in &theirs {
-                    assert_eq!(ours.get(name), Some(theirs), "{name} of {first:?}");
-                }
-                assert_eq!(ours.len(), theirs.len());
+                compare_members(&store.object(object.number()), &line.tree(), first);
             }
         }
         println!("{better} better, {stolen} stolen, {planted} to plant");
         assert!(better > 20 && stolen > 20 && planted > 5);
     });
+}
+
+/// Says which member of an entry differs, as there are many.
+fn compare_members(ours: &Tree, theirs: &Tree, thing: &Thing<'_>) {
+    let (Tree::Object(ours), Tree::Object(theirs)) = (ours, theirs) else { unreachable!() };
+    for (name, theirs) in theirs {
+        assert_eq!(ours.get(name), Some(theirs), "{name} of {thing:?}");
+    }
+    assert_eq!(ours.len(), theirs.len());
 }
 
 /// Where the port does what makes sense and the game does not. Each is a row in CHANGES.md.

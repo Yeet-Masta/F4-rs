@@ -30,33 +30,33 @@ use super::{
     loaded::Loaded,
     locked,
     player::{Both, HAS_PERK_TO_PLANT, Player, known_owners, mixed},
-    read,
+    read, rounds,
     values::Raw,
     write, zeros,
 };
 
 /// What the game did.
-static DEEDS: Mutex<Vec<Deed>> = Mutex::new(Vec::new());
+pub static DEEDS: Mutex<Vec<Deed>> = Mutex::new(Vec::new());
 /// Whose pockets were picked, and of what: the form, how many, and whether they were taken.
-static PICKS: Mutex<Vec<(FormId, u32, bool)>> = Mutex::new(Vec::new());
+pub static PICKS: Mutex<Vec<(FormId, u32, bool)>> = Mutex::new(Vec::new());
 
 // What is made up about the container, for both.
 pub static IS_FRAME: AtomicBool = AtomicBool::new(false);
-static IS_DEAD: AtomicBool = AtomicBool::new(false);
-static IS_UNNOTICED: AtomicBool = AtomicBool::new(false);
-static CAN_BE_PLANTED: AtomicBool = AtomicBool::new(false);
+pub static IS_DEAD: AtomicBool = AtomicBool::new(false);
+pub static IS_UNNOTICED: AtomicBool = AtomicBool::new(false);
+pub static CAN_BE_PLANTED: AtomicBool = AtomicBool::new(false);
 /// The object that lies in the world, or 0.
-static LYING: AtomicUsize = AtomicUsize::new(0);
+pub static LYING: AtomicUsize = AtomicUsize::new(0);
 /// Whether somebody whose picture is drawn anew wore something before.
 static WORE: AtomicBool = AtomicBool::new(false);
 /// How often the lists are to be made anew.
-static UPDATES: AtomicUsize = AtomicUsize::new(0);
+pub static UPDATES: AtomicUsize = AtomicUsize::new(0);
 
-fn note(deed: Deed) {
+pub fn note(deed: Deed) {
     locked(&DEEDS).push(deed);
 }
 
-fn id_of(form: Address) -> FormId {
+pub fn id_of(form: Address) -> FormId {
     FormId(read(form, 0x14))
 }
 
@@ -224,7 +224,10 @@ extern "win64" fn find_lying(_: Address, _: Address, found: &mut Address) -> boo
     *found != 0
 }
 
-extern "win64" fn update(_: Address) {
+extern "win64" fn update(interface: Address) {
+    /// Where a list says that it has to be made anew.
+    const IS_STALE: usize = 0x78;
+    write(interface, IS_STALE, true);
     UPDATES.fetch_add(1, Relaxed);
 }
 
@@ -233,7 +236,7 @@ extern "win64" fn nothing() -> usize {
 }
 
 /// What the game calls in place of its own functions.
-fn replacements() -> [(usize, *const c_void); 24] {
+fn replacements() -> [(usize, *const c_void); 23] {
     [
         // `SendHUDMessage::ShowHUDMessage`, and `TESObjectREFR::GetDisplayFullName` for a companion.
         (0x1_40ae_1e90, tell as *const c_void),
@@ -261,10 +264,9 @@ fn replacements() -> [(usize, *const c_void); 24] {
         (0x1_4126_7580, inspect as *const c_void),
         // `AIProcess::Update3dModel`.
         (0x1_40e3_c9c0, redraw as *const c_void),
-        // `UIMessageQueue::AddMessage`, `InventoryUserUIInterface::QueueListUpdate` and `ObjectInterface::Invoke`.
+        // `UIMessageQueue::AddMessage` and `InventoryUserUIInterface::QueueListUpdate`.
         (0x1_4204_cb90, send as *const c_void),
         (0x1_40ae_d510, update as *const c_void),
-        (0x1_420b_1d20, nothing as *const c_void),
         // `InventoryUserUIUtils::FindDroppedItemReference`.
         (0x1_40af_0250, find_lying as *const c_void),
         // Keeping messages about things together while several move.
@@ -274,10 +276,10 @@ fn replacements() -> [(usize, *const c_void); 24] {
 }
 
 /// The same for the port.
-struct World<'a> {
-    both: &'a Both,
-    deeds: Vec<Deed>,
-    picks: Vec<(FormId, u32, bool)>,
+pub struct World<'a> {
+    pub both: &'a Both,
+    pub deeds: Vec<Deed>,
+    pub picks: Vec<(FormId, u32, bool)>,
 }
 
 impl Exchange for World<'_> {
@@ -332,6 +334,19 @@ enum Act {
     StoreJunk,
 }
 
+impl Act {
+    /// Lets the game's menu do it.
+    fn do_there(self, menu: Address, is_taken: bool, game: &Game) {
+        match self {
+            Self::Move { place, amount } => {
+                call!(game, 0x1_4126_5810, fn(Address, u32, u32, bool), menu, place, amount, is_taken);
+            }
+            Self::TakeAll => call!(game, 0x1_4126_6150, fn(Address), menu),
+            Self::StoreJunk => call!(game, 0x1_4126_62f0, fn(Address), menu),
+        }
+    }
+}
+
 /// A container that is only for some things, as the game and the port have it.
 fn some_filter(things: &[Thing<'_>], random: &mut Random, loaded: &Loaded) -> (Address, Vec<Option<Link<Any>>>) {
     let mut only = Vec::new();
@@ -357,7 +372,7 @@ const LISTS: [usize; 2] = [0x1a0, 0x220];
 fn things_move_with_the_same_deeds() {
     with_references(|loaded, game, player, container| {
         let mut seen = std::collections::BTreeMap::new();
-        for round in 0..1500 {
+        for round in 0..rounds(1500) {
             let random = &mut Random::new(round);
             let mut situation = Situation { page: 0, sort: SortBy::Name, ..Situation::some(random, container, player) };
             let rare = [Rare::Grenade, Rare::Core, Rare::Broken, Rare::Heavy].get(round as usize % 12).copied();
@@ -422,18 +437,8 @@ impl Rare {
     }
 }
 
-fn one_visit(
-    situation: &Situation,
-    rare: Option<Rare>,
-    random: &mut Random,
-    (loaded, game): (&'static Loaded, &Game),
-    [player, container]: [Address; 2],
-    seen: &mut std::collections::BTreeMap<String, u32>,
-) {
-    const MODE: usize = 0x410;
-    let forms: &Forms = &loaded.forms;
-    let known = KnownForms::find(forms);
-    let (number, owner) = if situation.side == Side::Player { (PLAYER, player) } else { (CONTAINER, container) };
+/// Makes up what is true of the container, and of what the player can do there.
+pub fn make_up(random: &mut Random) {
     for (switch, chance) in [
         (&IS_FRAME, 4),
         (&IS_DEAD, 3),
@@ -445,6 +450,60 @@ fn one_visit(
         switch.store(random.below(chance) == 0, Relaxed);
     }
     IS_UNNOTICED.store(random.below(3) > 0, Relaxed);
+}
+
+/// The game's menu, without a movie.
+fn make_menu(situation: &Situation, visit: Visit, loads: [Load; 2]) -> Address {
+    const MODE: usize = 0x410;
+    let menu = zeros(0x440);
+    write(menu, 0, vec![nothing as *const () as usize; 0x80].leak().as_ptr());
+    write(menu, 0x428, CONTAINER);
+    write(menu, MODE, situation.mode as u32);
+    for (place, number) in LISTS.into_iter().zip([PLAYER, CONTAINER]) {
+        write(menu, place + 0x58, number);
+    }
+    // Where all menus have their root in the movie.
+    write(menu, 0x20, Raw::object());
+    write(menu, 0x438, visit.stolen);
+    write(menu, 0x43c, visit.has_taken);
+    write(menu, 0x43e, visit.has_planted);
+    for (place, load) in loads.iter().enumerate() {
+        write(menu, 0x418 + place * 8, load.now);
+        write(menu, 0x418 + place * 8 + 4, load.most);
+    }
+    menu
+}
+
+/// The form of a container with a list of what it is for.
+fn make_base(only: Address) -> Address {
+    let base = zeros(0x200);
+    write(base, 0x1a, 0x1f_u8);
+    write(base, 0x168, only);
+    base
+}
+
+/// Something that lies in the world, for what is only shown in the container.
+fn make_lying(flags: u32) -> Address {
+    let lying = zeros(0x110);
+    write(lying, 0x14, 0x777_u32);
+    write(lying, 0x28, 0x100_u32);
+    write(lying, 0x20, vec![nothing as *const () as usize; 8].leak().as_ptr());
+    write(lying, 0x10, flags);
+    lying
+}
+
+fn one_visit(
+    situation: &Situation,
+    rare: Option<Rare>,
+    random: &mut Random,
+    (loaded, game): (&'static Loaded, &Game),
+    [player, container]: [Address; 2],
+    seen: &mut std::collections::BTreeMap<String, u32>,
+) {
+    let forms: &Forms = &loaded.forms;
+    let known = KnownForms::find(forms);
+    let (number, owner) = if situation.side == Side::Player { (PLAYER, player) } else { (CONTAINER, container) };
+    make_up(random);
     let is_actor = read::<u8>(container, 0x1a) == 0x41;
 
     let mut both = Both::new(game);
@@ -465,42 +524,20 @@ fn one_visit(
     // The container is for some things only, or for all.
     let (filter_there, only) = some_filter(&things, random, loaded);
     let is_filtered = !is_actor && random.below(3) == 0;
-    let base = zeros(0x200);
-    write(base, 0x1a, 0x1f_u8);
-    write(base, 0x168, if is_filtered { filter_there } else { 0 });
-    write(container, 0xe0, base);
+    write(container, 0xe0, make_base(if is_filtered { filter_there } else { 0 }));
 
-    let menu = zeros(0x440);
-    write(menu, 0, vec![nothing as *const () as usize; 0x80].leak().as_ptr());
-    write(menu, 0x428, CONTAINER);
-    write(menu, MODE, situation.mode as u32);
-    for (place, number) in LISTS.into_iter().zip([PLAYER, CONTAINER]) {
-        write(menu, place + 0x58, number);
-    }
-    // Where all menus have their root in the movie.
-    write(menu, 0x20, Raw::object());
     let mut visit =
         Visit { has_taken: random.below(2) == 0, has_planted: random.below(4) == 0, stolen: random.below(100) };
-    write(menu, 0x438, visit.stolen);
-    write(menu, 0x43c, visit.has_taken);
-    write(menu, 0x43e, visit.has_planted);
     let loads = [(); 2].map(|()| match random.below(3) {
         0 => Load { now: random.below(300) as f32, most: random.below(320) as f32 },
         _ if matches!(rare, Some(Rare::Heavy)) => Load { now: 300.0, most: 300.5 },
         _ => Load::UNLIMITED,
     });
-    for (place, load) in loads.iter().enumerate() {
-        write(menu, 0x418 + place * 8, load.now);
-        write(menu, 0x418 + place * 8 + 4, load.most);
-    }
-    // Something in the container may only be shown there, and lie in the world.
-    let lying = zeros(0x110);
-    write(lying, 0x14, 0x777_u32);
-    write(lying, 0x28, 0x100_u32);
-    write(lying, 0x20, vec![nothing as *const () as usize; 8].leak().as_ptr());
-    write(lying, 0x10, [0_u32, 0, 1 << 5, 1 << 11][random.below(4) as usize]);
+    let menu = make_menu(situation, visit, loads);
     let is_lying = situation.side == Side::Container && random.below(5) == 0;
-    LYING.store(if is_lying { lying } else { 0 }, Relaxed);
+    // Nobody can pick up what is disabled or deleted.
+    let flags = [0_u32, 0, 1 << 5, 1 << 11][random.below(4) as usize];
+    LYING.store(if is_lying { make_lying(flags) } else { 0 }, Relaxed);
     write(menu, 0x43d, is_lying);
 
     let interface = menu + LISTS[situation.side as usize];
@@ -530,32 +567,14 @@ fn one_visit(
     UPDATES.store(0, Relaxed);
     WORE.store(false, Relaxed);
     write(container, 0x440, 0_u32);
-    let is_taken = situation.side == Side::Container;
-    match act {
-        Act::Move { place, amount } => {
-            call!(game, 0x1_4126_5810, fn(Address, u32, u32, bool), menu, place, amount, is_taken);
-        }
-        Act::TakeAll => call!(game, 0x1_4126_6150, fn(Address), menu),
-        Act::StoreJunk => call!(game, 0x1_4126_62f0, fn(Address), menu),
-    }
+    act.do_there(menu, situation.side == Side::Container, game);
     if read::<u32>(container, 0x440) != 0 {
         // The game does this behind all others.
         note(Deed::ChooseClothes);
     }
 
-    let transfer = Transfer {
-        mode: situation.mode,
-        container: Container {
-            only: is_filtered.then_some(&only),
-            is_power_armor: IS_FRAME.load(Relaxed),
-            is_actor,
-            is_dead: IS_DEAD.load(Relaxed),
-            usual_core: Some(usual_core(forms)),
-        },
-        can_plant: HAS_PERK_TO_PLANT.load(Relaxed) && !IS_INVULNERABLE.load(Relaxed) && !HAS_GRENADE.load(Relaxed),
-        known: &known,
-        forms,
-    };
+    let only = is_filtered.then_some(&*only);
+    let transfer = make_transfer(situation.mode, is_actor, only, &known, forms);
     let mut world = World { both: &both, deeds: Vec::new(), picks: Vec::new() };
     let mut is_new = false;
     match act {
@@ -583,18 +602,45 @@ fn one_visit(
     let seen_there = Visit { has_taken: read(menu, 0x43c), has_planted: read(menu, 0x43e), stolen: read(menu, 0x438) };
     assert_eq!(visit, seen_there, "{about}");
     for deed in theirs {
-        let name = match deed {
-            Deed::Tell(refusal) => format!("{refusal:?}"),
-            Deed::Acquire(_, how) => format!("{how:?}"),
-            Deed::Move(moved) => format!("{:?} {}", moved.reason, moved.is_kept),
-            other => format!("{other:?}").split(['(', ' ']).next().unwrap().to_owned(),
-        };
-        *seen.entry(name).or_default() += 1;
+        *seen.entry(name_of(deed)).or_default() += 1;
+    }
+}
+
+/// What the test counts a deed as.
+fn name_of(deed: Deed) -> String {
+    match deed {
+        Deed::Tell(refusal) => format!("{refusal:?}"),
+        Deed::Acquire(_, how) => format!("{how:?}"),
+        Deed::Move(moved) => format!("{:?} {}", moved.reason, moved.is_kept),
+        other => format!("{other:?}").split(['(', ' ']).next().unwrap().to_owned(),
+    }
+}
+
+/// The port's rules for what was made up.
+fn make_transfer<'a>(
+    mode: Mode,
+    is_actor: bool,
+    only: Option<&'a [Option<Link<Any>>]>,
+    known: &'a KnownForms,
+    forms: &'a Forms,
+) -> Transfer<'a> {
+    Transfer {
+        mode,
+        container: Container {
+            only,
+            is_power_armor: IS_FRAME.load(Relaxed),
+            is_actor,
+            is_dead: IS_DEAD.load(Relaxed),
+            usual_core: Some(usual_core(forms)),
+        },
+        can_plant: HAS_PERK_TO_PLANT.load(Relaxed) && !IS_INVULNERABLE.load(Relaxed) && !HAS_GRENADE.load(Relaxed),
+        known,
+        forms,
     }
 }
 
 /// The deeds with at most one mention of new clothes, at the end, as the game only keeps a mark for that.
-fn without_repeated_clothes(deeds: Vec<Deed>) -> Vec<Deed> {
+pub fn without_repeated_clothes(deeds: Vec<Deed>) -> Vec<Deed> {
     let has_clothes = deeds.contains(&Deed::ChooseClothes);
     let others = deeds.into_iter().filter(|deed| *deed != Deed::ChooseClothes);
     others.chain(has_clothes.then_some(Deed::ChooseClothes)).collect()
@@ -604,7 +650,7 @@ fn without_repeated_clothes(deeds: Vec<Deed>) -> Vec<Deed> {
 pub static FRAME_LABEL: AtomicUsize = AtomicUsize::new(0);
 
 /// What power armor uses if nothing else is known.
-fn usual_core(forms: &Forms) -> Link<Ammo> {
+pub fn usual_core(forms: &Forms) -> Link<Ammo> {
     let name = f4_core::name::Name::new("PowerArmorDefaultBatteryObject_DO");
     let object = forms.default_objects.get(forms.named(name).unwrap()).unwrap();
     let core = Link::new(object.data.form.unwrap().id);

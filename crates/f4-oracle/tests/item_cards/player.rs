@@ -204,8 +204,17 @@ extern "win64" fn actor_value(_: Address, _: Address) -> f32 {
     f32::from_bits(ARMOR_FACTOR.load(Relaxed))
 }
 
+/// Whether all things are as heavy for the player as they are. Otherwise the game can ask about the wrong stack.
+pub static FEELS_WEIGHT: AtomicBool = AtomicBool::new(false);
+
 fn load_of(id: FormId, weight: f32, is_worn: bool) -> f32 {
-    if is_worn { weight * 0.5 } else { weight * [1.0, 0.9][(id.0 % 2) as usize] }
+    if FEELS_WEIGHT.load(Relaxed) {
+        weight
+    } else if is_worn {
+        weight * 0.5
+    } else {
+        weight * [1.0, 0.9][(id.0 % 2) as usize]
+    }
 }
 
 /// The function of the player that says how heavy something feels.
@@ -335,9 +344,11 @@ pub fn with_player(action: impl FnOnce(&'static Loaded, &Game, Address)) {
     const VALUES: usize = 0x58;
 
     let mut game = game();
+    FEELS_WEIGHT.store(false, Relaxed);
     replace_scaleform(&mut game);
     let loaded = Loaded::of(&mut game);
     super::moves::prepare(&mut game, loaded);
+    super::menus::prepare(&mut game);
     *locked(&KNOWN_OWNERS) = loaded.forms.keywords.iter().map(|form| form.id).take(3).collect();
     DESCRIPTIONS.get_or_init(|| {
         let described = |part: &Form<Part>| Some((part.id, CString::new(part.data.description.clone()?).unwrap()));
@@ -485,7 +496,7 @@ impl Judge for Player<'_> {
     }
 
     fn shots(&self, ammo: Link<Ammo>) -> u32 {
-        self.own.count(ammo.id) as u32
+        self.own.count(ammo.id)
     }
 
     fn has_loaded_things(&self) -> bool {
@@ -563,6 +574,15 @@ impl Both {
     }
 
     /// The things as menus of the port get them.
+    /// Whom a thing belongs to.
+    pub fn owner(&self, thing: &Thing<'_>) -> Option<FormId> {
+        let held = self.ours.held().iter().find(|held| held.object() == thing.object.id()).unwrap();
+        held.stacks()[usize::from(thing.stack)].particulars.ownership.owner.map(|owner| match owner.who {
+            Who::Base(base) => base.id,
+            Who::Actor(_) => panic!("nobody here has things of actors"),
+        })
+    }
+
     pub fn things<'a>(&'a self, forms: &'a Forms) -> Vec<Thing<'a>> {
         let stacks = self.ours.held().iter().flat_map(|held| {
             let object = held.object();

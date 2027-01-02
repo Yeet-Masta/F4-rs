@@ -2,7 +2,7 @@
 
 use std::{
     collections::BTreeMap,
-    ffi::{CStr, c_char, c_void},
+    ffi::{CStr, CString, c_char, c_void},
     sync::Mutex,
 };
 
@@ -43,11 +43,13 @@ enum Node {
 #[derive(Debug, Default)]
 pub struct Store {
     nodes: Vec<Node>,
+    /// What the movie was asked to do, and what else happened.
+    pub log: Vec<String>,
 }
 
 impl Store {
     pub const fn new() -> Self {
-        Self { nodes: Vec::new() }
+        Self { nodes: Vec::new(), log: Vec::new() }
     }
 
     fn add(&mut self, node: Node) -> usize {
@@ -68,6 +70,42 @@ impl Store {
     fn list(&mut self, list: usize) -> &mut Vec<Plain> {
         let Node::List(items) = &mut self.nodes[list] else { panic!("only lists have items") };
         items
+    }
+
+    /// Calls a function of an object. Only lists do something then.
+    fn call(&mut self, object: usize, function: &str, arguments: &[Plain]) {
+        let whole = |value: &Plain| match value {
+            Plain::Simple(Tree::Signed(value)) => *value as u32 as usize,
+            Plain::Simple(Tree::Unsigned(value)) => *value as usize,
+            other => panic!("{other:?} is no whole number"),
+        };
+        match (function, arguments) {
+            ("splice", [place, count, new @ ..]) => {
+                let items = self.list(object);
+                let place = whole(place).min(items.len());
+                let end = place.saturating_add(whole(count)).min(items.len());
+                items.splice(place..end, new.iter().cloned());
+            }
+            _ => {
+                let arguments: Vec<_> = arguments.iter().map(|argument| self.tree(argument)).collect();
+                self.log.push(format!("{function} {arguments:?}"));
+            }
+        }
+    }
+
+    /// The menu in a movie, with its two lists.
+    pub fn menu(&mut self) -> usize {
+        let lists = ["playerListArray", "containerListArray"].map(|name| (name, self.add(Node::List(Vec::new()))));
+        let members = lists.map(|(name, list)| (name.to_owned(), Plain::Node(list)));
+        self.add(Node::Object(members.into()))
+    }
+
+    /// What a value of the port is.
+    pub fn simple(value: Value) -> Tree {
+        match Self::plain(value) {
+            Plain::Simple(tree) => tree,
+            Plain::Node(_) => panic!("functions of the game give no objects"),
+        }
     }
 
     fn tree(&self, value: &Plain) -> Tree {
@@ -145,8 +183,10 @@ impl Movie for Store {
         self.list(array.number() as usize).iter().map(Self::value).collect()
     }
 
-    fn invoke(&mut self, _: &Object, function: &str, _: &[Value], _: &mut dyn Calls) -> Value {
-        panic!("nobody calls {function}")
+    fn invoke(&mut self, object: &Object, function: &str, arguments: &[Value], _: &mut dyn Calls) -> Value {
+        let arguments: Vec<_> = arguments.iter().cloned().map(Self::plain).collect();
+        self.call(object.number() as usize, function, &arguments);
+        Value::Undefined
     }
 
     fn input(&mut self, _: Input, _: &mut dyn Calls) {}
@@ -192,6 +232,25 @@ impl Raw {
     /// A new object.
     pub fn object() -> Self {
         Self::node(locked(&THEIRS).add(Node::Object(BTreeMap::new())), OBJECT)
+    }
+
+    /// An object that is in [`THEIRS`].
+    pub fn of_object(object: usize) -> Self {
+        Self::node(object, OBJECT)
+    }
+
+    /// A value that is no object. Its text is never freed.
+    pub fn of(tree: &Tree) -> Self {
+        let (kind, content) = match tree {
+            Tree::Nothing => (0, 0),
+            Tree::Bool(value) => (2, u64::from(*value)),
+            Tree::Signed(value) => (3, u64::from(*value as u32)),
+            Tree::Unsigned(value) => (4, u64::from(*value)),
+            Tree::Number(value) => (5, value.to_bits()),
+            Tree::Text(text) => (6, CString::new(text.as_str()).unwrap().into_raw().expose_provenance() as u64),
+            Tree::List(_) | Tree::Object(_) => panic!("objects are somewhere else"),
+        };
+        Self { interface: std::ptr::null(), kind, content, extra: 0 }
     }
 
     /// The object with all that is in it.
@@ -242,8 +301,13 @@ unsafe extern "win64" fn member(_: Address, object: u64, name: *const c_char, to
     // SAFETY: names of members are text.
     let name = unsafe { text(name) };
     let theirs = locked(&THEIRS);
-    let Some(Plain::Node(node)) = theirs.member(object as usize, &name) else { return false };
-    *to = Raw::node(*node, if matches!(theirs.nodes[*node], Node::List(_)) { LIST } else { OBJECT });
+    *to = match theirs.member(object as usize, &name) {
+        None => return false,
+        Some(Plain::Simple(tree)) => Raw::of(tree),
+        Some(Plain::Node(node)) => {
+            Raw::node(*node, if matches!(theirs.nodes[*node], Node::List(_)) { LIST } else { OBJECT })
+        }
+    };
     true
 }
 
@@ -262,11 +326,30 @@ extern "win64" fn clear(_: Address, list: u64, _: u32, _: i32) -> bool {
     true
 }
 
+unsafe extern "win64" fn invoke(
+    _: Address,
+    object: u64,
+    _: Address,
+    function: *const c_char,
+    arguments: *const Raw,
+    count: usize,
+    _: bool,
+) -> bool {
+    // SAFETY: names of functions are text, and there are as many arguments as the game says.
+    let (function, arguments) = unsafe {
+        let arguments = if count == 0 { &[] } else { std::slice::from_raw_parts(arguments, count) };
+        (text(function), arguments)
+    };
+    let arguments: Vec<_> = arguments.iter().map(Raw::plain).collect();
+    locked(&THEIRS).call(object as usize, &function, &arguments);
+    true
+}
+
 extern "win64" fn nothing() {}
 
 /// Lets the game work with the values here in place of Scaleform.
 pub fn replace_scaleform(game: &mut Game) {
-    let functions: [(usize, *const c_void); 11] = [
+    let functions: [(usize, *const c_void); 12] = [
         // `Movie::CreateObject` and `CreateArray`, and counting who uses a movie.
         (0x1_420f_f480, create_object as *const c_void),
         (0x1_420f_f050, create_list as *const c_void),
@@ -278,6 +361,7 @@ pub fn replace_scaleform(game: &mut Game) {
         (0x1_420a_fcb0, has_member as *const c_void),
         (0x1_420c_2970, push as *const c_void),
         (0x1_420c_74f0, clear as *const c_void),
+        (0x1_420b_1d20, invoke as *const c_void),
         (0x1_420b_9c80, nothing as *const c_void),
         (0x1_420b_9c30, nothing as *const c_void),
     ];

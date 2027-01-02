@@ -47,10 +47,10 @@ pub struct Rules<'a, 'b> {
 }
 
 /// What changed in a list, for the movie, which keeps a list of its own. The places are those at that moment.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Edit {
     /// There is a new entry at this place.
-    Added(usize),
+    Added(usize, Entry),
     /// The entry at this place is gone.
     Removed(usize),
 }
@@ -67,6 +67,11 @@ impl List {
     /// The entries. There are none as long as the list is stale.
     pub fn entries(&self) -> &[Entry] {
         if self.is_stale { &[] } else { &self.entries }
+    }
+
+    /// How many entries it had when it was made, also if it is stale now.
+    pub fn last_count(&self) -> usize {
+        self.entries.len()
     }
 
     /// The entry at a place that a movie says. Movies say -1 if nothing is chosen.
@@ -131,9 +136,9 @@ impl List {
                     old.map_or(Ordering::Greater, |old| (rules.compare)(new, old))
                 };
                 let place = place_for(&self.entries, compare);
-                let stacks = group.iter().map(|&place| stacks[place].stack).collect();
-                self.entries.insert(place, Entry { object, stacks });
-                edits.push(Edit::Added(place));
+                let entry = Entry { object, stacks: group.iter().map(|&place| stacks[place].stack).collect() };
+                self.entries.insert(place, entry.clone());
+                edits.push(Edit::Added(place, entry));
             }
         }
         self.is_stale = false;
