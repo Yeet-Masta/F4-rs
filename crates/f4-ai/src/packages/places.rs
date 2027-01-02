@@ -7,6 +7,8 @@ mod area;
 mod bounds;
 pub mod saves;
 mod surroundings;
+#[cfg(test)]
+mod tests;
 
 use f4_core::settings::settings;
 use f4_forms::{
@@ -140,7 +142,9 @@ impl<W: Surroundings> Finder<'_, W> {
         }
     }
 
-    /// Whether the person is so near to a place, whatever radius that has. The game asks this for people who sell things.
+    /// Whether the person is so near to a place, whatever radius that has.
+    ///
+    /// The game asks this for people who sell things.
     ///
     /// Here the distance counts in all directions. Where the package began only counts in rooms, and aliases and inputs
     /// never do. Both are so in the original.
@@ -152,11 +156,14 @@ impl<W: Surroundings> Finder<'_, W> {
         };
         match place.at {
             PlaceChoice::Reference(_) | PlaceChoice::Linked(_) => {
+                // The original squares it as a whole number, which starts again from 0 if it gets too large.
+                let reach_squared = radius.wrapping_mul(radius) as f32;
                 let middle = self.middle(place).and_then(|middle| self.world.presence(middle));
-                middle.filter(|middle| !middle.is_absent && self.share_land(middle.space, person.space)).is_some_and(
-                    // The original squares it as a whole number, which starts again from 0 if it gets too large.
-                    |middle| middle.position.distance_squared(person.position) <= radius.wrapping_mul(radius) as f32,
-                )
+                middle.is_some_and(|middle| {
+                    !middle.is_absent
+                        && self.share_land(middle.space, person.space)
+                        && middle.position.distance_squared(person.position) <= reach_squared
+                })
             }
             PlaceChoice::Here => {
                 let start = self.world.package_start(self.person);
@@ -220,7 +227,20 @@ impl<W: Surroundings> Finder<'_, W> {
         let space = match place.at {
             PlaceChoice::Cell(cell) => self.world.space(Link::new(cell?.id))?,
             PlaceChoice::StartCell => self.origin()?.1,
-            _ => return None,
+            PlaceChoice::Reference(_)
+            | PlaceChoice::Here
+            | PlaceChoice::Start
+            | PlaceChoice::Object(_)
+            | PlaceChoice::Kind(_)
+            | PlaceChoice::Linked(_)
+            | PlaceChoice::First
+            | PlaceChoice::Alias(_)
+            | PlaceChoice::PlaceAlias(_)
+            | PlaceChoice::Interrupt(_)
+            | PlaceChoice::Input(_)
+            | PlaceChoice::Myself
+            | PlaceChoice::Aliases(_)
+            | PlaceChoice::Nowhere => return None,
         };
         match space {
             Space::Room(cell) => Some(cell),
@@ -245,7 +265,15 @@ impl<W: Surroundings> Finder<'_, W> {
             }
             PlaceChoice::Input(input) => (self.inputs)(input),
             PlaceChoice::Myself => Some(self.person),
-            _ => None,
+            PlaceChoice::Cell(_)
+            | PlaceChoice::Here
+            | PlaceChoice::Start
+            | PlaceChoice::StartCell
+            | PlaceChoice::Object(_)
+            | PlaceChoice::Kind(_)
+            | PlaceChoice::First
+            | PlaceChoice::Interrupt(_)
+            | PlaceChoice::Nowhere => None,
         }
     }
 

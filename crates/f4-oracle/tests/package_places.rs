@@ -12,7 +12,7 @@ use std::{
 
 use f4_ai::packages::{
     places::{
-        Area, Finder, Kind, Nearness, Presence, Space, Spot, Surroundings,
+        Area, Around, Finder, Fixed, Kind, Nearness, Presence, Space, Spot, Surroundings,
         saves::{SceneFillers, load_place, save_place},
     },
     targets::{
@@ -726,20 +726,27 @@ impl Both<'_> {
             }
             assert_eq!(buffer.get::<u32>(POSITION_IN_LOADED) as usize, ours.len());
             self.same_area(again.as_mut(), theirs);
+
+            let (buffer, mut theirs) = (reading(&ours), 0);
+            call!(self.game, 0x1_4002_abc0, fn(Object, &mut Object), buffer.address(), &mut theirs);
+            if theirs != 0 {
+                ask!(self, theirs, 0xd0 => Object);
+            }
+            self.same_area(Area::load(self, &mut Reader::new(&ours, &numbers, 0)).unwrap().as_mut(), theirs);
         });
         reader.finish().unwrap();
     }
 
     /// What the game writes into a save.
     fn written(&self, action: impl FnOnce(Object)) -> Vec<u8> {
-        const SIZE: usize = 0x1000;
-        let data = [0_u8; SIZE];
+        const SIZE: usize = 0x10_0000;
+        let mut data = vec![0_u8; SIZE];
         let mut buffer = Memory::new();
-        buffer.set(8, data.as_ptr().expose_provenance());
+        buffer.set(8, data.as_mut_ptr().expose_provenance());
         buffer.set(0x10, SIZE as u32);
         action(buffer.address());
         let length = buffer.get::<u32>(0x14) as usize;
-        (0..length).map(|place| read(data.as_ptr().addr(), place)).collect()
+        data[..length].to_vec()
     }
 }
 
@@ -881,6 +888,14 @@ impl Both<'_> {
     }
 }
 
+/// Radii around those where something changes.
+fn any_radius() -> impl Strategy<Value = f32> {
+    prop_oneof![
+        0.0_f32..600.0,
+        prop::sample::select(vec![0.0, 24.999_998, 25.0, 25.000_002, 99.999_99, 100.0, 100.000_01]),
+    ]
+}
+
 /// Settings of a test that tries 2,000 worlds, or as many as `PROPTEST_CASES` says. The game never frees their forms.
 fn many_worlds() -> ProptestConfig {
     let config = ProptestConfig::default();
@@ -915,8 +930,11 @@ fn object_of(both: &Both<'_>, found: &Found) -> Box<Memory> {
     object
 }
 
+/// An object in a list: its reference, what it is, how many, the access, and the bits of its distance and radius.
+type PlainObject = (Option<ReferenceKey>, Option<FormId>, i32, u32, u32, u32);
+
 /// The objects in a list of the game.
-fn objects_in(both: &Both<'_>, list: Object) -> Vec<(Option<ReferenceKey>, Option<FormId>, i32, u32, u32, u32)> {
+fn objects_in(both: &Both<'_>, list: Object) -> Vec<PlainObject> {
     let (objects, count): (Object, u32) = (read(list, OBJECTS), read(list, OBJECTS + 0x10));
     let objects = (0..count as usize).map(|place| objects + place * SIZE_OF_OBJECT);
     let read_one = |object| {
@@ -928,10 +946,7 @@ fn objects_in(both: &Both<'_>, list: Object) -> Vec<(Option<ReferenceKey>, Optio
 }
 
 /// The same of a list here.
-fn our_objects(
-    both: &Both<'_>,
-    list: &FoundObjects,
-) -> Vec<(Option<ReferenceKey>, Option<FormId>, i32, u32, u32, u32)> {
+fn our_objects(both: &Both<'_>, list: &FoundObjects) -> Vec<PlainObject> {
     let read_one = |object: &Found| {
         let reference = Some(object.reference).filter(|&key| both.id(key).is_some());
         let item = object.item.map(|item| item.id);
@@ -996,6 +1011,49 @@ proptest! {
             assert_eq!(finder.is_person_at(&place, radius), is_there, "{place:?} {radius}");
             let room = call!(game, 0x1_4072_70d0, fn(Object, Object) -> Object, theirs.address(), person);
             assert_eq!(finder.room(&place).map(|room| room.id), number_of(room));
+        }
+    }
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn areas_of_any_size_are_the_same(seed: u32, radius in any_radius(), height in any_radius()) {
+        let game = alone();
+        let random = &mut Random::new(seed);
+        let both = Both::new(&game, seed % 4, random);
+        let nearness = &both.nearness;
+        for thing in &both.things {
+            let ours = Around::new(thing.key, thing.presence.kind, radius, nearness);
+            let theirs = call!(game, 0x1_4000_be80, fn(&Object, f32) -> Object, &thing.theirs, radius);
+            both.same_area(Some(&mut Area::Around(ours)), theirs);
+            let ours = ours.with_height(height, nearness);
+            let theirs = call!(game, 0x1_4000_bfd0, fn(&Object, f32, f32) -> Object, &thing.theirs, radius, height);
+            both.same_area(Some(&mut Area::Around(ours)), theirs);
+            assert_same_number("height", ours.height, read(theirs, 0x10));
+            let made = Memory::new();
+            let theirs = made.address();
+            call!(game, 0x1_4000_b400, fn(Object, &Object, f32, f32) -> Object, theirs, &thing.theirs, radius, height);
+            both.same_area(Some(&mut Area::Around(ours)), theirs);
+            assert_same_number("height", ours.height, read(theirs, 0x10));
+        }
+        for (place, &(_, cell, ..)) in both.cells.iter().enumerate() {
+            let (position, heading) = (position(random), random.between(-3.0, 3.0));
+            let space = Some(both.space(place));
+            let at = position.to_array();
+            let theirs = call!(
+                game,
+                0x1_4000_7ff0,
+                fn(&[f32; 3], Object, Object, f32, f32) -> Object,
+                &at,
+                cell,
+                0,
+                radius,
+                heading
+            );
+            let ours = Fixed::new(position, space, Some(heading), radius, nearness);
+            both.same_area(Some(&mut Area::Fixed(ours)), theirs);
+            let theirs = call!(game, 0x1_4000_80c0, fn(&[f32; 3], Object, Object, f32) -> Object, &at, cell, 0, radius);
+            let ours = Fixed::new(position, space, None, radius, nearness);
+            both.same_area(Some(&mut Area::Fixed(ours)), theirs);
         }
     }
 
@@ -1195,9 +1253,15 @@ fn same_list(both: &Both<'_>, ours: &mut FoundObjects, theirs: Object) {
     assert_eq!(our_objects(both, &again), objects_in(both, again_in_game));
     let [one, other] = [again_in_game, theirs].map(|list| list + OBJECTS);
     assert!(call!(game, 0x1_406a_fbf0, fn(Object, Object) -> bool, one, other));
+    // The one that was read has no radius. Ours still has the key of something that is gone.
+    if ours.objects().iter().all(|object| both.id(object.reference).is_some()) {
+        let differ = call!(game, 0x1_406a_ee30, fn(Object, Object) -> bool, input, again_in_game + INPUT);
+        assert_eq!(*ours != again, differ);
+    }
 
     loop {
         let first = ours.objects().first().copied();
+        assert_eq!(ours.is_valid(both), call!(game, 0x1_406a_f110, fn(Object, Object) -> bool, input, context));
         assert_eq!(first.is_none(), call!(game, 0x1_406a_f4b0, fn(Object) -> bool, theirs));
         assert_eq!(first.is_some(), call!(game, 0x1_406a_f460, fn(Object) -> bool, theirs));
         let access = first.map_or(Access::Unknown, |first| first.access) as u32;
@@ -1210,6 +1274,18 @@ fn same_list(both: &Both<'_>, ours: &mut FoundObjects, theirs: Object) {
             let is_target =
                 call!(game, 0x1_406a_f430, fn(Object, Object, Object) -> bool, theirs, context, thing.theirs);
             assert_eq!(ours.contains(thing.key), is_target);
+            if let Some(first) = &first {
+                let first_in_game: Object = read(theirs, OBJECTS);
+                let is_like = call!(
+                    game,
+                    0x1_406a_e870,
+                    fn(Object, Object, Object) -> bool,
+                    first_in_game,
+                    context,
+                    thing.theirs
+                );
+                assert_eq!(first.is_like(thing.key, both), is_like);
+            }
             let is_at = call!(game, 0x1_406a_f300, fn(Object, Object, Object) -> bool, theirs, context, thing.theirs);
             assert_eq!(finder.is_at_found(ours, thing.key), is_at, "{first:?} {:?}", thing.presence);
         }
@@ -1237,6 +1313,40 @@ fn same_list(both: &Both<'_>, ours: &mut FoundObjects, theirs: Object) {
         ours.drop_first();
         call!(game, 0x1_406a_f470, fn(Object), theirs);
         assert_eq!(our_objects(both, ours), objects_in(both, theirs));
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn long_lists_are_the_same_in_saves() {
+    let game = alone();
+    let both = Both::new(&game, 0, &mut Random::new(1));
+    // Around these, the number of objects takes one, two and four bytes.
+    for count in [63, 64, 0x3fff, 0x4000] {
+        let (mut ours, theirs) = (FoundObjects::default(), empty_list(&game, 0.0));
+        for place in 0..count {
+            let found = Found {
+                reference: both.things[place % both.things.len()].key,
+                item: None,
+                count: 1,
+                access: Access::Free,
+                distance: place as f32,
+                radius: 0.0,
+            };
+            ours.add(found, &both.nearness);
+            call!(game, 0x1_406a_f4c0, fn(Object, Object), theirs, object_of(&both, &found).address());
+        }
+        let mut numbers = FormNumbers::default();
+        let mut writer = Writer::new(&mut numbers);
+        ours.save(&both, &mut writer);
+        let data = writer.finish();
+        let written = both.written(|buffer| call!(game, 0x1_406a_f6c0, fn(Object, Object), theirs + INPUT, buffer));
+        assert!(data == written, "{count} objects have other bytes in the game");
+        let mut again = FoundObjects::default();
+        let mut reader = Reader::new(&data, &numbers, 0);
+        again.load(&both, &mut reader).unwrap();
+        reader.finish().unwrap();
+        assert!(again == ours);
     }
 }
 

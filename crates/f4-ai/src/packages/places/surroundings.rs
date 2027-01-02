@@ -42,10 +42,12 @@ pub trait Surroundings {
     /// Where somebody arrives who goes to a cell without a door.
     fn entrance(&self, cell: Link<Cell>) -> Vec3;
 
-    /// The world whose land a world has: another one, or itself.
+    /// The world whose land a world has, which can be itself.
     fn land(&self, world: Link<World>) -> Link<World>;
 
-    /// The ground for walking at a position in the cell of a reference, at most so far above or below it.
+    /// The ground at a position in the cell of a reference.
+    ///
+    /// Only ground that one can walk on counts, at most so far above or below the position.
     fn ground(&self, reference: ReferenceKey, position: Vec3, above: f32, below: f32) -> Option<Vec3>;
 
     /// Whether somebody is in a trigger. There is no answer for what cannot be a trigger at all.

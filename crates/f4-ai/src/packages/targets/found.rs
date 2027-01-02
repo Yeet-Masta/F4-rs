@@ -62,6 +62,11 @@ impl Found {
     pub fn object(&self, world: &impl Surroundings) -> Option<Link<Any>> {
         self.item.or_else(|| world.presence(self.reference)?.base)
     }
+
+    /// Whether another reference would do as well, as it is one of the same.
+    pub fn is_like(&self, reference: ReferenceKey, world: &impl Surroundings) -> bool {
+        world.presence(reference).is_some_and(|other| other.base == self.object(world))
+    }
 }
 
 /// The objects that somebody found for a package, the best one first.
@@ -133,6 +138,11 @@ impl FoundObjects {
     /// Whether one of them is this reference, or is inside of it.
     pub fn contains(&self, reference: ReferenceKey) -> bool {
         self.objects.iter().any(|object| object.reference == reference)
+    }
+
+    /// Whether at least one of them is still there.
+    pub fn is_valid(&self, world: &impl Surroundings) -> bool {
+        self.objects.iter().any(|object| world.id(object.reference).is_some())
     }
 
     /// Writes the objects. The radius is that of the package.
@@ -207,5 +217,38 @@ impl<W: Surroundings> Finder<'_, W> {
         }
         let person = self.world.presence(reference).filter(|presence| presence.kind == Kind::Actor);
         self.nearness.least + person.map_or(0.0, |presence| presence.radius)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use f4_core::random::Random;
+    use f4_world::ReferenceKey;
+
+    use super::{Access, Found, FoundObjects};
+    use crate::packages::places::Nearness;
+
+    fn found(access: Access, distance: f32) -> Found {
+        Found { reference: ReferenceKey::default(), item: None, count: 1, access, distance, radius: 0.0 }
+    }
+
+    #[test]
+    fn what_is_easy_to_get_comes_first() {
+        let mut list = FoundObjects::default();
+        for object in [(Access::Theft, 1.0), (Access::Free, 300.0), (Access::Own, 0.0), (Access::Free, 20.0)] {
+            list.add(found(object.0, object.1), &Nearness::default());
+        }
+        let order: Vec<_> = list.objects().iter().map(|object| (object.access, object.distance)).collect();
+        assert_eq!(order, [(Access::Own, 0.0), (Access::Free, 20.0), (Access::Free, 300.0), (Access::Theft, 1.0)]);
+        assert!(list.objects().iter().all(|object| object.radius == 100.0));
+
+        for seed in 1..20 {
+            let mut mixed = list.clone();
+            mixed.shuffle(&mut Random::new(seed));
+            // What they have already stays first, and the distances stay where they are.
+            assert_eq!(mixed.objects()[0].access, Access::Own);
+            let distances: Vec<_> = mixed.objects().iter().map(|object| object.distance).collect();
+            assert_eq!(distances, [0.0, 20.0, 300.0, 1.0]);
+        }
     }
 }

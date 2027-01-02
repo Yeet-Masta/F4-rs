@@ -179,7 +179,7 @@ impl Area {
             }
             Self::Trigger(trigger) => {
                 writer.form(id(trigger.reference));
-                writer.bytes([u8::from(trigger.is_on_ground)]);
+                writer.bytes([u8::from(trigger.was_ground_sought)]);
             }
         }
     }
