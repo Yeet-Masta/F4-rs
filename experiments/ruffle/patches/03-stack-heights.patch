@@ -1,0 +1,298 @@
+diff --git a/core/src/avm2/activation.rs b/core/src/avm2/activation.rs
+index a28d0e57..196db146 100644
+--- a/core/src/avm2/activation.rs
++++ b/core/src/avm2/activation.rs
+@@ -751,6 +751,7 @@ impl<'a, 'gc> Activation<'a, 'gc> {
+                 Op::LessEquals => self.op_less_equals(),
+                 Op::LessThan => self.op_less_than(),
+                 Op::Nop => Ok(()),
++                Op::TrimStack { height } => self.op_trim_stack(method, *height),
+                 Op::Not => self.op_not(),
+                 Op::HasNext => self.op_has_next(),
+                 Op::HasNext2 {
+@@ -2343,6 +2344,12 @@ impl<'a, 'gc> Activation<'a, 'gc> {
+         Ok(())
+     }
+ 
++    fn op_trim_stack(&mut self, method: Method<'gc>, height: usize) -> Result<(), Error<'gc>> {
++        let num_locals = method.body().map_or(0, |body| body.num_locals as usize);
++        self.stack.set_stack_pointer(num_locals + height);
++        Ok(())
++    }
++
+     fn op_swap(&mut self) -> Result<(), Error<'gc>> {
+         let value2 = self.pop_stack();
+         let value1 = self.pop_stack();
+diff --git a/core/src/avm2/error.rs b/core/src/avm2/error.rs
+index 8b217259..86bbd1ae 100644
+--- a/core/src/avm2/error.rs
++++ b/core/src/avm2/error.rs
+@@ -452,20 +452,6 @@ pub fn make_error_1027<'gc>(
+     ))
+ }
+ 
+-#[inline(never)]
+-#[cold]
+-pub fn make_error_1030<'gc>(
+-    activation: &mut Activation<'_, 'gc>,
+-    first_len: usize,
+-    second_len: usize,
+-) -> Error<'gc> {
+-    make_error!(verify_error(
+-        activation,
+-        error_message!(1030, first_len, second_len),
+-        1030,
+-    ))
+-}
+-
+ #[inline(never)]
+ #[cold]
+ pub fn make_error_1031<'gc>(
+diff --git a/core/src/avm2/op.rs b/core/src/avm2/op.rs
+index 94061053..6e3e2f23 100644
+--- a/core/src/avm2/op.rs
++++ b/core/src/avm2/op.rs
+@@ -344,6 +344,11 @@ pub enum Op<'gc> {
+     Sxi16,
+     Sxi8,
+     Throw,
++    /// Takes off what is on the stack above this height. It is no op of AVM2, and
++    /// stands where code leaves stacks of different heights.
++    TrimStack {
++        height: usize,
++    },
+     TypeOf,
+     Timestamp,
+     URShift,
+diff --git a/core/src/avm2/optimizer.rs b/core/src/avm2/optimizer.rs
+index e08dc9c6..8f1c1a59 100644
+--- a/core/src/avm2/optimizer.rs
++++ b/core/src/avm2/optimizer.rs
+@@ -26,24 +26,28 @@ pub fn optimize<'gc>(
+     resolved_parameters: &[ResolvedParamConfig<'gc>],
+     mut jump_targets: HashSet<usize>,
+ ) -> Result<(), Error<'gc>> {
+-    let code_slice = Cell::from_mut(code.as_mut_slice());
+-    let code_slice = code_slice.as_slice_of_cells();
+-
+-    let sets_local_0 = determine_sets_local_0(code_slice);
++    let sets_local_0 = determine_sets_local_0(as_cells(code));
+ 
+     // We run the preprocess peephole before assembling blocks because it removes
+     // zero-length jumps, which usually reduces the number of blocks in obfuscated code.
+-    peephole::preprocess_peephole(code_slice);
++    peephole::preprocess_peephole(as_cells(code));
+ 
+-    type_aware::type_aware_optimize(
+-        activation,
+-        method,
+-        code_slice,
+-        method_exceptions,
+-        resolved_parameters,
+-        &mut jump_targets,
+-        sets_local_0,
+-    )?;
++    loop {
++        let unbalanced = type_aware::type_aware_optimize(
++            activation,
++            method,
++            as_cells(code),
++            method_exceptions,
++            resolved_parameters,
++            &mut jump_targets,
++            sets_local_0,
++        )?;
++        if unbalanced.is_empty() {
++            break;
++        }
++        balance_stack(code, method_exceptions, &mut jump_targets, &unbalanced);
++    }
++    let code_slice = as_cells(code);
+ 
+     peephole::push_scope_removal_peephole(code_slice);
+     peephole::postprocess_peephole(code_slice, &jump_targets);
+@@ -66,6 +70,48 @@ pub fn optimize<'gc>(
+     Ok(())
+ }
+ 
++fn as_cells<'a, 'gc>(code: &'a mut [Op<'gc>]) -> &'a [Cell<Op<'gc>>] {
++    Cell::from_mut(code).as_slice_of_cells()
++}
++
++/// Puts an [`Op::TrimStack`] in front of ops, which are given by their places in
++/// ascending order, with the height that the stack has to have there.
++fn balance_stack<'gc>(
++    code: &mut Vec<Op<'gc>>,
++    method_exceptions: &mut [Exception<'gc>],
++    jump_targets: &mut HashSet<usize>,
++    unbalanced: &[(usize, usize)],
++) {
++    // What jumps to such an op has to come to the new one in front of it.
++    let moved = |place: usize| place + unbalanced.iter().filter(|(at, _)| *at < place).count();
++
++    for op in code.iter_mut() {
++        match op {
++            Op::IfTrue { offset }
++            | Op::IfFalse { offset }
++            | Op::Jump { offset }
++            | Op::PopJump { offset } => *offset = moved(*offset),
++            Op::LookupSwitch(lookup_switch) => {
++                let default_offset = std::slice::from_ref(&lookup_switch.default_offset);
++                for target in lookup_switch.case_offsets.iter().chain(default_offset) {
++                    target.set(moved(target.get()));
++                }
++            }
++            _ => {}
++        }
++    }
++    for exception in method_exceptions {
++        exception.from_offset = moved(exception.from_offset);
++        exception.to_offset = moved(exception.to_offset);
++        exception.target_offset = moved(exception.target_offset);
++    }
++    *jump_targets = jump_targets.iter().map(|&target| moved(target)).collect();
++
++    for &(place, height) in unbalanced.iter().rev() {
++        code.insert(place, Op::TrimStack { height });
++    }
++}
++
+ fn determine_sets_local_0(ops: &[Cell<Op>]) -> bool {
+     for op in ops {
+         match op.get() {
+diff --git a/core/src/avm2/optimizer/type_aware.rs b/core/src/avm2/optimizer/type_aware.rs
+index f37a01fb..b18d4b39 100644
+--- a/core/src/avm2/optimizer/type_aware.rs
++++ b/core/src/avm2/optimizer/type_aware.rs
+@@ -1,7 +1,7 @@
+ use crate::avm2::error::{
+     make_error_1013, make_error_1017, make_error_1018, make_error_1019, make_error_1023,
+-    make_error_1024, make_error_1026, make_error_1030, make_error_1031, make_error_1035,
+-    make_error_1051, make_error_1058, make_error_1068,
++    make_error_1024, make_error_1026, make_error_1031, make_error_1035, make_error_1051,
++    make_error_1058, make_error_1068,
+ };
+ use crate::avm2::method::{Method, MethodAssociation, MethodKind, ResolvedParamConfig};
+ use crate::avm2::multiname::Multiname;
+@@ -418,6 +418,13 @@ impl<'gc> Stack<'gc> {
+     fn max_height(&self) -> usize {
+         self.1
+     }
++
++    /// Takes off what is above `height`, and tells whether there was anything.
++    fn truncate(&mut self, height: usize) -> bool {
++        let is_higher = self.0.len() > height;
++        self.0.truncate(height);
++        is_higher
++    }
+ }
+ 
+ #[derive(Clone, Debug, PartialEq)]
+@@ -492,6 +499,9 @@ struct AbstractState<'gc> {
+     locals: Locals<'gc>,
+     stack: Stack<'gc>,
+     scope_stack: ScopeStack<'gc>,
++
++    /// Whether the ways here leave stacks of different heights.
++    is_unbalanced: bool,
+ }
+ 
+ struct AbstractStateRef<'a, 'gc> {
+@@ -506,6 +516,7 @@ impl<'gc> AbstractStateRef<'_, 'gc> {
+             locals: self.locals.clone(),
+             stack: self.stack.clone(),
+             scope_stack: self.scope_stack.clone(),
++            is_unbalanced: false,
+         }
+     }
+ }
+@@ -535,11 +546,11 @@ impl<'gc> AbstractState<'gc> {
+ 
+         // Merge stack
+         if self.stack.len() != other.stack.len() {
+-            return Err(make_error_1030(
+-                activation,
+-                other.stack.len(),
+-                self.stack.len(),
+-            ));
++            // An error for Flash, but not for Scaleform. What only one of the
++            // two ways here has left on the stack is taken off again.
++            self.is_unbalanced = true;
++            let height = self.stack.len().min(other.stack.len());
++            changed |= self.stack.truncate(height);
+         }
+ 
+         for i in 0..self.stack.len() {
+@@ -602,6 +613,10 @@ struct Types<'gc> {
+ /// option is on or not. If the "disable AVM2 early binding optimizations"
+ /// player option is on, this method will not run any optimizations on the
+ /// resulting code.
++///
++/// If the stack can have different heights at an op, nothing is optimized and
++/// the places of these ops are returned with the height that they need. An
++/// [`Op::TrimStack`] has to be there when this method is run again.
+ pub fn type_aware_optimize<'gc>(
+     activation: &mut Activation<'_, 'gc>,
+     method: Method<'gc>,
+@@ -610,7 +625,7 @@ pub fn type_aware_optimize<'gc>(
+     resolved_parameters: &[ResolvedParamConfig<'gc>],
+     jump_targets: &mut HashSet<usize>,
+     sets_local_0: bool,
+-) -> Result<(), Error<'gc>> {
++) -> Result<Vec<(usize, usize)>, Error<'gc>> {
+     let (block_list, op_index_to_block_index_table) = assemble_blocks(code_slice, jump_targets);
+ 
+     let types = Types {
+@@ -674,6 +689,7 @@ pub fn type_aware_optimize<'gc>(
+         locals: initial_local_types,
+         stack: empty_stack,
+         scope_stack: empty_scope_stack,
++        is_unbalanced: false,
+     };
+ 
+     // A Vec holding lists of possible abstract states, indexed by block index
+@@ -705,6 +721,25 @@ pub fn type_aware_optimize<'gc>(
+         )?;
+     }
+ 
++    let mut unbalanced = Vec::new();
++    for (block, state) in block_list.iter().zip(&abstract_states) {
++        if let Some(state) = state
++            && state.is_unbalanced
++        {
++            let height = state.stack.len();
++            let trimmed_to = match block.ops.first().map(Cell::get) {
++                Some(Op::TrimStack { height }) => Some(height),
++                _ => None,
++            };
++            if trimmed_to != Some(height) {
++                unbalanced.push((block.start_index, height));
++            }
++        }
++    }
++    if !unbalanced.is_empty() {
++        return Ok(unbalanced);
++    }
++
+     if activation.avm2().optimizer_settings().early_binding_enabled {
+         // Now run through the ops and actually optimize them
+         for (i, block) in block_list.iter().enumerate() {
+@@ -731,7 +766,7 @@ pub fn type_aware_optimize<'gc>(
+     // as dead code elimination, more likely to happen.
+     recalculate_jump_targets(code_slice, method_exceptions, jump_targets);
+ 
+-    Ok(())
++    Ok(Vec::new())
+ }
+ 
+ fn process_jump<'gc>(
+@@ -2025,6 +2060,9 @@ fn abstract_interpret_ops<'gc>(
+                 stack.push_class_not_null(activation, activation_class)?;
+             }
+             Op::Nop => {}
++            Op::TrimStack { height } => {
++                stack.truncate(height);
++            }
+             Op::DebugFile { .. }
+             | Op::DebugLine { .. }
+             | Op::Debug { .. }

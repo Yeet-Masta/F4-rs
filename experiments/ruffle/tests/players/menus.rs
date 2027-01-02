@@ -27,10 +27,8 @@ fn menus_do_the_same_when_they_are_opened() {
             assert_eq!(lone_calls(&mut both), [const { Vec::<String>::new() }; 2], "{name}");
             let [game, ruffle] = both.take_files();
             assert_eq!(game, ruffle, "{name}");
-            // Two clips of this menu ask an object for the variable `null`, which is no error for the game.
-            let expected = if name == "CreationClubMenu" { 16 } else { 0 };
             let [game, ruffle] = errors(&mut both);
-            assert_eq!(ruffle, game + expected, "{name}");
+            assert_eq!(game, ruffle, "{name}");
         }
     });
 }

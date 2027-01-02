@@ -10,7 +10,8 @@ use glam::Mat3;
 pub fn camera(eye: &Eye, degrees: f32, [width, height]: [u32; 2]) -> View {
     /// How high a picture usually is for its width.
     const USUAL: f32 = 9.0 / 16.0;
-    const NEAR: f32 = 5.0;
+    /// What `fNearDistance` of the game is, if nobody changes it.
+    const NEAR: f32 = 15.0;
     /// Everything of a world that there are blocks for.
     const FAR: f32 = 353_840.0;
     let Mat3 { x_axis: right, y_axis: forward, z_axis: up } = Mat3::from_quat(eye.turn);

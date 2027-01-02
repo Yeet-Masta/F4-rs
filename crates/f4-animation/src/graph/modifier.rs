@@ -79,7 +79,19 @@ impl Modifier {
 
     /// Whether it is looked at again after everything has played.
     fn changes_what_played(&self) -> bool {
-        matches!(self, Self::Assign { .. } | Self::Damping { .. } | Self::Ranges { .. } | Self::MovesBones { .. })
+        match self {
+            Self::Assign { .. } | Self::Damping { .. } | Self::Ranges { .. } | Self::MovesBones { .. } => true,
+            Self::Alarm { ends_when_off, .. } => *ends_when_off,
+            Self::EveryNth { .. }
+            | Self::AtEnd { .. }
+            | Self::OnTrue(_)
+            | Self::TimeStep { .. }
+            | Self::Approach { .. }
+            | Self::IsActive { .. }
+            | Self::RandomAlarm { .. }
+            | Self::SpeedSampler { .. }
+            | Self::Expressions(_) => false,
+        }
     }
 
     /// Begins, and gives what it remembers.
@@ -90,9 +102,8 @@ impl Modifier {
                 integers.iter_mut().for_each(|integer| integer.variable = integer.value);
                 Memory::Nothing
             }
-            Self::EveryNth { count, least, is_random, .. } => {
-                // Without dice each event counts, whatever the file says.
-                Memory::Counted { seen: 0, wanted: if *is_random { throw_count(*count, *least, dice) } else { 1 } }
+            Self::EveryNth { count, least, period, .. } => {
+                Memory::Counted { seen: 0, wanted: period.map_or_else(|| throw_count(*count, *least, dice), u32::from) }
             }
             Self::OnTrue(all) => Memory::WereTrue([false].repeat(all.len()).into()),
             Self::IsActive { values, are_inverted } if is_enabled => {
@@ -135,7 +146,7 @@ impl Modifier {
             (Self::IsActive { values, are_inverted }, _) if is_enabled => {
                 *values = are_inverted.map(|is_inverted| !is_inverted);
             }
-            (Self::Alarm { after, sent, repeats }, Memory::Time(passed)) => {
+            (Self::Alarm { after, sent, repeats, .. }, Memory::Time(passed)) => {
                 let before = std::mem::replace(passed, *passed + seconds);
                 if before <= *after && *passed > *after {
                     events.push(sent.clone());
@@ -258,7 +269,10 @@ impl Graph {
     /// Lets time pass for a modifier that is on, and ends one that is not any more.
     pub(super) fn update_modifier(&mut self, node: NodeId, seconds: f32) {
         let has_output = self.bind(node, Direction::ToNode);
-        if !self.keep_working(node, has_output) {
+        // One that tells variables nothing only pauses here: an alarm that rang does not ring again once it is back on. Only
+        // an event, or the work on what was played, ends it.
+        let pauses = !has_output && self.nodes.get(node).is_some_and(|running| !running.is_enabled());
+        if pauses || !self.keep_working(node, has_output) {
             return;
         }
         let Some(home) = self.home(node) else { return };
@@ -323,7 +337,7 @@ impl Graph {
             self.response.has_changed = true;
             return;
         }
-        let Some((_, Modifier::EveryNth { wanted, sent, count, least, is_random }, memory)) =
+        let Some((_, Modifier::EveryNth { wanted, sent, count, least, period }, memory)) =
             self.nodes.modifier_mut(node)
         else {
             return;
@@ -335,7 +349,7 @@ impl Graph {
         *seen = (*seen + 1).checked_rem(*wanted).unwrap_or_default();
         if *seen == 0 {
             let sent = sent.clone();
-            if *is_random {
+            if period.is_none() {
                 *wanted = throw_count(*count, *least, &mut self.dice);
             }
             self.emit(home, &sent);
@@ -423,9 +437,9 @@ mod tests {
 
     #[test]
     fn alarms_ring_after_their_time() {
-        let mut once = Modifier::Alarm { after: 1.0, sent: signal(7), repeats: false };
+        let mut once = Modifier::Alarm { after: 1.0, sent: signal(7), repeats: false, ends_when_off: true };
         assert_eq!(run(&mut once, &[0.5, 0.5, 0.25, 1.0]), [vec![], vec![], vec![7], vec![]]);
-        let mut again = Modifier::Alarm { after: 1.0, sent: signal(7), repeats: true };
+        let mut again = Modifier::Alarm { after: 1.0, sent: signal(7), repeats: true, ends_when_off: false };
         assert_eq!(run(&mut again, &[1.5, 0.5, 0.75, 1.0]), [vec![7], vec![], vec![7], vec![]]);
         let mut random = Modifier::RandomAlarm { least: 1.0, most: 1.0, sent: signal(3), repeats: false };
         assert_eq!(run(&mut random, &[0.5, 0.5, 0.5, 0.5]), [vec![], vec![], vec![3], vec![]]);

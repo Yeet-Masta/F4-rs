@@ -21,6 +21,7 @@ use f4_script::{
 use super::{
     classes, example,
     original::{self, Original, Variable, get, make_text},
+    small_classes,
     table::{self, Signature},
     trap::{Arrived, CALLS, Call, Given, PLAN, Plan, keep},
     world::{OWNER, PLAIN, TAKEN, TAKEN_REFERENCE, THE_QUEST, World},
@@ -497,18 +498,39 @@ fn the_game_has_these_functions() {
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn a_class_fits_the_game() {
-    with_functions(|_, functions| {
-        let mut natives = Natives::default();
-        example::add_to(&mut natives);
-        let mut fitting = 0;
-        for function in functions.iter().filter(|function| function.class == "RefCollectionAlias") {
-            let native = natives.get(Name::new(&function.class), Name::new(&function.name));
-            let native = native.unwrap_or_else(|| panic!("{function} is missing"));
-            assert!(function.fits(native), "{function} is {native:?}");
-            fitting += 1;
+    with_functions(|bench, functions| {
+        let mut example = Natives::default();
+        example::add_to(&mut example);
+        assert_eq!(fitting(&example, functions), 6);
+
+        // All that `f4_gameplay` has.
+        let mut small_classes = Natives::<small_classes::World>::default();
+        f4_gameplay::scripts::add_small_classes(&mut small_classes);
+        assert_eq!(fitting(&small_classes, functions), 87);
+
+        // The scripts of the game declare them like this, so the log has nothing to say.
+        let mut machine = Machine::new(&Limits::default());
+        machine.expect_natives(&small_classes);
+        for (class, ..) in small_classes.iter() {
+            assert!(machine.link(&mut bench.world, class), "{class}");
         }
-        assert_eq!(fitting, 6);
+        assert_eq!(machine.take_log(), []);
     });
+}
+
+/// Compares all functions of the port with those of the game, and whether none of their classes is missing. Gives how many
+/// there are.
+fn fitting<E>(natives: &Natives<E>, functions: &[Signature]) -> usize {
+    let classes: HashSet<_> = natives.iter().map(|(class, ..)| class).collect();
+    let wanted = functions.iter().filter(|function| classes.contains(&Name::new(&function.class)));
+    for function in wanted.clone() {
+        let native = natives.get(Name::new(&function.class), Name::new(&function.name));
+        let native = native.unwrap_or_else(|| panic!("{function} is missing"));
+        assert!(function.fits(native), "{function} is {native:?}");
+    }
+    // Nor does the port have one that the game does not know.
+    assert_eq!(natives.iter().count(), wanted.clone().count());
+    wanted.count()
 }
 
 #[test]

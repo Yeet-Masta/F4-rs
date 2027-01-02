@@ -286,7 +286,7 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Statistics** (`2-statistics`): all 99 numbers about the player, and scripts that wait for one.
 - **Real devices** (`2-hardware`): `f4 walk` listens to keyboard, mouse and gamepad by the player's own settings. Nobody has tried it with real ones yet: `notes/2-hardware.md` says how.
 - **The rest of a save** (`2-save-people`): all 50,698 changed forms and 136 parts of the four saves are read to the last byte, and give the same bytes again. Five parts stay bytes.
-- **The player for menus** (`1-ruffle`, in `experiments/ruffle`): all 46 menus do the same in Ruffle as in the game's own player. Pictures and mods that replace a menu are the next session.
+- **The player for menus** (`1-ruffle`, in `experiments/ruffle`): all 46 menus do the same in Ruffle as in the game's own player. After the second session (`1-ruffle-2`), FallUI - HUD does too, pictures look right, and its renderer runs on our device.
 - **Loading and resetting places** (`2-cells`): `f4_world::cells` keeps the cells around the player, and makes rooms and areas new after some days.
 - **The start** (`2-start`): files, plugins, settings and texts are found in the order of the game, and what is missing or broken is left out and named.
 - **Limbs** (`2-dismember`): which limbs a hit breaks or cuts off, and what of a mesh is then shown.
@@ -338,6 +338,16 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **The Pip-Boy's frame** (`2-ui-pipboy`): the tree of values that its movie shows, pages and tabs, raising and turning the arm, and the functions that the movie calls. Its pages (status, items, data, radio, map) come next.
 - **Hacking, terminals and locks** (`2-hacking`): both menus and the game of words, without the models that they show.
 - **The frame of combat** (`2-combat-frame`): what one fighter and all fights keep in mind, when a fight begins and ends, what is said and the music. Groups, aims, weapons and areas come next, and make fighters of actors.
+- **Idles and furniture** (`2-idles`): which idle somebody plays, where one gets in and out of furniture, and when animations of things end. Which clip a graph plays after an event is not read yet (`AnimTextData`).
+- **Falling cloth** (`2-cloth-solver`): all rules, colliders and wind, compared with all 183 pieces of cloth. With `2-cloth-skin`, whoever has an actor can let hair and clothes swing.
+- **Lips** (`2-lips`): the movement of a face that says a line, from its file and the place in its sound. Talking itself joins them later.
+- **Poses out of behavior graphs** (`2-graph-clips`): what 214 graphs make of bones and movement in each step. Looking, aiming and feet on the ground are not there yet.
+- **Items in menus** (`2-ui-items`): cards, lists, sorting, and the menu of containers.
+- **Small classes that scripts call** (`2-script-classes`): 87 functions of 20 classes, such as `Math`, `Utility`, `FormList` and the leveled lists. The running game does not answer their traits yet.
+- **Rules in behavior graphs** (`2-graph-rules`): all kinds of modifiers that set variables and send events, each alone against the game, and how vertibirds are carried when they land.
+- **Helpers of movement** (`2-ai-agents`): walking around others, sprinting, stairs, bumping into somebody, and getting away from where one is stuck. The controller that runs them is next.
+- **What people do now** (`2-ai-choose`): which package somebody has at an hour, what interrupts it, orders to companions, and what they did while nobody looked.
+- **Clouds near the ground**: the first thing that the owner saw when they walked through the game. They are models of the sky that one only sees from afar, and are left out near the player now.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting

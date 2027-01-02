@@ -183,6 +183,8 @@ fn compare_light(game: &mut Game, sky: &Sky<'_>, theirs: &mut Memory) {
     assert!(is_same, "{} {direction} {rows:?}", sun.direction);
     let colors: [Vec3; SkyColor::COUNT] = theirs.get(COLORS);
     assert!(is_close(sun.color, colors[SkyColor::Sunlight as usize]), "{} {colors:?}", sun.color);
+    let on_effects = colors[SkyColor::EffectLighting as usize];
+    assert!(is_close(sun.effect_color, on_effects), "{} {on_effects}", sun.effect_color);
     for which in [SkyColor::SkyUpper, SkyColor::Horizon] {
         assert!(is_close(sky.color(which), colors[which as usize]), "{which:?}");
     }

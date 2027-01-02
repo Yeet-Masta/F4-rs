@@ -1,0 +1,56 @@
+diff --git a/core/src/avm2/globals/flash/display/display_object_container.rs b/core/src/avm2/globals/flash/display/display_object_container.rs
+index 3d78b5a2..f2112272 100644
+--- a/core/src/avm2/globals/flash/display/display_object_container.rs
++++ b/core/src/avm2/globals/flash/display/display_object_container.rs
+@@ -236,8 +236,10 @@ pub fn remove_child<'gc>(
+             .as_display_object()
+             .expect("Child must be a display object");
+ 
+-        validate_remove_operation(activation, parent, child)?;
+-        remove_child_from_displaylist(activation, child)?;
++        // Scaleform does nothing, and reports nothing, if it is the child of another.
++        if validate_remove_operation(activation, parent, child).is_ok() {
++            remove_child_from_displaylist(activation, child)?;
++        }
+ 
+         return Ok(child.object2_or_null());
+     }
+diff --git a/core/src/avm2/object/script_object.rs b/core/src/avm2/object/script_object.rs
+index 7b5dcc82..372cc21d 100644
+--- a/core/src/avm2/object/script_object.rs
++++ b/core/src/avm2/object/script_object.rs
+@@ -201,19 +201,10 @@ impl<'gc> ScriptObjectWrapper<'gc> {
+         if let Some(value) = dynamic_lookup {
+             Ok(value)
+         } else {
+-            // Special case: Unresolvable properties on dynamic classes are treated
+-            // as dynamic properties that have not yet been set, and yield
+-            // `undefined`
+-            if self.is_sealed() {
+-                Err(error::make_reference_error(
+-                    activation,
+-                    error::ReferenceErrorCode::InvalidRead,
+-                    multiname,
+-                    self.instance_class(),
+-                ))
+-            } else {
+-                Ok(Value::Undefined)
+-            }
++            // Unresolvable properties are treated as dynamic properties that
++            // have not yet been set, and yield `undefined`. In Flash, this goes
++            // only for dynamic classes. In Scaleform, it goes for all.
++            Ok(Value::Undefined)
+         }
+     }
+ 
+@@ -381,6 +372,10 @@ pub fn get_dynamic_property<'gc>(
+     instance_class: Class<'gc>,
+ ) -> Result<Option<Value<'gc>>, Error<'gc>> {
+     if !multiname.valid_dynamic_name() {
++        // For Scaleform, an object just does not have it.
++        if local_values.is_some() && multiname.local_name().is_some() {
++            return Ok(None);
++        }
+         let error_code = if multiname.has_multiple_ns() {
+             error::ReferenceErrorCode::InvalidNsRead
+         } else {

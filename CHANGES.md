@@ -275,6 +275,28 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Somebody stops listening while an event of a fight is told | Is told all the same if others listen too, also if they are gone by then | Is not told | Nobody, unless the game crashes | `who_leaves_is_told_no_longer` in `crates/f4-ai/src/combat/events.rs` |
 | A save has a thing of a class in a fight that there is not | Crashes | Loading gives an error | Who loads a save of another program or a broken one | `things_are_written_once` in `crates/f4-oracle/tests/combat_frame/objects.rs` |
 | A line about a dead friend | Has no timer, and the game crashes if it is set for that line alone | Nothing has to wait | Nobody, as the game never does it | None: there is nothing to compare |
+| Idles that follow each other in a circle, or are below themselves | Never ends, or crashes | They stay where they are, and one of them is below nothing | Mods that do so work | `circles_come_to_an_end` in `crates/f4-animation/src/idles/tests.rs` |
+| A line whose sound ends before its movement, if the face rests there | Time stands still: the line never ends by itself, and the face does not blink until the next one or until the line is taken away | The line goes on to its end | One of 15 lines gets there. The voice timer ends most of them soon | `the_game_can_freeze_without_a_sound` in `crates/f4-oracle/tests/lips.rs` |
+| Faces that graphs move, such as those of robots, when the sound of a line is over or missing | Go back to the start of the line and stay there, as the time is not kept | Go on to the end of the line | Mouths of robots do not twitch after a line | `the_game_sends_robots_back_to_the_start` in `crates/f4-oracle/tests/lips.rs` |
+| Performed lines with 53 expressions instead of 54 | Takes the first number of the next frame for the last one, and reads behind the file in the last frame | The expression rests | 190 lines of the player, Piper, Mama Murphy and the Vault-Tec salesman. `LookRight` does not follow the squeezed brows any more | `the_game_makes_up_a_missing_expression` in `crates/f4-oracle/tests/lips.rs` |
+| Lines for graphs, if a face with expressions says them | Expressions that the file does not have stay as the last line left them | They rest | Nobody, as far as known | None |
+| Things that talk with a performed line | Writes behind its memory | Opens as for others | Mods | None |
+| Several things that swing without a file | Share the direction, so that one turns the other around | Each has its own | Two such things that talk at once | None |
+| Names of sounds in `FaceEmotions.bin`, if the game had the same text in another spelling before | Does not find the sound | Finds it | Nobody, as far as known | None |
+| An animation in a graph that cannot be read | Is not looked at | Its bones are at rest, and its time and events still count | Nobody: no file of the game has one | `a_pose_changes_nothing_else` in `crates/f4-animation/src/graph/tests.rs` |
+| How much armor stops in menus, if somebody has several of a kind | Each card and comparison uses the condition of the first stack of the kind | Each has its own condition | Who has a worn piece and a good one of the same kind | `the_game_looks_at_the_wrong_stack` in `crates/f4-oracle/tests/item_cards/lists.rs` |
+| A weapon that is held only in another place than the first, such as a grenade, in menus | Is compared as if it had no parts, weight and price | Is compared as it is | Who looks at a second kind of grenade | `the_game_looks_at_the_wrong_stack` in `crates/f4-oracle/tests/item_cards/lists.rs` |
+| Sorting items by weight | What the player carries without effort counts for the second of two things only if the first kind has a stack with the same number | Always counts | Who sorts by weight with such things: the order was not the same both ways around | `the_game_looks_at_the_wrong_stack` in `crates/f4-oracle/tests/item_cards/lists.rs` |
+| `FormList.RemoveAddedForm` | If a list has something from the world in it, it can take out what the record of the list names, or not find what a script added; after the first, `Revert` uses memory of others | What a script added is taken out, and the record stays | Mods with such lists | `lists_keep_what_their_record_says` in `crates/f4-oracle/tests/script_classes/main.rs` |
+| `Topic.Add` with a topic in no branch | Crashes | Nothing happens | Nobody, as the game ends | None |
+| `Message.Show` with ten numbers in its text | Shows what happens to be in memory for the tenth | Shows 0 | Mods with such a message | None |
+| `InstanceNamingRules.MergeWith` with itself | Adds to a list while going through it | Each rule is there twice | Nobody, as far as known | None |
+| Leveled lists to which scripts add more than 255 entries | The count begins at 0 again | They stay | Several mods that add to the same list | None: the test keeps lists shorter, as the game only counts up to 255 |
+| Expressions of behavior graphs with `x % 0` | The game crashes | The rest is 0 | Whoever writes such a mod | None: the game would end |
+| A modifier for events (`hkbEventDrivenModifier`) that is on from the start, within another one | The game can crash when the outer one begins | Works | Mods with such a graph | None: the game would end |
+| A place in a save whose world is gone with its plugin | Takes the square of the world for the number of a cell inside, which may be a real one | The place is nowhere | Who takes a mod with a world out of a save | `places_are_saved_in_the_same_way` in `crates/f4-oracle/tests/movement_agents/saves.rs` |
+| A kind of path or request in a save that nobody knows | Crashes | Is an error | Broken saves | None: the game would end |
+| Saving somebody who has the steps of a newer package together with one of an older kind | Crashes | Leaves these steps out | Nobody, as far as known | None: the game would end |
 
 ## Found, and not changed yet
 
@@ -326,6 +348,8 @@ What these are meant to do is not certain, and no file of the owner has them, so
 | A body that physics moved over the border of its cell, without anything else noting that, is back where the plugin has it when the game is loaded | There is one in the four saves. `places_that_cannot_be_are_not_believed` in `crates/f4-world/src/saved/tests.rs` |
 | Something that a script brought or hid, although it is only there with something else, follows the other thing when the game is loaded | A quest could count on it. There are 8 in the four saves |
 | `SameFaction` is true if the first one is in any faction which the other one has not left, `IsCurrentSpell` takes the spell for the source and the source for the spell, and more in `notes/2-conditions-people.md` | Scripts and records of mods may count on it. The plugins of the owner ask none of them |
+| People who look for a way out after failing three times are put there in plain sight, if the place is in the lower half of the screen: the height is compared where the depth is meant. Who carries too much to run can still begin to sprint, for one frame | It decides how people look when they are stuck |
+| What somebody did today: minutes are taken for hours, so a package with a length is forgotten at once and can be done again the same day. A package that ends at midnight is over at one. The weekday of the last day counts for all missed days | It decides what people do all day |
 | A text exactly at the end of an animation of a mesh is never passed on, and while an animation comes in little by little, all its texts are passed on at once | A sound or a script there comes never, or too early |
 
 ## Kept for good
@@ -354,7 +378,14 @@ Mistakes that mods may rely on:
 - In the Pip-Boy, the mouse turns the arm faster the longer one plays, as it is multiplied with the time since the program began; and `fPipboyRotateSpeed` is divided by itself, so the setting does nothing.
 - `fLockpickBrokenPicksMult` is never used, as the sweet spot of a lock is chosen once, before a pick can break.
 - Only the newest of the chosen words for hacking decides whether the next one goes with them, so boards have words that share no letter with most others.
+- The last step of a sequence of idles can be lost if it names one that was not there yet; an idle stays the first one for an action, also if a later plugin puts it somewhere else; and deleted idles count among what somebody could do.
+- Where a tilted animation of furniture ends, the turn about the y axis comes out the wrong way around, and the size of somebody counts twice where they leave furniture without a free exit.
+- For the wind on cloth, a triangle that faces the other way counts three times for the normals of its corners.
+- On the card of an item, the usual damage or resistance counts once more if a part adds some of the same kind.
+- Giving something back while stealing counts as stolen in the statistics, and whether a thing in a container is the player's own depends on the first stack of its kind that belongs to anybody.
 - If `PlayerMoveToAndWait` gets the name of a place that does not exist, the script waits until the player comes into another cell for some other reason.
 - A world takes the height of its water from where its land comes from, and the kind of water from elsewhere. What the worlds of the game look like follows from it.
 - If a repeater of a radio station is found before its source, scripts are told that the source is not heard (`OnPipboyRadioDetection`).
 - An entry of a leveled list is missing one percent more often than it says. The chance of the whole list is exact. So are other odds of loot and of templates, which `notes/1-templates.md` lists.
+- In expressions of behavior graphs, `ceil(2)` is 3, what is no number equals everything, and `1 + (rand01() * 2)` has no value, as parentheses after `rand01()` are miscounted.
+- A fight ends what interrupts somebody twice, and the second time can end what was found the first time.

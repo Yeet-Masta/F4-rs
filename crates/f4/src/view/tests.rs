@@ -81,7 +81,7 @@ fn arrive(running: &mut Running, screen: &mut Windowless<'_, '_, '_, '_>) {
     }
     /// One cell comes or goes in each frame, and there can be a whole grid of them.
     const FRAMES: f32 = 1.0;
-    follow(&[Step::Hold(FRAMES, Vec::new())], running, screen, Path::new("")).unwrap();
+    follow(&mut std::io::sink(), &[Step::Hold(FRAMES, Vec::new())], running, screen, Path::new("")).unwrap();
     screen.viewer.wait();
 }
 
@@ -91,7 +91,7 @@ fn who_walks_over_borders_has_the_same_around_them_as_who_begins_there() {
     let steps = script::read("hold 0.05 G\nlook 120 0\nhold 2 W Shift\nlook 200 0\nhold 2.5 W Shift").unwrap();
     let (walked, place) = play("walks", ("SanctuaryExt", None), |running, screen| {
         let before = around(running, screen);
-        follow(&steps, running, screen, Path::new("")).unwrap();
+        follow(&mut std::io::sink(), &steps, running, screen, Path::new("")).unwrap();
         arrive(running, screen);
         let after = around(running, screen);
         assert!(before.keys().filter(|place| !after.contains_key(place)).count() >= 10, "that was not far");
@@ -112,7 +112,7 @@ fn nothing_of_a_room_is_left_behind_its_door() {
         for (door, is_outside) in [(out, true), (back, false)] {
             stand_before(door, running);
             let steps = script::read("hold 0.05 E\nhold 0.05").unwrap();
-            follow(&steps, running, screen, Path::new("")).unwrap();
+            follow(&mut std::io::sink(), &steps, running, screen, Path::new("")).unwrap();
             arrive(running, screen);
             let here = around(running, screen);
             assert_eq!(running.engine.cells.nearby().room().is_none(), is_outside);

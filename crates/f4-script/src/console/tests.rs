@@ -5,8 +5,8 @@ use f4_formats::plugin::Tag;
 use f4_forms::FormId;
 
 use super::{
-    Argument, Call, Command, CommandId, Commands, Console, Forms, Found, Group, Kind, Origin, Parameter, Wish, World,
-    compile, table::Grammar,
+    Answer, Argument, Call, Command, CommandId, Commands, Console, Forms, Found, Group, Kind, Origin, Parameter, Wish,
+    World, compile, table::Grammar,
 };
 
 const PLAYER: FormId = FormId(0x14);
@@ -108,8 +108,9 @@ impl World for Small {
         self.luck = value;
     }
 
-    fn answer(&mut self, call: &Call<'_>) -> Option<f32> {
-        Some(if call.about == Some(DOOR) { 1.0 } else { 0.0 })
+    fn answer(&mut self, call: &Call<'_>) -> Option<Answer> {
+        let line = (call.about == Some(PLAYER)).then(|| "Nobody can lock the player.".to_owned());
+        Some(Answer { value: if call.about == Some(DOOR) { 1.0 } else { 0.0 }, line })
     }
 
     fn change_people(&mut self, call: &Call<'_>) -> Option<f32> {
@@ -190,6 +191,14 @@ fn what_is_selected_is_what_commands_are_about() {
         world.lines,
         ["prid", about_prid, "pickrefbyid 1000801", "getlocked", "GetLocked >> 1.00", "pickrefbyid; getlocked"]
     );
+}
+
+#[test]
+fn an_answer_can_have_its_own_words() {
+    let (world, _) = typed(&["player.getlocked", "set luck to player.getlocked + 1"]);
+    let words = "Nobody can lock the player.";
+    assert_eq!(world.lines[1..], [words, "set luck to player.getlocked + 1", words]);
+    assert_eq!(world.luck, 1.0);
 }
 
 #[test]

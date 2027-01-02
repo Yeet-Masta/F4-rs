@@ -1,0 +1,604 @@
+diff --git a/Cargo.toml b/Cargo.toml
+index 5264e9cb..51fe6dfc 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -88,7 +88,7 @@ libtest-mimic = "0.8.2"
+ log = "0.4"
+ lzma-rs = "0.3.0"
+ memmap2 = "0.9.10"
+-naga = { version = "30.0.2", features = ["wgsl-out"] }
++naga = { version = "31.0.1", features = ["wgsl-out"] }
+ num-derive = "0.4.2"
+ num-traits = "0.2.19"
+ percent-encoding = "2.3.2"
+@@ -123,8 +123,7 @@ walkdir = "2.5.0"
+ # Make sure to match wasm-bindgen-cli version to this everywhere.
+ wasm-bindgen = "=0.2.127"
+ web-sys = "0.3.97"
+-wgpu = "30.0.2"
+-wgpu-profiler = "0.28.0"
++wgpu = "31.0.1"
+ zip = { version = "9.0.5", default-features = false }
+ 
+ [workspace.lints.rust]
+diff --git a/render/naga-agal/src/builder.rs b/render/naga-agal/src/builder.rs
+index c77493a8..ae28be90 100644
+--- a/render/naga-agal/src/builder.rs
++++ b/render/naga-agal/src/builder.rs
+@@ -500,8 +500,7 @@ impl<'a> NagaBuilder<'a> {
+         // Cast the boolean result to float 0.0 and 1.0.
+         let as_float = self.evaluate_expr(Expression::As {
+             expr: res,
+-            kind: ScalarKind::Float,
+-            convert: Some(4),
++            target: Scalar::F32,
+         });
+ 
+         Ok(as_float)
+@@ -975,8 +974,7 @@ impl<'a> NagaBuilder<'a> {
+                         // Convert to an integer, since we're going to be indexing an array
+                         let index_integer = self.evaluate_expr(Expression::As {
+                             expr: index_expr,
+-                            kind: ScalarKind::Uint,
+-                            convert: Some(4),
++                            target: Scalar::U32,
+                         });
+ 
+                         let const_indirect_offset = self.module.global_expressions.append(
+diff --git a/render/naga-pixelbender/src/lib.rs b/render/naga-pixelbender/src/lib.rs
+index d5d96566..dc6cd55c 100644
+--- a/render/naga-pixelbender/src/lib.rs
++++ b/render/naga-pixelbender/src/lib.rs
+@@ -5,8 +5,8 @@ use naga::{
+     AddressSpace, ArraySize, BinaryOperator, Binding, Block, BuiltIn, EntryPoint, Expression,
+     Function, FunctionArgument, FunctionResult, GlobalVariable, Handle, ImageClass, ImageDimension,
+     ImageQuery, Literal, LocalVariable, MathFunction, Module, RelationalFunction, ResourceBinding,
+-    ScalarKind, ShaderStage, Span, Statement, SwizzleComponent, Type, TypeInner, UnaryOperator,
+-    VectorSize,
++    Scalar, ScalarKind, ShaderStage, Span, Statement, SwizzleComponent, Type, TypeInner,
++    UnaryOperator, VectorSize,
+     valid::{Capabilities, ValidationFlags, Validator},
+ };
+ use ruffle_render::pixel_bender::{
+@@ -924,13 +924,11 @@ impl ShaderBuilder<'_> {
+                             let left = self.load_src_register(&dst);
+                             let left_bool = self.evaluate_expr(Expression::As {
+                                 expr: left,
+-                                kind: ScalarKind::Bool,
+-                                convert: Some(1),
++                                target: Scalar::BOOL,
+                             });
+                             let right_bool = self.evaluate_expr(Expression::As {
+                                 expr: src,
+-                                kind: ScalarKind::Bool,
+-                                convert: Some(1),
++                                target: Scalar::BOOL,
+                             });
+ 
+                             // Note - this should just be a `LogicalOr/LogicalAnd` between two vectors.
+@@ -970,8 +968,7 @@ impl ShaderBuilder<'_> {
+                                     // We get back a bool from BinaryOperator::LogicalOr/LogicalAnd, so convert it to a float
+                                     self.evaluate_expr(Expression::As {
+                                         expr: component_or,
+-                                        kind: ScalarKind::Float,
+-                                        convert: Some(4),
++                                        target: Scalar::F32,
+                                     })
+                                 })
+                                 .collect();
+@@ -1245,8 +1242,7 @@ impl ShaderBuilder<'_> {
+                             // We get back a vec of bools from BinaryOperator::Less, so convert it to a vec of floats
+                             self.evaluate_expr(Expression::As {
+                                 expr: res,
+-                                kind: ScalarKind::Float,
+-                                convert: Some(4),
++                                target: Scalar::F32,
+                             })
+                         }
+                         Opcode::Mod => {
+@@ -1265,9 +1261,8 @@ impl ShaderBuilder<'_> {
+                             arg3: None,
+                         }),
+                         Opcode::IntToFloat => self.evaluate_expr(Expression::As {
+-                            kind: crate::ScalarKind::Float,
++                            target: Scalar::F32,
+                             expr: src,
+-                            convert: Some(4),
+                         }),
+                         Opcode::FloatToBool => self.evaluate_expr(Expression::Binary {
+                             op: BinaryOperator::NotEqual,
+@@ -1316,13 +1311,11 @@ impl ShaderBuilder<'_> {
+ 
+                             let gt_f = self.evaluate_expr(Expression::As {
+                                 expr: gt_zero,
+-                                kind: ScalarKind::Float,
+-                                convert: Some(4),
++                                target: Scalar::F32,
+                             });
+                             let lt_f = self.evaluate_expr(Expression::As {
+                                 expr: lt_zero,
+-                                kind: ScalarKind::Float,
+-                                convert: Some(4),
++                                target: Scalar::F32,
+                             });
+ 
+                             self.evaluate_expr(Expression::Binary {
+@@ -1358,9 +1351,8 @@ impl ShaderBuilder<'_> {
+                     });
+ 
+                     let size_vec_float = self.evaluate_expr(Expression::As {
+-                        kind: crate::ScalarKind::Float,
++                        target: Scalar::F32,
+                         expr: size_vec,
+-                        convert: Some(4),
+                     });
+ 
+                     let normalized_coord = self.evaluate_expr(Expression::Binary {
+@@ -1777,9 +1769,11 @@ impl ShaderBuilder<'_> {
+             };
+ 
+             let src_cast = self.evaluate_expr(Expression::As {
+-                kind: scalar_kind,
++                target: Scalar {
++                    kind: scalar_kind,
++                    width: 4,
++                },
+                 expr: src_component,
+-                convert: Some(4),
+             });
+ 
+             self.push_statement(Statement::Store {
+diff --git a/render/wgpu/Cargo.toml b/render/wgpu/Cargo.toml
+index d8fa60eb..6b237683 100644
+--- a/render/wgpu/Cargo.toml
++++ b/render/wgpu/Cargo.toml
+@@ -34,7 +34,6 @@ smallvec = { workspace = true }
+ swf = { path = "../../swf" }
+ tracing = { workspace = true }
+ wgpu = { workspace = true, features = ["naga-ir"] }
+-wgpu-profiler = { workspace = true }
+ 
+ # desktop
+ [target.'cfg(not(target_family = "wasm"))'.dependencies.futures]
+@@ -48,5 +47,5 @@ features = ["HtmlCanvasElement"]
+ [features]
+ render_debug_labels = []
+ webgl = ["wgpu/webgl"]
+-profile-with-tracy = ["profiling", "profiling/profile-with-tracy", "wgpu-profiler/tracy"]
++profile-with-tracy = ["profiling", "profiling/profile-with-tracy"]
+ tracy_images = ["profile-with-tracy"]
+diff --git a/render/wgpu/src/backend.rs b/render/wgpu/src/backend.rs
+index 8db2c499..a91f55ed 100644
+--- a/render/wgpu/src/backend.rs
++++ b/render/wgpu/src/backend.rs
+@@ -4,6 +4,7 @@ use crate::context3d::WgpuContext3D;
+ use crate::filters::FilterSource;
+ use crate::mesh::{CommonGradient, Mesh, PendingDraw};
+ use crate::pixel_bender::{ShaderMode, run_pixelbender_shader_impl};
++use crate::profiler::GpuProfiler;
+ use crate::surface::buffers::ChunkBuffers;
+ use crate::surface::{LayerRef, Surface};
+ use crate::target::{MaybeOwnedBuffer, TextureTarget};
+@@ -37,7 +38,6 @@ use std::sync::Arc;
+ use swf::Color;
+ use tracing::instrument;
+ use wgpu::SubmissionIndex;
+-use wgpu_profiler::{GpuProfiler, GpuProfilerSettings};
+ 
+ /// Creates a wgpu instance with Ruffle's required configuration.
+ ///
+@@ -252,21 +252,6 @@ impl<T: RenderTarget> WgpuRenderBackend<T> {
+         let chunk_buffers = ChunkBuffers::new(&descriptors);
+         let active_frame = ActiveFrame::new(&descriptors);
+ 
+-        let profiler_settings = GpuProfilerSettings {
+-            enable_timer_queries: cfg!(feature = "profile-with-tracy"),
+-            enable_debug_groups: cfg!(feature = "render_debug_labels"),
+-            ..Default::default()
+-        };
+-        #[cfg(feature = "profile-with-tracy")]
+-        let profiler = GpuProfiler::new_with_tracy_client(
+-            profiler_settings,
+-            descriptors.backend,
+-            &descriptors.device,
+-            &descriptors.queue,
+-        )?;
+-        #[cfg(not(feature = "profile-with-tracy"))]
+-        let profiler = GpuProfiler::new(&descriptors.device, profiler_settings)?;
+-
+         Ok(Self {
+             descriptors,
+             target,
+@@ -279,7 +264,7 @@ impl<T: RenderTarget> WgpuRenderBackend<T> {
+             offscreen_buffer_pool: Arc::new(offscreen_buffer_pool),
+             chunk_buffers,
+             active_frame,
+-            profiler,
++            profiler: GpuProfiler,
+         })
+     }
+ 
+@@ -663,18 +648,11 @@ impl<T: RenderTarget + 'static> RenderBackend for WgpuRenderBackend<T> {
+             LayerRef::None,
+             &mut self.texture_pool,
+         );
+-        self.profiler
+-            .resolve_queries(&mut self.active_frame.command_encoder);
+         self.active_frame.staging_belt.finish();
+ 
+         self.active_frame
+             .submit_for_target(&self.descriptors, &self.target, frame_output);
+         self.offscreen_texture_pool = TexturePool::new();
+-        self.profiler
+-            .end_frame()
+-            .expect("Frame should end successfully");
+-        let timestamp_period = self.descriptors.queue.get_timestamp_period();
+-        self.profiler.process_finished_frame(timestamp_period);
+     }
+ 
+     #[instrument(level = "debug", skip_all)]
+@@ -701,6 +679,7 @@ impl<T: RenderTarget + 'static> RenderBackend for WgpuRenderBackend<T> {
+                 dimension: wgpu::TextureDimension::D2,
+                 format: wgpu::TextureFormat::Rgba8Unorm,
+                 view_formats: &[wgpu::TextureFormat::Rgba8Unorm],
++                texture_binding_view_dimension: None,
+                 usage: wgpu::TextureUsages::TEXTURE_BINDING
+                     | wgpu::TextureUsages::COPY_DST
+                     | wgpu::TextureUsages::RENDER_ATTACHMENT
+@@ -996,6 +975,7 @@ impl<T: RenderTarget + 'static> RenderBackend for WgpuRenderBackend<T> {
+                         dimension: wgpu::TextureDimension::D2,
+                         format: texture_format,
+                         view_formats: &[texture_format],
++                        texture_binding_view_dimension: None,
+                         usage: wgpu::TextureUsages::TEXTURE_BINDING
+                             | wgpu::TextureUsages::COPY_DST
+                             | wgpu::TextureUsages::RENDER_ATTACHMENT
+@@ -1071,11 +1051,9 @@ impl<T: RenderTarget + 'static> RenderBackend for WgpuRenderBackend<T> {
+             &FilterSource::for_entire_texture(&target_texture.texture),
+         )?;
+ 
+-        let index = Some(self.active_frame.submit_for_target(
+-            &self.descriptors,
+-            &texture_target,
+-            frame_output,
+-        ));
++        let index =
++            self.active_frame
++                .submit_for_target(&self.descriptors, &texture_target, frame_output);
+ 
+         let sync_handle = self.make_queue_sync_handle(
+             texture_target,
+@@ -1150,6 +1128,7 @@ impl<T: RenderTarget + 'static> RenderBackend for WgpuRenderBackend<T> {
+                 dimension: wgpu::TextureDimension::D2,
+                 format: wgpu::TextureFormat::Rgba8Unorm,
+                 view_formats: &[wgpu::TextureFormat::Rgba8Unorm],
++                texture_binding_view_dimension: None,
+                 usage: wgpu::TextureUsages::TEXTURE_BINDING
+                     | wgpu::TextureUsages::COPY_DST
+                     | wgpu::TextureUsages::RENDER_ATTACHMENT
+@@ -1224,13 +1203,13 @@ async fn request_device(
+ 
+     let optional_features = wgpu::Features::TEXTURE_ADAPTER_SPECIFIC_FORMAT_FEATURES
+         | wgpu::Features::TEXTURE_COMPRESSION_BC
+-        | wgpu::Features::FLOAT32_FILTERABLE
+-        | GpuProfiler::ALL_WGPU_TIMER_FEATURES;
++        | wgpu::Features::FLOAT32_FILTERABLE;
+ 
+     features |= optional_features & adapter.features();
+ 
+     adapter
+         .request_device(&wgpu::DeviceDescriptor {
++            default_queue: Default::default(),
+             label: None,
+             required_features: features,
+             required_limits: limits,
+@@ -1292,7 +1271,7 @@ impl ActiveFrame {
+         descriptors: &Descriptors,
+         target: &T,
+         frame: T::Frame,
+-    ) -> SubmissionIndex {
++    ) -> Option<SubmissionIndex> {
+         self.draws_since_flush = 0;
+         self.staging_belt.finish();
+         let draw_encoder = std::mem::replace(
+@@ -1311,7 +1290,7 @@ impl ActiveFrame {
+         index
+     }
+ 
+-    pub fn submit_direct(&mut self, descriptors: &Descriptors) -> SubmissionIndex {
++    pub fn submit_direct(&mut self, descriptors: &Descriptors) -> Option<SubmissionIndex> {
+         self.draws_since_flush = 0;
+         self.staging_belt.finish();
+         let draw_encoder = std::mem::replace(
+diff --git a/render/wgpu/src/buffer_pool.rs b/render/wgpu/src/buffer_pool.rs
+index 42398450..a8eb32a0 100644
+--- a/render/wgpu/src/buffer_pool.rs
++++ b/render/wgpu/src/buffer_pool.rs
+@@ -51,6 +51,7 @@ impl TexturePool {
+                     dimension: wgpu::TextureDimension::D2,
+                     format,
+                     view_formats: &[format],
++                    texture_binding_view_dimension: None,
+                     usage,
+                 });
+                 let view = texture.create_view(&Default::default());
+diff --git a/render/wgpu/src/context3d/mod.rs b/render/wgpu/src/context3d/mod.rs
+index 63acceba..487d7249 100644
+--- a/render/wgpu/src/context3d/mod.rs
++++ b/render/wgpu/src/context3d/mod.rs
+@@ -107,6 +107,7 @@ impl WgpuContext3D {
+                 dimension: wgpu::TextureDimension::D2,
+                 format,
+                 view_formats: &[format],
++                texture_binding_view_dimension: None,
+                 usage: wgpu::TextureUsages::COPY_SRC,
+             });
+ 
+@@ -183,6 +184,7 @@ impl WgpuContext3D {
+                 dimension: TextureDimension::D2,
+                 format: wgpu::TextureFormat::Depth24PlusStencil8,
+                 view_formats: &[wgpu::TextureFormat::Depth24PlusStencil8],
++                texture_binding_view_dimension: None,
+                 usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+             })
+             .create_view(&Default::default())
+@@ -450,6 +452,7 @@ impl Context3D for WgpuContext3D {
+             dimension: TextureDimension::D2,
+             format,
+             view_formats: &[format],
++            texture_binding_view_dimension: None,
+             usage: TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST | render_attachment,
+         });
+         Ok(Rc::new(TextureWrapper { texture }))
+@@ -483,6 +486,7 @@ impl Context3D for WgpuContext3D {
+             dimension: TextureDimension::D2,
+             format,
+             view_formats: &[format],
++            texture_binding_view_dimension: None,
+             // Note - `optimize_for_render_to_texture` is just a hint, so
+             // have to use `TextureUsages::TEXTURE_BINDING` even if the hint
+             // is `false`.
+@@ -571,6 +575,7 @@ impl Context3D for WgpuContext3D {
+                                 dimension: wgpu::TextureDimension::D2,
+                                 format,
+                                 view_formats: &[format],
++                                texture_binding_view_dimension: None,
+                                 usage: if sample_count > 1 {
+                                     wgpu::TextureUsages::RENDER_ATTACHMENT
+                                 } else {
+@@ -596,6 +601,7 @@ impl Context3D for WgpuContext3D {
+                                     dimension: wgpu::TextureDimension::D2,
+                                     format,
+                                     view_formats: &[format],
++                                    texture_binding_view_dimension: None,
+                                     usage: wgpu::TextureUsages::RENDER_ATTACHMENT
+                                         | wgpu::TextureUsages::COPY_SRC
+                                         | wgpu::TextureUsages::TEXTURE_BINDING,
+@@ -830,6 +836,7 @@ impl Context3D for WgpuContext3D {
+                                 dimension: texture_wrapper.texture.dimension(),
+                                 format: texture_wrapper.texture.format(),
+                                 view_formats: &[texture_wrapper.texture.format()],
++                                texture_binding_view_dimension: None,
+                                 usage: wgpu::TextureUsages::RENDER_ATTACHMENT
+                                     | wgpu::TextureUsages::COPY_SRC
+                                     | wgpu::TextureUsages::TEXTURE_BINDING,
+diff --git a/render/wgpu/src/lib.rs b/render/wgpu/src/lib.rs
+index b6fc744b..e7feb2b1 100644
+--- a/render/wgpu/src/lib.rs
++++ b/render/wgpu/src/lib.rs
+@@ -19,7 +19,6 @@ use std::cell::{Cell, OnceCell};
+ use std::sync::Arc;
+ use swf::GradientSpread;
+ pub use wgpu;
+-pub use wgpu_profiler;
+ 
+ type Error = Box<dyn std::error::Error>;
+ 
+@@ -31,6 +30,7 @@ mod context3d;
+ mod globals;
+ mod pipelines;
+ mod pixel_bender;
++mod profiler;
+ pub mod target;
+ 
+ pub mod backend;
+@@ -239,7 +239,7 @@ impl QueueSyncHandle {
+                     &descriptors.device,
+                     &buffer,
+                     &buffer_dimensions,
+-                    Some(index),
++                    index,
+                     with_rgba,
+                 );
+ 
+diff --git a/render/wgpu/src/mesh.rs b/render/wgpu/src/mesh.rs
+index bb2058f9..634dc76e 100644
+--- a/render/wgpu/src/mesh.rs
++++ b/render/wgpu/src/mesh.rs
+@@ -335,6 +335,7 @@ impl CommonGradient {
+                 format: wgpu::TextureFormat::Rgba8Unorm,
+                 usage: wgpu::TextureUsages::TEXTURE_BINDING,
+                 view_formats: &[],
++                texture_binding_view_dimension: None,
+             },
+             wgpu::util::TextureDataOrder::LayerMajor,
+             &colors[..],
+diff --git a/render/wgpu/src/pixel_bender.rs b/render/wgpu/src/pixel_bender.rs
+index 91f3fef0..ba946d20 100644
+--- a/render/wgpu/src/pixel_bender.rs
++++ b/render/wgpu/src/pixel_bender.rs
+@@ -310,6 +310,7 @@ fn image_input_as_texture<'a>(
+                 format: texture_format,
+                 usage: wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::TEXTURE_BINDING,
+                 view_formats: &[texture_format],
++                texture_binding_view_dimension: None,
+             });
+             descriptors.queue.write_texture(
+                 wgpu::TexelCopyTextureInfo {
+@@ -461,6 +462,7 @@ pub(super) fn run_pixelbender_shader_impl(
+                             usage: wgpu::TextureUsages::COPY_DST
+                                 | wgpu::TextureUsages::TEXTURE_BINDING,
+                             view_formats: &[wgpu::TextureFormat::Rgba8Unorm],
++                            texture_binding_view_dimension: None,
+                         });
+                         render_command_encoder.copy_texture_to_texture(
+                             TexelCopyTextureInfo {
+diff --git a/render/wgpu/src/profiler.rs b/render/wgpu/src/profiler.rs
+new file mode 100644
+index 00000000..a11de403
+--- /dev/null
++++ b/render/wgpu/src/profiler.rs
+@@ -0,0 +1,74 @@
++//! Stands in for `wgpu-profiler`, which there is none of for this version of `wgpu` yet. It measures nothing.
++
++use std::ops::{Deref, DerefMut};
++
++pub struct GpuProfiler;
++
++/// A name for what is recorded. This only gives the recorder on.
++pub struct Scope<'a, Recorder>(&'a mut Recorder);
++
++/// The same, for a pass that begins with it.
++pub struct OwningScope<Recorder>(Recorder);
++
++impl GpuProfiler {
++    pub fn scope<'a, Recorder>(
++        &self,
++        _label: impl Into<String>,
++        recorder: &'a mut Recorder,
++    ) -> Scope<'a, Recorder> {
++        Scope(recorder)
++    }
++}
++
++impl<Recorder> Scope<'_, Recorder> {
++    pub fn scope(&mut self, _label: impl Into<String>) -> Scope<'_, Recorder> {
++        Scope(self.0)
++    }
++}
++
++impl<Recorder> OwningScope<Recorder> {
++    pub fn scope(&mut self, _label: impl Into<String>) -> Scope<'_, Recorder> {
++        Scope(&mut self.0)
++    }
++}
++
++impl Scope<'_, wgpu::CommandEncoder> {
++    pub fn scoped_render_pass(
++        &mut self,
++        label: impl Into<String>,
++        descriptor: wgpu::RenderPassDescriptor<'_>,
++    ) -> OwningScope<wgpu::RenderPass<'_>> {
++        OwningScope(self.0.begin_render_pass(&wgpu::RenderPassDescriptor {
++            label: descriptor.label.or(Some(&label.into())),
++            ..descriptor
++        }))
++    }
++}
++
++impl<Recorder> Deref for Scope<'_, Recorder> {
++    type Target = Recorder;
++
++    fn deref(&self) -> &Recorder {
++        self.0
++    }
++}
++
++impl<Recorder> DerefMut for Scope<'_, Recorder> {
++    fn deref_mut(&mut self) -> &mut Recorder {
++        self.0
++    }
++}
++
++impl<Recorder> Deref for OwningScope<Recorder> {
++    type Target = Recorder;
++
++    fn deref(&self) -> &Recorder {
++        &self.0
++    }
++}
++
++impl<Recorder> DerefMut for OwningScope<Recorder> {
++    fn deref_mut(&mut self) -> &mut Recorder {
++        &mut self.0
++    }
++}
+diff --git a/render/wgpu/src/surface.rs b/render/wgpu/src/surface.rs
+index b364ea81..3b83c9df 100644
+--- a/render/wgpu/src/surface.rs
++++ b/render/wgpu/src/surface.rs
+@@ -10,6 +10,7 @@ use crate::buffer_pool::TexturePool;
+ use crate::filters::FilterSource;
+ use crate::mesh::Mesh;
+ use crate::pixel_bender::{ShaderMode, run_pixelbender_shader_impl};
++use crate::profiler::Scope;
+ use crate::surface::buffers::ChunkBuffers;
+ pub use crate::surface::commands::LayerRef;
+ use crate::surface::commands::chunk_blends;
+@@ -23,7 +24,6 @@ use ruffle_render::quality::StageQuality;
+ use std::sync::Arc;
+ use target::CommandTarget;
+ use tracing::instrument;
+-use wgpu_profiler::Scope;
+ 
+ use crate::surface::mask::MaskState;
+ use chunk::ChunkBlendMode;
+diff --git a/render/wgpu/src/surface/commands.rs b/render/wgpu/src/surface/commands.rs
+index 334384e5..6e743df4 100644
+--- a/render/wgpu/src/surface/commands.rs
++++ b/render/wgpu/src/surface/commands.rs
+@@ -3,6 +3,7 @@ use crate::blend::BlendType;
+ use crate::blend::TrivialBlend;
+ use crate::buffer_pool::TexturePool;
+ use crate::mesh::{DrawType, Mesh, as_mesh};
++use crate::profiler::Scope;
+ use crate::surface::Surface;
+ use crate::surface::buffers::{ChunkBufferBuilder, ChunkBuffers, DrawOffsets, DrawVertices};
+ use crate::surface::chunk::{Chunk, ChunkBlendMode, DrawCommand};
+@@ -19,7 +20,6 @@ use ruffle_render::transform::Transform;
+ use std::mem;
+ use swf::{BlendMode, Color, ColorTransform, Twips};
+ use wgpu::Backend;
+-use wgpu_profiler::Scope;
+ 
+ #[derive(Copy, Clone)]
+ pub enum LayerRef<'a> {
+diff --git a/render/wgpu/src/target.rs b/render/wgpu/src/target.rs
+index cabd54f3..8ec2c087 100644
+--- a/render/wgpu/src/target.rs
++++ b/render/wgpu/src/target.rs
+@@ -34,7 +34,7 @@ pub trait RenderTarget: Debug + 'static {
+         queue: &wgpu::Queue,
+         command_buffers: I,
+         frame: Self::Frame,
+-    ) -> wgpu::SubmissionIndex;
++    ) -> Option<wgpu::SubmissionIndex>;
+ }
+ 
+ #[derive(Debug)]
+@@ -160,7 +160,7 @@ impl RenderTarget for SwapChainTarget {
+         queue: &wgpu::Queue,
+         command_buffers: I,
+         frame: Self::Frame,
+-    ) -> wgpu::SubmissionIndex {
++    ) -> Option<wgpu::SubmissionIndex> {
+         let index = queue.submit(command_buffers);
+         queue.present(frame.texture);
+         index
+@@ -240,6 +240,7 @@ impl TextureTarget {
+             dimension: wgpu::TextureDimension::D2,
+             format,
+             view_formats: &[format],
++            texture_binding_view_dimension: None,
+             usage: wgpu::TextureUsages::RENDER_ATTACHMENT
+                 | wgpu::TextureUsages::COPY_SRC
+                 | wgpu::TextureUsages::TEXTURE_BINDING,
+@@ -304,7 +305,7 @@ impl RenderTarget for TextureTarget {
+         queue: &wgpu::Queue,
+         command_buffers: I,
+         _frame: Self::Frame,
+-    ) -> wgpu::SubmissionIndex {
++    ) -> Option<wgpu::SubmissionIndex> {
+         if let Some(TextureBufferInfo { buffer, copy_area }) = &self.buffer {
+             let label = create_debug_label!("Render target transfer encoder");
+             let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {

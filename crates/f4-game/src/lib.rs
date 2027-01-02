@@ -16,6 +16,7 @@ pub mod saved;
 pub mod solids;
 pub mod stage;
 pub mod things;
+mod typing;
 pub mod viewpoint;
 
 pub use self::{
@@ -24,5 +25,6 @@ pub use self::{
     picture::{Picture, Screen},
     saved::SavedGame,
     stage::Stage,
+    typing::Typing,
     viewpoint::Viewpoint,
 };

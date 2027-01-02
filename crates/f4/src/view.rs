@@ -37,7 +37,7 @@ use f4_forms::{
     form::{Form, FormId},
     inheritance::People,
 };
-use f4_game::{Game as Running, SavedGame, Sources, Viewpoint};
+use f4_game::{Game as Running, SavedGame, Sources, Typing, Viewpoint};
 use f4_gameplay::Engine;
 use f4_platform::{input::hardware::Devices, settings::current::CurrentSettings};
 use f4_scene::cell;
@@ -112,6 +112,13 @@ impl Wish<'_> {
         let (forms, files) = (Arc::clone(&game.forms), Arc::clone(&game.installed.files));
         let sources = Sources { forms, records: Arc::new(game.records()?), files };
         let mut running = Running::new(sources, settings, controls);
+        let folder = game.installed.folder();
+        let program = folder.join("Fallout4.exe");
+        let typing = fs::read(&program).map_err(anyhow::Error::from);
+        match typing.and_then(|program| Ok(Typing::new(&program, folder)?)) {
+            Ok(typing) => running.typing = Some(typing),
+            Err(problem) => writeln!(out, "no console: {}: {problem}", program.display())?,
+        }
         let from = self.from.map(|[x, y, z, heading, pitch]| Viewpoint {
             place: [x, y, z].into(),
             heading: heading.to_radians(),
@@ -202,7 +209,7 @@ pub fn follow(out: &mut impl Write, wish: &Wish<'_>, script: &Script<'_>) -> Res
     let list = fs::read_to_string(script.keys).with_context(|| script.keys.display().to_string())?;
     let steps = script::read(&list)?;
     without_window(out, wish, |out, running, screen| {
-        let costs = script::follow(&steps, running, screen, script.pictures)?;
+        let costs = script::follow(out, &steps, running, screen, script.pictures)?;
         writeln!(out, "{costs}")?;
         screen.viewer.report(out)?;
         farewell(out, running)

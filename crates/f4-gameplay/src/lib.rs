@@ -8,6 +8,7 @@
 
 pub mod activate;
 pub mod camera;
+pub mod commands;
 pub mod conditions;
 pub mod controls;
 pub mod crafting;

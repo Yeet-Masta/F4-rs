@@ -31,6 +31,7 @@ use crate::{
     saved::{SaveError, SavedGame, Waiting},
     solids::Solids,
     stage::{Pace, Stage},
+    typing::Typing,
     viewpoint::Viewpoint,
 };
 
@@ -71,6 +72,8 @@ pub struct Game {
     pub viewpoint: Viewpoint,
     /// What they see the game through.
     pub camera: Camera,
+    /// What lines are typed into, if the program of the game was there to say which commands there are.
+    pub typing: Option<Typing>,
     /// How they move.
     pub footing: Footing,
     /// What stops and carries them.
@@ -112,6 +115,7 @@ impl Game {
             viewpoint: Viewpoint::default(),
             camera,
             wishes: Wishes::default(),
+            typing: None,
             footing: Footing::default(),
             solids,
             hits,

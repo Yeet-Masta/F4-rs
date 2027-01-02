@@ -4,7 +4,7 @@
 //! there, as a whole.
 
 use std::{
-    collections::{BTreeMap, HashMap},
+    collections::{BTreeMap, HashMap, HashSet},
     sync::{
         Arc, Mutex, PoisonError, Weak,
         mpsc::{self, Receiver, Sender},
@@ -14,7 +14,7 @@ use std::{
 
 use anyhow::Result;
 use f4_core::maths::Transform;
-use f4_forms::{Form, FormId, Link, inheritance::People, placed::PlacedObject, world::World};
+use f4_forms::{Form, FormId, Forms, Link, inheritance::People, placed::PlacedObject, world::World};
 use f4_game::things::{Thing, things_in};
 use f4_gameplay::{Engine, furnishings::opening::is_open};
 use f4_render::{
@@ -127,6 +127,15 @@ pub struct Around<'a> {
     last_visit: u64,
     lamps: Vec<Lamp>,
     masks: Vec<TextureView>,
+    sky_models: HashSet<FormId>,
+}
+
+/// The models that belong to the sky although they stand in the world, such as banks of clouds. Weathers list them.
+///
+/// The game fades them out between 20,000 and 19,000 from the player. No cell that is there is as far away as that, so
+/// nothing of them is ever drawn here. Those far away are not drawn yet.
+fn sky_models(forms: &Forms) -> HashSet<FormId> {
+    forms.weathers.iter().flat_map(|weather| weather.data.sky_objects.iter().flatten()).map(|model| model.id).collect()
 }
 
 impl<'a> Around<'a> {
@@ -152,7 +161,15 @@ impl<'a> Around<'a> {
             let (to_do, results, workshop) = (Arc::clone(&to_do), results.clone(), Arc::clone(&workshop));
             scope.spawn(move || workshop.work(&to_do, &results));
         }
-        Self { tasks, done, cells: BTreeMap::new(), last_visit: 0, lamps: Vec::new(), masks: Vec::new() }
+        Self {
+            tasks,
+            done,
+            cells: BTreeMap::new(),
+            last_visit: 0,
+            lamps: Vec::new(),
+            masks: Vec::new(),
+            sky_models: sky_models(&game.forms),
+        }
     }
 
     /// Follows what happened to cells. What came is there as soon as somebody has made it ready.
@@ -163,7 +180,7 @@ impl<'a> Around<'a> {
                     self.last_visit += 1;
                     let visit = self.last_visit;
                     let cell = Visited { visit, wanted: Arc::default(), is_attached: false, scenery: None };
-                    let mut job = Box::new(Job::new(*place, visit, engine, view, moment));
+                    let mut job = Box::new(Job::new(*place, visit, engine, &self.sky_models, (view, moment)));
                     job.is_wanted = Arc::downgrade(&cell.wanted);
                     self.cells.insert(*place, cell);
                     // Without anybody left to do it, it just never comes.
@@ -272,11 +289,20 @@ impl<'a> Around<'a> {
 
 impl Job {
     /// Everything that is in a cell now. What is not there for now is left out.
-    fn new(place: Place, visit: u64, engine: &Engine, view: &View, moment: &Moment<'_>) -> Self {
+    fn new(
+        place: Place,
+        visit: u64,
+        engine: &Engine,
+        sky_models: &HashSet<FormId>,
+        (view, moment): (&View, &Moment<'_>),
+    ) -> Self {
         let (references, cells) = (&engine.references, &engine.cells);
         let (mut things, mut boxes) = (Vec::new(), Vec::new());
         let record = |key: ReferenceKey| cells.record(key);
         for Thing { key, reference, record: thing } in things_in(place, engine) {
+            if reference.base.is_some_and(|base| sky_models.contains(&base.id)) {
+                continue;
+            }
             if reference.base.is_some_and(|base| engine.forms.lights.get(base.id).is_some()) {
                 let linked = references.extra.links.of(key).iter().filter_map(|link| references.key(link.object?.id));
                 boxes.extend(linked.filter_map(record).cloned());

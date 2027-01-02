@@ -517,7 +517,7 @@ address,status,rust_path,note
 0x140087bd0,todo,,
 0x140087cd0,todo,,
 0x140087dd0,todo,,
-0x140087ed0,todo,,
+0x140087ed0,ported,f4_ai::packages::choose::interruptions::Errands::remember,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140088060,dropped,,nothing in the executable refers to it
 0x140088090,dropped,,nothing in the executable refers to it
 0x1400880c0,todo,,
@@ -527,7 +527,7 @@ address,status,rust_path,note
 0x1400884b0,ported,f4_forms::placed::LightChanges,
 0x1400886f0,todo,,
 0x140088830,todo,,
-0x140088970,todo,,
+0x140088970,ported,f4_ai::packages::choose::daily::DoneToday::add,crates/f4-oracle/tests/package_choice.rs::the_same_packages_count_as_done
 0x140088a50,todo,,
 0x140088a80,dropped,,nothing in the executable refers to it
 0x140088ab0,todo,,
@@ -635,8 +635,8 @@ address,status,rust_path,note
 0x14008b960,ported,f4_forms::placed::Placed,
 0x14008ba20,dropped,,nothing in the executable refers to it
 0x14008ba70,dropped,,nothing in the executable refers to it
-0x14008bc20,todo,,
-0x14008be50,todo,,
+0x14008bc20,ported,f4_ai::packages::choose::daily::DoneToday::forget_old,crates/f4-oracle/tests/package_choice.rs::the_same_packages_count_as_done
+0x14008be50,ported,f4_ai::packages::choose::daily::DoneToday::contains,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x14008bea0,dropped,,nothing in the executable refers to it
 0x14008bef0,ported,f4_world::enabling::Enabling::parent,crates/f4-oracle/tests/extra_data.rs::references_come_and_go_with_the_same_ones
 0x14008bf90,ported,f4_forms::placed::EnableParent,
@@ -966,7 +966,7 @@ address,status,rust_path,note
 0x140098ba0,dropped,,nothing in the executable refers to it
 0x140098be0,todo,,
 0x140098c20,todo,,
-0x140098c90,todo,,
+0x140098c90,ported,f4_ai::packages::choose::Candidates::everyday,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140098cd0,todo,,
 0x140098db0,todo,,
 0x140098e80,todo,,
@@ -2030,9 +2030,9 @@ address,status,rust_path,note
 0x1400b9400,todo,,
 0x1400b9450,todo,,
 0x1400b96a0,todo,,
-0x1400b9740,todo,,
+0x1400b9740,generated,f4_ai::packages::choose::daily::DoneToday,
 0x1400b97d0,todo,,
-0x1400b9930,todo,,
+0x1400b9930,ported,f4_ai::packages::choose::daily::DoneToday::add,crates/f4-oracle/tests/package_choice.rs::the_same_packages_count_as_done
 0x1400b9a80,todo,,
 0x1400b9ab0,dropped,,nothing in the executable refers to it
 0x1400b9af0,dropped,,nothing that the game calls leads to it
@@ -2226,11 +2226,11 @@ address,status,rust_path,note
 0x1400bf120,todo,,
 0x1400bf2a0,todo,,
 0x1400bf330,todo,,
-0x1400bf3e0,todo,,
-0x1400bf500,todo,,
-0x1400bf690,todo,,
-0x1400bf820,todo,,
-0x1400bf9b0,todo,,
+0x1400bf3e0,ported,f4_ai::packages::choose::Candidates::everyday,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x1400bf500,ported,f4_ai::packages::choose::Candidates::special,crates/f4-oracle/tests/package_choice.rs::moments_and_missed_days_have_the_same_packages
+0x1400bf690,ported,f4_ai::packages::choose::Candidates::special,crates/f4-oracle/tests/package_choice.rs::moments_and_missed_days_have_the_same_packages
+0x1400bf820,ported,f4_ai::packages::choose::Candidates::special,crates/f4-oracle/tests/package_choice.rs::moments_and_missed_days_have_the_same_packages
+0x1400bf9b0,ported,f4_ai::packages::choose::Candidates::special,crates/f4-oracle/tests/package_choice.rs::moments_and_missed_days_have_the_same_packages
 0x1400bfb40,dropped,,nothing that the game calls leads to it
 0x1400bfc80,todo,,
 0x1400bfe00,todo,,
