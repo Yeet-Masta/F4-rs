@@ -21,7 +21,7 @@ use f4_forms::{Any, Form, Forms, Link, alias::AliasGifts, list::FormList, packag
 
 pub use self::{
     chosen::{Chosen, Content, MadePackage},
-    commands::{Command, CommandKind, CommandMode},
+    commands::{Command, CommandMode},
     daily::{Date, DoneToday, missed},
     errand::{Doing, Errand},
     errands::{Asked, Closeness, Errands, Marks, Moment, Posture, Request, Surroundings, Timing},

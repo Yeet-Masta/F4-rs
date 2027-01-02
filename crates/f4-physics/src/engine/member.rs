@@ -63,7 +63,7 @@ impl Engine {
                 self.tie([first, second]);
             }
         }
-        self.groups.insert(key, Group { joints, drive: None });
+        self.groups.insert(key, Group { joints, ..Group::default() });
         key
     }
 

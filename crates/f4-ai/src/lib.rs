@@ -14,6 +14,7 @@ pub mod conversation;
 pub mod detection;
 pub mod extra;
 pub mod faces;
+pub mod interaction;
 pub mod levels;
 pub mod life;
 pub mod lists;

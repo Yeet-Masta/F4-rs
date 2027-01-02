@@ -12,6 +12,8 @@ mod orders;
 #[path = "../scaleform/objects/player.rs"]
 #[expect(dead_code, reason = "other tests need more of it")]
 mod player;
+#[path = "../hud_rollover/told.rs"]
+mod told;
 mod whole;
 mod world;
 

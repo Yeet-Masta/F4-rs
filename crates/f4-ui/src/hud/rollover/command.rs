@@ -2,49 +2,9 @@
 
 use f4_core::name::Name;
 use f4_forms::Forms;
+use f4_world::CommandKind;
 
 use super::Text;
-
-macro_rules! commands {
-    ($($(#[doc = $doc:literal])* $name:ident)*) => {
-        /// What the player can tell somebody to do.
-        #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-        pub enum Command {
-            $($(#[doc = $doc])* $name,)*
-        }
-
-        impl Command {
-            /// All of them, in the order of their numbers in the game, which begin with 1.
-            pub const ALL: &[Self] = &[$(Self::$name,)*];
-        }
-    };
-}
-commands! {
-    /// To listen.
-    Call
-    /// To follow the player.
-    Follow
-    /// To go somewhere.
-    Move
-    /// To attack somebody.
-    Attack
-    /// To look at something, or to use it.
-    Inspect
-    /// To get something.
-    Retrieve
-    /// To stay where they are.
-    Stay
-    /// To do as they like.
-    Release
-    /// To be healed.
-    Heal
-    /// To work at something in a settlement.
-    Assign
-    /// To ride.
-    Ride
-    /// To get into something, such as power armor.
-    Enter
-}
 
 /// What a thing is for a companion who could do something with it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -148,28 +108,23 @@ pub struct Errand {
     pub is_repaired: bool,
 }
 
-impl Command {
-    /// The one with this number. 0 is for none.
-    pub fn from_number(number: u32) -> Option<Self> {
-        Self::ALL.get(usize::try_from(number).ok()?.checked_sub(1)?).copied()
-    }
-
-    /// What the button says for it. Some need something that they are about.
-    pub fn text(self, about: Option<&Errand>, words: &Words) -> Option<Text> {
-        let word = match self {
-            Self::Attack => &words.attack,
-            Self::Call => &words.call,
-            Self::Follow => &words.follow,
-            Self::Move => &words.go,
-            Self::Stay => &words.stay,
-            Self::Assign => &words.assign,
-            Self::Ride => &words.ride,
-            Self::Enter => &words.enter,
-            Self::Heal if about.is_some_and(|about| about.is_repaired) => &words.repair,
-            Self::Heal => &words.heal,
-            Self::Inspect => about?.to_inspect(words),
-            Self::Retrieve => about?.to_retrieve(words),
-            Self::Release => return None,
+impl Words {
+    /// What the button says for a command. Some need something that they are about.
+    pub fn of_command(&self, command: CommandKind, about: Option<&Errand>) -> Option<Text> {
+        let word = match command {
+            CommandKind::Attack => &self.attack,
+            CommandKind::Call => &self.call,
+            CommandKind::Follow => &self.follow,
+            CommandKind::Move => &self.go,
+            CommandKind::Stay => &self.stay,
+            CommandKind::Assign => &self.assign,
+            CommandKind::Ride => &self.ride,
+            CommandKind::Enter => &self.enter,
+            CommandKind::Heal if about.is_some_and(|about| about.is_repaired) => &self.repair,
+            CommandKind::Heal => &self.heal,
+            CommandKind::Inspect => about?.to_inspect(self),
+            CommandKind::Retrieve => about?.to_retrieve(self),
+            CommandKind::Release => return None,
         };
         Some(word.clone())
     }

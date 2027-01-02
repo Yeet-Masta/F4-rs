@@ -96,7 +96,7 @@ pub struct Person {
 
 impl Person {
     /// Takes in what the scene says now.
-    fn renew(&mut self) {
+    pub fn renew(&mut self) {
         let clock = self.scene.clock();
         self.state.target = self.scene.sight();
         self.state.past.attacked_at = self.scene.attacked_at();
@@ -699,7 +699,7 @@ impl Combatant for Person {
 
 thread_local! {
     /// What was asked about, as questions do not change who is asked.
-    static ASKED: RefCell<Vec<(&'static str, Vec<f32>)>> = const { RefCell::new(Vec::new()) };
+    pub static ASKED: RefCell<Vec<(&'static str, Vec<f32>)>> = const { RefCell::new(Vec::new()) };
 }
 
 fn ask(what: &'static str, about: impl IntoIterator<Item = f32>) {
@@ -829,12 +829,12 @@ fn node(name: &str, kind: Kind<Words, Words>, children: Vec<Outline>) -> Outline
 }
 
 /// A tree that does nothing, in the place of one that is not for attacks.
-fn waiting(name: &str) -> Outline {
+pub fn waiting(name: &str) -> Outline {
     node(&format!("Root - {name}"), Kind::Root, vec![node("Wait", Kind::Pause, Vec::new())])
 }
 
 /// Attacks while the legs are in use.
-fn walking(name: &str, priority: Priority) -> Outline {
+pub fn walking(name: &str, priority: Priority) -> Outline {
     let attack = node("Attack", Kind::Link(Name::new("Action")), Vec::new());
     let manner = Claiming::empty();
     let walk = vec![node("Walk", Kind::Pause, Vec::new())];

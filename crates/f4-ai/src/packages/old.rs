@@ -1,0 +1,19 @@
+//! What people do for packages that have no steps of their own.
+//!
+//! No plugin has such packages any more, but the game still [makes some](super::made) itself. What somebody does is an
+//! [`Action`](super::rules::kind::Action), and that is a few [`Step`](steps::Step)s, one after the other.
+
+pub mod aside;
+pub mod custom;
+pub mod deeds;
+pub mod flee;
+pub mod follow;
+pub mod followers;
+pub mod guard;
+pub mod keep_away;
+pub mod pursue;
+pub mod steps;
+#[cfg(test)]
+mod tests;
+pub mod warn;
+pub mod watch_fight;

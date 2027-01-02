@@ -44,6 +44,11 @@ impl<'a> Members<'a> {
         self.member(name, |value| value.as_vector())
     }
 
+    /// A rotation.
+    pub fn rotation(self, name: &str) -> Result<Quat> {
+        self.member(name, |value| if let Value::Quaternion(rotation) = value { Some(rotation) } else { None })
+    }
+
     /// Text, which is empty if there is none.
     pub fn text(self, name: &str) -> Result<String> {
         self.member(name, |value| text(&value))

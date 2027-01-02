@@ -15,6 +15,7 @@ mod angle;
 pub mod avoid;
 mod border;
 mod circle;
+pub mod controller;
 mod curves;
 mod doors;
 pub mod follow;

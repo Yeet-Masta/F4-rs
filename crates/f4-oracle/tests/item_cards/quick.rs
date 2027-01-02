@@ -450,7 +450,7 @@ fn scroll_and_take(
         has_ingredients: false,
     };
     let now = Now { may_press: true, may_use: true, ..Now::default() };
-    keeper.look(Some(&picked), &now, real);
+    keeper.look::<()>(Some(&picked), &now, &[], real);
     let press = |keeper: &mut Keeper, real: &mut Real<'_>, action: &str, value: f32, held: f32| {
         let press = Press { device: Device::Keyboard, button: Button(0), value, held };
         keeper.press(Name::new(action), &press, &now, 0.05, real).deeds
@@ -465,7 +465,7 @@ fn scroll_and_take(
             press(&mut keeper, real, "QuickContainerUp", 0.0, 0.1);
             call!(game, 0x1_40a9_3040, fn(Address), model);
         }
-        keeper.look(Some(&picked), &now, real);
+        keeper.look::<()>(Some(&picked), &now, &[], real);
         show(model, game);
     }
     let lines = show(model, game);

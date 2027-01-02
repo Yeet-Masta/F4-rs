@@ -2,7 +2,9 @@
 
 use std::sync::Arc;
 
+use f4_core::name::Name;
 use f4_formats::{Result, hkx::Packfile};
+use glam::{Vec3, Vec4Swizzles};
 
 use super::{
     family::{Family, Files, Folders, Listed, file_name, join, required, split},
@@ -11,7 +13,12 @@ use super::{
     node::Listens,
     read,
 };
-use crate::{members::Members, mirror::Mirror, skeleton::Skeleton};
+use crate::{
+    members::Members,
+    mirror::Mirror,
+    ragdoll::{Mappings, Ragdoll},
+    skeleton::Skeleton,
+};
 
 /// The graph of a character, a creature or a thing.
 #[derive(Clone, Debug)]
@@ -32,6 +39,10 @@ pub(super) struct Body {
     /// What the feet need to stand on the ground, and the hands to hold something.
     pub feet: Option<FeetInfo>,
     pub hands: Option<HandsInfo>,
+    /// How the bones of the ragdoll follow from these, for those who can have one.
+    pub ragdoll: Option<Mappings>,
+    /// Where up is for the character.
+    pub up: Vec3,
 }
 
 /// A graph that can be [added](super::Graph::add) to others, such as the one for walking or for a weapon.
@@ -146,7 +157,11 @@ impl Project {
         let feet = feet.map(|feet| FeetInfo::read(feet, character, &skeleton)).transpose()?;
         let hands = character.object("handIkDriverInfo")?.map(Members);
         let hands = hands.map(|hands| HandsInfo::read(hands, &skeleton)).transpose()?;
-        let body = Arc::new(Body { skeleton, mirror: swap, feet, hands });
+        let up = character.vector("modelUpMS")?.xyz();
+        let ragdoll = strings.text("ragdollName")?;
+        let ragdoll = if ragdoll.is_empty() { None } else { Some(required(files, &join(folder, &ragdoll))?) };
+        let ragdoll = ragdoll.map(|data| Mappings::read(&Packfile::read(&data)?)).transpose()?.flatten();
+        let body = Arc::new(Body { skeleton, mirror: swap, feet, hands, ragdoll, up });
         let sides = ["mirroredSyncPointSubstringsA", "mirroredSyncPointSubstringsB"].map(|name| strings.texts(name));
         let [one, two] = sides;
         let pairs: Vec<_> = one?.into_iter().zip(two?).collect();
@@ -166,6 +181,19 @@ impl Project {
     #[must_use]
     pub fn skeleton(&self) -> &Skeleton {
         &self.body.skeleton
+    }
+
+    /// The ragdoll of a character whose mesh has one. `data` is that of the `bhkRagdollSystem` in the mesh, and `body_of`
+    /// gives the number of the body that the mesh ties to a bone.
+    ///
+    /// There is none if the character cannot have one, or if a bone that it needs has no body.
+    ///
+    /// # Errors
+    ///
+    /// If the data is damaged, or does not fit the bones of the character.
+    pub fn ragdoll(&self, data: &Packfile, body_of: &dyn Fn(Name) -> Option<usize>) -> Result<Option<Ragdoll>> {
+        let Body { ragdoll: Some(mappings), up, .. } = &*self.body else { return Ok(None) };
+        Ragdoll::read(mappings, *up, data, body_of)
     }
 }
 

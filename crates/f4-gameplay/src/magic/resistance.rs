@@ -24,7 +24,7 @@ pub(super) mod value {
 }
 
 /// The settings for a resistance for which it matters how strong the attack is. Others are in percent.
-fn by_strength(resistance: &Form<ActorValue>, settings: &Resistances) -> Option<Resistance> {
+pub(crate) fn by_strength(resistance: &Form<ActorValue>, settings: &Resistances) -> Option<Resistance> {
     if resistance.data.kind != ActorValueKind::Resistance {
         return None;
     }

@@ -2,7 +2,7 @@
 
 use glam::Quat;
 
-use crate::{body::Motor, engine::solver::Pace};
+use crate::{BodyKey, body::Motor, engine::solver::Pace};
 
 /// Where the motors of a joint pull.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -11,6 +11,16 @@ pub struct Pull {
     pub apart: Quat,
     /// How much of their force the motors use, from 0 to 1.
     pub strength: f32,
+}
+
+impl Pull {
+    /// Where the motors of a joint between two bodies pull, if a pose of their system says how both are turned. The world
+    /// is not turned.
+    pub fn towards(drive: &crate::Drive, members: &[BodyKey], bodies: (BodyKey, Option<BodyKey>)) -> Option<Self> {
+        let turned = |body: BodyKey| drive.rotations.get(members.iter().position(|member| *member == body)?).copied();
+        let second = bodies.1.map_or(Some(Quat::IDENTITY), turned)?;
+        Some(Self { apart: second.conjugate() * turned(bodies.0)?, strength: drive.strength })
+    }
 }
 
 /// What a joint remembers of a motor.

@@ -7,6 +7,7 @@ use super::{
     curve::Curve,
     expression::Expression,
     names::{LocalEvent, LocalVariable},
+    ragdoll::{self, Finding},
     variables,
 };
 
@@ -99,6 +100,8 @@ pub(super) enum Member {
     GoalSpeed,
     /// Something that belongs to a modifier of bones.
     OfBones(aim::Setting),
+    /// Something that says what becomes of the ragdoll, or that looks at it.
+    OfRagdoll(ragdoll::Setting),
 }
 
 /// What a node is.
@@ -454,6 +457,7 @@ pub(super) struct Blend {
 pub(super) struct FindsPose {
     pub play: Option<LocalEvent>,
     pub find: Option<LocalEvent>,
+    pub finding: Finding,
 }
 
 #[derive(Clone, Debug)]
@@ -624,8 +628,8 @@ pub(super) enum Modifier {
     },
     /// Turns and moves bones after something has played.
     Bones(aim::BoneModifier),
-    /// Works with a ragdoll, which is not done yet.
-    Ragdoll,
+    /// Says something about the ragdoll.
+    Ragdoll(ragdoll::RagdollModifier),
 }
 
 /// A variable with the value that it gets.

@@ -25,6 +25,7 @@ pub mod mirror;
 pub mod motion;
 pub mod objects;
 pub mod pose;
+pub mod ragdoll;
 pub mod reach;
 pub mod skeleton;
 pub mod speeds;
@@ -39,6 +40,7 @@ pub use self::{
     mirror::{Mirror, Mirrored},
     motion::{Cut, Motion},
     pose::{Placement, Pose},
+    ragdoll::Ragdoll,
     reach::MovingPose,
     skeleton::{Bone, Skeleton, Slot},
 };

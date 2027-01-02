@@ -43,11 +43,11 @@ pub struct Finder {
 }
 
 impl Finder {
-    /// The two actions that [choices](super::sight::Choice) have, in their order.
+    /// The two actions that [choices](super::sight::Sight::choices) have, in their order.
     const ACTIONS: [&str; 2] = ["SpecialActivate", "SecondaryActivate"];
 
     /// Finds out anew what to say.
-    pub fn look(&mut self, sight: &Sight<'_>) -> Vec<Told> {
+    pub fn look<S>(&mut self, sight: &Sight<'_, S>) -> Vec<Told> {
         let mut told = Vec::new();
         if let Some(shown) = sight.shown() {
             let is_other_context = self.context != shown.context;
@@ -73,7 +73,7 @@ impl Finder {
         told
     }
 
-    /// Takes a button, and says which of the [choices](super::sight::Choice) the player has made, if any.
+    /// Takes a button, and says which of the [choices](super::sight::Sight::choices) the player has made, if any.
     ///
     /// A button counts when it is let go, if it went down while the player looked at the same thing.
     pub fn press(&mut self, action: Name, press: &Press) -> Option<usize> {

@@ -505,7 +505,6 @@ General code that others use lies **among** it in the folders that are still to 
 
 ### Not tested, or not possible yet
 
-- **The game's own `bhkWorld`.** It is made for several threads, with a task queue, a collision filter, its own quality settings and modifiers. Here the world is a plain `hknpWorld` with Havok's defaults, the gravity of the game and no filter. Before M6.4 compares whole scenes, it should be tried whether a `bhkWorld` runs on one thread.
 - Several threads. C1 cannot show them. If their results matter, that needs C2.
 - Sweeps of shapes and closest points, constraints, ragdolls, characters, triggers, cloth. M6.3 needs the first two: the functions are `hknpWorld::castShape` and those of `hknpShapeQueryInterface`, and should work like rays.
 - Since `2-animations` and `2-behavior-start`: `.hkx` files, animations and behaviour graphs work too.

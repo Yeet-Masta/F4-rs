@@ -30,6 +30,7 @@ mod names;
 mod node;
 mod offset;
 mod project;
+mod ragdoll;
 mod random;
 mod read;
 mod rule;
@@ -63,6 +64,7 @@ pub use self::{
     feet::{Feet, Hands, Stand},
     look::{PlayedClip, PlayedSequence, SequencePlace, State},
     project::{Behavior, Project},
+    ragdoll::{Bodies, Follow, PlaceMode, Power, RagdollControls, Shares},
     rule::{Tween, Tweening},
 };
 
@@ -115,6 +117,8 @@ pub struct Graph {
     heard: Vec<Event>,
     /// What the character looks and aims at.
     around: Around,
+    /// The ragdoll of the character.
+    bodies: Option<Bodies>,
 }
 
 /// What an event did.
@@ -165,6 +169,7 @@ impl Graph {
             response: Response::default(),
             heard: Vec::new(),
             around: Around::default(),
+            bodies: None,
         };
         graph.add_part(family, None);
         graph.hold(graph.root, false);
@@ -245,6 +250,22 @@ impl Graph {
     /// Says what is around the character, which counts from the next step on.
     pub fn set_around(&mut self, around: Around) {
         self.around = around;
+    }
+
+    /// Gives the character its ragdoll, or says where it is now. Without one, a graph says nothing about ragdolls, and
+    /// nobody gets up where theirs lies.
+    pub fn set_bodies(&mut self, bodies: Option<Bodies>) {
+        self.bodies = bodies;
+    }
+
+    /// Says that bones of the ragdoll were touched, by something that does not belong to the character. `is_touched` gets
+    /// the numbers that files have for bones. Graphs that wait for that send an event with the next step.
+    pub fn touch(&mut self, is_touched: &dyn Fn(usize) -> bool) {
+        for node in self.active.iter().copied().flatten() {
+            if let Some((_, node::Modifier::Ragdoll(ragdoll), _)) = self.nodes.modifier_mut(node) {
+                ragdoll.touch(is_touched);
+            }
+        }
     }
 
     /// The names of all events that the character knows.

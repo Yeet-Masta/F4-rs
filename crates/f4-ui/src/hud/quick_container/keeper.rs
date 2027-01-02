@@ -13,12 +13,15 @@ use super::{
     order::MOST_LINES,
 };
 use crate::{
-    hud::{rollover::sight::Choice, values::Fact},
+    hud::values::Fact,
     items::{
         list::{Entry, List},
         shown::Shown,
     },
-    menus::container::{self, Acquired, Mode, Move, Reason, Side},
+    menus::{
+        container::{self, Acquired, Mode, Move, Reason, Side},
+        prompt::choices::Choice,
+    },
     names::{GameMenu, Named},
 };
 
@@ -107,12 +110,11 @@ pub struct Picked {
 }
 
 /// What the player and the game do now.
-#[derive(Clone, Debug, Default)]
-pub struct Now<'a> {
-    /// What decides whether there is a list. The keeper knows itself whether a menu is open or the mode fits.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Now {
+    /// What decides whether there is a list. The keeper knows itself whether a menu is open or the mode fits, and it counts
+    /// the choices.
     pub situation: Situation,
-    /// What perks let the player do with what they look at.
-    pub choices: &'a [Choice<'a>],
     /// Whether the keys for using things and for menus are allowed.
     pub may_press: bool,
     /// Whether using things is allowed: [`Features::ACTIVATION`](f4_platform::input::layers::Features::ACTIVATION).
@@ -326,9 +328,20 @@ impl Keeper {
         self.is_stale = false;
     }
 
-    /// Finds out anew what to show.
-    pub fn look(&mut self, picked: Option<&Picked>, now: &Now<'_>, things: &mut dyn Inventory) -> Vec<Deed> {
-        let situation = Situation { fits_mode: self.fits_mode, is_menu_open: self.hiding_menus > 0, ..now.situation };
+    /// Finds out anew what to show. `choices` is what the player can do with what they look at, besides using it.
+    pub fn look<S>(
+        &mut self,
+        picked: Option<&Picked>,
+        now: &Now,
+        choices: &[Choice<S>],
+        things: &mut dyn Inventory,
+    ) -> Vec<Deed> {
+        let situation = Situation {
+            fits_mode: self.fits_mode,
+            is_menu_open: self.hiding_menus > 0,
+            choices: choices.len(),
+            ..now.situation
+        };
         let picked = picked.filter(|picked| situation.allows(&picked.candidate));
         let before = self.contents.get().cloned();
         let is_new = match (&before, picked) {
@@ -339,7 +352,7 @@ impl Keeper {
             _ => true,
         };
         // The first of two takes the place of the first button, and is not shown here.
-        let choice = match now.choices {
+        let choice = match choices {
             [_, second] if picked.is_some() && !now.is_sitting => Some(second),
             _ => None,
         };
@@ -377,7 +390,7 @@ impl Keeper {
             inventory: picked.inventory,
             name: picked.name.clone(),
             button: picked.kind.button(),
-            perk_button: choice.map_or_else(|| "".into(), |choice| (*choice.text).into()),
+            perk_button: choice.map_or_else(|| "".into(), |choice| choice.text.clone()),
             chosen: (!lines.is_empty() && now.may_press).then(|| self.window.chosen - self.window.first),
             kind: picked.kind,
             is_perk_enabled: now.may_press && choice.is_some_and(|choice| choice.is_enabled),
@@ -429,7 +442,7 @@ impl Keeper {
         &mut self,
         action: Name,
         press: &Press,
-        now: &Now<'_>,
+        now: &Now,
         later_repeat: f32,
         things: &mut dyn Inventory,
     ) -> Pressed {
@@ -456,7 +469,7 @@ impl Keeper {
         pressed
     }
 
-    fn wants(&self, button: Button, now: &Now<'_>) -> bool {
+    fn wants(&self, button: Button, now: &Now) -> bool {
         let Some(contents) = self.contents.get() else { return false };
         let is_for_list = matches!(button, Button::Up | Button::Down);
         !now.situation.is_in_pipboy && now.may_press && !now.is_in_menu && (!is_for_list || !contents.lines.is_empty())
@@ -573,7 +586,7 @@ impl Keeper {
 }
 
 /// Whether the first button does anything.
-fn is_useful(picked: &Picked, now: &Now<'_>, has_lines: bool) -> bool {
+fn is_useful(picked: &Picked, now: &Now, has_lines: bool) -> bool {
     match picked.kind {
         Kind::Loot | Kind::Theft => has_lines,
         Kind::Companion => true,

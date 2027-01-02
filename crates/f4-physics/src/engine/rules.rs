@@ -9,6 +9,8 @@
 //! original: what is [soft](Soft) gives way, then the contact is prepared and bounces, then its softness makes its pushes
 //! weaker, and then belts pull. In each round, [weights](Heft) and the [highest push](Strongest) count.
 
+mod gentle;
+
 use glam::Vec3;
 use slotmap::SecondaryMap;
 
@@ -102,6 +104,8 @@ pub struct Exceeded {
 #[derive(Clone, Debug, Default)]
 pub struct Rulebook {
     rules: SecondaryMap<BodyKey, Vec<(u16, Rules)>>,
+    /// The bodies that leave heavy ones where they are.
+    gentle: SecondaryMap<BodyKey, ()>,
 }
 
 /// What the rules of both surfaces of a contact come to.
@@ -158,6 +162,7 @@ impl Rulebook {
     /// Forgets the rules of a body that is gone.
     pub fn forget(&mut self, body: BodyKey) {
         self.rules.remove(body);
+        self.gentle.remove(body);
     }
 }
 
@@ -253,13 +258,15 @@ impl Engine {
     /// What the rules of both surfaces of a contact come to, if there are any.
     pub(super) fn pact(&self, found: &Found) -> Option<Pact> {
         let has_rules = |body: &BodyKey| self.rulebook.rules.get(*body).is_some_and(|all| !all.is_empty());
-        if !found.bodies.iter().any(has_rules) {
+        let gentleness = self.gentleness(found.bodies);
+        if gentleness.is_none() && !found.bodies.iter().any(has_rules) {
             return None;
         }
         let [one, other] = found.bodies;
         let places = [self.bodies.get(one)?.place, self.bodies.get(other)?.place];
         let rules = [self.rulebook.rules(one, found.materials[0]), self.rulebook.rules(other, found.materials[1])];
-        Some(Pact::new(rules, places))
+        let pact = Pact::new(rules, places);
+        Some(Pact { lightness: gentleness.or(pact.lightness), ..pact })
     }
 
     /// The contacts at which something would have been pushed harder in the last step than [it may be](Strongest), in the

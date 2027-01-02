@@ -38,9 +38,11 @@
 
 pub mod body;
 mod broad;
+pub mod carry;
 pub mod cells;
 mod change;
 pub mod contact;
+pub mod drive;
 pub mod grid;
 pub mod islands;
 pub mod joint;
@@ -69,16 +71,17 @@ use self::{
     broad::Surroundings,
     cells::Cells,
     contact::Contacts,
+    drive::{Easing, Followed, Free},
     grid::{Box16, Grid},
     islands::Islands,
-    joint::Held,
+    joint::{Held, Pull},
     motion::Motion,
     rules::{Exceeded, Rulebook},
     solver::Push,
     touches::Touches,
 };
 use crate::{
-    BodyKey, CharacterKey, Drive, Layers, METER, Physics, SystemKey, World,
+    BodyKey, CharacterKey, Drive, Filter, Layers, METER, Physics, SystemKey, World,
     body::{self as description, BodyState, Change, Pose, System},
     character::{Character, CharacterState, Steering},
     event::Event,
@@ -103,6 +106,8 @@ pub struct Engine {
     /// Motions that are gone, whose keys are still taken.
     gone: Vec<MotionKey>,
     groups: SecondaryMap<SystemKey, Group>,
+    /// What bodies of ragdolls were like before the game held them.
+    free: SecondaryMap<BodyKey, Free>,
     awake: Vec<BodyKey>,
     triggers: Vec<BodyKey>,
     contacts: Contacts,
@@ -149,8 +154,10 @@ const _: () = {
 pub struct Group {
     /// The joints with their bodies.
     pub joints: Vec<Held>,
-    /// The pose that they pull towards.
-    pub drive: Option<Drive>,
+    /// For bodies that [go along](Engine::follow) with a pose: what it was like in the last step.
+    followed: Vec<Option<Followed>>,
+    /// Whether the limits of the joints are [wider](Engine::ease_joints) for a while.
+    easing: Option<Easing>,
 }
 
 /// What has to be done for a body before or in the next step.
@@ -219,6 +226,7 @@ impl Engine {
             motions: SlotMap::with_key(),
             gone: Vec::new(),
             groups: SecondaryMap::new(),
+            free: SecondaryMap::new(),
             awake: Vec::new(),
             triggers: Vec::new(),
             contacts: Contacts::default(),
@@ -254,6 +262,11 @@ impl Engine {
     /// Shapes, materials and places, for questions.
     pub fn world(&self) -> &World {
         &self.world
+    }
+
+    /// See [`World::group_for`].
+    pub fn group_for(&mut self, first: Filter) -> u16 {
+        self.world.group_for(first)
     }
 
     /// What is known of a body, if it is not gone.
@@ -365,6 +378,7 @@ impl Engine {
     /// triggers and went out of them.
     pub fn begin_step(&mut self, seconds: f32, events: &mut Vec<Event>) {
         self.prepare();
+        self.narrow_limits(seconds);
         self.seconds = seconds;
         let mut touches = Touches::default();
         self.find_contacts(&mut touches);
@@ -384,6 +398,14 @@ impl Engine {
         for key in self.awake.clone() {
             self.follow_step(key);
         }
+    }
+
+    /// The second half of a step, after [`begin_step`](Self::begin_step) and whatever else is to be done once all contacts are
+    /// known: pushes bodies apart, lets them go on and rest, and tells which joints broke.
+    pub fn end_step(&mut self, events: &mut Vec<Event>) {
+        self.solve(&mut ());
+        events.extend(self.broken.iter().map(|&body| Event::Broke { body }));
+        self.finish();
     }
 
     /// Forgets which contacts of moving bodies had to be found anew, as that has happened.
@@ -411,6 +433,11 @@ impl Engine {
         self.new_pairs.clear();
         self.woken.clear();
         self.tired.clear();
+    }
+
+    /// The middle of the space, in units of the game.
+    pub fn center(&self) -> Vec3 {
+        self.grid.center() * METER
     }
 
     /// Moves the space by whole cells until a point is about in its middle, and returns the bodies that are outside
@@ -485,11 +512,10 @@ impl Physics for Engine {
     }
 
     fn drive(&mut self, system: SystemKey, drive: Option<&Drive>) {
-        if let Some(group) = self.groups.get_mut(system) {
-            let last = std::mem::replace(&mut group.drive, drive.cloned());
-            if last.is_some() || drive.is_some() {
-                group.joints.iter_mut().for_each(Held::switch_motors);
-            }
+        let members = self.world.bodies(system);
+        let Some(group) = self.groups.get_mut(system) else { return };
+        for held in &mut group.joints {
+            held.set_pull(drive.and_then(|drive| Pull::towards(drive, members, held.bodies)));
         }
     }
 
@@ -545,9 +571,7 @@ impl Physics for Engine {
     /// or woke in [`Engine::rested`] and [`Engine::roused`].
     fn step(&mut self, seconds: f32, events: &mut Vec<Event>) {
         self.begin_step(seconds, events);
-        self.solve(&mut ());
-        events.extend(self.broken.iter().map(|&body| Event::Broke { body }));
-        self.finish();
+        self.end_step(events);
     }
 }
 

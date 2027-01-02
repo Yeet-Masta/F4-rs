@@ -1,14 +1,14 @@
 //! What the HUD says about what one looks at.
 
 use f4_platform::input::controls::Context;
-use f4_world::ReferenceKey;
+use f4_world::{CommandKind, ReferenceKey};
 
 use super::{
     super::crosshair::Aim,
-    command::Command,
     filled,
-    sight::{Buttons, Choice, Condition, Kind, Person, Sight, Target, Way, Weapon},
+    sight::{Condition, Kind, Person, Sight, Target, Way, Weapon},
 };
+use crate::menus::prompt::choices::{self, Choice};
 
 /// What the HUD says about what one looks at.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -74,7 +74,7 @@ enum Subject {
     Door,
 }
 
-impl<'a> Sight<'a> {
+impl<'a, S> Sight<'a, S> {
     /// What the HUD says, if it says anything.
     pub fn shown(&self) -> Option<Shown> {
         self.is_shown().then(|| {
@@ -192,7 +192,7 @@ impl<'a> Sight<'a> {
         let subject = self.subject();
         let target = self.target.as_ref();
         let names_companion = subject == Some(Subject::Command)
-            && self.player.command != Some(Command::Heal)
+            && self.player.command != Some(CommandKind::Heal)
             && self.player.commanded.is_some();
         let (name, button) = match subject {
             Some(Subject::Choices) => self.text_of_choice(),
@@ -217,7 +217,7 @@ impl<'a> Sight<'a> {
     }
 
     fn text_of_choice(&self) -> (String, String) {
-        let text = self.choices.first().map_or("", |choice| &choice.text);
+        let text = self.choices.first().map_or("", |choice| &*choice.text);
         if text.contains('\n') {
             let (name, button) = split_name(text);
             return (name.to_owned(), button.to_owned());
@@ -226,13 +226,13 @@ impl<'a> Sight<'a> {
         (name.to_owned(), text.to_owned())
     }
 
-    fn second_choice(&self) -> Option<&Choice<'a>> {
-        self.choices.get(1).filter(|_| self.has_choices() && self.buttons == Some(Buttons::Two))
+    fn second_choice(&self) -> Option<&Choice<S>> {
+        self.choices.get(1).filter(|_| self.has_choices() && self.buttons == Some(choices::Rollover::Two))
     }
 
     /// Whose name stands over the button: the companion's, or if there is none, that of what one looks at.
     fn name_for_command(&self) -> String {
-        if self.player.command == Some(Command::Heal) {
+        if self.player.command == Some(CommandKind::Heal) {
             return String::new();
         }
         let commanded = self.player.commanded.as_ref().map(|somebody| &somebody.name);
@@ -243,8 +243,8 @@ impl<'a> Sight<'a> {
     fn text_of_command(&self) -> String {
         let Some(command) = self.player.command else { return String::new() };
         let errand = self.target.as_ref().map(|target| &target.errand);
-        let Some(text) = command.text(errand, self.words) else { return String::new() };
-        let has_no_object = self.sees_commanded() || matches!(command, Command::Call | Command::Move);
+        let Some(text) = self.words.of_command(command, errand) else { return String::new() };
+        let has_no_object = self.sees_commanded() || matches!(command, CommandKind::Call | CommandKind::Move);
         match &self.target {
             Some(target) if !has_no_object => format!("{text} {}", target.name),
             _ => text.to_string(),
@@ -262,11 +262,10 @@ impl<'a> Sight<'a> {
     }
 
     fn context(&self) -> Option<Context> {
-        match self.buttons.filter(|_| self.has_choices())? {
-            Buttons::One => Some(Context::SpecialActivate),
-            Buttons::Two => Some(Context::SecondActivate),
-            Buttons::Other => None,
-        }
+        Some(match self.buttons.filter(|_| self.has_choices())? {
+            choices::Rollover::One => Context::SpecialActivate,
+            choices::Rollover::Two => Context::SecondActivate,
+        })
     }
 
     /// What the crosshair is for.
@@ -299,9 +298,10 @@ mod tests {
         },
         *,
     };
+    use crate::menus::prompt::choices::Slot;
 
     /// What the HUD says about something that is there to be used, after a change.
-    fn shown(change: impl FnOnce(&mut Sight<'_>)) -> Option<Shown> {
+    fn shown(change: impl FnOnce(&mut Sight<'_, ()>)) -> Option<Shown> {
         let words = Words::default();
         let errand = Errand { is_crime: true, ..Errand::default() };
         let target = Target { name: "Mug".into(), text: "Mug\nSteal".into(), errand, ..Target::default() };
@@ -346,13 +346,18 @@ mod tests {
 
     #[test]
     fn choices_take_the_place_of_the_button() {
-        let choices = ["Talk", "Trade"].map(|text| Choice { text: text.into(), is_enabled: true });
+        let choices = [(Slot::A, "Talk"), (Slot::X, "Trade")].map(|(slot, text)| Choice {
+            slot,
+            text: text.into(),
+            is_enabled: true,
+            source: (),
+        });
         let words = Words::default();
         let sight = Sight {
             found: Found::default(),
             target: Some(Target { name: "Piper".into(), ..Target::default() }),
             player: Player::default(),
-            buttons: Some(Buttons::Two),
+            buttons: Some(choices::Rollover::Two),
             choices: &choices,
             door: None,
             is_companion_menu_open: false,

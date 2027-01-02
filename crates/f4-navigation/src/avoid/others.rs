@@ -132,14 +132,14 @@ pub struct Going<'a> {
     pub path: Option<&'a dyn Path>,
     /// How far it is to where they will stop.
     pub to_stop: f32,
-    /// How fast they really get ahead.
+    /// How fast they were to move in the last frame.
     pub current_speed: f32,
     /// Whether they dodge others who move.
     pub dodges: bool,
     /// For how many seconds dodging has not helped, as [`Evasion::blocked`](super::choice::Evasion::blocked).
     pub blocked: f32,
-    /// Whether the search for a path still goes on.
-    pub is_searching: bool,
+    /// Whether they are on their way along a path, and so have looked around in this frame already.
+    pub is_on_way: bool,
 }
 
 /// Looks out for others.
@@ -163,6 +163,11 @@ impl<K: Copy + PartialEq> Others<K> {
     /// that.
     pub fn for_hazards_only(me: K) -> Self {
         Self { gives_hazards_only: true, ..Self::new(me) }
+    }
+
+    /// Says whether they only give [`Self::hazards`], as in [`Self::for_hazards_only`], or look after the path as well.
+    pub fn set_hazards_only(&mut self, gives_hazards_only: bool) {
+        self.gives_hazards_only = gives_hazards_only;
     }
 
     /// Everybody whom they watch.
@@ -214,7 +219,7 @@ impl<K: Copy + PartialEq> Others<K> {
     /// The places that another path has to go around, for somebody who asks for it with this errand. Those who walk are
     /// not among them if somebody dodges.
     ///
-    /// While the search for the last path goes on, those count who were there when it began.
+    /// Who is not on their way yet looks around for this.
     pub fn hazards(
         &mut self,
         errand: &Errand<K>,
@@ -223,7 +228,7 @@ impl<K: Copy + PartialEq> Others<K> {
         crowd: &dyn Crowd<K>,
         settings: &OthersSettings,
     ) -> Vec<Hazard> {
-        if !going.is_searching {
+        if !going.is_on_way {
             self.look_around(0.0, mover, going, crowd, settings);
         }
         let standing = crowd.standing(mover.body.at_pace(errand.pace.unwrap_or(1.0)));
@@ -419,7 +424,7 @@ mod tests {
             current_speed: 100.0,
             dodges: true,
             blocked: 0.0,
-            is_searching: false,
+            is_on_way: false,
         };
         let errand = Errand { courtesy: Courtesy::Usual, pace: Some(1.0) };
         let mut others = Others::new('a');

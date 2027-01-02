@@ -323,6 +323,7 @@ impl State {
             },
             Self::Blend(blend) => match member {
                 Member::BlendPlace => Some(Slot::Real(&mut blend.place)),
+                Member::OfRagdoll(setting) => blend.finder.as_mut()?.slot(setting),
                 Member::ChildWeight(child) => Some(Slot::Real(&mut blend.children.get_mut(child)?.weight)),
                 _ => None,
             },

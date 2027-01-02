@@ -55,7 +55,7 @@ fn filter() -> *const c_void {
 }
 
 /// A world of the game for one thread, in which nothing comes to rest, and where either everything touches or nothing.
-fn world(game: &Game, touches: bool) -> World<'_> {
+pub fn world(game: &Game, touches: bool) -> World<'_> {
     const ALLOCATOR: usize = 0x30;
     const IS_MULTITHREADED: usize = 0x50;
     const GRAVITY: usize = 0x60;
@@ -242,7 +242,7 @@ impl<'a> Twins<'a> {
 }
 
 /// Lets time pass in a world of the game.
-fn step(world: &mut World) {
+pub fn step(world: &mut World) {
     #[repr(C)]
     struct Step {
         seconds: f32,

@@ -14,7 +14,7 @@
 pub mod extra;
 pub mod filling;
 #[cfg(test)]
-mod made_up;
+pub(crate) mod made_up;
 pub mod moving;
 pub mod stack;
 pub mod trade;
@@ -23,9 +23,10 @@ pub mod worth;
 pub use stack::{Marks, Particulars, Stack};
 
 use f4_forms::{
-    FormId, Forms, Link,
+    Any, FormId, Forms, Link,
     magic::{Enchantment, Ingestible},
 };
+use f4_world::ownership::{Owner, Who};
 
 /// What somebody or something has in it.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -200,6 +201,23 @@ impl Inventory {
         self.get_mut(object)?.change_one(stack, forms, change)
     }
 
+    /// Notes that nothing of a kind is worn or held any more.
+    pub(crate) fn unmark(&mut self, object: FormId, forms: &Forms) {
+        let Some(held) = self.get_mut(object) else { return };
+        for stack in held.stacks.iter_mut().filter(|stack| stack.is_worn()) {
+            stack.marks.remove(Marks::WORN | Marks::IS_FIXED);
+        }
+        stack::join(&mut held.stacks, forms);
+    }
+
+    /// Joins the stacks of a kind that are alike by now, and gives how many there are then.
+    pub(crate) fn join(&mut self, object: FormId, forms: &Forms) -> usize {
+        self.get_mut(object).map_or(0, |held| {
+            stack::join(&mut held.stacks, forms);
+            held.stacks.len()
+        })
+    }
+
     /// Takes so many things out of one stack of a kind, and gives how many there were to take.
     ///
     /// The last kind takes the place of one that is used up. If a kind is there twice, this is done to both, as in the
@@ -320,6 +338,14 @@ impl Inventory {
             stack.particulars.item.favorite_key = key;
         }
         stack::join(&mut held.stacks, forms);
+    }
+
+    /// Notes whose the things of the first stack of a kind are. Without an owner, they are of whoever has them.
+    pub(crate) fn set_owner(&mut self, object: FormId, owner: Option<Link<Any>>, forms: &Forms) {
+        if let Some(held) = self.get_mut(object) {
+            let owner = owner.map(|owner| Owner { who: Who::Base(owner), is_no_crime: false });
+            held.change_one(0, forms, |stack| stack.particulars.ownership.owner = owner);
+        }
     }
 
     /// Poisons one thing of the first stack of a kind for so many hits, but for one at least.
