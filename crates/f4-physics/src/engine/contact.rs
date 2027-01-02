@@ -82,6 +82,8 @@ pub struct Found {
     pub is_kept: bool,
     /// How their surfaces act on each other.
     pub grip: Grip,
+    /// The places of both materials in the lists of their bodies.
+    pub materials: [u16; 2],
     /// The places of the pair and of its pieces.
     place: (usize, usize, usize),
 }

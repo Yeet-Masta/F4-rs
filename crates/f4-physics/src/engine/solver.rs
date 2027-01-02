@@ -46,6 +46,7 @@ use super::{
     Engine, MotionKey,
     cells::{self, Cells, Link},
     contact::PieceKey,
+    rules::Exceeded,
 };
 use crate::BodyKey;
 
@@ -173,6 +174,7 @@ impl Engine {
     /// pushes is in [`pushes`](Self::pushes). A step without time changes nothing.
     pub fn solve(&mut self, held: &mut impl Hold) {
         self.pushes.clear();
+        self.exceeded.clear();
         if self.seconds.is_nan() || self.seconds <= 0.0 {
             return;
         }
@@ -182,15 +184,14 @@ impl Engine {
         let links: Vec<_> = self.contacts.found().iter().map(|found| (found.is_fixed, found.link)).collect();
         let order = order(&links);
         for round in 0..pace.rounds {
-            let is_last = round + 1 == pace.rounds;
             held.hold(round, &pace, &mut movers);
             for job in order.iter().flat_map(|part| part.clone()) {
                 let Some(Job { prepared, movers: places, solved }) = jobs.get_mut(job) else { continue };
                 let mut pair = movers.pair(*places);
-                prepared.solve(&mut pair, is_last, solved);
+                prepared.solve(&mut pair, round, &pace, solved);
                 movers.set_pair(*places, pair);
             }
-            if !is_last {
+            if round + 1 < pace.rounds {
                 movers.go_on(&pace);
             }
         }
@@ -226,9 +227,11 @@ impl Engine {
             let places = motions.map(|motion| movers.place_of(motion));
             let ends = places.map(|place| ends[place]);
             let count = found.contact.points().len();
+            let pact = self.pact(found);
             let surface = self.contacts.surface_mut(found)?;
             let marks = surface.point_marks();
-            let task = Task { contact: &found.contact, marks, grip: found.grip, ends, weight, pace };
+            let task =
+                Task { contact: &found.contact, marks, grip: found.grip, pact: pact.as_ref(), ends, weight, pace };
             let prepared = surface.memory.prepare(&task, &mut surface.points[..count], found.is_kept);
             Some(Job { prepared, movers: places, solved: Solved::default() })
         });
@@ -264,8 +267,13 @@ impl Engine {
                     begins: !pushed_before,
                 });
             }
+            if let Some(impulse) = solved.exceeded {
+                self.exceeded.push(Exceeded { bodies: found.bodies, impulse });
+            }
+            // On a belt, everything goes on although nothing slides.
+            let has_belt = prepared.has_belt();
             surface.memory.keep(prepared, &solved);
-            surface.sticks = surface.memory.slide.held == 1.0;
+            surface.sticks = surface.memory.slide.held == 1.0 && !has_belt;
         }
         self.contacts.found = found;
     }

@@ -70,6 +70,8 @@ struct Kept {
 struct PieceTouch {
     key: PieceKey,
     solid: Arc<Solid>,
+    /// The places of both materials in the lists of their bodies.
+    materials: [u16; 2],
     /// Whether it is a triangle inside of a surface, and the other piece slides over such.
     slides: bool,
     /// How much the two hold on to each other, and how much of their speed they keep.
@@ -267,6 +269,7 @@ impl Engine {
             key,
             slides: combined_care(one, other).interior_triangles && piece.is_interior && group.solid.slides(),
             solid: piece.solid,
+            materials,
             grip: self.grip(both.keys, materials),
             touch: Touch::default(),
         })
@@ -367,6 +370,7 @@ impl Both<'_> {
                 contact,
                 is_kept,
                 grip: near.grip,
+                materials: near.materials,
                 place: (0, place.0, place.1),
             });
         }

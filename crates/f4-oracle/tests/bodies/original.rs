@@ -80,6 +80,37 @@ pub struct Motion {
     pub last_spin: Columns<1>,
 }
 
+/// A `hknpMaterial`. Most numbers have only the upper half of their bits.
+#[derive(Clone, Copy, Debug)]
+#[repr(C)]
+pub struct Material {
+    name: usize,
+    is_exclusive: u32,
+    flags: u32,
+    trigger: u8,
+    trigger_tolerance: u8,
+    pub friction: u16,
+    pub static_friction: u16,
+    pub bounce: u16,
+    policies: [u8; 2],
+    welding: u16,
+    pub strongest: f32,
+    /// Which part is left of a push that is harder.
+    pub left: f32,
+    /// 1 for debris, and 2 for what is heavy.
+    pub heft: u8,
+    pub heaviness: u16,
+    pub soft_force: u16,
+    pub soft_damping: u16,
+    pub soft_way_out: u8,
+    /// A `hknpSurfaceVelocity`.
+    pub belt: *const c_void,
+    distance: u16,
+    user_data: u64,
+    is_shared: bool,
+}
+
+const _: () = assert!(size_of::<Material>() == 0x50);
 const _: () = assert!(size_of::<Body>() == 0x90 && size_of::<Motion>() == 0x80);
 
 impl Body {
@@ -504,6 +535,27 @@ impl<'a> World<'a> {
             let set: unsafe extern "win64" fn(*mut Memory, Number, u16, i32) = self.game.function(0x1_414b_4bd0);
             set(self.address(), body, material, 0);
         }
+    }
+
+    /// Gives a body a material of its own, which is the one that it has but for what `change` does to it. Its name is not
+    /// there, so that each is another one.
+    pub fn change_material(&mut self, body: Number, change: impl FnOnce(&Game, &mut Material)) {
+        const LIBRARY: usize = 0x5c8;
+        const ITEMS: usize = 0x28;
+        let library: *mut c_void = self.memory.get(LIBRARY);
+        // SAFETY: a `hknpMaterialLibrary` has a list of `hknpMaterial` here, and its `addEntry` has the place for its result
+        // second.
+        let number = unsafe {
+            let mut material = list::<Material>(library, ITEMS)[usize::from(self.body(body).material)];
+            material.name = 0;
+            change(self.game, &mut material);
+            let add: unsafe extern "win64" fn(*mut c_void, *mut u16, *const Material) =
+                self.game.function(0x1_414b_1450);
+            let mut number = 0;
+            add(library, &raw mut number, &raw const material);
+            number
+        };
+        self.set_material(body, number);
     }
 
     /// `setBodyMotionProperties`, by the number of some that the world knows.

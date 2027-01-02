@@ -15,6 +15,7 @@ mod piles;
 #[path = "../contacts/sides.rs"]
 mod sides;
 mod stillness;
+mod surfaces;
 #[expect(dead_code, reason = "it can do more than these tests need")]
 #[path = "../contacts/theirs.rs"]
 mod theirs;

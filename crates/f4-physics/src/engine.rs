@@ -49,7 +49,7 @@ mod packed;
 pub mod properties;
 pub mod quality;
 mod reach;
-mod rules;
+pub mod rules;
 pub mod sleep;
 pub mod solver;
 mod step;
@@ -70,6 +70,7 @@ use self::{
     grid::{Box16, Grid},
     islands::Islands,
     motion::Motion,
+    rules::{Exceeded, Rulebook},
     solver::Push,
     touches::Touches,
 };
@@ -120,6 +121,9 @@ pub struct Engine {
     new_pairs: Vec<[BodyKey; 2]>,
     /// What pushed in the last step.
     pushes: Vec<Push>,
+    /// What surfaces do besides the usual.
+    rulebook: Rulebook,
+    exceeded: Vec<Exceeded>,
     characters: SlotMap<CharacterKey, (Character, CharacterState)>,
     /// How much faster everything falls after a second, in meters a second.
     gravity: Vec3,
@@ -224,6 +228,8 @@ impl Engine {
             todo_places: SecondaryMap::new(),
             new_pairs: Vec::new(),
             pushes: Vec::new(),
+            rulebook: Rulebook::default(),
+            exceeded: Vec::new(),
             characters: SlotMap::with_key(),
             gravity: space.gravity / METER,
             seconds: SECONDS,

@@ -239,6 +239,7 @@ impl Engine {
         for &key in &bodies {
             self.let_go(key);
             self.bodies.remove(key);
+            self.rulebook.forget(key);
             self.todo_for(key).is_gone = true;
         }
         self.world.take_out(system);
