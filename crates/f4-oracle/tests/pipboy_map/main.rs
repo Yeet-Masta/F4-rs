@@ -4,3 +4,5 @@
 mod local_map;
 #[path = "../pipboy/original.rs"]
 mod original;
+mod stage;
+mod tree;

@@ -17,6 +17,9 @@ pub fn around(guide: &impl Guide) -> Vec<ReferenceKey> {
     things.filter(|&key| known.leads_somewhere(key)).collect()
 }
 
+/// The game setting `sDefaultCellName`, for places without a name.
+const WILDERNESS: &str = "Wilderness";
+
 /// What a door says about where it leads to: its own text, or the name of the place behind it.
 pub fn name(door: ReferenceKey, guide: &impl Guide) -> &str {
     let known = guide.known();
@@ -54,6 +57,7 @@ impl<'a> Known<'a> {
         let Some(world) = cell.data.world else { return "" };
         let point = thing.position.truncate();
         let square = Worldspace::new(world, self.forms).and_then(|world| world.cell_at(point));
-        regions::map_name(world, square, point, self.forms)
+        let name = regions::map_name(world, square, point, self.forms);
+        if name.is_empty() { WILDERNESS } else { name }
     }
 }

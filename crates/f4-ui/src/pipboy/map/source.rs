@@ -1,6 +1,9 @@
 //! Keeps the markers of both maps in the tree as they are in the game.
 
-use std::collections::{HashMap, HashSet};
+use std::{
+    collections::{HashMap, HashSet},
+    f32::consts::PI,
+};
 
 use f4_core::name::Name;
 use f4_forms::{FormId, Forms, Link, keyword::Keyword, world_location::WorldLocation};
@@ -202,9 +205,7 @@ impl MapSource {
         if let Some(kind) = self.changed_kind(marker, chosen, entry, tree, guide) {
             set(tree, entry, *names::KIND, kind);
         }
-        // The original takes the rule of the local map here, although this is a marker on that of the world. It only
-        // matters for worlds of a fixed size.
-        show_at(Stand::At(marker), entry, Scope::Local, Vec3::ZERO, tree, guide);
+        show_at(Stand::At(marker), entry, Scope::World, Vec3::ZERO, tree, guide);
     }
 
     /// The kind of place that a marker shows from now on, or nothing if that stays as it is.
@@ -217,27 +218,27 @@ impl MapSource {
         guide: &impl Guide,
     ) -> Option<u32> {
         let (location, labels) = (first_location(marker, guide)?, self.labels?);
+        let usual = u32::from(guide.record(marker)?.marker.as_ref()?.kind);
+        let occupied = [Kind::RaiderSettlement, Kind::VassalSettlement].map(u32::from);
         let settlement = settlement(location, &labels, guide);
         if let Some(workbench) = settlement.and_then(|settlement| settlement.workbench) {
             if has(workbench, labels.excluded, guide) {
                 return None;
             }
-            if let Some(kind) = occupied_by(workbench, &labels, guide) {
-                return Some(u32::from(kind));
+            let kind = occupied_by(workbench, &labels, guide).map_or(usual, u32::from);
+            if occupied.contains(&kind) {
+                return Some(kind);
             }
         } else {
             // Nobody can say who has a settlement while its workbench is not there.
             let now = tree.member(entry, *names::KIND).and_then(|kind| tree.value(kind));
-            let occupied =
-                [Kind::RaiderSettlement, Kind::VassalSettlement].map(|kind| Value::Unsigned(u32::from(kind)));
-            if now.is_some_and(|now| occupied.contains(now)) {
+            if occupied.iter().any(|kind| now == Some(&Value::Unsigned(*kind))) {
                 return None;
             }
         }
-        if settlement.is_some() && chosen.is_some_and(|chosen| self.can_raid(chosen, marker, &labels, guide)) {
-            return Some(u32::from(Kind::PotentialVassalSettlement));
-        }
-        guide.record(marker)?.marker.as_ref().map(|marker| marker.kind.into())
+        let is_threatened =
+            settlement.is_some() && chosen.is_some_and(|chosen| self.can_raid(chosen, marker, &labels, guide));
+        Some(if is_threatened { Kind::PotentialVassalSettlement.into() } else { usual })
     }
 
     /// Whether the chosen marker is that of raiders who are near enough to take the settlement of another one.
@@ -281,11 +282,13 @@ impl MapSource {
 
     fn turn_player(&self, tree: &mut Tree, guide: &impl Guide) {
         const FULL_CIRCLE: f32 = 360.0;
+        /// `to_degrees` rounds its last digit the other way.
+        const DEGREES: f32 = 180.0 / PI;
         let (known, player) = (guide.known(), guide.player());
         if known.references.get(player.key).is_none_or(|player| player.cell.is_none()) {
             return;
         }
-        let turned = (player.heading + player.north) * f32::to_degrees(1.0);
+        let turned = (player.heading + player.north) * DEGREES;
         let turned = if turned > FULL_CIRCLE {
             turned % FULL_CIRCLE
         } else if turned >= 0.0 {
