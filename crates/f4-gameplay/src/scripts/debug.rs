@@ -3,7 +3,7 @@
 mod logs;
 mod travel;
 
-use std::sync::Arc;
+use std::{sync::Arc, time::Duration};
 
 use f4_core::name::Name;
 use f4_forms::FormId;
@@ -40,6 +40,9 @@ impl Class for ObjectReference {
 pub trait DebugHost: Host {
     /// Who travels for a script.
     fn travel(&mut self) -> &mut Travel;
+
+    /// The time since any moment that stays the same, as the player's clock has it.
+    fn now(&self) -> Duration;
 
     /// Begins to put the player somewhere. Returns whether there is such a place. A name of a cell is never refused.
     fn go_to(&mut self, goal: Goal<'_>) -> bool;
@@ -82,7 +85,7 @@ pub struct Filled {
     pub alias: String,
     /// Whether it is for a location, and not for references.
     pub is_location: bool,
-    /// The name of what is in it, and its number. Of several references, it is the first.
+    /// The name in the editor of what is in it, and its number. Of several references, it is the first.
     pub with: Option<(String, FormId)>,
 }
 

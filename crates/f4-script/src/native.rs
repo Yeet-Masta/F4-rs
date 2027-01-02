@@ -53,12 +53,14 @@ use crate::{
 pub struct Call<'a> {
     stack: StackId,
     complaints: &'a mut Vec<Complaint>,
+    /// The result for a script that does not have to wait after all.
+    answer: Option<Value>,
 }
 
 impl<'a> Call<'a> {
     /// A call by a script. Whatever is wrong is added to `complaints`.
     pub fn new(stack: StackId, complaints: &'a mut Vec<Complaint>) -> Self {
-        Self { stack, complaints }
+        Self { stack, complaints, answer: None }
     }
 
     /// The script that called.
@@ -69,6 +71,18 @@ impl<'a> Call<'a> {
     /// Lets the script wait, if the function also [returns](Waiting) this.
     pub fn waiting<T>(&self) -> Waiting<T> {
         Waiting::new(self.stack)
+    }
+
+    /// As [`waiting`](Self::waiting), for a function that takes time but has nothing to wait for: the script goes on with
+    /// `result` as soon as the function returns.
+    pub fn done<T: Answer>(&mut self, result: T) -> Waiting<T> {
+        self.answer = Some(result.into_value());
+        self.waiting()
+    }
+
+    /// What [`done`](Self::done) was given.
+    pub(crate) fn into_answer(self) -> Option<Value> {
+        self.answer
     }
 
     /// Writes into the log of scripts that something is wrong. The function goes on.

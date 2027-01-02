@@ -3,7 +3,6 @@
 use super::stack::Execution;
 use crate::{
     Surroundings,
-    class::Body,
     native::{Complaint, Severity, Trace},
     report::{Problem, Report},
 };
@@ -34,22 +33,17 @@ impl<E: Surroundings> Execution<'_, E> {
         };
         let running = self.machine.running(frame);
         let mut lines = vec![running.short_text(|handle| self.engine.describe(handle))];
-        let count = frame.function.parameters.len() + frame.function.locals().len();
-        let is_from_script = matches!(frame.function.body, Body::Script(_));
-        for (index, variable) in self.stack.variables.iter().skip(frame.first).take(count).enumerate() {
-            let value = self.machine.logged_text_of(self.engine, variable);
-            let name = frame.function.variable_name(index).filter(|_| is_from_script);
-            if name.is_some_and(|name| name.starts_with("::") && value.len() > 2) {
-                // The compiler made it, and not who wrote the script.
-                continue;
-            }
+        let names = frame.function.parameters.iter().chain(frame.function.locals()).map(|(name, _)| name);
+        for (name, variable) in names.zip(self.stack.variables.iter().skip(frame.first)) {
             /// Longer names are cut off.
             const LONGEST: usize = 29;
-            let name = match name {
-                Some(name) => name.chars().take(LONGEST).collect(),
-                None => format!("index {index}"),
-            };
-            lines.push(format!("\t[{name}]: {value}"));
+
+            let value = self.machine.logged_text_of(self.engine, variable);
+            // The compiler made those that begin like this, and not who wrote the script. Short ones are shown anyway.
+            if !name.starts_with("::") || value.len() <= 2 {
+                let name: String = name.chars().take(LONGEST).collect();
+                lines.push(format!("\t[{name}]: {value}"));
+            }
         }
         lines
     }

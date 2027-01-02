@@ -118,7 +118,7 @@ impl<E: Host> Scripts<E> {
     }
 
     /// Writes the first lines of the log, with the settings. This is for when the program starts.
-    pub fn introduce(&mut self, engine: &mut E) {
+    pub fn introduce(&self, engine: &mut E) {
         let Limits { update_budget, script_budget, smallest_page, largest_page, memory, depth } = self.limits;
         let loading = self.loading.as_secs_f32() * 1000.0;
         let [smallest_page, largest_page, memory, depth] =
@@ -175,7 +175,7 @@ impl<E: Host> Scripts<E> {
         let left = limits.for_update(now().saturating_sub(start));
         self.machine.update(&self.natives, engine, Time::new(left, now));
         self.machine.watch_crowd(engine, Duration::from_millis(self.clocks.with_menus.into()));
-        self.tell_host(engine);
+        self.settle(engine);
     }
 
     /// Lets each script that can go on do 100 steps.
@@ -199,7 +199,7 @@ impl<E: Host> Scripts<E> {
             return;
         }
         self.machine.run_scripts(&self.natives, engine, Time::new(budget, now));
-        self.tell_host(engine);
+        self.settle(engine);
     }
 
     /// Does what scripts have asked for in the last frame.
@@ -241,7 +241,7 @@ impl<E: Host> Scripts<E> {
                 break;
             }
         }
-        self.tell_host(engine);
+        self.settle(engine);
     }
 
     /// Lets scripts do for half a second what they could not do while the player travelled. This is for when they have
@@ -306,8 +306,10 @@ impl<E: Host> Scripts<E> {
         }
     }
 
-    /// Hands over what ended, and writes the log.
-    fn tell_host(&mut self, engine: &mut E) {
+    /// Hands over what ended, and writes the log. Functions of the game may have asked scripts for something meanwhile, or
+    /// ended a wait at once. The machine gets that now, so that those who waited still have their next turn in this frame.
+    fn settle(&mut self, engine: &mut E) {
+        self.take_requests(engine);
         for finished in self.machine.take_finished() {
             engine.finished(finished);
         }
@@ -334,4 +336,146 @@ fn within(number: f32, most: f32) -> f32 {
 
 fn milliseconds(number: f32) -> Duration {
     Duration::try_from_secs_f32(number / 1000.0).unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use f4_core::name::Name;
+    use f4_formats::script::Script;
+    use f4_script::{Finished, Handle, Limits, Natives, Request, StackId, Surroundings, Value};
+
+    use super::{Clocks, Host, Loading, Scripts};
+    use crate::scripts::{
+        debug::Logs,
+        later::{Done, Later, Line},
+    };
+
+    /// A game without scripts. Its deeds are the milliseconds that they take.
+    #[derive(Default)]
+    struct Game {
+        requests: Vec<Request>,
+        later: Later<u64>,
+        logs: Logs,
+        now: u64,
+        done: Vec<u64>,
+    }
+
+    impl Surroundings for Game {
+        fn script(&mut self, _: Name) -> Option<Script> {
+            None
+        }
+
+        fn describe(&self, _: Option<Handle>) -> String {
+            String::new()
+        }
+
+        fn is_kind(&self, _: Handle, _: Name) -> Option<bool> {
+            None
+        }
+    }
+
+    impl Host for Game {
+        type Deed = u64;
+
+        fn requests(&mut self) -> &mut Vec<Request> {
+            &mut self.requests
+        }
+
+        fn later(&mut self) -> &mut Later<u64> {
+            &mut self.later
+        }
+
+        fn logs(&mut self) -> &mut Logs {
+            &mut self.logs
+        }
+
+        fn add_what_is_due(&mut self, clocks: &Clocks) {
+            self.now += u64::from(clocks.played);
+        }
+
+        fn carry_out(&mut self, _: StackId, deed: &mut u64) -> Done {
+            self.done.push(*deed);
+            Done::Unnoticed
+        }
+
+        fn finished(&mut self, _: Finished) {}
+    }
+
+    fn scripts(update_budget: f32) -> Scripts<Game> {
+        let limits = Limits { update_budget, script_budget: f32::NAN, ..Limits::default() };
+        Scripts::new(limits, &Loading { budget: 1e9 }, Natives::default())
+    }
+
+    #[test]
+    fn times_are_kept_within_limits() {
+        let budgets = [0.0, 1.2, 99.0].map(|budget| scripts(budget).limits.update_budget.to_bits());
+        assert_eq!(budgets, [0.1_f32, 1.2, 10.0].map(f32::to_bits));
+        let scripts = scripts(1.2);
+        assert_eq!(scripts.limits.script_budget.to_bits(), 0.1_f32.to_bits());
+        assert_eq!(scripts.loading, Duration::from_secs(10));
+    }
+
+    #[test]
+    fn a_menu_stops_only_one_clock() {
+        let mut scripts = scripts(1.2);
+        for (seconds, is_in_menu) in [(0.25, false), (0.5, true), (-3.0, false)] {
+            scripts.tick(seconds, is_in_menu, 1.5);
+        }
+        assert_eq!(*scripts.clocks(), Clocks { played: 250, with_menus: 750, calendar: 1500 });
+        scripts.freeze();
+        scripts.tick(1.0, false, 2.0);
+        assert_eq!(*scripts.clocks(), Clocks { played: 250, with_menus: 750, calendar: 2000 });
+    }
+
+    #[test]
+    fn deeds_wait_for_the_next_frame_and_casts_for_the_end_of_menus() {
+        let (mut scripts, mut game) = (scripts(1.2), Game::default());
+        let mut now = || Duration::ZERO;
+        for (line, deed) in [(Line::Changes, 1), (Line::Casts, 2)] {
+            game.later.put_off(line, StackId(0), deed).unwrap();
+        }
+        scripts.freeze();
+        scripts.do_few_deeds(&mut game, &mut now);
+        assert!(game.done.is_empty());
+        scripts.thaw();
+        game.later.put_off(Line::Changes, StackId(0), 3).unwrap();
+        // What was there when everything stood still had its turn, and waits for the next one.
+        scripts.do_few_deeds(&mut game, &mut now);
+        assert_eq!(game.done, [3]);
+        scripts.do_deeds(&mut game, &mut now);
+        assert_eq!(game.done, [3, 2, 1]);
+    }
+
+    #[test]
+    fn one_deed_is_done_however_long_it_takes() {
+        let (mut scripts, mut game) = (scripts(1.2), Game::default());
+        (0..5).for_each(|deed| game.later.put_off(Line::Changes, StackId(0), deed).unwrap());
+        // A clock on which 0.3 milliseconds pass each time that somebody looks at it. Changes get half a millisecond.
+        let mut looks = 0;
+        let mut now = || {
+            looks += 1;
+            Duration::from_micros(300 * looks)
+        };
+        scripts.do_deeds(&mut game, &mut now);
+        assert_eq!(game.done, [0, 1]);
+        scripts.do_few_deeds(&mut game, &mut now);
+        assert_eq!(game.done, [0, 1], "what is left over waits until the other queue had its turn");
+        scripts.do_few_deeds(&mut game, &mut now);
+        assert_eq!(game.done, [0, 1, 2]);
+    }
+
+    #[test]
+    fn nothing_is_left_of_the_last_game() {
+        let (mut scripts, mut game) = (scripts(1.2), Game::default());
+        scripts.tick(1.0, false, 0.0);
+        game.later.put_off(Line::Casts, StackId(0), 1).unwrap();
+        game.requests.push(Request::Return { stack: StackId(3), value: Value::None });
+        assert!(game.logs.open_user(Name::new("Mine")));
+        scripts.begin_anew(&mut game);
+        assert_eq!((game.later, game.requests), (Later::default(), vec![]));
+        assert_eq!(game.logs.users().count(), 0);
+        assert_eq!(scripts.clocks().played, 1000);
+    }
 }

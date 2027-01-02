@@ -529,7 +529,9 @@ impl<E: Surroundings> Execution<'_, E> {
         };
 
         let (is_latent, mut complaints) = (native.is_latent(), Vec::new());
-        let outcome = native.call(&mut Call::new(self.id, &mut complaints), self.engine, script, arguments);
+        let mut call = Call::new(self.id, &mut complaints);
+        let outcome = native.call(&mut call, self.engine, script, arguments);
+        let answer = call.into_answer();
         if is_latent {
             self.stack.state = State::Latent;
             self.leave(object);
@@ -542,7 +544,13 @@ impl<E: Surroundings> Execution<'_, E> {
                 let result = self.machine.variable_from(self.engine, value, function.returns);
                 return Ok(Some(result.unwrap_or_default()));
             }
-            Ok(Outcome::Waiting) => return Ok(None),
+            Ok(Outcome::Waiting) => {
+                if let Some(value) = answer {
+                    let result = self.machine.variable_from(self.engine, value, function.returns);
+                    self.end_latent(result.unwrap_or_default());
+                }
+                return Ok(None);
+            }
             Err(CallError::NotStarted) => format!("Latent function {name} did not successfully start - aborting call"),
             Err(error @ (CallError::NoObject | CallError::Argument(_) | CallError::Count { .. })) => {
                 format!("Unable to call {name} - {error}")
