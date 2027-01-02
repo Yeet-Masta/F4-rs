@@ -6,9 +6,7 @@
 use std::{
     collections::HashMap,
     ffi::c_void,
-    sync::{
-        Mutex, MutexGuard, OnceLock, PoisonError,
-    },
+    sync::{Mutex, MutexGuard, OnceLock, PoisonError},
 };
 
 use f4_core::random::Random;
@@ -129,6 +127,14 @@ struct Shared {
     cell_behind: Object,
     place_behind: Object,
     arrivals: Vec<[f32; 6]>,
+    /// The only model, if not the things themselves are their models.
+    node: Object,
+    /// Whether things have a behavior graph, and whether that has the animation that they need.
+    graph: Option<bool>,
+    is_in_workshop: bool,
+    changes: HashMap<u32, u32>,
+    /// The models of the stages of what breaks.
+    models: Vec<Object>,
 }
 
 fn shared() -> MutexGuard<'static, Shared> {
@@ -144,6 +150,36 @@ pub fn actor(id: u32) -> Object {
 }
 pub fn body() -> Option<u32> {
     shared().body
+}
+pub fn node() -> Object {
+    shared().node
+}
+pub fn set_node(node: Object) {
+    shared().node = node;
+}
+pub fn model() -> Option<bool> {
+    shared().graph
+}
+pub fn is_in_workshop() -> bool {
+    shared().is_in_workshop
+}
+pub fn set_model(graph: Option<bool>, is_in_workshop: bool) {
+    let mut shared = shared();
+    (shared.graph, shared.is_in_workshop) = (graph, is_in_workshop);
+}
+pub fn change(thing: u32, bits: u32, is_set: bool) {
+    let mut shared = shared();
+    let changes = shared.changes.entry(thing).or_default();
+    *changes = if is_set { *changes | bits } else { *changes & !bits };
+}
+pub fn changes_of(thing: u32) -> u32 {
+    shared().changes.get(&thing).copied().unwrap_or(0)
+}
+pub fn stage_of_model(model: Object) -> usize {
+    shared().models.iter().position(|&other| other == model).unwrap()
+}
+pub fn set_models(models: Vec<Object>) {
+    shared().models = models;
 }
 pub fn cell_behind() -> Object {
     let (shared, is_interior) = (shared(), !answers::one_in(4, answers::Question::CellInterior, THING, 0));
@@ -237,6 +273,19 @@ impl Kinds {
         const ONLY_TAKE_PART: [&[u8; 4]; 6] = [b"KEYM", b"LVLI", b"WATR", b"FACT", b"KYWD", b"NPC_"];
         self.all.iter().filter(|kind| !ONLY_TAKE_PART.contains(&&kind.tag.0)).collect()
     }
+
+    /// One that can be used. The types with which most can happen are three times as likely as others.
+    pub fn any(&self, random: &mut Random) -> &Kind {
+        const RICH: [&[u8; 4]; 5] = [b"CONT", b"DOOR", b"FURN", b"TERM", b"ACTI"];
+        let usable = self.usable();
+        let mut types: Vec<_> = usable.iter().map(|kind| kind.tag).collect();
+        types.sort_unstable();
+        types.dedup();
+        types.extend([RICH, RICH].into_iter().flatten().map(|&tag| Tag(tag)));
+        let tag = types[random.below(types.len() as u32) as usize];
+        let kinds: Vec<_> = usable.into_iter().filter(|kind| kind.tag == tag).collect();
+        kinds[random.below(kinds.len() as u32) as usize]
+    }
 }
 
 const VERSION: u16 = 131;
@@ -272,8 +321,59 @@ fn labels(labels: &[u32]) -> Vec<u8> {
     if labels.is_empty() { Vec::new() } else { [number(b"KSIZ", labels.len() as u32), field(b"KWDA", &bytes)].concat() }
 }
 
+/// The flag of a form that only children can use.
+const FOR_CHILDREN: u32 = 1 << 29;
+
+/// Makes terminals and furniture of all kinds.
+fn add_seats(game: &Game, all: &mut Vec<Kind>, random: &mut Random, keywords: &[u32; label::COUNT], water: usize) {
+    for place in 0..30 {
+        let kind = [0, 1 << 30, 1 << 31, 3 << 30, 1 << 30][random.below(5) as usize];
+        let mut marks = Vec::new();
+        for label in [label::NO_WORKBENCH, label::POWER_ARMOR, label::NOT_FOR_PLAYER, label::NO_SEAT] {
+            if random.below(5) == 0 {
+                marks.push(label);
+            }
+        }
+        let mut data = labels(&marks.iter().map(|&place| keywords[place]).collect::<Vec<_>>());
+        data.extend(number(b"MNAM", kind | 1));
+        let bench = [0, 0, 0, 2, 7, 8, 5][random.below(7) as usize];
+        data.extend(field(b"WBDT", &[bench]));
+        if place % 6 == 0 {
+            data.extend(text(b"ATTX", "Rest"));
+        }
+        let is_terminal = place < 6;
+        let is_wet = !is_terminal && place % 5 == 0;
+        if is_wet {
+            data.extend(number(b"WNAM", all[water].id));
+        }
+        let tag = if is_terminal { b"TERM" } else { b"FURN" };
+        let flags = if random.below(2) == 0 { FOR_CHILDREN } else { 0 };
+        let new = add(game, all, tag, flags, if is_terminal { "Computer" } else { "Chair" }, data);
+        if is_wet {
+            link(all[new].form, &all[water]);
+        }
+    }
+}
+
+/// Reads all kinds with our own code.
+fn read_back(all: &[Kind]) -> Forms {
+    let header = |tag: &[u8; 4], size: usize, numbers: [u32; 4]| {
+        let numbers = numbers.into_iter().flat_map(u32::to_le_bytes);
+        tag.iter().copied().chain((size as u32).to_le_bytes()).chain(numbers).collect::<Vec<u8>>()
+    };
+    let mut plugin = header(b"TES4", 0, [1, 0, 0, VERSION.into()]);
+    for kind in all {
+        plugin.extend(header(&kind.tag.0, kind.data.len(), [kind.flags, kind.id, 0, VERSION.into()]));
+        plugin.extend(&kind.data);
+    }
+    let mut forms = Forms::default();
+    let made_up =
+        Plugin { name: "made up.esm".to_owned(), header: Header::default(), slot: Slot::Normal(0), masters: vec![] };
+    forms.load(&made_up, &plugin, None).unwrap();
+    forms
+}
+
 fn make_kinds(game: &Game) -> Kinds {
-    const FOR_CHILDREN: u32 = 1 << 29;
     let mut all = Vec::new();
     let all = &mut all;
     let random = &mut Random::new(7);
@@ -339,33 +439,7 @@ fn make_kinds(game: &Game) -> Kinds {
             }
         }
     }
-    for place in 0..30 {
-        let kind = [0, 1 << 30, 1 << 31, 3 << 30, 1 << 30][random.below(5) as usize];
-        let mut marks = Vec::new();
-        for label in [label::NO_WORKBENCH, label::POWER_ARMOR, label::NOT_FOR_PLAYER, label::NO_SEAT] {
-            if random.below(5) == 0 {
-                marks.push(label);
-            }
-        }
-        let mut data = labels(&marks);
-        data.extend(number(b"MNAM", kind | 1));
-        let bench = [0, 0, 0, 2, 7, 8, 5][random.below(7) as usize];
-        data.extend(field(b"WBDT", &[bench]));
-        if place % 6 == 0 {
-            data.extend(text(b"ATTX", "Rest"));
-        }
-        let is_terminal = place < 6;
-        let is_wet = !is_terminal && place % 5 == 0;
-        if is_wet {
-            data.extend(number(b"WNAM", all[water].id));
-        }
-        let tag = if is_terminal { b"TERM" } else { b"FURN" };
-        let flags = if random.below(2) == 0 { FOR_CHILDREN } else { 0 };
-        let new = add(game, all, tag, flags, if is_terminal { "Computer" } else { "Chair" }, data);
-        if is_wet {
-            link(all[new].form, &all[water]);
-        }
-    }
+    add_seats(game, all, random, &keywords, water);
     for place in 0..2_u32 {
         let mut data = vec![0; 64];
         data[12..16].copy_from_slice(&(place * 2).to_le_bytes());
@@ -378,19 +452,7 @@ fn make_kinds(game: &Game) -> Kinds {
         add(game, all, tag, 0, if tag == b"IDLM" { "" } else { "Object" }, vec![]);
     }
 
-    let header = |tag: &[u8; 4], size: usize, numbers: [u32; 4]| {
-        let numbers = numbers.into_iter().flat_map(u32::to_le_bytes);
-        tag.iter().copied().chain((size as u32).to_le_bytes()).chain(numbers).collect::<Vec<u8>>()
-    };
-    let mut plugin = header(b"TES4", 0, [1, 0, 0, VERSION.into()]);
-    for kind in all.iter() {
-        plugin.extend(header(&kind.tag.0, kind.data.len(), [kind.flags, kind.id, 0, VERSION.into()]));
-        plugin.extend(&kind.data);
-    }
-    let mut forms = Forms::default();
-    let made_up =
-        Plugin { name: "made up.esm".to_owned(), header: Header::default(), slot: Slot::Normal(0), masters: vec![] };
-    forms.load(&made_up, &plugin, None).unwrap();
+    let forms = read_back(all);
     let id = |place: usize| all[place].id;
     Kinds {
         forms,
@@ -504,6 +566,9 @@ pub fn alone() -> (MutexGuard<'static, Game>, &'static Kinds) {
         drop(shared);
         assert!(PARTS.set(kinds).is_ok());
     });
+    stand_ins::put_in(&mut game);
+    set_node(0);
+    shared().changes.clear();
     (game, PARTS.get().unwrap())
 }
 
@@ -519,6 +584,8 @@ pub struct Stage<'g> {
     pub terminals: TerminalLevels,
     pub theirs: HashMap<u32, Object>,
     pub keys: HashMap<u32, ReferenceKey>,
+    /// What the records of the things would say about their parents.
+    parents: HashMap<u32, ActivateParents>,
 }
 
 impl<'g> Stage<'g> {
@@ -570,6 +637,7 @@ impl<'g> Stage<'g> {
             terminals: game.settings(0),
             theirs: shared().actors.clone(),
             keys: actors.into_iter().collect(),
+            parents: HashMap::new(),
         };
         this.add(THING, kind);
         this.add_neighbors(kind, random);
@@ -580,7 +648,7 @@ impl<'g> Stage<'g> {
     }
 
     /// Puts a thing into both worlds.
-    fn add(&mut self, id: u32, kind: &Kind) {
+    pub fn add(&mut self, id: u32, kind: &Kind) {
         /// It is ready for use, and never moves between those that are there for now and for good.
         const IS_READY: u32 = 1 << 3;
         const IS_PERSISTENT: u16 = 1 << 6;
@@ -645,11 +713,12 @@ impl<'g> Stage<'g> {
         write(data, 4, delay);
         call!(self.game, 0x1_4008_ef60, fn(Object, bool), list, is_only_for_parents);
         call!(self.game, 0x1_4008_f080, fn(Object, Object), self.list(parent), self.theirs[&child]);
-        let record = ActivateParents {
-            flags: is_only_for_parents.into(),
-            parents: vec![(Some(Link::new(FormId(parent))), delay)],
-        };
-        self.uses.parents.add(self.keys[&child], FormId(child), &record);
+        let record = self.parents.entry(child).or_insert_with(|| ActivateParents { flags: 0, parents: Vec::new() });
+        record.flags = is_only_for_parents.into();
+        let link = Some(Link::new(FormId(parent)));
+        record.parents.retain(|&(other, _)| other != link);
+        record.parents.push((link, delay));
+        self.uses.parents.add(self.keys[&child], FormId(child), record);
     }
 
     /// Writes what the game itself reads about people.
@@ -662,11 +731,13 @@ impl<'g> Stage<'g> {
                 self.references.actor(self.keys[&id]).unwrap(),
             );
             static MINDS: OnceLock<[Object; 3]> = OnceLock::new();
-            let minds = MINDS.get_or_init(|| [PLAYER, NEIGHBOR, COMPANION].map(|id| {
-                let mind = zeroed(0x100);
-                write(mind, 0, id);
-                mind
-            }));
+            let minds = MINDS.get_or_init(|| {
+                [PLAYER, NEIGHBOR, COMPANION].map(|id| {
+                    let mind = zeroed(0x100);
+                    write(mind, 0, id);
+                    mind
+                })
+            });
             let mind = minds.iter().copied().find(|&mind| read::<u32>(mind, 0) == id).unwrap();
             write(who, MIND, if user.has_mind { mind } else { 0 });
             const STATE: usize = 0x134;
@@ -720,10 +791,7 @@ impl<'g> Stage<'g> {
         const OPEN: u8 = 4;
         let actions = u8::from(random.below(8) > 0) | if random.below(2) == 0 { OPEN } else { 0 };
         self.references.get_mut(key).unwrap().actions = actions;
-        // The game makes room for the actions when somebody used it.
-        call!(self.game, 0x1_4009_69c0, fn(Object, u32, Object), list, 2, theirs);
-        const ACTIONS: usize = 0x18;
-        write(call!(self.game, 0x1_4004_36a0, fn(Object, u8) -> Object, list, 0xd), ACTIONS, actions);
+        self.write_actions(THING);
 
         let limits = [0, 0, 0, 0, 0, Uses::IS_BLOCKED, Uses::IS_IGNORED][random.below(7) as usize];
         if limits != 0 {
@@ -734,7 +802,7 @@ impl<'g> Stage<'g> {
         if is_door && random.below(3) > 0 {
             self.lead(random);
         }
-        if random.below(2) == 0 {
+        if random.below(4) > 0 {
             self.lock(random);
         }
         if random.below(2) == 0 {
@@ -762,6 +830,16 @@ impl<'g> Stage<'g> {
         }
     }
 
+    /// Gives the thing in the game the same actions as ours.
+    pub fn write_actions(&self, id: u32) {
+        const ACTIONS: usize = 0x18;
+        let list = self.list(id);
+        // The game makes room for the actions when somebody used it.
+        call!(self.game, 0x1_4009_69c0, fn(Object, u32, Object), list, 2, self.theirs[&id]);
+        let actions = self.references.get(self.keys[&id]).unwrap().actions;
+        write(call!(self.game, 0x1_4004_36a0, fn(Object, u8) -> Object, list, 0xd), ACTIONS, actions);
+    }
+
     /// Lets the thing, which is a door, lead to the other one.
     fn lead(&mut self, random: &mut Random) {
         const SIZE: usize = 0x28;
@@ -783,7 +861,7 @@ impl<'g> Stage<'g> {
     }
 
     fn lock(&mut self, random: &mut Random) {
-        let level = [0, 25, 50, 75, 100, 251, 252, 253, 254, 255][random.below(10) as usize];
+        let level = [0, 25, 50, 75, 100, 251, 252, 253, 254, 255, 255, 255][random.below(12) as usize];
         let flags = u8::from(random.below(5) > 0) | if random.below(3) == 0 { Lock::IS_LEVELED } else { 0 };
         let has_key = random.below(2) == 0;
         let theirs = call!(self.game, 0x1_4047_fd20, fn(Object) -> Object, self.theirs[&THING]);

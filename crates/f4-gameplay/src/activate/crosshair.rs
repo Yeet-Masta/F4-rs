@@ -7,7 +7,10 @@ use f4_forms::{
     item::Book,
     landscape::Tree,
 };
-use f4_world::{ReferenceKey, lock::{Difficulty, Lock}};
+use f4_world::{
+    ReferenceKey,
+    lock::{Difficulty, Lock},
+};
 
 use super::{
     Activation, Surroundings, Word, items,
@@ -141,11 +144,9 @@ impl<S: Surroundings> Activation<'_, S> {
             // The original leaves the text empty and still shows it.
             return Some(String::new());
         }
-        let name =
-            if leads_somewhere { self.surroundings.place_behind(thing) } else { self.surroundings.name(thing) };
-        let locked = self.locked(thing).filter(|_| {
-            !self.surroundings.can_pass_lock(self.player.key, thing, true, true)
-        });
+        let name = if leads_somewhere { self.surroundings.place_behind(thing) } else { self.surroundings.name(thing) };
+        let locked =
+            self.locked(thing).filter(|_| !self.surroundings.can_pass_lock(self.player.key, thing, true, true));
         if let Some(lock) = locked {
             let difficulty = self.difficulty(&lock, Some(thing));
             if difficulty.is_closed_for_good() {

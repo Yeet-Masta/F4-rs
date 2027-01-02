@@ -8,7 +8,7 @@ settings! {
     /// How areas are made.
     pub struct Areas {
         /// How far a line reaches to its sides.
-        line_width: f32 = Ini("fLinePrimitiveWidth:Display", 2.0),
+        line_width: f32 = Ini("fLinePrimitiveWidth:Display", 8.0),
     }
 }
 

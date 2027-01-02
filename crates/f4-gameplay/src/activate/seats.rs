@@ -107,9 +107,8 @@ impl<S: Surroundings> Activation<'_, S> {
     /// kind to make other furniture of it.
     pub(super) fn is_workbench(&self, furniture: &Furniture, thing: ReferenceKey) -> bool {
         let label = self.labels.is_no_workbench;
-        let is_other = || {
-            label.is_some_and(|label| self.surroundings.has_keyword(thing, label)) && has_label(furniture, label)
-        };
+        let is_other =
+            || label.is_some_and(|label| self.surroundings.has_keyword(thing, label)) && has_label(furniture, label);
         furniture.workbench != 0 && !is_other()
     }
 

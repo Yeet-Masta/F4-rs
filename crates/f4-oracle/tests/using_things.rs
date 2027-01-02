@@ -10,12 +10,14 @@ mod answers;
 mod stage;
 #[path = "using_things/stand_ins.rs"]
 mod stand_ins;
+#[path = "using_things/themselves.rs"]
+mod themselves;
 
 use std::collections::{BTreeMap, HashMap};
 
 use f4_core::random::Random;
 use f4_forms::{FormId, FormType, Link, activator::Terminal};
-use f4_gameplay::activate::{Arrival, Labels, Notice, Outcome, Refusal, Remark, Request, Use, Word};
+use f4_gameplay::activate::{Arrival, Outcome, Refusal, Remark, Request, Use, Word};
 use f4_oracle::game::{Game, game, text};
 use f4_world::{ReferenceKey, events::Event};
 use proptest::prelude::*;
@@ -161,7 +163,8 @@ fn text_in_game(game: &Game, thing: Object) -> Option<String> {
 
 /// Random people around a random thing, and who uses it how.
 fn any_use(stage: &Stage<'_>, random: &mut Random) -> Use {
-    let users = [None, Some(PLAYER), Some(PLAYER), Some(PLAYER), Some(NEIGHBOR), Some(NEIGHBOR), Some(COMPANION), Some(SEAT)];
+    let users =
+        [None, Some(PLAYER), Some(PLAYER), Some(PLAYER), Some(NEIGHBOR), Some(NEIGHBOR), Some(COMPANION), Some(SEAT)];
     let by = users[random.below(8) as usize].map(|id| stage.keys[&id]);
     Use {
         by,
@@ -200,8 +203,7 @@ fn compare_use(seed: u32, counts: &mut BTreeMap<String, u32>) {
     let (game, kinds) = alone();
     let random = &mut Random::new(seed);
     answers::begin(random.number());
-    let usable = kinds.usable();
-    let kind = usable[random.below(usable.len() as u32) as usize];
+    let kind = kinds.any(random);
     let mut stage = Stage::new(&game, kinds, kind, random);
     let mut how = any_use(&stage, random);
     if kind.tag == Terminal::TAG && how.by == Some(stage.keys[&SEAT]) {
@@ -249,8 +251,7 @@ proptest! {
         let (game, kinds) = alone();
         let random = &mut Random::new(seed);
         answers::begin(random.number());
-        let usable = kinds.usable();
-        let kind = usable[random.below(usable.len() as u32) as usize];
+        let kind = kinds.any(random);
         let mut stage = Stage::new(&game, kinds, kind, random);
         let (key, theirs) = (stage.keys[&THING], stage.theirs[&THING]);
         let (ours, is_crime) = stage.with(&mut Vec::new(), |rules| (rules.text(key, None), rules.is_crime(key)));
@@ -266,8 +267,7 @@ proptest! {
         let (game, kinds) = alone();
         let random = &mut Random::new(seed);
         answers::begin(random.number());
-        let usable = kinds.usable();
-        let kind = usable[random.below(usable.len() as u32) as usize];
+        let kind = kinds.any(random);
         let mut stage = Stage::new(&game, kinds, kind, random);
         let who = stage.references.actor(stage.keys[&COMPANION]).unwrap();
         let key = stage.keys[&THING];
@@ -325,21 +325,80 @@ fn words_are_those_of_the_game() {
     }
 }
 
+/// What has to happen with things of each type, in the words of the lines that are compared.
+const EXPECTED: [(&str, &[&str]); 12] = [
+    ("ACTI", &["activated", "left", "guards", "used", "quests", "dispel", "trespass", "swing", "water", "command"]),
+    (
+        "CONT",
+        &[
+            "container",
+            "open",
+            "pick",
+            "lock",
+            "take out",
+            "steal",
+            "show No bobby pins.",
+            "show Only Old Key can unlock.",
+            "show This cannot",
+            "show This is opened with",
+            "show This is unlocked elsewhere.",
+            "show Unlocked with Old Key.",
+            "show Your perception is too low.",
+        ],
+    ),
+    ("DOOR", &["through", "place", "way", "menu sound", "door sound", "escape true", "escape false"]),
+    (
+        "FURN",
+        &[
+            "sit",
+            "get up",
+            "stop waiting",
+            "sleep",
+            "jail",
+            "camera",
+            "workbench",
+            "animate",
+            "show You cannot use this while in combat.",
+            "show No pieces equipped on Power Armor to modify.",
+            "show You have no armor to modify.",
+            "show You have no weapons to modify.",
+        ],
+    ),
+    (
+        "TERM",
+        &[
+            "sit",
+            "show Old Key needed for terminal.",
+            "show Password Required",
+            "show This object is already in use by someone else.",
+            "show This terminal has locked you out.",
+            "show Your intelligence is too low.",
+        ],
+    ),
+    ("FLOR", &["give", "give list", "harvest", "steal", "redraw", "menu sound"]),
+    ("TREE", &["give", "give list", "harvest"]),
+    ("TACT", &["hush", "talk"]),
+    ("BOOK", &["read", "take"]),
+    ("NOTE", &["note"]),
+    ("LIGH", &["take", "swing"]),
+    ("MISC", &["take"]),
+];
+
 /// What the tests ask for happens often enough to be worth something: every kind of thing does what it can do.
 #[test]
 #[ignore = "needs the game's executable"]
 fn everything_happens() {
     let mut counts = BTreeMap::new();
-    for seed in 0..6_000 {
+    for seed in 0..20_000 {
         compare_use(seed, &mut counts);
     }
-    let total = |what: &str| counts.iter().filter(|(line, _)| line[5..] == *what).map(|(_, count)| count).sum::<u32>();
-    const ALL: &[&str] = &["activated", "left", "lock", "guards"];
-    for what in ALL {
-        assert!(total(what) > 5, "{what}: {counts:#?}");
+    for (tag, lines) in EXPECTED {
+        for line in lines {
+            let count = counts.get(&format!("{tag} {line}")).copied().unwrap_or(0);
+            assert!(count > 0, "{tag} {line}");
+        }
     }
     if std::env::var_os("F4_SHOW").is_some() {
         println!("{counts:#?}");
     }
-    let _ = (Notice::IsInUse, Labels::default());
 }

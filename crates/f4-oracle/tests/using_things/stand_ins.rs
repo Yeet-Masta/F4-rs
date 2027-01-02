@@ -1,7 +1,10 @@
 //! What the game calls while something is used and what is not under test. Each stand-in gives an [answer](super::answers),
 //! or writes down what the game did.
 
-use std::ffi::{c_char, c_void};
+use std::{
+    ffi::{c_char, c_void},
+    sync::OnceLock,
+};
 
 use f4_oracle::game::{Game, text};
 
@@ -313,6 +316,10 @@ extern "win64" fn escape(_: Object, begins: bool, is_over: bool) {
 }
 /// The thing whose animations the game looks for. Meshes are the things themselves here.
 extern "win64" fn mesh(thing: Object) -> Object {
+    let node = stage::node();
+    if node != 0 {
+        return node;
+    }
     if answers::movement(id_of(thing)).is_some() { thing } else { 0 }
 }
 extern "win64" fn animations(mesh: Object) -> Object {
@@ -326,6 +333,7 @@ extern "win64" fn animation(manager: Object, name: &Object) -> Object {
     let opens = std::ptr::from_ref(name).addr() == OPENING;
     let sequence = stage::zeroed(0x100);
     let wanted = if opens { 1 } else { 2 };
+    write(sequence, 0, wanted);
     write(sequence, PLAYS, u32::from(answers::movement(id_of(manager)) == Some(wanted)));
     sequence
 }
@@ -336,7 +344,7 @@ extern "win64" fn dropped_weapon(_: Object, weapon: &mut Object, _: Object) {
     *weapon = if one_in(2, Question::HasDropped, stage::COMPANION, 0) { stage::new_reference() } else { 0 };
 }
 extern "win64" fn dropped_shield(_: Object, _: &mut Object) {}
-extern "win64" fn ashes_of<'a>(_: Object, handle: &'a mut u32) -> &'a mut u32 {
+extern "win64" fn ashes_of(_: Object, handle: &mut u32) -> &mut u32 {
     *handle = stage::body().map_or_else(stage::no_handle, stage::handle);
     handle
 }
@@ -371,6 +379,157 @@ extern "win64" fn race(who: Object) -> Object {
 extern "win64" fn collect_animations(_: Object, _: u32, _: bool, _: u32, _: u32, who: Object) -> bool {
     !one_in(3, Question::KnowsHow, id_of(who), 0)
 }
+
+// What only happens when something opens or breaks.
+
+extern "win64" fn add_change(thing: Object, changes: u32) -> bool {
+    stage::change(id_of(thing), changes, true);
+    true
+}
+extern "win64" fn remove_change(thing: Object, changes: u32) {
+    stage::change(id_of(thing), changes, false);
+}
+extern "win64" fn has_change(_: Object, thing: Object, changes: u32) -> bool {
+    stage::changes_of(id_of(thing)) & changes != 0
+}
+extern "win64" fn play(thing: Object, _: Object, sequence: Object, _: Object, at_once: bool) {
+    assert_ne!(thing, 0);
+    note!("play {} {at_once}", read::<u32>(sequence, 0) == 1);
+}
+extern "win64" fn has_graph(_: Object) -> bool {
+    stage::model().is_some()
+}
+extern "win64" fn graph_moves(_: Object, _: bool) -> bool {
+    stage::model() == Some(true)
+}
+extern "win64" fn is_in_workshop(_: Object) -> bool {
+    stage::is_in_workshop()
+}
+extern "win64" fn opened(thing: &Object, by: &Object, is_open: bool) {
+    note!("opened {:x} {:x} {is_open}", id_of(*thing), id_of(*by));
+}
+extern "win64" fn alert(_: Object, _: Object) {
+    note!("alert");
+}
+extern "win64" fn enter_in_the_dark(_: bool, _: f32, callback: Object) {
+    note!("enter true{}", if callback == 0 { " without a callback" } else { "" });
+}
+extern "win64" fn enter(_: Object, handle: &u32) {
+    assert_ne!(stage::thing_of(*handle), 0);
+    note!("enter false");
+}
+extern "win64" fn view(door: u32, is_open: bool) {
+    note!("view {door:x} {is_open}");
+}
+extern "win64" fn sound_at(thing: Object, sound: Object) {
+    note!("sound {sound:x} {:x}", id_of(thing));
+}
+extern "win64" fn close_later(thing: Object) {
+    note!("close later {:x}", id_of(thing));
+}
+extern "win64" fn light_on(thing: Object) {
+    note!("light {:x} true", id_of(thing));
+}
+extern "win64" fn light_off(thing: Object) {
+    note!("light {:x} false", id_of(thing));
+}
+extern "win64" fn show_damage(_: Object, number: u32) {
+    note!("shows {number}");
+}
+extern "win64" fn replace_model(_: Object, model: Object) {
+    note!("model {}", stage::stage_of_model(model));
+}
+extern "win64" fn disable(_: Object, _: bool) {
+    note!("disable");
+}
+extern "win64" fn destroy(thing: Object, is_destroyed: bool) {
+    assert!(is_destroyed);
+    note!("destroy {:x}", id_of(thing));
+}
+extern "win64" fn debris(_: Object, _: Object, debris: Object, marks: u32, _: Object, count: u32) -> u32 {
+    note!("debris {debris:x} {count} {marks}");
+    1
+}
+extern "win64" fn explode(_: Object, _: Object, explosion: Object, marks: u32) -> u32 {
+    note!("explode {:x} {marks}", id_of(explosion));
+    1
+}
+extern "win64" fn moves() {
+    note!("moves");
+}
+extern "win64" fn damages_itself(_: Object, _: Object, damage: u32) -> bool {
+    note!("itself {damage}");
+    true
+}
+extern "win64" fn damages_itself_no_more(_: Object, _: Object) -> bool {
+    note!("itself 0");
+    true
+}
+extern "win64" fn is_threat(_: Object, _: Object, explosion: Object, time: f32) {
+    note!("threat {:x} {time}", id_of(explosion));
+}
+extern "win64" fn is_no_threat(_: Object, _: Object) {
+    note!("no threat");
+}
+extern "win64" fn is_broken(_: &Object, from: u32, to: u32) {
+    note!("stages {from} {to}");
+}
+extern "win64" fn will_explode(_: Object, explosion: Object, time: f32) {
+    note!("soon {:x} {time}", id_of(explosion));
+}
+
+/// What stands in when something opens or closes, or breaks. The functions of the game for both are then its own again.
+const BY_THEMSELVES: &[(usize, *const c_void)] = &[
+    (0x1_4015_2950, add_change as *const c_void),
+    (0x1_4015_29b0, remove_change as *const c_void),
+    (0x1_40cd_cf40, has_change as *const c_void),
+    (0x1_4014_3f60, play as *const c_void),
+    (0x1_4081_cdb0, has_graph as *const c_void),
+    (0x1_4014_4150, graph_moves as *const c_void),
+    (0x1_401f_2e00, is_in_workshop as *const c_void),
+    (0x1_4043_6b30, opened as *const c_void),
+    (0x1_40d5_a190, nothing as *const c_void),
+    (0x1_403e_dd20, nothing as *const c_void),
+    (0x1_4014_4e00, nothing as *const c_void),
+    (0x1_4075_7450, nothing as *const c_void),
+    (0x1_4075_75b0, nothing as *const c_void),
+    (0x1_41b9_7e00, nothing as *const c_void),
+    (0x1_40d5_fe90, alert as *const c_void),
+    (0x1_412b_96c0, enter_in_the_dark as *const c_void),
+    (0x1_4033_cd30, enter as *const c_void),
+    (0x1_427b_0320, view as *const c_void),
+    (0x1_4041_08a0, sound_at as *const c_void),
+    (0x1_4014_35d0, close_later as *const c_void),
+    (0x1_403f_8eb0, light_on as *const c_void),
+    (0x1_403f_9030, light_off as *const c_void),
+    (0x1_4013_be80, show_damage as *const c_void),
+    (0x1_4009_5870, replace_model as *const c_void),
+    (0x1_404e_4420, disable as *const c_void),
+    (0x1_403f_3cf0, nothing as *const c_void),
+    (0x1_4015_4110, destroy as *const c_void),
+    (0x1_4013_bc50, debris as *const c_void),
+    (0x1_4013_b930, explode as *const c_void),
+    (0x1_41d7_0e90, moves as *const c_void),
+    (0x1_4013_f0e0, damages_itself as *const c_void),
+    (0x1_4013_ef20, damages_itself_no_more as *const c_void),
+    (0x1_410a_82a0, is_threat as *const c_void),
+    (0x1_410a_7d50, is_no_threat as *const c_void),
+    (0x1_4043_58e0, is_broken as *const c_void),
+    (0x1_4013_dbb0, will_explode as *const c_void),
+    (0x1_4013_c2e0, nothing as *const c_void),
+    (0x1_4013_ca90, nothing as *const c_void),
+    (0x1_4040_4b30, nothing as *const c_void),
+    (0x1_4010_d770, nothing as *const c_void),
+    (0x1_400f_aac0, nothing as *const c_void),
+    (0x1_41d7_10f0, nothing as *const c_void),
+    (0x1_4281_01e0, nothing as *const c_void),
+    (0x1_4041_06d0, nothing as *const c_void),
+];
+
+/// The functions of the game that open and close things, which stand-ins replace only while things are used.
+const OPENERS: [usize; 2] = [0x1_4014_2c10, 0x1_4014_3720];
+/// How many bytes a stand-in overwrites.
+type Start = [u8; 12];
 
 /// Functions of the game and their stand-ins.
 pub const REPLACED: &[(usize, *const c_void)] = &[
@@ -509,10 +668,23 @@ pub const OF_ACTORS: &[(usize, usize, *const c_void)] = &[
     (0x128, 0x120, sit_state as *const c_void),
 ];
 
+/// What the game's [`OPENERS`] begin with.
+static ORIGINALS: OnceLock<[Start; 2]> = OnceLock::new();
+
 /// Puts all of them in the place of the game's functions.
 pub fn put_in(game: &mut Game) {
-    for &(address, stand_in) in REPLACED {
+    // SAFETY: these are functions of the game, which are longer.
+    ORIGINALS.get_or_init(|| OPENERS.map(|address| unsafe { *game.global::<Start>(address) }));
+    for &(address, stand_in) in REPLACED.iter().chain(BY_THEMSELVES) {
         // SAFETY: each stand-in takes what the original does, or less of it, and all tests of this program want them.
         unsafe { game.replace(address, stand_in) };
+    }
+}
+
+/// Gives the game its own functions for opening and closing back, until [`put_in`] is called again.
+pub fn let_things_open(game: &mut Game) {
+    for (address, start) in OPENERS.into_iter().zip(ORIGINALS.get().unwrap()) {
+        // SAFETY: the bytes were there, and nothing else runs in the game.
+        unsafe { *game.global::<Start>(address) = *start };
     }
 }

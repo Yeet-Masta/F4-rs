@@ -73,9 +73,7 @@ impl<S: Surroundings> Activation<'_, S> {
             self.try_lock(thing, &lock);
             return Some(false);
         }
-        let has_lockpick = self.labels.lockpick.is_some_and(|pick| {
-            self.surroundings.has_item(who, Link::new(pick.id))
-        });
+        let has_lockpick = self.labels.lockpick.is_some_and(|pick| self.surroundings.has_item(who, Link::new(pick.id)));
         if !has_lockpick {
             return Some(false);
         }
@@ -98,7 +96,11 @@ impl<S: Surroundings> Activation<'_, S> {
             return true;
         }
         if let Some(sound) = door.open_sound {
-            self.requests.push(if is_player { Request::MenuSound(sound) } else { Request::DoorSound { sound, door: thing } });
+            self.requests.push(if is_player {
+                Request::MenuSound(sound)
+            } else {
+                Request::DoorSound { sound, door: thing }
+            });
         }
         if !is_player {
             if user.fade.is_none() {
@@ -129,7 +131,10 @@ impl<S: Surroundings> Activation<'_, S> {
     /// from this one.
     fn arrival(&self, here: ReferenceKey, exit: &door::Door, opens_by_itself: bool) -> Option<Arrival> {
         let linked = || self.references.key(self.references.linked(here, None)?.id);
-        let door = Some(opens_by_itself).filter(|&is| is).and_then(|_| linked()).or_else(|| self.references.other_door(here))?;
+        let door = Some(opens_by_itself)
+            .filter(|&is| is)
+            .and_then(|_| linked())
+            .or_else(|| self.references.other_door(here))?;
         let [player, here, there] =
             [self.player.key.into(), here, door].map(|key| self.references.get(key).map(|it| (it.position, it.angle)));
         let (position, angle) = place_beyond(player?, here?, there?);

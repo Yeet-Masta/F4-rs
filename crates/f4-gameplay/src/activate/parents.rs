@@ -2,7 +2,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use f4_forms::{FormId, placed::ActivateParents};
+use f4_formats::plugin::Tag;
+use f4_forms::{FormId, FormType, Forms, activator::Flora, landscape::Tree, placed::ActivateParents};
 use f4_world::{Reference, ReferenceKey, References};
 use slotmap::SecondaryMap;
 
@@ -73,25 +74,36 @@ impl Parents {
         self.children.get(&parent).map_or(&[], Vec::as_slice)
     }
 
-    /// Whether something could get a parent without being used by itself in the end. Disabled and deleted things cannot be
-    /// one, nor can what does nothing.
-    pub fn can_be_parent(&self, child: ReferenceKey, parent: ReferenceKey, references: &References) -> bool {
+    /// Whether something could get a parent without being used by itself in the end. What was deleted cannot be one, nor
+    /// can plants and trees.
+    pub fn can_be_parent(
+        &self,
+        child: ReferenceKey,
+        parent: ReferenceKey,
+        references: &References,
+        forms: &Forms,
+    ) -> bool {
         const DELETED: u32 = 1 << 5;
-        /// Something that the game does not show, and for which nobody knows another reason.
+        /// What nothing is known about but that it cannot be a parent.
         const IGNORED: u32 = 1 << 14;
+        const NEVER: [Tag; 2] = [Flora::TAG, Tree::TAG];
         let (Some(child_id), Some(other)) = (references.get(child).map(Reference::id), references.get(parent)) else {
             return false;
         };
-        if other.flags & (DELETED | IGNORED) != 0 || other.id() == child_id {
+        let kind = other.base.and_then(|base| forms.type_of(base.id));
+        if other.flags & (DELETED | IGNORED) != 0 || kind.is_some_and(|kind| NEVER.contains(&kind)) {
             return false;
         }
-        self.has_parent(child, other.id()) || !self.leads_to(other.id(), child_id, references)
+        let all = self.of.get(child).into_iter().flat_map(|child| &child.parents).map(|&(parent, _)| parent);
+        let is_itself = other.id() == child_id;
+        !is_itself
+            && (self.has_parent(child, other.id())
+                || !self.leads_to(all.chain([other.id()]).collect(), child_id, references))
     }
 
-    /// Whether `from` is `to`, or is used when `to` is, maybe through others.
-    fn leads_to(&self, from: FormId, to: FormId, references: &References) -> bool {
+    /// Whether one of these is `to`, or is used when `to` is, maybe through others.
+    fn leads_to(&self, mut open: Vec<FormId>, to: FormId, references: &References) -> bool {
         let mut seen = HashSet::new();
-        let mut open = vec![from];
         while let Some(id) = open.pop() {
             if id == to {
                 return true;
@@ -139,7 +151,8 @@ impl<S: Surroundings> Activation<'_, S> {
             let id = self.references.get(parent).map(Reference::id);
             let children = id.map(|id| (id, self.uses.parents.children(id).to_vec()));
             let mut goes_on = false;
-            for (id, child) in children.into_iter().flat_map(|(id, all)| all.into_iter().map(move |child| (id, child))) {
+            for (id, child) in children.into_iter().flat_map(|(id, all)| all.into_iter().map(move |child| (id, child)))
+            {
                 let Some(child) = self.references.key(child) else { continue };
                 let delay = self.uses.parents.delay(child, id).unwrap_or(0.0);
                 if delay > now {

@@ -248,13 +248,14 @@ impl<S: Surroundings> Activation<'_, S> {
         }
         let actor = how.by.and_then(|by| self.references.actor(by));
         let user = actor.map(|actor| self.surroundings.user(actor)).unwrap_or_default();
-        let task = Task { thing, by: how.by, actor, is_player: self.is_player(how.by), item: how.item, count: how.count };
+        let task =
+            Task { thing, by: how.by, actor, is_player: self.is_player(how.by), item: how.item, count: how.count };
 
         if !how.from_script {
-            if task.is_player {
-                if let Some(outcome) = self.stop_player(thing, base) {
-                    return outcome;
-                }
+            if task.is_player
+                && let Some(outcome) = self.stop_player(thing, base)
+            {
+                return outcome;
             }
             if self.is_out_of_use(thing, base, actor.is_some()) || self.waits_for_others(thing, how.by) {
                 return Outcome::Refused;

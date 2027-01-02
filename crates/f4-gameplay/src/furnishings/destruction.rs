@@ -3,6 +3,8 @@
 //! The health of a thing is a number of points, of which [`Destructible::health`] is all. `None` means that nothing ever
 //! happened to it.
 
+use std::ops::Range;
+
 use f4_core::settings::settings;
 use f4_forms::{
     Forms, Link,
@@ -32,15 +34,15 @@ settings! {
     /// When something that can explode is a threat in a fight.
     pub struct Danger {
         /// How far its explosion has to reach.
-        radius: f32 = Game("fDangerousObjectExplosionRadius", 120.0),
+        radius: f32 = Game("fDangerousObjectExplosionRadius", 100.0),
         /// How much damage its explosion has to do.
-        damage: f32 = Game("fDangerousObjectExplosionDamage", 1.0),
+        damage: f32 = Game("fDangerousObjectExplosionDamage", 25.0),
         /// People flee from what explodes by itself within so many seconds.
-        longest_time: f32 = Game("fCombatThreatTimedExplosionLength", 10.0),
+        longest_time: f32 = Game("fCombatThreatTimedExplosionLength", 7.5),
         /// They also stay away from what explodes after less damage than this.
-        health: f32 = Game("fCombatThreatDangerousObjectHealth", 100.0),
+        health: f32 = Game("fCombatThreatDangerousObjectHealth", 30.0),
         /// For so many seconds.
-        threat_time: f32 = Game("fCombatThreatExplosiveObjectThreatTime", 5.0),
+        threat_time: f32 = Game("fCombatThreatExplosiveObjectThreatTime", 3.0),
     }
 }
 
@@ -49,17 +51,51 @@ settings! {
 pub struct Broken {
     /// How much health is left.
     pub health: f32,
-    /// The stage before, and the one now, each as the number of stages that it went through. What happens is that of each
-    /// stage in between, one after the other.
-    pub stages: std::ops::Range<usize>,
-    /// Which damage of its model is shown from now on, if that changes and the model stays.
-    pub shown_damage: Option<u8>,
-    /// The stage whose model it gets.
-    pub model_of: Option<usize>,
-    /// How much damage it does to itself in each second from now on. `None` if that does not change.
-    pub self_damage: Option<u32>,
+    /// How many stages the thing was through before, and now. Others are told if that changed.
+    pub stages: Range<usize>,
+    /// What happens to the thing, in this order.
+    pub effects: Vec<Effect>,
     /// Whether it is a threat to those who fight near it.
     pub threat: Option<Threat>,
+}
+
+/// Something that happens to a thing that breaks. Stages are numbers of [`Destructible::stages`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Effect {
+    /// It is destroyed, and nobody can use it any more.
+    Destroy,
+    /// The model shows the damage with this number.
+    ShowDamage(u8),
+    /// From now on, it does so much damage to itself in each second. 0 is none.
+    DamageItself(u32),
+    /// It gets the model of a stage.
+    Replace {
+        /// The stage.
+        stage: usize,
+    },
+    /// It vanishes.
+    Disable,
+    /// Pieces of a stage fly off.
+    Debris {
+        /// The stage.
+        stage: usize,
+        /// The number of the damage in the model whose marks say from where. Without marks, they come from the middle.
+        marks: u8,
+    },
+    /// It explodes as a stage says.
+    Explode {
+        /// The stage.
+        stage: usize,
+        /// As for the pieces. Without marks, it explodes anywhere in the box around it.
+        marks: u8,
+    },
+    /// The animation of a stage plays.
+    Animate {
+        /// The stage.
+        stage: usize,
+    },
+    /// Physics moves it from now on.
+    Move,
 }
 
 /// Something that may explode.
@@ -81,19 +117,18 @@ fn whole_percent(percent: f32) -> u8 {
     if percent.abs() < 2_147_483_648.0 { percent.ceil() as i32 as u8 } else { 0 }
 }
 
-/// How many stages something is through, 0 for what is as good as new.
-pub fn stage(thing: &Destructible, health: Option<f32>, full: u32) -> usize {
-    let Some(health) = health else { return 0 };
-    let percent = percent(health, full);
-    thing.stages.iter().take_while(|stage| stage.health >= percent).count()
+/// How many stages something is through, or nothing if it never took any damage.
+pub fn stage(thing: &Destructible, health: Option<f32>) -> Option<usize> {
+    let percent = percent(health?, thing.health);
+    Some(thing.stages.iter().take_while(|stage| stage.health >= percent).count())
 }
 
 /// How much damage something does to itself in each second with so much health.
-pub fn self_damage(thing: &Destructible, health: f32, full: u32) -> u32 {
+pub fn self_damage(thing: &Destructible, health: f32) -> u32 {
     if health == 0.0 {
         return 0;
     }
-    let percent = percent(health, full);
+    let percent = percent(health, thing.health);
     thing.stages.iter().take_while(|stage| stage.health >= percent).last().map_or(0, |stage| stage.self_damage)
 }
 
@@ -164,17 +199,12 @@ impl Danger {
             new_percent = old_percent;
         }
 
-        let gets_worse = new.stages > old.stages;
-        let goes_on = new.self_damage != 0 && left > 0.0;
-        let self_damage = gets_worse.then_some(if goes_on { new.self_damage } else { 0 });
-        let damages_itself = if gets_worse && goes_on { new.self_damage } else { old.self_damage };
-        let shows_more = gets_worse && model_of.is_none() && new.shown_damage > old.shown_damage;
+        let goes_on = new.stages > old.stages && new.self_damage != 0 && left > 0.0;
+        let damages_itself = if goes_on { new.self_damage } else { old.self_damage };
         Some(Broken {
             health: left,
             stages: old.stages..new.stages.max(old.stages),
-            shown_damage: shows_more.then_some(new.shown_damage),
-            model_of,
-            self_damage,
+            effects: effects(thing, left, old, new, model_of),
             threat: self.threat(thing, new_percent, damages_itself != 0, forms),
         })
     }
@@ -224,9 +254,9 @@ impl Danger {
     }
 
     fn is_large(&self, explosion: Link<Explosion>, forms: &Forms) -> bool {
-        forms.get(explosion).is_some_and(|explosion| {
-            self.radius <= explosion.data.outer_radius && self.damage <= explosion.data.damage
-        })
+        forms
+            .get(explosion)
+            .is_some_and(|explosion| self.radius <= explosion.data.outer_radius && self.damage <= explosion.data.damage)
     }
 }
 
@@ -247,6 +277,40 @@ impl Passed {
         }
         self.self_damage = stage.self_damage;
     }
+}
+
+/// What happens between two stages, with so much health left. `model_of` is the stage whose model the thing gets.
+fn effects(thing: &Destructible, left: f32, old: Passed, new: Passed, model_of: Option<usize>) -> Vec<Effect> {
+    let mut effects = Vec::new();
+    if left <= 0.0 {
+        effects.push(Effect::Destroy);
+    }
+    if new.stages <= old.stages {
+        return effects;
+    }
+    if model_of.is_none() && new.shown_damage > old.shown_damage {
+        effects.push(Effect::ShowDamage(new.shown_damage));
+    }
+    effects.push(Effect::DamageItself(if left > 0.0 { new.self_damage } else { 0 }));
+    let mut marks = old.shown_damage;
+    for (stage, it) in thing.stages.iter().enumerate().take(new.stages).skip(old.stages) {
+        if it.model_stage != 0 {
+            marks = it.model_stage;
+        }
+        let has = |flag| it.flags & flag != 0;
+        let happens = [
+            (model_of == Some(stage), Effect::Replace { stage }),
+            (has(stage_flags::DISABLES), Effect::Disable),
+            (has(stage_flags::DESTROYS), Effect::Destroy),
+            (it.debris.is_some() && it.debris_count != 0, Effect::Debris { stage, marks }),
+            (it.explosion.is_some(), Effect::Explode { stage, marks }),
+            // The model that it had until now does not move any more.
+            (it.sequence.is_some() && model_of.is_none_or(|model| stage >= model), Effect::Animate { stage }),
+            (stage + 1 == new.stages && has(stage_flags::MOVES), Effect::Move),
+        ];
+        effects.extend(happens.into_iter().filter_map(|(is_so, effect)| is_so.then_some(effect)));
+    }
+    effects
 }
 
 fn above_zero(health: f32) -> f32 {

@@ -47,14 +47,13 @@ const IS_OPEN_AT_FIRST: u8 = 1 << 3;
 impl Opening {
     /// Whether things of a kind open and close.
     pub fn is_for(kind: Tag) -> bool {
-        const KINDS: [Tag; 6] =
-            [Activator::TAG, Container::TAG, Door::TAG, Light::TAG, Furniture::TAG, Terminal::TAG];
+        const KINDS: [Tag; 6] = [Activator::TAG, Container::TAG, Door::TAG, Light::TAG, Furniture::TAG, Terminal::TAG];
         KINDS.contains(&kind)
     }
 
     /// Whether something of a kind is open, from its [actions](Reference::actions) and what its model does.
     pub fn of(kind: Tag, actions: u8, movement: Option<Movement>) -> Option<Self> {
-        Self::is_for(kind).then(|| match movement {
+        Self::is_for(kind).then_some(match movement {
             Some(Movement::Opening) => Self::Opening,
             Some(Movement::Closing) => Self::Closing,
             Some(Movement::Still) | None if actions & IS_OPEN != 0 => Self::Open,
@@ -99,7 +98,7 @@ pub struct Scene<'a> {
 pub enum Step {
     /// A sound comes from it.
     Sound(Link<Sound>),
-    /// A lamp goes on or off.
+    /// A lamp goes on or off, if it has a model.
     Light {
         /// Whether it is on then.
         is_on: bool,
@@ -182,6 +181,25 @@ impl Opener<'_> {
         steps
     }
 
+    /// Opens or closes something, whatever it was before. Whoever opens it stays who it was.
+    pub fn set(&mut self, thing: ReferenceKey, is_open: bool, at_once: bool) -> Vec<Step> {
+        let mut steps = Vec::new();
+        let Some(base) = self.references.get(thing).and_then(|reference| reference.base) else { return steps };
+        if !self.scene.forms.type_of(base.id).is_some_and(Opening::is_for) {
+            return steps;
+        }
+        self.note(thing, is_open);
+        if let Model::Animated(_) = self.scene.model {
+            self.begin(thing, is_open, at_once, &mut steps);
+            steps.push(Step::Play { opens: is_open, at_once });
+        }
+        if at_once && !matches!(self.scene.model, Model::Graph { .. }) {
+            self.finish(thing, self.uses.openers.get(thing).copied(), is_open, &mut steps);
+            self.uses.openers.remove(thing);
+        }
+        steps
+    }
+
     /// Does what has to be done when the animation of something is over.
     pub fn end(&mut self, thing: ReferenceKey, is_open: bool) -> Vec<Step> {
         let mut steps = Vec::new();
@@ -257,7 +275,8 @@ impl Opener<'_> {
             if let Some(exit) = exit.filter(|exit| exit.cell.is_none()) {
                 // It closes behind whoever goes through.
                 steps.extend(self.swing(thing, by));
-                let is_noticed = door.data.flags & OPENS_BY_ITSELF == 0 && exit.flags & f4_world::door::Door::IS_INSTANT == 0;
+                let is_noticed =
+                    door.data.flags & OPENS_BY_ITSELF == 0 && exit.flags & f4_world::door::Door::IS_INSTANT == 0;
                 steps.push(if is_player { Step::Enter { fades: is_noticed } } else { Step::Alert });
             }
             if !is_see_through(door) {
