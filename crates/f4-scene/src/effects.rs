@@ -292,3 +292,63 @@ fn uncover<K: Copy + PartialEq, N: Copy + PartialEq, C>(
         cover.uncover(people.shader(cover.shader));
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::FormId;
+
+    use super::*;
+    use crate::effects::lead::Lead;
+
+    /// People of a race on which one sees one glow at a time, but for `b`.
+    struct Two(EffectShader);
+
+    impl People<char> for Two {
+        fn can_have_several(&self, who: char) -> bool {
+            who == 'b'
+        }
+
+        fn shader(&self, _: Link<EffectShader>) -> &EffectShader {
+            &self.0
+        }
+    }
+
+    #[test]
+    fn the_last_glow_wins() {
+        let people = Two(EffectShader::default());
+        let mut effects = Effects::<char, u8, u8>::default();
+        let mut numbers = Numbers::default();
+        let mut add = |effects: &mut Effects<_, _, _>, who| {
+            let lead = Lead::own(Some(who), None, false);
+            let mut cover = Cover::new(lead, (Link::new(FormId(1)), &people.0), None);
+            cover.flags |= cover::Flags::STARTED;
+            let number = numbers.take();
+            effects.add(number, Effect::Cover(cover), Some(1), &people);
+            number
+        };
+        let covered = |effects: &Effects<_, _, _>| {
+            let count = |effect: &Effect<char, u8>| match effect {
+                Effect::Cover(cover) => cover.glow.times().covered_by,
+                Effect::Model(_) => 0,
+            };
+            effects.iter().map(|(_, effect)| count(effect)).collect::<Vec<_>>()
+        };
+        let [_, second, third, ..] = ['a', 'a', 'a', 'b', 'b'].map(|who| add(&mut effects, who));
+        assert_eq!(covered(&effects), [2, 1, 0, 0, 0]);
+        assert!(effects.remove(third, &people).is_some());
+        assert_eq!(covered(&effects), [1, 0, 0, 0]);
+        // The second one has to be put on the shapes again.
+        let Some(Effect::Cover(cover)) = effects.get(second) else { panic!("it is gone") };
+        assert!(cover.flags.contains(cover::Flags::RESTARTS));
+        // None of them goes with its cell, as they lead themselves.
+        assert!(effects.leave_cell(1).is_empty());
+        let gone = effects.update(&people, |_, effect, _| effect.target() != Some('b'));
+        assert_eq!((gone.len(), effects.iter().count()), (2, 2));
+    }
+
+    #[test]
+    fn numbers_start_again() {
+        let mut numbers = Numbers { next: Number(u32::MAX - 1) };
+        assert_eq!([numbers.take(), numbers.take()], [Number(u32::MAX - 1), Number(1)]);
+    }
+}

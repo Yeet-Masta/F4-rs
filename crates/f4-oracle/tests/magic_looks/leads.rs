@@ -187,6 +187,7 @@ unsafe extern "win64" fn begin_glow(effect: *mut usize, _: usize) -> *mut usize 
 
 #[test]
 #[ignore = "needs the game's executable and plugins"]
+#[expect(clippy::too_many_lines, reason = "most of it sets up what the game reads")]
 fn magic_says_what_it_looks_like() {
     const PLAYER: usize = 0x1_459d_6fd0;
     const IS_BUSY: usize = 0x1_45aa_4258;

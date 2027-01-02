@@ -130,6 +130,7 @@ impl People<usize> for Races<'_> {
 
 #[test]
 #[ignore = "needs the game's executable and plugins"]
+#[expect(clippy::too_many_lines, reason = "most of it sets up what the game reads")]
 fn the_same_effects_cover_others() {
     /// The functions of `ProcessLists` and its list of effects on people.
     const ADD: usize = 0x1_40f1_1390;
@@ -212,7 +213,7 @@ fn the_same_effects_cover_others() {
                     };
                     // SAFETY: the signature of `AddTempEffectNow`.
                     unsafe {
-                        game.function::<unsafe extern "win64" fn(usize, usize)>(ADD)(lists.address(), effect.address())
+                        game.function::<unsafe extern "win64" fn(usize, usize)>(ADD)(lists.address(), effect.address());
                     };
                     let number = numbers.take();
                     ours.add(number, our_effect, Some(cell), &races);

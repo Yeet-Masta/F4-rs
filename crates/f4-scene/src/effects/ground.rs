@@ -123,3 +123,38 @@ pub fn apply(bend: &Bend, bone: &mut Transform) {
     bone.translation.z += bend.lift;
     bone.rotation = bend.rotation;
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Land that rises to the east.
+    struct Slope;
+
+    impl Land for Slope {
+        fn height(&self, place: Vec3) -> f32 {
+            place.x * 0.75
+        }
+
+        fn normal(&self, _: Vec3) -> Vec3 {
+            Vec3::new(-0.6, 0.0, 0.8)
+        }
+    }
+
+    #[test]
+    fn bones_follow_the_slope() {
+        let start = Vec3::new(100.0, 0.0, 999.0);
+        let mut ground =
+            Ground::new((start, Mat3::IDENTITY), true, &Slope, |place| [place.translation + Vec3::X * 4.0]);
+        assert_eq!(ground.place.translation, Vec3::new(100.0, 0.0, 75.0));
+        let lifts = |ground: &Ground, x: f32| {
+            ground.bends([Vec3::X * x], &Slope).iter().map(|bend| bend.lift).collect::<Vec<_>>()
+        };
+        assert_eq!(lifts(&ground, 92.0), [3.0, -6.0]);
+        assert_eq!(lifts(&ground, 108.0), [3.0, 6.0]);
+        assert!(ground.update(1000.0));
+        ground.end();
+        assert!(!ground.update(0.0));
+        assert!(!Ground::new((start, Mat3::IDENTITY), false, &Slope, |_| []).update(0.0));
+    }
+}

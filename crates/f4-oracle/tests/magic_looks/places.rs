@@ -98,6 +98,7 @@ pub fn place(random: &mut Random) -> Transform {
 
 #[test]
 #[ignore = "needs the game's executable"]
+#[expect(clippy::too_many_lines, reason = "most of it sets up what the game reads")]
 fn models_are_where_the_game_has_them() {
     /// The table of virtual functions of a `ModelReferenceEffect`, and its `UpdatePosition`.
     const TABLE: usize = 0x1_42d3_06f8;

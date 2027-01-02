@@ -195,3 +195,52 @@ pub struct Shown {
     /// The glow.
     pub shader: Option<Link<EffectShader>>,
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::FormId;
+
+    use super::*;
+
+    fn art() -> Link<ArtObject> {
+        Link::new(FormId(1))
+    }
+
+    #[test]
+    fn both_hands_make_art_larger_unless_they_have_their_own() {
+        let effect = MagicEffect { hit_art: Some(art()), dual_cast_scale: 2.0, ..MagicEffect::default() };
+        let influence = Influence {
+            target: 'a',
+            caster: None,
+            age: 3.0,
+            shows_art: true,
+            shows_shader: true,
+            has_flare: true,
+            both_hands: None,
+            origin: None,
+        };
+        let lead = |both_hands| Lead::of_magic(&effect, Influence { both_hands, ..influence }, &Forms::default());
+        assert_eq!((lead(None).scale, lead(None).art), (1.0, Some(art())));
+        assert_eq!(lead(Some(BothHands::default())).scale, 2.0);
+        let other = BothHands { art: Some(Link::new(FormId(2))), ..BothHands::default() };
+        assert_eq!((lead(Some(other)).scale, lead(Some(other)).art), (1.0, other.art));
+        assert_eq!(lead(Some(BothHands { scales_art: true, ..other })).scale, 2.0);
+    }
+
+    #[test]
+    fn only_the_player_gets_models_while_a_lot_is_drawn() {
+        let lead = Lead { is_gory: true, ..Lead::on_camera('a', art(), false) };
+        let [all, mild] = [false, true].map(|is_off| GoreSettings { is_off });
+        assert_eq!(lead.shown(true, true, &all).art, Some(art()));
+        assert_eq!(lead.shown(true, false, &all).art, None);
+        assert_eq!(lead.shown(false, true, &mild).art, None);
+    }
+
+    #[test]
+    fn a_shader_finds_the_only_lost_limb() {
+        let shader = EffectShader { flags: EffectShader::PREFERS_LOST_LIMB, ..EffectShader::default() };
+        assert_eq!(Lead::<char>::lost_limb(Some(&shader), &[7]), Some(7));
+        assert_eq!(Lead::<char>::lost_limb(Some(&shader), &[7, 8]), None);
+        assert_eq!(Lead::<char>::lost_limb(Some(&EffectShader::default()), &[7]), None);
+    }
+}

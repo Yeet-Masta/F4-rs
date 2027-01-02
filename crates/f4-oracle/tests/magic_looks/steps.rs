@@ -199,6 +199,7 @@ impl Stage for Ours {
 
 #[test]
 #[ignore = "needs the game's executable"]
+#[expect(clippy::too_many_lines, reason = "most of it sets up what the game reads")]
 fn models_begin_and_end_as_in_the_game() {
     const TABLE: usize = 0x1_42d3_06f8;
     const UPDATE: usize = 0x1_40c7_4c00;
@@ -408,6 +409,7 @@ unsafe extern "win64" fn all_are_loaded(requests: usize, counter: *const *mut u3
 
 #[test]
 #[ignore = "needs the game's executable and plugins"]
+#[expect(clippy::too_many_lines, reason = "most of it sets up what the game reads")]
 fn glows_begin_and_end_as_in_the_game() {
     const TABLE: usize = 0x1_42d3_2050 - 0x178;
     const UPDATE: usize = 0x1_40c8_0570;

@@ -268,3 +268,75 @@ pub fn aim_point(place: Vec3, aimed: Aimed) -> Vec3 {
         Aimed::Thing(middle) => middle.unwrap_or(place),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::FormId;
+
+    use super::*;
+
+    /// A model with a graph that takes its last event, or without.
+    struct Shown {
+        takes_event: bool,
+        motion: Motion,
+    }
+
+    impl Stage for Shown {
+        fn is_loaded(&mut self) -> bool {
+            true
+        }
+        fn start(&mut self, _: f32, _: f32) {}
+        fn attach(&mut self) -> bool {
+            true
+        }
+        fn change_body(&mut self, _: bool) {}
+        fn animate(&mut self, _: f32) -> Motion {
+            self.motion
+        }
+        fn stop_sequence(&mut self) {}
+        fn finish(&mut self) -> bool {
+            self.takes_event
+        }
+    }
+
+    const THERE: Target = Target::There { has_model: true };
+
+    fn model(lifetime: Option<f32>) -> Model<char> {
+        Model::new(Lead::on_camera('a', Link::new(FormId(1)), false), lifetime, false)
+    }
+
+    #[test]
+    fn a_graph_has_three_seconds_for_its_last_animation() {
+        let settings = ModelSettings::default();
+        let mut shown = Shown { takes_event: true, motion: Motion::Graph };
+        let mut model = model(Some(1.0));
+        let mut update = |model: &mut Model<_>, seconds| model.update(seconds, THERE, &settings, &mut shown);
+        assert!(update(&mut model, 1.0) && !model.flags.contains(Flags::LAST_ANIMATION));
+        assert!(update(&mut model, 0.5) && model.flags.contains(Flags::LAST_ANIMATION));
+        assert!(update(&mut model, 3.0));
+        assert!(!update(&mut model.clone(), 0.5));
+        model.hear("endanim");
+        assert!(!update(&mut model, 0.0));
+    }
+
+    #[test]
+    fn without_a_graph_it_is_gone_at_once() {
+        let settings = ModelSettings::default();
+        let mut shown = Shown { takes_event: false, motion: Motion::Repeats };
+        let mut endless = model(None);
+        assert!(endless.update(1e6, THERE, &settings, &mut shown));
+        endless.lead = None;
+        assert!(!endless.update(0.0, THERE, &settings, &mut shown));
+        assert!(!model(None).update(0.0, THERE, &settings, &mut Shown { motion: Motion::Ends, ..shown }));
+    }
+
+    #[test]
+    fn models_are_on_the_ground_below_somebody_who_fell() {
+        let mut body = Body { place: Vec3::Z * 100.0, rotation: Mat3::IDENTITY, posture: Posture::Upright };
+        assert_eq!(body.middle_of_effects(Some(Vec3::X)), Vec3::X);
+        body.posture = Posture::Lying { has_moved: false };
+        assert_eq!(body.middle_of_effects(Some(Vec3::X)), Vec3::Z * 36.0);
+        body.posture = Posture::Door(Vec3::new(5.0, 6.0, 7.0));
+        assert_eq!(body.middle_of_effects(None), Vec3::new(5.0, 6.0, 100.0));
+    }
+}

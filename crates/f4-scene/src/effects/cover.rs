@@ -310,3 +310,48 @@ pub fn leaves_out(node: &str, shader: &EffectShader) -> bool {
     let is_one_of = |names: &[&str]| names.iter().any(|name| name.eq_ignore_ascii_case(node));
     is_one_of(&MAGIC) || (shader.flags & EffectShader::NO_WEAPONS != 0 && is_one_of(&WEAPONS))
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::FormId;
+
+    use super::*;
+
+    fn shader(flags: u32) -> EffectShader {
+        EffectShader { flags, texture: Some("Glow.dds".into()), ..EffectShader::default() }
+    }
+
+    fn look(root: Option<u8>) -> Look<u8> {
+        let target = Target::There { has_model: true };
+        Look { target, root, is_loaded: true, visibility: 1.0, is_third_person: true }
+    }
+
+    #[test]
+    fn a_glow_goes_along_to_another_body() {
+        let (record, settings) = (shader(0), GlowSettings::default());
+        let link = Link::new(FormId(1));
+        let mut cover = Cover::new(Lead::own(Some('a'), None, false), (link, &record), None);
+        let changes = |cover: &mut Cover<_, _>, look: Look<u8>| match cover.update(&record, 0.1, &look, &settings) {
+            Progress::Shines(_, changes) | Progress::Waits(changes) => changes,
+            Progress::Ends => panic!("it is gone"),
+        };
+        assert_eq!(changes(&mut cover, Look { is_loaded: false, ..look(Some(1)) }), []);
+        assert_eq!(changes(&mut cover, look(Some(1))), [Change::MoveParticles(1), Change::PutOn(1)]);
+        assert_eq!(changes(&mut cover, look(Some(1))), []);
+        let moved = [Change::TakeOff(1), Change::PutOn(2), Change::MoveParticles(2)];
+        assert_eq!(changes(&mut cover, look(Some(2))), moved);
+        assert_eq!(cover.suspend(Some(2)), [Change::TakeOff(2), Change::RemoveParticles]);
+        assert_eq!(cover.suspend(Some(2)), []);
+        assert_eq!(changes(&mut cover, look(Some(2))), [Change::PutOn(2), Change::MoveParticles(2)]);
+    }
+
+    #[test]
+    fn screens_do_not_glow() {
+        let skin = Shape { name: "Face", can_glow: true, is_skin: true };
+        let shirt = Shape { name: "Shirt", is_skin: false, ..skin };
+        let only_skin = shader(EffectShader::SKIN_ONLY);
+        assert!(skin.glows(&only_skin) && !shirt.glows(&only_skin) && shirt.glows(&shader(0)));
+        assert!(!Shape { name: "Screen:0", ..shirt }.glows(&shader(0)));
+        assert!(!Shape { can_glow: false, ..shirt }.glows(&shader(0)));
+    }
+}

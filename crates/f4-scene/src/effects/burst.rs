@@ -97,3 +97,37 @@ pub fn gravities(mesh: &Nif) -> Vec<Link> {
 pub fn downwards(parent: Mat3) -> Mat3 {
     parent.transpose() * rotation::from_axis(Vec3::Y, std::f32::consts::PI)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn mesh() -> Nif {
+        Nif { blocks: Vec::new(), roots: Vec::new() }
+    }
+
+    #[test]
+    fn a_burst_waits_for_its_mesh() {
+        let mut burst = Burst::new(Transform::IDENTITY, None);
+        assert!(burst.update(100.0));
+        burst.begin(&mesh(), Time::OfMesh(2.0));
+        assert!(burst.update(2.0) && !burst.clone().update(0.5));
+        burst.play(3.0);
+        assert!(burst.update(1.0) && !burst.update(0.5));
+    }
+
+    #[test]
+    fn a_burst_stays_where_it_lost_what_it_followed() {
+        let at = |x| Transform { translation: Vec3::X * x, ..Transform::IDENTITY };
+        let mut burst = Burst::new(at(3.0), Some(&at(1.0)));
+        assert_eq!(burst.go_along(Some(&at(10.0))).translation, Vec3::X * 12.0);
+        assert_eq!(burst.go_along(None).translation, Vec3::X * 12.0);
+        assert_eq!(burst.go_along(Some(&at(50.0))).translation, Vec3::X * 12.0);
+    }
+
+    #[test]
+    fn things_fall_down_however_a_mesh_is_turned() {
+        let parent = Mat3::from_rotation_x(1.0) * Mat3::from_rotation_z(0.5);
+        assert!((parent * downwards(parent) * Vec3::Z).distance(-Vec3::Z) < 1e-6);
+    }
+}

@@ -557,3 +557,46 @@ impl<T: Stored> Stored for Vec<T> {
         self.iter().for_each(|value| value.write(writer));
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_save::FormNumbers;
+
+    use super::*;
+
+    #[test]
+    fn effects_are_stored_as_the_game_does() {
+        #[rustfmt::skip]
+        let data = [
+            // No decals, and one node for some that hangs on nothing.
+            0, 4, 1, 0, 2, 0, 0, 0,
+            // The next number, nothing in the world, and one glow on somebody.
+            9, 0, 0, 0, 0, 4, 10, 0, 0, 0,
+            // Its clock: as long as its lead, for two seconds, and its number.
+            0, 0, 0x80, 0xbf, 0, 0, 0, 0x40, 0, 8, 0, 0, 0,
+            // It goes on, on the first form of the list, and follows a lead in front of the camera that turns.
+            0, 0x40, 0, 1, 2, 1, 0x40, 0, 1, 0x40, 0, 2, 0, 0, 0, 0, 0, 0,
+            // Its course, both factors and the time that it was seen.
+            0, 0, 0, 0x40, 0, 0, 0x80, 0x3f, 0, 0, 0x80, 0x3f, 0, 0, 0x80, 0x3f,
+            // What it has done, nothing that is worn, its record, and one that covers it.
+            0x18, 0, 0, 0, 0, 0, 0, 0x40, 0, 2, 1, 0, 0, 0,
+            // Nothing in menus.
+            0,
+        ];
+        let mut numbers = FormNumbers::default();
+        let effects = SavedEffects::read(Reader::new(&data, &numbers, 68)).unwrap();
+        assert_eq!(effects.decal_nodes, [DecalNode { is_skinned: true, on: None, count: 2 }]);
+        let [SavedEffect::Glow(glow)] = effects.sticking.as_slice() else { panic!("{effects:?}") };
+        assert_eq!(glow.sticking.life, Life { lifetime: -1.0, age: 2.0, is_begun: false, number: 8 });
+        assert!(matches!(glow.sticking.lead, SavedLead::Camera { turns: true, .. }));
+        assert_eq!((glow.progress, glow.seen_for, glow.flags, glow.covered_by), (2.0, 1.0, 0x18, 1));
+        let mut writer = Writer::new(&mut numbers);
+        effects.write(&mut writer);
+        assert_eq!(writer.finish(), data);
+        for length in 0..data.len() {
+            assert!(SavedEffects::read(Reader::new(&data[..length], &FormNumbers::default(), 68)).is_err());
+        }
+        let unknown = data.map(|byte| if byte == 10 { 12 } else { byte });
+        assert!(SavedEffects::read(Reader::new(&unknown, &FormNumbers::default(), 68)).is_err());
+    }
+}

@@ -50,3 +50,18 @@ impl Model<'_> {
         Some(Part::Child(usize::from(second_falls)))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_part_with_a_collision_falls() {
+        let model = |children| Model { fades: false, has_collision: false, children };
+        assert_eq!(model(&[]).falling_part(), Some(Part::Root));
+        assert_eq!(model(&[Some(true), Some(true)]).falling_part(), Some(Part::Child(0)));
+        assert_eq!(model(&[Some(false), Some(false)]).falling_part(), Some(Part::Child(1)));
+        assert_eq!(model(&[Some(false)]).falling_part(), Some(Part::Child(0)));
+        assert_eq!(Model { fades: true, ..model(&[None]) }.falling_part(), None);
+    }
+}

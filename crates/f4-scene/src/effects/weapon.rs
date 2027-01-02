@@ -91,3 +91,30 @@ impl<K: Copy + PartialEq> Weapons<K> {
         self.weapons.iter().map(|(weapon, blood)| (*weapon, blood.amount()))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_clean_weapon_is_forgotten() {
+        let settings = BloodSettings::default();
+        let mut weapons = Weapons::default();
+        weapons.blood('a', &settings).add(0.5, &settings);
+        weapons.blood('b', &settings).add(0.25, &settings);
+        weapons.blood('a', &settings).add(0.25, &settings);
+        assert_eq!(weapons.iter().collect::<Vec<_>>(), [('a', 0.75), ('b', 0.25)]);
+        weapons.clean('a');
+        assert_eq!(weapons.update(10.0, &settings), []);
+        assert_eq!(weapons.update(2.5, &settings), ['b']);
+    }
+
+    #[test]
+    fn bows_are_in_the_left_hand() {
+        assert_eq!(
+            [(true, false), (false, true), (false, false)].map(|(bow, left)| Hand::of(bow, left)),
+            [Hand::Left, Hand::Left, Hand::Right]
+        );
+        assert_eq!(extent(Vec3::ZERO, &Sphere { center: Vec3::new(3.0, 4.0, 0.0), radius: 2.0 }), 7.0);
+    }
+}
