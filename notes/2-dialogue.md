@@ -40,11 +40,11 @@ The face, sound and idles of a response are fields of `f4_forms::answer::Respons
 | `lines_bring_about_the_same` | 26,005 answers: scripts, stages, scenes, and the names of 30,199 sound files |
 | `scenes_go_on_in_the_same_way` | All scenes but 71, each twice, the second time with other flags, for up to 70 frames with disturbances. Calls to actors, events, phases and pauses |
 
-@TIMES@
+All eight take 32 seconds or less in debug, run as three processes side by side, and 10 seconds in release. With `F4_ALL_SCENES`, 92,286 lines in 1,869 scenes are the same, and 99,199 with other flags.
 
 16 tests of this in `f4-gameplay` work without the game, with values worked out by hand.
 
-@PLANTED@
+75 errors were planted, one at a time. All are found: 74 by the tests against the game, and one by a test without it (`responses_can_be_those_of_an_answer_further_on`).
 
 ## Decisions
 
@@ -58,7 +58,7 @@ The face, sound and idles of a response are fields of `f4_forms::answer::Respons
 
 ## What planting errors found
 
-The stand-ins for packages were wrong at first, and the port was wrong in the same way, so that the test passed. An action with packages is complete when they end, but stays active: the game asks it in each frame, can let it begin again, and lets actors go only when the phase is over. An error planted in that place was missed, and the machine code of `EndAction`, `UpdateAction` and `CleanUpActionActor` showed why. The stand-ins for talking, choices, replies and radio were then checked in the same way.
+The stand-ins for packages were wrong at first, and the port was wrong in the same way, so that the test passed. An action with packages is complete when they end, but stays active: the game asks it in each frame, can let it begin again, and lets actors go only when the phase is over. At first 15 errors were missed, and the tests with other flags were written for them. One of them was in that place, and the machine code of `EndAction`, `UpdateAction` and `CleanUpActionActor` showed why. The stand-ins for talking, choices, replies and radio were then checked in the same way.
 
 ## Where the C++ is not what the machine code does
 
