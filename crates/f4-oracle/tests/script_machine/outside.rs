@@ -4,7 +4,7 @@ use f4_oracle::game::game;
 use f4_script::{Object, Value, value::Argument as _};
 
 use super::{
-    both::{Argument, Both},
+    both::{Argument, Both, World},
     calls::family,
     original::Variable,
     steps::files,
@@ -38,7 +38,7 @@ fn nothing_counts_as_an_empty_array() {
     for given in [Variable::default(), Variable { kind: ARRAY_OF_ANYTHING, value: 0 }] {
         assert_eq!(both.count_items(&given), 0, "{given:?}");
     }
-    assert_eq!(Vec::<Option<Object<Nobody>>>::from_value(Value::None), Some(vec![]));
+    assert_eq!(Vec::<Option<Object<Nobody>>>::from_value(Value::None, &World::default()), Some(vec![]));
 }
 
 /// A class that nobody has.
