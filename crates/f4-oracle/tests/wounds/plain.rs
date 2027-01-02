@@ -216,6 +216,7 @@ fn timers_run_out_the_same() {
         // SAFETY: as above.
         assert_eq!(unsafe { at::<u32>(actor + place::OTHER_FLAGS) } & IN_KILL_MOVE == 0, ends);
         ended += usize::from(ends);
+        cast.compare(&mine, || format!("{mine:#?}"));
 
         let (number, flag, direction) = (random.between(-5.0, 5.0), chance(&mut random, 2), vector(&mut random, 3.0));
         let direction = if chance(&mut random, 9) { direction * 1e-7 } else { direction };
