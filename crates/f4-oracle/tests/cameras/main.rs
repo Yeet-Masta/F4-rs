@@ -7,6 +7,7 @@
 //! Rotations come from `glam`, which the game's own approximations differ from in the last digits. What is fed back
 //! from frame to frame keeps that from growing, except where somebody looks straight up or down.
 
+mod dialogues;
 mod path_choice;
 mod shots;
 mod staged;
@@ -339,6 +340,9 @@ mod stand_ins {
     pub extern "win64" fn time_slowdown(_: usize, world: f32, _: f32) {
         stage(|stage| stage.effects.push(Told::Bleedout(world != 0.0)));
     }
+    pub extern "win64" fn always() -> bool {
+        true
+    }
     pub extern "win64" fn never() -> bool {
         false
     }
@@ -434,7 +438,11 @@ fn kept(memory: Box<Memory>) -> &'static mut Memory {
 /// A table of virtual functions of which most must not be called.
 fn functions(own: &[(usize, *const c_void)]) -> usize {
     extern "win64" fn unexpected() {
-        eprintln!("the game called a virtual function that its stand-in does not have");
+        let here = 0usize;
+        // SAFETY: what is above on the stack was written by the callers.
+        let stack = unsafe { std::slice::from_raw_parts(&raw const here, 64) };
+        let callers: Vec<_> = stack.iter().filter(|value| (0x1_4000_1000..0x1_42c0_0000).contains(*value)).collect();
+        eprintln!("the game called a virtual function that its stand-in does not have, from one of {callers:x?}");
         std::process::abort();
     }
     let mut functions = [unexpected as *const c_void; 0x140];
@@ -564,6 +572,8 @@ struct Now {
     doing: Doing,
     uses_gamepad: bool,
     shot: Option<Staged>,
+    turned_aside: f32,
+    talking: [Option<ReferenceKey>; 2],
     watched: Vec3,
     /// Whether the one followed sits, by the number of the game.
     sit_state: u32,
@@ -620,6 +630,8 @@ impl Now {
             doing: Doing { walks_freely: true, may_look: true, ..Doing::default() },
             uses_gamepad: false,
             shot: None,
+            turned_aside: 0.0,
+            talking: [None; 2],
             watched: Vec3::MAX,
             sit_state: 0,
             world: World::default(),
@@ -1062,8 +1074,9 @@ impl<'a> Both<'a> {
             riding: now.riding,
             player: key(PLAYER),
             mount: now.riding.map(|_| key(MOUNT)),
-            talking: [None; 2],
+            talking: now.talking,
             shot: now.shot.as_ref(),
+            turned_aside: now.turned_aside,
             watched: now.watched,
             shaking: Some(pair(now.shake_time)),
         };

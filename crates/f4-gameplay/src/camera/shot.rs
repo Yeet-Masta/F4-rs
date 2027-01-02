@@ -38,11 +38,32 @@ pub enum Anchor {
     Part {
         /// The reference.
         owner: ReferenceKey,
-        /// Which part of its model it is, by a number that the one who asks for the shot chooses.
-        part: u32,
+        /// Which part of its model it is.
+        part: Part,
     },
     /// A place that stays where it is.
     Place(Vec3),
+}
+
+/// A part of the model of a reference.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Part {
+    /// The model itself.
+    Whole,
+    /// The middle of somebody's body.
+    Torso,
+    /// Their head, by the first of its names.
+    Head,
+    /// Their eyes.
+    Eye,
+    /// Their head, by another name.
+    OtherHead,
+    /// The point of their body that others look at.
+    LookAt,
+    /// The point of a thing that others look at.
+    LookAtNode,
+    /// Another part of a body, by its number.
+    Other(u8),
 }
 
 /// What a shot has to know about somebody.
@@ -73,8 +94,8 @@ pub trait Scenery {
     /// What a shot has to know about somebody, or [`None`] if they are not there any more.
     fn person(&self, person: ReferenceKey) -> Option<Person>;
 
-    /// Where a part of a reference is, by the number in an [`Anchor::Part`].
-    fn part(&self, owner: ReferenceKey, part: u32) -> Vec3;
+    /// Where a part of a reference is, if it has that part.
+    fn part(&self, owner: ReferenceKey, part: Part) -> Option<Vec3>;
 
     /// Where the camera of the last frame shows a point: from 0 to 1 to the right and up, and how far away. That is
     /// negative for what is behind the camera.
@@ -273,8 +294,6 @@ impl Shots {
 
     /// Lets a frame pass. `seconds` does not become slower with the world. `impact` is where the shot aims at, if that
     /// is not the one who is attacked.
-    ///
-    /// Also gives how wide one sees in degrees, if the model of the shot says it.
     pub fn update(
         &mut self,
         settings: &ShotSettings,
@@ -283,7 +302,7 @@ impl Shots {
         scenery: &dyn Scenery,
         impact: Option<Vec3>,
         seconds: f32,
-    ) -> (Staged, Option<f32>) {
+    ) -> Staged {
         self.update_direction(settings, shot, recorded, scenery, impact, seconds);
         let (stands_at, sees) = (owner(self.at, scenery), owner(self.looks_at, scenery));
         // Whether two animate together counts from the next frame on.
@@ -324,17 +343,23 @@ impl Shots {
         self.turn.follow(Vec3::from_array(shot.rotation), seconds);
         self.location_owner = stands_at.map_or(Vec3::MAX, |person| person.position);
 
-        let recorded_angles = recorded.turn.map_or(Vec3::ZERO, |turn| rotation::to_angles(AngleOrder::Zxy, &turn));
-        let own = self.turn.position * 1.0f32.to_radians();
-        let staged = Staged {
-            position,
+        Staged { position, width, ..self.still(shot, Some(recorded), scenery) }
+    }
+
+    /// Where the camera looks without letting time pass.
+    pub fn still(&self, shot: &CameraShot, recorded: Option<&Recorded>, scenery: &dyn Scenery) -> Staged {
+        let turn = recorded.and_then(|recorded| recorded.turn);
+        let recorded_angles = turn.map_or(Vec3::ZERO, |turn| rotation::to_angles(AngleOrder::Zxy, &turn));
+        Staged {
+            position: None,
+            width: None,
             target: self.target(shot, scenery),
-            angles: own + recorded_angles,
+            angles: self.turn.position * 1.0f32.to_radians() + recorded_angles,
             stands_at: self.at.map(|anchor| (anchor, place(anchor, scenery), owner(self.at, scenery))),
             looks_at: self.looks_at.map(|anchor| place(anchor, scenery)),
             is_event: false,
-        };
-        (staged, width)
+            is_steered: false,
+        }
     }
 
     /// Turns the shot so that the one who attacks and the one who is attacked are on its axis.
@@ -460,7 +485,7 @@ impl Shots {
 
 fn place(anchor: Anchor, scenery: &dyn Scenery) -> Vec3 {
     match anchor {
-        Anchor::Part { owner, part } => scenery.part(owner, part),
+        Anchor::Part { owner, part } => scenery.part(owner, part).unwrap_or(Vec3::ZERO),
         Anchor::Place(place) => place,
     }
 }

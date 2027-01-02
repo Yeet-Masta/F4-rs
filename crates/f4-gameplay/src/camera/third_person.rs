@@ -36,8 +36,6 @@ settings! {
         inverts_y: bool = Preferences("bInvertYValues:Controls", false),
         /// How fast one looks around while the player does not turn along.
         free_speed: f32 = Ini("fFreeRotationSpeed:Camera", 3.0),
-        /// The same in a dialogue.
-        free_speed_in_dialogue: f32 = Ini("fFreeRotationDialogueSpeed:Camera", 0.1),
         /// To the right of the player.
         shoulder_x: f32 = Ini("fOverShoulderPosX:Camera", 0.0),
         /// Above the player's eyes.
@@ -338,8 +336,6 @@ impl ThirdPerson {
                 let down = -first_person.look_down.to_radians();
                 let up = -first_person.look_up.to_radians();
                 self.free.y = limited(self.free.y, up, down);
-            } else if moment.view == View::Dialogue {
-                self.free += Vec2::new(input.x, -input.y) * settings.free_speed_in_dialogue * seconds;
             } else {
                 self.free += input * settings.free_speed * seconds;
                 self.free.x = wrapped(self.free.x, -PI, PI);

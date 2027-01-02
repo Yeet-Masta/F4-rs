@@ -15,35 +15,35 @@ use f4_oracle::data;
 use super::*;
 
 /// The conditions of a path and of a shot, in the game's objects.
-const PATH_CONDITIONS: usize = 0x20;
-const SHOT_CONDITIONS: usize = 0xa0;
+pub const PATH_CONDITIONS: usize = 0x20;
+pub const SHOT_CONDITIONS: usize = 0xa0;
 
 thread_local! {
     /// The game's objects with their forms.
-    static OBJECTS: RefCell<HashMap<u32, usize>> = RefCell::default();
+    pub static OBJECTS: RefCell<HashMap<u32, usize>> = RefCell::default();
     /// The places of conditions that are true now, and all that the game has asked for.
-    static TRUE: RefCell<HashMap<usize, bool>> = RefCell::default();
+    pub static TRUE: RefCell<HashMap<usize, bool>> = RefCell::default();
 }
 
-extern "win64" fn is_true(conditions: usize) -> bool {
+pub extern "win64" fn is_true(conditions: usize) -> bool {
     TRUE.with_borrow(|places| places[&conditions])
 }
 
-extern "win64" fn find_form(id: u32) -> usize {
+pub extern "win64" fn find_form(id: u32) -> usize {
     OBJECTS.with_borrow(|objects| objects.get(&id).copied().unwrap_or(0))
 }
 
-const MANAGER: usize = 0x1_459d_9850;
+pub const MANAGER: usize = 0x1_459d_9850;
 
 /// The functions of forms that paths call.
-const FOR_PATHS: [(usize, *const c_void); 4] = [
+pub const FOR_PATHS: [(usize, *const c_void); 4] = [
     (0x1_4072_af80, is_true as *const c_void),
     (0x1_4015_2c90, find_form as *const c_void),
     (0x1_4015_3690, nothing as *const c_void),
     (0x1_4015_49f0, nothing as *const c_void),
 ];
 
-fn load(file: &[u8]) -> Forms {
+pub fn load(file: &[u8]) -> Forms {
     let (header, _) = plugin::read(file).unwrap();
     let found = Found { name: "Fallout4.esm".into(), written: SystemTime::UNIX_EPOCH, header };
     let order = LoadOrder::new(vec![found], &[], "").unwrap();
@@ -67,7 +67,7 @@ fn only_cameras(file: &[u8]) -> Vec<u8> {
     result
 }
 
-fn record(tag: &[u8; 4], id: u32, flags: u32, fields: &[(&[u8; 4], &[u8])]) -> Vec<u8> {
+pub fn record(tag: &[u8; 4], id: u32, flags: u32, fields: &[(&[u8; 4], &[u8])]) -> Vec<u8> {
     let data: Vec<u8> = fields
         .iter()
         .flat_map(|(tag, contents)| [&tag[..], &(contents.len() as u16).to_le_bytes(), contents].concat())
@@ -115,7 +115,7 @@ fn made_up(walk: &mut Walk) -> Vec<u8> {
 }
 
 /// The game's paths and shots, as if it had just read these forms.
-fn show(game: &Game, forms: &Forms) -> &'static mut Memory {
+pub fn show(game: &Game, forms: &Forms) -> &'static mut Memory {
     let manager = kept(Memory::new());
     let object = |id: FormId| find_form(id.0);
     OBJECTS.with_borrow_mut(HashMap::clear);

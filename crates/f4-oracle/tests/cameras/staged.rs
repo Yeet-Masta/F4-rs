@@ -1,6 +1,6 @@
 //! The view for shots of V.A.T.S.: the game's own `VATSCameraState` with its rig of balls that look for walls.
 
-use f4_gameplay::camera::shot::{Anchor, Person};
+use f4_gameplay::camera::shot::{Anchor, Part, Person};
 
 use super::{
     shots::{CONTEXT, node},
@@ -138,8 +138,8 @@ impl GameShot {
         let (at, looks_at) = (both.now.clock / 700 % 5, both.now.clock / 1100 % 4);
         let stands_at = match at {
             0 => None,
-            1 => Some((Anchor::Part { owner: key(STRANGER), part: 1 }, places[1], None)),
-            _ => Some((Anchor::Part { owner: key(STRANGER), part: 0 }, places[0], Some(person))),
+            1 => Some((Anchor::Part { owner: key(STRANGER), part: Part::LookAt }, places[1], None)),
+            _ => Some((Anchor::Part { owner: key(STRANGER), part: Part::Torso }, places[0], Some(person))),
         };
         let looks_at = (looks_at != 0).then_some(places[2]);
         let addresses = self.nodes.each_ref().map(|node| node.address());
@@ -157,7 +157,11 @@ impl GameShot {
             stands_at,
             looks_at,
             is_event: false,
+            is_steered: false,
+            width: (at == 2).then_some(50.0),
         });
+        // `BGSCameraShot::Update` would say how wide one sees.
+        both.theirs.set(0x168, if at == 2 { 50.0 } else { both.settings.widths.world });
         self.holder.set(0x18, self.form.address());
         both.vats.set(0x48, self.holder.address());
     }

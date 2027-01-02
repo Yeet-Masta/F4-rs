@@ -79,7 +79,11 @@ impl Camera {
             View::Animated => return views.animated.begin(&moment),
             View::Mounted => return views.mounted.begin(&moment),
             View::Seated => return views.seated.begin(&mut moment, allows_vanity),
-            View::Dialogue | View::Free => return,
+            View::Dialogue => {
+                moment.fov.is_adjusted = false;
+                return;
+            }
+            View::Free => return,
         };
         moment.effects.push(Effect::ShowArms(shows_arms));
     }
@@ -502,8 +506,32 @@ impl Camera {
             let position = views.eye(&mut moment, from).position;
             let stage = if view == View::Dialogue { &mut views.dialogue } else { &mut views.vats };
             stage.position = position;
+            stage.follows_first_person = (from as u32) < View::ThirdPerson as u32;
+            if view == View::Dialogue {
+                self.allows_vanity = false;
+            }
             self.push(settings, around, view);
         }
+    }
+
+    /// Ends the view of a dialogue. The camera comes back to the view before, or goes to the first person if the player
+    /// asks for that.
+    pub fn stop_dialogue(
+        &mut self,
+        settings: &CameraSettings,
+        around: &mut Surroundings<'_>,
+        wants_first_person: bool,
+    ) {
+        if wants_first_person && !self.views.dialogue.follows_first_person {
+            self.pop();
+            if around.frame.can_change_view {
+                self.show_first_person(settings, around);
+            }
+        } else {
+            self.come_back(settings, around);
+        }
+        self.allow_vanity(settings, true);
+        self.fov.is_adjusted = true;
     }
 
     fn view_is_or_returns_to(&self, view: View) -> bool {

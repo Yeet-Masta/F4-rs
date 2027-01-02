@@ -10,6 +10,7 @@
 pub mod bleedout;
 pub mod bones;
 pub mod changes;
+pub mod dialogue;
 pub mod field_of_view;
 pub mod first_person;
 pub mod free;
@@ -320,6 +321,9 @@ pub struct Frame<'a> {
     pub talking: [Option<ReferenceKey>; 2],
     /// The shot that V.A.T.S. or a dialogue shows now.
     pub shot: Option<&'a Staged>,
+    /// How far to the side the player has turned the camera in a dialogue: see
+    /// [`Director::turned_aside`](dialogue::Director::turned_aside).
+    pub turned_aside: f32,
     /// What V.A.T.S. is about in a moment without a shot.
     pub watched: Vec3,
     /// How the animation that shakes the camera has it turned now.
@@ -598,7 +602,7 @@ impl Camera {
             Some(Next::To(next)) if self.view == view => self.change_to(settings, around, next),
             Some(Next::To(_)) | None => {}
         }
-        self.update_heading(around.followed);
+        self.update_heading(around);
         self.eye
     }
 
@@ -627,13 +631,21 @@ impl Camera {
         (&mut self.views, moment)
     }
 
-    fn update_heading(&mut self, followed: &Followed) {
+    fn update_heading(&mut self, around: &Surroundings<'_>) {
+        let followed = &*around.followed;
         if self.view == View::FirstPerson {
             self.heading = followed.heading + self.views.first_person.seated_yaw;
-        } else if let Some(body) = self.views.body(self.view) {
-            let own = if followed.is_screen_space { 0.0 } else { followed.heading };
-            self.heading = if followed.pivots_to_face_camera { 0.0 } else { own + body.free.x };
+            return;
         }
+        let aside = if self.view == View::Dialogue {
+            around.frame.turned_aside
+        } else if let Some(body) = self.views.body(self.view) {
+            body.free.x
+        } else {
+            return;
+        };
+        let own = if followed.is_screen_space { 0.0 } else { followed.heading };
+        self.heading = if followed.pivots_to_face_camera { 0.0 } else { own + aside };
     }
 }
 

@@ -3,21 +3,21 @@
 use f4_forms::camera::CameraShot;
 use f4_gameplay::camera::{
     field_of_view::Widths,
-    shot::{Anchor, Cast, ForDialogue, Person, Recorded, Scenery, ShotSettings, Shots},
+    shot::{Anchor, Cast, ForDialogue, Part, Person, Recorded, Scenery, ShotSettings, Shots},
 };
 
 use super::*;
 
 /// How many people there are. The first numbers of parts are for where they are.
 const PEOPLE: usize = 3;
-const PARTS: u32 = 2;
+const PARTS: [Part; 2] = [Part::Torso, Part::Head];
 
 /// Made-up people for both sides.
 #[derive(Clone, Debug, Default)]
 pub struct Crowd {
     pub people: [Person; PEOPLE],
     /// Parts of each of them.
-    pub parts: [[Vec3; PARTS as usize]; PEOPLE],
+    pub parts: [[Vec3; PARTS.len()]; PEOPLE],
     /// Where the camera shows everything.
     pub on_screen: Vec3,
 }
@@ -32,8 +32,8 @@ impl Scenery for Crowd {
         self.people.get(handle(person) as usize - 1).copied()
     }
 
-    fn part(&self, owner: ReferenceKey, part: u32) -> Vec3 {
-        self.parts[handle(owner) as usize - 1][part as usize]
+    fn part(&self, owner: ReferenceKey, part: Part) -> Option<Vec3> {
+        Some(self.parts[handle(owner) as usize - 1][PARTS.iter().position(|&other| other == part)?])
     }
 
     fn on_screen(&self, _: Vec3) -> Vec3 {
@@ -145,7 +145,7 @@ const FOR_SHOTS: [(usize, *const c_void); 13] = [
 ];
 
 pub const CONTEXT: usize = 0x1_436e_b8d0;
-const PLAYER_CAMERA: usize = 0x1_458c_eb28;
+pub const PLAYER_CAMERA: usize = 0x1_458c_eb28;
 
 /// A new node of the game.
 pub fn node(game: &Game) -> &'static mut Memory {
@@ -164,7 +164,7 @@ struct BothShots<'a> {
     width: f32,
     ours: Shots,
     people: [&'static mut Memory; PEOPLE],
-    parts: [[&'static mut Memory; PARTS as usize]; PEOPLE],
+    parts: [[&'static mut Memory; PARTS.len()]; PEOPLE],
     camera: &'static mut Memory,
     form: &'static mut Memory,
     eye: &'static mut Memory,
@@ -194,7 +194,7 @@ impl<'a> BothShots<'a> {
             }
             person
         });
-        let parts = [(); PEOPLE].map(|()| [(); PARTS as usize].map(|()| node(game)));
+        let parts = [(); PEOPLE].map(|()| [(); PARTS.len()].map(|()| node(game)));
         let model = node(game);
         let camera = kept(Memory::new());
         let [holder, form, eye, vats] = [(); 4].map(|()| kept(Memory::new()));
@@ -303,7 +303,10 @@ impl<'a> BothShots<'a> {
     /// The node for an anchor. A new one for each place, as the game has none for it.
     fn node(&self, anchor: Option<Anchor>) -> usize {
         match anchor {
-            Some(Anchor::Part { owner, part }) => self.parts[handle(owner) as usize - 1][part as usize].address(),
+            Some(Anchor::Part { owner, part }) => {
+                let part = PARTS.iter().position(|&other| other == part).unwrap();
+                self.parts[handle(owner) as usize - 1][part].address()
+            }
             Some(Anchor::Place(place)) => {
                 let node = node(self.game);
                 node.set(0xa0, place);
@@ -321,7 +324,7 @@ impl<'a> BothShots<'a> {
         seconds: f32,
     ) -> Result<(), String> {
         self.show();
-        let (Staged { position, target, angles, .. }, width) =
+        let Staged { position, target, angles, width, .. } =
             self.ours.update(&self.settings, shot, recorded, &self.crowd, impact, seconds);
         let turn = recorded.turn.unwrap_or(Mat3::IDENTITY);
         let pose = Transform { rotation: turn, translation: recorded.position, scale: 1.0 };
@@ -372,7 +375,7 @@ fn anchor(walk: &mut Walk) -> Option<Anchor> {
         0 => Some(Anchor::Place(walk.vector(300.0))),
         _ => Some(Anchor::Part {
             owner: someone(walk.random.below(PEOPLE as u32) as usize),
-            part: walk.random.below(PARTS),
+            part: PARTS[walk.random.below(2) as usize],
         }),
     }
 }

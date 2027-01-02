@@ -32,6 +32,8 @@ settings! {
 pub struct Staged {
     /// Where the camera is. Without, it stays where it was.
     pub position: Option<Vec3>,
+    /// How wide one sees in such a place, in degrees. Without, it is as always.
+    pub width: Option<f32>,
     /// What it looks at.
     pub target: Vec3,
     /// How it is turned from there, as pitch, roll and heading.
@@ -42,6 +44,8 @@ pub struct Staged {
     pub looks_at: Option<Vec3>,
     /// Whether the shot is one that a scene asks for, and not one for those who speak. Such a shot goes through walls.
     pub is_event: bool,
+    /// Whether the player can turn the camera now.
+    pub is_steered: bool,
 }
 
 /// Twenty balls in four rows, which look for a way where nothing is between the camera and somebody.
@@ -102,8 +106,8 @@ pub(super) struct Stage {
     /// Where the shot has the camera.
     pub position: Vec3,
     angles: Vec3,
-    /// How the player has turned the camera, to the side and down.
-    pub free: Vec2,
+    /// Whether the view was one of those from the player's own head before.
+    pub follows_first_person: bool,
     search: Search,
     /// How far walls push the camera towards what it is at.
     pushed: Spring<f32>,
@@ -113,20 +117,21 @@ pub(super) struct Stage {
 impl Stage {
     /// Begins the view for V.A.T.S.
     pub fn begin(&mut self) {
-        *self = Self { position: self.position, angles: self.angles, free: self.free, ..Self::default() };
+        *self = Self { position: self.position, angles: self.angles, ..Self::default() };
     }
 
-    fn take(&mut self, shot: Option<&Staged>) {
-        if let Some(shot) = shot {
-            self.angles = shot.angles;
-            self.position = shot.position.unwrap_or(self.position);
+    fn take(&mut self, moment: &mut Moment<'_>) {
+        let Some(shot) = moment.frame.shot else { return };
+        self.angles = shot.angles;
+        if let Some(position) = shot.position {
+            self.position = position;
+            moment.fov.world = shot.width.unwrap_or(moment.settings.widths.world);
         }
     }
 
     /// How the camera is turned.
     fn turn(&self, target: Vec3) -> Mat3 {
-        let angles = self.angles + Vec3::new(self.free.y, 0.0, self.free.x);
-        looking_along(-direction(self.position - target)) * rotation::from_angles(AngleOrder::Zxy, angles)
+        looking_along(-direction(self.position - target)) * rotation::from_angles(AngleOrder::Zxy, self.angles)
     }
 
     /// Where the camera is without any walls.
@@ -137,7 +142,7 @@ impl Stage {
 
     /// Lets a frame pass in V.A.T.S.
     pub fn update_vats(&mut self, moment: &mut Moment<'_>) -> Eye {
-        self.take(moment.frame.shot);
+        self.take(moment);
         let settings = &moment.settings.staged;
         let seconds = moment.frame.real_seconds;
         let Eye { turn, .. } = self.eye(moment);
@@ -178,7 +183,10 @@ impl Stage {
     /// Lets a frame pass in a dialogue. Without a shot, the camera does not move at all.
     pub fn update_dialogue(&mut self, moment: &mut Moment<'_>) -> Option<Eye> {
         let shot = moment.frame.shot?;
-        self.take(Some(shot));
+        if shot.is_steered {
+            moment.update_looking(None);
+        }
+        self.take(moment);
         if !shot.is_event
             && let Some((_, place, Some(person))) = shot.stands_at
         {
