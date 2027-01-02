@@ -14,7 +14,10 @@ mod player;
 mod vendors;
 mod world;
 
-use std::sync::{Mutex, MutexGuard, PoisonError, atomic::Ordering::Relaxed};
+use std::{
+    cmp::Ordering,
+    sync::{Mutex, MutexGuard, PoisonError, atomic::Ordering::Relaxed},
+};
 
 use f4_core::{
     formulas::{
@@ -27,16 +30,24 @@ use f4_forms::FormId;
 use f4_gameplay::{
     factions::vendors::Restocking,
     inventory::{
-        Inventory, Stack,
+        Held, Inventory, Stack,
         filling::Refilling,
-        moving::{CAPS, Event},
+        moving::{CAPS, Event, Exchange},
         trade::{
-            Offer, Prices,
+            self, Offer, Prices,
             offer::{containers, display, surroundings},
         },
     },
 };
-use player::{ARMOR_FACTOR, magic_cost};
+use f4_ui::{
+    items::list::Entry,
+    menus::{
+        barter::{Basket, Deed, Way},
+        container::Side,
+    },
+};
+
+use player::{ARMOR_FACTOR, Both, magic_cost};
 use world::{Nobody, Shop, TOLD, item_of, list_here, list_there, perk, with_world};
 
 /// What the tests of `item_cards` put in the place of other parts of the game, and these tests do not.
@@ -143,10 +154,8 @@ fn offers_and_deals_are_the_same() {
                 let ours = our_offer(&mut shop, &mut restocking, day);
                 assert_eq!(list_here(ours.inventory()), list_there(theirs), "{context}");
                 offered += ours.inventory().held().len();
-                let is_lying = |stack: &Stack| {
-                    shop.things.iter().any(|thing| Some(thing.reference.id()) == stack.particulars.lent_by)
-                };
-                lying += stacks(ours.inventory()).filter(|(_, _, stack)| is_lying(stack)).count();
+                let of_offer = stacks(ours.inventory());
+                lying += of_offer.filter(|(_, _, stack)| shop.lies_there(stack.particulars.lent_by)).count();
 
                 prices_are_the_same(world, &shop, &ours, theirs, random, &context);
                 world.renew(&mut shop);
@@ -213,6 +222,23 @@ fn some_of(stacks: &[Stack], random: &mut Random) -> Vec<(usize, u32)> {
     chosen
 }
 
+/// Whether the game does something with these that the port does not.
+fn loses_things(shop: &Shop, held: &Held, chosen: &[(usize, u32)]) -> bool {
+    let object = held.object();
+    // If the chest has the same kind, some of that are gone too: see `the_game_loses_what_is_not_in_the_chest`.
+    let till = shop.till();
+    let has_same = till.things.ours.count(object) > 0;
+    let is_lost = |&(place, _): &(usize, u32)| held.stacks()[place].particulars.lent_by != Some(till.holder.id);
+    // All that lies there goes, also what one does not buy.
+    let is_left = |&(place, count): &(usize, u32)| {
+        let Stack { count: all, particulars, .. } = &held.stacks()[place];
+        count < *all && shop.lies_there(particulars.lent_by)
+    };
+    // If the player has a favorite of the kind, one of the merchant's becomes one too, as a test of inventories shows.
+    let has_favorite = shop.player.things.ours.get(object).is_some_and(|held| held.favorite_key().is_some());
+    has_favorite || has_same && chosen.iter().any(is_lost) || chosen.iter().any(is_left)
+}
+
 fn buy(
     world: &world::World<'_>,
     shop: &mut Shop,
@@ -224,23 +250,7 @@ fn buy(
     let mut bought = 0;
     for held in offer.inventory().held() {
         let (object, chosen) = (held.object(), some_of(held.stacks(), random));
-        // If the chest has the same kind, the game loses things: see `the_game_loses_what_is_not_in_the_chest`.
-        let till = shop.till().holder.id;
-        let has_same = shop.till().things.ours.count(object) > 0;
-        let is_lost = |&(place, _): &(usize, u32)| held.stacks()[place].particulars.lent_by != Some(till);
-        // And of those on the floor, it loses what one does not buy: see `the_game_loses_what_stays_on_the_floor`.
-        let is_left = |&(place, count): &(usize, u32)| {
-            let Stack { count: all, particulars, .. } = &held.stacks()[place];
-            count < *all && shop.things.iter().any(|thing| Some(thing.reference.id()) == particulars.lent_by)
-        };
-        // If the player has a favorite of the kind, the game makes one of the merchant's too, as a test of inventories shows.
-        let has_favorite = shop.player.things.ours.get(object).is_some_and(|held| held.favorite_key().is_some());
-        if random.below(3) > 0
-            || has_favorite
-            || chosen.is_empty()
-            || has_same && chosen.iter().any(is_lost)
-            || chosen.iter().any(is_left)
-        {
+        if random.below(3) > 0 || chosen.is_empty() || loses_things(shop, held, &chosen) {
             continue;
         }
         locked(&world::EVENTS).clear();
@@ -290,10 +300,8 @@ fn pay(world: &world::World<'_>, shop: &mut Shop, offer: &Offer, theirs: Address
     assert_eq!(world.invested(shop.till().theirs), invested);
 
     let Some(purse) = offer.inventory().get(CAPS) else { return };
-    // Caps on the floor are lost in the game.
-    let is_lying =
-        |stack: &Stack| shop.things.iter().any(|thing| Some(thing.reference.id()) == stack.particulars.lent_by);
-    if purse.stacks().iter().any(is_lying) {
+    // Nobody can pay with caps on the floor in the game.
+    if purse.stacks().iter().any(|stack| shop.lies_there(stack.particulars.lent_by)) {
         return;
     }
     let caps = random.below(200).min(purse.count());
@@ -318,4 +326,87 @@ fn same_everywhere(shop: &Shop, events: &[Event], context: &str) {
         assert_eq!(list_here(&things.ours), list_there(things.theirs), "{context}: {}", holder.id);
     }
     assert_eq!(events, *locked(&world::EVENTS), "{context}");
+}
+
+/// Does what the menu wants when the player has agreed, as its host has to.
+fn perform(shop: &mut trade::Shop<'_>, offer: &Offer, deed: Deed, invested: &mut u32, exchange: &mut Exchange<'_>) {
+    let places = |stacks: Vec<(u16, u32)>| stacks.into_iter().map(|(stack, count)| (stack.into(), count));
+    match deed {
+        Deed::Buy { object, stacks } => drop(shop.buy(offer, object, places(stacks), exchange)),
+        Deed::Sell { object, stacks } => shop.sell(object, places(stacks), exchange),
+        Deed::Pay(caps) => shop.pay(caps, exchange),
+        Deed::Receive { stack, caps } => drop(shop.receive(offer, stack.into(), caps, exchange)),
+        Deed::Invest(caps) => shop.invest(caps, invested, exchange),
+    }
+}
+
+/// The player puts things of both sides into the basket of the menu, and agrees.
+#[test]
+#[ignore = "needs the game's files"]
+fn a_basket_changes_hands() {
+    let (mut paid, mut received) = (0, 0);
+    with_world(|world| {
+        for round in 0..rounds(150) {
+            let random = &mut Random::new(1_000_000 + round);
+            let mut shop = world.shop(random);
+            let forms = &shop.loaded.forms;
+            world.set_day(0);
+            let theirs = world.offer(&shop);
+            let offer = our_offer(&mut shop, &mut Restocking::default(), 0);
+            world.renew(&mut shop);
+            let offered = Both { ours: offer.inventory().clone(), theirs };
+
+            let sides = [(Side::Player, &shop.player.things), (Side::Container, &offered)];
+            let mut basket = Basket::default();
+            for (owner, both) in sides {
+                let things: Vec<_> = both.things(forms);
+                for held in both.ours.held().iter().filter(|held| held.object() != CAPS) {
+                    // As in the menu, the first ones go first. So only the last one can stay in part.
+                    let stacks: Vec<_> = (0..held.stacks().len() as u16).collect();
+                    let all: Vec<_> = held.stacks().iter().map(|stack| stack.count).enumerate().collect();
+                    let amount = 1 + random.below(held.count());
+                    let has_rest = amount < held.count() && all.len() > 1;
+                    if random.below(3) > 0 || has_rest || owner == Side::Container && loses_things(&shop, held, &all) {
+                        continue;
+                    }
+                    let entry = Entry { object: held.object(), stacks };
+                    basket.change(Way::In, (owner, &entry), amount, &things, |_, _| false, |_, _| Ordering::Less);
+                }
+            }
+            let owed = basket.owed();
+            let purse = offer.inventory().get(CAPS);
+            let lies = |stack: &Stack| shop.lies_there(stack.particulars.lent_by);
+            if purse.is_some_and(|purse| purse.stacks().iter().any(lies)) || shop.player.things.ours.count(CAPS) == 0 {
+                continue;
+            }
+
+            for chosen in basket.chosen() {
+                let (list, deal) = match chosen.owner {
+                    Side::Player => (shop.player.things.theirs, Deal::Sell),
+                    Side::Container => (theirs, Deal::Buy),
+                };
+                let stacks: Vec<_> = chosen.stacks.iter().map(|&(stack, count)| (stack.into(), count)).collect();
+                world.trade(&shop, list, chosen.object, &stacks, deal);
+            }
+            if owed > 0 {
+                world.pay(shop.player.theirs, shop.till().theirs, owed.unsigned_abs());
+                paid += 1;
+            } else if let Some(purse) = purse {
+                world.receive(item_of(theirs, CAPS).unwrap(), owed.unsigned_abs().min(purse.count()));
+                received += 1;
+            }
+            let deeds = basket.deeds(&offered.things(forms));
+            shop.deal(|shop, exchange| {
+                for deed in deeds {
+                    perform(shop, &offer, deed, &mut 0, exchange);
+                }
+            });
+            for somebody in [&shop.player, &shop.merchant].into_iter().chain(&shop.containers) {
+                let Nobody { holder, things, .. } = somebody;
+                assert_eq!(list_here(&things.ours), list_there(things.theirs), "round {round}: {}", holder.id);
+            }
+        }
+    });
+    println!("paid {paid} times, and received {received} times");
+    assert!(paid > 30 && received > 30);
 }

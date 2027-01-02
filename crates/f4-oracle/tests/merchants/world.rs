@@ -359,6 +359,11 @@ impl Shop {
         self.links.get(&label.id).copied()
     }
 
+    /// Whether what belongs to this lies in the shop.
+    pub fn lies_there(&self, lender: Option<FormId>) -> bool {
+        self.things.iter().any(|thing| Some(thing.reference.id()) == lender)
+    }
+
     /// Who takes what the player sells.
     pub fn till(&self) -> &Nobody {
         if self.vendor.container.is_some() { &self.containers[0] } else { &self.merchant }
