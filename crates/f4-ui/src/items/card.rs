@@ -246,7 +246,7 @@ impl<'a, J: Judge + ?Sized> Writer<'a, J> {
             let Some(effect) = self.forms.get(applied.effect) else { continue };
             let magnitude = magnitude_of(applied, &effect.data);
             let magnitude = if magnitude < 1.0 { 1.0 } else { rounded(magnitude) };
-            let value = effect.data.value.and_then(|value| self.forms.get(value));
+            let value = self.judge.changed_value(applied).and_then(|value| self.forms.get(value));
             let name = value.and_then(|value| value.data.abbreviation.clone()).unwrap_or_default();
             card.add(self.figure(name, Amount::Number(magnitude), 0.0));
         }
@@ -297,7 +297,7 @@ impl<'a, J: Judge + ?Sized> Writer<'a, J> {
                 continue;
             }
             let magnitude = magnitude_of(applied, &effect.data);
-            let name = effect.data.value.and_then(|value| self.abbreviation(value));
+            let name = self.judge.changed_value(applied).and_then(|value| self.abbreviation(value));
             if let Some(name) = name.filter(|_| magnitude > 0.0) {
                 card.add(self.figure(name, Amount::Number(magnitude), 0.0));
             }
@@ -406,10 +406,11 @@ impl<'a, J: Judge + ?Sized> Writer<'a, J> {
         /// The flag of an effect that is undone when it ends.
         const RECOVERS: u32 = 1 << 1;
 
+        let value = self.judge.changed_value(applied);
         let strength @ [magnitude, seconds] = self.judge.effect(magic, applied, effect);
         let is_stimpak = effect.archetype == Some(Archetype::Stimpak);
-        let mut is_in_percent = is_stimpak || effect.value.is_some_and(|value| value.id == EXPERIENCE);
-        let mut name = self.effect_name(effect);
+        let mut is_in_percent = is_stimpak || value.is_some_and(|value| value.id == EXPERIENCE);
+        let mut name = self.effect_name(effect, value);
         if name.is_empty() && !is_in_percent {
             let description = self.judge.description(applied, strength);
             // Descriptions that begin so are the name of a number.
@@ -429,11 +430,11 @@ impl<'a, J: Judge + ?Sized> Writer<'a, J> {
     }
 
     /// The short name of what an effect changes.
-    fn effect_name(&self, effect: &MagicEffect) -> String {
+    fn effect_name(&self, effect: &MagicEffect, value: Option<Link<ActorValue>>) -> String {
         /// The actor values for action points and health, of which an effect can raise the highest amount.
         const METERS: [FormId; 2] = [FormId(0x2d5), FormId(0x2d4)];
 
-        let Some(value) = effect.value.and_then(|value| self.forms.get(value)) else { return String::new() };
+        let Some(value) = value.and_then(|value| self.forms.get(value)) else { return String::new() };
         let name = value.data.abbreviation.as_deref().unwrap_or_default();
         if effect.archetype == Some(Archetype::PeakValueModifier) && METERS.contains(&value.id) {
             self.at_most.replacen("%s", name, 1)

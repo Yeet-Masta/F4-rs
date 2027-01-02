@@ -17,8 +17,10 @@ pub mod shown;
 use std::borrow::Cow;
 
 use bitflags::bitflags;
+use f4_core::name::Name;
 use f4_forms::{
     Form, FormId, Forms, Link,
+    actor_value::ActorValue,
     combat::DamageType,
     component::Component,
     equipment::{Ammo, Armor, Weapon},
@@ -28,6 +30,7 @@ use f4_forms::{
     light::Light,
     magic::{AppliedEffect, Enchantment, Ingestible, Ingredient, MagicEffect},
     part::Part,
+    store::Stored,
 };
 use f4_world::item::Item;
 
@@ -293,6 +296,9 @@ pub trait Judge {
     /// Whether the conditions of an effect are true for the player.
     fn is_affected(&self, effect: &AppliedEffect, base: &MagicEffect) -> bool;
 
+    /// The actor value that an effect changes. Some archetypes have one for effects that name none, such as stimpaks.
+    fn changed_value(&self, effect: &AppliedEffect) -> Option<Link<ActorValue>>;
+
     /// How strong an effect of some magic is for the player, and how many seconds it lasts.
     fn effect(&self, magic: FormId, effect: &AppliedEffect, base: &MagicEffect) -> [f32; 2];
 
@@ -325,4 +331,29 @@ pub struct KnownForms {
     pub not_for_player: Option<Link<Keyword>>,
     /// Companions whose clothes the player can take too: `ShowWornItemsKeyword_DO`.
     pub shows_worn: Option<Link<Keyword>>,
+}
+
+impl KnownForms {
+    /// Looks them up. What a plugin does not say, or says with a form of another type, is missing.
+    pub fn find(forms: &Forms) -> Self {
+        /// The key of ammunition that magic makes.
+        const BOUND_AMMO: &[u8; 4] = b"WTBA";
+
+        fn find<T: Stored>(name: &str, forms: &Forms) -> Option<Link<T>> {
+            let object = forms.default_objects.get(forms.named(Name::new(name))?)?.data.form?;
+            forms.get(Link::<T>::new(object.id)).map(|form| Link::new(form.id))
+        }
+        let keyed = forms.default_object_lists.iter().filter_map(|list| *list.data.forms.get(BOUND_AMMO)?).next_back();
+        Self {
+            power_armor: find("PowerArmorArmorKeyword_DO", forms),
+            battery: find("PowerArmorBatteryKeyword_DO", forms),
+            syringer_ammo: find("ObjectTypeSyringerAmmo_DO", forms),
+            not_junk_jet_ammo: find("NotJunkJetAmmo_DO", forms),
+            loaded_ammo: ["AmmoJunkJet_DO", "AmmoSyringer_DO"].map(|name| find(name, forms)),
+            bound_ammo: keyed.and_then(|label| forms.keywords.get(label.id)).map(|label| Link::new(label.id)),
+            featured: find("FeaturedItem_DO", forms),
+            not_for_player: find("PlayerCannotEquipKeyword_DO", forms),
+            shows_worn: find("ShowWornItemsKeyword_DO", forms),
+        }
+    }
 }
