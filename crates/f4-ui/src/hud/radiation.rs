@@ -7,7 +7,7 @@ mod exposure;
 
 use f4_core::settings::settings;
 
-pub use self::exposure::{Change, Counter, Dosage, Exposure, Situation, Source, Ticking};
+pub use self::exposure::{Change, Dosage, Exposure, Situation, Source, Tick, Ticking};
 use super::{
     Make, Place, Scene, Widget,
     modes::Part,

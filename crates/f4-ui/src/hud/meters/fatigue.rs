@@ -1,8 +1,13 @@
 //! That the player is tired.
 
-use super::{Host, Yielding};
+use super::{Host, make_room};
 use crate::{
-    hud::{Scene, Widget, modes::Part, panel::Panel, values::Watch},
+    hud::{
+        Scene, Widget,
+        modes::{Mode, Part},
+        panel::Panel,
+        values::Watch,
+    },
     objects::Clip,
 };
 
@@ -15,7 +20,6 @@ pub struct TooTired;
 pub struct FatigueWarning {
     panel: Panel,
     watch: Watch<TooTired>,
-    yielding: Yielding,
 }
 
 impl FatigueWarning {
@@ -30,7 +34,7 @@ impl FatigueWarning {
         if let Some(text) = text {
             text.show_text(movie, &scene.reach.engine.meter_settings().too_tired);
         }
-        Self { panel, watch: Watch::default(), yielding: Yielding::default() }
+        Self { panel, watch: Watch::default() }
     }
 }
 
@@ -39,11 +43,16 @@ impl<E: Host> Widget<E> for FatigueWarning {
         &mut self.panel
     }
 
+    fn set_modes(&mut self, modes: &[Mode], scene: &mut Scene<'_, '_, E>) {
+        make_room(&mut self.panel, scene);
+        self.panel.set_modes(scene.reach.movie, modes, &scene.now);
+    }
+
     fn update(&mut self, scene: &mut Scene<'_, '_, E>) {
-        let now = self.yielding.moment(&mut self.panel, scene);
+        make_room(&mut self.panel, scene);
         if let Some(Some(TooTired)) = scene.news(&mut self.watch) {
-            self.panel.show_for(scene.reach.engine.meter_settings().tuning.fatigue_stays, &now);
+            self.panel.show_for(scene.reach.engine.meter_settings().tuning.fatigue_stays, &scene.now);
         }
-        self.panel.update(scene.reach.movie, &now);
+        self.panel.update(scene.reach.movie, &scene.now);
     }
 }

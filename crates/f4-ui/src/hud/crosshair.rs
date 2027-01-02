@@ -6,7 +6,7 @@
 use f4_core::settings::settings;
 
 use super::{
-    DEGREES_IN_RADIAN, Scene, Widget,
+    DEGREES_IN_RADIAN, Make, Place, Scene, Widget,
     markers::Area,
     modes::Part,
     panel::Panel,
@@ -67,7 +67,7 @@ pub struct Spread {
 }
 
 /// How large an angle is on the screen.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Lens {
     /// How many pixels wide the picture of the world is.
     pub picture_width: u32,
@@ -129,6 +129,11 @@ pub trait Host: super::Host + Knows<Aim> + Knows<IsCrime> {
 
     /// The part of the HUD's movie that one sees: [`Stage::visible_frame`](crate::movie::screen::Stage::visible_frame).
     fn visible_area(&self) -> Area;
+}
+
+/// The part of the HUD that is here, for [`kind`](super::kind).
+pub fn parts<E: Host>() -> [(Place, Make<E>); 1] {
+    [(Place::Crosshair, |scene, clip| Box::new(Crosshair::new(scene, clip)))]
 }
 
 /// The pictures of the crosshair, by the names that the movie has for them.
