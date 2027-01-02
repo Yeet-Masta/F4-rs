@@ -3,6 +3,7 @@
 //!
 //! What the menus want of the rest of the game ends in [`border`], which writes it down. Ours has to write the same.
 
+mod book;
 mod border;
 mod cross;
 mod ours;

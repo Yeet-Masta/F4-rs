@@ -20,7 +20,8 @@ pub fn prepare(text: &str) -> Prepared {
     let mut rest = text;
     while let Some(start) = rest.find('<') {
         let (before, tag) = rest.split_at(start);
-        let end = tag.find('>').unwrap_or(tag.len());
+        // A sign for "less than" is no tag, but counts as one until the next begins or ends.
+        let end = tag[1..].find(['<', '>']).map_or(tag.len(), |end| end + 1);
         let (tag, behind) = tag.split_at(end);
         prepared.extend(before.chars().map(without_return));
         match picture(tag) {
@@ -88,6 +89,7 @@ mod tests {
         assert_eq!(prepared.pictures, ["textures\\interface\\note.dds", "plain.png"]);
         let text = "a<img src='img://textures\\interface\\note.dds' height='9'>b<img src='plain.png'><img>";
         assert_eq!(&*prepared.text, text);
+        assert_eq!(prepare("5 < 6 <img src='a.dds'>").pictures, ["a.dds"]);
         // Neither a name that does not end nor an empty one is a file.
         assert!(prepare("<img src='a.dds").pictures.is_empty());
         assert!(prepare("<img src='' /><img src='img://'/>").pictures.is_empty());

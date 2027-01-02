@@ -120,10 +120,10 @@ pub trait Host: BarHost {
     /// the screen's width and height.
     fn point_in_space(&self, point: [f32; 2], distance: f32) -> Vec3;
 
-    /// Whether a page turns now: the variable `PageFlipping` of the model's animation.
+    /// Whether a page turns now: the variable `bPageFlipping` of the model's animation.
     fn is_turning(&self) -> bool;
 
-    /// Lets the model turn a page, with the event `NextPage` or `PrevPage`.
+    /// Lets the model turn a page, with the event `PageForward` or `PageBack`.
     fn turn(&mut self, turn: Turn);
 }
 

@@ -2,7 +2,7 @@
 
 use std::{
     ffi::{CStr, CString, c_char, c_void},
-    sync::{Arc, Mutex, MutexGuard, PoisonError},
+    sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError},
 };
 
 use f4_oracle::{game::game, scaleform::Files};
@@ -124,8 +124,8 @@ pub mod instead {
 
     /// For what only has to be there.
     pub extern "win64" fn something() -> Address {
-        static THING: [u64; 0x200] = [0; 0x200];
-        THING.as_ptr() as Address
+        static THING: OnceLock<Address> = OnceLock::new();
+        *THING.get_or_init(|| memory(0x1000))
     }
 
     /// `BSScaleformFileOpener::ExistsIn`
@@ -275,10 +275,10 @@ pub fn with_border<const N: usize>(functions: [(usize, *const c_void); N], actio
     });
 }
 
-/// Runs a test over many made-up cases.
+/// Runs a test over many made-up cases. One that fails is made simpler only a few times, as it leaves its movies open and
+/// Scaleform has little room here.
 pub fn check<S: Strategy>(cases: u32, strategy: &S, test: impl Fn(S::Value) -> Result<(), TestCaseError>) {
-    let config =
-        ProptestConfig { cases, failure_persistence: None, max_shrink_iters: 200, ..ProptestConfig::default() };
+    let config = ProptestConfig { cases, failure_persistence: None, max_shrink_iters: 60, ..ProptestConfig::default() };
     if let Err(error) = TestRunner::new(config).run(strategy, test) {
         panic!("{error}");
     }
