@@ -298,9 +298,16 @@ mod answers {
         let spell = id(read(checker, 0x18));
         scene(|scene| scene.knows_enough(spell))
     }
-    pub extern "win64" fn should_cast(item: usize, _controller: usize) -> bool {
+    /// Magic looks at the ranges of weapons and at the best of them, so these are noted.
+    pub extern "win64" fn should_cast(item: usize, controller: usize) -> bool {
+        const INVENTORY: usize = 0x50;
+        let inventory: usize = read(controller, INVENTORY);
+        let (list, count): (usize, u32) = (read(inventory, 8), read(inventory, 0x18));
+        let best = if count > 0 { read::<u32>(read(list, 0), 0x24) >> 4 & 0xf } else { 0 };
+        let score = from_inside!(0x1_4103_f730, fn(usize, u32) -> f32, inventory, 0);
+        let ranges = [read(inventory, 0x1c4), read(inventory, 0x1cc)];
         let (form, slot) = (id(read(item, 0x10)), id(read(item, 0x28)));
-        scene(|scene| scene.should_cast(form, slot))
+        scene(|scene| scene.should_cast(form, slot, ranges, best, score))
     }
     pub extern "win64" fn end_healing(item: usize, _controller: usize) {
         let form = id(read(item, 0x10));

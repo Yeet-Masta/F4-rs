@@ -6,46 +6,21 @@ use f4_core::name::Name;
 
 use super::{Host, limited};
 use crate::{
-    hud::{Scene, Widget, modes::Part, panel::Panel, values::Watch},
+    hud::{Scene, Widget, modes::Part, notifications::Counted, panel::Panel, values::Watch},
     objects::Clip,
 };
 
-/// Experience that the player has just got, for whoever counts it up.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct ExperienceGain {
-    /// The player's level before.
-    pub level: u32,
-    /// How many points they had.
-    pub before: f32,
-    /// How many points they got.
-    pub gained: f32,
-    /// See [`Experience::is_for_quest`].
-    pub is_for_quest: bool,
-}
-
-/// Experience that is shown now. Who counts it up changes this in every frame, and clears it at the end.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct Experience {
-    /// How many points one reads.
-    pub points: u32,
-    /// How much of the way to the next level is done, as a share. It can be more than 1 at a new level.
-    pub progress: f32,
-    /// Whether the player has just got a new level.
-    pub is_new_level: bool,
-    /// Whether it is shown together with the quest that it is for. Then it goes slowly.
-    pub is_for_quest: bool,
-}
-
-/// Shows [`Experience`] with a bar and a number.
+/// Shows experience that is [`Counted`] with a bar and a number.
 #[derive(Debug)]
 pub struct ExperienceMeter {
     panel: Panel,
-    watch: Watch<Experience>,
+    watch: Watch<Counted>,
     bar: Option<Clip>,
     /// What moves at a new level.
     level_up: Option<Clip>,
     number: Option<Clip>,
-    is_for_quest: bool,
+    /// Whether it is shown together with the news that it is for. Then it goes slowly.
+    comes_with_news: bool,
 }
 
 impl ExperienceMeter {
@@ -59,11 +34,11 @@ impl ExperienceMeter {
             word.show_text(movie, &scene.reach.engine.meter_settings().experience);
         }
         let panel = scene.panel(clip, Part::ExperienceMeter);
-        Self { panel, watch: Watch::default(), bar, level_up, number, is_for_quest: false }
+        Self { panel, watch: Watch::default(), bar, level_up, number, comes_with_news: false }
     }
 
-    fn show<E: Host>(&mut self, experience: Experience, scene: &mut Scene<'_, '_, E>) {
-        let Experience { points, progress, is_new_level, is_for_quest } = experience;
+    fn show<E: Host>(&mut self, counted: Counted, scene: &mut Scene<'_, '_, E>) {
+        let Counted { points, progress, reaches_level, comes_with_news } = counted;
         let filled = filled(progress, scene.reach.engine.meter_settings().tuning.wraps_levels);
         if let Some(number) = &self.number {
             number.show_text(scene.reach.movie, &format!("{points:04}"));
@@ -71,8 +46,8 @@ impl ExperienceMeter {
         if let Some(bar) = &self.bar {
             scene.reach.movie.set_member(bar.object(), "Percent", filled.into());
         }
-        self.is_for_quest = is_for_quest;
-        if is_new_level {
+        self.comes_with_news = comes_with_news;
+        if reaches_level {
             self.show_new_level(scene);
         }
         self.panel.fade_speed = scene.settings().fading.speed;
@@ -107,9 +82,9 @@ impl<E: Host> Widget<E> for ExperienceMeter {
 
     fn update(&mut self, scene: &mut Scene<'_, '_, E>) {
         match scene.news(&mut self.watch) {
-            Some(Some(experience)) => self.show(experience, scene),
+            Some(Some(counted)) => self.show(counted, scene),
             Some(None) => {
-                self.panel.fade_speed = if self.is_for_quest {
+                self.panel.fade_speed = if self.comes_with_news {
                     scene.reach.engine.meter_settings().tuning.quest_fade_speed
                 } else {
                     scene.settings().fading.speed

@@ -76,8 +76,18 @@ impl<'a> Subject<'a> {
         Some(Self { object, buildable, assembly: particulars.assembly.clone().unwrap_or_default(), labels })
     }
 
+    /// What it is.
+    pub(crate) fn buildable(&self) -> Buildable<'a> {
+        self.buildable
+    }
+
+    /// The parts that it has.
+    pub(crate) fn assembly(&self) -> &Assembly {
+        &self.assembly
+    }
+
     /// Whether a part can be put on.
-    fn can_have(&self, part: &Part, catalog: &Catalog<'_>) -> bool {
+    pub(crate) fn can_have(&self, part: &Part, catalog: &Catalog<'_>) -> bool {
         self.assembly.can_have(part, self.buildable, &self.labels, catalog.forms)
     }
 
@@ -181,6 +191,7 @@ impl<'a> Subject<'a> {
         let mut assembly = self.assembly.clone();
         assembly.attach(new, self.buildable, catalog.forms);
         let came_off = came_off(&self.assembly, &assembly, catalog);
+        particulars.item.name_after_parts(self.object.id(), &assembly, catalog.forms);
         particulars.assembly = Some(assembly);
         came_off
     }
@@ -229,12 +240,12 @@ fn came_off(before: &Assembly, after: &Assembly, catalog: &Catalog<'_>) -> Vec<(
 }
 
 /// Whether a part has a label.
-fn has_label(part: &Part, label: Link<Keyword>) -> bool {
-    part.fits.contains(&Some(label))
+pub(crate) fn has_label(part: &Part, label: Link<Keyword>) -> bool {
+    part.labels.contains(&Some(label))
 }
 
 /// Whether a part belongs to a place.
-fn is_for(part: &Part, place: Link<Keyword>, catalog: &Catalog<'_>) -> bool {
+pub(crate) fn is_for(part: &Part, place: Link<Keyword>, catalog: &Catalog<'_>) -> bool {
     let is_place = |label: &Form<Keyword>| label.data.kind == KeywordKind::AttachPoint;
     part.attach_point == Some(place) && catalog.forms.get(place).is_some_and(is_place)
 }

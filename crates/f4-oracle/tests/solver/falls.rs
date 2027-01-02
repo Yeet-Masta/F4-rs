@@ -41,7 +41,7 @@ fn floor(samples: &[Sample]) -> (&Sample, Vec3) {
 
 /// How long the sides of a block are, in meters, if something is one that is not too long or flat.
 fn sides(sample: &Sample) -> Option<Vec3> {
-    let Shape::Convex { points, sides, radius } = &*sample.ours.bodies[0].shape else { return None };
+    let Shape::Convex { points, sides, radius, .. } = &*sample.ours.bodies[0].shape else { return None };
     if (points.len(), sides.len()) != (8, 6) {
         return None;
     }

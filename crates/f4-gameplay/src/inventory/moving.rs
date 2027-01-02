@@ -2,11 +2,15 @@
 
 use f4_core::random::Random;
 use f4_forms::{
-    Any, FormId, Forms, Link,
+    Any, Form, FormId, Forms, Link,
     draw::{Conditions, Taken},
     instance::{Assembler, Assembly, Buildable, MadeWeapon, Wanted},
+    part::Part,
 };
-use f4_world::ownership::{Owner, Who};
+use f4_world::{
+    assembly::loose_part,
+    ownership::{Owner, Who},
+};
 
 use super::{
     Inventory, Marks, Then,
@@ -67,6 +71,12 @@ pub trait Supply {
 
     /// Takes something from a leveled list so many times.
     fn draw(&mut self, list: FormId, level: u16, count: u16) -> Vec<Taken<'_>>;
+
+    /// Decides how good a part is that a leveled list gives as a loose one, for the level of what it gives. Without
+    /// dice, it is an ordinary one.
+    fn rank(&mut self, _part: &Form<Part>, _level: u32) -> u8 {
+        1
+    }
 }
 
 /// The dice of the game, with the leveled lists and templates.
@@ -87,6 +97,10 @@ impl Supply for Dice<'_> {
 
     fn draw(&mut self, list: FormId, level: u16, count: u16) -> Vec<Taken<'_>> {
         self.assembler.draw.take(list, level, count, self.random)
+    }
+
+    fn rank(&mut self, part: &Form<Part>, level: u32) -> u8 {
+        self.assembler.loose_rank(part, level, self.random)
     }
 }
 
@@ -288,6 +302,10 @@ impl Inventory {
         for mut delivery in exchange.draw(list, holder.level, 1, Some(list)) {
             // Each of them gets its own parts.
             let conditions = delivery.conditions.take();
+            if let Some(part) = loose_part(delivery.object, exchange.forms) {
+                let level = conditions.as_ref().map_or(0, |conditions| conditions.level);
+                delivery.particulars.part_rank = Some(exchange.supply.rank(part, level).into());
+            }
             for _ in 0..delivery.count {
                 let mut single = Delivery { count: 1, conditions: conditions.clone(), ..delivery.clone() };
                 if !exchange.assemble(single.object, single.conditions.as_ref(), &mut single.particulars) {
@@ -499,6 +517,9 @@ impl Exchange<'_> {
     /// Gives a new thing its parts, if its form has templates, and says whether it has some now.
     fn assemble(&mut self, object: FormId, conditions: Option<&Conditions>, particulars: &mut Particulars) -> bool {
         particulars.assembly = self.supply.assemble(object, conditions);
+        if let Some(assembly) = &particulars.assembly {
+            particulars.item.name_after_parts(object, assembly, self.forms);
+        }
         particulars.assembly.is_some()
     }
 

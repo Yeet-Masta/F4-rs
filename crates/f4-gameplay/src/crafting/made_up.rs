@@ -131,6 +131,7 @@ pub fn forms() -> Forms {
         (b"COBJ", FormId(0x862), recipe(LONG_GRIP, &[(STEEL, 4), (WOOD, 1)], Vec::new())),
         (b"COBJ", FormId(0x863), recipe(NO_GRIP, &[], Vec::new())),
         (b"COBJ", FormId(0x864), recipe(AXES, &[(STEEL, 6)], vec![(b"FNAM", numbers(&[SCRAP_LABEL.0]))])),
+        (b"COBJ", FormId(0x865), recipe(SWORD, &[(STEEL, 3)], Vec::new())),
     ];
     let record = |tag: &[u8; 4], id: u32, fields: &Fields| {
         let field = |(tag, data): &(&[u8; 4], Vec<u8>)| [&tag[..], &(data.len() as u16).to_le_bytes(), data].concat();

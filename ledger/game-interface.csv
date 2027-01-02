@@ -745,17 +745,17 @@ address,status,rust_path,note
 0x140a03250,generated,,
 0x140a03350,dropped,,nothing in the executable refers to it
 0x140a033a0,dropped,,nothing in the executable refers to it
-0x140a033f0,ported,f4_ui::hud::meters::action_points::ActionPointsMeter::new,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
+0x140a033f0,ported,f4_ui::hud::meters::action_points::ActionPointsMeter::new,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a03580,generated,f4_ui::hud::meters::action_points::ActionPointsMeter,
-0x140a03680,ported,f4_ui::hud::meters::action_points::ActionPointsMeter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
-0x140a03710,ported,f4_ui::hud::meters::Yielding::moment,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
-0x140a037a0,ported,f4_ui::hud::meters::action_points::ActionPointsMeter::show_costs,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
-0x140a03900,ported,f4_ui::hud::meters::paint_parts,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
+0x140a03680,ported,f4_ui::hud::meters::action_points::ActionPointsMeter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a03710,ported,f4_ui::hud::meters::make_room,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a037a0,ported,f4_ui::hud::meters::action_points::ActionPointsMeter::show_costs,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a03900,ported,f4_ui::hud::meters::paint_parts,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a03990,generated,f4_ui::hud::meters::action_points::ActionPointsMeter,
-0x140a039b0,ported,f4_ui::hud::meters::action_points::ActionPointsMeter::play_too_few,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
-0x140a039f0,ported,f4_ui::hud::meters::action_points::ActionPointsMeter::play_too_few,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
-0x140a03a20,ported,f4_ui::hud::meters::action_points::ActionPointsMeter::show,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
-0x140a03a70,ported,f4_ui::hud::meters::action_points::ActionPointsMeter::look_for_release,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
+0x140a039b0,ported,f4_ui::hud::meters::action_points::ActionPointsMeter::play_too_few,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a039f0,ported,f4_ui::hud::meters::action_points::ActionPointsMeter::play_too_few,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a03a20,ported,f4_ui::hud::meters::action_points::ActionPointsMeter::show,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a03a70,ported,f4_ui::hud::meters::action_points::ActionPointsMeter::look_for_release,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a03a80,dropped,,nothing in the executable refers to it
 0x140a03a90,dropped,,nothing in the executable refers to it
 0x140a03b10,dropped,,nothing in the executable refers to it
@@ -855,15 +855,15 @@ address,status,rust_path,note
 0x140a06590,generated,,
 0x140a065f0,generated,,
 0x140a06650,generated,,
-0x140a066b0,ported,f4_ui::hud::meter::Meter::take,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
+0x140a066b0,ported,f4_ui::hud::meter::Meter::take,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a066c0,merged,,0x140a02c50
 0x140a06860,merged,,0x140a02c50
 0x140a06b60,dropped,,nothing in the executable refers to it
 0x140a06bb0,dropped,,nothing in the executable refers to it
-0x140a06c00,ported,f4_ui::hud::effects::EffectWidget::new,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
-0x140a06fb0,ported,f4_ui::hud::effects::EffectWidget::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
-0x140a07190,ported,f4_ui::hud::meters::paint_only_parts,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
-0x140a071a0,ported,f4_ui::hud::effects::Colors::tint,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
+0x140a06c00,ported,f4_ui::hud::effects::EffectWidget::new,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a06fb0,ported,f4_ui::hud::effects::EffectWidget::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a07190,ported,f4_ui::hud::effects::EffectWidget::recolor,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a071a0,ported,f4_ui::hud::effects::Colors::tint,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a07260,dropped,,nothing in the executable refers to it
 0x140a072e0,merged,,0x1409f8a10
 0x140a07370,dropped,,nothing in the executable refers to it
@@ -948,7 +948,7 @@ address,status,rust_path,note
 0x140a09530,merged,,0x140a05fc0
 0x140a09540,merged,,0x140a010f0
 0x140a09580,merged,,0x140a010f0
-0x140a095c0,ported,f4_ui::hud::Widget::take,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
+0x140a095c0,ported,f4_ui::hud::Widget::take,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a095d0,dropped,,nothing in the executable refers to it
 0x140a095e0,dropped,,nothing in the executable refers to it
 0x140a095f0,dropped,,nothing in the executable refers to it
@@ -985,7 +985,7 @@ address,status,rust_path,note
 0x140a09f90,generated,f4_ui::hud::effects::EffectIcons,
 0x140a09fc0,dropped,,nothing in the executable refers to it
 0x140a0a030,ported,f4_ui::hud::effects::EffectIcons::iter,crates/f4-oracle/tests/hud_meters/effects.rs::the_same_effects_have_a_picture
-0x140a0a140,ported,f4_ui::hud::effects::EffectWidget::show,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
+0x140a0a140,ported,f4_ui::hud::effects::EffectWidget::show,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a0a160,dropped,,nothing in the executable refers to it
 0x140a0a180,ported,f4_ui::hud::effects::EffectIcons::new,crates/f4-oracle/tests/hud_meters/effects.rs::the_same_effects_have_a_picture
 0x140a0a240,generated,f4_ui::hud::effects::EffectIcons,
@@ -1104,12 +1104,12 @@ address,status,rust_path,note
 0x140a0e4c0,dropped,,nothing in the executable refers to it
 0x140a0e4d0,dropped,,nothing in the executable refers to it
 0x140a0e4f0,dropped,,nothing in the executable refers to it
-0x140a0e530,ported,f4_ui::hud::ammo::AmmunitionCounter::new,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
-0x140a0e6a0,ported,f4_ui::hud::ammo::AmmunitionCounter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
-0x140a0eae0,ported,f4_ui::hud::ammo::ThrowableCounter::new,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
+0x140a0e530,ported,f4_ui::hud::ammo::AmmunitionCounter::new,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a0e6a0,ported,f4_ui::hud::ammo::AmmunitionCounter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a0eae0,ported,f4_ui::hud::ammo::ThrowableCounter::new,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a0ec30,generated,f4_ui::hud::ammo::ThrowableCounter,
-0x140a0ecc0,ported,f4_ui::hud::ammo::ThrowableCounter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
-0x140a0ed60,ported,f4_ui::hud::ammo::ThrowableCounter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
+0x140a0ecc0,ported,f4_ui::hud::ammo::ThrowableCounter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a0ed60,ported,f4_ui::hud::ammo::ThrowableCounter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a0ed80,dropped,,nothing in the executable refers to it
 0x140a0ed90,dropped,,nothing in the executable refers to it
 0x140a0ee40,dropped,,nothing in the executable refers to it
@@ -1117,24 +1117,24 @@ address,status,rust_path,note
 0x140a0eea0,dropped,,nothing in the executable refers to it
 0x140a0eee0,dropped,,nothing in the executable refers to it
 0x140a0ef30,dropped,,nothing in the executable refers to it
-0x140a0ef90,ported,f4_ui::hud::ammo::AmmunitionCounter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
-0x140a0f010,ported,f4_ui::hud::ammo::Number::show,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
-0x140a0f090,ported,f4_ui::hud::ammo::Number::show,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
-0x140a0f110,ported,f4_ui::hud::ammo::AmmunitionCounter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
+0x140a0ef90,ported,f4_ui::hud::ammo::AmmunitionCounter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a0f010,ported,f4_ui::hud::ammo::Number::show,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a0f090,ported,f4_ui::hud::ammo::Number::show,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a0f110,ported,f4_ui::hud::ammo::AmmunitionCounter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a0f1a0,dropped,,nothing in the executable refers to it
 0x140a0f250,dropped,,nothing in the executable refers to it
 0x140a0f280,dropped,,nothing in the executable refers to it
 0x140a0f2b0,dropped,,nothing in the executable refers to it
 0x140a0f360,dropped,,nothing in the executable refers to it
 0x140a0f390,dropped,,nothing in the executable refers to it
-0x140a0f3d0,ported,f4_ui::hud::ammo::Number::show,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
-0x140a0f4c0,ported,f4_ui::hud::ammo::Number::show,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
-0x140a0f5b0,ported,f4_ui::hud::ammo::replace,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
-0x140a0f6a0,ported,f4_ui::hud::ammo::replace,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
+0x140a0f3d0,ported,f4_ui::hud::ammo::Number::show,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a0f4c0,ported,f4_ui::hud::ammo::Number::show,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a0f5b0,ported,f4_ui::hud::ammo::replace,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a0f6a0,ported,f4_ui::hud::ammo::replace,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a0f7c0,dropped,,nothing in the executable refers to it
-0x140a0f820,ported,f4_ui::hud::ammo::AmmunitionCounter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
-0x140a0f930,ported,f4_ui::hud::ammo::AmmunitionCounter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
-0x140a0fa70,ported,f4_ui::hud::ammo::AmmunitionCounter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
+0x140a0f820,ported,f4_ui::hud::ammo::AmmunitionCounter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a0f930,ported,f4_ui::hud::ammo::AmmunitionCounter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a0fa70,ported,f4_ui::hud::ammo::AmmunitionCounter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a0fbf0,dropped,,nothing in the executable refers to it
 0x140a0fc60,dropped,,nothing in the executable refers to it
 0x140a0fce0,dropped,,nothing in the executable refers to it
@@ -1268,14 +1268,14 @@ address,status,rust_path,note
 0x140a13db0,dropped,,nothing in the executable refers to it
 0x140a13de0,dropped,,nothing in the executable refers to it
 0x140a13e60,generated,f4_ui::hud::ammo::AmmunitionCounter,
-0x140a14360,ported,f4_ui::hud::ammo::AmmunitionCounter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
+0x140a14360,ported,f4_ui::hud::ammo::AmmunitionCounter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a143c0,dropped,,nothing in the executable refers to it
 0x140a14400,dropped,,nothing in the executable refers to it
 0x140a14440,dropped,,nothing in the executable refers to it
 0x140a14480,dropped,,nothing in the executable refers to it
-0x140a144c0,ported,f4_ui::hud::ammo::AmmunitionCounter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
-0x140a145c0,ported,f4_ui::hud::ammo::AmmunitionCounter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
-0x140a146d0,ported,f4_ui::hud::ammo::AmmunitionCounter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
+0x140a144c0,ported,f4_ui::hud::ammo::AmmunitionCounter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a145c0,ported,f4_ui::hud::ammo::AmmunitionCounter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a146d0,ported,f4_ui::hud::ammo::AmmunitionCounter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a147d0,dropped,,nothing in the executable refers to it
 0x140a14810,dropped,,nothing in the executable refers to it
 0x140a14850,dropped,,nothing in the executable refers to it
@@ -1292,7 +1292,7 @@ address,status,rust_path,note
 0x140a14bb0,dropped,,nothing in the executable refers to it
 0x140a14bf0,dropped,,nothing in the executable refers to it
 0x140a14c30,dropped,,nothing in the executable refers to it
-0x140a14c70,ported,f4_ui::hud::ammo::AmmunitionCounter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
+0x140a14c70,ported,f4_ui::hud::ammo::AmmunitionCounter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a14cf0,generated,,
 0x140a14d40,generated,,
 0x140a14d90,generated,,
@@ -1461,9 +1461,9 @@ address,status,rust_path,note
 0x140a1be10,ported,f4_ui::hud::compass::Compass::show_markers,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a1c8e0,ported,f4_ui::hud::compass::Compass::show_markers,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a1c990,ported,f4_ui::hud::compass::Compass::new,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
-0x140a1cad0,ported,f4_ui::hud::compass::Compass::is_allowed,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a1cad0,ported,f4_ui::hud::compass::Compass::make_room,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a1cba0,ported,f4_ui::objects::color::Colored::recolor,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
-0x140a1cbe0,ported,f4_ui::hud::compass::Compass::is_allowed,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a1cbe0,ported,f4_ui::hud::compass::Compass::make_room,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a1cc50,ported,f4_ui::hud::compass::Compass::in_cockpit,crates/f4-oracle/tests/hud_frame/movie.rs::the_compass_of_the_cockpit_shows_the_same
 0x140a1cd10,dropped,,nothing in the executable refers to it
 0x140a1cd90,dropped,,nothing in the executable refers to it
@@ -1662,10 +1662,10 @@ address,status,rust_path,note
 0x140a230a0,generated,,
 0x140a231f0,dropped,,nothing in the executable refers to it
 0x140a23240,dropped,,nothing in the executable refers to it
-0x140a23290,ported,f4_ui::hud::meters::critical::CriticalMeter::new,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
-0x140a233b0,ported,f4_ui::hud::meters::critical::CriticalMeter::take,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
-0x140a233d0,ported,f4_ui::hud::meters::critical::CriticalMeter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
-0x140a233f0,ported,f4_ui::hud::meters::critical::CriticalMeter::show,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
+0x140a23290,ported,f4_ui::hud::meters::critical::CriticalMeter::new,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a233b0,ported,f4_ui::hud::meters::critical::CriticalMeter::take,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a233d0,ported,f4_ui::hud::meters::critical::CriticalMeter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a233f0,ported,f4_ui::hud::meters::critical::CriticalMeter::show,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a23520,dropped,,nothing in the executable refers to it
 0x140a235a0,dropped,,nothing in the executable refers to it
 0x140a23630,dropped,,nothing in the executable refers to it
@@ -1894,8 +1894,8 @@ address,status,rust_path,note
 0x140a2b270,dropped,,nothing in the executable refers to it
 0x140a2b300,merged,,0x140a02c50
 0x140a2b4a0,merged,,0x140a02c50
-0x140a2b780,ported,f4_ui::hud::meters::enemy::EnemyHealthMeter::new,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
-0x140a2b980,ported,f4_ui::hud::meters::enemy::EnemyHealthMeter::show,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
+0x140a2b780,ported,f4_ui::hud::meters::enemy::EnemyHealthMeter::new,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a2b980,ported,f4_ui::hud::meters::enemy::EnemyHealthMeter::show,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a2bbc0,dropped,,nothing in the executable refers to it
 0x140a2bc40,dropped,,nothing in the executable refers to it
 0x140a2bcd0,dropped,,nothing in the executable refers to it
@@ -1981,9 +1981,9 @@ address,status,rust_path,note
 0x140a2e210,merged,,0x1409edf00
 0x140a2e2e0,dropped,,nothing in the executable refers to it
 0x140a2e330,dropped,,nothing in the executable refers to it
-0x140a2e380,ported,f4_ui::hud::meters::experience::ExperienceMeter::new,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
+0x140a2e380,ported,f4_ui::hud::meters::experience::ExperienceMeter::new,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a2e510,generated,f4_ui::hud::meters::experience::ExperienceMeter,
-0x140a2e5d0,ported,f4_ui::hud::meters::experience::ExperienceMeter::show,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
+0x140a2e5d0,ported,f4_ui::hud::meters::experience::ExperienceMeter::show,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a2e8b0,merged,,0x1409f8a10
 0x140a2e930,merged,,0x1409f8a10
 0x140a2e9c0,dropped,,nothing in the executable refers to it
@@ -2157,9 +2157,9 @@ address,status,rust_path,note
 0x140a34690,dropped,,nothing in the executable refers to it
 0x140a346d0,dropped,,nothing in the executable refers to it
 0x140a346f0,merged,,0x140a02c50
-0x140a349e0,ported,f4_ui::hud::meters::fatigue::FatigueWarning::new,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
-0x140a34b80,ported,f4_ui::hud::meters::fatigue::FatigueWarning::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
-0x140a34c30,ported,f4_ui::hud::meters::Yielding::moment,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
+0x140a349e0,ported,f4_ui::hud::meters::fatigue::FatigueWarning::new,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a34b80,ported,f4_ui::hud::meters::fatigue::FatigueWarning::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a34c30,ported,f4_ui::hud::meters::make_room,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a34cd0,dropped,,nothing in the executable refers to it
 0x140a34d50,dropped,,nothing in the executable refers to it
 0x140a34de0,dropped,,nothing in the executable refers to it
@@ -3008,9 +3008,9 @@ address,status,rust_path,note
 0x140a51700,dropped,,nothing in the executable refers to it
 0x140a51910,todo,,
 0x140a51a60,generated,,
-0x140a51b60,todo,,
+0x140a51b60,ported,f4_ui::hud::facts::Facts::update,crates/f4-oracle/tests/hud_frame/whole.rs::the_same_is_found_out_first
 0x140a51c10,todo,,
-0x140a51c40,todo,,
+0x140a51c40,ported,f4_ui::hud::compass::nearby::Nearby::update,crates/f4-oracle/tests/hud_compass/nearby.rs::the_same_things_are_on_the_compass
 0x140a51dc0,dropped,,nothing in the executable refers to it
 0x140a51e40,dropped,,nothing in the executable refers to it
 0x140a51ed0,merged,,0x1409f8b90
@@ -4429,12 +4429,12 @@ address,status,rust_path,note
 0x140a816a0,dropped,,nothing in the executable refers to it
 0x140a816f0,dropped,,nothing in the executable refers to it
 0x140a81740,dropped,,nothing in the executable refers to it
-0x140a81770,ported,f4_ui::hud::meters::health::HealthMeter::new,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
-0x140a818c0,ported,f4_ui::hud::meters::health::HealthMeter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
-0x140a818f0,ported,f4_ui::hud::meters::paint_parts,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
-0x140a81980,ported,f4_ui::hud::meters::Yielding::moment,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
-0x140a81a10,ported,f4_ui::hud::meters::health::HealthMeter::show,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
-0x140a81ac0,ported,f4_ui::hud::meters::health::HealthMeter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
+0x140a81770,ported,f4_ui::hud::meters::health::HealthMeter::new,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a818c0,ported,f4_ui::hud::meters::health::HealthMeter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a818f0,ported,f4_ui::hud::meters::paint_parts,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a81980,ported,f4_ui::hud::meters::make_room,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a81a10,ported,f4_ui::hud::meters::health::HealthMeter::show,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a81ac0,ported,f4_ui::hud::meters::health::HealthMeter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a81ba0,dropped,,nothing in the executable refers to it
 0x140a81c20,dropped,,nothing in the executable refers to it
 0x140a81cb0,dropped,,nothing in the executable refers to it
@@ -5426,10 +5426,10 @@ address,status,rust_path,note
 0x140aa6a40,merged,,0x140a02c50
 0x140aa6be0,merged,,0x140a02c50
 0x140aa6d80,merged,,0x140a02c50
-0x140aa7360,ported,f4_ui::hud::radiation::RadiationMeter::new,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
-0x140aa7590,ported,f4_ui::hud::radiation::RadiationMeter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
-0x140aa75c0,ported,f4_ui::hud::radiation::RadiationMeter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
-0x140aa76e0,ported,f4_ui::hud::radiation::text,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
+0x140aa7360,ported,f4_ui::hud::radiation::RadiationMeter::new,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140aa7590,ported,f4_ui::hud::radiation::RadiationMeter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140aa75c0,ported,f4_ui::hud::radiation::RadiationMeter::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140aa76e0,ported,f4_ui::hud::radiation::text,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140aa7830,dropped,,nothing in the executable refers to it
 0x140aa7950,dropped,,nothing in the executable refers to it
 0x140aa79d0,dropped,,nothing in the executable refers to it
@@ -6603,7 +6603,7 @@ address,status,rust_path,note
 0x140ad4b10,merged,,0x140a02c50
 0x140ad5170,ported,f4_ui::hud::subtitles::text::SubtitleText::new,crates/f4-oracle/tests/hud_frame/movie.rs::news_come_at_the_same_times
 0x140ad5450,ported,f4_ui::hud::subtitles::text::SubtitleText::update,crates/f4-oracle/tests/hud_frame/movie.rs::news_come_at_the_same_times
-0x140ad5aa0,ported,f4_ui::hud::subtitles::text::SubtitleText::keep_own_colors,crates/f4-oracle/tests/hud_frame/movie.rs::news_come_at_the_same_times
+0x140ad5aa0,ported,f4_ui::hud::subtitles::text::SubtitleText::recolor,crates/f4-oracle/tests/hud_frame/movie.rs::news_come_at_the_same_times
 0x140ad5b30,ported,f4_ui::hud::subtitles::text::Original::of,crates/f4-oracle/tests/hud_frame/movie.rs::news_come_at_the_same_times
 0x140ad5be0,dropped,,nothing in the executable refers to it
 0x140ad5c60,dropped,,nothing in the executable refers to it
@@ -6739,10 +6739,10 @@ address,status,rust_path,note
 0x140adafd0,dropped,,nothing in the executable refers to it
 0x140adb050,ported,f4_ui::hud::meters::target::Person::needs_player,crates/f4-oracle/tests/hud_meters/target.rs::the_same_enemy_is_shown
 0x140adb180,ported,f4_ui::hud::meters::target::Person::needs_player,crates/f4-oracle/tests/hud_meters/target.rs::the_same_enemy_is_shown
-0x140adb250,ported,f4_ui::hud::meters::target::looked_at,crates/f4-oracle/tests/hud_meters/target.rs::the_same_enemy_is_shown
-0x140adb300,ported,f4_ui::hud::meters::target::best,crates/f4-oracle/tests/hud_meters/target.rs::the_same_enemy_is_shown
+0x140adb250,ported,f4_ui::hud::meters::target::Targets::looked_at,crates/f4-oracle/tests/hud_meters/target.rs::the_same_enemy_is_shown
+0x140adb300,ported,f4_ui::hud::meters::target::Targets::best,crates/f4-oracle/tests/hud_meters/target.rs::the_same_enemy_is_shown
 0x140adb480,dropped,,nothing in the executable refers to it
-0x140adb4f0,ported,f4_ui::hud::meters::target::best,crates/f4-oracle/tests/hud_meters/target.rs::the_same_enemy_is_shown
+0x140adb4f0,ported,f4_ui::hud::meters::target::Targets::best,crates/f4-oracle/tests/hud_meters/target.rs::the_same_enemy_is_shown
 0x140adb5c0,ported,f4_ui::hud::meters::target::Chooser::update,crates/f4-oracle/tests/hud_meters/target.rs::the_same_enemy_is_shown
 0x140adb660,dropped,,nothing in the executable refers to it
 0x140adb6a0,dropped,,nothing in the executable refers to it
@@ -6811,7 +6811,7 @@ address,status,rust_path,note
 0x140ade420,dropped,,nothing in the executable refers to it
 0x140ade460,dropped,,nothing in the executable refers to it
 0x140ade4d0,ported,f4_ui::hud::meters::target::Chooser::update,crates/f4-oracle/tests/hud_meters/target.rs::the_same_enemy_is_shown
-0x140ade540,ported,f4_ui::hud::meters::target::existing_aim,crates/f4-oracle/tests/hud_meters/target.rs::the_same_enemy_is_shown
+0x140ade540,ported,f4_ui::hud::meters::target::Targets::existing_aim,crates/f4-oracle/tests/hud_meters/target.rs::the_same_enemy_is_shown
 0x140ade680,dropped,,nothing in the executable refers to it
 0x140ade6f0,dropped,,nothing in the executable refers to it
 0x140ade730,dropped,,nothing in the executable refers to it
@@ -6823,7 +6823,7 @@ address,status,rust_path,note
 0x140adeaf0,merged,,0x140ac67a0
 0x140adebe0,dropped,,nothing in the executable refers to it
 0x140adec60,ported,f4_ui::hud::meters::target::People::person,crates/f4-oracle/tests/hud_meters/target.rs::the_same_enemy_is_shown
-0x140aded30,ported,f4_ui::hud::meters::target::looked_at,crates/f4-oracle/tests/hud_meters/target.rs::the_same_enemy_is_shown
+0x140aded30,ported,f4_ui::hud::meters::target::Targets::looked_at,crates/f4-oracle/tests/hud_meters/target.rs::the_same_enemy_is_shown
 0x140adee20,dropped,,nothing in the executable refers to it
 0x140adee80,dropped,,nothing in the executable refers to it
 0x140adeec0,ported,f4_ui::hud::meters::target::Chooser::update,crates/f4-oracle/tests/hud_meters/target.rs::the_same_enemy_is_shown
@@ -6898,8 +6898,8 @@ address,status,rust_path,note
 0x140ae1ff0,ported,f4_world::message::Message::from,crates/f4-oracle/tests/hud_frame/orders.rs::others_send_the_same_orders
 0x140ae2030,ported,f4_world::message::Message::from,crates/f4-oracle/tests/hud_frame/orders.rs::others_send_the_same_orders
 0x140ae2070,ported,f4_world::message::Message::from,crates/f4-oracle/tests/hud_frame/orders.rs::others_send_the_same_orders
-0x140ae20c0,ported,f4_ui::hud::values::Fact::tell,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
-0x140ae2110,ported,f4_ui::hud::values::Fact::tell,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
+0x140ae20c0,ported,f4_ui::hud::values::Fact::tell,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140ae2110,ported,f4_ui::hud::values::Fact::tell,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140ae2180,ported,f4_world::message::Message::from,crates/f4-oracle/tests/hud_frame/orders.rs::others_send_the_same_orders
 0x140ae21d0,ported,f4_world::message::Message::from,crates/f4-oracle/tests/hud_frame/orders.rs::others_send_the_same_orders
 0x140ae21f0,ported,f4_ui::hud::notifications::notice::Notice::quest_started,crates/f4-oracle/tests/hud_messages/senders.rs::quests_and_places_send_the_same_news
@@ -6932,7 +6932,7 @@ address,status,rust_path,note
 0x140ae2b70,ported,f4_ui::hud::notifications::perks::Perks::add,crates/f4-oracle/tests/hud_messages/main.rs::news_take_the_same_turns
 0x140ae2c10,ported,f4_ui::hud::notifications::perks::Perks::add,crates/f4-oracle/tests/hud_messages/main.rs::news_take_the_same_turns
 0x140ae2c80,ported,f4_ui::hud::notifications::perks::Perks::add,crates/f4-oracle/tests/hud_messages/main.rs::news_take_the_same_turns
-0x140ae2cf0,ported,f4_ui::hud::values::Fact::tell,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same_with_all_meters
+0x140ae2cf0,ported,f4_ui::hud::values::Fact::tell,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140ae2d40,dropped,,nothing in the executable refers to it
 0x140ae2d70,merged,,0x1409fb6c0
 0x140ae2da0,ported,f4_world::message::Message::from,crates/f4-oracle/tests/hud_frame/orders.rs::others_send_the_same_orders
@@ -6969,8 +6969,8 @@ address,status,rust_path,note
 0x140ae4bb0,merged,,0x1409e6910
 0x140ae4eb0,merged,,0x1409e6910
 0x140ae51b0,merged,,0x1409e6910
-0x140ae5770,generated,f4_ui::hud::meters::experience::ExperienceGain,
-0x140ae5790,generated,f4_ui::hud::meters::experience::ExperienceGain,
+0x140ae5770,generated,f4_ui::hud::notifications::experience::Gain,
+0x140ae5790,generated,f4_ui::hud::notifications::experience::Gain,
 0x140ae57c0,todo,,
 0x140ae5890,todo,,
 0x140ae59b0,todo,,
@@ -7006,7 +7006,7 @@ address,status,rust_path,note
 0x140ae6b70,todo,,
 0x140ae6c60,todo,,
 0x140ae6c70,todo,,
-0x140ae6c80,todo,,
+0x140ae6c80,ported,f4_render::menus::part_of,crates/f4-oracle/tests/drawing/menus.rs::menus_have_the_same_part_of_a_picture
 0x140ae6d60,todo,,
 0x140ae6e60,todo,,
 0x140ae6fa0,dropped,,nothing in the executable refers to it
@@ -7780,7 +7780,7 @@ address,status,rust_path,note
 0x140b10ce0,generated,,
 0x140b10d60,todo,,
 0x140b10db0,todo,,
-0x140b10dc0,todo,,
+0x140b10dc0,ported,f4_gameplay::workbench::Workbench::cook,crates/f4-oracle/tests/workbench.rs::food_is_cooked_and_things_are_taken_apart_the_same
 0x140b11000,todo,,
 0x140b11010,todo,,
 0x140b11080,todo,,
@@ -7936,7 +7936,7 @@ address,status,rust_path,note
 0x140b17b00,todo,,
 0x140b17fe0,todo,,
 0x140b181b0,todo,,
-0x140b19080,todo,,
+0x140b19080,ported,f4_gameplay::workbench::Workbench::take_apart,crates/f4-oracle/tests/workbench.rs::food_is_cooked_and_things_are_taken_apart_the_same
 0x140b19360,todo,,
 0x140b195d0,todo,,
 0x140b19860,todo,,
@@ -7946,7 +7946,7 @@ address,status,rust_path,note
 0x140b19a90,todo,,
 0x140b19c00,todo,,
 0x140b19c40,todo,,
-0x140b19c80,todo,,
+0x140b19c80,ported,f4_gameplay::workbench::Workbench::build,crates/f4-oracle/tests/workbench.rs::parts_are_built_the_same
 0x140b1a6f0,ported,f4_gameplay::progress::experience::Crafting::points,crates/f4-oracle/tests/progress.rs::deeds_and_choices_lead_to_the_same_player
 0x140b1a7b0,todo,,
 0x140b1a970,todo,,
@@ -7978,14 +7978,14 @@ address,status,rust_path,note
 0x140b1d660,todo,,
 0x140b1d840,todo,,
 0x140b1d890,todo,,
-0x140b1d8e0,todo,,
+0x140b1d8e0,ported,f4_gameplay::workbench::Inventory::rename,crates/f4-oracle/tests/workbench.rs::parts_are_built_the_same
 0x140b1d9b0,todo,,
 0x140b1da80,dropped,,nothing in the executable refers to it
 0x140b1db00,todo,,
 0x140b1de10,todo,,
 0x140b1e910,todo,,
 0x140b1eba0,ported,f4_gameplay::crafting::parts::Offer::can_be_made,crates/f4-oracle/tests/crafting.rs::the_same_parts_can_be_put_on
-0x140b1ec30,todo,,
+0x140b1ec30,ported,f4_gameplay::workbench::Workbench::pay,crates/f4-oracle/tests/workbench.rs::parts_are_built_the_same
 0x140b1edc0,todo,,
 0x140b1f0d0,todo,,
 0x140b1f4f0,dropped,,nothing in the executable refers to it
@@ -8013,7 +8013,7 @@ address,status,rust_path,note
 0x140b20c30,ported,f4_gameplay::crafting::scrap::scrap,crates/f4-oracle/tests/crafting.rs::scrap_is_the_same
 0x140b20fe0,todo,,
 0x140b211b0,todo,,
-0x140b213c0,todo,,
+0x140b213c0,ported,f4_gameplay::workbench::places::Subject::shows,"untested: the menu asks 0x1412c1ce0 for what is selected, which the test does itself"
 0x140b215a0,todo,,
 0x140b21660,todo,,
 0x140b218f0,ported,f4_gameplay::crafting::tags::Tags::action,crates/f4-gameplay/src/crafting/tags.rs::the_button_tags_what_is_missing_and_then_takes_it_back
@@ -8126,7 +8126,7 @@ address,status,rust_path,note
 0x140b2a4e0,dropped,,nothing in the executable refers to it
 0x140b2a530,todo,,
 0x140b2a620,dropped,,nothing in the executable refers to it
-0x140b2a640,todo,,
+0x140b2a640,ported,f4_gameplay::workbench::places::insertion_place,crates/f4-oracle/tests/workbench.rs::the_same_places_are_shown
 0x140b2a7a0,dropped,,nothing that the game calls leads to it
 0x140b2a810,dropped,,nothing in the executable refers to it
 0x140b2a860,dropped,,nothing in the executable refers to it
@@ -8189,7 +8189,7 @@ address,status,rust_path,note
 0x140b2c230,dropped,,nothing in the executable refers to it
 0x140b2c2c0,todo,,
 0x140b2c350,todo,,
-0x140b2c3f0,todo,,
+0x140b2c3f0,ported,f4_gameplay::workbench::places::Subject::places,"untested: the test does what it does, with the functions that it calls"
 0x140b2c770,dropped,,nothing in the executable refers to it
 0x140b2c790,dropped,,nothing in the executable refers to it
 0x140b2c7b0,dropped,,nothing in the executable refers to it
@@ -10132,18 +10132,18 @@ address,status,rust_path,note
 0x140ba2e70,todo,,
 0x140ba2ef0,todo,,
 0x140ba2fb0,todo,,
-0x140ba2fc0,todo,,
+0x140ba2fc0,ported,f4_gameplay::workbench::Workbench::repair,crates/f4-oracle/tests/workbench.rs::damaged_things_are_repaired_the_same
 0x140ba3300,todo,,
 0x140ba3330,todo,,
 0x140ba3350,todo,,
-0x140ba33e0,todo,,
+0x140ba33e0,ported,f4_gameplay::workbench::Workbench::repair,"untested: looks for the recipe and asks whether it can be done, which the test does itself"
 0x140ba34c0,todo,,
 0x140ba34e0,todo,,
 0x140ba3580,todo,,
 0x140ba35a0,todo,,
 0x140ba35b0,todo,,
 0x140ba36c0,todo,,
-0x140ba36d0,todo,,
+0x140ba36d0,ported,f4_gameplay::workbench::Workbench::repair,"untested: looks for the recipe and asks whether it can be done, which the test does itself"
 0x140ba37c0,todo,,
 0x140ba3870,todo,,
 0x140ba3900,todo,,
@@ -15503,22 +15503,22 @@ address,status,rust_path,note
 0x1412c14a0,ported,f4_gameplay::progress::attribute::Attribute::value,crates/f4-oracle/tests/progress.rs::attributes_are_those_of_the_game
 0x1412c14c0,dropped,,nothing in the executable refers to it
 0x1412c1500,ported,f4_gameplay::progress::attribute::Attribute::of,crates/f4-oracle/tests/progress.rs::players_choose_from_the_same_chart
-0x1412c1530,todo,,
-0x1412c1680,todo,,
+0x1412c1530,ported,f4_ui::hud::healing::Healing::share,crates/f4-oracle/tests/hud_meters/healing.rs::as_much_health_comes_back
+0x1412c1680,ported,f4_ui::hud::healing::coming_health,crates/f4-oracle/tests/hud_meters/healing.rs::as_much_health_comes_back
 0x1412c1780,todo,,
 0x1412c17d0,todo,,
 0x1412c1820,todo,,
 0x1412c1830,todo,,
-0x1412c1ce0,todo,,
+0x1412c1ce0,ported,f4_gameplay::workbench::places::Subject::shows,crates/f4-oracle/tests/workbench.rs::the_same_places_are_shown
 0x1412c1e00,todo,,
 0x1412c2120,dropped,,nothing in the executable refers to it
 0x1412c2160,todo,,
 0x1412c2240,dropped,,nothing that the game calls leads to it
 0x1412c22d0,todo,,
 0x1412c2490,todo,,
-0x1412c2580,todo,,
-0x1412c26b0,todo,,
-0x1412c2850,todo,,
+0x1412c2580,ported,f4_gameplay::workbench::places::Subject::has_loose_part,crates/f4-oracle/tests/workbench.rs::the_same_places_are_shown
+0x1412c26b0,ported,f4_gameplay::workbench::places::Subject::has_recipe,crates/f4-oracle/tests/workbench.rs::the_same_places_are_shown
+0x1412c2850,ported,f4_gameplay::workbench::places::Subject::has_loose_part,crates/f4-oracle/tests/workbench.rs::the_same_places_are_shown
 0x1412c29d0,dropped,,nothing in the executable refers to it
 0x1412c2a80,todo,,
 0x1412c2b30,dropped,,nothing in the executable refers to it
