@@ -160,6 +160,7 @@ impl Engine {
             .flatten();
         let is_kept = kept.is_some();
         let contact = kept.or_else(|| near.touch.update(&views[0], &views[1], &both.search));
+        both.trust_trigger(&mut near.touch);
         pair.slack = near.touch.slack;
         both.tell(*key, near, was_there, contact.map(|contact| (contact, is_kept)), (0, 0), output);
     }
@@ -323,11 +324,20 @@ impl Both<'_> {
         } else {
             touch.update(&views[0], &views[1], &self.search)
         };
+        self.trust_trigger(touch);
         match touch.turn_left() {
             Some(turn) => kept.turn = kept.turn.min(turn),
             None => kept.way = kept.way.min(touch.slack),
         }
         contact
+    }
+
+    /// What came into a trigger counts as being in it until the boxes of both are apart: the original does not look again
+    /// where they are.
+    fn trust_trigger(&self, touch: &mut Touch) {
+        if self.trigger.is_some() && touch.surface.is_some() {
+            touch.slack = u16::MAX;
+        }
     }
 
     /// Gives a contact to the solver, or lets a trigger know of it.

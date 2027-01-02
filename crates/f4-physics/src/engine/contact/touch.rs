@@ -330,7 +330,13 @@ impl Surface {
     }
 
     /// Takes the points on a side of the first one that touches a triangle inside of a surface.
-    pub(super) fn set_side(&mut self, side: u16, picked: &Picked, start: Option<u8>, points: [PointMemory; Overlap::MOST]) {
+    pub(super) fn set_side(
+        &mut self,
+        side: u16,
+        picked: &Picked,
+        start: Option<u8>,
+        points: [PointMemory; Overlap::MOST],
+    ) {
         self.faces = Some([Face::Side(side), Face::Side(0)]);
         self.start = start;
         self.take(picked);

@@ -1,12 +1,15 @@
 //! What files say about the triangles of meshes, and what our engine finds out from the corners alone.
 
 use f4_formats::{
-    archive::Archive,
+    archive::{Archive, Entry},
     hkx::Object,
     nif::{Block, Nif},
 };
 use f4_oracle::data;
-use f4_physics::{Shape, engine::contact::{Seams, pieces}};
+use f4_physics::{
+    Shape,
+    engine::contact::{Seams, pieces},
+};
 use f4_scene::collision;
 
 use crate::files::{self, Known, integer, object};
@@ -80,29 +83,36 @@ pub fn of_mesh(shape: Object) -> (Seams, Numbers) {
 #[ignore = "needs the game's archives"]
 fn flat_pairs_of_triangles_are_found_from_their_corners() {
     let archive = Archive::open(data::folder().join("Fallout4 - Meshes.ba2")).unwrap();
-    let is_mesh = |entry: &&f4_formats::archive::Entry| data::path_of(entry).to_ascii_lowercase().ends_with(".nif");
-    let (mut counts, mut inside) = ([0_usize; 4], 0);
-    let mut digits = std::collections::BTreeMap::new();
+    let is_mesh = |entry: &&Entry| data::path_of(entry).to_ascii_lowercase().ends_with(".nif");
+    let (mut count, mut other, mut joined, mut inside) = (0, 0, 0, 0);
+    let (mut compounds, mut other_digits) = (0, 0);
     for entry in archive.entries().iter().filter(is_mesh).step_by(31) {
         let Ok(mesh) = Nif::read(&archive.read(entry).unwrap()) else { continue };
         for block in &mesh.blocks {
             let Block::BhkPhysicsSystem(system) = block else { continue };
             let ours = collision::system(&system.data).unwrap();
             let file = Known::read(&system.data);
-            for (&place, &wanted) in file.bits() {
-                let own = pieces::digits(files::shape(&ours, place));
-                *digits.entry((matches!(**files::shape(&ours, place), Shape::Mesh(_)), own as i32 - wanted as i32)).or_insert(0) += 1;
-            }
             for (&place, known) in file.seams() {
                 let Shape::Mesh(mesh) = &**files::shape(&ours, place) else { panic!("{:?}", data::path_of(entry)) };
                 assert_eq!(known.joined.len(), mesh.triangles.len(), "{:?}", data::path_of(entry));
-                for (wanted, own) in known.joined.iter().zip(&Seams::of(mesh).joined) {
-                    counts[usize::from(*wanted) << 1 | usize::from(*own)] += 1;
-                }
+                count += known.joined.len();
+                joined += known.joined.iter().filter(|is_joined| **is_joined).count();
+                other += known.joined.iter().zip(&Seams::of(mesh).joined).filter(|(wanted, own)| wanted != own).count();
                 inside += known.interior.iter().filter(|is_interior| **is_interior).count();
+            }
+            for (&place, &wanted) in file.bits() {
+                if let Shape::Compound(parts) = &**files::shape(&ours, place)
+                    && parts.iter().all(|part| !matches!(*part.shape, Shape::Mesh(_)))
+                {
+                    compounds += 1;
+                    other_digits += usize::from(pieces::digits(files::shape(&ours, place)) != wanted);
+                }
             }
         }
     }
-    println!("{digits:?}");
-    println!("neither, only ours, only the file, both: {counts:?}; {inside} triangles inside");
+    println!(
+        "{other} of {count} triangles are found wrong; {joined} begin a pair, and {inside} are inside of a surface"
+    );
+    assert!(joined > 10_000 && inside > 1_000 && other * 200 < count);
+    assert!(compounds > 50 && other_digits == 0, "{other_digits} of {compounds} compounds count in other numbers");
 }

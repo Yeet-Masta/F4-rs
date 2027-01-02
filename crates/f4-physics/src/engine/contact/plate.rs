@@ -246,7 +246,8 @@ mod tests {
     /// A block whose sides are two meters long, over the middle of a triangle.
     fn touch(height: f32, place: Vec3) -> Option<Contact> {
         let block = Solid::new(&Shape::block(Vec3::ONE * METER), 1.0).unwrap();
-        let plate = Solid::plate(&[Vec3::new(-9.0, -9.0, 0.0), Vec3::new(9.0, -9.0, 0.0), Vec3::new(0.0, 9.0, 0.0)], 0.0);
+        let plate =
+            Solid::plate(&[Vec3::new(-9.0, -9.0, 0.0), Vec3::new(9.0, -9.0, 0.0), Vec3::new(0.0, 9.0, 0.0)], 0.0);
         let drift = Drift { reach: Drift::steps(0.05), ..Drift::default() };
         let piece = |solid, position| Piece {
             solid,
@@ -256,7 +257,11 @@ mod tests {
             reach: 1.0,
         };
         let search = Search { seconds: 0.01, tolerance: 0.05, linear_only: false, looks_again: false };
-        Touch::default().update_inside(&piece(&block, place + Vec3::Z * (1.0 + height)), &piece(&plate, Vec3::ZERO), &search)
+        Touch::default().update_inside(
+            &piece(&block, place + Vec3::Z * (1.0 + height)),
+            &piece(&plate, Vec3::ZERO),
+            &search,
+        )
     }
 
     #[test]

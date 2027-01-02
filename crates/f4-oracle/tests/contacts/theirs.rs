@@ -3,7 +3,7 @@
 use std::{cell::RefCell, ffi::c_void, ptr};
 
 use f4_oracle::{game::Game, shading::Memory};
-use glam::{Quat, Vec3, Vec4};
+use glam::{Quat, Vec3};
 
 use crate::original::{Body, Columns, Motion, Number, World, half, lists, vector};
 
@@ -20,26 +20,12 @@ pub struct Contact {
     pub plate_corners: u32,
     pub positions: Vec<Vec3>,
     pub distances: Vec<f32>,
-    pub nearest: Vec4,
-    /// 0 for an ordinary one.
-    pub kind: u8,
     pub is_new_side: bool,
     pub is_new: bool,
     pub friction: f32,
     pub bounce: f32,
     /// What was remembered of each point: how hard it pushed, what is added to its distance, and the last distance.
     pub memory: Vec<[f32; 3]>,
-}
-
-/// What the game remembers of a pair of bodies.
-#[derive(Clone, Debug)]
-pub struct Pair {
-    pub bodies: [Number; 2],
-    /// 1 for two solids, 3 for a solid and something with pieces, and 4 for two that have pieces.
-    pub kind: u8,
-    pub slack: u16,
-    /// Whether two solids touched in this step.
-    pub touches: bool,
 }
 
 /// A `hknpManifold`.
@@ -114,8 +100,6 @@ unsafe extern "win64" fn inject(
             plate_corners: found.plate_corners as u32,
             positions: found.positions.0[..count_of].iter().map(|place| place.truncate()).collect(),
             distances: found.distances[..count_of].to_vec(),
-            nearest: found.nearest.0[0],
-            kind: found.kind,
             is_new_side: found.is_new_side != 0,
             is_new: found.is_new != 0,
             friction: hold(0x32),
@@ -229,32 +213,54 @@ pub fn step(world: &mut World) -> Vec<Contact> {
 }
 
 /// The pairs that the game remembers after a step.
-pub fn pairs(world: &World) -> Vec<Pair> {
+pub fn pairs(world: &World) -> Vec<[Number; 2]> {
     const MANAGER: usize = 0x1f0;
     const BLOCKS: usize = 0x20;
     const DATA: usize = 0x20;
-    /// The size of what two solids have that do not touch, in 16 bytes.
-    const APART: u8 = 2;
+    const SIZE: usize = 9;
 
     let mut pairs = Vec::new();
     // SAFETY: a `hknpCollisionCacheManager` begins with a stream of `hknpCollisionCache`. A stream has a list of blocks, and
-    // each of these says how many it has.
+    // each of these says how many it has. Each cache begins with its bodies, and has its size in 16 bytes.
     unsafe {
         let manager = world.memory.get::<*const c_void>(MANAGER);
         for &block in crate::original::list::<*const c_void>(manager, BLOCKS) {
-            let count = block.cast::<u16>().read();
             let mut cache = block.byte_add(DATA);
-            for _ in 0..count {
-                let [kind, size] = cache.byte_add(8).cast::<[u8; 2]>().read();
-                pairs.push(Pair {
-                    bodies: cache.cast::<[Number; 2]>().read(),
-                    kind,
-                    slack: cache.byte_add(0xc).cast::<u16>().read(),
-                    touches: kind == 1 && size > APART,
-                });
-                cache = cache.byte_add(usize::from(size) * 16);
+            for _ in 0..block.cast::<u16>().read() {
+                pairs.push(cache.cast::<[Number; 2]>().read());
+                cache = cache.byte_add(usize::from(cache.byte_add(SIZE).cast::<u8>().read()) * 16);
             }
         }
     }
     pairs
+}
+
+/// What is said about a trigger: its body and the other one in any order, their pieces, and whether they touch from now on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Notice {
+    pub bodies: [Number; 2],
+    pub enters: bool,
+}
+
+thread_local! {
+    static NOTICES: RefCell<Vec<Notice>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Takes the place of `hknpEventMergeAndDispatcher::exec`, and remembers what is said about triggers.
+unsafe extern "win64" fn notice(_: *mut c_void, event: *const [u32; 8]) {
+    // SAFETY: after its size and kind, a `hknpTriggerEvent` has two bodies, and then whether it was left. These worlds have
+    // no other events.
+    let [_, _, one, other, status, ..] = unsafe { *event };
+    NOTICES.with_borrow_mut(|all| all.push(Notice { bodies: [one, other], enters: status >> 8 & 0xff == 0 }));
+}
+
+/// Lets a game tell this test what touches triggers, and nobody else. It stays so.
+pub fn notice_triggers(game: &mut Game) {
+    // SAFETY: the signature of `hknpEventMergeAndDispatcher::exec`. No test in this program needs what it did.
+    unsafe { game.replace(0x1_4177_45f0, notice as *const c_void) };
+}
+
+/// What was said since the last time.
+pub fn notices() -> Vec<Notice> {
+    NOTICES.take()
 }

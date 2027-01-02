@@ -78,16 +78,6 @@ fn sides_have_the_corners_of_the_file() {
                     wanted.rotate_left(first);
                     if own.corners != wanted {
                         other += 1;
-                        if other < 10 {
-                            println!(
-                                "{:?} ours {:?} file {:?} spread {} {}",
-                                data::path_of(entry),
-                                own.corners,
-                                wanted,
-                                own.spread,
-                                spread
-                            );
-                        }
                     } else {
                         *spreads.entry((i32::from(own.spread) - i32::from(*spread)).clamp(-5, 5)).or_default() += 1;
                     }
@@ -95,5 +85,8 @@ fn sides_have_the_corners_of_the_file() {
             }
         }
     }
-    println!("{other} of {count} sides have other corners; spreads {spreads:?}");
+    println!("{other} of {count} sides have other corners; the others spread differently by {spreads:?}");
+    assert!(count > 10_000 && other * 20 < count, "{other} of {count} sides have other corners");
+    let near: usize = spreads.range(-2..=2).map(|(_, count)| count).sum();
+    assert!(near * 50 > (count - other) * 49, "{spreads:?}");
 }

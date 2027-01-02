@@ -42,10 +42,7 @@ use super::{
     quality::{Care, Quality},
     touches::Touches,
 };
-use crate::{
-    BodyKey,
-    shape::Shape,
-};
+use crate::{BodyKey, shape::Shape};
 
 /// All pairs of bodies that are near each other.
 #[derive(Clone, Debug, Default)]
