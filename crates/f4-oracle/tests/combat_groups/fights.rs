@@ -188,7 +188,7 @@ impl Both {
                     first,
                     members,
                     targets,
-                    describe(&ours, &theirs, first),
+                    describe(&ours, &theirs),
                 );
             }
         }
@@ -202,7 +202,8 @@ impl Both {
 }
 
 /// The bytes around the first difference, and as numbers.
-fn describe(ours: &[u8], theirs: &[u8], first: Option<usize>) -> String {
+pub fn describe(ours: &[u8], theirs: &[u8]) -> String {
+    let first = ours.iter().zip(theirs).position(|(one, other)| one != other);
     let start = first.unwrap_or(0).saturating_sub(12);
     let part = |bytes: &[u8]| {
         let bytes = &bytes[start.min(bytes.len())..(start + 32).min(bytes.len())];
@@ -548,6 +549,10 @@ pub fn go_through(both: &mut Both, game: &mut Game, dice: &mut Random, steps: us
         both.go_on(game, seconds, dice);
         let name = step(both, game, dice)?;
         history.push(name.clone());
+        // Where clues have no weight at all, the game divides by 0. Ours takes the place of one of them.
+        if both.theirs.searches_nowhere() {
+            return Err(TestCaseError::reject("the game searches nowhere"));
+        }
         both.compare(game, &name).map_err(|error| TestCaseError::fail(format!("{error}\nafter {history:?}")))?;
     }
     Ok(())

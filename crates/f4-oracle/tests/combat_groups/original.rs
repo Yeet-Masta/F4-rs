@@ -824,6 +824,12 @@ impl Original {
         self.looks[observer * PEOPLE + target].address()
     }
 
+    /// Whether a group searches around a place that is no number.
+    pub fn searches_nowhere(&self) -> bool {
+        // SAFETY: groups of the game have the middle of their area there.
+        self.groups().into_iter().any(|group| unsafe { (*at::<f32>(group + 0xc0)).is_nan() })
+    }
+
     /// A place as the game has it.
     pub fn place(&self, place: &Place) -> ([f32; 4], usize) {
         let [x, y, z] = place.position.to_array();

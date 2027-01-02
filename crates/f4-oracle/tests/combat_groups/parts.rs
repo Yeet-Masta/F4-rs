@@ -19,7 +19,7 @@ use proptest::prelude::*;
 
 use super::{
     buffers::Loading,
-    fights::{Both, NEWEST, Written, cases, go_through, save, save_theirs, sort_board},
+    fights::{Both, NEWEST, Written, cases, describe, go_through, save, save_theirs, sort_board},
     original::{Original, listed, play, squad},
     stage::Object,
     world::{PEOPLE, Store, actor, door, who},
@@ -342,8 +342,11 @@ proptest! {
         let Some((mut both, id, group)) = some_groups(&mut game, &mut dice, seed, steps)? else { return Ok(()) };
         let clock = both.clock();
         let squad = both.fights.group(id).unwrap();
-        // The game remembers that somebody was killed who is gone, without knowing who. Boards have a test of their own.
-        if squad.board.value(keys::KILLED_MEMBERS).iter().any(|&dead| !both.world.people[who(dead)].is_there) {
+        // The game remembers that somebody was killed or near who is gone, without knowing who. Ours leaves them out.
+        let dead = squad.board.value(keys::KILLED_MEMBERS);
+        let clusters = squad.members().filter_map(|it| squad.member(it)?.cluster).chain(squad.clusters().iter().copied());
+        let near = clusters.filter_map(|cluster| both.store.clusters.get(cluster)).flat_map(|it| &it.members);
+        if dead.iter().chain(near).any(|&it| !both.world.people[who(it)].is_there) {
             return Ok(());
         }
         let mut ours = both.save(id);
@@ -372,7 +375,7 @@ proptest! {
         if is_whole {
             let mut again = save(&read, &store, clock);
             sort_board(&mut again, &read, &store, clock);
-            prop_assert_eq!(&again, &theirs);
+            prop_assert!(again == theirs, "{}", describe(&again, &theirs));
         }
 
         // Some are in another group by now.
@@ -404,7 +407,7 @@ proptest! {
         let mut theirs = save_theirs(&mut game, new);
         let mut ours = save(left, &store, clock);
         [&mut ours, &mut theirs].into_iter().for_each(|data| sort_board(data, left, &store, clock));
-        prop_assert_eq!(ours, theirs);
+        prop_assert!(ours == theirs, "{}", describe(&ours, &theirs));
     }
 }
 
