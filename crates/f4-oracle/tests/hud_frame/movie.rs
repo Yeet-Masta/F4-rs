@@ -565,6 +565,15 @@ fn destroy(part: Address, frees: bool) {
     call!(destroy, (Address, u32) -> Address, part, u32::from(frees));
 }
 
+/// A part of the game in memory of ours, which ends with this, also if a test fails.
+struct Borrowed(Address);
+
+impl Drop for Borrowed {
+    fn drop(&mut self) {
+        destroy(self.0, false);
+    }
+}
+
 /// Something new about the compass, the crosshair, or what floats.
 #[derive(Clone, Debug)]
 enum Sight {
@@ -1213,6 +1222,7 @@ fn the_compass_of_the_cockpit_shows_the_same() {
         let (root, compass) = (theirs.raw(&root), memory(0x600));
         let path = c"CompassWidget_mc".as_ptr();
         call!(0x1_40a1_cc50, (Address, *const Raw, *const c_char) -> Address, compass, &root, path);
+        let _ends = Borrowed(compass);
 
         let mut engine = Engine { colors, ..Engine::default() };
         let mut menu =
@@ -1274,7 +1284,6 @@ fn the_compass_of_the_cockpit_shows_the_same() {
             times_seen += u32::from(hud::modes::shows_cockpit(modes) && !seen.is_empty());
         }
         assert!(times_seen > 30);
-        destroy(compass, false);
     });
 }
 
