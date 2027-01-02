@@ -60,7 +60,7 @@ fn size_of(data: &[u8]) -> usize {
     u32::from_le_bytes(data[4..8].try_into().unwrap()) as usize
 }
 
-/// Changes flags of topics and answers in a group, as chance has it.
+/// Changes flags of topics, answers and scenes in a group, as chance has it.
 fn change_group(group: &mut [u8]) {
     /// Random, said once, for the player's activation, a refusal, the last random one, and for groups: whether they
     /// count as said with their members, and whether they repeat freely.
@@ -80,15 +80,25 @@ fn change_group(group: &mut [u8]) {
         let [flags, id] = [8, 12].map(|place| u32::from_le_bytes(group[at + place..][..4].try_into().unwrap()));
         let fields = &mut group[at + HEADER..at + HEADER + size];
         at += HEADER + size;
-        if flags & IS_PACKED != 0 || !matches!(&tag, b"DIAL" | b"INFO") {
+        if flags & IS_PACKED != 0 || !matches!(&tag, b"DIAL" | b"INFO" | b"SCEN") {
             continue;
         }
+        // The last field that began a phase or an action of a scene.
+        let mut part = [0; 4];
         let mut field = 0;
         while field < fields.len() {
             let size = usize::from(u16::from_le_bytes([fields[field + 4], fields[field + 5]]));
             let (name, value) = fields[field..field + 6 + size].split_at_mut(6);
-            let dice = chance(id, 1);
+            let dice = chance(id, if tag == *b"SCEN" { field as u32 } else { 1 });
             match (&tag, &name[..4]) {
+                (b"SCEN", b"HNAM" | b"ANAM") => part.copy_from_slice(&name[..4]),
+                // No scripts at its end if another scene takes over.
+                (b"SCEN", b"FNAM") if part == *b"HNAM" && dice % 2 == 0 => value[0] ^= 0x2,
+                // Also at an early end, only alone, and that the phase does not wait.
+                (b"SCEN", b"FNAM") if part == *b"ANAM" => {
+                    value[1] ^= [0, 0x10, 0x40, 0x50][dice as usize % 4];
+                    value[2] ^= [0, 0, 0, 0x8][dice as usize / 4 % 4];
+                }
                 (b"DIAL", b"DATA") if dice % 2 == 0 => value[0] |= 1,
                 (b"DIAL", b"BNAM") if dice % 8 == 0 => value.fill(0),
                 (b"INFO", b"ENAM") if dice % 2 == 0 => {

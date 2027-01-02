@@ -23,7 +23,7 @@ use f4_gameplay::{
 use f4_oracle::{game::Game, records::GameForm};
 use f4_world::ReferenceKey;
 
-use crate::stage::{Plugins, Stage, World, chance, is_running, plugins, put, with_stage};
+use crate::stage::{Plugins, Stage, World, chance, changed_plugins, is_running, plugins, put, with_stage};
 
 /// Something that an actor is told, or that is asked about all of them.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -763,14 +763,15 @@ fn end_scripts(both: &mut Both, stage: &Stage, plugins: &Plugins, scene: u32, pa
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn scenes_go_on_in_the_same_way() {
-    const ROUNDS: u32 = 2;
     const FRAMES: u32 = 70;
     /// The functions `StartOrEndScene` and `RunScene` of `BGSScene`, and the seconds of a frame.
     const PREPARE: usize = 0x1_4058_ce60;
     const PLAY: usize = 0x1_4058_d1b0;
     const SECONDS: usize = 0x1_45b5_b6d0;
 
-    let plugins = plugins();
+    // In the second round, scenes have other flags, as the owner's plugins do not have all of them.
+    let both_plugins = [plugins(), changed_plugins()];
+    let [plugins, _] = &both_plugins;
     let mut seen: BTreeMap<&str, u32> = BTreeMap::new();
     let (mut ended, mut skipped) = (0, 0);
     with_stage(|stage| {
@@ -783,7 +784,7 @@ fn scenes_go_on_in_the_same_way() {
             }
             let mut quests = World::new();
             for quest in &plugins.forms.quests {
-                stage.load_quest(&plugins, &mut quests, quest);
+                stage.load_quest(plugins, &mut quests, quest);
             }
             for (place, scene) in plugins.forms.scenes.iter().enumerate() {
                 let link = Link::<Scene>::new(scene.id);
@@ -796,8 +797,8 @@ fn scenes_go_on_in_the_same_way() {
                     skipped += 1;
                     continue;
                 }
-                for round in 0..ROUNDS {
-                    let seed = place as u32 * ROUNDS + round;
+                for (round, plugins) in (0_u32..).zip(&both_plugins) {
+                    let seed = place as u32 * 2 + round;
                     let first_actor = plan.actors.first().map_or(0, |actor| actor.alias);
                     let script = Script { seed, frame: 0, first_actor };
                     let mut world = World::new();
@@ -807,11 +808,11 @@ fn scenes_go_on_in_the_same_way() {
                     // SAFETY: the place and type are those of `TESQuest`.
                     unsafe { put(&quest_form, 0xf4, flags) };
                     stage.set_menu_count(u32::from(script.has_menu()));
-                    let mut both = Both::new(stage, &plugins, world, link, script);
+                    let mut both = Both::new(stage, plugins, world, link, script);
                     // New forms throw dice as well.
                     stage.seed(seed);
                     both.begin_frame(stage, 0);
-                    start(&mut both, stage, &plugins);
+                    start(&mut both, stage, plugins);
                     let mut waiting: Vec<(u32, Part)> = Vec::new();
                     for frame in 1..FRAMES {
                         both.begin_frame(stage, frame);
@@ -819,9 +820,9 @@ fn scenes_go_on_in_the_same_way() {
                         waiting = later;
                         let over: Vec<(u32, Part)> = over;
                         for (_, part) in over {
-                            end_scripts(&mut both, stage, &plugins, scene.id.0, part);
+                            end_scripts(&mut both, stage, plugins, scene.id.0, part);
                         }
-                        interfere(&mut both, stage, &plugins);
+                        interfere(&mut both, stage, plugins);
                         let seconds = [0.016, 0.5, 3.0][script.chance(frame) as usize % 3];
                         // SAFETY: the place and type are those of the original, and so are the signatures.
                         let prepare = |game: &Game, form: &GameForm| unsafe {
@@ -832,11 +833,10 @@ fn scenes_go_on_in_the_same_way() {
                         let play = |game: &Game, form: &GameForm| unsafe {
                             game.function::<OnScene>(PLAY)(form.address);
                         };
-                        let mut events =
-                            both.do_both(stage, &plugins, |ours, director| ours.prepare(director), prepare);
+                        let mut events = both.do_both(stage, plugins, |ours, director| ours.prepare(director), prepare);
                         events.extend(both.do_both(
                             stage,
-                            &plugins,
+                            plugins,
                             |ours, director| ours.play(director, seconds),
                             play,
                         ));
