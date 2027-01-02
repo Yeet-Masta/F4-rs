@@ -131,11 +131,14 @@ impl<O: Others> Armament<'_, O> {
         if done.contains(&self.posture.weapon) || !self.others.animate(action, self.posture) {
             return;
         }
-        self.go_on(done);
-        if self.posture.weapon == done[0] {
-            self.patience.left = rules.player_waits;
+        // Plugins can have a race do something else instead of putting a weapon away.
+        if is_out || self.others.is_unequipping() {
+            self.go_on(done);
+            if self.posture.weapon == done[0] {
+                self.patience.left = rules.player_waits;
+            }
+            self.others.act(Deed::Yield(!is_out));
         }
-        self.others.act(Deed::Yield(!is_out));
         self.others.act(Deed::UpdateMovementType);
     }
 
@@ -190,6 +193,9 @@ impl<O: Others> Armament<'_, O> {
                 || !matches!(self.posture.weapon, Weapon::Out | Weapon::WantsToPutAway | Weapon::PuttingAway)
             {
                 self.show(is_near, Reason::PutAway);
+                if obeys_command {
+                    self.others.act(Deed::EndCommand);
+                }
             }
         }
         self.finish(true);
@@ -213,8 +219,9 @@ impl<O: Others> Armament<'_, O> {
 
     /// The animation has put the weapon away.
     pub fn put_away(&mut self) {
-        let thinks = self.bearer.thinks;
+        let Bearer { thinks, is_near, .. } = self.bearer;
         if thinks
+            && is_near
             && matches!(self.posture.weapon, Weapon::Out | Weapon::WantsToPutAway | Weapon::PuttingAway)
             && self.hidden.hide(Reason::PutAway)
         {

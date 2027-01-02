@@ -15,6 +15,9 @@ pub trait Others {
     ///
     /// What the animation triggers at once may change the posture, such as to have the weapon out already.
     fn animate(&mut self, action: Action, posture: &mut Posture) -> bool;
+
+    /// Whether the event `Unequip` is what the last action sent to the graph.
+    fn is_unequipping(&self) -> bool;
 }
 
 /// An action, by what it is for. Plugins can change which animation belongs to it.
@@ -70,6 +73,8 @@ pub enum Deed {
         /// Whether it is out.
         is_out: bool,
     },
+    /// What the player told them to put on or take off is done.
+    EndCommand,
     /// Show the shield of the player again.
     ShowShield,
     /// Let the light of the player shine for the view that one has, and only that.
