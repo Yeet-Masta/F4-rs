@@ -554,12 +554,14 @@ fn the_small_list_does_the_same() {
             let there = entries_there(model + place::INTERFACE, &both, game);
             assert_eq!(entries_here(&list), there, "{round}");
             entries += there.len();
-            // With its parts, armor is in another place now and then. Nothing else is.
+            // With its parts, armor is in another place now and then. Nothing else is, but for stacks of one thing that
+            // are equally good: which of them comes first depends on how long the list is.
             real.counts_parts = true;
             real.list(key, &mut list);
             real.counts_parts = false;
             let without_armor = |list: Vec<(FormId, Vec<u16>)>| {
-                list.into_iter().filter(|(object, _)| forms.armor.get(*object).is_none()).collect::<Vec<_>>()
+                let objects = list.into_iter().map(|(object, _)| object);
+                objects.filter(|object| forms.armor.get(*object).is_none()).collect::<Vec<_>>()
             };
             moved_armor += usize::from(entries_here(&list) != there);
             assert_eq!(without_armor(entries_here(&list)), without_armor(there), "{round}");

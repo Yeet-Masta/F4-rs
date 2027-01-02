@@ -57,7 +57,7 @@ All C1, profiles `exe base plugins`. Each takes less than 20 seconds in debug.
 | `words_are_those_of_the_game`, `contexts_have_their_numbers` | The 21 settings with their defaults; the contexts of the keys |
 | `the_list_does_the_same` | `HUDQuickContainerDataModel` as a whole, with changes, buttons and time: 2,000 series of 60 steps, and 20,000 once by hand |
 | `the_movie_shows_the_same` | Both widgets of the game and ours in the real `HUDMenu.swf`, in the game's own player: 60 series of 20 steps. Every number, text and color of both parts |
-| `item_cards::quick::the_small_list_does_the_same` | Containers with things of the plugins: the same entries in the same order, the same lines while scrolling, the same deeds when one is taken. 1,000 containers |
+| `item_cards::quick::the_small_list_does_the_same` | Containers with things of the plugins: the same entries in the same order, the same lines while scrolling, the same deeds when one is taken. 1,000 containers, and many more with `F4_ALL_ITEMS`, which was run |
 | `item_cards::quick::the_best_core_goes_into_the_frame` | Which fusion core it is |
 
 Six small tests in `f4-ui` run without the game.
