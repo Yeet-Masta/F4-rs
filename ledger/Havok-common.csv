@@ -429,9 +429,9 @@ address,status,rust_path,note
 0x141655110,todo,,
 0x141699120,dropped,,nothing in the executable refers to it
 0x1416991a0,dropped,,nothing in the executable refers to it
-0x141699200,todo,,
-0x141699270,todo,,
-0x1416992d0,todo,,
+0x141699200,generated,f4_core::profile::Meter,
+0x141699270,generated,f4_core::profile::Meter,
+0x1416992d0,generated,f4_core::profile::Meter,
 0x141699350,dropped,,nothing in the executable refers to it
 0x141699390,dropped,,nothing in the executable refers to it
 0x1416993c0,dropped,,nothing in the executable refers to it
@@ -624,16 +624,16 @@ address,status,rust_path,note
 0x1416ddb90,dropped,,nothing in the executable refers to it
 0x1416ddbf0,todo,,
 0x1416ddef0,dropped,,nothing in the executable refers to it
-0x1416ddf70,todo,,
-0x1416ddfb0,todo,,
+0x1416ddf70,ported,f4_physics::debug::messages::Message::new,"untested: it only fills the fields, and the texts are compared"
+0x1416ddfb0,ported,f4_physics::debug::messages::Message::new,"untested: it only fills the fields, and the texts are compared"
 0x1416ddff0,dropped,,nothing in the executable refers to it
-0x1416de030,todo,,
-0x1416de070,todo,,
-0x1416de130,todo,,
+0x1416de030,ported,f4_physics::debug::messages::Message::new,"untested: it only fills the fields, and the texts are compared"
+0x1416de070,crate,,std: write! and std::fmt put numbers and texts into a String
+0x1416de130,crate,,std: write! and std::fmt put numbers and texts into a String
 0x1416de150,dropped,,nothing in the executable refers to it
 0x1416de270,todo,,
 0x1416de2f0,dropped,,nothing in the executable refers to it
-0x1416de340,todo,,
+0x1416de340,crate,,std: write! and std::fmt put numbers and texts into a String
 0x1416de3c0,dropped,,nothing in the executable refers to it
 0x1416de480,dropped,,nothing in the executable refers to it
 0x1416de4f0,todo,,
@@ -793,27 +793,27 @@ address,status,rust_path,note
 0x14174ca40,dropped,,the global allocator of Rust takes its place
 0x14174cab0,dropped,,the global allocator of Rust takes its place
 0x14174cb30,todo,,
-0x14174cb40,todo,,
+0x14174cb40,crate,,std: write! and std::fmt put numbers and texts into a String
 0x14174cba0,todo,,
 0x14174cc40,dropped,,only functions that nothing reaches refer to it
 0x14174cd20,todo,,
 0x14174cde0,dropped,,nothing in the executable refers to it
 0x14174ceb0,todo,,
 0x14174cf30,dropped,,nothing in the executable refers to it
-0x14174cf70,todo,,
-0x14174cfc0,todo,,
-0x14174d000,todo,,
-0x14174d030,todo,,
+0x14174cf70,crate,,std: write! and std::fmt put numbers and texts into a String
+0x14174cfc0,crate,,std: write! and std::fmt put numbers and texts into a String
+0x14174d000,crate,,std: write! and std::fmt put numbers and texts into a String
+0x14174d030,crate,,std: write! and std::fmt put numbers and texts into a String
 0x14174d060,dropped,,nothing in the executable refers to it
-0x14174d0b0,todo,,
-0x14174d100,todo,,
-0x14174d150,todo,,
-0x14174d1a0,todo,,
+0x14174d0b0,crate,,std: write! and std::fmt put numbers and texts into a String
+0x14174d100,crate,,std: write! and std::fmt put numbers and texts into a String
+0x14174d150,crate,,std: write! and std::fmt put numbers and texts into a String
+0x14174d1a0,crate,,std: write! and std::fmt put numbers and texts into a String
 0x14174d200,dropped,,only functions that nothing reaches refer to it
-0x14174d260,todo,,
-0x14174d2c0,todo,,
-0x14174d320,todo,,
-0x14174d3a0,todo,,
+0x14174d260,ported,f4_physics::describe::Parts::fmt,crates/f4-oracle/tests/dev_tools/havok.rs::commands_have_the_same_text
+0x14174d2c0,ported,f4_physics::describe::Command::fmt,crates/f4-oracle/tests/dev_tools/havok.rs::commands_have_the_same_text
+0x14174d320,ported,f4_physics::describe::Rows::fmt,crates/f4-oracle/tests/dev_tools/havok.rs::commands_have_the_same_text
+0x14174d3a0,ported,f4_physics::describe::Rows::fmt,crates/f4-oracle/tests/dev_tools/havok.rs::commands_have_the_same_text
 0x14174d3d0,dropped,,nothing in the executable refers to it
 0x14174d420,dropped,,nothing in the executable refers to it
 0x14174d470,dropped,,nothing in the executable refers to it
@@ -821,17 +821,17 @@ address,status,rust_path,note
 0x14174d550,dropped,,nothing in the executable refers to it
 0x14174d580,dropped,,nothing in the executable refers to it
 0x14174d5d0,dropped,,only functions that nothing reaches refer to it
-0x14174d620,todo,,
+0x14174d620,crate,,std: write! and std::fmt put numbers and texts into a String
 0x14174d6a0,todo,,
 0x14174d6f0,todo,,
-0x14174d710,todo,,
+0x14174d710,crate,,std: write! and std::fmt put numbers and texts into a String
 0x14174d790,dropped,,nothing in the executable refers to it
-0x14174d820,todo,,
-0x14174d830,todo,,
+0x14174d820,crate,,std: write! and std::fmt put numbers and texts into a String
+0x14174d830,crate,,std: write! and std::fmt put numbers and texts into a String
 0x14174d900,todo,,
 0x14174d9a0,dropped,,nothing in the executable refers to it
 0x14174da00,todo,,
-0x14174da80,todo,,
+0x14174da80,crate,,"std: a Vec<u8> grows by itself, and std::io::Write writes into it"
 0x14174db10,dropped,,nothing in the executable refers to it
 0x14174db40,dropped,,nothing in the executable refers to it
 0x14174db70,dropped,,nothing in the executable refers to it
@@ -844,8 +844,8 @@ address,status,rust_path,note
 0x14174de40,dropped,,nothing in the executable refers to it
 0x14174de80,generated,,
 0x14174dee0,dropped,,nothing in the executable refers to it
-0x14174df30,todo,,
-0x14174df90,todo,,
+0x14174df30,crate,,"std: a Vec<u8> grows by itself, and std::io::Write writes into it"
+0x14174df90,crate,,"std: a Vec<u8> grows by itself, and std::io::Write writes into it"
 0x14174dff0,todo,,
 0x14174e000,dropped,,nothing in the executable refers to it
 0x14174e010,dropped,,only functions that nothing reaches refer to it
@@ -855,14 +855,14 @@ address,status,rust_path,note
 0x14174e050,dropped,,nothing in the executable refers to it
 0x14174e060,dropped,,nothing in the executable refers to it
 0x14174e070,todo,,
-0x14174e080,todo,,
+0x14174e080,crate,,"std: a Vec<u8> grows by itself, and std::io::Write writes into it"
 0x14174e090,dropped,,nothing in the executable refers to it
-0x14174e0f0,todo,,
+0x14174e0f0,crate,,"std: a Vec<u8> grows by itself, and std::io::Write writes into it"
 0x14174e100,todo,,
-0x14174e110,todo,,
+0x14174e110,crate,,"std: a Vec<u8> grows by itself, and std::io::Write writes into it"
 0x14174e120,dropped,,nothing in the executable refers to it
 0x14174e130,todo,,
-0x14174e140,todo,,
+0x14174e140,crate,,"std: a Vec<u8> grows by itself, and std::io::Write writes into it"
 0x14174e160,dropped,,nothing in the executable refers to it
 0x14174e170,todo,,
 0x14174e1a0,dropped,,only functions that nothing reaches refer to it
@@ -870,7 +870,7 @@ address,status,rust_path,note
 0x14174e1d0,dropped,,only functions that nothing reaches refer to it
 0x14174e240,dropped,,only functions that nothing reaches refer to it
 0x14174e280,dropped,,nothing in the executable refers to it
-0x14174e2e0,todo,,
+0x14174e2e0,crate,,std::thread::current
 0x14174e330,ported,f4_physics::mass::Matter::mass,crates/f4-oracle/tests/solids.rs::shapes_of_any_points_weigh_the_same
 0x14174e400,todo,,
 0x14174e4a0,dropped,,nothing in the executable refers to it
@@ -895,7 +895,7 @@ address,status,rust_path,note
 0x14175afb0,dropped,,nothing in the executable refers to it
 0x14175afc0,dropped,,nothing in the executable refers to it
 0x14175afd0,dropped,,nothing in the executable refers to it
-0x14175afe0,todo,,
+0x14175afe0,generated,f4_physics::engine::Engine,
 0x14175b010,dropped,,nothing in the executable refers to it
 0x14175b020,dropped,,nothing in the executable refers to it
 0x14175b030,dropped,,nothing in the executable refers to it
@@ -1169,8 +1169,8 @@ address,status,rust_path,note
 0x141769bb0,dropped,,does nothing
 0x141769bc0,dropped,,does nothing
 0x141769bd0,dropped,,nothing in the executable refers to it
-0x141769bf0,todo,,
-0x141769c40,todo,,
+0x141769bf0,generated,f4_core::debug::Drawing,
+0x141769c40,ported,f4_physics::describe::DrawnLine::fmt,crates/f4-oracle/tests/dev_tools/havok.rs::lines_have_the_same_text
 0x141769d30,dropped,,nothing in the executable refers to it
 0x1417b9d20,generated,,
 0x1417b9d30,dropped,,only functions that nothing reaches refer to it
@@ -2950,7 +2950,7 @@ address,status,rust_path,note
 0x141812e60,dropped,,nothing in the executable refers to it
 0x141812ea0,dropped,,"simplifies or shrinks solids; the game only makes them of the eight corners of blocks, which f4_physics::hull makes as they are"
 0x141814820,dropped,,"simplifies or shrinks solids; the game only makes them of the eight corners of blocks, which f4_physics::hull makes as they are"
-0x141815ec0,todo,,
+0x141815ec0,ported,f4_physics::debug::thickened,crates/f4-oracle/tests/dev_tools/shapes.rs::solids_have_the_same_form
 0x141816980,ported,f4_physics::hull::Polyhedron::grown,crates/f4-oracle/tests/solids.rs::points_make_the_same_solid
 0x141818be0,ported,f4_physics::hull::sides,crates/f4-oracle/tests/solids.rs::points_make_the_same_solid
 0x141818c40,ported,f4_physics::mass::Matter::within,crates/f4-oracle/tests/solids.rs::points_make_the_same_solid
@@ -3011,7 +3011,7 @@ address,status,rust_path,note
 0x14181b1e0,ported,f4_physics::hull::Polyhedron::sides,crates/f4-oracle/tests/solids.rs::points_make_the_same_solid
 0x14181b2b0,dropped,,only functions that nothing reaches refer to it
 0x14181b2f0,dropped,,"lists the corners of each side, which f4_physics::Shape does not keep"
-0x14181b350,todo,,
+0x14181b350,ported,f4_physics::debug::Surface::of_solid,crates/f4-oracle/tests/dev_tools/shapes.rs::solids_have_the_same_form
 0x14181b820,dropped,,nothing in the executable refers to it
 0x14181b900,dropped,,"simplifies or shrinks solids; the game only makes them of the eight corners of blocks, which f4_physics::hull makes as they are"
 0x14181bbd0,dropped,,only functions that nothing reaches refer to it
@@ -3239,16 +3239,16 @@ address,status,rust_path,note
 0x14182f6a0,dropped,,nothing in the executable refers to it
 0x14182f830,dropped,,nothing in the executable refers to it
 0x14182f9b0,dropped,,nothing in the executable refers to it
-0x14182fb50,todo,,
+0x14182fb50,ported,f4_physics::debug::Surface::of_ball,crates/f4-oracle/tests/dev_tools/shapes.rs::balls_have_the_same_corners
 0x14182fdb0,dropped,,nothing in the executable refers to it
 0x14182fe70,todo,,
-0x141830140,todo,,
+0x141830140,ported,f4_physics::debug::Surface::weld,crates/f4-oracle/tests/dev_tools/shapes.rs::near_points_become_the_same_one
 0x141830430,dropped,,nothing in the executable refers to it
-0x1418306b0,todo,,
+0x1418306b0,ported,f4_physics::debug::Surface::weld,crates/f4-oracle/tests/dev_tools/shapes.rs::near_points_become_the_same_one
 0x141830ba0,dropped,,only functions that nothing reaches refer to it
 0x1418313c0,dropped,,only functions that nothing reaches refer to it
 0x141831810,dropped,,nothing in the executable refers to it
-0x1418319c0,todo,,
+0x1418319c0,ported,f4_physics::debug::Surface::of_capsule,crates/f4-oracle/tests/dev_tools/shapes.rs::capsules_have_the_same_triangles
 0x141832690,dropped,,only functions that nothing reaches refer to it
 0x1418335c0,dropped,,only functions that nothing reaches refer to it
 0x141833c70,dropped,,only functions that nothing reaches refer to it
@@ -3269,8 +3269,8 @@ address,status,rust_path,note
 0x141835140,dropped,,only functions that nothing reaches refer to it
 0x141835180,dropped,,nothing in the executable refers to it
 0x1418351b0,dropped,,only functions that nothing reaches refer to it
-0x1418352c0,todo,,
-0x141835570,todo,,
+0x1418352c0,ported,f4_physics::debug::Surface::weld,crates/f4-oracle/tests/dev_tools/shapes.rs::near_points_become_the_same_one
+0x141835570,ported,f4_physics::debug::Surface::weld,crates/f4-oracle/tests/dev_tools/shapes.rs::near_points_become_the_same_one
 0x1418355a0,dropped,,nothing in the executable refers to it
 0x1418355f0,dropped,,only functions that nothing reaches refer to it
 0x141835620,dropped,,nothing in the executable refers to it
@@ -3461,7 +3461,7 @@ address,status,rust_path,note
 0x141897100,generated,,
 0x141897160,todo,,
 0x141897170,todo,,
-0x141897210,todo,,
+0x141897210,crate,,std: write! and std::fmt put numbers and texts into a String
 0x141897270,todo,,
 0x141897310,todo,,
 0x1418973c0,todo,,
@@ -3527,14 +3527,14 @@ address,status,rust_path,note
 0x1418e2270,dropped,,nothing in the executable refers to it
 0x1418e22c0,dropped,,nothing in the executable refers to it
 0x1418e2310,dropped,,nothing in the executable refers to it
-0x1418e2ac0,todo,,
-0x1418e2b20,todo,,
-0x1418e2bf0,todo,,
+0x1418e2ac0,crate,,"std: a Vec<u8> grows by itself, and std::io::Write writes into it"
+0x1418e2b20,crate,,"std: a Vec<u8> grows by itself, and std::io::Write writes into it"
+0x1418e2bf0,crate,,"std: a Vec<u8> grows by itself, and std::io::Write writes into it"
 0x1418e2d00,dropped,,only functions that nothing reaches refer to it
 0x1418e2dc0,dropped,,only functions that nothing reaches refer to it
 0x1418e2ef0,dropped,,only functions that nothing reaches refer to it
-0x1418e2fb0,todo,,
-0x1418e2fc0,todo,,
+0x1418e2fb0,crate,,"std: a Vec<u8> grows by itself, and std::io::Write writes into it"
+0x1418e2fc0,crate,,"std: a Vec<u8> grows by itself, and std::io::Write writes into it"
 0x1418e2fe0,dropped,,only functions that nothing reaches refer to it
 0x1418e3010,dropped,,only functions that nothing reaches refer to it
 0x1418e30a0,dropped,,only functions that nothing reaches refer to it
@@ -3581,10 +3581,10 @@ address,status,rust_path,note
 0x1418e4980,dropped,,only functions that nothing reaches refer to it
 0x1418e49a0,dropped,,only functions that nothing reaches refer to it
 0x1418e4a80,dropped,,only functions that nothing reaches refer to it
-0x1418e4b20,todo,,
-0x1418e4b40,todo,,
-0x1418e4b60,todo,,
-0x1418e4d50,todo,,
+0x1418e4b20,crate,,"std::backtrace, which every panic has if RUST_BACKTRACE is set"
+0x1418e4b40,crate,,"std::backtrace, which every panic has if RUST_BACKTRACE is set"
+0x1418e4b60,crate,,"std::backtrace, which every panic has if RUST_BACKTRACE is set"
+0x1418e4d50,crate,,"std::backtrace, which every panic has if RUST_BACKTRACE is set"
 0x1418e4dc0,dropped,,nothing in the executable refers to it
 0x1418e4e10,dropped,,only functions that nothing reaches refer to it
 0x1418e4ed0,dropped,,only functions that nothing reaches refer to it
@@ -3595,13 +3595,13 @@ address,status,rust_path,note
 0x1418e4f60,dropped,,nothing in the executable refers to it
 0x1418e4f70,dropped,,nothing in the executable refers to it
 0x1418e4fb0,dropped,,nothing in the executable refers to it
-0x1418e5010,todo,,
+0x1418e5010,crate,,"std::backtrace, which every panic has if RUST_BACKTRACE is set"
 0x1418e5060,dropped,,nothing in the executable refers to it
 0x1418e50b0,dropped,,nothing in the executable refers to it
 0x1418e5100,dropped,,only functions that nothing reaches refer to it
 0x1418e5120,dropped,,nothing in the executable refers to it
 0x1418e5180,dropped,,only functions that nothing reaches refer to it
-0x1418e52a0,todo,,
+0x1418e52a0,crate,,"std::backtrace, which every panic has if RUST_BACKTRACE is set"
 0x1418e5480,todo,,
 0x1418e5900,todo,,
 0x1418e5950,dropped,,nothing in the executable refers to it
@@ -3647,8 +3647,8 @@ address,status,rust_path,note
 0x1418e7320,todo,,
 0x1418e7330,dropped,,nothing in the executable refers to it
 0x1418e7360,dropped,,nothing in the executable refers to it
-0x1418e7380,todo,,
-0x1418e7410,todo,,
+0x1418e7380,generated,f4_core::debug::Drawing,
+0x1418e7410,generated,f4_core::debug::Drawing,
 0x1418e74b0,dropped,,only functions that nothing reaches refer to it
 0x1418e7530,dropped,,only functions that nothing reaches refer to it
 0x1418e75c0,dropped,,nothing in the executable refers to it
@@ -3665,15 +3665,15 @@ address,status,rust_path,note
 0x1418e7cc0,dropped,,only functions that nothing reaches refer to it
 0x1418e7d60,dropped,,only functions that nothing reaches refer to it
 0x1418e7e70,dropped,,only functions that nothing reaches refer to it
-0x1418e7f10,todo,,
+0x1418e7f10,ported,f4_core::debug::Drawing::line,crates/f4-oracle/tests/dev_tools/shapes.rs::bones_and_limits_have_the_same_lines
 0x1418e7fd0,dropped,,only functions that nothing reaches refer to it
 0x1418e80b0,dropped,,nothing in the executable refers to it
 0x1418e8130,dropped,,nothing in the executable refers to it
 0x1418e81a0,dropped,,only functions that nothing reaches refer to it
 0x1418e8250,dropped,,nothing in the executable refers to it
 0x1418e82d0,dropped,,nothing in the executable refers to it
-0x1418e8340,todo,,
-0x1418e8660,todo,,
+0x1418e8340,ported,f4_core::debug::Drawing::arrow,crates/f4-oracle/tests/dev_tools/shapes.rs::bones_and_limits_have_the_same_lines
+0x1418e8660,ported,f4_core::debug::Drawing::star,crates/f4-oracle/tests/dev_tools/shapes.rs::bones_and_limits_have_the_same_lines
 0x1418e8730,dropped,,nothing in the executable refers to it
 0x1418e8790,dropped,,nothing in the executable refers to it
 0x1418e87f0,dropped,,nothing in the executable refers to it
@@ -3692,7 +3692,7 @@ address,status,rust_path,note
 0x1418e9ab0,dropped,,nothing in the executable refers to it
 0x1418e9b20,dropped,,nothing in the executable refers to it
 0x1418e9b50,dropped,,nothing in the executable refers to it
-0x1418e9bb0,todo,,
+0x1418e9bb0,generated,f4_core::debug::Drawing,
 0x1418e9c10,dropped,,nothing in the executable refers to it
 0x1418e9c70,dropped,,nothing in the executable refers to it
 0x1418e9cd0,dropped,,nothing in the executable refers to it
@@ -5061,19 +5061,19 @@ address,status,rust_path,note
 0x141994e10,todo,,
 0x141994e20,todo,,
 0x141994e30,todo,,
-0x1419971f0,todo,,
-0x141997240,todo,,
-0x141997280,todo,,
-0x1419972b0,todo,,
-0x1419972d0,todo,,
-0x1419972e0,todo,,
-0x1419972f0,todo,,
-0x1419973e0,todo,,
-0x141997430,todo,,
-0x141997440,todo,,
-0x1419975a0,todo,,
+0x1419971f0,generated,f4_physics::debug::messages::MessageFilter,
+0x141997240,ported,f4_physics::debug::messages::MessageFilter::pass,crates/f4-oracle/tests/dev_tools/havok.rs::messages_have_the_same_text
+0x141997280,ported,f4_physics::debug::messages::MessageFilter::pass,crates/f4-oracle/tests/dev_tools/havok.rs::messages_have_the_same_text
+0x1419972b0,ported,f4_physics::debug::messages::MessageFilter::show_all,crates/f4-oracle/tests/dev_tools/havok.rs::messages_have_the_same_text
+0x1419972d0,ported,f4_physics::debug::messages::MessageFilter::pass,crates/f4-oracle/tests/dev_tools/havok.rs::messages_have_the_same_text
+0x1419972e0,ported,f4_physics::debug::messages::MessageFilter::pass,crates/f4-oracle/tests/dev_tools/havok.rs::messages_have_the_same_text
+0x1419972f0,ported,f4_physics::debug::messages::MessageFilter::pass,crates/f4-oracle/tests/dev_tools/havok.rs::messages_have_the_same_text
+0x1419973e0,ported,f4_physics::debug::messages::MessageFilter::begin_topic,crates/f4-oracle/tests/dev_tools/havok.rs::messages_have_the_same_text
+0x141997430,ported,f4_physics::debug::messages::MessageFilter::end_topic,crates/f4-oracle/tests/dev_tools/havok.rs::messages_have_the_same_text
+0x141997440,ported,f4_physics::debug::messages::Message::fmt,crates/f4-oracle/tests/dev_tools/havok.rs::messages_have_the_same_text
+0x1419975a0,generated,f4_physics::debug::messages::MessageFilter,
 0x141997620,dropped,,nothing in the executable refers to it
-0x141997670,todo,,
+0x141997670,generated,f4_physics::debug::messages::MessageFilter,
 0x1419976d0,dropped,,only functions that nothing reaches refer to it
 0x141997700,dropped,,only functions that nothing reaches refer to it
 0x141997780,dropped,,only functions that nothing reaches refer to it
@@ -7922,7 +7922,7 @@ address,status,rust_path,note
 0x142ae17f0,todo,,
 0x142ae18f0,todo,,
 0x142ae1950,todo,,
-0x142ae19c0,todo,,
+0x142ae19c0,crate,,std: write! and std::fmt put numbers and texts into a String
 0x142ae1a20,todo,,
 0x142ae1a40,todo,,
 0x142ae1a80,todo,,

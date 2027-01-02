@@ -7,6 +7,7 @@ use std::{
 };
 
 use f4_core::{
+    debug::{Color, Line},
     profile::{Entry, FrameTime, Meter, Time},
     random::Random,
 };
@@ -15,7 +16,7 @@ use f4_physics::{
     Velocity,
     body::Pose,
     debug::{BufferKind, BufferProblem, Importance, Message, MessageFilter, MessageSettings, Source},
-    describe::{Command, EarlyContact},
+    describe::{Command, DrawnLine, EarlyContact, Note},
     engine::{Pivot, Waking},
     profile::{CheckTimes, CollisionTimes, FieldTimes, PartTimes, PartsTimes, SearchTimes, SolidTimes, cloth_time},
 };
@@ -457,6 +458,7 @@ extern "win64" fn find_points(_event: usize, _world: usize, contact: usize) {
 #[ignore = "needs the game"]
 fn early_contacts_have_the_same_text() {
     const PRINT: usize = 0x1_4177_2910;
+    const PRINT_NOTE: usize = 0x1_4177_3040;
     const FIND_POINTS: usize = 0x1_416d_bd90;
     let mut game = game();
     // This also lets Havok write numbers as text.
@@ -471,7 +473,42 @@ fn early_contacts_have_the_same_text() {
         CONTACT.set([normal, a, b, c, d].map(|vector| vector.extend(0.0).to_array()));
         let command = [0, 0, bodies[0], bodies[1]];
         let theirs = written(|stream| call!(PRINT, command.as_ptr(), 0, stream => ()));
-        assert_eq!(EarlyContact { bodies, normal, points }.to_string(), theirs);
+        let contact = EarlyContact { bodies, normal, points };
+        assert_eq!(contact.to_string(), theirs);
+
+        let (from, to) = (random.below(255) as u8, random.below(255) as u8);
+        let (factor, [one, other]) = (any_number(&mut random), bodies);
+        let notes = [
+            (0, u32::from_le_bytes([from, to, 0, 0]), Note::CellChanged { body: one, from, to }),
+            (1, factor.to_bits(), Note::ForcesClipped(factor)),
+            (2, other, Note::CheckTrigger(bodies)),
+            (3, other, Note::Early(contact)),
+            (4, 0, Note::NewContacts(one)),
+        ];
+        for (kind, second, note) in notes {
+            let command = [0, kind, one, second];
+            let processor = [0_usize; 4];
+            let theirs = written(|stream| call!(PRINT_NOTE, processor.as_ptr(), command.as_ptr(), stream => ()));
+            assert_eq!(note.to_string(), theirs);
+        }
+    }
+}
+
+#[test]
+#[ignore = "needs the game"]
+fn lines_have_the_same_text() {
+    const PRINT: usize = 0x1_4176_9c40;
+    let mut game = game();
+    game.behaviors();
+    let mut random = Random::new(8);
+    for _ in 0..200 {
+        let [start, end] = [(); 2].map(|()| Vec3::from_array([(); 3].map(|()| any_number(&mut random))));
+        let color = Color::opaque([(); 3].map(|()| random.below(256) as u8));
+        let mut memory = Memory::new(0, color.to_bits());
+        memory.vector(0x10, start);
+        memory.vector(0x20, end);
+        let theirs = written(|stream| call!(PRINT, 0, &raw const memory, stream => ()));
+        assert_eq!(DrawnLine(Line { ends: [start, end], color }).to_string(), theirs);
     }
 }
 

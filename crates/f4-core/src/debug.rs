@@ -52,6 +52,12 @@ impl Color {
         let [red, green, blue] = [red, green, blue].map(|part| f32::from(part) / 255.0);
         Self { red, green, blue, opacity: 1.0 }
     }
+
+    /// The color in 32 bits: from the highest to the lowest 8 of them opacity, red, green and blue.
+    pub fn to_bits(self) -> u32 {
+        let parts = [self.opacity, self.red, self.green, self.blue];
+        u32::from_be_bytes(parts.map(|part| (part.clamp(0.0, 1.0) * 255.0).round() as u8))
+    }
 }
 
 impl Drawing {

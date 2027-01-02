@@ -571,14 +571,14 @@ address,status,rust_path,note
 0x142110430,ported,f4_ui::translate::path,crates/f4-oracle/tests/translations.rs::every_text_of_the_game_is_translated_the_same
 0x142110970,dropped,,sets up and takes down Scaleform; the Flash player behind f4_ui::Movie does it
 0x142110ad0,ported,f4_ui::movie::screen::begin,crates/f4-oracle/tests/scaleform/objects.rs::movies_are_opened_the_same
-0x142110df0,todo,,
+0x142110df0,generated,f4_ui::debug::DebugTextLook,
 0x142110f30,dropped,,nothing in the executable refers to it
 0x142111000,dropped,,sets up and takes down Scaleform; the Flash player behind f4_ui::Movie does it
 0x1421110a0,ported,f4_ui::movie::screen::files,crates/f4-oracle/tests/scaleform/objects.rs::movies_are_opened_the_same
 0x142111190,todo,,
 0x142111210,ported,f4_ui::movie::screen::Screen::view,crates/f4-oracle/tests/scaleform/objects.rs::movies_are_on_the_same_part_of_the_screen
 0x1421113e0,ported,f4_ui::movie::fonts::FontConfig::read,crates/f4-oracle/tests/translations.rs::made_up_files_of_fonts_say_the_same
-0x142111960,todo,,
+0x142111960,ported,f4_ui::debug::DebugTextLook,crates/f4-oracle/tests/dev_tools/pictures.rs::text_looks_the_same
 0x142111a90,ported,f4_ui::movie::fonts::FontConfig::allows_name,crates/f4-oracle/tests/translations.rs::the_same_names_are_allowed
 0x142111b60,ported,f4_ui::movie::fonts::FontConfig::allows_name,crates/f4-oracle/tests/translations.rs::the_same_names_are_allowed
 0x142111c40,generated,f4_ui::translate::Translations,

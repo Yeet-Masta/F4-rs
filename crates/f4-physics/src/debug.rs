@@ -13,6 +13,7 @@ use glam::{Mat3, Quat, Vec3};
 pub use self::messages::{BufferKind, BufferProblem, Importance, Message, MessageFilter, MessageSettings, Source};
 
 use crate::{
+    METER,
     hull::Polyhedron,
     shape::{Heights, Mesh, Part, Shape},
 };
@@ -37,6 +38,12 @@ pub struct Surface {
     pub points: Vec<Vec3>,
     /// The places of the corners of each triangle in [`points`](Self::points), counterclockwise when seen from outside.
     pub triangles: Vec<[u32; 3]>,
+}
+
+/// From places around a piece of cloth, in units of the game, to those of Havok's pictures, in meters. `origin` is where
+/// the piece is.
+pub fn cloth_in_meters(origin: Vec3) -> Transform {
+    Transform { translation: origin / METER, scale: METER.recip(), ..Transform::default() }
 }
 
 impl Shape {

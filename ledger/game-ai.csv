@@ -4692,7 +4692,7 @@ address,status,rust_path,note
 0x140970200,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409706c0,merged,,0x14096d890
 0x140970a30,merged,,0x14096d890
-0x140970da0,todo,,
+0x140970da0,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::pairs_that_the_game_searches_as_well
 0x140971320,merged,,0x140956f10
 0x1409715b0,merged,,0x140956f10
 0x140971840,merged,,0x140956f10
@@ -4710,7 +4710,7 @@ address,status,rust_path,note
 0x140973b50,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x140973fc0,merged,,0x140973b50
 0x140974430,merged,,0x140973b50
-0x1409748a0,todo,,
+0x1409748a0,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::pairs_that_the_game_searches_as_well
 0x140974d50,merged,,0x14096d890
 0x1409750c0,merged,,0x140956f10
 0x140975350,merged,,0x140956f10
@@ -4729,7 +4729,7 @@ address,status,rust_path,note
 0x1409776c0,merged,,0x14096d890
 0x140977a30,merged,,0x140970200
 0x140977ef0,merged,,0x14096d890
-0x140978260,todo,,
+0x140978260,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::pairs_that_the_game_searches_as_well
 0x140978640,merged,,0x14096d890
 0x1409789b0,merged,,0x140940a10
 0x140978c40,merged,,0x140940a10

@@ -8509,9 +8509,9 @@ address,status,rust_path,note
 0x14200a250,todo,,
 0x14200a320,todo,,
 0x14200a3e0,todo,,
-0x14200b020,todo,,
-0x14200b060,todo,,
-0x14200b1a0,todo,,
+0x14200b020,ported,f4_core::debug::Drawing::look_target,crates/f4-oracle/tests/dev_tools/shapes.rs::bones_and_limits_have_the_same_lines
+0x14200b060,ported,f4_core::debug::Drawing::bone_axis,crates/f4-oracle/tests/dev_tools/shapes.rs::bones_and_limits_have_the_same_lines
+0x14200b1a0,ported,f4_core::debug::Drawing::bone_limit,crates/f4-oracle/tests/dev_tools/shapes.rs::bones_and_limits_have_the_same_lines
 0x14200b560,todo,,
 0x14200b750,todo,,
 0x14200b890,todo,,

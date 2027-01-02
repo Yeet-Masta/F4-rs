@@ -4,6 +4,7 @@
 
 use std::fmt;
 
+use f4_core::debug::Line;
 use glam::{Mat3, Quat, Vec3};
 use slotmap::Key;
 
@@ -340,6 +341,55 @@ impl fmt::Display for EarlyContact {
             write!(f, " pos{number}={}", Parts(point))?;
         }
         Ok(())
+    }
+}
+
+/// What an engine tells itself within a step, from one part of the work to the next.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Note {
+    /// A body came into another [cell](crate::engine::cells).
+    CellChanged {
+        /// The body.
+        body: u32,
+        /// The cell that it was in.
+        from: u8,
+        /// The cell that it is in now.
+        to: u8,
+    },
+    /// Forces were too large, and were made smaller by this factor.
+    ForcesClipped(f32),
+    /// It has to be checked whether two bodies really touch, one of which is a trigger.
+    CheckTrigger([u32; 2]),
+    /// Two bodies could go through each other.
+    Early(EarlyContact),
+    /// There are new contacts with a body.
+    NewContacts(u32),
+}
+
+impl fmt::Display for Note {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::CellChanged { body, from, to } => {
+                write!(f, "CellIndexModifiedCommand Id={body} OldCellIndex={from} NewCellIndex={to}")
+            }
+            Self::ForcesClipped(factor) => write!(f, "hknpAtomSolverForceClippedCommand factor={factor:.6}"),
+            Self::CheckTrigger([one, other]) => {
+                write!(f, "hknpValidateTriggerEventCommand id[0]={one} id[1]={other}")
+            }
+            Self::Early(contact) => contact.fmt(f),
+            Self::NewContacts(body) => write!(f, "hknpAddContactConstraintRangeCommand idA={body}"),
+        }
+    }
+}
+
+/// A line of a [drawing](f4_core::debug::Drawing) as text.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DrawnLine(pub Line);
+
+impl fmt::Display for DrawnLine {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let Line { ends: [start, end], color } = self.0;
+        write!(f, "hkDebugLineCommand Start={} End={} Color={}", Parts(start), Parts(end), color.to_bits())
     }
 }
 

@@ -12,11 +12,11 @@ use f4_oracle::{
 };
 use f4_physics::{
     Polyhedron,
-    debug::{Rounding, Surface},
+    debug::{Rounding, Surface, cloth_in_meters},
 };
-use glam::{Quat, Vec3, Vec4};
+use glam::{Mat3, Quat, Vec3, Vec4};
 
-use super::{original::get, pictures::parts};
+use super::original::get;
 
 /// A `hkVector4f`.
 #[derive(Clone, Copy, Debug)]
@@ -318,17 +318,11 @@ unsafe extern "win64" fn take_line(_: usize, start: *const Vector, end: *const V
     LINES.with_borrow_mut(|lines| lines.push((ends, color)));
 }
 
-/// A color of Havok: opacity, red, green and blue in 8 bits each.
-fn packed(color: Color) -> u32 {
-    let [red, green, blue, opacity] = parts(color).map(|part| (part * 255.0).round() as u32);
-    opacity << 24 | red << 16 | green << 8 | blue
-}
-
 fn assert_same_lines(drawing: &Drawing) {
     let theirs = LINES.take();
     assert_eq!(drawing.lines.len(), theirs.len());
     for (line, (ends, color)) in drawing.lines.iter().zip(theirs) {
-        assert_eq!(packed(line.color), color);
+        assert_eq!(line.color.to_bits(), color);
         for (ours, theirs) in line.ends.iter().zip(ends) {
             // The game estimates roots, sines and cosines.
             assert!(ours.distance(theirs) < 2e-2, "{ours} {theirs}");
@@ -361,7 +355,7 @@ fn bones_and_limits_have_the_same_lines() {
         drawing.arrow(place, way, color);
         drawing.star(place, reach, color);
         drawing.look_target(place);
-        let number = packed(color);
+        let number = color.to_bits();
         // SAFETY: the signatures of `displayArrow`, `displayStar` and `DrawDebugTargetLocation`. Only `displayLine` needs
         // an object for the first argument of the first two.
         unsafe {
@@ -397,5 +391,27 @@ fn bones_and_limits_have_the_same_lines() {
             draw(&raw const unturned, &raw const in_model, &axis.into(), &limit.into(), angle);
         }
         assert_same_lines(&drawing);
+    }
+}
+
+#[test]
+#[ignore = "needs the game"]
+fn cloth_is_drawn_at_the_same_place() {
+    const PLACE: usize = 0x1_41da_f340;
+    let game = game();
+    game.havok();
+    let mut random = Random::new(7);
+    for _ in 0..200 {
+        let origin = point(&mut random, 1000.0);
+        // A set of bones, with the place of the cloth in it.
+        let mut set = [Vector(Vec4::ZERO); 0x18];
+        set[0x17] = origin.into();
+        let theirs = [Vector(Vec4::ZERO); 3];
+        call!(PLACE, set.as_ptr(), theirs.as_ptr() => ());
+        let theirs: [Vec4; 3] = get(theirs.as_ptr() as usize, 0);
+        let ours = cloth_in_meters(origin);
+        assert!(ours.translation.distance(theirs[0].truncate()) < 1e-5 && ours.rotation == Mat3::IDENTITY);
+        assert_eq!(Quat::from_vec4(theirs[1]), Quat::IDENTITY);
+        assert!((theirs[2] - ours.scale).abs().max_element() < 1e-7);
     }
 }

@@ -1643,7 +1643,7 @@ address,status,rust_path,note
 0x1406a7d40,dropped,,nothing in the executable refers to it
 0x1406a7db0,dropped,,nothing in the executable refers to it
 0x1406a7e90,generated,f4_forms::package::InputName,
-0x1406a7fc0,todo,,
+0x1406a7fc0,ported,f4_ai::packages::describe::Describer::input_name,crates/f4-oracle/tests/dev_tools/describe.rs::values_have_the_same_text
 0x1406a8030,dropped,,nothing in the executable refers to it
 0x1406a80c0,dropped,,nothing in the executable refers to it
 0x1406a8150,ported,f4_forms::package::InputName,
@@ -1684,7 +1684,7 @@ address,status,rust_path,note
 0x1406a9480,dropped,,nothing in the executable refers to it
 0x1406a94b0,dropped,,nothing in the executable refers to it
 0x1406a94d0,dropped,,only puts two arguments side by side
-0x1406a94f0,todo,,
+0x1406a94f0,ported,f4_ai::packages::describe::Describer::value,crates/f4-oracle/tests/dev_tools/describe.rs::values_have_the_same_text
 0x1406a9520,ported,f4_ai::packages::inputs::Inputs::from,crates/f4-oracle/tests/package_inputs.rs::packages_of_the_game_give_the_same_inputs
 0x1406a9590,ported,f4_ai::packages::inputs::saves::Value::differs,crates/f4-oracle/tests/package_inputs.rs::only_what_changed_is_saved
 0x1406a9640,ported,f4_forms::package::InputValue,
@@ -1693,11 +1693,11 @@ address,status,rust_path,note
 0x1406a96e0,ported,f4_ai::packages::inputs::saves::Value::save,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
 0x1406a9740,ported,f4_ai::packages::inputs::saves::Value::load,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
 0x1406a97a0,dropped,,empty
-0x1406a97b0,todo,,
+0x1406a97b0,ported,f4_ai::packages::describe::Describer::value,crates/f4-oracle/tests/dev_tools/describe.rs::values_have_the_same_text
 0x1406a97e0,ported,f4_ai::packages::inputs::saves::Value::save,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
 0x1406a9840,ported,f4_ai::packages::inputs::saves::Value::load,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
 0x1406a9860,dropped,,empty
-0x1406a9870,todo,,
+0x1406a9870,ported,f4_ai::packages::describe::Describer::value,crates/f4-oracle/tests/dev_tools/describe.rs::values_have_the_same_text
 0x1406a9890,ported,f4_ai::packages::inputs::saves::Value::save,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
 0x1406a98e0,ported,f4_ai::packages::inputs::saves::Value::load,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
 0x1406a9900,dropped,,empty
@@ -1712,7 +1712,7 @@ address,status,rust_path,note
 0x1406a9b50,todo,,
 0x1406a9b60,todo,,
 0x1406a9c70,todo,,
-0x1406a9cd0,todo,,
+0x1406a9cd0,ported,f4_ai::packages::describe::Describer::value,crates/f4-oracle/tests/dev_tools/describe.rs::values_have_the_same_text
 0x1406a9cf0,ported,f4_ai::packages::inputs::Inputs::area,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_mean_the_same
 0x1406a9d10,dropped,,the type of an input says whether it is a place of a package
 0x1406a9d30,ported,f4_ai::packages::inputs::Inputs::is_at,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_mean_the_same
@@ -1733,13 +1733,13 @@ address,status,rust_path,note
 0x1406aa130,ported,f4_ai::packages::inputs::saves::Value::save,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
 0x1406aa140,ported,f4_ai::packages::inputs::saves::Value::load,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
 0x1406aa170,dropped,,empty
-0x1406aa180,todo,,
+0x1406aa180,ported,f4_ai::packages::describe::Describer::value,crates/f4-oracle/tests/dev_tools/describe.rs::areas_have_the_same_text
 0x1406aa1c0,ported,f4_ai::packages::inputs::saves::Value::type_name,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
 0x1406aa1d0,ported,f4_ai::packages::inputs::Inputs::area,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_mean_the_same
 0x1406aa1f0,dropped,,the type of an input says whether it is a place of a package
 0x1406aa200,ported,f4_ai::packages::inputs::Inputs::is_at,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_mean_the_same
 0x1406aa220,dropped,,nothing in the executable refers to it
-0x1406aa230,todo,,
+0x1406aa230,ported,f4_ai::packages::describe::Describer::value,crates/f4-oracle/tests/dev_tools/describe.rs::values_have_the_same_text
 0x1406aa250,ported,f4_ai::packages::inputs::saves::Value::save,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
 0x1406aa260,ported,f4_ai::packages::inputs::saves::Value::load,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
 0x1406aa270,dropped,,empty
@@ -1957,7 +1957,7 @@ address,status,rust_path,note
 0x1406aee30,ported,f4_ai::packages::targets::found::FoundObjects,crates/f4-oracle/tests/package_places.rs::found_objects_are_taken_in_the_same_order
 0x1406aeee0,ported,f4_forms::package::InputValue,
 0x1406aef40,dropped,,empty
-0x1406aef50,todo,,
+0x1406aef50,ported,f4_ai::packages::describe::Describer::objects,crates/f4-oracle/tests/dev_tools/describe.rs::values_have_the_same_text
 0x1406af110,ported,f4_ai::packages::targets::found::FoundObjects::is_valid,crates/f4-oracle/tests/package_places.rs::found_objects_are_taken_in_the_same_order
 0x1406af1a0,ported,f4_ai::packages::targets::found::Finder::area_of_found,crates/f4-oracle/tests/package_places.rs::found_objects_are_taken_in_the_same_order
 0x1406af300,ported,f4_ai::packages::targets::found::Finder::is_at_found,crates/f4-oracle/tests/package_places.rs::found_objects_are_taken_in_the_same_order
@@ -2045,7 +2045,7 @@ address,status,rust_path,note
 0x1406b14f0,ported,f4_ai::packages::inputs::Inputs::stands_for_something,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_mean_the_same
 0x1406b1570,ported,f4_ai::packages::inputs::Inputs::name_subject,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_mean_the_same
 0x1406b15e0,ported,f4_ai::packages::inputs::Inputs::is_at,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_mean_the_same
-0x1406b1720,todo,,
+0x1406b1720,ported,f4_ai::packages::describe::Describer::value,crates/f4-oracle/tests/dev_tools/describe.rs::values_have_the_same_text
 0x1406b1740,ported,f4_ai::packages::inputs::saves::Value::save,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
 0x1406b1750,ported,f4_ai::packages::inputs::saves::Value::load,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
 0x1406b1760,dropped,,"links are numbers of forms, so nothing has to be looked up after loading"
@@ -2087,7 +2087,7 @@ address,status,rust_path,note
 0x1406b24f0,dropped,,"asks what somebody says, which f4_gameplay::dialogue::chooser::Chooser does for the topic of an input"
 0x1406b2500,dropped,,empty
 0x1406b2510,ported,f4_forms::package::TopicChoice,
-0x1406b25a0,todo,,
+0x1406b25a0,ported,f4_ai::packages::describe::Describer::topic,crates/f4-oracle/tests/dev_tools/describe.rs::values_have_the_same_text
 0x1406b25b0,dropped,,"names of types are in the save functions, and there are no factories"
 0x1406b26e0,dropped,,nothing in the executable refers to it
 0x1406b27c0,dropped,,nothing in the executable refers to it
@@ -5056,7 +5056,7 @@ address,status,rust_path,note
 0x1407201d0,dropped,,packages are read once and shared; nobody copies them
 0x1407203c0,ported,f4_ai::packages::inputs::always_rechecks,crates/f4-oracle/tests/package_inputs.rs::packages_with_a_forced_greeting_recheck
 0x140720520,ported,f4_ai::packages::tree::steps,crates/f4-oracle/tests/package_tree/main.rs::every_package_has_steps
-0x140720550,todo,,
+0x140720550,ported,f4_ai::packages::describe::Describer::input_name,crates/f4-oracle/tests/dev_tools/describe.rs::values_have_the_same_text
 0x140720590,dropped,,nothing in the executable refers to it
 0x1407205e0,ported,f4_ai::packages::inputs::saves::is_current,crates/f4-oracle/tests/package_inputs.rs::packages_of_the_game_give_the_same_inputs
 0x140720620,dropped,,empty
@@ -5257,7 +5257,7 @@ address,status,rust_path,note
 0x1407270d0,ported,f4_ai::packages::places::Finder::room,crates/f4-oracle/tests/package_places.rs::places_mean_the_same_areas
 0x140727110,ported,f4_ai::packages::places::Finder::area,crates/f4-oracle/tests/package_places.rs::places_mean_the_same_areas
 0x140727910,ported,f4_ai::packages::places::Finder::is_at,crates/f4-oracle/tests/package_places.rs::places_mean_the_same_areas
-0x140727d70,todo,,
+0x140727d70,ported,f4_ai::packages::describe::Describer::place,crates/f4-oracle/tests/dev_tools/describe.rs::places_and_targets_have_the_same_text
 0x140728190,ported,f4_ai::packages::places::Finder::reference_at,crates/f4-oracle/tests/package_places.rs::older_packages_mean_the_same_references
 0x140728300,ported,f4_ai::packages::places::Finder::is_in_trigger,crates/f4-oracle/tests/package_places.rs::older_packages_mean_the_same_references
 0x1407283a0,ported,f4_ai::packages::places::Finder::is_person_at,crates/f4-oracle/tests/package_places.rs::places_mean_the_same_areas
@@ -5331,7 +5331,7 @@ address,status,rust_path,note
 0x1407297d0,generated,f4_forms::package::PackageTarget,
 0x1407298c0,ported,f4_forms::package::PackageTarget,crates/f4-oracle/tests/package_places.rs::places_and_targets_are_the_same_in_saves
 0x140729a00,dropped,,"a link keeps the number of its form, which f4_forms::load_order gives for the running game when the record is read"
-0x140729bc0,todo,,
+0x140729bc0,ported,f4_ai::packages::describe::Describer::target,crates/f4-oracle/tests/dev_tools/describe.rs::places_and_targets_have_the_same_text
 0x140729fe0,ported,f4_ai::packages::targets::save_target,crates/f4-oracle/tests/package_places.rs::places_and_targets_are_the_same_in_saves
 0x14072a110,ported,f4_ai::packages::targets::load_target,crates/f4-oracle/tests/package_places.rs::places_and_targets_are_the_same_in_saves
 0x14072a210,dropped,,"reads or fills the union behind a place or a target of a package, which is an enum here"
@@ -5404,7 +5404,7 @@ address,status,rust_path,note
 0x14072bf40,ported,f4_forms::condition::Condition::read,
 0x14072c080,generated,f4_forms::condition::Condition,
 0x14072c0d0,generated,f4_forms::condition::Condition,
-0x14072c140,todo,,
+0x14072c140,ported,f4_forms::condition::suggest::Condition::ask,crates/f4-oracle/tests/dev_tools/describe.rs::new_conditions_get_the_same_suggestions
 0x14072c360,dropped,,nothing in the executable refers to it
 0x14072c3b0,dropped,,nothing in the executable refers to it
 0x14072c400,dropped,,nothing in the executable refers to it

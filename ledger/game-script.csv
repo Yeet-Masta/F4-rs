@@ -4332,7 +4332,7 @@ address,status,rust_path,note
 0x141381ff0,generated,,
 0x141382070,ported,f4_script::report::Report::text,crates/f4-oracle/tests/script_machine/stacks.rs::too_many_stacks
 0x141382140,generated,,
-0x1413821c0,todo,,
+0x1413821c0,generated,f4_script::machine::Machine,
 0x1413821d0,generated,,
 0x141382250,dropped,,nothing in the executable refers to it
 0x1413822b0,todo,,
@@ -4416,7 +4416,7 @@ address,status,rust_path,note
 0x141383e10,dropped,,nothing in the executable refers to it
 0x141383ef0,crate,,std: VecDeque
 0x141383f50,crate,,std: VecDeque
-0x141383fc0,todo,,
+0x141383fc0,generated,f4_script::machine::Machine,
 0x141383fd0,generated,,
 0x141384050,generated,,
 0x1413840e0,dropped,,nothing in the executable refers to it
