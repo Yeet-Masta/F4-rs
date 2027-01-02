@@ -283,6 +283,10 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Things that talk with a performed line | Writes behind its memory | Opens as for others | Mods | None |
 | Several things that swing without a file | Share the direction, so that one turns the other around | Each has its own | Two such things that talk at once | None |
 | Names of sounds in `FaceEmotions.bin`, if the game had the same text in another spelling before | Does not find the sound | Finds it | Nobody, as far as known | None |
+| An animation in a graph that cannot be read | Is not looked at | Its bones are at rest, and its time and events still count | Nobody: no file of the game has one | `crates/f4-animation/src/graph/tests.rs` |
+| How much armor stops in menus, if somebody has several of a kind | Each card and comparison uses the condition of the first stack of the kind | Each has its own condition | Who has a worn piece and a good one of the same kind | `cards_say_the_same` in `crates/f4-oracle/tests/item_cards/cards.rs` leaves it out |
+| A weapon that is held only in another place than the first, such as a grenade, in menus | Is compared as if it had no parts, weight and price | Is compared as it is | Who looks at a second kind of grenade | The same |
+| Sorting items by weight | What the player carries without effort counts for the second of two things only if the first kind has a stack with the same number | Always counts | Who sorts by weight with such things: the order was not the same both ways around | `lists_have_the_same_entries` leaves it out |
 
 ## Found, and not changed yet
 
@@ -365,6 +369,8 @@ Mistakes that mods may rely on:
 - The last step of a sequence of idles can be lost if it names one that was not there yet; an idle stays the first one for an action, also if a later plugin puts it somewhere else; and deleted idles count among what somebody could do.
 - Where a tilted animation of furniture ends, the turn about the y axis comes out the wrong way around, and the size of somebody counts twice where they leave furniture without a free exit.
 - For the wind on cloth, a triangle that faces the other way counts three times for the normals of its corners.
+- On the card of an item, the usual damage or resistance counts once more if a part adds some of the same kind.
+- Giving something back while stealing counts as stolen in the statistics, and whether a thing in a container is the player's own depends on the first stack of its kind that belongs to anybody.
 - If `PlayerMoveToAndWait` gets the name of a place that does not exist, the script waits until the player comes into another cell for some other reason.
 - A world takes the height of its water from where its land comes from, and the kind of water from elsewhere. What the worlds of the game look like follows from it.
 - If a repeater of a radio station is found before its source, scripts are told that the source is not heard (`OnPipboyRadioDetection`).

@@ -341,6 +341,8 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Idles and furniture** (`2-idles`): which idle somebody plays, where one gets in and out of furniture, and when animations of things end. Which clip a graph plays after an event is not read yet (`AnimTextData`).
 - **Falling cloth** (`2-cloth-solver`): all rules, colliders and wind, compared with all 183 pieces of cloth. With `2-cloth-skin`, whoever has an actor can let hair and clothes swing.
 - **Lips** (`2-lips`): the movement of a face that says a line, from its file and the place in its sound. Talking itself joins them later.
+- **Poses out of behavior graphs** (`2-graph-clips`): what 214 graphs make of bones and movement in each step. Looking, aiming and feet on the ground are not there yet.
+- **Items in menus** (`2-ui-items`): cards, lists, sorting, and the menu of containers.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting
