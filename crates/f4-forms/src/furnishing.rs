@@ -328,7 +328,7 @@ impl IdleAnimations {
     pub(crate) fn link(&mut self, forms: &Forms) {
         self.list.retain(|idle| {
             let idle = idle.and_then(|idle| forms.get(idle));
-            idle.is_some_and(|idle| idle.data.event.as_ref().is_some_and(|event| !event.is_empty()))
+            idle.is_some_and(|idle| idle.data.event.is_some())
         });
     }
 

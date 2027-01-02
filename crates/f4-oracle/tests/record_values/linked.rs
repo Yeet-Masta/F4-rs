@@ -19,7 +19,6 @@ use f4_forms::{
     dialogue::Topic,
     equipment::Armor,
     head::HeadPart,
-    idle::Idle,
     item::{Key, MiscItem},
     keyword::{Action, Keyword, LocationRefType},
     leveled::{LeveledItem, LeveledSpell},
@@ -305,7 +304,12 @@ impl Linked {
             contents.extend(made.add(LeveledSpell::TAG, &self.records[original].2));
         }
         for (tag, ids) in by_type.iter().filter(|(tag, _)| **tag != Answer::TAG.0) {
-            let originals: Vec<_> = ids.iter().step_by(ids.len().div_ceil(ORIGINALS)).collect();
+            let has_parts = |id: &&FormId| {
+                let mut fields = Fields::new(&self.records[id].2.data).map(Result::unwrap);
+                fields.any(|part| part.tag == TEMPLATE && part.data.first() != Some(&0))
+            };
+            let with_parts = ids.iter().filter(has_parts).take(ORIGINALS / 2);
+            let originals: Vec<_> = ids.iter().step_by(ids.len().div_ceil(ORIGINALS)).chain(with_parts).collect();
             for original in originals.iter().cycle().take(originals.len().max(LEAST)) {
                 let topic = made.next;
                 contents.extend(made.add(Tag(*tag), &self.records[original].2));
@@ -389,8 +393,6 @@ impl MadeUp<'_> {
             Topic::TAG if self.random.below(2) == 0 => {
                 [data, number_field(b"KNAM", &[self.any(&self.by_type[&Keyword::TAG.0]).0])].concat()
             }
-            // Some have an event without a name.
-            Idle::TAG if self.random.below(2) == 0 => [data, field(Tag(*b"ENAM"), b"\0")].concat(),
             _ => data,
         };
         self.write(tag, Raw { flags: original.flags, version: original.version, data })
@@ -418,7 +420,7 @@ impl MadeUp<'_> {
             let labels = usize::from(value[LABELS]);
             let places = (LABELS + 1..).step_by(4).take(labels);
             for place in places.chain((LABELS + 1 + 4 * labels + 2..).step_by(SIZE).take(parts)) {
-                if self.random.below(6) == 0 {
+                if self.random.below(3) == 0 {
                     value[place..place + 4].copy_from_slice(&MISSING.to_le_bytes());
                 }
             }
@@ -511,8 +513,11 @@ impl MadeUp<'_> {
 
         let fields = Fields::new(data).map(Result::unwrap).filter(|part| part.tag != BASE);
         let mut data: Vec<u8> = fields.flat_map(|part| field(part.tag, part.data)).collect();
+        // Armor with parts of its own loses them to those of its base, so some has no base and is one for others.
+        let has_parts = Fields::new(&data).any(|part| part.unwrap().tag == TEMPLATE);
         let base = match self.random.below(4) {
             0 => return data,
+            1 | 2 if has_parts => return data,
             1 => self.any(&self.by_type[&Armor::TAG.0]).0,
             // Armor with an even number can be made from one that follows, so that none is made from itself.
             _ if self.next.is_multiple_of(2) => self.next + 1 + 2 * self.random.below(4),
