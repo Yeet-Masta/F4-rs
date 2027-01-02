@@ -50,13 +50,13 @@ The questions of the brief:
 
 `crates/f4-oracle/tests/conversation/`, run as `--test conversation`. Profiles `exe` and `plugins`. One test, `people_on_the_street_say_the_same`, 17 seconds in debug.
 
-- **Made-up people, real lines** (C1). Seven people with random facts; the quests, topics, answers and conditions are the owner's. In each of 200 steps, everybody has a turn of one of 12 kinds, the player does something, time passes, somebody joins or leaves a scene, and somebody talks with the player. Each turn calls the game's own function and ours.
+- **Made-up people, real lines** (C1). Seven people with random facts; the quests, topics, answers and conditions are the owner's. In each of 200 steps, everybody but the player has a turn of one of 12 kinds, the player does something, time passes, somebody joins or leaves a scene, and somebody talks with the player. Each turn calls the game's own function and ours.
 - **Compared after each turn**: all that was asked and done, in order; the lines; which conditions were asked; the random numbers; what is remembered of all seven; both queues; the menu; results.
 - **Saves**: the bytes of the steps and of a meeting, and both read them again.
 - 200 streets by default. `F4_STREETS=2500` was run before the last additions (500,000 steps), and STREETS_LAST at the end.
-- Another 8 tests in `f4-ai` are worked by hand.
+- Another 12 tests in `f4-ai` are worked by hand.
 
-PLANTED
+**Planted errors:** 96 by chance from all lines of the shipped files: conditions and steps left out, `!` and limits turned, flags inverted. Tests found 89. Six of the seven others showed what the test did not reach: nobody was ever sent to the player, no important talk went on, and `follow_intent` had no test. Now all six are found. The seventh takes out a `return` for somebody who is gone, which changes nothing, as such people cannot chat. Another 60 in the files that changed since then were all found.
 
 **Not tested**
 
@@ -87,7 +87,7 @@ PLANTED
 ## Decisions
 
 - **No `Speaker` in here**, although it belongs together: it is in `f4-gameplay`, above this crate. So `Voice` and `People` are between them.
-- **The closest conversation** (`PlayerCharacter + 0x9f8`) is not kept. Only saves have it, and `f4_save` keeps what it read.
+- **The closest conversation** (`PlayerCharacter + 0x9f8`) is not kept: nothing asks for it but the function that finds it, and saves.
 - **`Behavior::NO_CHATTER_IN_SCENE`** in `packages::rules::flags` has the wrong name: the bit says that somebody *may* chatter while the player is in a scene. The type is not mine, so I left it.
 - **`Around::has_player_begun`** is a flag that looks like one of the camera. It is set when the player has spoken first, and cleared when they walk away.
 
