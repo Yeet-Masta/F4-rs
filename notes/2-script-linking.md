@@ -78,7 +78,7 @@ All of it is compared with the game's own loader and linker in the test process 
 
 ## Ledger
 
-263 rows of `bsscript` went from `todo` to `ported` (98), `generated` (47), `crate` (28) and `dropped` (90), with `cargo xtask mark -`. They can be read from the ledger: all rows that this pull request changes. All `generated` and `crate` rows were read by name and callers, not each in full.
+263 rows of `bsscript` went from `todo` to `ported` (98), `generated` (47), `crate` (28) and `dropped` (90), with `cargo xtask mark -`. They can be read from the ledger: all rows that this pull request changes. Of the `generated` rows, 30 of 47 were read in full, and all others by name and callers, as the `crate` rows.
 
 **19 rows of these files stay `todo`:**
 
