@@ -67,6 +67,23 @@ impl Pair {
         self.record.flags = flags;
         put(self.form.address, FLAGS, flags);
     }
+
+    /// Makes it a cone that hits at once what it only seems to reach later, and that may fade on the way.
+    fn hit_at_once(&mut self, random: &mut Random) {
+        self.set_flags(self.record.flags | Record::HITS_AT_ONCE);
+        self.record.speed = random.between(500.0, 3_000.0);
+        self.record.range = self.record.speed * random.between(0.1, 1.0);
+        self.record.fade_time = [0.0, random.between(0.1, 0.5)][random.below(2) as usize];
+        self.record.lifetime = random.between(0.1, 1.5);
+        for (offset, value) in [
+            (0xc8, self.record.speed),
+            (0xcc, self.record.range),
+            (0xfc, self.record.fade_time),
+            (0x128, self.record.lifetime),
+        ] {
+            put(self.form.address, offset, value);
+        }
+    }
 }
 
 /// A record of the owner, often with numbers and flags that it does not have.
@@ -394,7 +411,10 @@ impl Class {
 
     /// Begins a flight with anything around it. `known` are four objects and four people.
     fn begin(&self, game: &Game, number: u32, known: &[[usize; 4]; 2], random: &mut Random) -> Flight {
-        let pair = pair(game, random, &[self.motion]);
+        let mut pair = pair(game, random, &[self.motion]);
+        if self.motion == Record::CONE && random.below(2) == 0 {
+            pair.hit_at_once(random);
+        }
         let origin = place(random, 5_000.0);
         let angles = [random.angle(), random.between(-1.4, 1.4)];
         // The last one is the player.
