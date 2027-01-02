@@ -7,6 +7,7 @@
 //! Rotations come from `glam`, which the game's own approximations differ from in the last digits. What is fed back
 //! from frame to frame keeps that from growing, except where somebody looks straight up or down.
 
+mod path_choice;
 mod shots;
 
 use std::{
@@ -649,6 +650,34 @@ fn prepared() -> MutexGuard<'static, Game> {
         }
     });
     game
+}
+
+/// Runs `action` while the game calls these stand-ins, which other tests do not want.
+fn with_stand_ins(game: &mut Game, stand_ins: &[(usize, *const c_void)], action: impl FnOnce(&Game)) {
+    /// How many bytes at the start of a function change.
+    type Start = [u8; 12];
+
+    /// Puts the starts of the game's functions back, also if `action` panics.
+    struct Originals(Vec<(usize, Start)>);
+    impl Drop for Originals {
+        fn drop(&mut self) {
+            for &(address, start) in &self.0 {
+                // SAFETY: the image is writable, and no other thread runs its code.
+                unsafe { (address as *mut Start).write(start) };
+            }
+        }
+    }
+
+    let mut originals = Originals(Vec::new());
+    for &(address, function) in stand_ins {
+        // SAFETY: the start of a function of the game. The stand-ins have the signatures of the originals, or take no
+        // arguments and give nothing.
+        unsafe {
+            originals.0.push((address, *game.global(address)));
+            game.replace(address, function);
+        }
+    }
+    action(game);
 }
 
 /// Settings that are not the defaults, except for `seed` 0, but have the same signs or are 0. With others, there is no

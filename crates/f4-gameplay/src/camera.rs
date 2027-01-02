@@ -15,6 +15,7 @@ pub mod first_person;
 pub mod free;
 pub mod menu;
 pub mod mounted;
+pub mod path;
 pub mod seated;
 pub mod shake;
 pub mod shot;

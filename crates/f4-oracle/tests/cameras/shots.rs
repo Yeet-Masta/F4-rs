@@ -1,7 +1,10 @@
 //! Shots: the game's own `BGSCameraShot`, with made-up people, models and places.
 
 use f4_forms::camera::CameraShot;
-use f4_gameplay::camera::shot::{Anchor, Cast, ForDialogue, Person, Recorded, Scenery, ShotSettings, Shots, Shown};
+use f4_gameplay::camera::{
+    field_of_view::Widths,
+    shot::{Anchor, Cast, ForDialogue, Person, Recorded, Scenery, ShotSettings, Shots, Shown},
+};
 
 use super::*;
 
@@ -157,10 +160,11 @@ pub fn node(game: &Game) -> &'static mut Memory {
 struct BothShots<'a> {
     game: &'a Game,
     settings: ShotSettings,
+    /// How wide one sees if a shot does not say it.
+    width: f32,
     ours: Shots,
     people: [&'static mut Memory; PEOPLE],
     parts: [[&'static mut Memory; PARTS as usize]; PEOPLE],
-    model: &'static mut Memory,
     camera: &'static mut Memory,
     form: &'static mut Memory,
     eye: &'static mut Memory,
@@ -174,6 +178,7 @@ const NAMES: [Option<&str>; 3] = [Some("Cameras\\Over.nif"), Some("Cameras\\Unde
 impl<'a> BothShots<'a> {
     fn new(game: &'a Game, seed: u32) -> Self {
         let settings = made_up(game, seed, |_| true);
+        let width = game.settings::<Widths>(seed).world;
         let functions = functions(&[
             (0x3d8, shot_stand_ins::eyes as *const c_void),
             (0x600, shot_stand_ins::is_dead as *const c_void),
@@ -231,10 +236,10 @@ impl<'a> BothShots<'a> {
         Self {
             game,
             settings,
+            width,
             ours: Shots::new(),
             people,
             parts,
-            model,
             camera,
             form,
             eye,
@@ -356,15 +361,9 @@ impl<'a> BothShots<'a> {
         compare("how it is turned", angles, theirs, 1e-6);
         if let Some((position, width)) = camera {
             compare("where it is", position, vats.get(0x3c), 1e-5);
-            // SAFETY: the setting for who sees without a shot's own width.
-            let usual = self.settings_width();
-            compare("the width", Vec3::splat(width.unwrap_or(usual)), Vec3::splat(self.eye.get(0x168)), 1e-6);
+            compare("the width", Vec3::splat(width.unwrap_or(self.width)), Vec3::splat(self.eye.get(0x168)), 1e-6);
         }
         if wrong.is_empty() { Ok(()) } else { Err(wrong.join("\n")) }
-    }
-
-    fn settings_width(&self) -> f32 {
-        f4_gameplay::camera::field_of_view::Widths::default().world
     }
 }
 
@@ -398,26 +397,11 @@ fn made_up_shot(walk: &mut Walk) -> CameraShot {
 #[ignore = "needs the game's executable in private/"]
 fn shots_follow_people() {
     let mut game = prepared();
-    let mut replaced: Vec<[u8; 12]> = Vec::new();
-    for (address, function) in FOR_SHOTS {
-        // SAFETY: the start of a function, which is put back below, and stand-ins with the same signatures.
-        unsafe {
-            replaced.push(*game.global(address));
-            game.replace(address, function);
-        }
-    }
-    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+    with_stand_ins(&mut game, &FOR_SHOTS, |game| {
         for seed in 0..40 {
-            follow_people(&game, seed);
+            follow_people(game, seed);
         }
-    }));
-    for ((address, _), start) in FOR_SHOTS.into_iter().zip(replaced) {
-        // SAFETY: this is what was there before.
-        unsafe { *game.global(address) = start };
-    }
-    if let Err(panic) = result {
-        std::panic::resume_unwind(panic);
-    }
+    });
 }
 
 fn follow_people(game: &Game, seed: u32) {
