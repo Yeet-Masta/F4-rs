@@ -14,7 +14,7 @@ No new dependency, and no `Cargo.toml` changed. Begun at `claude/2-train10`.
 | `object_types.rs` | The names that one types for types of objects |
 | `people.rs`, `world.rs`, `scripts.rs`, `state.rs`, `display.rs` | One function each for the other five groups, which says of every command that it is not there yet |
 
-**In the program:** a line `type player.getpos x` in the list of keys of `f4 walk ... by <list> <folder>` types that into the console and writes what it prints. `f4_game::Game::type_line` does it. If `Fallout4.exe` is not beside the `Data` folder, the program says so and has no console.
+**In the program:** a line `type getcurrenttime` in the list of keys of `f4 walk ... by <list> <folder>` types that into the console and writes what it prints. `f4_game::Game::type_line` does it. If `Fallout4.exe` is not beside the `Data` folder, the program says so and has no console.
 
 **What nobody knows yet is said.** Most parts of the game that conditions ask about do not exist, so most methods of those traits are in a list behind `unknown!`. If a question needs one of them, the command prints `GetDead is not there yet.` and fails, rather than to answer 0. Of the 470, 173 answer about the player without arguments today.
 

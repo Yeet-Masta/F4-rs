@@ -8,7 +8,7 @@
 //! look 90 0            turns the eyes to a direction, in degrees: clockwise from north, and down
 //! mouse 100 -20        moves the mouse to the right and down
 //! picture street       writes street.bmp of what one sees then
-//! type player.getpos x types a line into the console, and says what that prints
+//! type getcurrenttime  types a line into the console, and says what that prints
 //! ```
 
 use std::{fs, io::Write, path::Path, thread, time::Duration};
