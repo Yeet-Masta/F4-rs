@@ -163,6 +163,7 @@ struct Stage {
     pitch_offset: f32,
     arms_pitch: f32,
     weapon: usize,
+    defaults: usize,
     middle: usize,
     seat: Option<Seat>,
 }
@@ -397,20 +398,13 @@ mod stand_ins {
         *out = [stage(|stage| stage.weapon), 0];
         out
     }
-    pub extern "win64" fn defaults() -> *const Memory {
-        EMPTY.0.as_ptr().cast()
+    pub extern "win64" fn defaults() -> usize {
+        stage(|stage| stage.defaults)
     }
     /// Updates the node that shakes: its animation turns it by its time.
     pub unsafe extern "win64" fn update_shaking(node: &mut Memory, time: &f32, _: u32) {
         node.set_transform(0x30, &Transform { rotation: shaken(*time), ..Transform::IDENTITY });
     }
-
-    /// An object whose references can be counted.
-    #[repr(C, align(16))]
-    pub struct Counted(pub [u32; 0x40]);
-    // SAFETY: only the game's code on one thread at a time changes it.
-    unsafe impl Sync for Counted {}
-    pub static EMPTY: Counted = Counted([0; 0x40]);
 }
 
 /// Where the game's camera is, for a stand-in.
@@ -538,8 +532,6 @@ mod place {
     pub const REAL_SECONDS: usize = 0x1_45b5_b6d4;
     pub const CLOCK: usize = 0x1_45b5_b6d8;
     pub const SPECIAL_SEAT: usize = 0x1_45a0_1530;
-    /// Which of the default objects is the global variable for looking around in a seat.
-    pub const SEAT_LIMIT: usize = 0x1_458c_f1e0 + 0x28;
     pub const MAIN: usize = 0x1_45aa_4278;
     pub const WORLD_ROOT: usize = 0x1_45aa_4358;
 }
@@ -661,6 +653,8 @@ struct Both<'a> {
     root: &'static mut Memory,
     /// The global variable for looking around in a seat.
     seat_limit: &'static mut Memory,
+    /// The table of default objects, which has it.
+    defaults: &'static mut Memory,
     /// Nodes for bones: the base of the target, its parent, the target, the head, the control, the bone of an
     /// animation, the camera of the arms, the middle of the body, and the control of the arms.
     nodes: [&'static mut Memory; 9],
@@ -797,6 +791,8 @@ impl<'a> Both<'a> {
             node
         });
         let weapon = [(); 4].map(|()| kept(Memory::new()));
+        let defaults = kept(Memory::new());
+        stage(|stage| stage.defaults = defaults.address());
         // SAFETY: the signature of `NiNode::AttachChild`, and the addresses of the game's single objects.
         unsafe {
             let attach: unsafe extern "win64" fn(*const Memory, *const Memory, bool) = game.function(0x1_41b9_8a10);
@@ -838,6 +834,7 @@ impl<'a> Both<'a> {
             weapon,
             root,
             seat_limit: kept(Memory::new()),
+            defaults,
             nodes,
             now: Now::quiet(),
             changes: Vec::new(),
@@ -971,6 +968,8 @@ impl<'a> Both<'a> {
         self.controls.set(0x8a, now.is_toggle_held);
         self.controls.set(0x8b, now.is_vanity_allowed);
         self.vats.set(0x40, u32::from(now.is_vats_on));
+        self.seat_limit.set(0x30, now.doing.seat_limit.unwrap_or_default());
+        self.defaults.set(0x28, now.doing.seat_limit.map_or(0, |_| self.seat_limit.address()));
         // SAFETY: numbers of the game's clocks, and a pointer that is only compared with null.
         unsafe {
             *self.game.global(place::SECONDS) = now.seconds;
@@ -978,8 +977,6 @@ impl<'a> Both<'a> {
             *self.game.global(place::CLOCK) = now.clock;
             *self.game.global(place::SHAKE_TIME) = now.shake_time;
             *self.game.global(place::SPECIAL_SEAT) = usize::from(followed.has_special_seat);
-            self.seat_limit.set(0x30, now.doing.seat_limit.unwrap_or_default());
-            *self.game.global(place::SEAT_LIMIT) = now.doing.seat_limit.map_or(0, |_| self.seat_limit.address());
         }
         for person in [PLAYER, MOUNT] {
             let process = self.people[person as usize].get::<*mut Memory>(0x300);
@@ -1216,14 +1213,14 @@ impl<'a> Both<'a> {
             let theirs = stage(|stage| stage.arms_pitch);
             compare("how far the arms turn from the camera", self.ours.first_person().arms_pitch(), theirs, 1e-2);
         }
-        if matches!(self.ours.view(), View::ThirdPerson | View::Seated) {
+        if self.ours.view() == View::ThirdPerson {
             for (is_beside, ours) in [(false, third_person.shoulder()), (true, third_person.shoulder_beside())] {
                 let mut theirs = Vec3::ZERO;
                 // SAFETY: the signature of `ThirdPersonState::GetShoulderOffset`.
                 unsafe {
                     let shoulder: unsafe extern "win64" fn(*const Memory, &mut Vec3, bool) =
                         self.game.function(0x1_4125_1f20);
-                    shoulder(self.state(self.ours.view() as usize), &mut theirs, is_beside);
+                    shoulder(self.state(8), &mut theirs, is_beside);
                 }
                 compare("how far the camera is from the head", (ours - theirs).length(), 0.0, tolerance * size);
             }

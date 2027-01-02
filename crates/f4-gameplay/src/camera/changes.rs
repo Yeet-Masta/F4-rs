@@ -355,7 +355,7 @@ impl Camera {
             let first_person = &mut self.views.first_person;
             (first_person.seated_yaw, first_person.seated_pitch) = (0.0, 0.0);
         }
-        let is_behind = self.view as u32 >= View::ThirdPerson as u32;
+        let is_behind = self.view.is_from_behind();
         if is_behind {
             self.follows_mount = false;
             self.push(settings, around, View::FirstPerson);
@@ -374,7 +374,7 @@ impl Camera {
             self.come_back(settings, around);
         }
         if self.view != View::FirstPerson {
-            if self.view as u32 >= View::ThirdPerson as u32 {
+            if self.view.is_from_behind() {
                 self.follows_mount |= around.frame.riding.is_some();
             }
             self.update_view(settings, around);
@@ -572,7 +572,7 @@ impl Camera {
             let position = views.eye(&mut moment, from).position;
             let stage = if view == View::Dialogue { &mut views.dialogue } else { &mut views.vats };
             stage.position = position;
-            stage.follows_first_person = (from as u32) < View::ThirdPerson as u32;
+            stage.follows_first_person = !from.is_from_behind();
             if view == View::Dialogue {
                 self.allows_vanity = false;
             }
