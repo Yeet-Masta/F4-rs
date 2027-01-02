@@ -4,6 +4,11 @@
 //! screen goes dark, sees through the scope when it is dark, and the other way around. So the menu opens first, hidden,
 //! and a [`Request`] says when it begins.
 
+use std::sync::{
+    Arc,
+    atomic::{AtomicU32, Ordering},
+};
+
 use f4_core::{name::Name, settings::settings};
 use f4_forms::{Link, camera::Zoom, image::ImageModifier};
 use f4_platform::input::{
@@ -206,8 +211,9 @@ pub struct ScopeMenu {
     /// Keeps the player from what does not go with a scope.
     layer: Option<LayerId>,
     visit: Option<Visit>,
-    /// How many visits there were. So nobody takes the end of an old fade for that of a new one.
-    visits: u32,
+    /// How many visits there were, in all menus of this kind. So nobody takes the end of an old fade for that of a new
+    /// one.
+    visits: Arc<AtomicU32>,
     came_from_third_person: bool,
     has_effect: bool,
 }
@@ -217,8 +223,11 @@ pub fn kind<E: Host>() -> MenuKind<E> {
     const FUNCTIONS: [&str; 0] = [];
     let features = Features::SHOWN_UNDER_PAUSE | Features::HAS_BUTTONS;
     let name = GameMenu::Scope;
-    let mut kind =
-        MenuKind::new(name.text(), ROOT, Depth::Scope, features, FUNCTIONS, |_| Box::new(ScopeMenu::default()));
+    let visits = Arc::new(AtomicU32::new(0));
+    let open = move |_: &mut E| {
+        Box::new(ScopeMenu { visits: Arc::clone(&visits), ..ScopeMenu::default() }) as Box<dyn Menu<E>>
+    };
+    let mut kind = MenuKind::new(name.text(), ROOT, Depth::Scope, features, FUNCTIONS, open);
     kind.behavior.keys = Some(Context::Scope);
     kind.behavior.surface = Surface::Model(name.name());
     kind.behavior.is_hidden = true;
@@ -297,13 +306,13 @@ impl ScopeMenu {
         /// How long it takes to raise a weapon that does not say so.
         const USUAL: f32 = 0.25;
 
-        self.visits += 1;
-        self.visit = Some(Visit { number: self.visits, stage: Stage::Raising, gave_up_fade: false });
+        let number = self.visits.fetch_add(1, Ordering::Relaxed) + 1;
+        self.visit = Some(Visit { number, stage: Stage::Raising, gave_up_fade: false });
         let seconds = match reach.engine.weapon() {
             Some(weapon) => (weapon.raising.unwrap_or(USUAL) - BEFORE).max(BEFORE),
             None => reach.engine.scope().darken,
         };
-        reach.engine.change(Change::Fade(Fade { darkens: true, seconds, number: self.visits }));
+        reach.engine.change(Change::Fade(Fade { darkens: true, seconds, number }));
         reach.engine.change(Change::SimplifyFarThings(false));
     }
 

@@ -648,6 +648,32 @@ fn compare(round: u32, random: &mut Random, player: Address, vats: Address, coun
     }
 }
 
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn the_end_of_an_old_fade_says_nothing() {
+    let files = Files::open(&["Fallout4 - Interface.ba2"]);
+    game().with_scaleform(files, |_| {
+        let mut movie = Running::open(r"Interface\ScopeMenu.swf");
+        let (kind, mut engine) = (scope::kind::<Engine>(), Engine::new());
+        let mut behavior = kind.behavior;
+        let [mut old, mut new] = [(); 2].map(|()| (kind.open)(&mut engine));
+        let cursor = &mut Cursor::default();
+        let (movie, engine, behavior) = (&mut movie, &mut engine, &mut behavior);
+        let reach = &mut Reach { movie, engine, behavior, cursor, open: &[], functions: &[], added: &[] };
+        let [first, second] = [&mut old, &mut new].map(|menu| {
+            menu.receive(&Request::Enter.message(MessageKind::Update), reach);
+            match reach.engine.take_deeds()[..] {
+                [Deed::Did(Change::Fade(Fade { darkens: true, number, .. }))] => number,
+                ref other => panic!("{other:?}"),
+            }
+        });
+        new.receive(&faded(first), reach);
+        assert!(reach.behavior.is_hidden && reach.engine.take_deeds().is_empty());
+        new.receive(&faded(second), reach);
+        assert!(!reach.behavior.is_hidden);
+    });
+}
+
 /// Texts, and what is allowed or not: which bits, whether, and who says so.
 type Asked = (Vec<String>, Vec<(u32, bool, u32)>);
 /// What `ScopeMenu::ScopeMenu` asked for: file, root, button bar, and the layer for the input.
