@@ -64,6 +64,7 @@ fn original_grass(
     const SET_FADE: usize = 0x1_4282_5830;
     const SET_UP: usize = 0x142863c20;
     /// As the game has the parts of a turn.
+    #[expect(clippy::approx_constant, reason = "the original has only these digits")]
     const TURNS: f32 = 6.28318 / 600.0;
 
     let [mut material, mut property, mut geometry, mut pass, mut alpha] = [(); 5].map(|()| Memory::new());
