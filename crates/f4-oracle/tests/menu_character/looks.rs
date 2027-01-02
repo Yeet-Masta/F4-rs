@@ -510,6 +510,8 @@ fn with_world(action: impl FnOnce(&mut World)) {
             (0x1_409f_fd90, nothing as *const c_void),
             (0x1_41c9_6040, nothing as *const c_void),
             (0x1_4067_8a70, nothing as *const c_void),
+            // `TESForm::GetFile`, for people that no plugin has.
+            (0x1_4015_3690, nothing as *const c_void),
             // `UI::GetMenuOpen`
             (0x1_4204_2160, nothing as *const c_void),
         ],
@@ -839,11 +841,11 @@ fn frame(ours: &mut Ours<Engine>, theirs: &mut Theirs, clock: &mut Clock, millis
     super::stage::set_frame_time(seconds);
     // SAFETY: a number in the image, `appTimer.uiLastTime`.
     unsafe { (0x1_45b5_b6d8 as *mut u64).write(clock.now.into()) };
-    for action in &ours.engine.held {
-        give_button(theirs, key_event(action));
-    }
     if clock.buttons[0] {
         give_button(theirs, mouse_button(0, 1.0, 0.5));
+    }
+    for action in &ours.engine.held {
+        give_button(theirs, key_event(action));
     }
     for stick in &ours.engine.sticks {
         let (side, place) = match stick {
@@ -1170,7 +1172,8 @@ fn assert_same_looks(ours: &Looks, theirs: &Looks, where_it_is: &str) {
     assert_eq!(ours.head_parts, theirs.head_parts, "{where_it_is}");
     assert_eq!((ours.hair_color, ours.beard_color), (theirs.hair_color, theirs.beard_color), "{where_it_is}");
     assert_eq!(ours.face_shapes, theirs.face_shapes, "{where_it_is}");
-    assert_eq!(ours.face_bones, theirs.face_bones, "{where_it_is}");
+    // The movie can make numbers that are none.
+    assert_eq!(format!("{:?}", ours.face_bones), format!("{:?}", theirs.face_bones), "{where_it_is}");
     assert_eq!(ours.tints, theirs.tints, "{where_it_is}");
     assert_eq!(
         (ours.height, ours.face, ours.body_tint),

@@ -105,17 +105,20 @@ impl Repeats {
         }
         if action.value != 0.0 && action.held >= 0.0 && now > keys.next {
             keys.next = now + repeating.others;
-            return keys.down.map_or(Press::Waits, Press::Counts);
+            // One that went down before it could count is none, which the movie hears of all the same.
+            return Press::Counts(keys.down.unwrap_or_else(|| Name::new("")));
         }
         Press::Waits
     }
 
     /// Begins or ends changing a region.
+    ///
+    /// A trigger that is down stays so for us, as in the original, which only tries to forget it. That holds for bumpers
+    /// in [`set_bumpers`](Self::set_bumpers), too.
     pub fn set_sculpting(&mut self, is_on: bool) {
         if self.is_sculpting != is_on {
             self.is_sculpting = is_on;
             if !is_on {
-                self.forget_triggers();
                 self.groups[Self::SIDEWAYS].down = None;
                 self.groups[Self::UP_AND_DOWN].down = None;
             }
@@ -132,24 +135,14 @@ impl Repeats {
         if self.is_choosing != is_on {
             self.is_choosing = is_on;
             if !is_on {
-                self.forget_triggers();
                 self.groups[Self::SIDEWAYS].down = None;
             }
         }
     }
 
-    fn forget_triggers(&mut self) {
-        let keys = &mut self.groups[0];
-        keys.down = keys.down.filter(|key| !is_one_of(key, &TRIGGERS));
-    }
-
     /// Says whether bumpers count again.
     pub fn set_bumpers(&mut self, is_on: bool) {
         self.has_bumpers = is_on;
-        if !is_on {
-            let keys = &mut self.groups[0];
-            keys.down = keys.down.filter(|key| !is_one_of(key, &BUMPERS));
-        }
     }
 }
 

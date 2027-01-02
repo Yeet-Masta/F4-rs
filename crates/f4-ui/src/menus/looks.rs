@@ -36,7 +36,7 @@ pub use self::{
 };
 use self::{
     input::Hands,
-    lists::{Feature, NONE, number_of},
+    lists::{Feature, NONE, count_of, number_of},
     waiting::Waiting,
 };
 use super::lock::Bar;
@@ -120,7 +120,7 @@ pub fn answered(question: Question, button: u32) -> Option<Message> {
         // As the menu is open, it gets this as `ShowAgain`.
         (Question::Done, _) => Some(to_menu(MessageKind::Show, Payload::None)),
         (Question::Preset(preset), 0) => {
-            let preset = Payload::Unsigned(number_of(Some(preset)));
+            let preset = Payload::Unsigned(preset);
             Some(to_menu(MessageKind::Custom, Payload::Named(Name::new(PRESET_TAKEN), Box::new(preset))))
         }
         (Question::Preset(_), _) => None,
@@ -312,7 +312,7 @@ impl LooksMenu {
 
     fn show_preset_count<E: Host>(&self, reach: &mut Reach<'_, E>) {
         let count = self.editor().map(|editor| editor.choices.presets.len());
-        self.set(reach, "characterPresetCount", number_of(Some(count.unwrap_or(0))).into());
+        self.set(reach, "characterPresetCount", count_of(count.unwrap_or(0)).into());
     }
 
     fn show_build<E: Host>(&mut self, weight: [f32; 3], reach: &mut Reach<'_, E>) {
@@ -383,7 +383,7 @@ impl LooksMenu {
     fn choose_preset<E: Host>(&mut self, is_back: bool, reach: &mut Reach<'_, E>) {
         let Some(editor) = self.editor().filter(|_| !reach.engine.is_loading(self.person)) else { return };
         // Without finished people, the numbers go on, and only the movie is told anew what there is.
-        let last = editor.choices.presets.len().wrapping_sub(1);
+        let last = count_of(editor.choices.presets.len()).wrapping_sub(1);
         let old = editor.preset;
         let new = match is_back {
             true => old.checked_sub(1).unwrap_or(last),
@@ -401,15 +401,15 @@ impl LooksMenu {
     }
 
     /// The person looks like a finished one from now on.
-    fn take_preset<E: Host>(&mut self, preset: usize, reach: &mut Reach<'_, E>) {
+    fn take_preset<E: Host>(&mut self, preset: u32, reach: &mut Reach<'_, E>) {
         let Some(editor) = self.editor_mut() else { return };
-        let person = editor.choices.presets.get(preset).copied();
+        let person = editor.choices.presets.get(preset as usize).copied();
         if let Some(looks) = person.and_then(|person| reach.engine.looks_of(person)) {
             editor.copy(&looks);
         }
         editor.preset = preset;
         self.show_regions(reach);
-        self.tell(reach, "onCommitCharacterPresetChange", &[number_of(Some(preset)).into()]);
+        self.tell(reach, "onCommitCharacterPresetChange", &[preset.into()]);
     }
 
     /// Begins or ends changing the body. Says whether that is possible now.
@@ -504,14 +504,14 @@ impl LooksMenu {
         let number = |place: usize| arguments.get(place).map_or(0, Value::unsigned);
         let [group, detail] = [0, 1].map(|place| number(place) as usize);
         Some(match function {
-            "GetLastCharacterPreset" => number_of(Some(editor.preset)).into(),
+            "GetLastCharacterPreset" => editor.preset.into(),
             "GetStepperMax" => editor.count(self.stepper(arguments.first()?)?, number(1))?.into(),
             "GetStepperCurrent" => editor.chosen(self.stepper(arguments.first()?)?)?.into(),
             "GetDetailIntensity" => {
                 let with_tried = arguments.get(2).is_some_and(Value::is_true);
                 editor.detail_strength(group, detail, with_tried).into()
             }
-            "GetDetailColorCount" => f64::from(number_of(Some(editor.detail_colors(group, detail)))).into(),
+            "GetDetailColorCount" => f64::from(count_of(editor.detail_colors(group, detail))).into(),
             "GetDetailColor" => number_of(editor.detail_color(group, detail)).into(),
             "GetHasDetailsApplied" => editor.has_details().into(),
             "GetExtraGroupName" => editor.group_name(number(0)).unwrap_or_default().into(),
@@ -736,7 +736,7 @@ impl<E: Host> Menu<E> for LooksMenu {
             }
             (MessageKind::Custom, Payload::Named(what, preset)) if **what == *PRESET_TAKEN => {
                 if let Payload::Unsigned(preset) = **preset {
-                    self.take_preset(preset as usize, reach);
+                    self.take_preset(preset, reach);
                 }
             }
             _ => return Reaction::PassOn,

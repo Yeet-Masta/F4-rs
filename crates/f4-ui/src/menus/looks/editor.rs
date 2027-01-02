@@ -70,8 +70,8 @@ pub struct Editor {
     eyes: Vec<Redraw>,
     /// A detail that is only tried out, by its place in its group.
     tried: Option<usize>,
-    /// The place of the finished person whose looks were taken over last.
-    pub(super) preset: usize,
+    /// The number of the finished person whose looks were taken over last.
+    pub(super) preset: u32,
 }
 
 impl Editor {

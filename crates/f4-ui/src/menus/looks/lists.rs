@@ -46,7 +46,7 @@ pub(super) fn number_of(place: Option<usize>) -> u32 {
 }
 
 /// How many there are, for the movie.
-fn count_of(count: usize) -> u32 {
+pub(super) fn count_of(count: usize) -> u32 {
     u32::try_from(count).unwrap_or(NONE)
 }
 

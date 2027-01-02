@@ -147,8 +147,8 @@ pub enum Change {
 pub enum Question {
     /// Is the person as they should be?
     Done,
-    /// Take over the looks of this finished person, although the player has changed something?
-    Preset(usize),
+    /// Take over the looks of the finished person with this number, although the player has changed something?
+    Preset(u32),
 }
 
 impl Question {
