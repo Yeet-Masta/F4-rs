@@ -244,8 +244,8 @@ impl Request {
         if !visit_locks(&mut self.locks, stream) {
             return false;
         }
-        // The original keeps a place for something here that it does not have any more.
-        stream.whole(&mut 0);
+        // The original keeps a place for a form here that it does not have any more.
+        stream.form(&mut FormId(0));
         if !Speeds::visit(&mut self.speeds, stream) {
             return false;
         }

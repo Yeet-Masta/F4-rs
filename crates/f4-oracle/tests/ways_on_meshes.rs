@@ -11,6 +11,10 @@ mod line;
 mod original;
 #[path = "ways_on_meshes/places.rs"]
 mod places;
+#[path = "ways_on_meshes/records.rs"]
+mod records;
+#[path = "movement_agents/saves.rs"]
+mod streams;
 #[path = "paths/world.rs"]
 #[expect(dead_code, reason = "paths need more of it")]
 mod world;

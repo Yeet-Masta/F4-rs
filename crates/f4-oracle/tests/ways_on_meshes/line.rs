@@ -21,7 +21,9 @@ use f4_navigation::{
 use f4_oracle::game::{Game, game};
 use glam::Vec3;
 
-use crate::original::{Address, Choices, MANY_USERS, begin, call, get, is_complete, memory, object, part, put, replace};
+use crate::original::{
+    Address, Choices, MANY_USERS, begin, call, get, is_complete, memory, object, part, put, replace,
+};
 
 /// What a search finds for the request with a number: the whole way, a part of it with so many stops, or nothing.
 fn found(number: u32) -> (Outcome, usize) {
