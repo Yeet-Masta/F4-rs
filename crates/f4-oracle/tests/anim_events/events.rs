@@ -111,7 +111,8 @@ fn all_versions_of_events_are_read_alike() {
     let mut game = game();
     game.behaviors();
     let mut random = Random::new(31);
-    let mut found = [0; LAST as usize];
+    let mut events = Events::default();
+    let (mut found, mut wrapping) = ([0; LAST as usize], 0);
     for round in 0..3_000 {
         let any = |random: &mut Random| NAMES[random.below(NAMES.len() as u32) as usize];
         let version = random.below(LAST) + 1;
@@ -135,19 +136,19 @@ fn all_versions_of_events_are_read_alike() {
             }
         }
         // The same graph comes again later, with another file.
-        let events = {
-            load(&game, file.as_bytes());
-            let mut events = Events::default();
-            events.add(file.as_bytes()).unwrap();
-            events
-        };
+        load(&game, file.as_bytes());
+        events.add(file.as_bytes()).unwrap();
         let behavior = Name::new(&behavior);
         assert_eq!(events.of(behavior), original_events(&game, behavior), "{file}");
         for event in NAMES {
             let event = Name::new(event);
             assert_eq!(events.first_clip(behavior, event), original_clip(&game, behavior, event), "{file}");
         }
+        let idles = events.idles_of(behavior);
+        assert_eq!(idles, original_idles(&game, behavior), "{file}");
+        wrapping += usize::from(idles != behavior);
         found[version as usize - 1] += count;
     }
-    assert!(found.iter().all(|&count| count > 1_000), "{found:?}");
+    println!("{found:?} events, {wrapping} times the idles of another graph");
+    assert!(found.iter().all(|&count| count > 1_000) && wrapping > 500);
 }
