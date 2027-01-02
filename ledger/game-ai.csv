@@ -7282,7 +7282,7 @@ address,status,rust_path,note
 0x140d6e6a0,todo,,
 0x140d6e720,todo,,
 0x140d6e790,todo,,
-0x140d6e850,todo,,
+0x140d6e850,ported,f4_ai::packages::choose::errands::Errands::package_for_now,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140d6e9a0,todo,,
 0x140d6ed80,todo,,
 0x140d6f1c0,todo,,
@@ -7523,12 +7523,12 @@ address,status,rust_path,note
 0x140d7f620,dropped,,nothing in the executable refers to it
 0x140d7f650,todo,,
 0x140d7f6f0,todo,,
-0x140d7f750,todo,,
-0x140d7f780,todo,,
+0x140d7f750,ported,f4_ai::packages::choose::errands::Errands,untested: only reads a field
+0x140d7f780,ported,f4_ai::packages::choose::evaluation::Errands::own_package,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140d7f7f0,todo,,
 0x140d7f840,todo,,
 0x140d7f8b0,todo,,
-0x140d7f980,todo,,
+0x140d7f980,ported,f4_ai::packages::choose::evaluation::Errands::reconsider,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140d7ff20,todo,,
 0x140d7ffa0,todo,,
 0x140d80050,todo,,
@@ -7548,8 +7548,8 @@ address,status,rust_path,note
 0x140d81ad0,todo,,
 0x140d81ce0,todo,,
 0x140d81f50,todo,,
-0x140d82300,todo,,
-0x140d82540,todo,,
+0x140d82300,ported,f4_ai::packages::choose::commands::Errands::go_for_command,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140d82540,ported,f4_ai::packages::choose::commands::Errands::use_for_command,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140d82700,todo,,
 0x140d82860,dropped,,nothing in the executable refers to it
 0x140d828a0,todo,,
@@ -7616,8 +7616,8 @@ address,status,rust_path,note
 0x140d88a40,todo,,
 0x140d88a50,todo,,
 0x140d89200,todo,,
-0x140d892e0,todo,,
-0x140d895e0,todo,,
+0x140d892e0,ported,f4_ai::packages::choose::interruptions::Errands::end_interruption,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140d895e0,dropped,,nothing in the executable refers to it
 0x140d89690,todo,,
 0x140d896e0,todo,,
 0x140d89730,todo,,
@@ -7641,14 +7641,14 @@ address,status,rust_path,note
 0x140d8a290,todo,,
 0x140d8a370,todo,,
 0x140d8a3b0,todo,,
-0x140d8a610,todo,,
+0x140d8a610,ported,f4_ai::packages::choose::commands::Command,untested: whether they do a command is whether it has a package
 0x140d8a630,dropped,,nothing in the executable refers to it
 0x140d8a650,dropped,,nothing in the executable refers to it
 0x140d8a680,todo,,
 0x140d8a6d0,todo,,
 0x140d8a950,todo,,
 0x140d8af00,todo,,
-0x140d8bb70,todo,,
+0x140d8bb70,ported,f4_ai::packages::choose::commands::Errands::stay_for_command,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140d8bd20,todo,,
 0x140d8bd80,todo,,
 0x140d8bdc0,ported,f4_gameplay::crime::persuasion::Bribes::price,crates/f4-oracle/tests/factions.rs::bribes_and_threats_work_alike
@@ -7657,7 +7657,7 @@ address,status,rust_path,note
 0x140d8c470,todo,,
 0x140d8c710,todo,,
 0x140d8c870,todo,,
-0x140d8ca80,todo,,
+0x140d8ca80,ported,f4_ai::packages::choose::daily::Candidates::missable,crates/f4-oracle/tests/package_choice.rs::moments_and_missed_days_have_the_same_packages
 0x140d8cd20,dropped,,f4_core::formulas::difficulty::DifficultyFactors::damage is the number that it multiplies with
 0x140d8cd80,todo,,
 0x140d8d9b0,todo,,
@@ -7727,7 +7727,7 @@ address,status,rust_path,note
 0x140d966c0,ported,f4_ai::detection::light::Torches::wish,crates/f4-oracle/tests/detection/others.rs::torches
 0x140d96930,dropped,,nothing in the executable refers to it
 0x140d96a70,todo,,
-0x140d96c70,todo,,
+0x140d96c70,ported,f4_ai::packages::choose::interruptions::Errands::put,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140d96eb0,dropped,,nothing in the executable refers to it
 0x140d96f20,todo,,
 0x140d96f70,dropped,,nothing in the executable refers to it
@@ -7769,16 +7769,16 @@ address,status,rust_path,note
 0x140d98f10,todo,,
 0x140d99110,todo,,
 0x140d9a020,todo,,
-0x140d9a110,todo,,
+0x140d9a110,ported,f4_ai::packages::choose::errands::Errands,untested: only reads a field
 0x140d9a130,dropped,,nothing in the executable refers to it
 0x140d9a150,dropped,,nothing in the executable refers to it
 0x140d9a170,todo,,
 0x140d9a9f0,todo,,
 0x140d9b2c0,todo,,
 0x140d9b9b0,todo,,
-0x140d9c1c0,todo,,
-0x140d9c270,todo,,
-0x140d9c290,todo,,
+0x140d9c1c0,dropped,,nothing in the executable refers to it
+0x140d9c270,ported,f4_ai::packages::choose::errands::Errands::running,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140d9c290,dropped,,nothing in the executable refers to it
 0x140d9c3f0,todo,,
 0x140d9c410,todo,,
 0x140d9c5e0,todo,,
@@ -7869,7 +7869,7 @@ address,status,rust_path,note
 0x140da6a40,todo,,
 0x140da6c90,todo,,
 0x140da6df0,todo,,
-0x140da6e10,todo,,
+0x140da6e10,ported,f4_ai::packages::choose::daily::DoneToday::add,crates/f4-oracle/tests/package_choice.rs::the_same_packages_count_as_done
 0x140da6e40,todo,,
 0x140da6eb0,todo,,
 0x140da6f10,todo,,
@@ -7898,13 +7898,13 @@ address,status,rust_path,note
 0x140da8870,ported,f4_ai::life::dying::ActorLife::finish_death,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140da8ad0,todo,,
 0x140da8ba0,todo,,
-0x140da8e60,todo,,
+0x140da8e60,ported,f4_ai::packages::choose::errands::Errands::running,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140da8e80,todo,,
 0x140da8ed0,todo,,
 0x140da9400,todo,,
 0x140da9580,todo,,
 0x140da95e0,todo,,
-0x140da9640,todo,,
+0x140da9640,dropped,,empty
 0x140da9650,todo,,
 0x140da9780,todo,,
 0x140da9880,todo,,
@@ -7913,8 +7913,8 @@ address,status,rust_path,note
 0x140da99e0,todo,,
 0x140da9ab0,todo,,
 0x140da9af0,todo,,
-0x140daa180,todo,,
-0x140daa230,todo,,
+0x140daa180,ported,f4_ai::packages::choose::errands::Errands::remember_start,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140daa230,ported,f4_ai::packages::choose::errands::Errands::update_start,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140daa2c0,ported,f4_ai::detection::knowledge::Detection::find,untested: one field of what it finds
 0x140daa2e0,ported,f4_ai::detection::knowledge::Detection::know,untested: only calls the one of the process
 0x140daa310,ported,f4_ai::detection::knowledge::Detection::find,untested: one field of what it finds
@@ -8177,7 +8177,7 @@ address,status,rust_path,note
 0x140dba000,todo,,
 0x140dba020,todo,,
 0x140dba280,todo,,
-0x140dba630,todo,,
+0x140dba630,ported,f4_ai::packages::choose::daily::missed,crates/f4-oracle/tests/package_choice.rs::made_up_schedules_are_missed_alike
 0x140dba8b0,todo,,
 0x140dba950,generated,,
 0x140dba9e0,todo,,
@@ -9072,7 +9072,7 @@ address,status,rust_path,note
 0x140de5a50,merged,,0x140de5890
 0x140de5a70,dropped,,nothing in the executable refers to it
 0x140de5ad0,dropped,,nothing in the executable refers to it
-0x140de5b00,todo,,
+0x140de5b00,ported,f4_ai::packages::choose::daily::Candidates::missable,crates/f4-oracle/tests/package_choice.rs::moments_and_missed_days_have_the_same_packages
 0x140de5c60,todo,,
 0x140de5d50,dropped,,nothing in the executable refers to it
 0x140de5d70,dropped,,nothing in the executable refers to it
@@ -9652,8 +9652,8 @@ address,status,rust_path,note
 0x140df4ff0,merged,,0x140026ac0
 0x140df5190,merged,,0x140026ac0
 0x140df5330,merged,,0x140026ac0
-0x140df54f0,todo,,
-0x140df5520,todo,,
+0x140df54f0,ported,f4_ai::packages::choose::daily::Candidates::missable,crates/f4-oracle/tests/package_choice.rs::moments_and_missed_days_have_the_same_packages
+0x140df5520,ported,f4_ai::packages::choose::Candidates::everyday,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140df57f0,dropped,,nothing in the executable refers to it
 0x140df5bf0,todo,,
 0x140df5ce0,dropped,,nothing in the executable refers to it
@@ -10541,26 +10541,26 @@ address,status,rust_path,note
 0x140e21550,todo,,
 0x140e21680,dropped,,nothing in the executable refers to it
 0x140e216d0,dropped,,nothing in the executable refers to it
-0x140e21720,todo,,
-0x140e21760,todo,,
-0x140e217d0,todo,,
-0x140e218b0,todo,,
-0x140e219a0,todo,,
-0x140e21b40,todo,,
-0x140e21bb0,todo,,
-0x140e21bc0,todo,,
-0x140e21be0,todo,,
+0x140e21720,generated,f4_ai::packages::choose::errand::Errand,
+0x140e21760,generated,f4_ai::packages::choose::errand::Errand,
+0x140e217d0,ported,f4_ai::packages::choose::errands::Errands::clear_current,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140e218b0,generated,f4_ai::packages::choose::errand::Errand,
+0x140e219a0,ported,f4_ai::packages::choose::errand::Errand::new,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140e21b40,ported,f4_ai::packages::choose::errand::Doing,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140e21bb0,ported,f4_ai::packages::choose::errand::Doing,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140e21bc0,ported,f4_ai::packages::choose::errand::Errand,untested: only reads or changes a field
+0x140e21be0,ported,f4_ai::packages::choose::errand::Errand,untested: only reads or changes a field
 0x140e21c00,dropped,,nothing in the executable refers to it
-0x140e21c20,todo,,
-0x140e21e90,todo,,
-0x140e22180,todo,,
-0x140e222a0,todo,,
-0x140e223b0,todo,,
+0x140e21c20,ported,f4_ai::packages::choose::saves::Errand::save,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140e21e90,ported,f4_ai::packages::choose::saves::Errand::load,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140e22180,ported,f4_ai::packages::choose::saves::load_doing,untested: whether steps still fit is compared in package_tree
+0x140e222a0,dropped,,"all packages of plugins are of one kind, so none can change it"
+0x140e223b0,generated,f4_ai::packages::choose::errand::Errand,
 0x140e223c0,ported,f4_ai::packages::rules::flags::Manner::from,crates/f4-oracle/tests/package_rules.rs::steps_and_other_packages_change_the_same_flags
 0x140e223f0,ported,f4_ai::packages::rules::flags::Manner::change,crates/f4-oracle/tests/package_rules.rs::steps_and_other_packages_change_the_same_flags
 0x140e22430,dropped,,nothing in the executable refers to it
-0x140e22470,todo,,
-0x140e22530,todo,,
+0x140e22470,ported,f4_ai::packages::choose::errands::Errands::clear_current,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140e22530,generated,f4_ai::packages::choose::errand::Doing,
 0x140e225b0,dropped,,nothing in the executable refers to it
 0x140e22630,dropped,,nothing in the executable refers to it
 0x140e226c0,dropped,,nothing in the executable refers to it
@@ -10570,8 +10570,8 @@ address,status,rust_path,note
 0x140e228d0,generated,,
 0x140e228f0,todo,,
 0x140e229c0,todo,,
-0x140e22b70,todo,,
-0x140e22b90,todo,,
+0x140e22b70,dropped,,only puts two arguments side by side
+0x140e22b90,dropped,,only puts two arguments side by side
 0x140e22bb0,dropped,,nothing in the executable refers to it
 0x140e22bc0,dropped,,nothing in the executable refers to it
 0x140e22c40,dropped,,nothing in the executable refers to it
@@ -10700,7 +10700,7 @@ address,status,rust_path,note
 0x140e28af0,ported,f4_ai::packages::tree::go_on,crates/f4-oracle/tests/package_tree/main.rs::people_do_the_same_steps_of_made_up_packages
 0x140e28d10,todo,,
 0x140e28f10,dropped,,nothing in the executable refers to it
-0x140e28f80,todo,,
+0x140e28f80,ported,f4_ai::packages::choose::errands::Errands::look_now,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e290b0,todo,,
 0x140e29120,todo,,
 0x140e29160,todo,,
@@ -10722,17 +10722,17 @@ address,status,rust_path,note
 0x140e2a1b0,dropped,,"f4_ai::life::Life has it as a field, and Near or Close if only those near have it"
 0x140e2a1d0,dropped,,"f4_ai::life::Life has it as a field, and Near or Close if only those near have it"
 0x140e2a1e0,ported,f4_ai::life::actor::ActorLife::set_state,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
-0x140e2a1f0,todo,,
-0x140e2a210,todo,,
-0x140e2a230,todo,,
+0x140e2a1f0,ported,f4_ai::packages::choose::errands::Errands,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140e2a210,ported,f4_ai::packages::choose::errands::Errands,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140e2a230,ported,f4_ai::packages::choose::errands::Errands,untested: only reads a field
 0x140e2a250,todo,,
 0x140e2a270,todo,,
 0x140e2a290,todo,,
-0x140e2a2a0,todo,,
+0x140e2a2a0,ported,f4_ai::packages::choose::errands::Errands::set_target,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e2a2e0,todo,,
 0x140e2a2f0,todo,,
 0x140e2a300,todo,,
-0x140e2a310,todo,,
+0x140e2a310,ported,f4_ai::packages::choose::errands::Errands::set_target,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e2a330,todo,,
 0x140e2a340,todo,,
 0x140e2a350,todo,,
@@ -10745,19 +10745,19 @@ address,status,rust_path,note
 0x140e2a510,todo,,
 0x140e2a520,dropped,,nothing in the executable refers to it
 0x140e2a540,todo,,
-0x140e2a570,todo,,
-0x140e2a5f0,todo,,
-0x140e2a670,todo,,
+0x140e2a570,ported,f4_ai::packages::choose::errands::Errands::is_done,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140e2a5f0,ported,f4_ai::packages::choose::errands::Errands::set_current,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140e2a670,ported,f4_ai::packages::choose::errands::Errands::clear_current,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e2a680,dropped,,nothing in the executable refers to it
-0x140e2a690,todo,,
-0x140e2a6a0,todo,,
-0x140e2a6b0,todo,,
+0x140e2a690,ported,f4_ai::packages::choose::errand::Errand,untested: only reads or changes a field
+0x140e2a6a0,ported,f4_ai::packages::choose::errand::Errand,untested: only reads or changes a field
+0x140e2a6b0,ported,f4_ai::packages::choose::errands::Errands::running,untested: what is kept of the steps is a part of it
 0x140e2a6e0,dropped,,nothing in the executable refers to it
-0x140e2a710,todo,,
-0x140e2a740,todo,,
-0x140e2a770,todo,,
-0x140e2a800,todo,,
-0x140e2a970,todo,,
+0x140e2a710,ported,f4_ai::packages::choose::errands::Errands::running,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140e2a740,ported,f4_ai::packages::choose::errands::Errands::running,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140e2a770,ported,f4_ai::packages::choose::errand::Errand::set_step,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140e2a800,ported,f4_ai::packages::choose::evaluation::Errands::finish_step,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140e2a970,ported,f4_ai::packages::choose::errands::Errands::is_done,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e2a9e0,todo,,
 0x140e2aa10,todo,,
 0x140e2aa30,todo,,
@@ -10765,7 +10765,7 @@ address,status,rust_path,note
 0x140e2ad80,todo,,
 0x140e2adb0,todo,,
 0x140e2add0,todo,,
-0x140e2adf0,todo,,
+0x140e2adf0,ported,f4_ai::packages::choose::errands::Errands,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e2ae10,todo,,
 0x140e2afd0,todo,,
 0x140e2aff0,todo,,
@@ -10775,19 +10775,19 @@ address,status,rust_path,note
 0x140e2b7d0,todo,,
 0x140e2b7f0,todo,,
 0x140e2b830,todo,,
-0x140e2b850,todo,,
+0x140e2b850,ported,f4_ai::packages::choose::errands::Errands,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e2b870,todo,,
 0x140e2b890,dropped,,nothing in the executable refers to it
 0x140e2b8e0,todo,,
 0x140e2b900,dropped,,nothing in the executable refers to it
 0x140e2b950,todo,,
-0x140e2ba80,todo,,
-0x140e2baa0,todo,,
+0x140e2ba80,ported,f4_ai::packages::choose::errands::Errands,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140e2baa0,ported,f4_ai::packages::choose::errands::Errands,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e2bac0,dropped,,"f4_ai::life::Life has it as a field, and Near or Close if only those near have it"
 0x140e2bad0,dropped,,"f4_ai::life::Life has it as a field, and Near or Close if only those near have it"
 0x140e2bae0,ported,f4_ai::life::Life::seconds_since_death,crates/f4-oracle/tests/life/states.rs::deaths_are_as_long_ago
-0x140e2bb90,todo,,
-0x140e2bcb0,todo,,
+0x140e2bb90,ported,f4_ai::packages::choose::interruptions::Errands::remember,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140e2bcb0,ported,f4_ai::packages::choose::interruptions::Errands::resume,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e2bf20,ported,f4_ai::life::harm::ActorLife::harm,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140e2bf50,dropped,,"sums of values are not remembered, they are added up each time"
 0x140e2bf70,todo,,
@@ -10800,11 +10800,11 @@ address,status,rust_path,note
 0x140e2cbe0,dropped,,nothing in the executable refers to it
 0x140e2cc60,dropped,,"whether a flag is set, which is a field of Offense"
 0x140e2cc70,ported,f4_gameplay::crime::offenses::Offenses::change,crates/f4-oracle/tests/factions.rs::pickpockets_are_treated_alike
-0x140e2cc80,todo,,
+0x140e2cc80,ported,f4_ai::packages::choose::evaluation::Errands::goes_on,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e2cd40,todo,,
 0x140e2cd70,todo,,
 0x140e2ce60,todo,,
-0x140e2d170,todo,,
+0x140e2d170,ported,f4_ai::packages::choose::errands::Errands,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e2d190,todo,,
 0x140e2d220,todo,,
 0x140e2d2a0,todo,,
@@ -10815,7 +10815,7 @@ address,status,rust_path,note
 0x140e2ee10,todo,,
 0x140e2f020,todo,,
 0x140e2f1a0,todo,,
-0x140e2f1c0,todo,,
+0x140e2f1c0,ported,f4_ai::packages::choose::errands::Errands::look,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e2fa20,todo,,
 0x140e2fb20,todo,,
 0x140e2fb40,todo,,
@@ -10845,8 +10845,8 @@ address,status,rust_path,note
 0x140e321d0,merged,,0x1406a2ac0
 0x140e32260,dropped,,nothing in the executable refers to it
 0x140e323f0,merged,,0x140013840
-0x140e32470,todo,,
-0x140e32560,todo,,
+0x140e32470,dropped,,sorting is that of the standard library
+0x140e32560,dropped,,sorting is that of the standard library
 0x140e32660,generated,,
 0x140e326e0,dropped,,nothing in the executable refers to it
 0x140e32760,dropped,,nothing in the executable refers to it
@@ -10988,8 +10988,8 @@ address,status,rust_path,note
 0x140e39010,todo,,
 0x140e39030,todo,,
 0x140e39050,todo,,
-0x140e39070,todo,,
-0x140e39090,todo,,
+0x140e39070,ported,f4_ai::packages::choose::commands::Command,untested: whether they do a command is whether it has a package
+0x140e39090,ported,f4_ai::packages::choose::commands::Command,untested: whether they do a command is whether it has a package
 0x140e390b0,todo,,
 0x140e390d0,todo,,
 0x140e390f0,todo,,
@@ -11020,7 +11020,7 @@ address,status,rust_path,note
 0x140e39e10,todo,,
 0x140e39f20,todo,,
 0x140e39fa0,todo,,
-0x140e39fd0,todo,,
+0x140e39fd0,ported,f4_ai::packages::choose::errands::Errands::reset,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e3a0f0,todo,,
 0x140e3a170,todo,,
 0x140e3a1e0,todo,,
@@ -11043,14 +11043,14 @@ address,status,rust_path,note
 0x140e3ab70,todo,,
 0x140e3aba0,todo,,
 0x140e3abd0,todo,,
-0x140e3af60,todo,,
-0x140e3b010,todo,,
-0x140e3b030,todo,,
-0x140e3b050,todo,,
-0x140e3b070,todo,,
-0x140e3b0b0,todo,,
-0x140e3b0d0,todo,,
-0x140e3b0f0,todo,,
+0x140e3af60,ported,f4_ai::packages::choose::commands::Errands::set_command_mode,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140e3b010,ported,f4_ai::packages::choose::commands::Command,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140e3b030,ported,f4_ai::packages::choose::commands::Command,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140e3b050,ported,f4_ai::packages::choose::commands::Command,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140e3b070,ported,f4_ai::packages::choose::commands::Command,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140e3b0b0,ported,f4_ai::packages::choose::commands::Command,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140e3b0d0,ported,f4_ai::packages::choose::commands::Command,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140e3b0f0,ported,f4_ai::packages::choose::commands::CommandKind::ends_by_itself,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e3b150,todo,,
 0x140e3b170,todo,,
 0x140e3b250,todo,,
@@ -11075,10 +11075,10 @@ address,status,rust_path,note
 0x140e3bac0,todo,,
 0x140e3bae0,todo,,
 0x140e3bc40,todo,,
-0x140e3bf50,todo,,
+0x140e3bf50,ported,f4_ai::packages::choose::errands::Errands,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e3bf70,todo,,
-0x140e3bfc0,todo,,
-0x140e3bfe0,todo,,
+0x140e3bfc0,ported,f4_ai::packages::choose::evaluation::Errands::rechecks,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140e3bfe0,ported,f4_ai::packages::choose::evaluation::Errands::rechecks,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e3c000,ported,f4_ai::life::dying::ActorLife::end_dying,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140e3c0d0,dropped,,nothing in the executable refers to it
 0x140e3c120,todo,,
@@ -11136,8 +11136,8 @@ address,status,rust_path,note
 0x140e3cf70,dropped,,nothing in the executable refers to it
 0x140e3cf90,dropped,,"f4_ai::life::Life has it as a field, and Near or Close if only those near have it"
 0x140e3cfb0,dropped,,nothing in the executable refers to it
-0x140e3d0a0,todo,,
-0x140e3d0c0,todo,,
+0x140e3d0a0,ported,f4_ai::packages::choose::errands::Errands,untested: only reads a field
+0x140e3d0c0,ported,f4_ai::packages::choose::errands::Errands,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e3d0e0,ported,f4_ai::detection::light::Exposure,crates/f4-oracle/tests/detection/others.rs::light
 0x140e3d120,ported,f4_ai::detection::light::Exposure,crates/f4-oracle/tests/detection/others.rs::light
 0x140e3d140,todo,,
@@ -11150,9 +11150,9 @@ address,status,rust_path,note
 0x140e424b0,todo,,
 0x140e42980,todo,,
 0x140e437b0,todo,,
-0x140e438f0,todo,,
-0x140e43a10,todo,,
-0x140e43b10,todo,,
+0x140e438f0,ported,f4_ai::packages::choose::errands::Errands::announce_begin,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140e43a10,ported,f4_ai::packages::choose::errands::Errands::announce_change,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140e43b10,ported,f4_ai::packages::choose::evaluation::Errands::end_package,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e43eb0,ported,f4_ai::looking::tracking::Tracking::wanted_target,crates/f4-oracle/tests/head_tracking.rs::heads_follow_the_same_targets
 0x140e43ed0,ported,f4_ai::looking::tracking::Tracking::wanted_target,crates/f4-oracle/tests/head_tracking.rs::heads_follow_the_same_targets
 0x140e43ef0,todo,,
@@ -11363,7 +11363,7 @@ address,status,rust_path,note
 0x140e51c30,todo,,
 0x140e51fc0,todo,,
 0x140e52110,todo,,
-0x140e54780,todo,,
+0x140e54780,ported,f4_ai::packages::choose::errands::Errands::check_high,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e54a30,todo,,
 0x140e55020,todo,,
 0x140e55980,todo,,
@@ -11778,15 +11778,15 @@ address,status,rust_path,note
 0x140e72a10,todo,,
 0x140e72a30,todo,,
 0x140e72a50,todo,,
-0x140e72b90,todo,,
-0x140e72bb0,todo,,
-0x140e72bd0,todo,,
-0x140e72c50,todo,,
-0x140e72cb0,todo,,
-0x140e72cd0,todo,,
-0x140e72cf0,todo,,
-0x140e72d10,todo,,
-0x140e72d30,todo,,
+0x140e72b90,ported,f4_ai::packages::choose::errands::Errands::running,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140e72bb0,ported,f4_ai::packages::choose::errands::Errands::running,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140e72bd0,ported,f4_ai::packages::choose::interruptions::Errands::put,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140e72c50,ported,f4_ai::packages::choose::interruptions::Errands::clear_interruption,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140e72cb0,ported,f4_ai::packages::choose::errand::Errand::set_step,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140e72cd0,ported,f4_ai::packages::choose::errands::Errands,untested: only reads a field
+0x140e72cf0,ported,f4_ai::packages::choose::errand::Errand::set_step,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140e72d10,ported,f4_ai::packages::choose::errands::Errands::running,untested: what is kept of the steps is a part of it
+0x140e72d30,ported,f4_ai::packages::choose::errands::Errands::running,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e72d50,todo,,
 0x140e72d70,todo,,
 0x140e72de0,todo,,
@@ -11797,7 +11797,7 @@ address,status,rust_path,note
 0x140e73400,todo,,
 0x140e73480,todo,,
 0x140e738c0,todo,,
-0x140e738e0,todo,,
+0x140e738e0,ported,f4_ai::packages::choose::errands::Errands::running,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e73910,todo,,
 0x140e73930,dropped,,nothing in the executable refers to it
 0x140e73950,todo,,
@@ -12005,7 +12005,7 @@ address,status,rust_path,note
 0x140e7a8a0,todo,,
 0x140e7a8c0,dropped,,nothing in the executable refers to it
 0x140e7a8e0,todo,,
-0x140e7a900,todo,,
+0x140e7a900,ported,f4_ai::packages::choose::interruptions::Errands::fight,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e7aa10,todo,,
 0x140e7ac10,todo,,
 0x140e7ace0,todo,,
@@ -12035,7 +12035,7 @@ address,status,rust_path,note
 0x140e7f1b0,todo,,
 0x140e7f820,todo,,
 0x140e80120,todo,,
-0x140e80650,todo,,
+0x140e80650,ported,f4_ai::packages::choose::errands::Errands::check_middle_high,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e80940,todo,,
 0x140e80ba0,todo,,
 0x140e81200,todo,,
@@ -14672,7 +14672,7 @@ address,status,rust_path,note
 0x140f02aa0,dropped,,nothing in the executable refers to it
 0x140f02b00,dropped,,nothing in the executable refers to it
 0x140f02ba0,merged,,0x1406c1900
-0x140f02c80,todo,,
+0x140f02c80,ported,f4_ai::packages::choose::errand::Action::last_step,crates/f4-oracle/tests/package_choice.rs::actions_have_as_many_steps
 0x140f02ca0,dropped,,nothing in the executable refers to it
 0x140f02cc0,dropped,,nothing in the executable refers to it
 0x140f02d00,dropped,,nothing in the executable refers to it
@@ -16327,14 +16327,14 @@ address,status,rust_path,note
 0x140f51d40,generated,,
 0x140f51e40,dropped,,nothing in the executable refers to it
 0x140f51e90,dropped,,nothing in the executable refers to it
-0x140f51ee0,todo,,
+0x140f51ee0,generated,f4_ai::packages::choose::errand::Doing,
 0x140f51f50,dropped,,nothing in the executable refers to it
-0x140f51f90,todo,,
-0x140f52080,todo,,
-0x140f52210,todo,,
-0x140f52320,todo,,
-0x140f52360,todo,,
-0x140f52370,todo,,
+0x140f51f90,ported,f4_ai::packages::choose::saves::Errand::save,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140f52080,ported,f4_ai::packages::choose::saves::load_doing,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140f52210,ported,f4_ai::packages::choose::saves::load_doing,untested: whether steps still fit is compared in package_tree
+0x140f52320,ported,f4_ai::packages::choose::saves::load_doing,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x140f52360,generated,f4_ai::packages::choose::errand::Doing,
+0x140f52370,generated,f4_ai::packages::choose::errand::Doing,
 0x140f52380,todo,,
 0x140f52410,dropped,,nothing in the executable refers to it
 0x140f52440,dropped,,nothing in the executable refers to it
