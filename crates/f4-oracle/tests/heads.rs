@@ -476,7 +476,8 @@ unsafe extern "win64" fn read_file(file: *mut MemoryFile<'_>, to: *mut u8, size:
 unsafe extern "win64" fn read_header(file: *mut MemoryFile<'_>, to: *mut u8, size: u32, count: u32) -> bool {
     // SAFETY: as above.
     unsafe {
-        (*file).data = &(&(*file).data)[8..];
+        let data = (*file).data;
+        (*file).data = &data[8..];
         read_file(file, to, size, count)
     }
 }
