@@ -832,8 +832,9 @@ extern "win64" fn learn(_: usize, spell: usize) -> bool {
     true
 }
 
-extern "win64" fn base_of(_: usize) -> usize {
-    *lock(&BODY)
+/// The base that a test wants, or else that of the person.
+extern "win64" fn base_of(actor: usize) -> usize {
+    Some(*lock(&BODY)).filter(|&base| base != 0).unwrap_or_else(|| get(actor, BASE))
 }
 
 extern "win64" fn forget_effects() {}
@@ -937,6 +938,7 @@ fn the_same_spells_are_there_from_the_start() {
     }
     // SAFETY: as above.
     unsafe { *game.global::<usize>(ALL_FORMS) = 0 };
+    *lock(&BODY) = 0;
     println!("{learned} learned and {lost} lost");
     assert!(learned > 200 && lost > 200);
 }

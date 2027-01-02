@@ -173,23 +173,9 @@ extern "win64" fn get_ready(magic: Address) {
     locked(&READY).push(read(magic, 0x14));
 }
 
-/// Every other object is a battery here.
-fn is_battery(id: FormId) -> bool {
-    id.0 & 1 == 0
-}
-
-extern "win64" fn is_battery_there(object: Address) -> bool {
-    is_battery(FormId(read(object, 0x14)))
-}
-
-pub fn replacements() -> [(usize, *const c_void); 3] {
+pub fn replacements() -> [(usize, *const c_void); 2] {
     // `MagicTarget::Dispel` for all effects of an object, and `MagicItem::Preload`.
-    // And `PowerArmor::IsPowerArmorBattery`.
-    [
-        (0x1_40c6_b2c0, dispel as *const c_void),
-        (0x1_4007_8140, get_ready as *const c_void),
-        (0x1_409c_b2f0, is_battery_there as *const c_void),
-    ]
+    [(0x1_40c6_b2c0, dispel as *const c_void), (0x1_4007_8140, get_ready as *const c_void)]
 }
 
 #[test]
@@ -378,10 +364,15 @@ fn entries_of_menus_are_dropped_from_the_same_stacks() {
 fn the_same_battery_is_the_best() {
     /// Where the game has `fNewBatteryCapacity`. Things here have a health of at most 2.
     const CAPACITY: usize = 0x1_4372_a848;
+    /// The fusion core.
+    const BATTERY: FormId = FormId(0x7_5fe4);
     with_references(|loaded, game, _, _| {
         let random = &mut Random::new(25);
-        // A few, so that some have several stacks.
-        let objects: Vec<_> = loaded.forms.weapons.iter().map(|form| form.id).take(6).collect();
+        // Mostly batteries, so that some have several stacks.
+        let weapon = loaded.forms.weapons.iter().next().unwrap().id;
+        let objects = [BATTERY, BATTERY, BATTERY, weapon];
+        // SAFETY: the game has a number there, which other tests need.
+        let before = unsafe { *game.global::<f32>(CAPACITY) };
         let mut counts = [0; 3];
         for _ in 0..rounds(400) {
             let capacity = [0.5, 1.5, 5.0][random.below(3) as usize];
@@ -410,7 +401,7 @@ fn the_same_battery_is_the_best() {
                     break;
                 }
             }
-            let ours = both.ours.best_battery(is_battery, capacity);
+            let ours = both.ours.best_battery(|object| object == BATTERY, capacity);
             let (object, stack, left) =
                 ours.map_or((0, 0, 0.0), |(object, stack, left)| (loaded.address(object), stack as u32, left));
             assert_eq!((object, stack, left), (read(best, 0), read(best, 8), read(best, 0x18)));
@@ -422,6 +413,8 @@ fn the_same_battery_is_the_best() {
                 2
             }] += 1;
         }
+        // SAFETY: as above.
+        unsafe { *game.global::<f32>(CAPACITY) = before };
         println!("{counts:?} without a battery, with an old one and a new one");
         assert!(counts.iter().all(|&count| count > 30));
     });
