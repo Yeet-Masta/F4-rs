@@ -76,7 +76,7 @@ A walk from Sanctuary over five borders, at first walking and then running, in 1
 
 - Before the two changes above, the longest frame took 97 ms until the processor was done.
 - **The longest frames come while cells arrive**, mostly in `LightPass::draw` and while water is prepared. Threads fill the graphics card then. That both wait for the same lock in `wgpu` is a guess, which fits but was not proven.
-- Making a cell ready takes 0.4 s, of which 0.24 s go to waiting for others and making shaders ready. There are five cells at a border, and two cells between it and what one sees at most, so they are there in time.
+- Making a cell ready takes 0.4 s in the background, of which 0.24 s go to waiting for others and making shaders ready.
 - In each frame, most of the processor's time goes to particles, water, and lights with shadows, which are all prepared anew. 6 ms go to what `wgpu` does when the commands are finished.
 - The program uses 2.4 GB of memory during the walk.
 
