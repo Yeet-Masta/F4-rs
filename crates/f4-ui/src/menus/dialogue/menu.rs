@@ -6,8 +6,9 @@ use f4_world::{Message, MessageKind, Payload};
 
 use super::{Choice, Host};
 use crate::{
-    menu::{Action, Depth, Features, Menu, MenuKind, Reach, Reaction},
+    menu::{Action, Depth, Features, Menu, MenuKind, Reach, Reaction, Surface},
     movie::{Input, Object, Value},
+    names::{Named, Word},
     objects::{
         Clip,
         color::{Colored, Tint},
@@ -79,7 +80,10 @@ pub struct DialogueMenu {
 pub fn kind<E: Host + 'static>() -> MenuKind<E> {
     const FUNCTIONS: [&str; 3] = ["registerObjects", "onButtonRelease", "OnSpeechChallengeAnimComplete"];
     let features = Features::ALLOWS_SAVING | Features::DRAWS_CURSOR;
-    MenuKind::new(MENU, ROOT, Depth::Standard, features, FUNCTIONS, |_| Box::new(DialogueMenu::default()))
+    let mut kind =
+        MenuKind::new(MENU, ROOT, Depth::Standard, features, FUNCTIONS, |_| Box::new(DialogueMenu::default()));
+    kind.behavior.surface = Surface::Model(Word::FlatScreenModel.name());
+    kind
 }
 
 impl DialogueMenu {
@@ -243,7 +247,7 @@ impl<E: Host> Menu<E> for DialogueMenu {
 
     fn act(&mut self, action: &Action, reach: &mut Reach<'_, E>) -> bool {
         if action.is_released()
-            && self.shows_answers
+            && self.looks_at_speaker
             && !reach.engine.can_choose()
             && let Some(choice) = Self::choice_of(&action.name)
         {
