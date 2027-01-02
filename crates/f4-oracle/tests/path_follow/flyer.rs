@@ -2,7 +2,7 @@
 
 use f4_core::random::Random;
 use f4_navigation::{
-    Destination, Facing, Stop,
+    Destination, Facing, Path, Stop,
     follow::{
         Event, Look,
         arc::Arc,
@@ -19,6 +19,8 @@ use proptest::prelude::*;
 
 use crate::{
     cases,
+    cells::paths,
+    is_full_run,
     original::{Choices, assert_vectors, call},
     saves::{self, Tape},
     solution::{Address, MANY_USERS, any_points, forget_memory, get, memory, put},
@@ -91,7 +93,7 @@ impl<'a> Original<'a> {
     }
 }
 
-fn fly(seed: u32, settings_seed: u32) -> Result<(), TestCaseError> {
+fn fly(seed: u32, settings_seed: u32, real_path: Option<&Path>) -> Result<(), TestCaseError> {
     forget_memory();
     let mut game = game();
     let settings: FlySettings = game.settings(settings_seed);
@@ -99,7 +101,7 @@ fn fly(seed: u32, settings_seed: u32) -> Result<(), TestCaseError> {
     let parts = Parts::new(&mut game);
     let _cells = Cells::new(&game);
     let mut choices = Choices(Random::new(seed));
-    let points = any_points(&mut choices, 20);
+    let points = real_path.map_or_else(|| any_points(&mut choices, 20), |path| path.points.clone());
     let near = points[0].position + choices.vector(40.0);
     let (mut task, mut course) = any_task(&mut choices, points);
     let stop = course.path.stops[0];
@@ -260,7 +262,7 @@ proptest! {
     #[test]
     #[ignore = "needs the game's executable"]
     fn flights_are_the_same(seed: u32, settings_seed in prop_oneof![3 => Just(0u32), 1 => any::<u32>()]) {
-        fly(seed, settings_seed)?;
+        fly(seed, settings_seed, None)?;
     }
 
     #[test]
@@ -295,4 +297,14 @@ proptest! {
             assert_vectors!(ours.way(distance).unwrap(), place);
         }
     }
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn flights_in_cells_are_the_same() {
+    let paths = if is_full_run() { paths(200, 20) } else { paths(20, 5) };
+    for (seed, path) in (0..).zip(&paths) {
+        fly(seed, 0, Some(path)).unwrap();
+    }
+    assert!(paths.len() > 20, "{}", paths.len());
 }

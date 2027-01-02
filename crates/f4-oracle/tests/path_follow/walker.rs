@@ -6,7 +6,7 @@ use f4_navigation::{
     Action, Destination, Facing, Outcome, Path, PathPoint, Stop,
     follow::{
         Course, Look, Manner, Settings, Surroundings, Task,
-        walker::{Follower, Stage, Steps, Stopped, may_start_anywhere},
+        walker::{Follower, Stage, Steps, Stopped, Walked, may_start_anywhere},
     },
     walk::{
         Ahead, Medium, Motion, Step,
@@ -25,6 +25,8 @@ use proptest::prelude::*;
 
 use crate::{
     cases,
+    cells::paths,
+    is_full_run,
     original::{Aligned, Choices, assert_vectors, call},
     saves::{self, Tape},
     solution::{Address, MANY_USERS, any_points, forget_memory, get, memory, put},
@@ -46,6 +48,8 @@ mod place {
     pub const MARK: usize = 0x190;
     pub const REGISTRY: usize = 0x198;
     pub const STAGE: usize = 0x1a8;
+    pub const TASK: usize = 0x1b0;
+    pub const COURSE: usize = 0x1b8;
     pub const HELD: usize = 0x1f4;
 }
 
@@ -162,6 +166,12 @@ pub fn any_task(choices: &mut Choices, points: Vec<PathPoint>) -> (Task, Course)
     (task, Course { path, radius, is_elsewhere: choices.one_in(12) })
 }
 
+/// The goal's cell and a path with the stops of a real one.
+pub fn on_real_stops(path: &Path, points: Vec<PathPoint>) -> (Place, Path) {
+    let stops = path.stops.iter().map(|stop| Stop { door: None, ..*stop }).collect();
+    (path.stops[path.stops.len() - 1].place, Path { stops, points, ..path.clone() })
+}
+
 /// Gives some points something to do.
 pub fn add_actions(choices: &mut Choices, points: &mut [PathPoint]) {
     for point in points {
@@ -276,7 +286,7 @@ impl Ours {
 /// How often somebody was at each stage.
 pub static SEEN: [std::sync::atomic::AtomicU32; 18] = [const { std::sync::atomic::AtomicU32::new(0) }; 18];
 
-pub fn walk(seed: u32, settings_seed: u32) -> Result<(), TestCaseError> {
+fn walk(seed: u32, settings_seed: u32, real_path: Option<&Path>) -> Result<(), TestCaseError> {
     forget_memory();
     let mut game = game();
     let settings = Settings {
@@ -291,10 +301,13 @@ pub fn walk(seed: u32, settings_seed: u32) -> Result<(), TestCaseError> {
     };
     let parts = Parts::new(&mut game);
     let mut choices = Choices(Random::new(seed));
-    let mut points = any_points(&mut choices, 8);
+    let mut points = real_path.map_or_else(|| any_points(&mut choices, 8), |path| path.points.clone());
     add_actions(&mut choices, &mut points);
     let near = points[0].position + choices.vector(40.0);
-    let (task, mut course) = any_task(&mut choices, points);
+    let (mut task, mut course) = any_task(&mut choices, points);
+    if let Some(path) = real_path {
+        (task.goal.place, course.path) = on_real_stops(path, course.path.points);
+    }
     if choices.one_in(30) {
         course.path.points.clear();
     }
@@ -549,6 +562,7 @@ fn compare_answers(
         prop_assert!(answer!(0x1_4250_69b0, (f32, *mut f32), mark, &mut number));
         assert_same!(distance, number);
     }
+    compare_way_after(distance, path, original, world)?;
     let turns = act(world, original.game, || {
         call!(
             original.game, 0x1_4250_6e80, (Address) -> u32, original.part(place::QUERY)
@@ -650,6 +664,47 @@ fn compare_answers(
     Ok(())
 }
 
+/// Fails if somebody would go elsewhere once they are at a place after a distance.
+///
+/// The game does this in the middle of choosing an animation, so this does the same as it does there.
+fn compare_way_after(
+    distance: f32,
+    path: Walked<'_, u32>,
+    original: &Original<'_>,
+    world: &World,
+) -> Result<(), TestCaseError> {
+    let (game, query) = (original.game, original.part(place::QUERY));
+    let [mut place, mut way] = [Aligned::default(); 2];
+    let (mut mark, mut number) = (0.0_f32, 0.0_f32);
+    let (is_there, _) = act(world, game, || {
+        let is_close = call!(
+            game, 0x1_4250_6640, (Address, &Aligned, *mut f32, *mut Aligned, *mut Aligned) -> bool,
+            query, &world.body.position.into(), &mut mark, &mut place, &mut way
+        );
+        is_close
+            && call!(
+                game, 0x1_4249_df60, (Address, f32, f32, bool, *mut f32, *mut Aligned, f32) -> bool,
+                get::<Address>(original.agent, place::COURSE), mark, distance, true, &mut number, &mut place, 1.0
+            )
+    });
+    let ours = path.direction_after(distance);
+    prop_assert_eq!(ours.is_some(), is_there);
+    if let Some(ours) = ours {
+        let data = memory(0x60);
+        let parts = [place::TASK, place::COURSE].map(|offset| original.part(offset));
+        let mut way = Aligned::default();
+        act(world, game, || {
+            call!(
+                game, 0x1_4256_7850, (Address, Address, Address, Address, Address, &Aligned, f32, f32, f32) -> Address,
+                data, parts[0], parts[1], original.parts.state, original.parts.registry, &place, number, 0.0, 0.0
+            );
+            call!(game, 0x1_4256_8cd0, (Address, *mut Aligned) -> bool, data, &mut way);
+        });
+        assert_vectors!(ours, way);
+    }
+    Ok(())
+}
+
 thread_local! {
     static VISITED: std::cell::RefCell<Vec<(Address, f32)>> = const { std::cell::RefCell::new(Vec::new()) };
 }
@@ -721,7 +776,7 @@ proptest! {
     #[test]
     #[ignore = "needs the game's executable"]
     fn walks_along_paths_are_the_same(seed: u32, settings_seed in prop_oneof![3 => Just(0u32), 1 => any::<u32>()]) {
-        walk(seed, settings_seed)?;
+        walk(seed, settings_seed, None)?;
     }
 }
 
@@ -729,8 +784,19 @@ proptest! {
 #[ignore = "needs the game's executable"]
 fn walks_have_all_stages() {
     for seed in 0..1_500 {
-        walk(seed, 0).unwrap();
+        walk(seed, 0, None).unwrap();
     }
     let seen = SEEN.each_ref().map(|count| count.load(std::sync::atomic::Ordering::Relaxed));
     println!("{seen:?}");
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn walks_in_cells_are_the_same() {
+    let paths = if is_full_run() { paths(700, 30) } else { paths(20, 10) };
+    for (seed, path) in (0..).zip(&paths) {
+        walk(seed, 0, Some(path)).unwrap();
+    }
+    println!("{} paths with {} points", paths.len(), paths.iter().map(|path| path.points.len()).sum::<usize>());
+    assert!(paths.len() > 50, "{}", paths.len());
 }
