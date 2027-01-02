@@ -468,6 +468,22 @@ fn saves_have_the_layout_of_the_game() {
     assert!(case.load(&expected[..expected.len() - 1]).is_err());
 }
 
+/// The layout is that of the test above: the next number, a main thread, its length, its number and status, and then
+/// the way it goes.
+#[test]
+fn a_thread_that_was_on_its_way_up_goes_on_there() {
+    let sequence = node("a sequence with a name that is not short", Kind::Sequence, vec![work("a", 9), work("b", 9)]);
+    let mut case = Case::one(sequence);
+    assert_eq!(case.frame(), ["enter a"]);
+    let mut data = case.save();
+    let way = 4 + 1 + 2 + 4 + 4;
+    assert_eq!(data[way..way + 4], [1, 0, 0, 0]);
+    data[way] = 0;
+    case.load(&data).unwrap();
+    assert_eq!(case.places(), ["a"]);
+    assert_eq!(case.frame(), ["exit after 1", "enter b"]);
+}
+
 #[test]
 fn a_node_that_is_gone_counts_as_a_failure() {
     let tree = |gone: &str| try_each("selector", vec![work(gone, 9), work("other", 9)]);
