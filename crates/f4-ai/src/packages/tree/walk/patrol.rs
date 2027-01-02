@@ -17,7 +17,6 @@ pub use self::{
     point::Post,
 };
 use super::{
-    follow::SearchKey,
     order::{Order, Walker, WayKey, Where},
     route::{Posts, Route, Stage},
 };
@@ -168,10 +167,10 @@ pub trait Patroller: Walker + Posts {
     fn is_way_valid(&self) -> bool;
 
     /// Begins to look for a way, while they are still on another one.
-    fn prepare(&mut self, order: &Order) -> SearchKey;
+    fn prepare(&mut self, order: &Order) -> WayKey;
 
     /// The next answer to such a search, with the way, if one was found.
-    fn answer(&mut self) -> Option<(SearchKey, Option<Path>)>;
+    fn answer(&mut self) -> Option<(WayKey, Option<Path>)>;
 
     /// Gives up all such searches. Their answers do not matter any more.
     fn cancel_searches(&mut self);

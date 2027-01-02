@@ -14,7 +14,7 @@ use f4_navigation::{
 use glam::{Quat, Vec3};
 
 use super::{
-    Companion, Follow, FollowSettings, LeadingPerson, SearchKey,
+    Companion, Follow, FollowSettings, LeadingPerson, WayKey,
     beside::{Triangle, beside_order},
     near::Frame,
 };
@@ -26,7 +26,7 @@ pub struct Next {
     /// What was asked for.
     pub order: Order,
     /// The search for it, until there is an answer.
-    pub search: Option<SearchKey>,
+    pub search: Option<WayKey>,
     /// The way, once it is found.
     pub path: Option<Path>,
     /// The place of the present way from which it leads away. Without it, it begins at the end.

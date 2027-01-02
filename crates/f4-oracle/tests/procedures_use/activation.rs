@@ -2,6 +2,7 @@
 
 use std::{cell::RefCell, collections::BTreeMap, ffi::c_void};
 
+use f4_ai::packages::tree::live::Posture;
 use f4_ai::{
     life::Flight,
     packages::{
@@ -12,7 +13,7 @@ use f4_ai::{
         tree::{
             Outcome,
             use_object::activation::{
-                self, Activation, Awaited, AwaitedEvent, Deed, Facing, Goal, Habits, Handler, Reach, Rest, Thing, Walk,
+                self, Activation, Awaited, AwaitedEvent, Deed, Facing, Goal, Habits, Handler, Reach, Thing, Walk,
                 WayIn, WayKeeper,
             },
         },
@@ -1149,17 +1150,17 @@ impl Handler for Ours {
     fn can_mount(&self, mount: ReferenceKey) -> bool {
         self.stage.activation.of(number(mount)).can_be_ridden
     }
-    fn rest_of(&self, other: ReferenceKey) -> Rest {
-        const ALL: [Rest; 9] = [
-            Rest::Up,
-            Rest::WantsToSit,
-            Rest::WaitsToSit,
-            Rest::Sits,
-            Rest::WantsToStand,
-            Rest::WantsToSleep,
-            Rest::WaitsToSleep,
-            Rest::Sleeps,
-            Rest::WantsToWake,
+    fn rest_of(&self, other: ReferenceKey) -> Posture {
+        const ALL: [Posture; 9] = [
+            Posture::Up,
+            Posture::WantsToSit,
+            Posture::WaitsToSit,
+            Posture::Sitting,
+            Posture::WantsToStand,
+            Posture::WantsToSleep,
+            Posture::WaitsToSleep,
+            Posture::Sleeping,
+            Posture::WantsToWake,
         ];
         ALL[usize::from(self.stage.activation.of(number(other)).rest)]
     }

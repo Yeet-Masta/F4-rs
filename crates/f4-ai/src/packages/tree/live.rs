@@ -268,6 +268,13 @@ pub enum Posture {
     WantsToWake = 8,
 }
 
+impl Posture {
+    /// Whether they sit or lie, and have finished doing so.
+    pub const fn is_done(self) -> bool {
+        matches!(self, Self::Sitting | Self::Sleeping)
+    }
+}
+
 /// What kind of way somebody has.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PathKind {

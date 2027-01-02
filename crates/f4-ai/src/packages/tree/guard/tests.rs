@@ -16,7 +16,7 @@ use f4_world::{Reference, ReferenceKey, References, time::Clock};
 use glam::Vec3;
 
 use super::{
-    Asked, Deed, Doer, Given, Goal, Others, Route, Stage, Walk, Way, WayId,
+    Asked, Deed, Doer, Given, Goal, Others, Route, Stage, Walk, Way,
     flee::{Doorway, Flee, Fugitive, Panic, Runner},
     stay_away::{Margin, StayAway},
     suspicion::{Bearing, Strangers},
@@ -194,7 +194,7 @@ impl Doer for Actor {
     }
     fn set_out(&mut self, route: Route) -> Asked {
         self.routes.push(route);
-        let id = WayId(self.routes.len() as u32);
+        let id = slotmap::KeyData::from_ffi(1 << 32 | self.routes.len() as u64).into();
         self.way = Some(Way { id, stage: Stage::Queued, distance_left: 0.0, is_grab: false });
         Asked { id, is_accepted: true }
     }

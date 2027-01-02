@@ -12,7 +12,6 @@ use f4_ai::{
         tree::{
             Outcome, Turn,
             walk::{
-                follow::SearchKey,
                 order::{Order, Walker, WayKey, Where},
                 patrol::{Inputs, Patrol, PatrolSettings, Patroller, Post, Scene, Sentry},
                 route::{Posts, Stage},
@@ -417,7 +416,7 @@ pub struct Ours<'a> {
     pub people: &'a [Person],
     world: &'a State,
     made: &'a mut Made,
-    searches: &'a mut Vec<SearchKey>,
+    searches: &'a mut Vec<WayKey>,
     last_search: &'a mut u32,
     /// What was asked for last and refused.
     refused: &'a mut Option<Order>,
@@ -549,14 +548,14 @@ impl Patroller for Ours<'_> {
         self.world.is_way_valid
     }
 
-    fn prepare(&mut self, order: &Order) -> SearchKey {
+    fn prepare(&mut self, order: &Order) -> WayKey {
         did("prepare", ways::numbers(order));
         *self.last_search += 1;
-        self.searches.push(SearchKey(*self.last_search));
-        SearchKey(*self.last_search)
+        self.searches.push(ways::key(*self.last_search).unwrap());
+        ways::key(*self.last_search).unwrap()
     }
 
-    fn answer(&mut self) -> Option<(SearchKey, Option<Path>)> {
+    fn answer(&mut self) -> Option<(WayKey, Option<Path>)> {
         let (index, points) = answer(self.searches.len())?;
         Some((self.searches.remove(index), points.map(|points| Path { points, ..Path::default() })))
     }
@@ -824,7 +823,7 @@ pub struct Pair {
     pub ours: Patrol,
     us: Us,
     pub made: Made,
-    searches: Vec<SearchKey>,
+    searches: Vec<WayKey>,
     last_search: u32,
     refused: Option<Order>,
 }

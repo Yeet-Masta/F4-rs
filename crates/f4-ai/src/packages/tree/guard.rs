@@ -26,6 +26,7 @@ use glam::{Vec3, Vec3Swizzles};
 
 pub use self::avoided::Avoided;
 use self::watch::Warning;
+use super::walk::order::WayKey;
 use crate::{
     life::Flight,
     packages::{
@@ -104,15 +105,11 @@ pub trait Doer {
     fn random(&mut self) -> &mut Random;
 }
 
-/// The number of a way that somebody asked for. No other way has the same.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub struct WayId(pub u32);
-
 /// A way that somebody goes.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Way {
     /// Its number.
-    pub id: WayId,
+    pub id: WayKey,
     /// How far they are with it.
     pub stage: Stage,
     /// How far it is to where they stop, in game units. 0 if that is not known.
@@ -138,7 +135,7 @@ pub enum Stage {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Asked {
     /// The number of the way.
-    pub id: WayId,
+    pub id: WayKey,
     /// Whether they go it. Who has no body in the world does not.
     pub is_accepted: bool,
 }

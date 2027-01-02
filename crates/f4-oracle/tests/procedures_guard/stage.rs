@@ -8,6 +8,7 @@ use std::{
     sync::{Mutex, MutexGuard, Once, OnceLock, PoisonError},
 };
 
+use f4_ai::packages::tree::walk::order::WayKey;
 use f4_ai::{
     detection::{Awareness, Levels},
     life::{Flight, Interacting, KnockedDown, LifeState},
@@ -16,7 +17,7 @@ use f4_ai::{
         tree::{
             Outcome, Turn,
             guard::{
-                Asked, Deed, Doer, Others, Route, Stage, Way, WayId,
+                Asked, Deed, Doer, Others, Route, Stage, Way,
                 flee::{Doorway, Fugitive},
                 suspicion::{Bearing, Strangers},
                 watch::Watcher,
@@ -49,6 +50,7 @@ use f4_world::{
     time::{Clock, TimeStamp},
 };
 use glam::Vec3;
+use slotmap::{Key as _, KeyData};
 
 use super::original;
 
@@ -709,6 +711,16 @@ pub struct Ours<'a> {
     pub random: Random,
 }
 
+/// The key of a way with a number.
+pub fn way_key(number: u32) -> WayKey {
+    KeyData::from_ffi(1 << 32 | u64::from(number)).into()
+}
+
+/// The number of a way.
+pub fn way_number(key: WayKey) -> u32 {
+    key.data().as_ffi() as u32
+}
+
 impl<'a> Ours<'a> {
     pub fn new(model: &'a Model, current: Option<(u32, Stage, bool)>, ways: u32, door_timer: f32) -> Self {
         Self { model, events: Vec::new(), current, ways, door_timer, random: Random::new(model.seed) }
@@ -718,7 +730,7 @@ impl<'a> Ours<'a> {
 impl Doer for Ours<'_> {
     fn way(&self) -> Option<Way> {
         self.current.map(|(id, stage, is_grab)| Way {
-            id: WayId(id),
+            id: way_key(id),
             stage,
             distance_left: self.model.distance_left,
             is_grab,
@@ -734,7 +746,7 @@ impl Doer for Ours<'_> {
         if is_accepted {
             self.current = Some((self.ways, Stage::Queued, is_grab));
         }
-        Asked { id: WayId(self.ways), is_accepted }
+        Asked { id: way_key(self.ways), is_accepted }
     }
 
     fn act(&mut self, deed: Deed) {

@@ -9,10 +9,7 @@ use super::{
 };
 use crate::packages::{
     places::Surroundings,
-    tree::walk::{
-        follow::SearchKey,
-        order::{Aim, Order},
-    },
+    tree::walk::order::{Aim, Order, WayKey},
 };
 
 /// What is known of the way behind the next point.
@@ -36,7 +33,7 @@ pub struct Sought {
     /// What is asked for.
     pub order: Order,
     /// The search for it, if it has begun.
-    pub search: Option<SearchKey>,
+    pub search: Option<WayKey>,
 }
 
 impl Sought {
@@ -46,7 +43,7 @@ impl Sought {
     }
 
     /// Whether an answer is for this.
-    fn is(sought: Option<Self>, search: SearchKey) -> bool {
+    fn is(sought: Option<Self>, search: WayKey) -> bool {
         sought.and_then(|sought| sought.search) == Some(search)
     }
 }

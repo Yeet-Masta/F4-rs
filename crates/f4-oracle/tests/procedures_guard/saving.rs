@@ -2,14 +2,16 @@
 
 use f4_ai::packages::{
     places::Nearness,
-    tree::guard::{
-        WayId,
-        flee::Flee,
-        flight::{Hover, Orbit, Trip},
-        grab::Grab,
-        saves::{TravelArchive, WayArchive},
-        stay_away::StayAway,
-        watch::{Guard, KeepAnEyeOn},
+    tree::{
+        guard::{
+            flee::Flee,
+            flight::{Hover, Orbit, Trip},
+            grab::Grab,
+            saves::{TravelArchive, WayArchive},
+            stay_away::StayAway,
+            watch::{Guard, KeepAnEyeOn},
+        },
+        walk::order::WayKey,
     },
 };
 use f4_core::random::Random;
@@ -58,12 +60,12 @@ impl Archive {
 }
 
 impl WayArchive for Archive {
-    fn save_way(&self, way: Option<WayId>, writer: &mut Writer<'_>) {
+    fn save_way(&self, way: Option<WayKey>, writer: &mut Writer<'_>) {
         assert_eq!(way, None);
         writer.bytes(&self.no_way);
     }
 
-    fn load_way(&self, reader: &mut Reader<'_>) -> Result<Option<WayId>> {
+    fn load_way(&self, reader: &mut Reader<'_>) -> Result<Option<WayKey>> {
         assert_eq!(reader.bytes(self.no_way.len())?, self.no_way);
         Ok(None)
     }

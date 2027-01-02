@@ -14,7 +14,7 @@ use f4_ai::{
             walk::{
                 follow::{
                     Companion, Ends, Follow, FollowSettings, Follower, InWater, Inputs, Leader, LeadingPerson, Next,
-                    Scene, SearchKey, distance,
+                    Scene, distance,
                 },
                 order::{Order, WayKey, Where},
                 warp::Patience,
@@ -473,12 +473,12 @@ impl Companion for Ours<'_> {
         yes_or_no("sees", [handle(Some(target)) as f32], 3)
     }
 
-    fn prepare(&mut self, order: &Order) -> SearchKey {
+    fn prepare(&mut self, order: &Order) -> WayKey {
         did("prepare", ways::numbers(order));
-        SearchKey(0)
+        ways::key(1).unwrap()
     }
 
-    fn prepared(&mut self, _: SearchKey) -> Option<Option<Path>> {
+    fn prepared(&mut self, _: WayKey) -> Option<Option<Path>> {
         answer().map(|is_valid| is_valid.then(|| Path { points: self.next.to_vec(), ..Path::default() }))
     }
 

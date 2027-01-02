@@ -321,10 +321,10 @@ pub trait Companion: Walker {
     fn sees(&mut self, target: ReferenceKey) -> bool;
 
     /// Begins to look for a way, while they are still on another one.
-    fn prepare(&mut self, order: &Order) -> SearchKey;
+    fn prepare(&mut self, order: &Order) -> WayKey;
 
     /// The way that was found, or that there is none. Nothing if the search goes on.
-    fn prepared(&mut self, search: SearchKey) -> Option<Option<Path>>;
+    fn prepared(&mut self, search: WayKey) -> Option<Option<Path>>;
 
     /// Goes another way from now on. If `joins_at` is given, it is the place on the old way from which the new one leads.
     fn change_to(&mut self, next: Next) -> WayKey;
@@ -374,10 +374,6 @@ pub trait Companion: Walker {
     /// Looks whether they have to be put beside the player, and does so. Says whether their way is lost.
     fn catch_up(&mut self, patience: &mut Patience) -> bool;
 }
-
-/// A search for the next way.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct SearchKey(pub u32);
 
 /// What surrounds somebody who follows, for a frame.
 #[derive(Clone, Copy, Debug)]

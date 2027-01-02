@@ -3,7 +3,7 @@
 use f4_world::ReferenceKey;
 use glam::Vec3;
 
-use super::{Arrival, Deed, Doer, Fly, Given, Maneuver, Route, Stage, Turning, Way, WayId, distance};
+use super::{Arrival, Deed, Doer, Fly, Given, Maneuver, Route, Stage, Turning, Way, WayKey, distance};
 use crate::{
     life::Flight,
     packages::{
@@ -39,14 +39,14 @@ pub enum Trip {
     #[default]
     None,
     /// The one with this number.
-    Asked(WayId),
+    Asked(WayKey),
     /// The one that they go, whichever that is. A save only says that there was one.
     FromSave,
 }
 
 impl Trip {
     /// Takes over the way that somebody goes after loading.
-    pub fn resume(&mut self, way: Option<WayId>) {
+    pub fn resume(&mut self, way: Option<WayKey>) {
         if *self == Self::FromSave {
             *self = way.map_or(Self::None, Self::Asked);
         }

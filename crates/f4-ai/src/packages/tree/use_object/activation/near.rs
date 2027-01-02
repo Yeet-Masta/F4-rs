@@ -4,9 +4,10 @@ use f4_forms::{Any, Link};
 use f4_world::ReferenceKey;
 
 use super::{
-    super::space_of, Activation, Awaited, AwaitedEvent, Deed, Facing, Habits, Handler, Rest, Thing, Walk, available,
+    super::space_of, Activation, Awaited, AwaitedEvent, Deed, Facing, Habits, Handler, Thing, Walk, available,
     ends_in_armor, furniture::Step, has_to_leave_armor, is_actor, is_furniture,
 };
+use crate::packages::tree::live::Posture;
 use crate::packages::{
     choose::Closeness,
     places::{Area, Presence},
@@ -75,7 +76,7 @@ impl<W: Clone + PartialEq> Activation<W> {
         person.take_late_way();
         let seat = person.occupied_furniture();
         let is_wrong = |seat| seat != target || !self.goal.is(seat, person);
-        if person.closeness() != Some(Closeness::High) && person.rest() != Rest::Up && seat.is_some_and(is_wrong) {
+        if person.closeness() != Some(Closeness::High) && person.rest() != Posture::Up && seat.is_some_and(is_wrong) {
             person.stand_up();
             return Outcome::Continues;
         }
@@ -195,7 +196,7 @@ impl<W: Clone + PartialEq> Activation<W> {
             has_exact_height: false,
             keeps_speed: false,
         };
-        if !is_actor(presence) || person.rest_of(target) != Rest::Sits {
+        if !is_actor(presence) || person.rest_of(target) != Posture::Sitting {
             return walk;
         }
         if person.place_in_furniture().is_none() {
@@ -360,7 +361,7 @@ impl<W: Clone + PartialEq> Activation<W> {
         person: &mut impl Handler<Way = W>,
     ) -> Outcome {
         match person.rest() {
-            Rest::Up | Rest::WantsToSit | Rest::WaitsToSit | Rest::WantsToStand | Rest::WaitsToSleep => {
+            Posture::Up | Posture::WantsToSit | Posture::WaitsToSit | Posture::WantsToStand | Posture::WaitsToSleep => {
                 if person.closeness() == Some(Closeness::High) {
                     person.act(Deed::Enter);
                     self.way = person.way();
@@ -376,17 +377,17 @@ impl<W: Clone + PartialEq> Activation<W> {
                 person.act(Deed::UseAtOnce { furniture: target, place });
                 Outcome::Continues
             }
-            Rest::Sits | Rest::Sleeps if seat == Some(target) => {
+            Posture::Sitting | Posture::Sleeping if seat == Some(target) => {
                 person.act(Deed::FinishAction);
                 self.remaining -= 1;
                 Outcome::Succeeded
             }
-            Rest::Sits | Rest::Sleeps => {
+            Posture::Sitting | Posture::Sleeping => {
                 person.act(Deed::ForgetFurniture);
                 person.set_target(None);
                 Outcome::Continues
             }
-            Rest::WantsToSleep | Rest::WantsToWake => Outcome::Continues,
+            Posture::WantsToSleep | Posture::WantsToWake => Outcome::Continues,
         }
     }
 

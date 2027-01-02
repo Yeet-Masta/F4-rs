@@ -23,8 +23,7 @@ use f4_forms::{Any, Link, package::PackageTarget};
 use f4_save::{Reader, Writer};
 use f4_world::ReferenceKey;
 
-use self::activation::Rest;
-use super::{Outcome, behavior::Person};
+use super::{Outcome, behavior::Person, live::Posture};
 use crate::packages::{
     choose::Closeness,
     inputs::Inputs,
@@ -46,7 +45,7 @@ pub trait User: Person + Surroundings {
     /// Whether they are on a way.
     fn is_walking(&self) -> bool;
     /// How far they are in sitting or lying down.
-    fn rest(&self) -> Rest;
+    fn rest(&self) -> Posture;
     /// Whether they are in furniture. Those who ride do not count, nor those who are just getting in or out.
     fn is_resting(&self) -> bool;
     /// They get up, or stop getting into something.
