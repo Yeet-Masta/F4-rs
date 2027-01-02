@@ -1,5 +1,7 @@
 //! How fast actors move.
 
+pub mod names;
+
 use f4_formats::plugin::Tag;
 
 use crate::{FormType, record::Field};
