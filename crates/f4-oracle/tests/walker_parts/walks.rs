@@ -13,7 +13,7 @@ use f4_ai::movement::{
         sets::Set,
     },
 };
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, ops::Range};
 
 use f4_core::maths::{AngleOrder, rotation::from_angles};
 use f4_forms::FormId;
@@ -29,11 +29,12 @@ use f4_navigation::{
         facing::{FaceTarget, Viewer},
     },
     walk::{
-        Medium, Motion,
+        Medium, Motion, Step,
         angles::wrapped,
         correction::{Correction, Goal, Movement, Window},
         player::{Drive as PlayerDrive, Manner as PlayerManner, Player, Wish},
         saved::Saved,
+        speed,
         steering::Usual,
     },
 };
@@ -198,6 +199,8 @@ struct Both<'g> {
     seconds: f32,
     /// The kinds of all messages.
     told: Vec<MessageKind>,
+    /// Whether they turned along their path in the last frame while an animation moved them.
+    turned_along: bool,
     /// Where they were put last.
     warp: Option<(Vec3, Vec3)>,
 }
@@ -265,6 +268,7 @@ impl<'g> Both<'g> {
             town,
             seconds: 1.0 / 30.0,
             told: Vec::new(),
+            turned_along: false,
             warp: None,
         }
     }
@@ -333,16 +337,42 @@ impl<'g> Both<'g> {
 
     /// Whether only the last bits decide if somebody gives up their path.
     ///
-    /// Who turns where they stand for long enough did not want to go anywhere in the time that [`Progress`] remembers. What
-    /// is left of the sums is the error of many additions, and with half of these, they give up.
+    /// They do so once they have missed a certain part of the way that they wanted to go. Who turns where they stand for
+    /// long enough did not want to go anywhere in the time that [`Progress`] remembers, and with some settings, nobody may
+    /// miss anything. What is left of the sums is the error of many additions then.
     ///
     /// [`Progress`]: f4_navigation::avoid::progress::Progress
     fn is_undecided(&self) -> bool {
-        /// Where the game has how far they wanted to go.
+        /// Where the game has how far they were from where they wanted to be, and how far they wanted to go.
+        const MISSED: usize = 0x60;
         const WANTED: usize = 0x68;
         const ERROR: f32 = 0.05;
-        let helper = self.part("Static Avoider");
-        get::<f32>(helper, WANTED).abs() < ERROR && self.town.body.motion.speed == 0.0
+        let progress = self.part("Static Avoider");
+        let may_miss = get::<f32>(progress, WANTED) * self.settings.progress.tolerance;
+        (get::<f32>(progress, MISSED) - may_miss).abs() < ERROR
+    }
+
+    /// Whether only the last bits decide what somebody does in this frame.
+    ///
+    /// Then we do the same as the game with a body, or a frame, that is a last bit different. The slowest speed is a limit
+    /// at which somebody can stay for long. And who turns along their path while an animation moves them can look from
+    /// another place of it, as [`Theirs::is_same`] says. They still do so in the frame after that.
+    fn is_undecided_step(&mut self, before: &Controller<u32>, theirs: &Theirs) -> bool {
+        const PART: f32 = 2e-6;
+        let (town, seconds) = (self.town.clone(), self.seconds);
+        let as_slow = (before.last().step.motion.speed - speed::SLOWEST).abs() < 1e-3;
+        let mut others: Vec<_> = almost(&town).into_iter().map(|town| (town, seconds)).collect();
+        others.extend([1.0 - PART, 1.0 + PART].map(|part| (town.clone(), seconds * part)));
+        let is_same = others.into_iter().any(|(town, seconds)| {
+            self.ours = before.clone();
+            (self.town, self.seconds) = (town, seconds);
+            let other = with_ours!(self, |ours, person, scene| ours.next(person, false, scene));
+            let turn = if before.set() == Some(Set::AnimatedTurning) { theirs.turn } else { other.step.turn };
+            let other = Outcome { step: Step { turn, ..other.step }, ..other };
+            theirs.is_same(&other, self.ours.trip().stage(), before.set())
+        });
+        (self.town, self.seconds) = (town, seconds);
+        is_same || as_slow || self.turned_along
     }
 
     /// Checks that the same messages wait, and takes them all.
@@ -482,30 +512,17 @@ impl<'g> Both<'g> {
         );
         let before = self.ours.clone();
         let outcome = with_ours!(self, |ours, person, scene| ours.next(person, false, scene));
-        let stage = self.ours.trip().stage();
-        let theirs = get::<u32>(self.stage("Path Manager Stage"), 0x48);
-        if stage as u32 != theirs && self.is_undecided() {
-            return None;
-        }
-        assert_eq!(stage as u32, theirs, "{when}: {outcome:?}");
         let theirs = Theirs {
+            stage: get(self.stage("Path Manager Stage"), 0x48),
             direction: get(output, 0),
             turn: get(output, 0x10),
             speed: get(output, 0x20),
             push: get(pushed, 0),
             pushed_turn: get(pushed, 12),
         };
-        if !theirs.is_same(&outcome, before.set()) {
-            // With a body that is a last bit different, we would do the same as the game.
-            let town = self.town.clone();
-            for part in [1.0 - 2e-6, 1.0 + 2e-6] {
-                self.ours = before.clone();
-                self.town.body.turn *= part;
-                let other = with_ours!(self, |ours, person, scene| ours.next(person, false, scene));
-                if theirs.is_same(&other, before.set()) {
-                    return None;
-                }
-                self.town = town.clone();
+        if !theirs.is_same(&outcome, self.ours.trip().stage(), before.set()) {
+            if self.is_undecided() || self.is_undecided_step(&before, &theirs) {
+                return None;
             }
             panic!("{when}: {outcome:?}\n{theirs:?}\n{:?}\n{:?}", self.town, self.ours.parts.follower.part);
         }
@@ -518,6 +535,7 @@ impl<'g> Both<'g> {
             put(stage, SPEED, drift.velocity());
             put(stage, TOTAL, drift.total.translation);
         }
+        self.turned_along = before.set() == Some(Set::AnimatedTurning);
         self.read_mail(when);
         let step = outcome.step;
         let body = &mut self.town.body;
@@ -534,9 +552,38 @@ impl<'g> Both<'g> {
     }
 }
 
+/// The same town, but for the last bits of whoever walks there. If one of these does the same as in the game, only rounding
+/// decides.
+fn almost(town: &Town) -> Vec<Town> {
+    const PART: f32 = 2e-6;
+    const ANGLE: f32 = 2e-6;
+    const LENGTH: f32 = 2e-4;
+    /// This speed is a difference of positions, divided by the seconds of a frame.
+    const SPEED: f32 = 1e-3;
+    let changes: [fn(&mut Town, f32); 7] = [
+        |town, sign| town.body.turn *= 1.0 + sign * PART,
+        |town, sign| town.body.motion.speed *= 1.0 + sign * PART,
+        |town, sign| town.body.angles.z += sign * ANGLE,
+        |town, sign| town.body.motion.direction.z += sign * ANGLE,
+        |town, sign| town.body.position.x += sign * LENGTH,
+        |town, sign| town.body.position.y += sign * LENGTH,
+        |town, sign| town.current_speed += sign * SPEED,
+    ];
+    let both = [-1.0, 1.0].into_iter();
+    both.flat_map(|sign| {
+        changes.map(|change| {
+            let mut other = town.clone();
+            change(&mut other, sign);
+            other
+        })
+    })
+    .collect()
+}
+
 /// What the game says that somebody does.
 #[derive(Clone, Copy, Debug)]
 struct Theirs {
+    stage: u32,
     direction: Vec3,
     turn: Vec3,
     speed: f32,
@@ -545,8 +592,10 @@ struct Theirs {
 }
 
 impl Theirs {
-    fn is_same(&self, ours: &Outcome, set: Option<Set>) -> bool {
+    fn is_same(&self, ours: &Outcome, stage: TripStage, set: Option<Set>) -> bool {
         const TOLERANCE: f32 = 1e-3;
+        /// In units per second, squared.
+        const NEARLY_STILL: f32 = 0.5;
         /// Velocities are differences of positions, divided by the seconds of a frame.
         const VELOCITY: f32 = 2e-2;
         /// Who is moved by an animation and turns along their path is seen at its closest place. In the game, that is
@@ -555,7 +604,11 @@ impl Theirs {
         let velocity = if set == Some(Set::AnimatedTurning) { SEARCHED_AGAIN } else { VELOCITY };
         let Outcome { step, push, .. } = ours;
         let off = Vec3::from((step.motion.direction - self.direction).to_array().map(wrapped));
-        (step.motion.speed - self.speed).abs() <= TOLERANCE * self.speed.max(1.0)
+        // Who comes to a stop has a speed like the root of the way that is left, and the last bits of that count much then.
+        let is_as_fast = (step.motion.speed - self.speed).abs() <= TOLERANCE * self.speed.max(1.0)
+            || (step.motion.speed.powi(2) - self.speed.powi(2)).abs() <= NEARLY_STILL;
+        is_as_fast
+            && stage as u32 == self.stage
             && (self.speed == 0.0 || off.abs().max_element() <= TOLERANCE)
             && step.turn.abs_diff_eq(self.turn, TOLERANCE * self.turn.length().max(1.0))
             && push.velocity.abs_diff_eq(self.push, velocity)
@@ -576,15 +629,19 @@ fn any_neighbor(choices: &mut Choices, who: u32, around: Vec3) -> Neighbor<FormI
     }
 }
 
-#[test]
-#[ignore = "needs the game's executable"]
-fn people_walk_in_the_same_way() {
+/// How many walks to make: these, or 5,000 if `F4_ALL_WALKS` is set.
+fn walks(usual: u32) -> u32 {
+    if std::env::var_os("F4_ALL_WALKS").is_some() { 5_000 } else { usual }
+}
+
+/// Lets people walk along one path after the other. Gives how many frames they were at a goal, how many frames there were,
+/// and how many walks are undecided.
+fn walk(seeds: Range<u32>) -> [u32; 3] {
     let mut game = game();
     let _stand_ins = StandIns::new(&mut game, &[&town::REPLACED]);
     theirs::make_sets(&game);
-    let walks = if std::env::var_os("F4_ALL_WALKS").is_some() { 5_000 } else { 150 };
     let (mut arrived, mut frames, mut undecided) = (0, 0, 0);
-    for seed in 0..walks {
+    for seed in seeds {
         original::begin();
         let choices = &mut Choices::new(seed);
         let settings = settings(&game, if seed % 4 == 0 { seed } else { 0 });
@@ -622,8 +679,16 @@ fn people_walk_in_the_same_way() {
         }
         assert!(is_complete(), "{seed}");
     }
+    [arrived, frames, undecided]
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn people_walk_in_the_same_way() {
+    let walks = walks(150);
+    let [arrived, frames, undecided] = walk(0..walks);
     println!("{arrived} of {frames} frames at the goal, {undecided} walks undecided");
-    assert!(undecided * 10 < walks, "{undecided} of {walks}");
+    assert!(arrived > walks && undecided * 20 < walks, "{arrived}, {undecided} of {walks}");
 }
 
 /// What an animation is to do, by a fixed way or to a place.
@@ -655,15 +720,14 @@ fn any_correction(choices: &mut Choices, town: &Town) -> Option<Correction> {
     }
 }
 
-#[test]
-#[ignore = "needs the game's executable"]
-fn others_move_people_in_the_same_way() {
+/// Lets scripts, animations and paths move people by turns. Gives how many frames of each set there were, and how many walks
+/// are undecided.
+fn be_moved(seeds: Range<u32>) -> (BTreeMap<Set, u32>, u32) {
     let mut game = game();
     let _stand_ins = StandIns::new(&mut game, &[&town::REPLACED]);
     theirs::make_sets(&game);
-    let walks = if std::env::var_os("F4_ALL_WALKS").is_some() { 5_000 } else { 200 };
     let (mut seen, mut undecided) = (BTreeMap::new(), 0);
-    for seed in 0..walks {
+    for seed in seeds {
         original::begin();
         let choices = &mut Choices::new(seed);
         let settings = settings(&game, 0);
@@ -707,15 +771,24 @@ fn others_move_people_in_the_same_way() {
         }
         assert!(is_complete(), "{seed}");
     }
+    (seen, undecided)
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn others_move_people_in_the_same_way() {
+    let walks = walks(200);
+    let (seen, undecided) = be_moved(0..walks);
     println!("{seen:?}, {undecided} undecided");
-    assert!(undecided * 10 < walks, "{undecided} of {walks}");
+    assert!(seen.len() == 9 && seen.values().all(|&frames| frames > 1_000), "{seen:?}");
+    assert!(undecided * 20 < walks, "{undecided} of {walks}");
 }
 
 /// How many frames of each set there were, how often each message came, and how many walks are undecided.
 type Counts = (BTreeMap<Set, u32>, BTreeMap<&'static str, u32>, u32);
 
 /// Lets people fly, or walk and fly, and go away and come back in between.
-fn come_and_go(seeds: std::ops::Range<u32>) -> Counts {
+fn come_and_go(seeds: Range<u32>) -> Counts {
     let mut game = game();
     let _stand_ins = StandIns::new(&mut game, &[&town::REPLACED]);
     theirs::make_sets(&game);
@@ -777,9 +850,9 @@ fn come_and_go(seeds: std::ops::Range<u32>) -> Counts {
 #[test]
 #[ignore = "needs the game's executable"]
 fn people_fly_and_travel_in_the_same_way() {
-    let walks = if std::env::var_os("F4_ALL_WALKS").is_some() { 5_000 } else { 300 };
+    let walks = walks(300);
     let (seen, told, undecided) = come_and_go(0..walks);
     println!("{seen:?}, {told:?}, {undecided} undecided");
     assert!([Set::Walks, Set::Flies, Set::Travels, Set::FliesFar].iter().all(|set| seen[set] > 1_000), "{seen:?}");
-    assert!(undecided * 10 < walks, "{undecided} of {walks}");
+    assert!(undecided * 20 < walks, "{undecided} of {walks}");
 }

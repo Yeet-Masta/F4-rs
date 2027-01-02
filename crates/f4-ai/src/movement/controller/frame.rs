@@ -95,7 +95,7 @@ impl<A: Copy> Controller<A> {
         scene: &mut Scene<'_, M, H>,
         deeds: &mut Vec<Deed>,
     ) {
-        let (answer, last) = (self.answer.take(), self.last);
+        let answer = self.answer.take();
         let (trip, mut company) = self.company(person, scene);
         if let Some((round, answer)) = answer {
             trip.answer(round, answer, &mut company);
@@ -106,7 +106,7 @@ impl<A: Copy> Controller<A> {
             return;
         }
         let running = company.running(Stage::Paths);
-        let verdicts: Vec<_> = running.iter().map(|&part| company.verdict(part, &last, deeds)).collect();
+        let verdicts: Vec<_> = running.iter().map(|&part| company.verdict(part, deeds)).collect();
         if trip.judge(&verdicts, &mut company) {
             deeds.extend(verdicts.into_iter().filter_map(|verdict| match verdict {
                 Verdict::Fail(trouble) => trouble.map(Deed::Avoid),

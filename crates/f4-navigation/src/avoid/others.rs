@@ -132,7 +132,7 @@ pub struct Going<'a> {
     pub path: Option<&'a dyn Path>,
     /// How far it is to where they will stop.
     pub to_stop: f32,
-    /// How fast they really get ahead.
+    /// How fast they were to move in the last frame.
     pub current_speed: f32,
     /// Whether they dodge others who move.
     pub dodges: bool,

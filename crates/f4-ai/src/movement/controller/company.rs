@@ -56,6 +56,7 @@ pub(super) struct Company<'c, 's, M: PathAnimations, H> {
     pub(super) parts: &'c mut Parts<M::Animation>,
     pub(super) planner: &'c mut Planner,
     pub(super) drift: &'c Drift,
+    pub(super) last: &'c LastStep,
     pub(super) mail: &'c mut Mailbox,
     pub(super) person: &'c Person<'c>,
     pub(super) scene: &'c mut Scene<'s, M, H>,
@@ -180,7 +181,8 @@ impl<M: PathAnimations, H> Company<'_, '_, M, H> {
         let going = others::Going {
             path: path.as_ref().map(|path| path as &dyn Path),
             to_stop: follower.and_then(|follower| follower.stop_distance()).unwrap_or(0.0),
-            current_speed: self.person.current_speed,
+            // Not how fast they really got ahead: who is stopped by something still looks as far.
+            current_speed: self.last.step.motion.speed,
             dodges: self.person.evades,
             blocked: self.planner.evasion.blocked,
             is_searching: self.stage == TripStage::Searches,
@@ -297,7 +299,7 @@ impl<M: PathAnimations, H> Company<'_, '_, M, H> {
     }
 
     /// What a part says about the path.
-    pub(super) fn verdict(&mut self, part: Part, last: &LastStep, deeds: &mut Vec<Deed>) -> Verdict {
+    pub(super) fn verdict(&mut self, part: Part, deeds: &mut Vec<Deed>) -> Verdict {
         let settings = self.scene.settings;
         match part {
             Part::Follower => {
@@ -320,7 +322,7 @@ impl<M: PathAnimations, H> Company<'_, '_, M, H> {
             }
             Part::Progress => {
                 let mover = self.mover(self.person.body);
-                let wanted = Some(last.destination());
+                let wanted = Some(self.last.destination());
                 let verdict = self.parts.progress.part.next(&mover, wanted, &settings.progress);
                 if matches!(verdict, Verdict::Fail(_)) && settings.progress.tells_others {
                     self.mail.post(Message::Blocked);

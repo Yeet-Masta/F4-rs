@@ -238,6 +238,7 @@ impl<A: Copy> Controller<A> {
             parts: &mut self.parts,
             planner: &mut self.planner,
             drift: &self.drift,
+            last: &self.last,
             mail: &mut self.mail,
             person,
             scene,
