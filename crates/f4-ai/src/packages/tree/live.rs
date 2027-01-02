@@ -178,7 +178,6 @@ pub trait Resident: Person + Surroundings {
     fn idle_marker(&self, object: ReferenceKey) -> Option<&IdleMarker>;
     /// Which idles of a marker the person can play now, in the order of its record.
     fn possible_idles(&self, marker: ReferenceKey) -> Vec<Link<Idle>>;
-
     /// Whether the person can play any idle of a marker. Without idles, anybody can.
     fn has_idle_for(&self, marker: ReferenceKey) -> bool;
 
@@ -429,8 +428,6 @@ pub enum Deed<P> {
     StayIn(Area),
     /// They do not spend time anywhere.
     LeaveArea,
-    /// They do not fill a scene any more, if they did.
-    StopFillingScene,
     /// They close their eyes.
     CloseEyes,
 

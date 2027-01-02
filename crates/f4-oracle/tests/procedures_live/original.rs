@@ -1089,9 +1089,8 @@ thread_local! {
 extern "win64" fn power_armor_label() -> Object {
     POWER_ARMOR.with(|&label| label)
 }
-extern "win64" fn fill_scene_no_more(_: Object, _: Object) {
-    with(|stage| stage.act(Deed::StopFillingScene));
-}
+/// Stands for what takes people from the list of those who fill a scene. Nobody is ever added to it.
+extern "win64" fn fill_scene_no_more(_: Object, _: Object) {}
 extern "win64" fn give_up_path(_: Object) {
     with(|stage| stage.act(Deed::GiveUpPath));
 }

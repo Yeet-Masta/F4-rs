@@ -368,7 +368,6 @@ impl<P: Clone + PartialEq, U, S> Sandbox<P, U, S> {
     /// The place that they have stays reserved. The original wants to free it, but asks for that in the name of nobody,
     /// and only who has reserved a place can free it.
     pub fn stop(&self, person: &mut impl Resident<Path = P>) {
-        person.act(Deed::StopFillingScene);
         self.stop_doing(person);
         if self.doing.is_some() {
             person.act(Deed::LeaveArea);

@@ -6,7 +6,7 @@ use f4_ai::packages::{
         Outcome,
         live::{
             Target,
-            loading::{Arrival, Whereabouts, whereabouts_at_rest},
+            loading::{Loaded, Whereabouts, whereabouts_at_rest},
             meal::Food,
             rest::Rest,
         },
@@ -24,7 +24,7 @@ use super::{
     world::{Chance, ME, PLACES, World},
 };
 
-impl Arrival for World {
+impl Loaded for World {
     fn is_drawn(&self) -> bool {
         self.is_drawn
     }

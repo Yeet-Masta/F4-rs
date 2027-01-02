@@ -34,7 +34,7 @@ pub enum Whereabouts {
 }
 
 /// What else one has to know of somebody who is loaded.
-pub trait Arrival: Resident {
+pub trait Loaded: Resident {
     /// Whether the person has a model already.
     fn is_drawn(&self) -> bool;
     /// Whether an object has a model already, or is in a cell that is nearly loaded.
@@ -55,7 +55,7 @@ pub trait Arrival: Resident {
 /// are, as those who sit there already.
 ///
 /// Who flies, and wants to sit on a perch, is there.
-pub fn whereabouts_at_rest(input: u8, sleeps: bool, person: &mut impl Arrival) -> Option<Whereabouts> {
+pub fn whereabouts_at_rest(input: u8, sleeps: bool, person: &mut impl Loaded) -> Option<Whereabouts> {
     let target = Target::Input(input);
     if !sleeps {
         let uses = |furniture: Option<ReferenceKey>, person: &_| {
@@ -76,7 +76,7 @@ pub fn whereabouts_at_rest(input: u8, sleeps: bool, person: &mut impl Arrival) -
 impl<P: Clone + PartialEq, U> Rest<P, U> {
     /// Lets somebody sit or lie there at once, as nobody saw how they got there. This is only for those who are loaded
     /// into furniture.
-    pub fn settle<R: Arrival<Path = P, Use = U>>(&self, person: &mut R) -> Outcome {
+    pub fn settle<R: Loaded<Path = P, Use = U>>(&self, person: &mut R) -> Outcome {
         if self.sleeps && person.is_walking() {
             return Outcome::Continues;
         }
@@ -107,7 +107,7 @@ impl<P: Clone + PartialEq, U> Rest<P, U> {
     }
 }
 
-fn can_settle(furniture: ReferenceKey, person: &impl Arrival) -> bool {
+fn can_settle(furniture: ReferenceKey, person: &impl Loaded) -> bool {
     let space = |key| person.presence(key).map(|presence| presence.space);
     person.presence(furniture).is_some_and(|presence| presence.kind == Kind::Furniture)
         && !person.is_disabled(furniture)
@@ -116,7 +116,7 @@ fn can_settle(furniture: ReferenceKey, person: &impl Arrival) -> bool {
 }
 
 /// The place that somebody gets: the one that they had, or the first that they can have.
-fn find_place(furniture: ReferenceKey, is_perch: bool, is_set_up: bool, person: &mut impl Arrival) -> Option<u32> {
+fn find_place(furniture: ReferenceKey, is_perch: bool, is_set_up: bool, person: &mut impl Loaded) -> Option<u32> {
     let own = person.place_in_furniture().filter(|&place| {
         is_set_up && person.furniture() == Some(furniture) && person.user(furniture, place, true) == Some(person.me())
     });
@@ -129,7 +129,7 @@ fn find_place(furniture: ReferenceKey, is_perch: bool, is_set_up: bool, person: 
     }
 }
 
-fn reserve_any(furniture: ReferenceKey, person: &mut impl Arrival) -> Option<u32> {
+fn reserve_any(furniture: ReferenceKey, person: &mut impl Loaded) -> Option<u32> {
     let places = person.places_to_be_in(furniture);
     places.into_iter().find(|&place| person.reserve(furniture, place, true))
 }
@@ -140,7 +140,7 @@ impl<P: Clone + PartialEq, U, S> Sandbox<P, U, S> {
     /// # Errors
     ///
     /// If there is no area to be in. Then the procedure has failed.
-    pub fn whereabouts<R: Arrival<Path = P, Use = U, Stroll = S>>(
+    pub fn whereabouts<R: Loaded<Path = P, Use = U, Stroll = S>>(
         &mut self,
         options: Options,
         area: impl FnOnce() -> Option<Area>,
@@ -166,7 +166,7 @@ impl<P: Clone + PartialEq, U, S> Sandbox<P, U, S> {
     }
 
     /// Lets somebody use furniture at once, if they choose some. This is only for those who are loaded into furniture.
-    pub fn settle<R: Arrival<Path = P, Use = U, Stroll = S>>(
+    pub fn settle<R: Loaded<Path = P, Use = U, Stroll = S>>(
         &mut self,
         options: Options,
         area: impl FnOnce() -> Option<Area>,
@@ -203,12 +203,12 @@ impl<P: Clone + PartialEq, U, S> Sandbox<P, U, S> {
 #[error("there is no area to spend time in")]
 pub struct NoArea;
 
-fn is_a(kind: Kind, object: ReferenceKey, person: &impl Arrival) -> bool {
+fn is_a(kind: Kind, object: ReferenceKey, person: &impl Loaded) -> bool {
     person.presence(object).is_some_and(|presence| presence.kind == kind)
 }
 
 /// Whether somebody is in the room of an area. Outdoors, the worlds have to be the same.
-fn is_in_same_space(area: &Area, person: &impl Arrival) -> bool {
+fn is_in_same_space(area: &Area, person: &impl Loaded) -> bool {
     let room = |space: Option<Space>| -> Option<Link<Cell>> {
         match space? {
             Space::Room(room) => Some(room),
