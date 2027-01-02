@@ -19,7 +19,6 @@ pub mod at {
     pub const SIDES: usize = 0x08;
     pub const BODIES: usize = 0x20;
     pub const POINTS: usize = 0x38;
-    pub const PIVOT: usize = 0x50;
     pub const EXTENT: usize = 0x60;
     pub const SINK_DEPTH: usize = 0x80;
     pub const FOOT: usize = 0x84;

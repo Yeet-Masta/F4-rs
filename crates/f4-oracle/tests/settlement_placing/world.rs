@@ -9,7 +9,7 @@ use f4_formats::{
 };
 use f4_gameplay::settlement::{
     placement::{ClearLimits, KeepsClear},
-    placing::{self, Block, Kind, Neighbor, Soil, Surroundings, Traits, View},
+    placing::{self, Block, Kind, Member, Neighbor, Soil, Surroundings, Traits, View},
     snapping::Point,
 };
 use f4_oracle::data;
@@ -84,7 +84,7 @@ impl Description {
         };
         let points = points.flatten().map(named).collect();
         let blocks = blocks(&blueprint);
-        let bounds = blocks.iter().map(|block| bounds_of(block)).fold(Bounds::EMPTY, Bounds::with);
+        let bounds = blocks.iter().map(bounds_of).fold(Bounds::EMPTY, Bounds::with);
         let ball = (bounds.center(), bounds.half_size().length());
         let traits = Traits::default();
         let kind = Kind::Solid { is_stackable: true };
@@ -124,6 +124,16 @@ impl Description {
             let name = std::mem::replace(&mut self.points[index].name, "P-WS-AutoPlace".to_owned());
             self.renamed = Some((index, name));
         }
+    }
+
+    /// Makes a thing of it that is no part of a building: its mesh has no points.
+    pub fn remove_points(&mut self) {
+        self.renamed = None;
+        self.points.clear();
+    }
+
+    pub fn has_points(&self) -> bool {
+        !self.points.is_empty()
     }
 
     /// The point that got another name than in the file.
@@ -198,12 +208,16 @@ pub fn soil(surface: u32) -> Soil {
 /// Something that stands in our world.
 #[derive(Debug)]
 pub struct Thing {
-    pub name: String,
     pub kind: Kind,
     pub place: Transform,
     pub bounds: Bounds,
     points: Vec<Point<'static>>,
     traits: Traits,
+    bodies: Bodies,
+    /// Whether it can be built.
+    pub is_buildable: bool,
+    /// What it stands on, and goes along with.
+    pub on: Option<usize>,
 }
 
 /// Our world.
@@ -266,15 +280,37 @@ impl Ours {
             name: String::leak(point.name.to_owned()),
             ..point
         });
+        let places = self.places(&bodies);
         self.things.push(Thing {
-            name: what.name.clone(),
             kind: what.kind,
             place,
             bounds: what.bounds,
             points: points.collect(),
             traits: what.traits,
+            bodies,
+            is_buildable: false,
+            on: None,
         });
-        self.places(&bodies)
+        places
+    }
+
+    /// Takes the bodies of something out of the world.
+    pub fn lift(&mut self, thing: usize) {
+        self.things[thing].bodies.leave(&mut self.engine);
+    }
+
+    /// What is asked about a thing that could be moved with others.
+    pub fn member(&self, number: usize) -> Option<Member<usize>> {
+        let thing = self.things.get(number)?;
+        let bodies = thing.bodies.bodies_below(&self.engine, 0);
+        Some(Member {
+            place: thing.place,
+            bounds: thing.bounds,
+            boxes: bodies.into_iter().filter_map(|body| Some(Physics::body(&self.engine, body)?.bounds)).collect(),
+            carries: (0..self.things.len()).filter(|&other| self.things[other].on == Some(number)).collect(),
+            comes_along: thing.is_buildable,
+            can_come: thing.is_buildable && thing.on.is_none(),
+        })
     }
 }
 
@@ -290,7 +326,7 @@ impl Surroundings for Ours {
     }
 
     fn neighbor(&self, thing: usize) -> Option<Neighbor<'_>> {
-        let Thing { kind, place, bounds, points, traits, .. } = self.things.get(thing)?;
+        let Thing { kind, place, bounds, points, traits, is_buildable, .. } = self.things.get(thing)?;
         Some(Neighbor {
             kind: *kind,
             place: *place,
@@ -300,7 +336,7 @@ impl Surroundings for Ours {
             ignores_others: false,
             is_member: true,
             is_carried: false,
-            takes_along: false,
+            takes_along: *is_buildable && *kind != Kind::Other,
             clear: traits.clear,
         })
     }

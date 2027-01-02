@@ -1,10 +1,10 @@
 //! Things that go along with the one that the player moves: what stands on it, or everything that it touches.
 
 use f4_core::maths::{AngleOrder, Transform, rotation::to_angles};
-use f4_physics::{Bounds, METER, Sought};
+use f4_physics::{Bounds, METER, Near, Pose, Sought};
 use glam::Vec3;
 
-use super::{Surroundings, hold::standing};
+use super::{Surroundings, add_new, hold::standing, item::block_around};
 
 /// A thing that could be moved together with others.
 #[derive(Clone, Debug, PartialEq)]
@@ -15,11 +15,24 @@ pub struct Member<T> {
     pub bounds: Bounds,
     /// The boxes around its bodies, in the world.
     pub boxes: Vec<Bounds>,
-    /// What stands on it, and goes along with it anyway.
+    /// What stands on it.
     pub carries: Vec<T>,
+    /// Whether it goes along with what it stands on: it can be built, carried or scrapped for components. Anything else
+    /// is [hidden](Load::hidden).
+    pub comes_along: bool,
     /// Whether it can be chosen: it belongs to the settlement, can be built, stands on no other thing, and is neither
     /// a wire nor somebody who walks.
     pub can_come: bool,
+}
+
+/// What stands on a thing that is moved, and on that.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Load<T> {
+    /// What goes along.
+    pub things: Vec<T>,
+    /// What is hidden meanwhile. It comes back if the thing is put back, and is gone once it has
+    /// [moved](super::Origin::has_moved).
+    pub hidden: Vec<T>,
 }
 
 /// What the player moves at once.
@@ -27,11 +40,15 @@ pub struct Member<T> {
 pub struct Selection<T> {
     /// All of it, the first one included.
     pub things: Vec<T>,
+    /// What is hidden meanwhile, as for a [`Load`].
+    pub hidden: Vec<T>,
     /// The one that is put on the ground: of the lowest ones that which is nearest to the middle.
     pub lowest: T,
 }
 
 /// Chooses all things that touch `first`, those that touch them, and so on.
+///
+/// The original compares boxes around single triangles, so that it also chooses things that are a little further away.
 ///
 /// `member` says what a thing is like, or nothing if it is gone. Without others there is nothing to select.
 pub fn expand<S: Surroundings>(
@@ -46,7 +63,9 @@ pub fn expand<S: Surroundings>(
 
     let start = member(first).filter(|start| start.can_come)?;
     let mut things = vec![first];
-    add_carried(&mut things, &start, &member);
+    for thing in everything_on(first, &member) {
+        add_new(&mut things, thing);
+    }
     let corners = |member: &Member<S::Thing>| [member.bounds.min, member.bounds.max].map(|at| member.place.point(at));
     let [mut low, mut high] = corners(&start);
     let mut lowest = vec![(first, start.place.translation)];
@@ -54,9 +73,12 @@ pub fn expand<S: Surroundings>(
     while let Some(&thing) = things.get(next) {
         next += 1;
         for area in member(thing).map(|member| member.boxes).unwrap_or_default() {
-            let mut bodies = Vec::new();
-            around.physics().bodies_in(area.grown(GAP * METER), Sought::default(), &mut bodies);
-            for other in bodies.into_iter().filter_map(|body| around.owner(body)) {
+            let (shape, pose) = (block_around(area.grown(GAP * METER)), Pose::default());
+            let mut hits = Vec::new();
+            around
+                .physics()
+                .closest(&Near { shape: &shape, pose, distance: 0.0, sought: Sought::default() }, &mut hits);
+            for other in hits.into_iter().filter_map(|hit| around.owner(hit.body)) {
                 if things.contains(&other) {
                     continue;
                 }
@@ -80,18 +102,38 @@ pub fn expand<S: Surroundings>(
     let middle = (low + high).truncate() * 0.5;
     let distance = |place: Vec3| place.truncate().distance_squared(middle);
     let (lowest, _) = lowest.into_iter().min_by(|a, b| distance(a.1).total_cmp(&distance(b.1)))?;
-    (things.len() > 1).then_some(Selection { things, lowest })
+    if things.len() == 1 {
+        return None;
+    }
+    let mut all = Load { things, hidden: Vec::new() };
+    for thing in all.things.clone() {
+        let load = Load::of(thing, &member);
+        load.things.into_iter().for_each(|thing| add_new(&mut all.things, thing));
+        load.hidden.into_iter().for_each(|thing| add_new(&mut all.hidden, thing));
+    }
+    all.things.retain(|thing| !all.hidden.contains(thing));
+    Some(Selection { things: all.things, hidden: all.hidden, lowest })
 }
 
-/// Adds what stands on a thing, and what stands on that.
-fn add_carried<T: Copy + PartialEq>(things: &mut Vec<T>, member: &Member<T>, find: &impl Fn(T) -> Option<Member<T>>) {
-    for &thing in &member.carries {
-        if !things.contains(&thing) {
-            things.push(thing);
-            if let Some(member) = find(thing) {
-                add_carried(things, &member, find);
-            }
+/// All that stands on a thing, and on that.
+fn everything_on<T: Copy + PartialEq>(thing: T, member: &impl Fn(T) -> Option<Member<T>>) -> Vec<T> {
+    let mut found = vec![thing];
+    let mut next = 0;
+    while let Some(&thing) = found.get(next) {
+        next += 1;
+        for other in member(thing).map(|member| member.carries).unwrap_or_default() {
+            add_new(&mut found, other);
         }
+    }
+    found.split_off(1)
+}
+
+impl<T: Copy + PartialEq> Load<T> {
+    /// What stands on a thing that is taken up. `member` is as for [`expand`].
+    pub fn of(thing: T, member: &impl Fn(T) -> Option<Member<T>>) -> Self {
+        let comes = |thing: &T| member(*thing).is_some_and(|member| member.comes_along);
+        let (things, hidden) = everything_on(thing, member).into_iter().partition(comes);
+        Self { things, hidden }
     }
 }
 
@@ -158,7 +200,27 @@ mod tests {
 
     use glam::Vec3;
 
-    use super::Group;
+    use f4_core::maths::Transform;
+    use f4_physics::Bounds;
+
+    use super::{Group, Load, Member};
+
+    #[test]
+    fn what_cannot_be_built_is_hidden() {
+        // A lamp stands on a crate, which stands on a table, with a sheet of paper.
+        let member = |thing: &str| {
+            let (carries, comes_along) = match thing {
+                "table" => (vec!["crate", "paper"], true),
+                "crate" => (vec!["lamp"], true),
+                "lamp" => (Vec::new(), true),
+                _ => (Vec::new(), false),
+            };
+            let bounds = Bounds::EMPTY;
+            Some(Member { place: Transform::IDENTITY, bounds, boxes: Vec::new(), carries, comes_along, can_come: true })
+        };
+        let load = Load::of("table", &member);
+        assert_eq!(load, Load { things: vec!["crate", "lamp"], hidden: vec!["paper"] });
+    }
 
     #[test]
     fn what_stands_on_a_table_turns_with_it() {

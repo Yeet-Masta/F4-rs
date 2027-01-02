@@ -4,8 +4,10 @@
 //! The game's own functions ask its own physics engine, and ours ask [`f4_physics::Engine`] about the same bodies.
 //! Stand-ins answer what has nothing to do with places: actor values, forms, sounds and colors.
 
+mod falls;
 mod frames;
 mod grounds;
+mod groups;
 #[expect(dead_code, reason = "the tests of bodies use the rest")]
 #[path = "../bodies/original.rs"]
 mod havok;

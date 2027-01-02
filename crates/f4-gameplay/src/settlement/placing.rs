@@ -4,6 +4,7 @@
 //! [`Item`] is what does not change while a thing is held. [`Placing::frame`] finds its place in each picture. What is
 //! around it comes from [`Surroundings`].
 
+mod deal;
 mod frame;
 mod ground;
 mod group;
@@ -22,9 +23,10 @@ use f4_physics::{BodyKey, Bounds, Filter, Hit, Physics, Ray, Sought};
 use glam::Vec3;
 
 pub use self::{
+    deal::{Offer, Origin, Price, Settled, redundant_wires},
     frame::{Carried, Frame, Obstacle, Placing},
     ground::{Ceiling, Footing, Purpose},
-    group::{Follower, Group, Member, Selection, expand},
+    group::{Follower, Group, Load, Member, Selection, expand},
     hold::{Held, Hold, View},
     item::{Block, Description, Item, Traits},
     snap::{Joined, joined_at, shares_power_with},

@@ -133,6 +133,60 @@ fn height(number: f32) -> Option<f32> {
     (number != f32::MIN).then_some(number)
 }
 
+/// What differs between our ground and the game's.
+fn differences(both: &mut Both, ours: &Footing<usize>, info: Object) -> Vec<String> {
+    let mut wrong = Vec::new();
+    let mut same = |what: &str, ours: Option<f32>, theirs: f32| {
+        let theirs = height(theirs);
+        let is_same = match (ours, theirs) {
+            (Some(ours), Some(theirs)) => (ours - theirs).abs() < 0.3,
+            (ours, theirs) => ours == theirs,
+        };
+        if !is_same {
+            wrong.push(format!("{what}: ours {ours:?}, theirs {theirs:?}"));
+        }
+    };
+    same("height", ours.height, read(info, at::HEIGHT));
+    same("height in the middle", ours.height_in_middle, read(info, at::HEIGHT_IN_MIDDLE));
+    same("ceiling", ours.ceiling.as_ref().map(|ceiling| ceiling.height), read(info, at::CEILING));
+    same("sunk", ours.sunk, read(info, at::SUNK));
+    let mut equal = |what: &str, ours: String, theirs: String| {
+        if ours != theirs {
+            wrong.push(format!("{what}: ours {ours}, theirs {theirs}"));
+        }
+    };
+    let flags = [at::FITS_DEPTH, at::IS_GROUND, at::IS_UNSUPPORTED, at::IS_BLOCKED];
+    let flags = flags.map(|flag| read::<bool>(info, flag));
+    let own = [ours.fits_depth, ours.is_ground, ours.is_unsupported, ours.is_blocked];
+    equal("flags", format!("{own:?}"), format!("{flags:?}"));
+    let theirs: Vec<Object> = array(info, at::SUPPORTS);
+    let theirs: Vec<_> = theirs.into_iter().filter_map(|thing| both.number(thing)).collect();
+    equal("supports", format!("{:?}", ours.supports), format!("{theirs:?}"));
+    // The game keeps what it met before, and adds what it meets then. Ours has only what is nearest.
+    let things = [
+        (ours.rests_on, ours.rests_on_part, at::THING, at::PART),
+        (
+            ours.ceiling.as_ref().and_then(|ceiling| ceiling.thing),
+            ours.ceiling.as_ref().and_then(|ceiling| ceiling.part),
+            at::CEILING_THING,
+            at::CEILING_PART,
+        ),
+    ];
+    for (own, part, thing_at, part_at) in things {
+        let theirs = both.number(read(info, thing_at));
+        let their_part = both.owner(read(info, part_at));
+        let is_same = match (own, part) {
+            (Some(own), _) => theirs == Some(own),
+            (None, Some(_)) => their_part.is_some(),
+            (None, None) => theirs.is_none() && their_part.is_none(),
+        };
+        if !is_same {
+            equal("thing", format!("{own:?} {part:?}"), format!("{theirs:?} {their_part:?}"));
+        }
+    }
+    wrong
+}
+
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn the_same_ground_is_found() {
@@ -140,7 +194,7 @@ fn the_same_ground_is_found() {
     let parts = load(&PARTS);
     let game = prepare();
     let rules: Rules = game.settings(0);
-    let (mut found, mut inside, mut total, mut kept, mut others) = (0, 0, 0, 0, Vec::new());
+    let (mut found, mut inside, mut total, mut others) = (0, 0, 0, Vec::new());
     for scene in 0..100 {
         let mut both = Both::new(&game);
         surround(&mut both, &parts, &mut random);
@@ -194,58 +248,7 @@ fn the_same_ground_is_found() {
                     continue;
                 }
                 total += 1;
-                let mut wrong = Vec::new();
-                let mut same = |what: &str, ours: Option<f32>, theirs: f32| {
-                    let theirs = height(theirs);
-                    let is_same = match (ours, theirs) {
-                        (Some(ours), Some(theirs)) => (ours - theirs).abs() < 0.3,
-                        (ours, theirs) => ours == theirs,
-                    };
-                    if !is_same {
-                        wrong.push(format!("{what}: ours {ours:?}, theirs {theirs:?}"));
-                    }
-                };
-                same("height", ours.height, read(info, at::HEIGHT));
-                same("height in the middle", ours.height_in_middle, read(info, at::HEIGHT_IN_MIDDLE));
-                same("ceiling", ours.ceiling.map(|ceiling| ceiling.height), read(info, at::CEILING));
-                same("sunk", ours.sunk, read(info, at::SUNK));
-                let mut equal = |what: &str, ours: String, theirs: String| {
-                    if ours != theirs {
-                        wrong.push(format!("{what}: ours {ours}, theirs {theirs}"));
-                    }
-                };
-                let flags = [at::FITS_DEPTH, at::IS_GROUND, at::IS_UNSUPPORTED, at::IS_BLOCKED];
-                let flags = flags.map(|flag| read::<bool>(info, flag));
-                let own = [ours.fits_depth, ours.is_ground, ours.is_unsupported, ours.is_blocked];
-                equal("flags", format!("{own:?}"), format!("{flags:?}"));
-                let theirs: Vec<Object> = array(info, at::SUPPORTS);
-                let theirs: Vec<_> = theirs.into_iter().filter_map(|thing| both.number(thing)).collect();
-                equal("supports", format!("{:?}", ours.supports), format!("{theirs:?}"));
-                // The game keeps what it met before, and adds what it meets then. Ours has only what is nearest.
-                let things = [
-                    (ours.rests_on, ours.rests_on_part, at::THING, at::PART),
-                    (
-                        ours.ceiling.and_then(|ceiling| ceiling.thing),
-                        ours.ceiling.and_then(|ceiling| ceiling.part),
-                        at::CEILING_THING,
-                        at::CEILING_PART,
-                    ),
-                ];
-                for (own, part, thing_at, part_at) in things {
-                    let theirs = both.number(read(info, thing_at));
-                    let their_part = both.owner(read(info, part_at));
-                    let is_same = match (own, part) {
-                        (Some(own), _) => theirs == Some(own),
-                        (None, Some(_)) => their_part.is_some(),
-                        (None, None) => theirs.is_none() && their_part.is_none(),
-                    };
-                    if is_same {
-                        kept +=
-                            usize::from(own.is_some() == theirs.is_some() && part.is_some() == their_part.is_some());
-                    } else {
-                        equal("thing", format!("{own:?} {part:?}"), format!("{theirs:?} {their_part:?}"));
-                    }
-                }
+                let wrong = differences(&mut both, &ours, info);
                 found += usize::from(ours.height.is_some());
                 if !wrong.is_empty() {
                     others.push(format!(
@@ -256,7 +259,7 @@ fn the_same_ground_is_found() {
             }
         }
     }
-    println!("{inside} inside, {total} places, {found} with ground, {} others, {kept} with one thing", others.len());
+    println!("{inside} inside, {total} places, {found} with ground, {} others", others.len());
     others.iter().take(5).for_each(|other| println!("{other}"));
     // Where a ball meets an edge, it can be a little too steep to stand on in one of both worlds.
     assert!(found > 300 && others.len() * 40 <= total, "{} of {total}", others.len());

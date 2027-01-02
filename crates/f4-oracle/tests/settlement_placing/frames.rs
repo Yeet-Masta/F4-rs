@@ -22,7 +22,7 @@ use crate::{
 };
 
 /// Where the game keeps what it knows about the thing that is held.
-mod at {
+pub mod at {
     pub const ITEM: usize = 0x1_458d_fe60;
     pub const HELD: usize = 0x1_458d_f96c;
     pub const WORKBENCH: usize = 0x1_458d_fdbc;
@@ -48,14 +48,14 @@ mod at {
     pub const EXIT: usize = 0x1_458d_f5eb;
 }
 
-fn handle(stage: &Stage, reference: Object) -> u32 {
+pub fn handle(stage: &Stage, reference: Object) -> u32 {
     let mut handle = 0_u32;
     call!(stage.game, 0x1_4041_1410, fn(Object, &mut u32) -> Object, reference, &mut handle);
     handle
 }
 
 /// Lets the game begin to build something.
-fn begin(stage: &Stage, held: &Placed, workbench: Object) {
+pub fn begin(stage: &Stage, held: &Placed, workbench: Object) {
     call!(stage.game, 0x1_4024_1160, fn(Object), at::ITEM);
     write(at::HELD, 0, handle(stage, held.reference));
     write(at::WORKBENCH, 0, handle(stage, workbench));
@@ -75,7 +75,7 @@ fn begin(stage: &Stage, held: &Placed, workbench: Object) {
 }
 
 /// The number that the game has for what is wrong.
-fn status(obstacle: Option<Obstacle>) -> u8 {
+pub fn status(obstacle: Option<Obstacle>) -> u8 {
     match obstacle {
         Some(Obstacle::Unknown) => 0,
         None => 1,
@@ -92,11 +92,15 @@ fn status(obstacle: Option<Obstacle>) -> u8 {
     }
 }
 
-/// Where a part of a building would have to be to fit to one that stands there, if both have points that do.
-fn fitting(random: &mut Random, both: &Both, item: &Item<'_>, heading: f32) -> Option<Vec3> {
+/// Where a part of a building would have to be to fit to one that stands there, if both have points that do. `gone` is
+/// what does not stand there any more.
+pub fn fitting(random: &mut Random, both: &Both, item: &Item<'_>, heading: f32, gone: &[usize]) -> Option<Vec3> {
     let turn = |place: Vec3| f4_core::maths::rotation::from_angles(AngleOrder::Zxy, Vec3::Z * heading) * place;
     let mut places = Vec::new();
-    for thing in &both.ours.things {
+    for (number, thing) in both.ours.things.iter().enumerate() {
+        if gone.contains(&number) {
+            continue;
+        }
         for point in thing.points().iter().filter(|point| point.is_for_parts()) {
             let own = item.points.iter().filter(|own| names_fit(own.name, point.name));
             places.extend(own.map(|own| thing.place.point(point.place) - turn(own.place)));
@@ -110,7 +114,7 @@ fn first_view(random: &mut Random, both: &Both, item: &Item<'_>, hold: &Hold) ->
     let (heading, pitch) = (random.between(0.0, TAU), random.between(-0.6, 0.3));
     let noise = Vec3::from_array(std::array::from_fn(|_| random.signed_unit() * 40.0));
     let things = &both.ours.things;
-    let goal = fitting(random, both, item, heading).unwrap_or_else(|| {
+    let goal = fitting(random, both, item, heading, &[]).unwrap_or_else(|| {
         let thing = &things[random.below(things.len() as u32) as usize];
         thing.place.point(thing.bounds.center().with_z(thing.bounds.max.z))
     });
@@ -120,13 +124,13 @@ fn first_view(random: &mut Random, both: &Both, item: &Item<'_>, hold: &Hold) ->
 }
 
 /// The next view of somebody who walks and looks around.
-fn next_view(random: &mut Random, before: &View) -> View {
+pub fn next_view(random: &mut Random, before: &View) -> View {
     let step = Vec3::new(random.signed_unit(), random.signed_unit(), 0.0) * 12.0;
     let pitch = before.direction.z.asin() + random.signed_unit() * 0.05;
     look(before.place + step, before.heading + random.signed_unit() * 0.08, pitch.clamp(-1.2, 1.0))
 }
 
-fn look(place: Vec3, heading: f32, pitch: f32) -> View {
+pub fn look(place: Vec3, heading: f32, pitch: f32) -> View {
     View { place, direction: direction(heading, pitch), heading, player: place - Vec3::Z * 120.0, eyes: place.z }
 }
 
@@ -189,10 +193,15 @@ fn held_things_go_to_the_same_places() {
     for scene in 0..250 {
         let mut both = Both::new(&game);
         surround(&mut both, &parts, &mut random);
-        let workbench = original::make_thing(&game, f4_forms::FormId(0x50), 0);
-        write(workbench, crate::stage::CELL, both.stage.cell);
+        let workbench = both.stage.open_workshop();
+        for placed in &both.placed {
+            both.stage.link(placed.reference, workbench, original::known::ITEM);
+        }
         let mut what: Description = parts[random.below(parts.len() as u32) as usize].clone();
         vary(&mut what, &mut random);
+        if random.below(4) == 0 {
+            what.remove_points();
+        }
         let held = both.stage.add(0x100, &what, Vec3::Z * 1500.0, Vec3::ZERO, true);
         let points = what.points();
         let item = Item::new(&what.when_taken(&points, held.transform()), &rules);

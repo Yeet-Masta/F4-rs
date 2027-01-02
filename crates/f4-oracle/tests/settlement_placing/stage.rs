@@ -1,7 +1,7 @@
 //! The game's side: a cell with real meshes, whose references and physics are the game's own.
 
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     ffi::{CStr, c_void},
     sync::{Mutex, MutexGuard, Once, OnceLock, PoisonError},
 };
@@ -11,7 +11,7 @@ use f4_formats::plugin::Tag;
 use f4_forms::FormId;
 use f4_gameplay::settlement::{
     placement::Ground,
-    placing::{Kind, View},
+    placing::{Kind, Loose, View},
 };
 use f4_oracle::game::Game;
 use glam::{Mat3, Vec3, Vec4};
@@ -55,6 +55,8 @@ pub mod known {
     /// What a thing has to stand on: only dirt, only water, or water too.
     pub const GROUND: [usize; 3] = [0x1_458e_0100, 0x1_458e_0090, 0x1_458e_00c8];
     pub const CLEAR: usize = 0x1_458e_0020;
+    /// What links a thing to that on which it stands.
+    pub const STANDS_ON: usize = 0x1_458d_f790;
 }
 
 /// What a cell is like, besides what stands in it. Both sides ask this.
@@ -87,7 +89,13 @@ struct Scene {
     world: Object,
     cell: Object,
     /// What the cell is like.
-    pub area: Area,
+    area: Area,
+    /// What can be built.
+    buildable: HashSet<Object>,
+    /// What the game did with things that stood on nothing any more.
+    fates: Vec<(Object, Loose)>,
+    /// What the game joined to share power without a wire.
+    joined: Vec<(Object, Object)>,
 }
 
 fn scene() -> MutexGuard<'static, Scene> {
@@ -181,12 +189,53 @@ extern "win64" fn set_place(thing: Object, place: &[f32; 3]) {
     write(thing, PLACE, *place);
 }
 
+extern "win64" fn set_angles(thing: Object, angles: &[f32; 3]) {
+    write(thing, ANGLES, *angles);
+}
+
 extern "win64" fn set_angle<const AXIS: usize>(thing: Object, angle: f32) {
     write(thing, ANGLES + AXIS * 4, angle);
 }
 
 extern "win64" fn water_of_thing(_: Object) -> f32 {
     scene().area.water.unwrap_or(f32::MIN)
+}
+
+extern "win64" fn can_be_built(_: Object, thing: Object) -> bool {
+    scene().buildable.contains(&thing)
+}
+
+extern "win64" fn can_be_moved(thing: Object) -> bool {
+    scene().buildable.contains(&thing)
+}
+
+/// The flag of references that are hidden.
+const IS_HIDDEN: u32 = 1 << 11;
+const FLAGS: usize = 0x10;
+
+extern "win64" fn hide(thing: Object) {
+    write(thing, FLAGS, read::<u32>(thing, FLAGS) | IS_HIDDEN);
+}
+
+extern "win64" fn show(thing: Object, _: bool) {
+    write(thing, FLAGS, read::<u32>(thing, FLAGS) & !IS_HIDDEN);
+}
+
+extern "win64" fn delete(thing: Object) {
+    scene().fates.push((thing, Loose::Deleted));
+}
+
+extern "win64" fn store(_: Object, thing: &Object) {
+    scene().fates.push((*thing, Loose::Stored));
+}
+
+extern "win64" fn scrap(_: Object, thing: &Object) {
+    scene().fates.push((*thing, Loose::Scrapped));
+}
+
+extern "win64" fn join_power(_: Object, from: Object, to: Object, wire: Object) {
+    assert_eq!(wire, 0, "there are no wires");
+    scene().joined.push((from, to));
 }
 
 /// The type of a base form.
@@ -215,7 +264,7 @@ pub struct Placed<'a> {
 /// Prepares the game for the stage. It stays like this for all tests of this program.
 pub fn prepare() -> MutexGuard<'static, Game> {
     let mut game = original::alone();
-    let stand_ins: [(usize, *const c_void); 33] = [
+    let stand_ins: [(usize, *const c_void); 59] = [
         (0x1_4040_8580, reference_of as _),
         (0x1_403b_49a0, world_of_cell as _),
         (0x1_4009_4f80, world_of_cell as _),
@@ -232,14 +281,11 @@ pub fn prepare() -> MutexGuard<'static, Game> {
         (0x1_4040_1640, nothing as _),
         (0x1_412b_e320, nothing as _),
         (0x1_401f_c580, nothing as _),
-        (0x1_401f_c6f0, nothing as _),
         (0x1_4021_1870, nothing as _),
         (0x1_4024_6fc0, nothing as _),
         (0x1_40d5_b500, nothing as _),
         (0x1_401e_82a0, nothing as _),
         (0x1_4020_e390, nothing as _),
-        (0x1_4020_fc00, nothing as _),
-        (0x1_4021_9d00, nothing as _),
         (0x1_4022_a340, nothing as _),
         (0x1_4021_5210, nothing as _),
         (0x1_401f_4960, is_thing_inside as _),
@@ -250,6 +296,37 @@ pub fn prepare() -> MutexGuard<'static, Game> {
         (0x1_4041_0b80, water_of_thing as _),
         (0x1_403b_4d90, nothing as _),
         (0x1_4020_1b10, nothing as _),
+        // Meshes for navigation, sounds in rooms, decals, places to sit, and what it means to be a part of the world.
+        (0x1_424d_75d0, nothing as _),
+        (0x1_424d_6c20, nothing as _),
+        (0x1_424d_7f60, nothing as _),
+        (0x1_401f_3100, nothing as _),
+        (0x1_4075_7710, nothing as _),
+        (0x1_4020_3f90, nothing as _),
+        (0x1_4018_1c20, nothing as _),
+        (0x1_4020_d990, nothing as _),
+        (0x1_401f_b390, nothing as _),
+        (0x1_4020_7a30, delete as _),
+        (0x1_4048_2a30, nothing as _),
+        (0x1_403f_8980, nothing as _),
+        // Who wants to know what is taken and moved.
+        (0x1_4022_9f80, nothing as _),
+        (0x1_4024_5dc0, nothing as _),
+        (0x1_4022_a020, nothing as _),
+        (0x1_4024_60c0, nothing as _),
+        (0x1_414c_0960, nothing as _),
+        (0x1_4022_a0c0, nothing as _),
+        (0x1_4024_63c0, nothing as _),
+        (0x1_401f_c6f0, nothing as _),
+        (0x1_401f_4c00, can_be_built as _),
+        (0x1_4020_e4d0, can_be_moved as _),
+        (0x1_4040_bd70, set_angles as _),
+        (0x1_4020_7b10, store as _),
+        (0x1_4020_84c0, scrap as _),
+        (0x1_40ae_1e90, nothing as _),
+        (0x1_401f_6e20, join_power as _),
+        (0x1_4020_e260, can_be_moved as _),
+        (0x1_4040_da90, show as _),
     ];
     for (address, function) in stand_ins {
         // SAFETY: the stand-ins have the signatures of the originals, or those that do nothing look at no argument.
@@ -264,7 +341,7 @@ pub fn prepare() -> MutexGuard<'static, Game> {
         {
             write(place, 0, value());
         }
-        for place in [known::MUST_SNAP_KEYWORD, known::CLEAR] {
+        for place in [known::MUST_SNAP_KEYWORD, known::CLEAR, known::STANDS_ON] {
             write(place, 0, game.create_form(Tag(*b"KYWD")).unwrap().address);
         }
         for (place, name) in POINTS {
@@ -314,7 +391,7 @@ impl<'a> Stage<'a> {
         let base = self.game.create_form(Tag(*b"STAT")).unwrap().address;
         write(base, FORM_TYPE, type_of(what.kind));
         let reference = original::make_thing(self.game, FormId(id), base);
-        let mesh = load(self.game, &what.file);
+        let mesh = load(self.game, &what.file, what.has_points());
         if let Some(point) = what.facing() {
             self.rename_point(&mesh, point);
         }
@@ -324,8 +401,8 @@ impl<'a> Stage<'a> {
         let loaded = room(0x100);
         write(loaded, ROOT, mesh.root.address());
         write(reference, LOADED, loaded);
-        let functions: [(usize, *const c_void); 3] =
-            [(0x460 / 8, root_of as _), (0x498 / 8, lowest as _), (0x4a0 / 8, highest as _)];
+        let functions: [(usize, *const c_void); 4] =
+            [(0x460 / 8, root_of as _), (0x498 / 8, lowest as _), (0x4a0 / 8, highest as _), (0x580 / 8, hide as _)];
         original::change_functions(reference, 0, &functions);
         {
             let mut scene = scene();
@@ -368,6 +445,11 @@ impl<'a> Stage<'a> {
         }
     }
 
+    /// Takes the bodies out of the world, as the game does with what it hides.
+    pub fn lift(&self, placed: &Placed) {
+        call!(self.game, 0x1_41d7_0d60, fn(Object, bool, bool), placed.mesh.root.address(), true, false);
+    }
+
     /// Puts the bodies to where the model is.
     pub fn sync(&self, placed: &Placed) {
         self.physics.put(placed.mesh.root);
@@ -394,8 +476,6 @@ impl<'a> Stage<'a> {
             (known::MUST_SNAP, number(traits.must_snap)),
             (known::STACKS_WHEN_SNAPPED, number(traits.stacks_when_snapped)),
         ];
-        let needs = [Ground::Dirt, Ground::Water, Ground::Any];
-        let grounds = (0..3).map(|place| (known::GROUND[place], number(traits.needs == needs[place])));
         let by_name = bounds.chain(others).map(|(place, number)| (original::known_form(place), number));
         let needs = [Ground::Dirt, Ground::Water, Ground::Any];
         let grounds =
@@ -408,6 +488,43 @@ impl<'a> Stage<'a> {
         if what.is_clear {
             world.keywords.insert((reference, original::known_form(known::CLEAR)));
         }
+    }
+
+    /// Makes the workshop that is open, with what it knows of its settlement.
+    pub fn open_workshop(&self) -> Object {
+        const MAKE_EXTRA: usize = 0x1_400a_9190;
+        const ADD_EXTRA: usize = 0x1_4004_2fa0;
+        let bench = original::make_thing(self.game, FormId(0x50), 0);
+        write(bench, CELL, self.cell);
+        original::world().keywords.insert((bench, original::known_form(original::known::WORKSHOP)));
+        let data = room(0x58);
+        call!(self.game, MAKE_EXTRA, fn(Object) -> Object, data);
+        call!(self.game, ADD_EXTRA, fn(Object, Object), original::extra(bench), data);
+        bench
+    }
+
+    /// Links a thing to another one, by a keyword that the game knows.
+    pub fn link(&self, thing: Object, to: Object, keyword: usize) {
+        call!(self.game, 0x1_4048_1020, fn(Object, Object, Object), thing, to, original::known_form(keyword));
+    }
+
+    /// What a thing is linked to.
+    pub fn linked(&self, thing: Object, keyword: usize) -> Object {
+        call!(self.game, 0x1_4048_1000, fn(Object, Object) -> Object, thing, original::known_form(keyword))
+    }
+
+    pub fn set_buildable(&self, thing: Object) {
+        scene().buildable.insert(thing);
+    }
+
+    /// What the game did since the last time with things that stood on nothing.
+    pub fn take_fates(&self) -> Vec<(Object, Loose)> {
+        std::mem::take(&mut scene().fates)
+    }
+
+    /// What the game has joined since the last time.
+    pub fn take_joined(&self) -> Vec<(Object, Object)> {
+        std::mem::take(&mut scene().joined)
     }
 
     pub fn set_area(&self, area: Area) {
@@ -447,8 +564,8 @@ impl<'a> Stage<'a> {
     }
 }
 
-/// Lets the game load a mesh with its points and bodies.
-fn load<'a>(game: &'a Game, file: &[u8]) -> scenes::Thing<'a> {
+/// Lets the game load a mesh with its bodies, and with its points or without.
+fn load<'a>(game: &'a Game, file: &[u8], has_points: bool) -> scenes::Thing<'a> {
     static READY: Once = Once::new();
     READY.call_once(|| {
         // The first mesh lets the game know the classes that bodies have.
@@ -458,8 +575,8 @@ fn load<'a>(game: &'a Game, file: &[u8]) -> scenes::Thing<'a> {
         call!(game, 0x1_41bb_a390, fn(*const i8, usize), class.as_ptr(), 0x1_41d6_77a0);
     });
     let is_wanted = |class: &str| {
-        let others = ["BSXFlags", "bhkNPCollisionObject", "bhkPhysicsSystem", "BSConnectPoint::Parents"];
-        matches!(class, "NiNode" | "BSFadeNode") || others.contains(&class)
+        let others = ["BSXFlags", "bhkNPCollisionObject", "bhkPhysicsSystem", "NiNode", "BSFadeNode"];
+        others.contains(&class) || has_points && class == "BSConnectPoint::Parents"
     };
     let root = game.load_scene(file.to_vec(), is_wanted);
     scenes::Thing { game, root, objects: root.all() }
@@ -487,8 +604,23 @@ impl Placed<'_> {
         Vec3::from_array(read(self.reference, ANGLES))
     }
 
+    /// Where it is, and how it is turned about the vertical axis.
+    pub fn pose(&self) -> (Vec3, f32) {
+        (self.place(), self.angles().z)
+    }
+
+    pub fn set_pose(&self, place: Vec3, heading: f32) {
+        write(self.reference, PLACE, place.to_array());
+        write(self.reference, ANGLES, self.angles().with_z(heading).to_array());
+    }
+
     pub fn transform(&self) -> Transform {
         Transform { rotation: from_angles(AngleOrder::Zxy, self.angles()), translation: self.place(), scale: 1.0 }
+    }
+
+    /// Whether the game hides it.
+    pub fn is_hidden(&self) -> bool {
+        read::<u32>(self.reference, FLAGS) & IS_HIDDEN != 0
     }
 
     /// Lets the model go to where the reference is.
