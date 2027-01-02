@@ -64,7 +64,7 @@ Pictures of seven weapons and frames of power armor and of four robots are in f4
 
 **44 errors were planted**, one at a time. 32 were found at once. Twelve were missed:
 
-- Seven about materials, bones and sequences that hardly any thing of the owner has: new hidden bones, bones that hang on nothing, sequences that move an object of another part (two), renamed objects of sequences, circles in files. And the color of parts before that of a material. They have tests now.
+- Seven about materials, bones and sequences that hardly any thing of the owner has: hidden bones that a part brings, bones that hang on nothing, sequences that move an object of another part (two), renamed objects of sequences, circles in files. And the color of parts before that of a material. They have tests now.
 - Four about materials: that a color stays, that a material has to be there, the materials of parts, and the second change of materials before parts are attached. The owner's parts have hardly any materials of their own, so the tests give some parts made-up ones, and the game decides.
 - One line that had no effect. It is gone.
 
