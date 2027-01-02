@@ -54,7 +54,7 @@ pub struct PlayedSequence {
 /// Where in a sequence one is.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum SequencePlace {
-    /// In seconds since it began. Whether it begins again at its end is known to the mesh.
+    /// In seconds since it began, which it does with the step after the graph came to it. Whether it begins again at its end is known to the mesh.
     Time(f32),
     /// As a part of its length, from 0 to 1.
     Part(f32),
@@ -169,7 +169,11 @@ impl Graph {
             let running = self.nodes.get(node)?;
             let Some(Kind::Sequence(sequence)) = running.home.kind() else { return None };
             let NodeState::Sequence { part, time_part, time } = running.state else { return None };
-            let place = if sequence.is_by_part { SequencePlace::Part(time_part) } else { SequencePlace::Time(time?) };
+            let place = if sequence.is_by_part {
+                SequencePlace::Part(time_part)
+            } else {
+                SequencePlace::Time(time.unwrap_or_default())
+            };
             Some(PlayedSequence { name: sequence.name.to_string(), part, place })
         };
         self.active.iter().flatten().filter_map(sequence).collect()

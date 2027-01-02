@@ -150,6 +150,13 @@ impl MachineState {
     }
 }
 
+impl Machine {
+    /// The transitions that lead away from a state.
+    fn ways(&self, state: usize) -> &[Way] {
+        self.states.get(state).map_or(&[], |state| &state.ways)
+    }
+}
+
 impl Window {
     fn is_by_time(&self) -> bool {
         self.enter_event.is_none() && self.exit_event.is_none()
@@ -299,7 +306,9 @@ impl Graph {
                 }
             }
         };
-        let is_enabled = |index: usize| machine.is_none_or(|machine| machine.states[index].is_enabled);
+        let is_enabled = |index: usize| {
+            machine.is_none_or(|machine| machine.states.get(index).is_some_and(|state| state.is_enabled))
+        };
         if self.state_index(home, wanted).is_some_and(is_enabled) {
             return Some(wanted);
         }
@@ -327,7 +336,7 @@ impl Graph {
         let Some(index) = self.state_index(&home, id) else { return };
         let Some(state) = self.nodes.machine_mut(node) else { return };
         if let Some(machine) = home.machine() {
-            first_windows(&machine.states[index].ways, &mut state.windows);
+            first_windows(machine.ways(index), &mut state.windows);
             first_windows(&machine.wildcards, &mut state.wildcard_windows);
         }
         if state.is_running {
@@ -416,7 +425,7 @@ impl Graph {
                     *is_open = window.is_open_at(time, seconds);
                 }
             };
-            change_windows(&machine.states[state.index].ways, &mut state.windows, pass);
+            change_windows(machine.ways(state.index), &mut state.windows, pass);
             change_windows(&machine.wildcards, &mut state.wildcard_windows, pass);
         }
         state.time += seconds;
@@ -438,7 +447,7 @@ impl Graph {
                 *is_open |= window.enter_event == Some(event);
                 *is_open &= window.exit_event != Some(event);
             };
-            change_windows(&machine.states[state.index].ways, &mut state.windows, pass);
+            change_windows(machine.ways(state.index), &mut state.windows, pass);
             change_windows(&machine.wildcards, &mut state.wildcard_windows, pass);
         }
         self.follow_ways(node, home, event, false);
@@ -646,7 +655,9 @@ impl Graph {
         if way.flags.contains(WayFlags::HAS_FROM_NESTED) && self.nested_state(node) != Some(way.from_nested) {
             return false;
         }
-        let is_enabled = self.state_index(home, way.to).is_some_and(|index| machine.states[index].is_enabled);
+        let is_enabled = self
+            .state_index(home, way.to)
+            .is_some_and(|index| machine.states.get(index).is_some_and(|state| state.is_enabled));
         is_enabled
             && (way.flags.contains(WayFlags::IGNORES_CONDITION)
                 || way.condition.as_ref().is_none_or(|condition| self.is_true(home, condition)))
@@ -656,7 +667,7 @@ impl Graph {
     fn best_ways(&mut self, node: NodeId, home: &Home, origin: Origin, wanted: Wanted) -> Vec<Candidate> {
         let Some(machine) = home.machine() else { return Vec::new() };
         let ways = match origin {
-            Origin::State(state) => &machine.states[state].ways,
+            Origin::State(state) => machine.ways(state),
             Origin::Any => &machine.wildcards,
         };
         let mut best = Vec::<Candidate>::new();
@@ -713,7 +724,7 @@ impl Graph {
 
     fn find_random_way(&mut self, node: NodeId, home: &Home, index: usize, wanted: Wanted) -> Option<Candidate> {
         let machine = home.machine()?;
-        let lists = [(Origin::State(index), &machine.states[index].ways), (Origin::Any, &machine.wildcards)];
+        let lists = [(Origin::State(index), machine.ways(index)), (Origin::Any, &machine.wildcards)];
         let mut possible = Vec::new();
         for (origin, ways) in lists {
             for (number, way) in ways.iter().enumerate() {

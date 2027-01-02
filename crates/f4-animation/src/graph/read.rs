@@ -480,9 +480,6 @@ impl Reader<'_> {
                 tag: None,
             });
         }
-        if states.is_empty() {
-            return Err(members.invalid("a state machine without states"));
-        }
         let state_variable = match optional_index(members.integer("syncVariableIndex")?) {
             Some(index) => {
                 let variable = self.variables.get(index);
