@@ -165,7 +165,9 @@ fn show_linked_locations(game: &mut Running<'_>, call: &Call<'_>) -> Option<()> 
 fn set_reflections(game: &mut Running<'_>, call: &Call<'_>, setting: &str, what: &str) -> Option<()> {
     let Some(&Argument::Number(power)) = call.arguments.first() else { return Some(()) };
     game.files.set_ini_setting(&format!("{setting}:SSLR"), &power.to_string());
-    say(game, &format!("Setting SSR {what} Power to {power:.4}"))
+    // The original shows more digits of this one.
+    let digits = if what == "Vertical Blur" { 6 } else { 4 };
+    say(game, &format!("Setting SSR {what} Power to {power:.digits$}"))
 }
 
 /// Says to which file the console writes. The released game does not write one.
