@@ -2,6 +2,7 @@
 //!
 //! - [`data`]: what it shows, as a tree of named values.
 //! - [`arm`]: the arm that carries it, which opens and closes it.
+//! - [`items`]: the player's things.
 //! - [`menu`]: its menu, and what the movie of the menu can call.
 //! - [`pages`]: which page is shown.
 //! - [`screen`]: how the picture flickers.
@@ -11,6 +12,7 @@
 
 pub mod arm;
 pub mod data;
+pub mod items;
 pub mod menu;
 pub mod pages;
 pub mod screen;
@@ -26,6 +28,8 @@ pub struct Pipboy {
     pub pages: pages::Pages,
     /// How its picture is disturbed.
     pub screen: screen::Settings,
+    /// What was chosen last among the player's things.
+    pub items: items::Choices,
 }
 
 impl Pipboy {
@@ -33,6 +37,7 @@ impl Pipboy {
     pub fn begin_game<E>(&mut self, sources: &mut [Box<dyn data::Source<E>>], engine: &E, is_new_game: bool) {
         data::refill(sources, &mut self.tree, engine, is_new_game);
         self.pages = pages::Pages::default();
+        self.items.begin_game();
     }
 }
 
