@@ -4,6 +4,7 @@
 #![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
 pub mod game;
+pub mod load;
 pub mod stage;
 
 pub use self::{game::Game, stage::Stage};

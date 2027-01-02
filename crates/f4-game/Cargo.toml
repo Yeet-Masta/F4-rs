@@ -8,7 +8,10 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+bitflags.workspace = true
+f4-formats.workspace = true
 f4-gameplay.workspace = true
+f4-save.workspace = true
 f4-script.workspace = true
 f4-ui.workspace = true
 

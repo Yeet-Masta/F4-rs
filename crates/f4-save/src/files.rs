@@ -162,7 +162,7 @@ impl Saves {
     /// A save was loaded. Who plays in it is played from now on.
     ///
     /// In survival, a save from leaving the game is deleted, as it is only there to go on once. Then the newest save
-    /// that is left is the [last](Self::last).
+    /// that the character still has is the [last](Self::last), or the one from before if there is none.
     ///
     /// # Errors
     ///
@@ -170,10 +170,13 @@ impl Saves {
     pub fn loaded(&mut self, name: &str, is_survival: bool) -> io::Result<()> {
         let character = name::character(name).unwrap_or_default();
         self.play(character);
-        self.last = Some(name.to_owned());
-        if is_survival && Kind::of(name) == Some(Kind::Exitsave) {
-            self.delete(name)?;
-            self.last = self.folder.saves_of(character)?.into_iter().next().map(|save| save.name);
+        if !is_survival || Kind::of(name) != Some(Kind::Exitsave) {
+            self.last = Some(name.to_owned());
+            return Ok(());
+        }
+        self.delete(name)?;
+        if let Some(newest) = self.folder.saves_of(character)?.into_iter().next() {
+            self.last = Some(newest.name);
         }
         Ok(())
     }
