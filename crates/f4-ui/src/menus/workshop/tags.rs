@@ -22,7 +22,8 @@ fn ingredients(host: &impl Host, recipe: Link<Recipe>) -> Vec<(FormId, u32)> {
         .map_or_else(Vec::new, |recipe| recipe.data.ingredients.iter().map(|(form, count)| (form.id, *count)).collect())
 }
 
-fn chosen_recipe(host: &impl Host) -> Option<Link<Recipe>> {
+/// The recipe of what is chosen in the tree.
+pub(super) fn chosen_recipe(host: &impl Host) -> Option<Link<Recipe>> {
     host.rows().get(host.row()).and_then(Row::chosen_place)?.recipe
 }
 

@@ -49,7 +49,7 @@ Settings, names of forms, and what stands in the settlement are made up. Models 
 
 ### Found by it
 
-The test found these in what was written from reading alone: `Update Buttons` has a space; looking at something else shows the whole card anew, and not only the buttons; the bar with the buttons has the color of the HUD; the size of the settlement warns in the other color; models turn the other way; the game cuts off parts of pixels; any movement of a stick lets go of a thing, and not only when it is back in the middle; sticks do nothing under another menu; one cannot look for an ingredient without a name; the card of the next wire has no icons.
+The test found these in what was written from reading alone: `Update Buttons` has a space; looking at something else shows the whole card anew, and not only the buttons; the bar with the buttons has the color of the HUD; the size of the settlement warns in the other color; models turn the other way; the game cuts off parts of pixels; any movement of a stick lets go of a thing, and not only when it is back in the middle; sticks do nothing under another menu; one cannot look for an ingredient without a name; the card of the next wire has no icons; a label behind one without a picture is not the chosen one, although it is in the middle; labels without names leave no separator at the beginning of the path.
 
 ### Planted errors
 
@@ -80,6 +80,8 @@ PLANTED
 | Going back a row before the glass is there | Shows the things of another row | Shows the right ones | Fast players | the same |
 | Opening the menu again far along a long row | All things that are more than five places to the left are drawn into each other at the left edge | Only the one that belongs there is shown | Everybody | the same test has the exception |
 | The last thing on the right, after going back a row | Is missing, as that row has ten places and not eleven | Is shown | Everybody with more than five things to the right | the same test has the exception |
+| A label without a picture | Can keep the mark of an add-on that belongs to another thing | Keeps the one from before | Labels of mods | the same |
+| Things in the row behind a label without a picture | Move up by one place each, so that what is in the middle is not what is chosen | The same: nothing is turned or counted then | Labels of mods | the same |
 | What a key did in the menu before | The next release of it does nothing, if the menu closed after a group of things was taken up | Every menu begins anew | Few | the same |
 | Somebody is to lead a caravan, but the player lacks the perk | The text about it is played as if it was a sound, so nothing is heard or seen | The same silence, without looking for that sound | Nobody | the same |
 

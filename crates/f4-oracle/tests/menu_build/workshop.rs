@@ -18,7 +18,7 @@ use f4_ui::{
     menu::Action,
     menus::workshop::{self, Life, Model, News, Traits},
     models::view::{CameraSettings, View},
-    movie::screen::Fit,
+    movie::{Nobody, screen::Fit},
     names::Named,
 };
 use f4_world::{Message, Payload};
@@ -34,6 +34,7 @@ use crate::{
     original,
     ours::Ours,
     play::{Player, Step},
+    player::Running,
     settlement::{Scene, effects, furnish, known},
     shown::{assert_same, choose_colors},
     stage::{CURRENT_WORKSHOP, add_settlement, build_at, pick},
@@ -100,6 +101,11 @@ fn choose_first() {
     }
 }
 
+/// How many menus are opened, and from how many on most or all of [`WANTED`] has to happen.
+const MENUS: u32 = 24;
+const MENUS_FOR_MOST: usize = 24;
+const MENUS_FOR_ALL: usize = 100;
+
 /// What has to happen at least once.
 const WANTED: [&str; 50] = [
     "AskToScrap",
@@ -160,38 +166,87 @@ struct Pair {
     ours: Ours<Engine>,
     /// What both did, without the numbers, and how often.
     seen: BTreeMap<String, u32>,
+    /// What our movie was told last with [`TOLD_LAST`].
+    told: [u32; 2],
+}
+
+/// The functions of the movie for the origin of the chosen thing, and for how many of it are stored.
+const TOLD_LAST: [&str; 2] = ["SetItemIsNew", "SetItemCount"];
+
+fn tell_last(movie: &mut Running, told: [u32; 2]) {
+    let root = movie.variable(ROOT).object().unwrap().clone();
+    for (value, name) in told.into_iter().zip(TOLD_LAST) {
+        movie.invoke(&root, name, &[value.into()], &mut Nobody);
+    }
 }
 
 /// What a side did.
 ///
 /// The game tells the movie the count and the origin of the chosen thing once for each model that it looks at, while it
-/// puts them into their rows. Only the last ones stay, and nobody sees the others.
+/// puts them into their rows. Only the last ones stay, and nobody sees the others. If the last count comes without an
+/// origin, as the chosen thing has no picture, an earlier one stays in the movie that is for something else.
+/// [`Pair::correct_origin`] takes that back.
 fn done() -> Vec<String> {
-    const REPEATED: [&str; 2] = ["movie SetItemCount", "movie SetItemIsNew"];
-    let repeated = |line: &String| REPEATED.iter().position(|name| line.starts_with(name));
-    let mut done: Vec<String> = Vec::new();
-    let mut last: [Option<String>; 2] = [None, None];
-    for line in heard() {
-        match repeated(&line) {
-            Some(place) => last[place] = Some(line),
-            None => {
-                done.extend(last.iter_mut().filter_map(Option::take));
-                done.push(line);
-            }
-        }
-    }
-    done.extend(last.into_iter().flatten());
-    done
+    done_and_left().0
 }
 
-/// What the game's side did.
-fn theirs_did() -> Vec<String> {
+/// The same, and whether such an origin stays.
+fn done_and_left() -> (Vec<String>, bool) {
+    const COUNT: &str = "movie SetItemCount";
+    const ORIGIN: &str = "movie SetItemIsNew";
+    let (mut done, mut is_left): (Vec<String>, bool) = (Vec::new(), false);
+    // What was told since something else was done.
+    let (mut count, mut origin) = (None, None);
+    for line in heard() {
+        if line.starts_with(COUNT) {
+            is_left |= origin.take().is_some();
+            count = Some(line);
+        } else if line.starts_with(ORIGIN) {
+            is_left = false;
+            // One that comes before a count is for a thing that the player goes to.
+            if count.is_some() { origin = Some(line) } else { done.push(line) }
+        } else {
+            done.extend(count.take().into_iter().chain(origin.take()));
+            done.push(line);
+        }
+    }
+    done.extend(count.into_iter().chain(origin));
+    (done, is_left)
+}
+
+/// What the game's side did, and whether an origin stays that is for something else.
+fn theirs_did() -> (Vec<String>, bool) {
     // The game plays this text as if it was the name of a sound. Nobody hears that.
     let silent = format!("sound {}", text::of(text::CANNOT_LEAD_CARAVAN));
-    done().into_iter().filter(|line| *line != silent).collect()
+    let (done, is_left) = done_and_left();
+    (done.into_iter().filter(|line| *line != silent).collect(), is_left)
 }
 
 impl Pair {
+    /// Tells the movie of the game the origin that ours has, if it has another one, and the count after it. `log` is what
+    /// both did.
+    fn correct_origin(&mut self, log: &[String], is_left: bool) {
+        for line in log {
+            for (value, name) in self.told.iter_mut().zip(TOLD_LAST) {
+                if let Some(told) = line.strip_prefix(&format!("movie {name}[")) {
+                    *value = told.trim_end_matches(".0]").parse().unwrap();
+                }
+            }
+        }
+        if is_left {
+            self.tell_again();
+        }
+    }
+
+    /// Tells both movies what ours was told last. A mark that is hidden keeps the picture that it had, so that both get the
+    /// same one before.
+    fn tell_again(&mut self) {
+        for movie in [&mut *self.ours.movie.borrow_mut(), &mut self.theirs.movie] {
+            tell_last(movie, [1, 0]);
+            tell_last(movie, self.told);
+        }
+    }
+
     /// Notes what one sees now.
     fn note_shown(&mut self) {
         let (models, needs_perk) = (&self.ours.engine.models, self.ours.engine.needs_perk());
@@ -248,7 +303,7 @@ impl Pair {
         self.agree(&scene);
         heard();
         let is_taken = self.give_theirs(step);
-        let mut their_log = theirs_did();
+        let (mut their_log, is_left) = theirs_did();
         let their_scene = with_state(|state| state.scene.clone());
         let is_taken_here = self.give_ours(step);
         let mut our_log = done();
@@ -259,6 +314,7 @@ impl Pair {
             }
         }
         assert_eq!(our_log, their_log, "{when}");
+        self.correct_origin(&our_log, is_left);
         for line in our_log {
             let what = line.split(['[', '{', '(']).next().unwrap().trim_end().to_owned();
             *self.seen.entry(what).or_default() += 1;
@@ -553,7 +609,7 @@ impl Owned {
         heard();
         let theirs = Theirs::made_by(CONSTRUCTOR, ROOT);
         theirs.come_on_top();
-        let their_log = theirs_did();
+        let (their_log, is_left) = theirs_did();
         let wire_recipe = wire_recipe(&self.loaded.forms, self.icon, &[self.label]);
         let constants = Constants {
             pieces,
@@ -569,8 +625,13 @@ impl Owned {
         let engine = Engine::new(scene, tree, constants);
         let ours = Ours::open(building::kind(), Fit::Stretch, workshop::opening(), engine);
         assert_eq!(done(), their_log, "{seed}");
-        let mut pair = Pair { theirs, ours, seen: BTreeMap::new() };
-        pair.compare(&format!("{seed}: opening"));
+        let mut pair = Pair { theirs, ours, seen: BTreeMap::new(), told: [0; 2] };
+        if !is_left {
+            pair.correct_origin(&their_log, is_left);
+            pair.compare(&format!("{seed}: opening"));
+        }
+        // Until the movie hears of an origin, it shows the mark of none of them. This cannot be brought back.
+        pair.tell_again();
         pair
     }
 
@@ -649,7 +710,7 @@ fn building_shows_and_does_the_same() {
             let _menus = Changed::new(global::MENUS, memory(0x1000));
             let _effects = Changed::new(EFFECTS, effects());
             let mut seen: BTreeMap<String, u32> = BTreeMap::new();
-            for seed in crate::rounds(24) {
+            for seed in crate::rounds(MENUS) {
                 let mut random = Random::new(seed);
                 let mut pair = owned.open(seed, &mut random, game);
                 let mut player = Player::new(random.below(6));
@@ -663,8 +724,12 @@ fn building_shows_and_does_the_same() {
             }
             let is_missing = |what: &&str| !seen.keys().any(|name| name.starts_with(what));
             let missing: Vec<_> = WANTED.iter().filter(|what| is_missing(what)).collect();
-            // Some are too rare for the usual number of menus.
-            let most_missing = if std::env::var_os("F4_ALL_MENUS").is_some() { 0 } else { 8 };
+            // Some are too rare for a few menus.
+            let most_missing = match crate::rounds(MENUS).count() {
+                ..MENUS_FOR_MOST => WANTED.len(),
+                MENUS_FOR_MOST..MENUS_FOR_ALL => 8,
+                _ => 0,
+            };
             assert!(missing.len() <= most_missing, "{missing:?} never happened: {seen:?}");
         });
     });
@@ -672,12 +737,12 @@ fn building_shows_and_does_the_same() {
 
 /// Closes both menus. Gives what they did.
 fn close(pair: Pair, is_over: bool, seed: u32) -> BTreeMap<String, u32> {
-    let Pair { theirs, ours, seen } = pair;
+    let Pair { theirs, ours, seen, .. } = pair;
     heard();
     let data = if is_over { theirs.text("ClosingAllMenus") } else { 0 };
     theirs.receive(message::HIDE, MENU, data);
     theirs.close();
-    let their_log = theirs_did();
+    let (their_log, _) = theirs_did();
     let their_scene = with_state(|state| state.scene.clone());
     let payload = if is_over { Payload::Text("ClosingAllMenus".into()) } else { Payload::None };
     let engine = ours.close_with(payload);

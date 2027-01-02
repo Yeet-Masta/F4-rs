@@ -9,6 +9,7 @@ use super::{
     WorkshopMenu,
     host::{Axis, Deed, Hand, Host, Life, Moment, Notice, Row, Side, Situation, Thing, Traits},
     shelf::Way,
+    tags::chosen_recipe,
 };
 use crate::{
     menu::{Action, Reach},
@@ -88,10 +89,6 @@ fn play_sound(host: &mut impl Host, recipe: Option<Link<Recipe>>, is_taken: bool
 
 fn can_build(host: &impl Host) -> bool {
     host.rows().get(host.row()).and_then(Row::chosen_place).is_some_and(|place| host.available(place) != 0)
-}
-
-fn chosen_recipe(host: &impl Host) -> Option<Link<Recipe>> {
-    host.rows().get(host.row()).and_then(Row::chosen_place)?.recipe
 }
 
 impl WorkshopMenu {
