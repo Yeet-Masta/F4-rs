@@ -618,6 +618,7 @@ fn ground_has_the_same_triangles() {
         width: width as u32,
         spacing: SPACING,
         heights: raw.iter().map(|&raw| f32::from(raw) * height).collect(),
+        materials: Vec::new(),
     };
     let solids = f4_gameplay::debris::solids(&Shape::Heights(heights), 1.0);
     let [solid] = &solids[..] else { panic!("one surface") };

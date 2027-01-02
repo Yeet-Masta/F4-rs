@@ -163,8 +163,8 @@ impl Surface {
         Self { points: outline, triangles }
     }
 
-    /// Each square of the ground is cut from its south-east to its north-west corner.
-    fn of_ground(Heights { width, spacing, heights }: &Heights) -> Self {
+    /// The same triangles as [`Heights::triangles`], which share their corners.
+    fn of_ground(Heights { width, spacing, heights, .. }: &Heights) -> Self {
         let width = *width;
         if width < 2 {
             return Self::default();
@@ -177,7 +177,8 @@ impl Surface {
         let squares = (1..rows).flat_map(|row| (1..width).map(move |column| row * width + column));
         let triangles = squares.flat_map(|north_east| {
             let (north_west, south_east) = (north_east - 1, north_east - width);
-            [[south_east - 1, south_east, north_west], [north_west, south_east, north_east]]
+            let south_west = south_east - 1;
+            [[north_west, south_west, north_east], [south_east, north_east, south_west]]
         });
         Self { points: heights.iter().enumerate().map(point).collect(), triangles: triangles.collect() }
     }
@@ -385,8 +386,14 @@ mod tests {
 
     #[test]
     fn ground_is_cut_into_triangles_that_look_up() {
-        let ground = Heights { width: 3, spacing: glam::Vec2::new(2.0, 1.0), heights: vec![0.0; 6] };
-        let surface = Shape::Heights(ground).surface(Rounding::Round);
+        let ground = |heights| Heights { width: 3, spacing: glam::Vec2::new(2.0, 1.0), heights, materials: Vec::new() };
+        let steep = ground((0..6).map(|point| (point * point) as f32).collect());
+        let surface = Surface::of_ground(&steep);
+        let corners = surface.triangles.iter().map(|corners| corners.map(|place| surface.points[place as usize]));
+        let solid: Vec<_> = (0..steep.squares()).flat_map(|square| steep.triangles(square)).collect();
+        assert_eq!(corners.collect::<Vec<_>>(), solid, "what is drawn is what things collide with");
+
+        let surface = Shape::Heights(ground(vec![0.0; 6])).surface(Rounding::Round);
         assert_eq!(surface.triangles.len(), 4);
         let corner = |place: u32| surface.points[place as usize];
         let areas = surface.triangles.iter().map(|&[a, b, c]| (corner(b) - corner(a)).cross(corner(c) - corner(a)));
