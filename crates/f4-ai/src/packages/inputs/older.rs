@@ -275,7 +275,7 @@ impl Older {
     /// Where to look for what the package is about.
     pub fn search_place(&self) -> Option<&PackagePlace> {
         match self.kind {
-            Kind::Explore | Kind::Sandbox | Kind::Find | Kind::InGameDialogue => self.place.as_ref(),
+            Kind::Explore | Kind::Sandbox | Kind::InGameDialogue => self.place.as_ref(),
             Kind::Escort | Kind::Eat | Kind::UseItemAt | Kind::UseWeapon => match self.second_place() {
                 Some(PackagePlace { at: PlaceChoice::First, .. }) => self.place.as_ref(),
                 second => second,

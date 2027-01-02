@@ -12,7 +12,7 @@ use std::{
 
 use f4_ai::packages::{
     inputs::{
-        Cause, Inputs, Value, kept,
+        Inputs, Subject, Value, always_rechecks, is_current, kept,
         made::{Flight, Following, Made, flee, follow_escort, keep_an_eye_on, wait_for_dialogue, warn_to_leave},
         older::{Details, Older, Shoot, Talk, Trigger},
     },
@@ -122,6 +122,11 @@ extern "win64" fn never(_: Object) -> bool {
     false
 }
 
+/// An alias for something that is gone.
+const GONE: u32 = 3;
+/// What the game holds on to for it.
+const GONE_HANDLE: u32 = 0x7_0000;
+
 /// The thing that an alias stands for, if it stands for one.
 fn aliased(alias: u32, index: u32) -> Option<FormId> {
     (alias < 3 && index < 3).then(|| FormId(0x800 + (alias + index) % 6))
@@ -133,7 +138,7 @@ fn handle_of(id: FormId) -> u32 {
 }
 
 extern "win64" fn alias(_: Object, handle: &mut u32, alias: u32) -> &mut u32 {
-    *handle = aliased(alias, 0).map_or(0, handle_of);
+    *handle = if alias == GONE { GONE_HANDLE } else { aliased(alias, 0).map_or(0, handle_of) };
     handle
 }
 
@@ -226,6 +231,8 @@ const QUEST: FormId = FormId(0x902);
 const KEYWORD: FormId = FormId(0x903);
 const ITEM: FormId = FormId(0x904);
 const WEAPON: FormId = FormId(0x905);
+/// Where the editor put people.
+const ORIGIN: [f32; 3] = [30.0, -40.0, 5.0];
 /// The thing that the person is linked to, with any keyword.
 const LINKED: usize = 2;
 
@@ -265,6 +272,11 @@ impl<'g> Both<'g> {
             write(theirs, 0xb8, cell);
             write(theirs, 0xd0, [position.x, position.y, position.z, 0.0]);
             write(theirs, 0xe0, base);
+            if is_actor {
+                write(theirs, 0x2d8, ORIGIN);
+                write(theirs, 0x2e4, [0.25, 0.5, 1.25_f32]);
+                write(theirs, 0x2f0, cell);
+            }
             let presence = Presence {
                 position,
                 angle: Vec3::ZERO,
@@ -338,8 +350,9 @@ impl Surroundings for Both<'_> {
         (reference == self.things[0].key).then(|| self.things[LINKED].key)
     }
 
-    fn origin(&self, _: ReferenceKey) -> Option<Spot> {
-        None
+    fn origin(&self, reference: ReferenceKey) -> Option<Spot> {
+        let space = Some(Space::Room(Link::new(ROOM)));
+        (reference == self.things[0].key).then_some(Spot { position: ORIGIN.into(), heading: 1.25, space })
     }
 
     fn package_start(&self, reference: ReferenceKey) -> Spot {
@@ -348,7 +361,7 @@ impl Surroundings for Both<'_> {
     }
 
     fn alias(&self, _: Link<Quest>, alias: u32) -> Option<ReferenceKey> {
-        self.references.key(aliased(alias, 0)?)
+        if alias == GONE { Some(ReferenceKey::default()) } else { self.references.key(aliased(alias, 0)?) }
     }
 
     fn alias_member(&self, _: Link<Quest>, alias: u32, index: u32) -> Option<ReferenceKey> {
@@ -813,10 +826,14 @@ impl Both<'_> {
 fn packages_of_the_game_give_the_same_inputs() {
     const FIND: usize = 0x1_406a_7120;
     const USES_START: usize = 0x1_406a_77c0;
+    const IS_CURRENT: usize = 0x1_4072_05e0;
+    /// Where a package has the one that it is based on.
+    const TEMPLATE: usize = 0x30;
 
     let game = alone();
     let mut both = Both::new(&game, 0);
     let (mut count, mut different) = (0, 0);
+    let mut before: Option<(Package, Object)> = None;
     let mut last: HashMap<(u32, Vec<u8>), Side> = HashMap::new();
     each_package(|record| {
         let data = record.data().unwrap();
@@ -834,7 +851,7 @@ fn packages_of_the_game_give_the_same_inputs() {
                 both.same_value(ours, found);
             }
         }
-        assert_eq!(side.ours.use_start(), call!(game, USES_START, fn(Object) -> bool, side.theirs));
+        assert_eq!(side.ours.uses_start(), call!(game, USES_START, fn(Object) -> bool, side.theirs));
 
         both.same_in_saves(&side, None);
         let own = Side::new(Inputs::from(&package), list_of(form));
@@ -845,6 +862,22 @@ fn packages_of_the_game_give_the_same_inputs() {
             both.same_in_saves(&other, Some(&own));
             different += u32::from(other.ours != own.ours);
         }
+
+        // Versions around its own, and around that of a package that it could be based on.
+        let is_same = |ours: &Package, template: Option<&(Package, Object)>| {
+            let theirs: Object = read(form, 0x30);
+            write(theirs, TEMPLATE, template.map_or(0, |template| template.1));
+            let version = u32::from(template.map_or(ours.version, |template| template.0.version));
+            for saved in [0, version.saturating_sub(1), version, version + 1, 0x1_0000] {
+                let is_it = call!(game, IS_CURRENT, fn(Object, u32) -> bool, theirs, saved);
+                assert_eq!(is_current(ours, saved, |_| template.map(|template| &template.0)), is_it);
+            }
+        };
+        is_same(&package, None);
+        if package.based_on.is_some() {
+            is_same(&package, before.as_ref());
+        }
+        before = Some((package, form));
         count += 1;
     });
     println!("{count} packages, {different} compared with another one");
@@ -916,7 +949,7 @@ fn made_up_packages_give_the_same_inputs() {
 #[test]
 #[ignore = "needs the game's plugins"]
 fn packages_bring_all_inputs_themselves() {
-    // All of the owner's plugins but one have only packages that are based on their own or on those of the first one.
+    // The numbers of links only mean the same within one plugin, and this one is based on no other.
     let mut packages = HashMap::new();
     let mut templates = Vec::new();
     for path in data::files("esm").into_iter().filter(|path| path.ends_with("Fallout4.esm")) {
@@ -1063,15 +1096,16 @@ impl Both<'_> {
             2 => Value::Float([0.0, -0.0, 1.5, random.between(-1e6, 1e6)][random.below(4) as usize]),
             3 => Value::Place(self.any_place(random)),
             4 => {
-                let myself =
-                    PackagePlace { at: PlaceChoice::Myself, radius: random.below(300), place_in_collection: 0 };
-                let own = self.finder(None).area(&myself).unwrap();
-                let place = room(4);
-                call!(self.game, 0x1_4072_64f0, fn(Object) -> Object, place);
-                self.write_place(place, &myself);
+                // Around the person, or a position with a direction and without one.
+                let at = [PlaceChoice::Myself, PlaceChoice::Start, PlaceChoice::Here][random.below(3) as usize];
+                let place = PackagePlace { at, radius: random.below(300), place_in_collection: 0 };
+                let own = self.finder(None).area(&place).unwrap();
+                let object = room(4);
+                call!(self.game, 0x1_4072_64f0, fn(Object) -> Object, object);
+                self.write_place(object, &place);
                 let context = [self.things[0].theirs, 0, 0];
                 let context = (&raw const context).expose_provenance();
-                area = call!(self.game, 0x1_4072_7110, fn(Object, Object) -> Object, place, context);
+                area = call!(self.game, 0x1_4072_7110, fn(Object, Object) -> Object, object, context);
                 // People only have copies.
                 area = ask!(self.game, area, COPY_AREA, fn() -> Object);
                 Value::Area(kept(&own, &self.finder(None)))
@@ -1161,8 +1195,8 @@ impl Both<'_> {
             assert!(side.ours.area(number, &finder).is_none());
             return;
         }
-        // The entrance of a cell and where somebody was put are not in this world.
-        let is_known = |at| !matches!(at, PlaceChoice::Cell(_) | PlaceChoice::Start | PlaceChoice::StartCell);
+        // The entrance of a cell is not in this world.
+        let is_known = |at| !matches!(at, PlaceChoice::Cell(_) | PlaceChoice::StartCell);
         // The game would take a number for an address, and crash without an input.
         let names_target = |number| matches!(side.ours.get(number), Some(Value::Reference(_) | Value::Objects(_)));
         if let Value::Place(place) = ours
@@ -1193,15 +1227,15 @@ fn many_worlds() -> ProptestConfig {
     if std::env::var_os("PROPTEST_CASES").is_some() { config } else { ProptestConfig { cases: 1_000, ..config } }
 }
 
-const CAUSES: [Cause; 8] = [
-    Cause::Threat,
-    Cause::Dead,
-    Cause::Guarded,
-    Cause::Trespasser,
-    Cause::Opponent,
-    Cause::Destination,
-    Cause::Commanded,
-    Cause::Workstation,
+const SUBJECTS: [Subject; 8] = [
+    Subject::Threat,
+    Subject::Dead,
+    Subject::Guarded,
+    Subject::Trespasser,
+    Subject::Opponent,
+    Subject::Destination,
+    Subject::Commanded,
+    Subject::Workstation,
 ];
 
 proptest! {
@@ -1210,7 +1244,7 @@ proptest! {
     #[test]
     #[ignore = "needs private/kit and private/pdb"]
     fn made_up_inputs_mean_the_same(seed: u32) {
-        const NAME_CAUSE: usize = 0x1_406a_7740;
+        const NAME_SUBJECT: usize = 0x1_406a_7740;
         let game = alone();
         let mut both = Both::new(&game, seed);
         let random = &mut Random::new(seed);
@@ -1220,11 +1254,11 @@ proptest! {
         for (number, theirs) in inputs_in(side.theirs) {
             both.same_meaning(&side, number, side.ours.get(number).unwrap(), theirs, quest);
         }
-        let cause = CAUSES[random.below(8) as usize];
+        let subject = SUBJECTS[random.below(8) as usize];
         let reference = (random.below(4) > 0).then(|| FormId(0x800 + random.below(6)));
-        side.ours.name_cause(cause, reference);
+        side.ours.name_subject(subject, reference);
         let handle = both.handle(reference.unwrap_or_default());
-        call!(game, NAME_CAUSE, fn(Object, u32, u32, &u32), side.theirs, cause.number(), cause.number(), &handle);
+        call!(game, NAME_SUBJECT, fn(Object, u32, u32, &u32), side.theirs, subject.number(), subject.number(), &handle);
         both.same_inputs(&side.ours, side.theirs);
     }
 
@@ -1310,25 +1344,75 @@ fn new_inputs_get_the_same_numbers() {
         both.same_inputs(&side.ours, side.theirs);
         assert_eq!(side.ours.iter().count(), 255);
     }
+    // A single number is left, which is the last one that is tried.
+    for left in [0_u8, 77, 254] {
+        let (theirs, random) = (empty_list(), &mut Random::new(left.into()));
+        let mut package = Package::default();
+        package.next_input = (left + 1) % 255;
+        write(theirs, 0x12, package.next_input);
+        let mut side = Side::new(Inputs::from(&package), theirs);
+        for number in (0..255).filter(|&number| number != left) {
+            let (ours, theirs) = both.any_input(0, random);
+            side.add(&game, number, ours, theirs);
+        }
+        let (ours, theirs) = both.any_input(0, random);
+        assert_eq!(call!(game, ADD, fn(Object, Object, u8) -> u8, side.theirs, theirs, u8::MAX), left);
+        assert_eq!(side.ours.add(ours), Some(left));
+    }
 }
 
 /// Where a package with steps has them, and a step its procedure or other steps.
 const STEP: usize = 0x20;
 
-/// Where the game has the table of functions of a procedure.
-fn class_of(game: &Game, name: ProcedureName) -> Object {
+/// The fields of a package that does procedures one after the other.
+fn record_with(names: &[ProcedureName]) -> Vec<u8> {
     let field = |tag: &[u8; 4], value: &[u8]| [tag, &(value.len() as u16).to_le_bytes()[..], value].concat();
-    let data = [
+    let count = (names.len() as u32).to_le_bytes();
+    let mut data = [
         field(b"PKDT", &[0, 0, 0, 0, 18, 0, 2, 0, 0, 0, 0, 0]),
         field(b"PKCU", &[0; 12]),
         field(b"XNAM", &[0]),
-        field(b"ANAM", b"Procedure\0"),
+        field(b"ANAM", b"Sequence\0"),
         field(b"CITC", &[0; 4]),
-        field(b"PNAM", format!("{name:?}\0").as_bytes()),
+        field(b"PRCB", &[count, [0; 4]].concat()),
     ]
     .concat();
-    let package = game.load_form(PACKAGE, 131, &data).address;
-    read(read(read(read(package, 0x30), STEP), PROCEDURE), 0)
+    for name in names {
+        data.extend(field(b"ANAM", b"Procedure\0"));
+        data.extend(field(b"CITC", &[0; 4]));
+        data.extend(field(b"PNAM", format!("{name:?}\0").as_bytes()));
+    }
+    data
+}
+
+/// Where the game has the table of functions of a procedure.
+fn class_of(game: &Game, name: ProcedureName) -> Object {
+    let package = game.load_form(PACKAGE, 131, &record_with(&[name])).address;
+    let steps: Object = read(read(package, 0x30), STEP);
+    read(read(read(read(steps, 0x10), 0), PROCEDURE), 0)
+}
+
+/// Whether the game looks at conditions each time, which depends on the procedures.
+#[test]
+#[ignore = "needs private/kit and private/pdb"]
+fn packages_with_a_forced_greeting_recheck() {
+    /// The function of `TESCustomPackageData` for when all forms are there, and where it notes the answer.
+    const ALL_ARE_THERE: usize = 0x1_4072_03c0;
+    const RECHECKS: usize = 0x3a;
+    let game = alone();
+    let mut count = 0;
+    for &name in ProcedureName::ALL {
+        for names in [vec![name], vec![ProcedureName::Wait, name, ProcedureName::Travel]] {
+            let data = record_with(&names);
+            let form = game.load_form(PACKAGE, 131, &data).address;
+            let own: Object = read(form, 0x30);
+            call!(game, ALL_ARE_THERE, fn(Object, Object), own, form);
+            let rechecks = always_rechecks(&read_package(131, &data).procedures.unwrap());
+            assert_eq!(rechecks, read::<u8>(own, RECHECKS) != 0, "{names:?}");
+            count += u32::from(rechecks);
+        }
+    }
+    assert!(count > 0);
 }
 
 /// Where a step has its procedure.

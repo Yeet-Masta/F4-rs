@@ -13,7 +13,9 @@ mod saves;
 
 use f4_forms::{
     FormId, Link,
-    package::{InputValue, Package, PackagePlace, PackageTarget, PlaceChoice, TargetChoice, TopicChoice},
+    package::{
+        InputValue, Package, PackagePlace, PackageTarget, PlaceChoice, ProcedureName, Step, TargetChoice, TopicChoice,
+    },
 };
 use f4_world::ReferenceKey;
 
@@ -21,6 +23,7 @@ pub use self::saves::is_current;
 use super::{
     places::{Area, Around, Finder, Fixed, Surroundings, Trigger},
     targets::found::{Access, Found, FoundObjects},
+    tree::find_procedure,
 };
 
 /// The value of an input for one person.
@@ -55,10 +58,11 @@ pub struct Inputs {
     next: u8,
 }
 
-/// What a package is about that interrupts others. Its places and targets cannot name it, as it is only known when the
-/// package begins.
+/// What a package is about that interrupts others.
+///
+/// Its places and targets only say which of these they mean. Who or what that is, is known when the package begins.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Cause {
+pub enum Subject {
     /// Somebody dangerous whom the person watches.
     Threat,
     /// Somebody dead whom the person found.
@@ -77,7 +81,7 @@ pub enum Cause {
     Workstation,
 }
 
-impl Cause {
+impl Subject {
     /// Its number in [`PlaceChoice::Interrupt`] and [`TargetChoice::Interrupt`].
     pub const fn number(self) -> u32 {
         self as u32
@@ -148,17 +152,17 @@ impl Inputs {
         None
     }
 
-    /// The switch with a number. There is none if the input is of another type, as for all of these.
+    /// The value of a switch, by the number of the input. For an input of another type there is none, as for all types.
     pub fn bool(&self, number: u8) -> Option<bool> {
         if let Value::Bool(value) = *self.get(number)? { Some(value) } else { None }
     }
 
-    /// The whole number with a number.
+    /// The value of a whole number, by the number of the input.
     pub fn int(&self, number: u8) -> Option<i32> {
         if let Value::Int(value) = *self.get(number)? { Some(value) } else { None }
     }
 
-    /// The fraction with a number.
+    /// The value of a fraction, by the number of the input.
     pub fn float(&self, number: u8) -> Option<f32> {
         if let Value::Float(value) = *self.get(number)? { Some(value) } else { None }
     }
@@ -179,21 +183,21 @@ impl Inputs {
     }
 
     /// Whether one of the places is where the package began. Then somebody has to note that when it begins.
-    pub fn use_start(&self) -> bool {
+    pub fn uses_start(&self) -> bool {
         self.iter().any(|(_, value)| matches!(value, Value::Place(PackagePlace { at: PlaceChoice::Here, .. })))
     }
 
-    /// Lets everything that stands for a cause mean a reference from now on.
+    /// Lets everything that means the subject mean a reference from now on.
     ///
-    /// Without a reference, targets mean nobody, but places still stand for the cause, as in the original.
-    pub fn name_cause(&mut self, cause: Cause, reference: Option<FormId>) {
+    /// Without a reference, targets mean nobody, but places stay as they are, as in the original.
+    pub fn name_subject(&mut self, subject: Subject, reference: Option<FormId>) {
         let reference = reference.map(Link::new);
         for (_, value) in &mut self.values {
             match value {
-                Value::Place(place) if place.at == PlaceChoice::Interrupt(cause.number()) && reference.is_some() => {
+                Value::Place(place) if place.at == PlaceChoice::Interrupt(subject.number()) && reference.is_some() => {
                     (place.at, place.place_in_collection) = (PlaceChoice::Reference(reference), 0);
                 }
-                Value::Reference(target) if target.who == TargetChoice::Interrupt(cause.number()) => {
+                Value::Reference(target) if target.who == TargetChoice::Interrupt(subject.number()) => {
                     target.who = TargetChoice::Reference(reference);
                 }
                 // What to look for stays as it is, as in the original.
@@ -215,7 +219,9 @@ impl Inputs {
             | Value::Target(_)
             | Value::Topic(TopicChoice::Occasion(_)) => true,
             Value::Topic(TopicChoice::Topic(topic)) => topic.is_some(),
-            Value::Reference(target) => finder.target(target).is_some(),
+            Value::Reference(target) => {
+                finder.target(target).is_some_and(|reference| finder.world.id(reference).is_some())
+            }
             Value::Objects(objects) => objects.is_valid(finder.world),
         })
     }
@@ -284,6 +290,12 @@ impl Inputs {
     }
 }
 
+/// Whether people look at the conditions of these steps again each time that they think about what to do, and not only
+/// now and then. That is so if somebody is forced to greet.
+pub fn always_rechecks(step: &Step) -> bool {
+    find_procedure(step, &mut |procedure| procedure.name == Some(ProcedureName::ForceGreet)).is_some()
+}
+
 /// The area that somebody keeps as an input of their package, for one that was found.
 ///
 /// The original works it out again when it copies it. That loses the direction in which somebody would have to look, and
@@ -332,7 +344,7 @@ mod tests {
         package::{Input, InputValue, Package, PackagePlace, PackageTarget, PlaceChoice, TargetChoice},
     };
 
-    use super::{Cause, Inputs, Value};
+    use super::{Inputs, Subject, Value};
 
     fn of(inputs: Vec<Input>) -> Inputs {
         let mut package = Package::default();
@@ -352,6 +364,7 @@ mod tests {
         assert_eq!((inputs.int(3), inputs.float(0), inputs.bool(7)), (Some(-4), Some(2.5), Some(true)));
         // Another type, and none at all.
         assert_eq!((inputs.int(0), inputs.int(1)), (None, None));
+        assert_eq!((inputs.topic(7), inputs.wanted(7)), (None, None));
     }
 
     #[test]
@@ -364,14 +377,14 @@ mod tests {
     }
 
     #[test]
-    fn a_cause_gets_a_name() {
+    fn a_subject_gets_a_name() {
         let place = |at| PackagePlace { at, radius: 50, place_in_collection: 0 };
         let target = |who| PackageTarget { who, value: 7 };
         let mut inputs = Inputs::default();
         inputs.set(0, Value::Place(place(PlaceChoice::Interrupt(3))));
         inputs.set(1, Value::Place(place(PlaceChoice::Interrupt(2))));
         inputs.set(2, Value::Reference(target(TargetChoice::Interrupt(3))));
-        inputs.name_cause(Cause::Trespasser, Some(FormId(0x800)));
+        inputs.name_subject(Subject::Trespasser, Some(FormId(0x800)));
         let link = Some(Link::new(FormId(0x800)));
         assert_eq!(inputs.get(0), Some(&Value::Place(place(PlaceChoice::Reference(link)))));
         assert_eq!(inputs.get(1), Some(&Value::Place(place(PlaceChoice::Interrupt(2)))));

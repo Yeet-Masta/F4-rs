@@ -98,7 +98,7 @@ impl Value {
             (Self::Area(_), _) => true,
             (Self::Place(place), Self::Place(original)) => what_counts(place) != what_counts(original),
             (Self::Reference(target), Self::Reference(original)) | (Self::Target(target), Self::Target(original)) => {
-                // Which cause it is does not count, as in the original.
+                // Which subject it is does not count, as in the original.
                 let plain = |target: &PackageTarget| match target.who {
                     TargetChoice::Interrupt(_) => PackageTarget { who: TargetChoice::Interrupt(0), ..*target },
                     _ => *target,

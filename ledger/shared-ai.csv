@@ -1620,30 +1620,30 @@ address,status,rust_path,note
 0x1406a6870,dropped,,nothing in the executable refers to it
 0x1406a68d0,merged,,0x1400126d0
 0x1406a6a20,generated,,
-0x1406a6b70,todo,,
-0x1406a6b90,todo,,
+0x1406a6b70,generated,f4_ai::packages::inputs::Inputs,
+0x1406a6b90,generated,f4_ai::packages::inputs::Inputs,
 0x1406a6ba0,ported,f4_forms::package::Package,
-0x1406a6f30,todo,,
-0x1406a6f80,todo,,
-0x1406a7120,todo,,
+0x1406a6f30,dropped,,"links are numbers of forms, so nothing has to be looked up after loading"
+0x1406a6f80,ported,f4_ai::packages::inputs::Inputs::from,crates/f4-oracle/tests/package_inputs.rs::packages_of_the_game_give_the_same_inputs
+0x1406a7120,ported,f4_ai::packages::inputs::Inputs::get,crates/f4-oracle/tests/package_inputs.rs::packages_of_the_game_give_the_same_inputs
 0x1406a7160,dropped,,nothing in the executable refers to it
 0x1406a71f0,dropped,,nothing in the executable refers to it
 0x1406a7290,dropped,,nothing in the executable refers to it
-0x1406a7320,todo,,
-0x1406a74d0,todo,,
+0x1406a7320,ported,f4_ai::packages::inputs::Inputs::add,crates/f4-oracle/tests/package_inputs.rs::new_inputs_get_the_same_numbers
+0x1406a74d0,dropped,,"procedures keep the numbers of their inputs, so nobody looks for the number of an input"
 0x1406a7530,dropped,,nothing in the executable refers to it
 0x1406a75d0,dropped,,nothing in the executable refers to it
-0x1406a7660,todo,,
-0x1406a7740,todo,,
-0x1406a77c0,todo,,
-0x1406a7830,todo,,
-0x1406a7990,todo,,
-0x1406a7a80,todo,,
-0x1406a7c20,todo,,
+0x1406a7660,generated,f4_ai::packages::inputs::Inputs,
+0x1406a7740,ported,f4_ai::packages::inputs::Inputs::name_subject,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_mean_the_same
+0x1406a77c0,ported,f4_ai::packages::inputs::Inputs::uses_start,crates/f4-oracle/tests/package_inputs.rs::packages_of_the_game_give_the_same_inputs
+0x1406a7830,ported,f4_ai::packages::inputs::saves::Inputs::save,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
+0x1406a7990,ported,f4_ai::packages::inputs::saves::Inputs::save,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
+0x1406a7a80,ported,f4_ai::packages::inputs::saves::Inputs::load,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
+0x1406a7c20,ported,f4_ai::packages::inputs::Inputs::add,crates/f4-oracle/tests/package_inputs.rs::new_inputs_get_the_same_numbers
 0x1406a7d40,dropped,,nothing in the executable refers to it
 0x1406a7db0,dropped,,nothing in the executable refers to it
-0x1406a7e90,todo,,
-0x1406a7fc0,todo,,
+0x1406a7e90,generated,f4_forms::package::InputName,
+0x1406a7fc0,dropped,,describes it for the editor or the console; nothing was found that asks
 0x1406a8030,dropped,,nothing in the executable refers to it
 0x1406a80c0,dropped,,nothing in the executable refers to it
 0x1406a8150,ported,f4_forms::package::InputName,
@@ -1676,73 +1676,73 @@ address,status,rust_path,note
 0x1406a9030,dropped,,nothing in the executable refers to it
 0x1406a9070,dropped,,nothing in the executable refers to it
 0x1406a90a0,merged,,0x140004eb0
-0x1406a90b0,todo,,
+0x1406a90b0,dropped,,"names of types are in the save functions, and there are no factories"
 0x1406a91e0,generated,,
 0x1406a92a0,dropped,,nothing in the executable refers to it
 0x1406a93d0,dropped,,nothing in the executable refers to it
 0x1406a9420,dropped,,nothing in the executable refers to it
 0x1406a9480,dropped,,nothing in the executable refers to it
 0x1406a94b0,dropped,,nothing in the executable refers to it
-0x1406a94d0,todo,,
-0x1406a94f0,todo,,
-0x1406a9520,todo,,
-0x1406a9590,todo,,
+0x1406a94d0,dropped,,only puts two arguments side by side
+0x1406a94f0,dropped,,describes it for the editor or the console; nothing was found that asks
+0x1406a9520,ported,f4_ai::packages::inputs::Inputs::from,crates/f4-oracle/tests/package_inputs.rs::packages_of_the_game_give_the_same_inputs
+0x1406a9590,ported,f4_ai::packages::inputs::saves::Value::differs,crates/f4-oracle/tests/package_inputs.rs::only_what_changed_is_saved
 0x1406a9640,ported,f4_forms::package::InputValue,
-0x1406a96c0,todo,,
-0x1406a96d0,todo,,
-0x1406a96e0,todo,,
-0x1406a9740,todo,,
-0x1406a97a0,todo,,
-0x1406a97b0,todo,,
-0x1406a97e0,todo,,
-0x1406a9840,todo,,
-0x1406a9860,todo,,
-0x1406a9870,todo,,
-0x1406a9890,todo,,
-0x1406a98e0,todo,,
-0x1406a9900,todo,,
-0x1406a9910,todo,,
-0x1406a9970,todo,,
-0x1406a9a30,todo,,
-0x1406a9a40,todo,,
-0x1406a9ab0,todo,,
-0x1406a9ac0,todo,,
-0x1406a9b30,todo,,
-0x1406a9b40,todo,,
-0x1406a9b50,todo,,
-0x1406a9b60,todo,,
-0x1406a9c70,todo,,
-0x1406a9cd0,todo,,
-0x1406a9cf0,todo,,
-0x1406a9d10,todo,,
-0x1406a9d30,todo,,
-0x1406a9d90,todo,,
-0x1406a9e30,todo,,
-0x1406a9e50,todo,,
-0x1406a9e60,todo,,
-0x1406a9e70,todo,,
+0x1406a96c0,ported,f4_ai::packages::inputs::Inputs::stands_for_something,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_mean_the_same
+0x1406a96d0,ported,f4_ai::packages::inputs::saves::Value::type_name,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
+0x1406a96e0,ported,f4_ai::packages::inputs::saves::Value::save,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
+0x1406a9740,ported,f4_ai::packages::inputs::saves::Value::load,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
+0x1406a97a0,dropped,,empty
+0x1406a97b0,dropped,,describes it for the editor or the console; nothing was found that asks
+0x1406a97e0,ported,f4_ai::packages::inputs::saves::Value::save,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
+0x1406a9840,ported,f4_ai::packages::inputs::saves::Value::load,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
+0x1406a9860,dropped,,empty
+0x1406a9870,dropped,,describes it for the editor or the console; nothing was found that asks
+0x1406a9890,ported,f4_ai::packages::inputs::saves::Value::save,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
+0x1406a98e0,ported,f4_ai::packages::inputs::saves::Value::load,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
+0x1406a9900,dropped,,empty
+0x1406a9910,dropped,,"an older type of input for a reference, which the owner's plugins do not have and f4_forms does not read"
+0x1406a9970,dropped,,"an older type of input for a reference, which the owner's plugins do not have and f4_forms does not read"
+0x1406a9a30,dropped,,"an older type of input for a reference, which the owner's plugins do not have and f4_forms does not read"
+0x1406a9a40,dropped,,"an older type of input for a reference, which the owner's plugins do not have and f4_forms does not read"
+0x1406a9ab0,dropped,,"an older type of input for a reference, which the owner's plugins do not have and f4_forms does not read"
+0x1406a9ac0,dropped,,"an older type of input for a reference, which the owner's plugins do not have and f4_forms does not read"
+0x1406a9b30,dropped,,"an older type of input for a reference, which the owner's plugins do not have and f4_forms does not read"
+0x1406a9b40,dropped,,"an older type of input for a reference, which the owner's plugins do not have and f4_forms does not read"
+0x1406a9b50,dropped,,"an older type of input for a reference, which the owner's plugins do not have and f4_forms does not read"
+0x1406a9b60,dropped,,"an older type of input for a reference, which the owner's plugins do not have and f4_forms does not read"
+0x1406a9c70,dropped,,"an older type of input for a reference, which the owner's plugins do not have and f4_forms does not read"
+0x1406a9cd0,dropped,,describes it for the editor or the console; nothing was found that asks
+0x1406a9cf0,ported,f4_ai::packages::inputs::Inputs::area,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_mean_the_same
+0x1406a9d10,dropped,,the type of an input says whether it is a place of a package
+0x1406a9d30,ported,f4_ai::packages::inputs::Inputs::is_at,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_mean_the_same
+0x1406a9d90,ported,f4_ai::packages::inputs::Inputs::name_subject,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_mean_the_same
+0x1406a9e30,ported,f4_ai::packages::inputs::Inputs::uses_start,crates/f4-oracle/tests/package_inputs.rs::packages_of_the_game_give_the_same_inputs
+0x1406a9e50,ported,f4_ai::packages::inputs::saves::Value::save,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
+0x1406a9e60,ported,f4_ai::packages::inputs::saves::Value::load,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
+0x1406a9e70,dropped,,empty
 0x1406a9e80,ported,f4_forms::package::PackagePlace,
-0x1406a9f80,todo,,
-0x1406a9fb0,todo,,
-0x1406aa040,todo,,
-0x1406aa050,todo,,
-0x1406aa060,todo,,
-0x1406aa100,todo,,
-0x1406aa110,todo,,
-0x1406aa120,todo,,
-0x1406aa130,todo,,
-0x1406aa140,todo,,
-0x1406aa170,todo,,
-0x1406aa180,todo,,
-0x1406aa1c0,todo,,
-0x1406aa1d0,todo,,
-0x1406aa1f0,todo,,
-0x1406aa200,todo,,
+0x1406a9f80,generated,f4_ai::packages::inputs::Value,
+0x1406a9fb0,generated,f4_ai::packages::inputs::Value,
+0x1406aa040,dropped,,empty
+0x1406aa050,dropped,,empty
+0x1406aa060,ported,f4_ai::packages::inputs::kept,crates/f4-oracle/tests/package_inputs.rs::the_game_makes_the_same_packages
+0x1406aa100,ported,f4_ai::packages::inputs::saves::Value::differs,crates/f4-oracle/tests/package_inputs.rs::only_what_changed_is_saved
+0x1406aa110,ported,f4_ai::packages::inputs::Inputs::stands_for_something,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_mean_the_same
+0x1406aa120,dropped,,empty
+0x1406aa130,ported,f4_ai::packages::inputs::saves::Value::save,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
+0x1406aa140,ported,f4_ai::packages::inputs::saves::Value::load,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
+0x1406aa170,dropped,,empty
+0x1406aa180,dropped,,describes it for the editor or the console; nothing was found that asks
+0x1406aa1c0,ported,f4_ai::packages::inputs::saves::Value::type_name,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
+0x1406aa1d0,ported,f4_ai::packages::inputs::Inputs::area,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_mean_the_same
+0x1406aa1f0,dropped,,the type of an input says whether it is a place of a package
+0x1406aa200,ported,f4_ai::packages::inputs::Inputs::is_at,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_mean_the_same
 0x1406aa220,dropped,,nothing in the executable refers to it
-0x1406aa230,todo,,
-0x1406aa250,todo,,
-0x1406aa260,todo,,
-0x1406aa270,todo,,
+0x1406aa230,dropped,,describes it for the editor or the console; nothing was found that asks
+0x1406aa250,ported,f4_ai::packages::inputs::saves::Value::save,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
+0x1406aa260,ported,f4_ai::packages::inputs::saves::Value::load,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
+0x1406aa270,dropped,,empty
 0x1406aa280,ported,f4_forms::package::PackageTarget,
 0x1406aa350,dropped,,nothing in the executable refers to it
 0x1406aa600,dropped,,nothing in the executable refers to it
@@ -1794,8 +1794,8 @@ address,status,rust_path,note
 0x1406ab7f0,dropped,,nothing in the executable refers to it
 0x1406ab840,dropped,,nothing in the executable refers to it
 0x1406ab880,dropped,,nothing in the executable refers to it
-0x1406ab8c0,todo,,
-0x1406ab950,todo,,
+0x1406ab8c0,generated,f4_ai::packages::inputs::Value,
+0x1406ab950,generated,f4_ai::packages::inputs::Value,
 0x1406ab9c0,dropped,,nothing in the executable refers to it
 0x1406aba00,dropped,,nothing in the executable refers to it
 0x1406abac0,dropped,,nothing in the executable refers to it
@@ -1816,10 +1816,10 @@ address,status,rust_path,note
 0x1406ac0a0,generated,,
 0x1406ac0f0,generated,,
 0x1406ac140,generated,,
-0x1406ac190,todo,,
-0x1406ac220,todo,,
-0x1406ac2a0,todo,,
-0x1406ac330,todo,,
+0x1406ac190,generated,f4_ai::packages::inputs::Value,
+0x1406ac220,generated,f4_ai::packages::inputs::Value,
+0x1406ac2a0,generated,f4_ai::packages::inputs::Value,
+0x1406ac330,generated,f4_ai::packages::inputs::Value,
 0x1406ac3c0,dropped,,nothing that the game calls leads to it
 0x1406ac440,merged,,0x1406ac3c0
 0x1406ac4c0,generated,,
@@ -1834,41 +1834,41 @@ address,status,rust_path,note
 0x1406ac810,generated,,
 0x1406ac860,generated,,
 0x1406ac8b0,generated,,
-0x1406ac900,todo,,
-0x1406ac980,todo,,
-0x1406aca00,todo,,
+0x1406ac900,generated,f4_ai::packages::inputs::Value,
+0x1406ac980,generated,f4_ai::packages::inputs::Value,
+0x1406aca00,generated,f4_ai::packages::inputs::Value,
 0x1406aca80,generated,,
 0x1406acae0,generated,,
-0x1406acb40,todo,,
+0x1406acb40,generated,f4_ai::packages::inputs::Value,
 0x1406acbd0,generated,,
 0x1406acc30,generated,,
 0x1406acc90,generated,,
 0x1406acce0,generated,,
 0x1406acd30,generated,,
 0x1406acd90,dropped,,nothing in the executable refers to it
-0x1406ace00,todo,,
-0x1406ace60,todo,,
+0x1406ace00,ported,f4_ai::packages::inputs::saves::Value::differs,crates/f4-oracle/tests/package_inputs.rs::only_what_changed_is_saved
+0x1406ace60,ported,f4_ai::packages::inputs::saves::Value::differs,crates/f4-oracle/tests/package_inputs.rs::only_what_changed_is_saved
 0x1406acec0,merged,,0x1406ace00
-0x1406acf20,todo,,
-0x1406acfc0,todo,,
-0x1406ad060,todo,,
-0x1406ad100,todo,,
-0x1406ad1a0,todo,,
+0x1406acf20,dropped,,"an older type of input for a reference, which the owner's plugins do not have and f4_forms does not read"
+0x1406acfc0,ported,f4_ai::packages::inputs::saves::Value::differs,crates/f4-oracle/tests/package_inputs.rs::only_what_changed_is_saved
+0x1406ad060,ported,f4_ai::packages::inputs::saves::Value::differs,crates/f4-oracle/tests/package_inputs.rs::only_what_changed_is_saved
+0x1406ad100,ported,f4_ai::packages::inputs::saves::Value::differs,crates/f4-oracle/tests/package_inputs.rs::only_what_changed_is_saved
+0x1406ad1a0,ported,f4_ai::packages::inputs::saves::Value::differs,crates/f4-oracle/tests/package_inputs.rs::only_what_changed_is_saved
 0x1406ad240,merged,,0x140011790
-0x1406ad290,todo,,
+0x1406ad290,dropped,,empty
 0x1406ad2a0,merged,,0x1406ad290
 0x1406ad2b0,merged,,0x1406ad290
-0x1406ad2c0,todo,,
-0x1406ad300,todo,,
+0x1406ad2c0,dropped,,"an older type of input for a reference, which the owner's plugins do not have and f4_forms does not read"
+0x1406ad300,ported,f4_ai::packages::inputs::Inputs::from,crates/f4-oracle/tests/package_inputs.rs::packages_of_the_game_give_the_same_inputs
 0x1406ad340,merged,,0x1406ad300
-0x1406ad380,todo,,
-0x1406ad480,todo,,
-0x1406ad540,todo,,
-0x1406ad5c0,todo,,
+0x1406ad380,ported,f4_ai::packages::inputs::Inputs::from,crates/f4-oracle/tests/package_inputs.rs::packages_of_the_game_give_the_same_inputs
+0x1406ad480,ported,f4_ai::packages::inputs::Inputs::from,crates/f4-oracle/tests/package_inputs.rs::packages_of_the_game_give_the_same_inputs
+0x1406ad540,generated,f4_ai::packages::inputs::Value,
+0x1406ad5c0,generated,f4_ai::packages::inputs::Value,
 0x1406ad640,merged,,0x1406ad5c0
 0x1406ad6c0,generated,,
 0x1406ad730,generated,,
-0x1406ad7a0,todo,,
+0x1406ad7a0,generated,f4_ai::packages::inputs::Value,
 0x1406ad840,generated,,
 0x1406ad8b0,dropped,,nothing in the executable refers to it
 0x1406ad8f0,merged,,0x140011910
@@ -1878,20 +1878,20 @@ address,status,rust_path,note
 0x1406ad970,merged,,0x140011910
 0x1406ad990,merged,,0x140011910
 0x1406ad9b0,merged,,0x140011910
-0x1406ad9d0,todo,,
-0x1406ada20,todo,,
-0x1406ada30,todo,,
+0x1406ad9d0,generated,f4_ai::packages::places::area::Area,
+0x1406ada20,dropped,,the type of an input says whether it is a place of a package
+0x1406ada30,dropped,,empty
 0x1406ada40,merged,,0x140011ca0
-0x1406adac0,todo,,
+0x1406adac0,dropped,,"links are numbers of forms, so nothing has to be looked up after loading"
 0x1406adad0,merged,,0x1406adac0
 0x1406adae0,merged,,0x1406adac0
-0x1406adaf0,todo,,
+0x1406adaf0,dropped,,"links are numbers of forms, so nothing has to be looked up after loading"
 0x1406adb00,merged,,0x1406adaf0
-0x1406adb10,todo,,
+0x1406adb10,dropped,,empty
 0x1406adb20,dropped,,nothing in the executable refers to it
 0x1406adb40,ported,f4_forms::package::InputValue,
 0x1406adb90,ported,f4_forms::package::InputValue,
-0x1406adbf0,todo,,
+0x1406adbf0,dropped,,"an older type of input for a reference, which the owner's plugins do not have and f4_forms does not read"
 0x1406adc00,ported,f4_forms::package::InputValue,
 0x1406adce0,ported,f4_forms::package::InputValue,
 0x1406addc0,ported,f4_forms::package::InputValue,
@@ -1900,28 +1900,28 @@ address,status,rust_path,note
 0x1406adf00,ported,f4_forms::package::InputValue,
 0x1406adf30,ported,f4_forms::package::InputValue,
 0x1406adf60,ported,f4_forms::package::InputValue,
-0x1406adf90,todo,,
+0x1406adf90,ported,f4_ai::packages::inputs::saves::Value::load,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
 0x1406adfa0,dropped,,nothing in the executable refers to it
 0x1406adfb0,dropped,,nothing in the executable refers to it
-0x1406adfc0,todo,,
-0x1406adfd0,todo,,
-0x1406adfe0,todo,,
-0x1406adff0,todo,,
-0x1406ae000,todo,,
-0x1406ae010,todo,,
+0x1406adfc0,ported,f4_ai::packages::inputs::Inputs::uses_start,crates/f4-oracle/tests/package_inputs.rs::packages_of_the_game_give_the_same_inputs
+0x1406adfd0,dropped,,"an older type of input for a reference, which the owner's plugins do not have and f4_forms does not read"
+0x1406adfe0,ported,f4_ai::packages::inputs::saves::Value::type_name,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
+0x1406adff0,ported,f4_ai::packages::inputs::saves::Value::type_name,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
+0x1406ae000,ported,f4_ai::packages::inputs::saves::Value::type_name,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
+0x1406ae010,ported,f4_ai::packages::inputs::saves::Value::type_name,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
 0x1406ae020,dropped,,nothing in the executable refers to it
 0x1406ae030,dropped,,nothing in the executable refers to it
 0x1406ae040,dropped,,nothing in the executable refers to it
 0x1406ae060,generated,,
-0x1406ae110,todo,,
-0x1406ae120,todo,,
+0x1406ae110,dropped,,empty
+0x1406ae120,ported,f4_ai::packages::inputs::saves::Value::save,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
 0x1406ae130,dropped,,nothing in the executable refers to it
 0x1406ae140,merged,,0x1400126d0
 0x1406ae290,generated,,
-0x1406ae370,todo,,
+0x1406ae370,dropped,,"an older type of input for a reference, which the owner's plugins do not have and f4_forms does not read"
 0x1406ae380,merged,,0x1406ae370
 0x1406ae390,merged,,0x1406ae370
-0x1406ae3a0,todo,,
+0x1406ae3a0,ported,f4_ai::packages::inputs::Inputs::stands_for_something,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_mean_the_same
 0x1406ae3b0,merged,,0x1406ae3a0
 0x1406ae3c0,dropped,,nothing in the executable refers to it
 0x1406ae3e0,dropped,,nothing in the executable refers to it
@@ -2034,21 +2034,21 @@ address,status,rust_path,note
 0x1406b1160,dropped,,nothing in the executable refers to it
 0x1406b11c0,dropped,,nothing in the executable refers to it
 0x1406b11f0,dropped,,nothing in the executable refers to it
-0x1406b1210,todo,,
-0x1406b1380,todo,,
-0x1406b13b0,todo,,
-0x1406b1430,todo,,
-0x1406b1440,todo,,
-0x1406b14c0,todo,,
-0x1406b14d0,todo,,
-0x1406b14e0,todo,,
-0x1406b14f0,todo,,
-0x1406b1570,todo,,
-0x1406b15e0,todo,,
-0x1406b1720,todo,,
-0x1406b1740,todo,,
-0x1406b1750,todo,,
-0x1406b1760,todo,,
+0x1406b1210,ported,f4_ai::packages::inputs::Inputs::area,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_mean_the_same
+0x1406b1380,ported,f4_ai::packages::inputs::Inputs::target,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_mean_the_same
+0x1406b13b0,ported,f4_ai::packages::inputs::Inputs::target,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_mean_the_same
+0x1406b1430,ported,f4_ai::packages::inputs::Inputs::target,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_mean_the_same
+0x1406b1440,ported,f4_ai::packages::inputs::Inputs::is_target,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_mean_the_same
+0x1406b14c0,ported,f4_ai::packages::inputs::Inputs::target,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_mean_the_same
+0x1406b14d0,dropped,,empty
+0x1406b14e0,ported,f4_ai::packages::inputs::Inputs::target,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_mean_the_same
+0x1406b14f0,ported,f4_ai::packages::inputs::Inputs::stands_for_something,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_mean_the_same
+0x1406b1570,ported,f4_ai::packages::inputs::Inputs::name_subject,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_mean_the_same
+0x1406b15e0,ported,f4_ai::packages::inputs::Inputs::is_at,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_mean_the_same
+0x1406b1720,dropped,,describes it for the editor or the console; nothing was found that asks
+0x1406b1740,ported,f4_ai::packages::inputs::saves::Value::save,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
+0x1406b1750,ported,f4_ai::packages::inputs::saves::Value::load,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
+0x1406b1760,dropped,,"links are numbers of forms, so nothing has to be looked up after loading"
 0x1406b1770,ported,f4_forms::package::PackageTarget,
 0x1406b1840,dropped,,nothing in the executable refers to it
 0x1406b1920,dropped,,nothing in the executable refers to it
@@ -2064,31 +2064,31 @@ address,status,rust_path,note
 0x1406b1c90,dropped,,nothing in the executable refers to it
 0x1406b1ce0,ported,f4_forms::package::InputValue,
 0x1406b1da0,dropped,,nothing in the executable refers to it
-0x1406b1df0,todo,,
+0x1406b1df0,generated,f4_ai::packages::inputs::Value,
 0x1406b1ed0,generated,,
 0x1406b1f20,generated,,
 0x1406b1f70,generated,,
 0x1406b1fd0,generated,,
 0x1406b2020,generated,,
 0x1406b2080,merged,,0x1406ad1a0
-0x1406b2120,todo,,
+0x1406b2120,ported,f4_ai::packages::inputs::Inputs::from,crates/f4-oracle/tests/package_inputs.rs::packages_of_the_game_give_the_same_inputs
 0x1406b2220,generated,,
 0x1406b2290,merged,,0x140011910
 0x1406b22b0,merged,,0x1406adaf0
 0x1406b22c0,ported,f4_forms::package::InputValue,
-0x1406b2320,todo,,
+0x1406b2320,ported,f4_ai::packages::inputs::saves::Value::type_name,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
 0x1406b2330,dropped,,nothing in the executable refers to it
 0x1406b2340,merged,,0x1406ae3a0
 0x1406b2350,dropped,,nothing in the executable refers to it
 0x1406b2370,dropped,,nothing in the executable refers to it
-0x1406b23b0,todo,,
-0x1406b2400,todo,,
-0x1406b24b0,todo,,
-0x1406b24f0,todo,,
-0x1406b2500,todo,,
+0x1406b23b0,ported,f4_ai::packages::inputs::Inputs::from,crates/f4-oracle/tests/package_inputs.rs::packages_of_the_game_give_the_same_inputs
+0x1406b2400,ported,f4_ai::packages::inputs::saves::Value::differs,crates/f4-oracle/tests/package_inputs.rs::only_what_changed_is_saved
+0x1406b24b0,ported,f4_ai::packages::inputs::Inputs::stands_for_something,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_mean_the_same
+0x1406b24f0,dropped,,"asks what somebody says, which f4_gameplay::dialogue::chooser::Chooser does for the topic of an input"
+0x1406b2500,dropped,,empty
 0x1406b2510,ported,f4_forms::package::TopicChoice,
-0x1406b25a0,todo,,
-0x1406b25b0,todo,,
+0x1406b25a0,dropped,,describes it for the editor or the console; nothing was found that asks
+0x1406b25b0,dropped,,"names of types are in the save functions, and there are no factories"
 0x1406b26e0,dropped,,nothing in the executable refers to it
 0x1406b27c0,dropped,,nothing in the executable refers to it
 0x1406b2840,dropped,,nothing in the executable refers to it
@@ -2103,10 +2103,10 @@ address,status,rust_path,note
 0x1406b2b60,generated,,
 0x1406b2bb0,generated,,
 0x1406b2c00,generated,,
-0x1406b2c50,todo,,
-0x1406b2cd0,todo,,
+0x1406b2c50,generated,f4_ai::packages::inputs::Value,
+0x1406b2cd0,generated,f4_ai::packages::inputs::Value,
 0x1406b2d60,merged,,0x140011910
-0x1406b2d80,todo,,
+0x1406b2d80,ported,f4_ai::packages::inputs::saves::Value::type_name,crates/f4-oracle/tests/package_inputs.rs::made_up_inputs_are_the_same_in_saves
 0x1406b2d90,dropped,,nothing in the executable refers to it
 0x1406b2da0,dropped,,nothing in the executable refers to it
 0x1406b2dc0,dropped,,nothing in the executable refers to it
@@ -4843,7 +4843,7 @@ address,status,rust_path,note
 0x140717550,dropped,,nothing in the executable refers to it
 0x1407175c0,dropped,,nothing in the executable refers to it
 0x140717620,dropped,,nothing in the executable refers to it
-0x140717660,todo,,
+0x140717660,ported,f4_ai::packages::inputs::older::Older::new,crates/f4-oracle/tests/package_inputs.rs::older_packages_have_the_same_parts
 0x140717820,ported,f4_forms::package::Package,
 0x140717890,todo,,
 0x140717950,todo,,
@@ -4862,19 +4862,19 @@ address,status,rust_path,note
 0x140717db0,ported,f4_ai::packages::rules::flags::Manner,crates/f4-oracle/tests/package_rules.rs::flags_have_the_bits_of_the_game
 0x140717dd0,ported,f4_ai::packages::rules::flags::Manner,crates/f4-oracle/tests/package_rules.rs::flags_have_the_bits_of_the_game
 0x140717de0,todo,,
-0x140717ee0,todo,,
-0x140717f60,todo,,
-0x140718000,todo,,
+0x140717ee0,ported,f4_ai::packages::inputs::older::Older::second_place,crates/f4-oracle/tests/package_inputs.rs::older_packages_have_the_same_parts
+0x140717f60,ported,f4_ai::packages::inputs::older::Older::search_place,crates/f4-oracle/tests/package_inputs.rs::older_packages_have_the_same_parts
+0x140718000,ported,f4_ai::packages::inputs::older::Older::topic,crates/f4-oracle/tests/package_inputs.rs::older_packages_have_the_same_parts
 0x140718030,dropped,,nothing in the executable refers to it
 0x140718060,dropped,,nothing in the executable refers to it
 0x140718090,dropped,,nothing in the executable refers to it
 0x1407180c0,dropped,,nothing in the executable refers to it
 0x1407180f0,dropped,,nothing in the executable refers to it
 0x140718120,todo,,
-0x140718190,todo,,
-0x1407186e0,todo,,
-0x140718790,todo,,
-0x140718a60,todo,,
+0x140718190,ported,f4_ai::packages::inputs::older::Older::set_kind,crates/f4-oracle/tests/package_inputs.rs::older_packages_have_the_same_parts
+0x1407186e0,dropped,,plain data: who makes the package sets its fields
+0x140718790,ported,f4_ai::packages::inputs::older::Older::set_second_place,crates/f4-oracle/tests/package_inputs.rs::older_packages_have_the_same_parts
+0x140718a60,dropped,,plain data: who makes the package sets its fields
 0x140718b30,dropped,,nothing in the executable refers to it
 0x140718b80,dropped,,nothing in the executable refers to it
 0x140718bd0,dropped,,nothing in the executable refers to it
@@ -4896,7 +4896,7 @@ address,status,rust_path,note
 0x140719180,ported,f4_forms::package::Package,
 0x140719c30,todo,,
 0x140719e90,dropped,,nothing in the executable refers to it
-0x140719f30,todo,,
+0x140719f30,dropped,,plain data: who makes the package sets its fields
 0x140719fa0,dropped,,nothing in the executable refers to it
 0x14071a010,dropped,,nothing in the executable refers to it
 0x14071a080,todo,,
@@ -5029,20 +5029,20 @@ address,status,rust_path,note
 0x14071f9d0,dropped,,nothing in the executable refers to it
 0x14071f9e0,dropped,,nothing in the executable refers to it
 0x14071fa00,dropped,,nothing in the executable refers to it
-0x14071fa20,todo,,
+0x14071fa20,ported,f4_ai::packages::inputs::older::Details::new,crates/f4-oracle/tests/package_inputs.rs::older_packages_have_the_same_parts
 0x14071fa40,dropped,,nothing in the executable refers to it
-0x14071fa80,todo,,
-0x14071fb50,todo,,
-0x14071fbc0,todo,,
-0x14071fbd0,todo,,
-0x14071fc50,todo,,
+0x14071fa80,generated,f4_ai::packages::inputs::older::Details,
+0x14071fb50,dropped,,"compares packages; only tables lead to it, and nothing was found that asks"
+0x14071fbc0,dropped,,empty
+0x14071fbd0,ported,f4_ai::packages::inputs::older::Details::save,crates/f4-oracle/tests/package_inputs.rs::older_packages_are_the_same_in_saves
+0x14071fc50,ported,f4_ai::packages::inputs::older::Details::load,crates/f4-oracle/tests/package_inputs.rs::older_packages_are_the_same_in_saves
 0x14071fd00,generated,,
 0x14071fd80,generated,,
-0x14071fdd0,todo,,
-0x14071fde0,todo,,
-0x14071fdf0,todo,,
-0x14071fe00,todo,,
-0x14071fe10,todo,,
+0x14071fdd0,dropped,,empty
+0x14071fde0,dropped,,empty
+0x14071fdf0,dropped,,empty
+0x14071fe00,dropped,,empty
+0x14071fe10,dropped,,empty
 0x14071fe20,dropped,,nothing in the executable refers to it
 0x14071fe40,dropped,,nothing in the executable refers to it
 0x14071fe80,dropped,,nothing in the executable refers to it
@@ -5053,23 +5053,23 @@ address,status,rust_path,note
 0x14071ff90,ported,f4_forms::package::Package,
 0x14071fff0,ported,f4_forms::package::Package,
 0x140720130,generated,,
-0x1407201d0,todo,,
-0x1407203c0,todo,,
-0x140720520,todo,,
-0x140720550,todo,,
+0x1407201d0,dropped,,packages are read once and shared; nobody copies them
+0x1407203c0,ported,f4_ai::packages::inputs::always_rechecks,crates/f4-oracle/tests/package_inputs.rs::packages_with_a_forced_greeting_recheck
+0x140720520,ported,f4_ai::packages::tree::steps,crates/f4-oracle/tests/package_tree/main.rs::every_package_has_steps
+0x140720550,dropped,,describes it for the editor or the console; nothing was found that asks
 0x140720590,dropped,,nothing in the executable refers to it
-0x1407205e0,todo,,
-0x140720620,todo,,
-0x140720630,todo,,
-0x140720640,todo,,
-0x1407207b0,todo,,
-0x1407209f0,todo,,
-0x140720b50,todo,,
-0x140720d40,todo,,
-0x140721020,todo,,
-0x140721260,todo,,
-0x1407218e0,todo,,
-0x140721a80,todo,,
+0x1407205e0,ported,f4_ai::packages::inputs::saves::is_current,crates/f4-oracle/tests/package_inputs.rs::packages_of_the_game_give_the_same_inputs
+0x140720620,dropped,,empty
+0x140720630,dropped,,empty
+0x140720640,ported,f4_ai::packages::inputs::made::keep_an_eye_on,crates/f4-oracle/tests/package_inputs.rs::the_game_makes_the_same_packages
+0x1407207b0,ported,f4_ai::packages::inputs::made::keep_an_eye_on,crates/f4-oracle/tests/package_inputs.rs::the_game_makes_the_same_packages
+0x1407209f0,ported,f4_ai::packages::inputs::made::warn_to_leave,crates/f4-oracle/tests/package_inputs.rs::the_game_makes_the_same_packages
+0x140720b50,ported,f4_ai::packages::inputs::made::warn_to_leave,crates/f4-oracle/tests/package_inputs.rs::the_game_makes_the_same_packages
+0x140720d40,ported,f4_ai::packages::inputs::made::wait_for_dialogue,crates/f4-oracle/tests/package_inputs.rs::the_game_makes_the_same_packages
+0x140721020,ported,f4_ai::packages::inputs::made::wait_for_dialogue,crates/f4-oracle/tests/package_inputs.rs::the_game_makes_the_same_packages
+0x140721260,ported,f4_ai::packages::inputs::made::follow_escort,crates/f4-oracle/tests/package_inputs.rs::the_game_makes_the_same_packages
+0x1407218e0,ported,f4_ai::packages::inputs::made::flee,crates/f4-oracle/tests/package_inputs.rs::the_game_makes_the_same_packages
+0x140721a80,ported,f4_ai::packages::inputs::made::flee,crates/f4-oracle/tests/package_inputs.rs::the_game_makes_the_same_packages
 0x140721ee0,dropped,,nothing in the executable refers to it
 0x140721f60,dropped,,nothing in the executable refers to it
 0x140722050,dropped,,nothing in the executable refers to it
@@ -5088,92 +5088,92 @@ address,status,rust_path,note
 0x1407224a0,generated,,
 0x140722560,dropped,,nothing in the executable refers to it
 0x1407225c0,generated,,
-0x140722630,todo,,
+0x140722630,dropped,,empty
 0x140722640,dropped,,nothing in the executable refers to it
-0x140722650,todo,,
+0x140722650,ported,f4_ai::packages::inputs::always_rechecks,crates/f4-oracle/tests/package_inputs.rs::packages_with_a_forced_greeting_recheck
 0x140722660,dropped,,nothing that the game calls leads to it
 0x140722670,dropped,,nothing in the executable refers to it
 0x140722680,dropped,,nothing in the executable refers to it
 0x140722690,dropped,,nothing in the executable refers to it
 0x1407226a0,dropped,,nothing in the executable refers to it
-0x140722720,todo,,
+0x140722720,ported,f4_ai::packages::inputs::always_rechecks,crates/f4-oracle/tests/package_inputs.rs::packages_with_a_forced_greeting_recheck
 0x140722740,dropped,,nothing that the game calls leads to it
-0x140722750,todo,,
-0x140722760,todo,,
-0x1407227a0,todo,,
+0x140722750,dropped,,empty
+0x140722760,ported,f4_ai::packages::inputs::older::Details::new,crates/f4-oracle/tests/package_inputs.rs::older_packages_have_the_same_parts
+0x1407227a0,dropped,,"all packages of plugins have steps, so no record has data of the older kinds"
 0x1407227f0,dropped,,nothing in the executable refers to it
-0x140722830,todo,,
-0x140722930,todo,,
-0x140722a00,todo,,
-0x140722a70,todo,,
-0x140722c00,todo,,
+0x140722830,generated,f4_ai::packages::inputs::older::Details,
+0x140722930,dropped,,"compares packages; only tables lead to it, and nothing was found that asks"
+0x140722a00,dropped,,"links are numbers of forms, so nothing has to be looked up after loading"
+0x140722a70,ported,f4_ai::packages::inputs::older::Details::save,crates/f4-oracle/tests/package_inputs.rs::older_packages_are_the_same_in_saves
+0x140722c00,ported,f4_ai::packages::inputs::older::Details::load,crates/f4-oracle/tests/package_inputs.rs::older_packages_are_the_same_in_saves
 0x140722d70,generated,,
-0x140722df0,todo,,
+0x140722df0,ported,f4_ai::packages::inputs::older::Details::new,crates/f4-oracle/tests/package_inputs.rs::older_packages_have_the_same_parts
 0x140722e10,dropped,,nothing in the executable refers to it
-0x140722e50,todo,,
-0x140722f20,todo,,
-0x140722f90,todo,,
-0x140722fa0,todo,,
-0x140723020,todo,,
+0x140722e50,generated,f4_ai::packages::inputs::older::Details,
+0x140722f20,dropped,,"compares packages; only tables lead to it, and nothing was found that asks"
+0x140722f90,dropped,,empty
+0x140722fa0,ported,f4_ai::packages::inputs::older::Details::save,crates/f4-oracle/tests/package_inputs.rs::older_packages_are_the_same_in_saves
+0x140723020,ported,f4_ai::packages::inputs::older::Details::load,crates/f4-oracle/tests/package_inputs.rs::older_packages_are_the_same_in_saves
 0x1407230b0,generated,,
-0x140723130,todo,,
-0x140723160,todo,,
+0x140723130,ported,f4_ai::packages::inputs::older::Details::new,crates/f4-oracle/tests/package_inputs.rs::older_packages_have_the_same_parts
+0x140723160,dropped,,"all packages of plugins have steps, so no record has data of the older kinds"
 0x140723190,dropped,,nothing in the executable refers to it
-0x1407231d0,todo,,
-0x1407232a0,todo,,
-0x140723330,todo,,
-0x140723340,todo,,
-0x1407233e0,todo,,
+0x1407231d0,generated,f4_ai::packages::inputs::older::Details,
+0x1407232a0,dropped,,"compares packages; only tables lead to it, and nothing was found that asks"
+0x140723330,dropped,,empty
+0x140723340,ported,f4_ai::packages::inputs::older::Details::save,crates/f4-oracle/tests/package_inputs.rs::older_packages_are_the_same_in_saves
+0x1407233e0,ported,f4_ai::packages::inputs::older::Details::load,crates/f4-oracle/tests/package_inputs.rs::older_packages_are_the_same_in_saves
 0x140723480,generated,,
-0x140723500,todo,,
-0x140723520,todo,,
+0x140723500,ported,f4_ai::packages::inputs::older::Details::new,crates/f4-oracle/tests/package_inputs.rs::older_packages_have_the_same_parts
+0x140723520,dropped,,"all packages of plugins have steps, so no record has data of the older kinds"
 0x140723550,dropped,,nothing in the executable refers to it
-0x140723590,todo,,
-0x140723660,todo,,
-0x1407236e0,todo,,
-0x1407236f0,todo,,
-0x1407237a0,todo,,
+0x140723590,generated,f4_ai::packages::inputs::older::Details,
+0x140723660,dropped,,"compares packages; only tables lead to it, and nothing was found that asks"
+0x1407236e0,dropped,,empty
+0x1407236f0,ported,f4_ai::packages::inputs::older::Details::save,crates/f4-oracle/tests/package_inputs.rs::older_packages_are_the_same_in_saves
+0x1407237a0,ported,f4_ai::packages::inputs::older::Details::load,crates/f4-oracle/tests/package_inputs.rs::older_packages_are_the_same_in_saves
 0x140723840,generated,,
-0x1407238d0,todo,,
-0x1407238f0,todo,,
+0x1407238d0,ported,f4_ai::packages::inputs::older::Details::new,crates/f4-oracle/tests/package_inputs.rs::older_packages_have_the_same_parts
+0x1407238f0,dropped,,"all packages of plugins have steps, so no record has data of the older kinds"
 0x140723910,dropped,,nothing in the executable refers to it
-0x140723930,todo,,
-0x140723980,todo,,
-0x1407239e0,todo,,
-0x1407239f0,todo,,
-0x140723a70,todo,,
-0x140723ac0,todo,,
+0x140723930,generated,f4_ai::packages::inputs::older::Details,
+0x140723980,dropped,,"compares packages; only tables lead to it, and nothing was found that asks"
+0x1407239e0,dropped,,empty
+0x1407239f0,ported,f4_ai::packages::inputs::older::Details::save,crates/f4-oracle/tests/package_inputs.rs::older_packages_are_the_same_in_saves
+0x140723a70,ported,f4_ai::packages::inputs::older::Details::load,crates/f4-oracle/tests/package_inputs.rs::older_packages_are_the_same_in_saves
+0x140723ac0,generated,f4_forms::placed::Patrol,
 0x140723af0,generated,,
 0x140723b00,ported,f4_forms::placed::Patrol,
-0x140723b30,todo,,
-0x140723b50,todo,,
-0x140723ba0,todo,,
+0x140723b30,generated,f4_forms::placed::Patrol,
+0x140723b50,generated,f4_forms::placed::Patrol,
+0x140723ba0,dropped,,"links are numbers of forms, so nothing has to be looked up after loading"
 0x140723bc0,dropped,,nothing in the executable refers to it
 0x140723bd0,generated,,
-0x140723c20,todo,,
+0x140723c20,ported,f4_ai::packages::inputs::older::Details::new,crates/f4-oracle/tests/package_inputs.rs::older_packages_have_the_same_parts
 0x140723c40,dropped,,nothing in the executable refers to it
-0x140723c80,todo,,
-0x140723d50,todo,,
-0x140723dc0,todo,,
-0x140723dd0,todo,,
-0x140723e50,todo,,
+0x140723c80,generated,f4_ai::packages::inputs::older::Details,
+0x140723d50,dropped,,"compares packages; only tables lead to it, and nothing was found that asks"
+0x140723dc0,dropped,,empty
+0x140723dd0,ported,f4_ai::packages::inputs::older::Details::save,crates/f4-oracle/tests/package_inputs.rs::older_packages_are_the_same_in_saves
+0x140723e50,ported,f4_ai::packages::inputs::older::Details::load,crates/f4-oracle/tests/package_inputs.rs::older_packages_are_the_same_in_saves
 0x140723ee0,generated,,
 0x140723fd0,dropped,,nothing in the executable refers to it
 0x140724020,dropped,,nothing in the executable refers to it
-0x140724070,todo,,
-0x1407240c0,todo,,
+0x140724070,ported,f4_ai::packages::inputs::older::Details::new,crates/f4-oracle/tests/package_inputs.rs::older_packages_have_the_same_parts
+0x1407240c0,dropped,,"all packages of plugins have steps, so no record has data of the older kinds"
 0x140724140,dropped,,nothing in the executable refers to it
 0x1407241c0,generated,,
-0x140724250,todo,,
-0x140724420,todo,,
-0x140724570,todo,,
-0x1407245c0,todo,,
-0x140724690,todo,,
-0x1407248f0,todo,,
+0x140724250,generated,f4_ai::packages::inputs::older::Details,
+0x140724420,dropped,,"compares packages; only tables lead to it, and nothing was found that asks"
+0x140724570,dropped,,"links are numbers of forms, so nothing has to be looked up after loading"
+0x1407245c0,dropped,,plain data: who makes the package sets its fields
+0x140724690,ported,f4_ai::packages::inputs::older::Details::save,crates/f4-oracle/tests/package_inputs.rs::older_packages_are_the_same_in_saves
+0x1407248f0,ported,f4_ai::packages::inputs::older::Details::load,crates/f4-oracle/tests/package_inputs.rs::older_packages_are_the_same_in_saves
 0x140724b20,todo,,
 0x140724b40,dropped,,nothing in the executable refers to it
-0x140724b60,todo,,
-0x140724b70,todo,,
+0x140724b60,dropped,,empty
+0x140724b70,dropped,,empty
 0x140724b80,todo,,
 0x140724b90,todo,,
 0x140724ba0,dropped,,nothing in the executable refers to it
@@ -5192,12 +5192,12 @@ address,status,rust_path,note
 0x140724fa0,generated,,
 0x140725000,generated,,
 0x140725060,generated,,
-0x1407250c0,todo,,
+0x1407250c0,dropped,,empty
 0x1407250d0,todo,,
-0x1407250e0,todo,,
-0x1407250f0,todo,,
-0x140725100,todo,,
-0x140725110,todo,,
+0x1407250e0,dropped,,empty
+0x1407250f0,dropped,,empty
+0x140725100,dropped,,empty
+0x140725110,dropped,,empty
 0x140725120,ported,f4_forms::package::PackageEvent,
 0x140725150,generated,f4_forms::package::PackageEvent,
 0x140725180,todo,,
@@ -5779,14 +5779,14 @@ address,status,rust_path,note
 0x142a56160,generated,,
 0x142a56180,generated,,
 0x142a561a0,generated,,
-0x142a561b0,todo,,
-0x142a56280,todo,,
-0x142a56350,todo,,
-0x142a56420,todo,,
-0x142a564f0,todo,,
-0x142a56570,todo,,
-0x142a56640,todo,,
-0x142a56710,todo,,
+0x142a561b0,dropped,,"names of types are in the save functions, and there are no factories"
+0x142a56280,dropped,,"names of types are in the save functions, and there are no factories"
+0x142a56350,dropped,,"names of types are in the save functions, and there are no factories"
+0x142a56420,dropped,,"names of types are in the save functions, and there are no factories"
+0x142a564f0,dropped,,"names of types are in the save functions, and there are no factories"
+0x142a56570,dropped,,"names of types are in the save functions, and there are no factories"
+0x142a56640,dropped,,"names of types are in the save functions, and there are no factories"
+0x142a56710,dropped,,"names of types are in the save functions, and there are no factories"
 0x142a567e0,generated,,
 0x142a56800,generated,,
 0x142a56830,generated,,
@@ -5808,7 +5808,7 @@ address,status,rust_path,note
 0x142a56c30,generated,,
 0x142a56c50,generated,,
 0x142a56c70,generated,,
-0x142a56c80,todo,,
+0x142a56c80,dropped,,"names of types are in the save functions, and there are no factories"
 0x142a56d50,generated,,
 0x142a56d70,generated,,
 0x142a56dc0,generated,,
