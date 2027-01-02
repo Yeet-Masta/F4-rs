@@ -952,7 +952,6 @@ extern "win64" fn owner_of_visitor(_: Object) -> Object {
 #[test]
 #[ignore = "needs the game's executable"]
 fn cells_belong_to_the_same_people() {
-    const BASE: usize = 0xe0;
     const SET_OWNER: usize = 0x1_403b_33d0;
     let game = alone();
     let mut random = Random::new(4);
@@ -1143,6 +1142,7 @@ fn the_same_places_were_seen() {
         let forms = &loaded.forms;
         // SAFETY: the game has a point there, which is far away at first.
         unsafe { game.global::<[f32; 3]>(LAST).write([f32::MAX; 3]) };
+        // SAFETY: `alone` has put an object there.
         let surroundings: Object = unsafe { game.global::<Object>(SURROUNDINGS).read() };
         let world = Link::<World>::new(FormId(WORLDS.0));
         let (room, turned) = (FormId(ROOMS.0), FormId(ROOMS.0 + 1));
@@ -1264,130 +1264,158 @@ fn overlaps_in_game(table: Object) -> BTreeMap<u32, Vec<[u32; 2]>> {
         .collect()
 }
 
+/// Where a reference has its cell, its place, its base, its extra data and its scale in percent.
+const IN_CELL: usize = 0xb8;
+const PLACE: usize = 0xd0;
+const BASE: usize = 0xe0;
+const REF_EXTRA: usize = 0x100;
+const SCALE: usize = 0x108;
+
+/// Puts buildings of random sizes into a world of the game, and the large ones into both lists.
+fn add_things(
+    game: &Game,
+    loaded: &Loaded,
+    world: Link<World>,
+    (ours, table): (&mut LargeReferences, Object),
+    random: &mut Random,
+) -> Vec<(FormId, Object)> {
+    const IS_LARGE: usize = 0x1_4037_4f70;
+    const ADD: usize = 0x1_4037_4de0;
+    /// Where a base has the box around its model.
+    const BOUNDS: usize = 0x20;
+    let forms = &loaded.forms;
+    let cells = &forms.get(world).unwrap().data.cells;
+    let largeness = game.settings::<Largeness>(0);
+    let mut things = Vec::new();
+    for number in 0..12 {
+        let id = FormId(0x1000 + number);
+        // One is no building.
+        let tag = if number == 0 { Water::TAG } else { Static::TAG };
+        let thing = make(game, PlacedObject::TAG, id);
+        let base = make(game, tag, FormId(0x2000 + number));
+        let bounds: [i16; 6] = array::from_fn(|_| (random.below(3000) as i16) - 1500);
+        write(base, BOUNDS, bounds);
+        let scale = 50 + random.below(150) as u16;
+        write(thing, SCALE, scale);
+        write(thing, BASE, base);
+        let place = Vec2::from([0; 2].map(|_| coordinate(random, 9000)));
+        write(thing, PLACE, [place.x, place.y, 0.0]);
+        let Some(home) = cells.get(&square_at(place).map(|number| number as i16)) else { continue };
+        write(thing, IN_CELL, loaded.theirs[&home.id.0]);
+
+        let [x, y, z] = array::from_fn(|axis| f32::from(bounds[axis].wrapping_sub(bounds[axis + 3])));
+        let (radius, scale) = (Vec3::new(x, y, z).length() * 0.5, f32::from(scale) * 0.01);
+        let is_large = largeness.is_large(tag, Size::Model { radius, scale });
+        assert_eq!(is_large, call!(game, IS_LARGE, fn(Object) -> bool, thing), "{radius} {scale}");
+        call!(game, ADD, fn(Object, Object), table, thing);
+        if is_large {
+            ours.add(id, world, place, radius * scale, forms);
+            things.push((id, thing));
+        }
+    }
+    things
+}
+
+/// Compares which things reach into which squares, and gives how many squares there are with some.
+fn same_overlaps(ours: &LargeReferences, table: Object, world: Link<World>) -> usize {
+    let key = |[x, y]: [i16; 2]| (x as u16 as u32) << 16 | y as u16 as u32;
+    // Also where no cell is.
+    let squares = (-9..9).flat_map(|x| (-9..9).map(move |y| [x, y]));
+    let found = squares.map(|square| {
+        let reaching = ours.reaching((world, square)).iter();
+        (key(square), reaching.map(|&Overlap { reference, home }| [reference.0, key(home)]).collect::<Vec<_>>())
+    });
+    let found: BTreeMap<_, _> = found.filter(|(_, list)| !list.is_empty()).collect();
+    // If the game takes one out of a list, the last one gets its place.
+    let sorted = |mut all: BTreeMap<u32, Vec<[u32; 2]>>| {
+        all.values_mut().for_each(|list| list.sort_unstable());
+        all
+    };
+    let count = found.len();
+    assert_eq!(sorted(found), sorted(overlaps_in_game(table)));
+    count
+}
+
+/// Lets squares come and go, and compares after each which things are shown. Gives how often one is.
+fn same_shown(
+    game: &Game,
+    loaded: &Loaded,
+    world: Link<World>,
+    (ours, things): (&mut LargeReferences, &[(FormId, Object)]),
+    random: &mut Random,
+) -> usize {
+    const SHOULD_ATTACH: usize = 0x1_4037_5030;
+    const HOLD: usize = 0x1_4008_97f0;
+    const LET_GO: usize = 0x1_4008_9910;
+    /// The flag of the cell for what is seen from everywhere.
+    const IS_SKY: u32 = 0x2000;
+    /// The flag of a world whose size is fixed, which has all large things anyway.
+    const HAS_FIXED_SIZE: u8 = 1 << 6;
+    let forms = &loaded.forms;
+    let form = &forms.get(world).unwrap().data;
+    let sky = make(game, Cell::TAG, FormId(0xfff));
+    write(sky, FLAGS, IS_SKY | IS_INITIALIZED);
+    things.iter().for_each(|(_, thing)| write(*thing, IN_CELL, sky));
+    let squares: Vec<_> = form.cells.iter().map(|(&square, cell)| (square, loaded.theirs[&cell.id.0])).collect();
+    let (mut held, mut shown) = (BTreeSet::new(), 0);
+    for _ in 0..40 {
+        let (square, cell) = squares[random.below(squares.len() as u32) as usize];
+        let reaching: Vec<_> = ours.reaching((world, square)).iter().map(|overlap| overlap.reference).collect();
+        let change = if held.remove(&square) {
+            ours.let_go((world, square));
+            LET_GO
+        } else {
+            held.insert(square);
+            ours.hold((world, square), forms);
+            HOLD
+        };
+        if form.flags & HAS_FIXED_SIZE == 0 {
+            for (_, thing) in things.iter().filter(|(id, _)| reaching.contains(id)) {
+                call!(game, change, fn(Object, Object), read(*thing, REF_EXTRA), cell);
+            }
+        }
+        let mut some = |share: u32| -> BTreeSet<[i16; 2]> {
+            squares.iter().filter(|_| random.below(share) == 0).map(|(square, _)| *square).collect()
+        };
+        let (near, joined) = (some(2), some(6));
+        let objects = |some: &BTreeSet<[i16; 2]>| {
+            squares.iter().filter(|(square, _)| some.contains(square)).map(|(_, cell)| *cell).collect()
+        };
+        *lock(&LOADED_CELLS) = objects(&near);
+        *lock(&JOINED_IN) = objects(&joined);
+        for &(id, thing) in things {
+            let is_shown =
+                ours.is_shown(id, |(_, square)| near.contains(&square), |(_, square)| joined.contains(&square));
+            assert_eq!(is_shown, call!(game, SHOULD_ATTACH, fn(Object) -> bool, thing), "{id}");
+            shown += usize::from(is_shown);
+        }
+    }
+    shown
+}
+
 #[test]
 #[ignore = "needs the game's executable"]
 fn large_things_reach_as_far() {
     const MAKE: usize = 0x1_4037_4600;
-    const IS_LARGE: usize = 0x1_4037_4f70;
-    const ADD: usize = 0x1_4037_4de0;
     const REMOVE: usize = 0x1_4037_4be0;
-    const SHOULD_ATTACH: usize = 0x1_4037_5030;
-    const HOLD: usize = 0x1_4008_97f0;
-    const LET_GO: usize = 0x1_4008_9910;
-    /// Where a reference has its cell, its place, its base, its extra data and its scale in percent, and where a base
-    /// has the box around its model.
-    const CELL: usize = 0xb8;
-    const PLACE: usize = 0xd0;
-    const BASE: usize = 0xe0;
-    const REF_EXTRA: usize = 0x100;
-    const SCALE: usize = 0x108;
-    const BOUNDS: usize = 0x20;
-    /// The flag of the cell for what is seen from everywhere.
-    const IS_SKY: u32 = 0x2000;
     let game = alone();
     let mut random = Random::new(7);
     let (mut large, mut shown, mut reached) = (0, 0, 0);
-    let largeness = game.settings::<Largeness>(0);
-    for _ in 0..20 {
+    for _ in 0..30 {
         let loaded = made_up(&game, &mut random);
-        let forms = &loaded.forms;
         let world = Link::<World>::new(FormId(WORLDS.0 + random.below(WORLDS.1)));
-        let cells = &forms.get(world).unwrap().data.cells;
         let table = zeros(0x60);
         call!(game, MAKE, fn(Object) -> Object, table);
-        let mut ours = LargeReferences::new(forms);
-        let sky = make(&game, Cell::TAG, FormId(0xfff));
-        write(sky, FLAGS, IS_SKY | IS_INITIALIZED);
-        let mut things = Vec::new();
-        for number in 0..12 {
-            let id = FormId(0x1000 + number);
-            let thing = make(&game, PlacedObject::TAG, id);
-            let base = make(&game, if number == 0 { Water::TAG } else { Static::TAG }, FormId(0x2000 + number));
-            let bounds: [i16; 6] = array::from_fn(|_| (random.below(3000) as i16) - 1500);
-            write(base, BOUNDS, bounds);
-            let scale = 50 + random.below(150) as u16;
-            write(thing, SCALE, scale);
-            write(thing, BASE, base);
-            let place = Vec2::from([0; 2].map(|_| coordinate(&mut random, 9000)));
-            write(thing, PLACE, [place.x, place.y, 0.0]);
-            let square = square_at(place).map(|number| number as i16);
-            let Some(home) = cells.get(&square) else { continue };
-            write(thing, CELL, loaded.theirs[&home.id.0]);
-
-            let [x, y, z] = array::from_fn(|axis| f32::from(bounds[axis].wrapping_sub(bounds[axis + 3])));
-            let size = Size::Model { radius: Vec3::new(x, y, z).length() * 0.5, scale: f32::from(scale) * 0.01 };
-            let tag = if number == 0 { Water::TAG } else { Static::TAG };
-            let is_large = largeness.is_large(tag, size);
-            assert_eq!(is_large, call!(game, IS_LARGE, fn(Object) -> bool, thing), "{size:?}");
-            call!(game, ADD, fn(Object, Object), table, thing);
-            if let (true, Size::Model { radius, scale }) = (is_large, size) {
-                ours.add(id, world, place, radius * scale, forms);
-                things.push((id, thing));
-                large += 1;
-            }
-        }
-        let compare = |ours: &LargeReferences| {
-            let expected = overlaps_in_game(table);
-            let key = |[x, y]: [i16; 2]| (x as u16 as u32) << 16 | y as u16 as u32;
-            // Also where no cell is.
-            let squares = (-9..9).flat_map(|x| (-9..9).map(move |y| [x, y]));
-            let found = squares.map(|square| {
-                let reaching = ours.reaching((world, square)).iter();
-                (key(square), reaching.map(|&Overlap { reference, home }| [reference.0, key(home)]).collect::<Vec<_>>())
-            });
-            let found: BTreeMap<_, _> = found.filter(|(_, list)| !list.is_empty()).collect();
-            // The game takes the last one of a list for one that it takes out.
-            let sorted = |mut all: BTreeMap<u32, Vec<[u32; 2]>>| {
-                all.values_mut().for_each(|list| list.sort_unstable());
-                all
-            };
-            assert_eq!(sorted(found.clone()), sorted(expected));
-            found.len()
-        };
-        reached += compare(&ours);
-        if let Some(&(gone, _)) = things.first() {
+        let mut ours = LargeReferences::new(&loaded.forms);
+        let mut things = add_things(&game, &loaded, world, (&mut ours, table), &mut random);
+        large += things.len();
+        reached += same_overlaps(&ours, table, world);
+        if let Some((gone, _)) = things.pop() {
             call!(game, REMOVE, fn(Object, u32), table, gone.0);
             ours.remove(gone, world);
-            compare(&ours);
-            things.remove(0);
+            same_overlaps(&ours, table, world);
         }
-
-        let squares: Vec<_> = cells.iter().map(|(&square, cell)| (square, loaded.theirs[&cell.id.0])).collect();
-        let has_fixed_size = forms.get(world).unwrap().data.flags & 1 << 6 != 0;
-        let mut held = BTreeSet::new();
-        for _ in 0..40 {
-            let (square, cell) = squares[random.below(squares.len() as u32) as usize];
-            let reaching: Vec<_> = ours.reaching((world, square)).iter().map(|overlap| overlap.reference).collect();
-            let of_square = things.iter().filter(|(id, _)| reaching.contains(id)).filter(|_| !has_fixed_size);
-            if held.remove(&square) {
-                ours.let_go((world, square));
-                of_square.for_each(|(_, thing)| {
-                    call!(game, LET_GO, fn(Object, Object), read(*thing, REF_EXTRA), cell);
-                });
-            } else {
-                held.insert(square);
-                ours.hold((world, square), forms);
-                of_square.for_each(|(_, thing)| {
-                    call!(game, HOLD, fn(Object, Object), read(*thing, REF_EXTRA), cell);
-                });
-            }
-            let mut some = |share: u32| -> BTreeSet<[i16; 2]> {
-                squares.iter().filter(|_| random.below(share) == 0).map(|(square, _)| *square).collect()
-            };
-            let (near, joined) = (some(2), some(6));
-            let objects = |some: &BTreeSet<[i16; 2]>| {
-                squares.iter().filter(|(square, _)| some.contains(square)).map(|(_, cell)| *cell).collect()
-            };
-            *lock(&LOADED_CELLS) = objects(&near);
-            *lock(&JOINED_IN) = objects(&joined);
-            for &(id, thing) in &things {
-                write(thing, CELL, sky);
-                let ours =
-                    ours.is_shown(id, |(_, square)| near.contains(&square), |(_, square)| joined.contains(&square));
-                assert_eq!(ours, call!(game, SHOULD_ATTACH, fn(Object) -> bool, thing), "{id}");
-                shown += usize::from(ours);
-            }
-        }
+        shown += same_shown(&game, &loaded, world, (&mut ours, &things), &mut random);
     }
     println!("{large} large things in {reached} squares, {shown} times shown");
     assert!(large > 50 && reached > 100 && shown > 200);
