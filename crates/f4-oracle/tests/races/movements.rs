@@ -76,7 +76,7 @@ fn names_mean_the_same_movement_types() {
     let mut forms = f4_forms::Forms::default();
     forms.movement_types = loaded.forms.movement_types.clone();
     let names = MovementNames::new(&forms);
-    let mut shared = 0;
+    let [mut shared, mut gone] = [0; 2];
     let all = forms.movement_types.iter().map(|form| form.data.name.as_str());
     for name in all.chain(["npcdefault", "Made Up", "no such name", ""]) {
         let theirs = GameName::new(&game, name);
@@ -88,8 +88,11 @@ fn names_mean_the_same_movement_types() {
         let same = forms.movement_types.iter().filter(|form| form.data.name.eq_ignore_ascii_case(name));
         shared += usize::from(same.count() > 1);
 
-        // One that a plugin takes out of the game.
-        let Some(found) = ours else { continue };
+        // One that a plugin takes out of the game later.
+        let Some(found) = ours else {
+            gone += 1;
+            continue;
+        };
         let flags = (loaded.address(found) + 0x10) as *mut u32;
         // SAFETY: all forms have their flags there, and nothing else reads them now.
         unsafe { *flags |= IS_DELETED };
@@ -97,5 +100,8 @@ fn names_mean_the_same_movement_types() {
         // SAFETY: as above.
         unsafe { *flags &= !IS_DELETED };
     }
-    assert!(shared > 10);
+    // The last one with a name can be deleted, and then an earlier one counts.
+    let hides = forms.movement_types.iter().filter(|form| form.is_deleted()).count();
+    println!("{shared} shared names, {gone} without a type, {hides} deleted types");
+    assert!(shared > 10 && gone > 1 && hides > 5);
 }

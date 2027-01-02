@@ -17,9 +17,14 @@ fn numbers(tag: &[u8; 4], numbers: &[u32]) -> Vec<u8> {
     field(tag, numbers.iter().flat_map(|number| number.to_le_bytes()).collect::<Vec<_>>().as_slice())
 }
 
-fn group(tag: Tag, records: &[(u32, Vec<u8>)]) -> Vec<u8> {
-    let records = records.iter().flat_map(|(id, data)| {
-        let head = [data.len() as u32, 0, *id, 0, 131];
+/// A group of records. Some types have a few that are deleted.
+fn group(tag: Tag, records: &[(u32, Vec<u8>)], has_deleted: bool) -> Vec<u8> {
+    const IS_DELETED: u32 = 1 << 5;
+
+    let records = records.iter().enumerate().flat_map(|(place, (id, data))| {
+        // The last one is among them.
+        let flags = if has_deleted && place % 7 == 3 { IS_DELETED } else { 0 };
+        let head = [data.len() as u32, flags, *id, 0, 131];
         [&tag.0[..], head.map(u32::to_le_bytes).as_flattened(), data].concat()
     });
     let records: Vec<u8> = records.collect();
@@ -73,9 +78,11 @@ pub fn contents(plugins: &[(Plugin, Vec<u8>)], random: &mut Random) -> Vec<u8> {
     let speeds = |random: &mut Random| {
         numbers(b"SPED", &(0..28).map(|_| (random.below(900) as f32 / 4.0).to_bits()).collect::<Vec<_>>())
     };
-    let movement = |_: u32, random: &mut Random| {
+    let movement = |place: u32, random: &mut Random| {
         // Few names, so that some are there twice, also in other cases.
-        let name = one(random, &[&b"NPCDefault\0"[..], b"npcdefault\0", b"Made up\0", b"MADE UP\0", b"Other\0"]);
+        let name =
+            one(random, &[&b"NPCDefault\0"[..], b"npcdefault\0", b"Made up\0", b"MADE UP\0", b"Other\0", b"Gone\0"]);
+        let name = if place == COUNT - 1 { b"Gone\0" } else { name };
         [field(b"MNAM", name), speeds(random), numbers(b"JNAM", &[2.5_f32.to_bits()])].concat()
     };
     let body = |_: u32, random: &mut Random| {
@@ -106,7 +113,8 @@ pub fn contents(plugins: &[(Plugin, Vec<u8>)], random: &mut Random) -> Vec<u8> {
         }
         // Twice for some types, of which the first counts.
         for _ in 0..random.below(9) {
-            data.extend(numbers(b"MTYP", &[movement(random)]));
+            let few = [movements, movements + 1, movements + 2, MISSING, old_slots[0], movement(random)];
+            data.extend(numbers(b"MTYP", &[one(random, &few)]));
             data.extend(speeds(random));
         }
         if random.below(3) > 0 {
@@ -133,10 +141,10 @@ pub fn contents(plugins: &[(Plugin, Vec<u8>)], random: &mut Random) -> Vec<u8> {
     };
     [
         [&b"TES4"[..], &[0; 20]].concat(),
-        group(EquipSlot::TAG, &all(slots, &slot, random)),
-        group(MovementType::TAG, &all(movements, &movement, random)),
-        group(BodyParts::TAG, &all(bodies, &body, random)),
-        group(Race::TAG, &all(races, &race, random)),
+        group(EquipSlot::TAG, &all(slots, &slot, random), false),
+        group(MovementType::TAG, &all(movements, &movement, random), true),
+        group(BodyParts::TAG, &all(bodies, &body, random), false),
+        group(Race::TAG, &all(races, &race, random), false),
     ]
     .concat()
 }

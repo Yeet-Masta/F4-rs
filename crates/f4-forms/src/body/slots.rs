@@ -19,7 +19,8 @@ impl<'a> Walk<'a> {
         Self { forms, path: Vec::new() }
     }
 
-    /// Whether `test` is true for a slot, or `skips` is false for it and the same is so for one of its parents.
+    /// Whether `test` is true for a slot or for something that it is made of. What `skips` is true for does not count,
+    /// and neither does what that is made of.
     fn any(
         &mut self,
         slot: Link<EquipSlot>,

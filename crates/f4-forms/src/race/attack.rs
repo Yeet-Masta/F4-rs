@@ -39,7 +39,7 @@ impl Attacks {
         let clips = clips.into_iter().filter(|clip| self.with_event(clip.event).is_some_and(Attack::is_ordinary));
         let (sum, count) =
             clips.fold((0.0, 0_u32), |(sum, count), clip| (sum + clip.next_attack.unwrap_or(clip.seconds), count + 1));
-        (count > 0).then(|| sum / count as f32)
+        (count > 0).then_some(sum / count as f32)
     }
 }
 

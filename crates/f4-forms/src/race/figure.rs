@@ -96,9 +96,11 @@ mod tests {
 
     #[test]
     fn women_take_what_only_men_have() {
-        let mut race = Race::default();
-        race.skeletons = [Some("man.nif".to_owned()), None];
-        race.face_skeletons = [None, Some("woman_faceBones.nif".to_owned())];
+        let mut race = Race {
+            skeletons: [Some("man.nif".to_owned()), None],
+            face_skeletons: [None, Some("woman_faceBones.nif".to_owned())],
+            ..Race::default()
+        };
         race.body_shapes[0].scales = vec![("Head".to_owned(), [[1.0; 3]; 3])];
         assert_eq!([race.skeleton(1, false), race.skeleton(0, true)], [Some("man.nif"); 2]);
         assert_eq!(race.skeleton(1, true), Some("woman_faceBones.nif"));
@@ -108,8 +110,8 @@ mod tests {
     #[test]
     fn projects_are_named_like_their_files() {
         let file = |path: &str| Model { path: Some(path.to_owned()), ..Model::default() };
-        let mut race = Race::default();
-        race.behaviors = [file("Actors\\Dog\\Dog.Project.hkx"), file(".hkx")];
+        let behaviors = [file("Actors\\Dog\\Dog.Project.hkx"), file(".hkx")];
+        let mut race = Race { behaviors, ..Race::default() };
         assert_eq!([race.project(0), race.project(1)], [("Actors\\Dog", "Dog.Project"), ("", ".hkx")]);
         race.numbers.more_flags = RaceNumbers::MOVES_ALIKE;
         assert_eq!(race.project(1), race.project(0));

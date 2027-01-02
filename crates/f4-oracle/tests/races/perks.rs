@@ -184,8 +184,8 @@ struct Done {
     list: Option<(usize, usize)>,
     /// What was added to somebody, with the numbers of them.
     added: Vec<(usize, i32)>,
-    /// The entry of a choice that was put into the list.
-    choice: Option<usize>,
+    /// The text of a choice that was put into the list.
+    choice: Option<String>,
     /// The spell that was cast at once.
     cast: Option<usize>,
     /// The variable that became true.
@@ -310,8 +310,9 @@ fn watch(game: &mut Game) {
             }
         });
     }
-    extern "win64" fn add_choice(_: usize, entry: &usize) -> u32 {
-        SCENE.with_borrow_mut(|scene| scene.done.choice = Some(*entry));
+    extern "win64" fn add_choice(_: usize, _: usize) -> u32 {
+        // The test looks up the text, as it has the operand of the entry.
+        SCENE.with_borrow_mut(|scene| scene.done.choice = Some(String::new()));
         0
     }
     extern "win64" fn cast(_player: usize, spell: usize, _target: usize, _: usize) {
@@ -359,29 +360,150 @@ fn can_run(entry: &PerkChange) -> bool {
     ) && (entry.operand.is_some() || matches!(entry.operation, Some(Do::Nothing | Do::MakePositive | Do::MakeNegative)))
 }
 
+/// What the game gave, besides what it did.
+#[derive(Debug, PartialEq)]
+struct Given {
+    spell: usize,
+    text: String,
+    replaces_usual: bool,
+}
+
+/// The spell before anybody was asked.
+const NO_ANSWER: usize = 1;
+
+/// Lets the game ask at a place. Gives whether there is such a place, and what came back.
+fn ask(game: &Game, number: u8, subjects: &[usize], instances: &[[usize; 2]]) -> (bool, Given) {
+    const HANDLE: usize = 0x1_4056_0d00;
+    /// Stands for the list of choices, which only the test touches.
+    const LIST: usize = 8;
+
+    let place = PerkPlace::new(number);
+    let (mut value, mut spell, mut text, mut replaces) = (2.5_f32, NO_ANSWER, [0_usize; 2], 0_f32);
+    let answers = match place.map(|place| place.question) {
+        Some(Question::Number) | None => vec![(&raw mut value).expose_provenance()],
+        Some(Question::Items | Question::GraphVariable) => vec![subjects[1]],
+        Some(Question::Choices) => vec![LIST, subjects[1], (&raw mut replaces).expose_provenance()],
+        Some(Question::Spell) => vec![(&raw mut spell).expose_provenance()],
+        Some(Question::Text) => vec![text.as_mut_ptr().expose_provenance()],
+    };
+    // All subjects but the owner, and then where the answer goes.
+    let count = place.map_or(1, |place| place.subjects.len());
+    let others = instances[1..count].iter().map(|instance| instance.as_ptr().expose_provenance());
+    let mut arguments = [0; 6];
+    arguments.iter_mut().zip(others.chain(answers)).for_each(|(argument, given)| *argument = given);
+    // SAFETY: the original takes as many as the place needs, which are passed like these.
+    let is_asked = unsafe {
+        type Handle = unsafe extern "win64" fn(i32, usize, usize, usize, usize, usize, usize, usize) -> bool;
+        let [a, b, c, d, e, f] = arguments;
+        game.function::<Handle>(HANDLE)(number.into(), subjects[0], a, b, c, d, e, f)
+    };
+    // SAFETY: a `BSStringT` begins with a pointer to its text.
+    let text = if text[0] == 0 { String::new() } else { unsafe { game::text(text[0] as *const u8) } };
+    (is_asked, Given { spell, text, replaces_usual: replaces > 0.0 })
+}
+
+/// How often each kind of answer came.
+#[derive(Debug, Default)]
+struct Counts {
+    holds: [usize; 2],
+    items: usize,
+    choices: usize,
+    spells: usize,
+    variables: usize,
+    texts: usize,
+    numbers: usize,
+}
+
+/// What the port says that the game does with an entry. `truth` has a bit for each list of conditions that is true.
+fn expect(change: &PerkChange, place: &PerkPlace, truth: u32, owner: usize, counts: &mut Counts) -> (Done, Given) {
+    /// Where a leveled list has the part that the game asks.
+    const LIST: usize = 0x68;
+
+    let mut done = Done::default();
+    let mut given = Given { spell: NO_ANSWER, text: String::new(), replaces_usual: false };
+    let subjects: Vec<_> = (0..place.subjects.len()).collect();
+    let mut list = 0;
+    let holds = change.holds(&subjects, |_, subject| {
+        done.asked.push((list, *subject));
+        list += 1;
+        truth & 1 << (list - 1) != 0
+    });
+    if !done.asked.is_empty() {
+        done.things = place.things(&subjects).copied().collect();
+    }
+    counts.holds[usize::from(holds)] += 1;
+    if !holds {
+        return (done, given);
+    }
+    match change.answer() {
+        Some(PerkAnswer::Items(link)) => {
+            done.list = Some((link.id.0 as usize + LIST, owner));
+            // The other one is no object.
+            done.added = vec![(0, 3)];
+            counts.items += 1;
+        }
+        Some(PerkAnswer::Choice(PerkChoice { title, spell, id, is_automatic, replaces_usual })) => {
+            if is_automatic {
+                done.told.extend(id);
+                done.cast = spell.map(|spell| spell.id.0 as usize);
+            } else {
+                done.choice = Some(title.unwrap_or_default().to_owned());
+            }
+            given.replaces_usual = replaces_usual;
+            counts.choices += 1;
+        }
+        Some(PerkAnswer::Spell(spell)) => {
+            given.spell = spell.map_or(0, |spell| spell.id.0 as usize);
+            counts.spells += 1;
+        }
+        Some(PerkAnswer::GraphVariable(name)) => {
+            done.variable = Some(name.to_lowercase());
+            counts.variables += 1;
+        }
+        Some(PerkAnswer::Text(text)) => {
+            text.clone_into(&mut given.text);
+            counts.texts += 1;
+        }
+        None if place.question == Question::Number && changes_number(change) => {
+            done.told.extend(change.id_for_scripts());
+            counts.numbers += 1;
+        }
+        None => {}
+    }
+    (done, given)
+}
+
+/// Whether an entry changes a number, by the rules of `2-ai-values`.
+fn changes_number(change: &PerkChange) -> bool {
+    use PerkOperation as Do;
+
+    matches!(
+        (change.operation, &change.operand),
+        (Some(Do::Set | Do::Add | Do::Multiply), Some(Operand::Number(_)))
+            | (Some(Do::AddRange), Some(Operand::Range(..)))
+    )
+}
+
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn entries_work_for_the_same_and_answer_alike() {
-    const HANDLE: usize = 0x1_4056_0d00;
     const SET_PARENT: usize = 0x1_4057_0230;
-    const LIST: usize = 0x68;
     const ASK_WHEN_GAINED: usize = 0x1_4056_2780;
+    /// Where somebody has the list of extra data.
+    const EXTRA_DATA: usize = 0x100;
 
     let records = records();
     let mut game = game();
     watch(&mut game);
     let owner = Actor::new(false);
-    // An empty list of extra data.
-    owner.rest[0x100 / 8 - 1] = vec![0_usize; 32].leak().as_ptr().expose_provenance();
-    let owner = owner.address();
-    let subjects: Vec<_> =
-        [owner, Actor::new(false).address(), Actor::new(false).address(), Actor::new(false).address()].into();
+    owner.rest[EXTRA_DATA / 8 - 1] = vec![0_usize; 32].leak().as_ptr().expose_provenance();
+    let others = [(); 3].map(|()| Actor::new(false).address());
+    let subjects: Vec<_> = [owner.address()].into_iter().chain(others).collect();
     let items = [Actor::new(true).address(), Actor::new(false).address()];
     let instances: Vec<[usize; 2]> = subjects.iter().map(|subject| [*subject, 0]).collect();
-    let instance = |place: usize| instances[place].as_ptr().expose_provenance();
 
     let mut random = Random::new(11);
-    let mut counts = [0; 9];
+    let (mut counts, mut gained) = (Counts::default(), 0);
     for (version, data) in &records {
         let ours = read(*version, data);
         let perk = game.load_form(Perk::TAG, *version, data);
@@ -398,135 +520,39 @@ fn entries_work_for_the_same_and_answer_alike() {
                 game.function::<unsafe extern "win64" fn(usize, usize)>(SET_PARENT)(address, perk.address);
                 (theirs.get::<usize>(0x20), GameForm { address: theirs.get(0x18) })
             };
-            let place = PerkPlace::new(change.place);
-            let truth = random.number() | random.number() | random.number();
-            SCENE.with_borrow_mut(|scene| {
-                let subjects = subjects.clone();
-                *scene = Scene { entry: address, lists, truth, subjects, items, done: Done::default() };
-            });
-
-            // The subjects but for the owner, and then where the answer goes.
-            let (mut number, mut spell, mut text) = (2.5_f32, 1_usize, [0_usize; 2]);
-            let mut replaces = 0_f32;
-            let question = place.map(|place| place.question);
-            let answers = match question {
-                Some(Question::Number) | None => vec![(&raw mut number).expose_provenance()],
-                Some(Question::Items | Question::GraphVariable) => vec![subjects[1]],
-                Some(Question::Choices) => vec![8, subjects[1], (&raw mut replaces).expose_provenance()],
-                Some(Question::Spell) => vec![(&raw mut spell).expose_provenance()],
-                Some(Question::Text) => vec![text.as_mut_ptr().expose_provenance()],
-            };
-            let others = place.map_or(1, |place| place.subjects.len()) - 1;
-            let mut arguments = [0; 6];
-            let given = (1..=others).map(instance).chain(answers);
-            arguments.iter_mut().zip(given).for_each(|(argument, given)| *argument = given);
-            // SAFETY: the original takes as many as the place needs, which are passed like these.
-            let is_asked = unsafe {
-                type Handle = unsafe extern "win64" fn(i32, usize, usize, usize, usize, usize, usize, usize) -> bool;
-                let [a, b, c, d, e, f] = arguments;
-                game.function::<Handle>(HANDLE)(change.place.into(), owner, a, b, c, d, e, f)
-            };
-            assert_eq!(is_asked, place.is_some());
-            let mut done = SCENE.with_borrow_mut(|scene| mem::take(&mut scene.done));
-            let Some(place) = place else {
-                assert_eq!(done, Done::default());
-                continue;
-            };
-
-            let mut expected = Done::default();
-            let given: Vec<_> = (0..place.subjects.len()).collect();
-            let mut list = 0;
-            let holds = change.holds(&given, |_, subject| {
-                expected.asked.push((list, *subject));
-                list += 1;
-                truth & 1 << (list - 1) != 0
-            });
-            if !expected.asked.is_empty() {
-                expected.things = place.things(&given).copied().collect();
-            }
-            counts[usize::from(holds)] += 1;
-            let answer = change.answer().filter(|_| holds);
-            let mut expected_spell = 1;
-            let mut expected_text = None;
-            match answer {
-                Some(PerkAnswer::Items(link)) => {
-                    // What a list has is a part of its form, which begins there.
-                    expected.list = Some((link.id.0 as usize + LIST, owner));
-                    expected.added = vec![(0, 3)];
-                    counts[2] += 1;
-                }
-                Some(PerkAnswer::Choice(PerkChoice { title, spell, id, is_automatic, replaces_usual })) => {
-                    if is_automatic {
-                        expected.told.extend(id);
-                        expected.cast = spell.map(|spell| spell.id.0 as usize);
-                    } else {
-                        expected.choice = Some(operand.address);
-                    }
-                    // SAFETY: the original has the text there.
-                    assert_eq!(title.unwrap_or_default(), unsafe { game.text(operand.address + 0x18) });
-                    assert_eq!(replaces, if replaces_usual { 1.0 } else { 0.0 });
-                    counts[3] += 1;
-                }
-                Some(PerkAnswer::Spell(spell)) => {
-                    expected_spell = spell.map_or(0, |spell| spell.id.0 as usize);
-                    counts[4] += 1;
-                }
-                Some(PerkAnswer::GraphVariable(name)) => {
-                    expected.variable = Some(name.to_lowercase());
-                    counts[5] += 1;
-                }
-                Some(PerkAnswer::Text(text)) => {
-                    expected_text = Some(text.to_owned());
-                    counts[6] += 1;
-                }
-                None => {
-                    let changes_number = matches!(
-                        (change.operation, &change.operand),
-                        (
-                            Some(PerkOperation::Set | PerkOperation::Add | PerkOperation::Multiply),
-                            Some(Operand::Number(_))
-                        ) | (Some(PerkOperation::AddRange), Some(Operand::Range(..)))
-                    );
-                    if holds && changes_number && place.question == Question::Number {
-                        expected.told.extend(change.id_for_scripts());
-                        counts[7] += 1;
-                    }
-                }
-            }
-            done.variable = done.variable.map(|name| name.to_lowercase());
-            if done != expected {
-                for (e, a) in ours.data.entries.iter().zip(unsafe { perk.array::<usize>(0x68) }) {
-                    let t = GameForm { address: a };
-                    if let PerkEffect::Change(c) = &e.effect {
-                        println!(
-                            "DBG {} {:?} {:?} | {:?} {:x}",
-                            c.place,
-                            c.operation,
-                            c.operand,
-                            unsafe { t.get::<[u8; 3]>(0x10) },
-                            unsafe {
-                                let o = t.get::<usize>(0x18);
-                                if o == 0 { 0 } else { GameForm { address: o }.get::<u64>(0x18) }
-                            }
-                        );
-                    }
-                }
-            }
-            assert_eq!(done, expected, "{change:?}");
-            assert_eq!(spell, expected_spell, "{change:?}");
-            // SAFETY: a `BSStringT` begins with a pointer to its text.
-            let text = (text[0] != 0).then(|| unsafe { game::text(text[0] as *const u8) });
-            assert_eq!(text.unwrap_or_default(), expected_text.unwrap_or_default(), "{change:?}");
             // What an operand does when somebody gets the perk is a function of its class.
             // SAFETY: an operand begins with the table of these functions.
             let when_gained = (operand.address != 0)
                 .then(|| unsafe { GameForm { address: operand.get::<usize>(0) }.get::<usize>(0x18) });
             assert_eq!(change.works_when_gained(), when_gained == Some(ASK_WHEN_GAINED), "{change:?}");
-            counts[8] += usize::from(change.works_when_gained());
+            gained += usize::from(change.works_when_gained());
+
+            // Most are true.
+            let truth = random.number() | random.number() | random.number();
+            SCENE.with_borrow_mut(|scene| {
+                let subjects = subjects.clone();
+                *scene = Scene { entry: address, lists, truth, subjects, items, done: Done::default() };
+            });
+            let (is_asked, given) = ask(&game, change.place, &subjects, &instances);
+            let place = PerkPlace::new(change.place);
+            assert_eq!(is_asked, place.is_some());
+            let mut done = SCENE.with_borrow_mut(|scene| mem::take(&mut scene.done));
+            if done.choice.is_some() {
+                // SAFETY: a choice has its text there.
+                done.choice = Some(unsafe { game.text(operand.address + 0x18) });
+            }
+            done.variable = done.variable.map(|name| name.to_lowercase());
+            let Some(place) = place else {
+                assert_eq!(done, Done::default());
+                continue;
+            };
+            assert_eq!((done, given), expect(change, place, truth, subjects[0], &mut counts), "{change:?}");
         }
     }
-    println!("{counts:?}");
-    assert!(counts.iter().all(|count| *count > 20));
+    println!("{counts:?}, {gained} when gained");
+    let Counts { holds, items, choices, spells, variables, texts, numbers } = counts;
+    let all = [holds[0], holds[1], items, choices, spells, variables, texts, numbers, gained];
+    assert!(all.iter().all(|count| *count > 20));
 }
 
 #[test]
