@@ -28,3 +28,23 @@ impl<'a> ButtonNames<'a> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_core::name::Name;
+
+    use super::ButtonNames;
+    use crate::controls::tests::input;
+
+    #[test]
+    fn the_mouse_is_named_if_there_is_no_key() {
+        let input = input();
+        let names = |action| {
+            let ButtonNames { computer, gamepad } = ButtonNames::of(&input, Name::new(action));
+            (computer, gamepad)
+        };
+        assert_eq!(names("Activate"), ("E", "Xenon_A"));
+        assert_eq!(names("Attack"), ("Mouse1", ""));
+        assert_eq!(names("Nothing"), ("", ""));
+    }
+}

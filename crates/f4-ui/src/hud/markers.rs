@@ -545,3 +545,61 @@ pub struct Area {
     /// The corner at the bottom right.
     pub last: [f32; 2],
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_world::ReferenceKey;
+    use glam::Vec3;
+
+    use super::{Area, Height, Icon, Kind, Marker, Place, Settings, Target, Viewer};
+
+    fn marker(icon: Icon, position: Vec3) -> Marker {
+        let target = Target { reference: ReferenceKey::default(), position, shown_at: position, is_passage: false };
+        Marker::new(&target, icon, &Viewer { position: Vec3::ZERO, north: 0.0 }, &Settings::default())
+    }
+
+    #[test]
+    fn a_marker_knows_the_way() {
+        let east = marker(Icon::Quest, Vec3::new(300.0, 0.0, 400.0));
+        assert_eq!((east.distance_squared, east.distance, east.height), (250_000.0, 5.0, Height::Above));
+        assert_eq!(east.heading, std::f32::consts::FRAC_PI_2);
+        assert_eq!(east.position.z, 420.0);
+        // The player puts a marker on a map, which is flat.
+        let flat = marker(Icon::PlayerSet, Vec3::new(300.0, 0.0, 400.0));
+        assert_eq!((flat.distance, flat.height), (3.0, Height::Level));
+    }
+
+    #[test]
+    fn markers_get_smaller_and_fainter() {
+        let settings = Settings::default();
+        let place = |distance| marker(Icon::Place(None), Vec3::X * distance);
+        assert_eq!((place(0.0).place_size(&settings), place(0.0).place_alpha(&settings)), (23.4, 100.0));
+        assert!((place(9_000.0).place_size(&settings) - 16.2).abs() < 1e-5);
+        assert_eq!(place(9_000.0).place_alpha(&settings), 40.0);
+        let quest = |distance| marker(Icon::Quest, Vec3::X * distance);
+        assert_eq!([10_000.0, 12_500.0, 15_000.0].map(|it| quest(it).quest_size(&settings)), [100.0, 83.5, 67.0]);
+        assert_eq!([900.0, 1_500.0, 2_100.0].map(|it| quest(it).floating_alpha(&settings)), [100.0, 50.0, 0.0]);
+    }
+
+    #[test]
+    fn names_are_those_of_the_movie() {
+        let place = Place { kind: Some(Kind::Vault), is_discovered: false };
+        let vault = marker(Icon::Place(Some(place)), Vec3::X);
+        assert_eq!((vault.frame(), vault.detail(false), vault.symbol()), ("Location", "Undiscovered", "VaultMarker"));
+        let enemy = marker(Icon::Enemy, -Vec3::Z * 300.0);
+        assert_eq!((enemy.frame(), enemy.detail(false), enemy.symbol()), ("Enemy", "BelowPlayer", ""));
+        assert_eq!(enemy.detail(true), "LevelWithPlayer");
+        assert_eq!(Kind::from_number(15), Some(Kind::Vault));
+        assert_eq!(Kind::from_number(90), None);
+    }
+
+    #[test]
+    fn what_is_behind_the_camera_does_not_float() {
+        let area = Area { first: [0.0, 0.0], last: [1280.0, 720.0] };
+        let quest = marker(Icon::Quest, Vec3::X);
+        let place = |on_screen| quest.place_in_movie(on_screen, &area, &Settings::default());
+        assert_eq!(place(Vec3::new(0.25, 0.75, 1.0)), Some([320.0, 180.0]));
+        assert_eq!(place(Vec3::new(0.25, 0.75, -1.0)), None);
+        assert_eq!(place(Vec3::new(1.25, 0.75, 1.0)), None);
+    }
+}

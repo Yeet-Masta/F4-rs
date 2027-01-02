@@ -666,3 +666,149 @@ fn can_use_pipboy(situation: &Situation) -> bool {
     let is_elsewhere = situation.vats_is_open || situation.is_paused || situation.is_dialogue_camera;
     !is_busy && !is_elsewhere && situation.pipboy == Pipboy::Away
 }
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use f4_core::name::Name;
+    use f4_platform::input::{
+        self, Input,
+        buttons::{Button, Device},
+        controls::Context,
+        event::{Event, Meaning, Press, Signal},
+        layers::{Actions, Sender},
+        tables::Tables,
+    };
+
+    use super::{Keys, Known, Player, Request, Situation, moves_cursor};
+    use crate::movie;
+
+    /// A few made-up actions and buttons.
+    pub(crate) fn input() -> Input {
+        let program = b"Forward\t0x57\t0xff\t0xff\t1\t1\t0\t0x1\n\
+            Activate\t0x45\t0xff\t0x1000\t1\t1\t1\t0x04\n\
+            Attack\t0xff\t0x0\t0x000a\t1\t1\t1\t0x40\n\
+            Look\t0xff\t0xa00\t0xc\t0\t0\t0\t0x2\n\0\
+            DPad_Up\t0x1\nXenon_A\t0x1000\n\0Backspace\t0x08\t8\nE\t0x45\t69\nW\t0x57\t87\nF13\t0x7C\t0\n\0\
+            \xb4\t0xBA\0\xe8\t0xBA\0\xe0\t0x30\0\xfc\t0xBA\0Mouse1\t0x0\t0\n\0";
+        let mut input = Input::new(&Tables::find(program).unwrap(), None, input::Settings::default()).unwrap();
+        input.controls.push(Context::Gameplay);
+        input
+    }
+
+    /// A key that is down (1) or goes up (0), after it was held for some seconds.
+    fn key(button: i32, meaning: Option<Known>, value: f32, held: f32) -> Event {
+        let press = Press { device: Device::Keyboard, button: Button(button), value, held };
+        let meaning = meaning.map_or(Meaning::Nothing, |known| Meaning::Action(known.name()));
+        Event { signal: Signal::Button(press), meaning }
+    }
+
+    fn for_movie(code: u32, is_down: bool) -> Request {
+        Request::Movie(movie::Input::Key { code, is_down })
+    }
+
+    const E: i32 = 0x45;
+
+    #[test]
+    fn a_movie_gets_keys_and_repeats() {
+        let (mut keys, mut input, situation) = (Keys::default(), input(), Situation::default());
+        let mut press = |known, value, held| {
+            let out = keys.hand_out(&[key(E, known, value, held)], 0.1, &situation, &mut input);
+            assert_eq!(out.rest.len(), 1);
+            out.requests
+        };
+        assert_eq!(press(None, 1.0, 0.0), [for_movie(69, true)]);
+        assert_eq!(press(None, 1.0, 0.2), []);
+        assert_eq!(press(None, 1.0, 0.3), [for_movie(69, true)]);
+        assert_eq!(press(None, 1.0, 0.33), []);
+        assert_eq!(press(None, 1.0, 0.36), [for_movie(69, true)]);
+        assert_eq!(press(None, 0.0, 0.4), [for_movie(69, false)]);
+        // What a key means comes before the key itself, and using something is both.
+        assert_eq!(press(Some(Known::Cancel), 1.0, 0.0), [for_movie(27, true)]);
+        assert_eq!(press(Some(Known::Activate), 1.0, 0.0), [for_movie(13, true), for_movie(69, true)]);
+    }
+
+    #[test]
+    fn walking_is_a_direction_only_in_some_menus() {
+        let (mut keys, mut input) = (Keys::default(), input());
+        let forward = key(0x57, Some(Known::Forward), 1.0, 0.0);
+        let forbidden = Event { meaning: Meaning::Forbidden(Known::Forward.name()), ..forward };
+        for (walking_is_direction, code) in [(false, 87), (true, 38)] {
+            let situation = Situation { walking_is_direction, ..Situation::default() };
+            for event in [forward, forbidden] {
+                let out = keys.hand_out(&[event], 0.1, &situation, &mut input);
+                assert_eq!(out.requests, [for_movie(code, true)]);
+            }
+        }
+    }
+
+    #[test]
+    fn a_held_key_is_the_light_and_a_short_one_the_pipboy() {
+        let situation =
+            Situation { player: Some(Player { has_light: true, ..Player::default() }), ..Situation::default() };
+        let (mut keys, mut input) = (Keys::default(), input());
+        let mut press = |value, held| {
+            let event = key(0x7c, Some(Known::Pipboy), value, held);
+            keys.hand_out(&[event], 0.1, &situation, &mut input).requests
+        };
+        assert_eq!(press(1.0, 0.0), []);
+        assert_eq!(press(0.0, 0.1), [Request::OpenPipboy(Name::new("Pipboy"))]);
+        assert_eq!(press(1.0, 0.0), []);
+        assert_eq!(press(1.0, 0.3), [Request::ToggleLight]);
+        assert_eq!(press(1.0, 0.4), []);
+        assert_eq!(press(0.0, 0.5), []);
+    }
+
+    #[test]
+    fn the_pipboy_waits_after_zooming() {
+        let situation = Situation { player: Some(Player::default()), ..Situation::default() };
+        let (mut keys, mut input) = (Keys::default(), input());
+        let short = [key(0x7c, Some(Known::Pipboy), 1.0, 0.0), key(0x7c, Some(Known::Pipboy), 0.0, 0.1)];
+        let zoom = key(0x7c, Some(Known::ZoomIn), 0.0, 0.1);
+        keys.hand_out(&[zoom], 0.1, &situation, &mut input);
+        assert_eq!(keys.hand_out(&short, 0.1, &situation, &mut input).requests, [Request::PipboyUnavailable]);
+        let opens = [Request::OpenPipboy(Name::new("Pipboy"))];
+        assert_eq!(keys.hand_out(&short, 0.1, &situation, &mut input).requests, opens);
+        assert_eq!(input.layers.held().count(), 0);
+    }
+
+    #[test]
+    fn one_key_opens_one_menu_in_a_frame() {
+        let situation = Situation { data_is_ready: true, ..Situation::default() };
+        let (mut keys, mut input) = (Keys::default(), input());
+        let layer = input.layers.allocate("Quest").unwrap();
+        input.layers.set_actions(layer, Actions::MENU, false, Sender::Script);
+        let events = [Known::Console, Known::Pause].map(|known| key(0x7c, Some(known), 0.0, 0.1));
+        // Also while a quest forbids menus.
+        let out = keys.hand_out(&events, 0.1, &situation, &mut input);
+        assert_eq!((out.requests, out.rest), (vec![Request::ToggleConsole], vec![]));
+        let out = keys.hand_out(&events[1..], 0.1, &situation, &mut input);
+        assert_eq!(out.requests, [Request::TogglePauseMenu { keeps_picture: true }]);
+    }
+
+    #[test]
+    fn nothing_happens_under_a_video() {
+        let situation = Situation { plays_video: true, data_is_ready: true, ..Situation::default() };
+        let pause = key(E, Some(Known::Pause), 0.0, 0.1);
+        let out = Keys::default().hand_out(&[pause], 0.1, &situation, &mut input());
+        assert_eq!((out.requests, out.rest), (vec![], vec![pause]));
+    }
+
+    #[test]
+    fn pictures_are_taken_once() {
+        let (mut keys, mut input) = (Keys::default(), input());
+        let screenshot = key(0x7c, Some(Known::Screenshot), 0.0, 0.1);
+        let situation = Situation { data_is_ready: true, ..Situation::default() };
+        assert_eq!(keys.hand_out(&[screenshot], 0.1, &situation, &mut input).rest, []);
+        assert!(!keys.ask_for_screenshot());
+        assert!(keys.take_screenshot());
+        assert!(!keys.take_screenshot());
+    }
+
+    #[test]
+    fn the_mouse_moves_with_the_pointer_and_its_stick() {
+        let cursor = Event { signal: Signal::Cursor([1, 2]), meaning: Meaning::Nothing };
+        assert!(moves_cursor(&cursor));
+        assert!(moves_cursor(&key(E, Some(Known::Cursor), 1.0, 0.0)));
+        assert!(!moves_cursor(&key(E, Some(Known::Accept), 1.0, 0.0)));
+    }
+}

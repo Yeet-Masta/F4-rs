@@ -263,7 +263,7 @@ fn keys_are_changed_the_same() {
                 .collect();
             let mut theirs: Vec<_> = events.iter().map(|event| OriginalEvent::new(&game, event)).collect();
             OriginalEvent::link(&mut theirs);
-            call!(game, 0x1_40bc_0bf0, (Address, *const OriginalEvent), handler, theirs.as_ptr());
+            call!(game, 0x1_40bc_0bf0, (Address, *mut OriginalEvent), handler, theirs.as_mut_ptr());
             let their_log = LOG.take();
 
             let answer = remapping.follow(&events, &mut input);

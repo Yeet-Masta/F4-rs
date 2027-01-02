@@ -139,3 +139,43 @@ pub fn reset(controls: &mut Controls, swaps_sticks: bool) {
         controls.remap(Name::new("Move"), Device::Gamepad, Button::RIGHT_STICK);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_core::name::Name;
+    use f4_platform::input::{
+        buttons::{Button, Device},
+        event::{Event, Meaning, Press, Signal},
+    };
+
+    use super::{Changeable, Remapping};
+    use crate::controls::tests::input;
+
+    fn shown(all: &[Changeable]) -> Vec<(&str, &str, u8)> {
+        all.iter().map(|one| (&*one.action, &*one.button_name, one.place)).collect()
+    }
+
+    #[test]
+    fn the_next_key_that_goes_up_is_the_new_one() {
+        let mut input = input();
+        // What cannot be changed is not there.
+        let before = [("Attack", "Mouse1", 2), ("Activate", "E", 1), ("Forward", "W", 0)];
+        assert_eq!(shown(&Changeable::all(&input)), before);
+
+        let press = |device, button, value| Event {
+            signal: Signal::Button(Press { device, button: Button(button), value, held: 0.1 }),
+            meaning: Meaning::Nothing,
+        };
+        let mut remapping = Remapping::default();
+        let up = press(Device::Keyboard, 0x57, 0.0);
+        assert_eq!(remapping.follow(&[up], &mut input), None);
+        remapping.start(Name::new("Activate"));
+        let others = [press(Device::Keyboard, 0x08, 1.0), press(Device::Gamepad, 0x1000, 0.0)];
+        assert_eq!(remapping.follow(&others, &mut input), None);
+        assert!(remapping.is_waiting());
+        assert_eq!(remapping.follow(&[up, press(Device::Keyboard, 0x08, 0.0)], &mut input), Some(true));
+        assert!(!remapping.is_waiting());
+        let after = [("Attack", "Mouse1", 2), ("Forward", "E", 0), ("Activate", "W", 1)];
+        assert_eq!(shown(&Changeable::all(&input)), after);
+    }
+}

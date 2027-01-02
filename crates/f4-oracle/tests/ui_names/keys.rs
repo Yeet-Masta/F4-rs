@@ -5,6 +5,7 @@
 
 use std::{
     cell::{Cell, RefCell},
+    collections::BTreeMap,
     ffi::{c_char, c_int, c_void},
     sync::OnceLock,
 };
@@ -23,7 +24,7 @@ use f4_platform::input::{
     tables::Tables,
 };
 use f4_ui::{
-    controls::{Commanded, Keys, Known, Pipboy, Player, Request, Settings, Situation, moves_cursor},
+    controls::{Commanded, Keys, Known, Pipboy, Player, Request, Situation, moves_cursor},
     movie::Input as ForMovie,
 };
 
@@ -471,9 +472,10 @@ impl Original {
         }
     }
 
-    fn hand_out(&self, game: &Game, events: &[OriginalEvent]) {
-        let first = events.first().map_or(std::ptr::null(), std::ptr::from_ref);
-        call!(game, 0x1_412a_7e90, (Address, *const OriginalEvent), self.keys, first);
+    fn hand_out(&self, game: &Game, events: &mut [OriginalEvent]) {
+        OriginalEvent::link(events);
+        let first = if events.is_empty() { std::ptr::null_mut() } else { events.as_mut_ptr() };
+        call!(game, 0x1_412a_7e90, (Address, *mut OriginalEvent), self.keys, first);
     }
 }
 
@@ -689,12 +691,110 @@ fn program() -> std::path::PathBuf {
     )
 }
 
-/// A layer of the game for this test, with the same number as ours.
-fn allocate(game: &Game, layers: Address) -> (u32, Address) {
-    let mut layer: Address = std::ptr::null_mut();
-    let label = c"Test";
-    call!(game, 0x1_41b2_0a70, (Address, *mut Address, *const c_char) -> Address, layers, &mut layer, label.as_ptr());
-    (get(layer, 0), layer)
+/// The original and ours, which get the same.
+struct Both<'a> {
+    game: &'a Game,
+    original: Original,
+    input: &'a mut Input,
+    keys: Keys,
+    /// A layer that only this test has, by its number and as the object of the game.
+    layer: (LayerId, Address),
+}
+
+impl<'a> Both<'a> {
+    fn new(game: &'a Game, original: Original, input: &'a mut Input, seed: u32) -> Self {
+        let mut keys = Keys::default();
+        keys.settings = game.settings(seed % 4);
+        // SAFETY: a variable of the game.
+        unsafe { *game.global(place_of::LAST_REPEAT) = 0.0f32 };
+        // The handlers of the game are made anew.
+        call!(game, 0x1_412a_8630, (Address), original.keys);
+        call!(game, 0x1_412a_80f0, (Address), original.keys);
+
+        let mut layer: Address = std::ptr::null_mut();
+        let label = c"Test".as_ptr();
+        let layers = original.layers;
+        call!(game, 0x1_41b2_0a70, (Address, *mut Address, *const c_char) -> Address, layers, &mut layer, label);
+        let number = LayerId(get(layer, 0));
+        assert_eq!(input.layers.allocate("Test"), Some(number), "{seed}");
+        Self { game, original, input, keys, layer: (number, layer) }
+    }
+
+    /// Lets the layer allow or forbid something.
+    fn change_layer(&mut self, random: &mut Choices) {
+        type Change = (Address, LayerId, u32, bool, u32);
+        const SCRIPT: u32 = 3;
+
+        let actions = random.of(&[Actions::PIPBOY, Actions::MENU, Actions::VATS, Actions::FIGHTING]);
+        let features = random.of(&[Features::VATS, Features::PIPBOY_LIGHT]);
+        let is_allowed = !random.is(3);
+        let (number, _) = self.layer;
+        self.input.layers.set_actions(number, actions, is_allowed, Sender::Script);
+        self.input.layers.set_features(number, features, is_allowed, Sender::Script);
+        let changes: [(usize, Change); 2] = [
+            (0x1_41b2_1ea0, (self.original.layers, number, actions.bits(), is_allowed, SCRIPT)),
+            (0x1_41b2_1fc0, (self.original.layers, number, features.bits(), is_allowed, SCRIPT)),
+        ];
+        for (address, (layers, number, bits, is_allowed, sender)) in changes {
+            call!(self.game, address, (Address, u32, u32, bool, u32), layers, number.0, bits, is_allowed, sender);
+        }
+    }
+
+    /// Hands out the events of a frame on both sides. Returns what both did.
+    fn hand_out(&mut self, events: &[Event], seconds: f32, situation: &Situation) -> Vec<String> {
+        // SAFETY: a variable of the game.
+        unsafe { *self.game.global(place_of::SECONDS) = seconds };
+        let mut theirs: Vec<_> = events.iter().map(|event| OriginalEvent::new(self.game, event)).collect();
+        self.original.hand_out(self.game, &mut theirs);
+        let mut log = WORLD.with(|world| world.log.take());
+        log.retain(|line| !NO_DIRECTION.contains(&&**line));
+        let rest = events.iter().zip(&theirs).filter(|(_, theirs)| theirs.handled != OriginalEvent::IS_OVER);
+        let rest: Vec<_> = rest.map(|(event, _)| *event).collect();
+
+        let ours = self.keys.hand_out(events, seconds, situation, self.input);
+        assert_eq!(self.told(&ours.requests), log, "{events:#?} {situation:#?}");
+        assert_eq!(ours.rest, rest, "{events:#?} {situation:#?}");
+
+        let (layers, pipboy) = (self.original.layers, Actions::PIPBOY);
+        let allows = call!(self.game, 0x1_41b2_0ce0, (Address, u32) -> bool, layers, pipboy.bits());
+        assert_eq!(self.input.layers.allow_actions(pipboy), allows);
+        log
+    }
+
+    fn told(&self, requests: &[Request]) -> Vec<String> {
+        requests.iter().flat_map(|request| told(self.game, request)).collect()
+    }
+
+    /// Takes the picture that somebody wants, and may ask for the next one.
+    fn take_screenshot(&mut self, asks: bool) {
+        let keys = self.original.keys;
+        assert_eq!(call!(self.game, 0x1_412a_7bf0, (Address) -> bool, keys), self.keys.take_screenshot());
+        if asks {
+            for _ in 0..2 {
+                assert_eq!(call!(self.game, 0x1_412a_7c30, (Address) -> bool, keys), self.keys.ask_for_screenshot());
+            }
+        }
+    }
+
+    fn change_window(&mut self, is_in_front: bool, situation: &Situation) {
+        let address = if is_in_front { 0x1_412a_7e40 } else { 0x1_412a_7c50 };
+        call!(self.game, address, (Address), self.original.keys);
+        let requests = self.keys.window_changed(is_in_front, situation);
+        let theirs = WORLD.with(|world| world.log.take());
+        assert_eq!(self.told(&requests), theirs, "{is_in_front} {situation:#?}");
+    }
+
+    /// Lets both sides give back their layers, also that of the camera.
+    fn finish(mut self, random: &mut Random) {
+        /// Long enough for everything to be over.
+        const LONG: f32 = 100.0;
+
+        self.original.set_situation(self.game, &Situation::default(), random);
+        self.hand_out(&[], LONG, &Situation::default());
+        let (number, layer) = self.layer;
+        call!(self.game, 0x1_41b2_2460, (Address) -> i32, layer);
+        self.input.layers.release(number);
+    }
 }
 
 #[test]
@@ -702,133 +802,42 @@ fn allocate(game: &Game, layers: Address) -> (u32, Address) {
 fn the_same_keys_do_the_same() {
     const SERIES: u32 = 6_000;
     const FRAMES: u32 = 50;
+    /// How the notes of everything begin that has to happen often enough.
+    const ALL: &str = "key mouse wheel letter stick gamepad task vats console camera pause picture page pipboy \
+                       unavailable light end";
 
     let mut game = game();
     let original = original(&mut game);
     let mut input = our_input();
-    let mut counts = std::collections::BTreeMap::<String, u32>::new();
+    let mut counts = BTreeMap::<String, u32>::new();
     for seed in 0..SERIES {
         let mut random = Choices::new(seed);
-        let settings: Settings = game.settings(seed % 4);
-        // SAFETY: variables of the game.
-        unsafe { *game.global(place_of::LAST_REPEAT) = 0.0f32 };
-        // Each series begins with new handlers.
-        call!(game, 0x1_412a_8630, (Address), original.keys);
-        call!(game, 0x1_412a_80f0, (Address), original.keys);
-        let (number, layer) = allocate(&game, original.layers);
-        assert_eq!(input.layers.allocate("Test"), Some(LayerId(number)), "after {seed} series");
-        let mut keys = Keys::default();
-        keys.settings = settings;
+        let mut both = Both::new(&game, original, &mut input, seed);
         let mut situation = random.situation();
-        let mut history = Vec::new();
-        for frame in 0..FRAMES {
+        for _ in 0..FRAMES {
             if random.is(3) {
                 situation = random.situation();
-                connect_gamepad(&mut input, random.is(3));
+                connect_gamepad(both.input, random.is(3));
             }
             original.set_situation(&game, &situation, &mut random.random);
             if random.is(4) {
-                let actions = random.of(&[Actions::PIPBOY, Actions::MENU, Actions::VATS, Actions::FIGHTING]);
-                let features = random.of(&[Features::VATS, Features::PIPBOY_LIGHT]);
-                let is_allowed = !random.is(3);
-                input.layers.set_actions(LayerId(number), actions, is_allowed, Sender::Script);
-                call!(
-                    game,
-                    0x1_41b2_1ea0,
-                    (Address, u32, u32, bool, u32),
-                    original.layers,
-                    number,
-                    actions.bits(),
-                    is_allowed,
-                    3
-                );
-                input.layers.set_features(LayerId(number), features, is_allowed, Sender::Script);
-                call!(
-                    game,
-                    0x1_41b2_1fc0,
-                    (Address, u32, u32, bool, u32),
-                    original.layers,
-                    number,
-                    features.bits(),
-                    is_allowed,
-                    3
-                );
+                both.change_layer(&mut random);
             }
-            let seconds = random.of(&[0.016, 0.05, 0.18]);
-            // SAFETY: a variable of the game.
-            unsafe { *game.global(place_of::SECONDS) = seconds };
-
-            let count = random.random.below(4);
-            let events: Vec<_> = (0..count).map(|_| random.event()).collect();
-            let mut theirs: Vec<_> = events.iter().map(|event| OriginalEvent::new(&game, event)).collect();
-            OriginalEvent::link(&mut theirs);
-            history.push((situation, events.clone()));
-            let context = || format!("series {seed}, frame {frame}: {:#?}", history.last());
-
-            original.hand_out(&game, &theirs);
-            let ours = keys.hand_out(&events, seconds, &situation, &mut input);
-            let mut log = WORLD.with(|world| world.log.take());
-            log.retain(|line| !NO_DIRECTION.contains(&&**line));
-            let requests: Vec<_> = ours.requests.iter().flat_map(|request| told(&game, request)).collect();
-            assert_eq!(requests, log, "{}", context());
-            for line in log {
+            let events: Vec<_> = (0..random.random.below(4)).map(|_| random.event()).collect();
+            for line in both.hand_out(&events, random.of(&[0.016, 0.05, 0.18]), &situation) {
                 *counts.entry(line.split(' ').next().unwrap().to_owned()).or_default() += 1;
             }
-            // SAFETY: the game may have changed them.
-            let is_over =
-                |event: &OriginalEvent| unsafe { (&raw const event.handled).read_volatile() == OriginalEvent::IS_OVER };
-            let rest: Vec<_> =
-                events.iter().zip(&theirs).filter(|(_, it)| !is_over(it)).map(|(ours, _)| *ours).collect();
-            assert_eq!(ours.rest, rest, "{}", context());
-
-            assert_eq!(call!(game, 0x1_412a_7bf0, (Address) -> bool, original.keys), keys.take_screenshot());
-            if random.is(8) {
-                assert_eq!(call!(game, 0x1_412a_7c30, (Address) -> bool, original.keys), keys.ask_for_screenshot());
-                assert!(!keys.ask_for_screenshot());
-            }
-            assert!(
-                input.layers.allow_actions(Actions::PIPBOY)
-                    == call!(game, 0x1_41b2_0ce0, (Address, u32) -> bool, original.layers, Actions::PIPBOY.bits())
-            );
+            both.take_screenshot(random.is(8));
+            // The original asks for the difficulty of the player without looking whether there is one.
             if random.is(6) && situation.player.is_some() {
-                let is_in_front = random.is(3);
-                let address = if is_in_front { 0x1_412a_7e40 } else { 0x1_412a_7c50 };
-                call!(game, address, (Address), original.keys);
-                let requests = keys.window_changed(is_in_front, &situation);
-                let requests: Vec<_> = requests.iter().flat_map(|request| told(&game, request)).collect();
-                assert_eq!(requests, WORLD.with(|world| world.log.take()), "window {is_in_front}, {}", context());
+                both.change_window(random.is(3), &situation);
             }
         }
-        // The layer of the camera goes, so that both sides have the same again.
-        original.set_situation(&game, &Situation::default(), &mut random.random);
-        // SAFETY: a variable of the game.
-        unsafe { *game.global(place_of::SECONDS) = 100.0f32 };
-        original.hand_out(&game, &[]);
-        keys.hand_out(&[], 100.0, &Situation::default(), &mut input);
-        call!(game, 0x1_41b2_2460, (Address) -> i32, layer);
-        input.layers.release(LayerId(number));
+        both.finish(&mut random.random);
     }
     println!("{counts:?}");
-    for what in [
-        "key",
-        "mouse",
-        "wheel",
-        "letter",
-        "stick",
-        "gamepad",
-        "task",
-        "vats",
-        "console",
-        "camera",
-        "pause",
-        "picture",
-        "page",
-        "pipboy",
-        "unavailable",
-        "light",
-        "end",
-    ] {
-        assert!(counts.get(what).is_some_and(|count| *count > 100), "{what} never happened: {counts:?}");
+    for what in ALL.split_whitespace() {
+        assert!(counts.get(what).is_some_and(|count| *count > 100), "{what} is too rare: {counts:?}");
     }
 }
 
@@ -846,7 +855,7 @@ fn every_key_has_the_same_number_in_flash() {
         for (value, held) in [(1.0, 0.0), (0.0, 0.2)] {
             let press = Press { device: Device::Keyboard, button: Button(button), value, held };
             let event = Event { signal: Signal::Button(press), meaning: Meaning::Nothing };
-            original.hand_out(&game, &[OriginalEvent::new(&game, &event)]);
+            original.hand_out(&game, &mut [OriginalEvent::new(&game, &event)]);
             let ours = Keys::default().hand_out(&[event], 0.01, &situation, &mut input);
             let requests: Vec<_> = ours.requests.iter().flat_map(|request| told(&game, request)).collect();
             let theirs = WORLD.with(|world| world.log.take());
