@@ -401,6 +401,7 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Keeping away and keeping watch** (`2-procedures-guard`): fleeing, staying away, guarding, keeping an eye on somebody, hovering, circling and grabbing from the air, with their parts of saves.
 - **What the files know of solid things** (`2-solid-data`): the corners of the sides of solids, and which triangles of a mesh are one piece or lie inside of a surface, come with each shape from the files, so contacts do not have to find them.
 - **What people in a fight do with their hands** (`2-combat-attacks`): which attack they choose and when, shooting in bursts, blows, blocking, bashing and throwing. It waits for the slice that makes a fighter of an actor.
+- **Magic and potions in a fight** (`2-combat-magic`): which magic, chems and stimpaks people choose, when they take them, and casting, holding and letting go.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting
