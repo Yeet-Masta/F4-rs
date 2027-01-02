@@ -309,6 +309,12 @@ fn hidden_warnings_are_kept_but_not_shown() {
     assert_eq!((shown.len(), shown[0].as_str(), shown[19].as_str()), (20, "5", "24"));
     engine.tools.hidden_warnings.insert(WarningKind::Typed);
     assert_eq!(panel(&engine, &Known::default()), [""; 0]);
+
+    // One field that no thing of this kind has.
+    engine.forms = forms(&[record(b"STAT", 0x800, &[(b"QQQQ", Vec::new())])]);
+    assert_eq!(panel(&engine, &Known::default()), ["1 records have something wrong"]);
+    engine.tools.hidden_warnings.insert(WarningKind::Forms);
+    assert_eq!(panel(&engine, &Known::default()), [""; 0]);
 }
 
 #[test]
