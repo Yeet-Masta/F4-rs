@@ -132,6 +132,10 @@ These are "feel", and nobody asked for a change.
 - Broken saves, settings that are no number, and places that are no number.
 - **Who has a spread:** `Actor::GetAimModel` and the lists in `AIProcess`, which perks change a cone (`AIProcess_ForEachEquippedWeapon`), the wobble through a scope (`CombatFormulas::CalculateAimModelWobble`), and the record `BGSAimModel` are `todo`. They belong to weapons in hands and to records.
 
+The rows for animations that are left: `0x140ff9600` `0x140ff96c0` `0x140ff9750` `0x140ff98b0` `0x140ff98d0` `0x140ff98e0` `0x140ff9960` `0x140ff9b20` `0x140ff9b40` `0x140ff9ed0` `0x140ff9f20` `0x140ffa0d0`
+`0x140ffa210` `0x140ffa350` `0x140ffa6b0` `0x140ffa890` `0x140ffaa50`. Those for a spread: `0x1402e4d50` `0x1402e4dd0` `0x1402e4e50` `0x1402e4ec0` `0x1402e51b0` `0x1402e51f0` `0x140661430` `0x1408437b0` `0x140843920`
+`0x140e01600` `0x140e78370`.
+
 ## Slices that should follow
 
 1. `Surroundings` and `Parts` for a real actor, once movement, physics and navigation are there. It can be built in parts, topic by topic.
