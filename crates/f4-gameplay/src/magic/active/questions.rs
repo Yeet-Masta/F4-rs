@@ -1,13 +1,16 @@
 //! What others ask about the effects of somebody.
 
+use f4_ai::values::Known;
 use f4_forms::{
     FormId, Link,
     keyword::Keyword,
     magic::{Archetype, MagicEffect, SpellKind},
 };
 
+use f4_world::ActorKey;
+
 use super::{ActiveEffect, ActiveEffects, Affected, EffectKey, Marks, Rules, World};
-use crate::magic::Effect;
+use crate::magic::{Effect, EffectFlags};
 
 impl ActiveEffects {
     /// The first effect for which this is true.
@@ -68,6 +71,40 @@ impl<W: World> Affected<'_, W> {
     pub fn is_addicted_to(&self, drug: FormId) -> bool {
         let addiction = self.rules.item(drug).and_then(|item| item.addiction());
         addiction.is_some_and(|addiction| self.effects.find(|active| active.magic == addiction.id).is_some())
+    }
+
+    /// Whether what some magic still does to them takes all the health that they have left.
+    ///
+    /// The game only counts the first four seconds. If `caster` or they are the player, the difficulty counts.
+    pub fn will_die_of(&mut self, magic: FormId, caster: Option<ActorKey>) -> bool {
+        const LONGEST: f32 = 4.0;
+
+        let rules = self.rules;
+        let Some(person) = self.world.actor(self.whose).filter(|_| self.world.has_model(self.whose)) else {
+            return false;
+        };
+        let is_hostile = |effect: &Effect<'_>| effect.flags().contains(EffectFlags::HOSTILE);
+        if !rules.item(magic).is_some_and(|item| item.effects.iter().any(is_hostile)) {
+            return false;
+        }
+        let health = Known::Health.link();
+        let damage = |active: &ActiveEffect| {
+            let (_, effect) = rules.parts(active)?;
+            let takes_health = effect.value.is_some_and(|value| value.id == health.id)
+                && effect.flags().contains(EffectFlags::DETRIMENTAL)
+                && !effect.flags().contains(EffectFlags::RECOVERS);
+            let strength = active.strength(effect);
+            let seconds = active.duration;
+            takes_health.then_some(if seconds > 0.0 { strength * seconds.min(LONGEST) } else { strength })
+        };
+        let of_magic = self.effects.iter().filter(|(_, active)| active.magic == magic);
+        let mut total: f32 = of_magic.filter_map(|(_, active)| damage(active)).sum();
+        let player = self.world.player();
+        let is_player = player == Some(person);
+        if is_player || player.is_some() && player == caster {
+            total *= rules.tuning.difficulty_factors.damage(rules.tuning.difficulty, is_player);
+        }
+        total >= self.health(person)
     }
 
     /// Whether nothing else of its magic works on them any more, apart from what counts uses.

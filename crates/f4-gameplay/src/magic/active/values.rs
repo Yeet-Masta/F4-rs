@@ -306,7 +306,7 @@ impl<'a, W: World> Affected<'a, W> {
     }
 
     /// The health of somebody. Those who lie on the ground and cannot die count as healthy.
-    fn health(&mut self, who: ActorKey) -> f32 {
+    pub(super) fn health(&mut self, who: ActorKey) -> f32 {
         const OF_THOSE_DOWN: f32 = 100.0;
         if self.world.is_dead(who, Death::OrDown) && !self.world.is_dead(who, Death::Real) {
             OF_THOSE_DOWN

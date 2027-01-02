@@ -6,7 +6,7 @@ use f4_core::{
     formulas::{
         damage::Resistances,
         difficulty::{Difficulty, DifficultyFactors},
-        magic::DualCasting,
+        magic::{DualCasting, Ingredients},
     },
     settings::settings,
 };
@@ -34,6 +34,14 @@ settings! {
         units_per_foot: f32 = Game("fMagicUnitsPerFoot", 22.0),
         /// From which use on one can get addicted to drugs that count their uses.
         safe_uses: f32 = Game("fAddictionUsageMonitorThreshold", 25.0),
+        /// How many seconds lie between two hits of held magic.
+        hit_interval: f32 = Game("fMagicCasterTargetUpdateInterval", 0.25),
+        /// The highest force of an explosion that pushes somebody over.
+        highest_force: f32 = Game("fMagicExplosionPowerMax", 100.0),
+        /// The room that somebody needs who appears, in game units.
+        room: f32 = Ini("fMagicTargetLocationNormalActorRadius:Gameplay", 32.0),
+        /// The room that somebody very large needs.
+        room_for_giant: f32 = Ini("fMagicTargetLocationExtraLargeActorRadius:Gameplay", 256.0),
     }
 }
 
@@ -50,6 +58,8 @@ pub struct Tuning {
     pub difficulty: Difficulty,
     /// What casting with both hands changes.
     pub dual_casting: DualCasting,
+    /// How much ingredients do that somebody eats.
+    pub ingredients: Ingredients,
     /// The rest.
     pub limits: Limits,
 }
@@ -106,7 +116,7 @@ impl<'f> Rules<'f> {
     }
 
     /// Whether an effect lasts as long as the wall that it comes from.
-    pub(super) fn lasts_like_a_wall(&self, effect: &Effect<'_>) -> bool {
+    pub(crate) fn lasts_like_a_wall(&self, effect: &Effect<'_>) -> bool {
         let projectile = effect.base.data.projectile.and_then(|projectile| self.forms.get(projectile));
         projectile.is_some_and(|projectile| projectile.data.flags & Projectile::BARRIER != 0)
     }
