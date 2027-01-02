@@ -243,7 +243,9 @@ fn grenades_and_mines_do_the_same() {
         let touches_at = [0, 0, random.below(60) as usize, usize::MAX][random.below(4) as usize];
         for frame in 0..FRAMES {
             let case = format!("grenade {number}, frame {frame}, flags {:x}, {:?}", thrown.flags, thrown.around);
-            for seen in thrown.advance(&game, seconds, frame == touches_at, &mut random, &case) {
+            // Only the first touch counts.
+            let touches = frame == touches_at || (frame > touches_at && random.below(20) == 0);
+            for seen in thrown.advance(&game, seconds, touches, &mut random, &case) {
                 *kinds.entry(seen.kind().0).or_default() += 1;
             }
             if thrown.ours.is_finished() {

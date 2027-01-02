@@ -101,11 +101,9 @@ impl Projectile {
         self.check_explosion(moment.seconds, moment);
     }
 
-    /// Tells it that physics let it touch something. Only the first touch counts.
+    /// Tells it that physics let it touch something. For grenades and mines, only the first touch counts.
     pub fn touch(&mut self, contact: &Contact, moment: &mut Moment<'_>) {
-        if self.impacts.is_empty() {
-            self.hit(contact, false, moment);
-        }
+        self.hit(contact, false, moment);
     }
 
     pub(super) fn hit_by_grenade(
