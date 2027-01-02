@@ -4,6 +4,7 @@ mod combat_frame {
     mod fighter;
     mod hearing;
     mod lines;
+    mod objects;
     mod questions;
     mod saves;
     #[path = "../detection/stage.rs"]

@@ -43,6 +43,13 @@ impl Saving {
         Self { functions: 0, data: room.as_mut_ptr(), size: ROOM as u32, position: 0, form: [0; 3], room }
     }
 
+    /// Writes as the game does.
+    pub fn push(&mut self, bytes: &[u8]) {
+        let start = self.position as usize;
+        self.room[start..][..bytes.len()].copy_from_slice(bytes);
+        self.position += bytes.len() as u32;
+    }
+
     pub fn written(&self) -> &[u8] {
         &self.room[..self.position as usize]
     }
@@ -89,6 +96,13 @@ impl<'a> Loading<'a> {
             version: version.into(),
             _data: data,
         }
+    }
+
+    /// Reads as the game does.
+    pub fn take<const N: usize>(&mut self) -> [u8; N] {
+        let start = self.position as usize;
+        self.position += N as u32;
+        self._data[start..][..N].try_into().unwrap()
     }
 }
 
@@ -235,12 +249,18 @@ impl Forms {
     }
 }
 
+/// The person whose data it is: the first one.
+extern "win64" fn owner() -> usize {
+    world(|world| world.people[0])
+}
+
 /// What the game calls instead while it loads.
 pub fn finders() -> Vec<(usize, *const c_void)> {
     vec![
         (0x1_4015_2c90, form_by_id as *const c_void),
         (0x1_4293_6c62, cast as *const c_void),
         (0x1_410a_8630, threat_by_id as *const c_void),
+        (0x1_40d0_64c0, owner as *const c_void),
     ]
 }
 
