@@ -196,7 +196,7 @@ fn shots_fly_the_same_way() {
         })
         .map(|(record, other)| (show(&record, other.map_or(0, |(_, address)| address)).address(), other))
         .collect();
-    let mut kinds = [0; 4];
+    let (mut kinds, mut penetrating) = ([0; 4], 0);
     // SAFETY: the signature of `SetProjectileLaunchData`, and the objects have all that it looks at.
     unsafe {
         with_all(&mut game, &REPLACED, |game| {
@@ -247,8 +247,6 @@ fn shots_fly_the_same_way() {
                 let bonus = random.below(3) as f32 - 1.0;
                 let place_of_record = random.below(all.len() as u32) as usize;
 
-                perks::set(Perks { factor: 1.0, bonus: 0.0 });
-                // This place adds nothing by itself, so that the factor has to.
                 let perks_for_penetration = Perks { factor: 1.0, bonus };
                 perks::set(perks_for_penetration);
                 FACTS.set(Facts {
@@ -345,11 +343,13 @@ fn shots_fly_the_same_way() {
                 assert_eq!(goal.is_some(), launch.get::<usize>(0x58) != 0);
                 assert_eq!(limb.map_or(0, u32::from), launch.get::<u32>(0x90));
                 kinds[usize::from(hits) * 2 + usize::from(is_visible)] += 1;
+                penetrating += u32::from(state.contains(Flying::PENETRATES));
             }
         });
     }
     println!("misses and hits, each unseen and seen: {kinds:?}");
     assert!(kinds.iter().all(|&count| count > 100), "{kinds:?}");
+    assert!(penetrating > 100, "{penetrating}");
 }
 
 #[test]

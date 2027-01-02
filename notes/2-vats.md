@@ -53,7 +53,7 @@ It shows a chance of 95 percent at most.
 | `the_same_is_planned` | 10,565 steps | Adding, refusing, taking back, loading, costs, commands |
 | `perks_help_the_same_way` | 9,208 attacks | More damage and critical hits |
 | `charging`, `hits_charge_the_meter`, `using` | 10,000 each | The meter |
-| `whole_rounds` | 240,000 frames, 10,969 rounds | After each frame: all orders (1.03 million), commands, state, camera path, shot, times, target. Shots, hits, deaths and menus come at random |
+| `whole_rounds` | 240,000 frames, 10,659 rounds | After each frame: all orders (1.02 million), commands, state, camera path, shot, times, target. Shots, hits, deaths and menus come at random |
 | `the_same_kills_are_shown` | 12,000 | Kills with shots, blows and spells in a fight |
 | `the_same_stranger_is_known` | | The Mysterious Stranger |
 | `shots_fly_the_same_way` | 20,000 | Place and direction of a shot |

@@ -39,7 +39,7 @@ impl Perks {
             // Without a perk, a number of targets is above all others.
             return if self.bonus < 0.1 { number } else { 1.0 + self.bonus * 6.0 };
         }
-        number * self.factor + self.bonus * (place.0 % 3) as f32
+        number * self.factor + self.bonus * (place.0 % 3 + 1) as f32
     }
 }
 

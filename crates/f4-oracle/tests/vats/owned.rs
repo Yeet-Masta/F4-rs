@@ -54,13 +54,14 @@ pub fn owned() -> &'static Owned {
 }
 
 /// Gives the parts of bodies names that need no other file: three letters that stand for the number of the text. Without
-/// them, all parts would have the same name.
+/// them, all parts would have the same name. Two numbers in a row have the same letters, as both halves of a limb can have
+/// the same name.
 fn name_parts(file: &mut [u8]) {
     const HEAD: &[u8] = b"BPTN\x04\0";
     for place in 0..file.len() - HEAD.len() - 4 {
         if file[place..].starts_with(HEAD) {
             let text = &mut file[place + HEAD.len()..][..4];
-            let number = u32::from_le_bytes(text.try_into().unwrap());
+            let number = u32::from_le_bytes(text.try_into().unwrap()) >> 1;
             let letter = |shift: u32| b'0' + (number >> shift & 63) as u8;
             text.copy_from_slice(&[letter(0), letter(6), letter(12), 0]);
         }

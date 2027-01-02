@@ -579,7 +579,7 @@ fn bodies_have_the_same_parts() {
         const NEXT: usize = 0x1_40bd_abc0;
         let bodies = bodies(game);
         let model = kept();
-        let mut most = 0;
+        let (mut most, mut shared) = (0, 0);
         for number in 0..6000 {
             menu.set_targets(1);
             model.set(8, 1_000_000u32);
@@ -615,6 +615,7 @@ fn bodies_have_the_same_parts() {
                 .collect();
             let ours: Vec<_> = ours.into_iter().map(|part| (part.part.unwrap().numbers.kind, part.segments)).collect();
             assert_eq!(ours, theirs, "body {number}: {strikes} {is_restricted} {lost:x}");
+            shared += u32::from(!strikes && !is_restricted && ours.iter().any(|(_, segments)| segments.len() > 1));
             most = most.max(count);
 
             let chosen = random.below(count.max(1) as u32) as usize;
@@ -623,7 +624,7 @@ fn bodies_have_the_same_parts() {
             let next: i32 = menu.call(NEXT, usize::from(!forward));
             assert_eq!(next_part(chosen, count, forward).map_or(-1, |next| next as i32), next);
         }
-        assert!(most > 4, "{most}");
+        assert!(most > 4 && shared > 100, "{most} parts at most, {shared} bodies with parts of the same name");
     });
 }
 
