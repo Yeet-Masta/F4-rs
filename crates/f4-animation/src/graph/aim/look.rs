@@ -998,6 +998,37 @@ mod tests {
         assert!(looks(&output, &skeleton, 3).abs_diff_eq(expected, 1e-3));
     }
 
+    /// Rounding makes the side of a neck that lies exactly on its side point up or down a little.
+    #[test]
+    fn a_bone_on_its_side_is_not_upside_down() {
+        let is_upside_down = |z: f32| Frame { up: Vec3::new(-1.0, 0.0, z), ..Frame::default() }.is_upside_down();
+        assert_eq!([6e-8, -6e-8, -5e-5, -1e-2].map(is_upside_down), [false, false, false, true]);
+    }
+
+    #[test]
+    fn looking_down_has_a_limit_by_the_other_angle() {
+        // The limits are 30 degrees. At rest the bone is 0.1 below the one before it.
+        let down = |heading| {
+            let start = Start { offset: Angles { heading, pitch: -0.1 }, ..Start::default() };
+            let bone = LookingBone { start, ..looking(1) };
+            bone.reach(true, Some([start.offset, Angles::default()]), Quat::IDENTITY).sides.down
+        };
+        let whole = 30.0_f32.to_radians();
+        assert_eq!([0.2, 0.0, -0.0, -0.2].map(down), [whole, whole - 0.1, whole - 0.1, whole - 0.1]);
+    }
+
+    /// The last digit of a cosine makes 0.0003 of a bone that is in line with the one before it.
+    #[test]
+    fn what_is_hardly_aside_is_straight_ahead() {
+        let heading = |radians: f32| {
+            let mut bones = [looking(1), looking(2)];
+            bones.iter_mut().for_each(|bone| bone.prepare(&spine(), &spine().rest_pose().in_model(&spine()).bones));
+            bones[1].offset_from(Quat::from_rotation_z(radians), &bones[0], Quat::IDENTITY).heading
+        };
+        assert_eq!([3.5e-4, -3.5e-4].map(heading), [0.0; 2]);
+        assert!((heading(0.01) - 0.01).abs() < 1e-4 && (heading(-0.01) + 0.01).abs() < 1e-4);
+    }
+
     #[test]
     fn eyes_turn_by_what_is_left() {
         let eye = LookingBone { sides: Sides { left: 2.0, right: 20.0, up: 20.0, down: 20.0 }, ..looking(3) };

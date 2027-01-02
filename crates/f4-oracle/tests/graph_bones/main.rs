@@ -63,6 +63,11 @@ const LOOKING: Tolerance = Tolerance { turn: 3e-3, place: 3e-3, angle: 0.0 };
 /// For bones on springs, whose places add up from step to step and along an arm.
 const SWINGING: Tolerance = Tolerance { turn: 1e-2, place: 7.5e-3, angle: 0.0 };
 
+/// How much the way of a character in a step may be off, in game units. It is the difference of two places in an
+/// animation. Some that people die or get up with jump by 64 units from one frame to the next, and there the last digit of
+/// where one is between the two is worth this much.
+const WAY: f32 = 5e-4;
+
 /// For legs and arms that bend, by an angle that comes from its cosine.
 const HOLDING: Tolerance = Tolerance { turn: 2e-3, place: 2e-3, angle: 0.0 };
 /// An ankle turns smoothly only if it turns by 0.01 or more, so that near this it is one way or the other.
@@ -377,12 +382,11 @@ struct Nudge {
 
 /// The smallest ones come first.
 fn nudges() -> impl Iterator<Item = Nudge> {
-    /// A few last digits of the time in an animation. Some that people die or get up with jump by 64 units from one frame
-    /// to the next, where that is 0.0005 units.
-    const LATER: f32 = 1e-6;
+    /// The last digit of the time in an animation, from 2 seconds on.
+    const LATER: f32 = 2.4e-7;
     const SIDES: [[f32; 2]; 8] =
         [[1.0, 0.0], [-1.0, 0.0], [0.0, 1.0], [0.0, -1.0], [1.0, 1.0], [-1.0, -1.0], [1.0, -1.0], [-1.0, 1.0]];
-    let times = [-LATER, LATER].map(|later| Nudge { later, ..Nudge::default() });
+    let times = [1.0, -1.0, 2.0, -2.0].map(|digits| Nudge { later: digits * LATER, ..Nudge::default() });
     let turns = [1e-3, 3e-3, 1e-2]
         .into_iter()
         .flat_map(|size| SIDES.map(|[side, up]| Nudge { side: side * size, up: up * size, ..Nudge::default() }));
@@ -418,7 +422,7 @@ impl Step {
         happened: &mut Happened,
     ) -> Result<(), String> {
         let tolerance = happened.tolerance;
-        let moved = distance(&played.motion, &self.motion, tolerance);
+        let moved = distance(&played.motion, &self.motion, Tolerance { place: tolerance.place.max(WAY), ..tolerance });
         if moved > 1.0 {
             return Err(format!("the way is off by {moved}: {:?}, not {:?}", played.motion, self.motion));
         }
@@ -623,7 +627,7 @@ impl Default for Plan<'_> {
 
 /// Runs modifiers of a class alone. `change` changes something more about each.
 fn compare_modifiers(plan: &Plan, mut change: impl FnMut(&mut Edited, &Packfile, Object, &mut Random)) -> Happened {
-    const SHOWN: usize = 5;
+    const SHOWN: usize = 99;
     let game = &mut *game();
     game.behaviors();
     game.leave_bones_alone();
@@ -658,6 +662,11 @@ fn compare_modifiers(plan: &Plan, mut change: impl FnMut(&mut Edited, &Packfile,
         for (number, modifier) in of_class(plan.class).into_iter().take(plan.most_in_a_file).enumerate() {
             for round in 0..runs() * plan.rounds {
                 let seed = seed_of(path, number, round);
+                if let Ok(shard) = env::var("F4_SHARD")
+                    && seed % 4 != shard.parse::<u32>().unwrap()
+                {
+                    continue;
+                }
                 let mut random = Random::new(seed);
                 let before = before.as_ref().map(|all| all[(number + round as usize) % all.len()]);
                 let scene = Scene { modifier, before, clip: clips[random.below(clips.len() as u32) as usize] };
@@ -684,6 +693,10 @@ fn compare_modifiers(plan: &Plan, mut change: impl FnMut(&mut Edited, &Packfile,
     println!("{}: {happened:?}", plan.class);
     let count = problems.len();
     problems.truncate(SHOWN);
+    if env::var("F4_SHOWN").is_ok() {
+        println!("{count} differ of {}:\n{}", happened.modifiers, problems.join("\n\n"));
+        return happened;
+    }
     assert!(count == 0, "{count} of {} differ:\n{}", happened.modifiers, problems.join("\n\n"));
     happened
 }

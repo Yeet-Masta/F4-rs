@@ -9,7 +9,7 @@
 //!
 //! The same bits are not possible, as the original divides and takes roots by way of estimates of the processor. The
 //! largest of these, in rotations that are unpacked, is left out: the game unpacks them with our code here, which
-//! `animations.rs` compares on its own. [`TOLERANCE`] is for what is left.
+//! `animations.rs` compares on its own. [`Actor::tolerance`] is for what is left.
 //!
 //! To look further than a usual run does, set `F4_GRAPH_RUNS` to how many runs there should be for each character, each
 //! with a seed of its own.
@@ -36,11 +36,7 @@ const STEP: f32 = 1.0 / 30.0;
 /// Other times, of which one comes now and then.
 const ODD_STEPS: [f32; 5] = [1.0 / 144.0, 0.016, 0.1, 0.7, 0.0];
 
-/// How much a rotation or a size may be off, and a place as a part of its distance, or in game units if it is nearer than
-/// one of them. Each of several animations that are mixed, and the sum of their weights, adds an error of a few parts in
-/// 2^23, and where an animation moves fast the time of it does too. The largest that was seen is 3.7e-5.
-const TOLERANCE: f32 = 4e-5;
-/// How much the way of the whole character in a step may be off in game units, beside its own [`TOLERANCE`]. It is the
+/// How much the way of the whole character in a step may be off in game units, beside its own tolerance. It is the
 /// difference of two places in an animation, which can be hundreds of units from its start.
 const MOTION_TOLERANCE: f32 = 4e-4;
 /// The original divides times by way of an estimate too. Where a bone jumps within an animation, or is turned by half a
@@ -65,6 +61,10 @@ struct Actor<'a> {
     steps: usize,
     /// The first seed, as some rare things come with few.
     seed: u32,
+    /// How much a rotation or a size may be off, and a place as a part of its distance, or in game units if it is nearer
+    /// than one of them. Each of several animations that are mixed, and the sum of their weights, adds an error of a few
+    /// parts in 2^23, and where an animation moves fast the time of it does too. So it differs by what they play.
+    tolerance: f32,
 }
 
 const WALKING: Added = (
@@ -123,6 +123,7 @@ const PERSON_ON_FOOT: Actor<'static> = Actor {
     steps: 900,
     // A switch of a modifier changes within a step there, just before an event.
     seed: 7,
+    tolerance: 2.5e-5,
 };
 const PERSON_WITH_WEAPON: Actor<'static> = Actor {
     entrance: Some("g_weapForceEquipInstant"),
@@ -242,6 +243,7 @@ const FIRST_PERSON: Actor<'static> = Actor {
     ],
     steps: 1500,
     seed: 1,
+    tolerance: 3e-5,
 };
 /// What lets creatures walk, turn, attack and stagger.
 const WALKING_EVENTS: &[&str] = &[
@@ -277,6 +279,7 @@ const ANYTHING: Actor<'static> = Actor {
     variables: &[],
     steps: 600,
     seed: 1,
+    tolerance: 4e-5,
 };
 const BRAHMIN: Actor<'static> = Actor {
     project: r"Actors\Brahmin\BrahminProject.hkx",
@@ -286,6 +289,7 @@ const BRAHMIN: Actor<'static> = Actor {
     )],
     entrance: Some("g_defaultStateInstant"),
     events: WALKING_EVENTS,
+    tolerance: 1e-5,
     ..ANYTHING
 };
 const DOG: Actor<'static> = Actor {
@@ -305,6 +309,7 @@ const ROBOT: Actor<'static> = Actor {
     )],
     entrance: Some("g_instantInitializeGraphToBaseState"),
     events: WALKING_EVENTS,
+    tolerance: 1e-5,
     ..ANYTHING
 };
 const VERTIBIRD: Actor<'static> = Actor {
@@ -422,21 +427,21 @@ fn compare(ours: &mut Graph, rest: &Pose, theirs: &mut Character, actor: &Actor,
             format!("{}, seed {seed}, step {step}, after {last:?}\n{:#?}", actor.project, ours.clips())
         };
         let way = played.motion.translation;
-        let is_same_way = way.distance(motion.translation) <= MOTION_TOLERANCE + TOLERANCE * way.length();
+        let is_same_way = way.distance(motion.translation) <= MOTION_TOLERANCE + actor.tolerance * way.length();
         let turn = angle(played.motion.rotation, motion.rotation);
-        assert!(is_same_way && turn <= TOLERANCE, "{:?}, not {motion:?}\n{}", played.motion, when());
+        assert!(is_same_way && turn <= actor.tolerance, "{:?}, not {motion:?}\n{}", played.motion, when());
         assert_eq!((played.pose.bones.len(), rest.bones.len()), (pose.len(), pose.len()), "{}", actor.project);
         let mut nearby: Option<[Pose; 2]> = None;
         for (index, (our, their)) in played.pose.bones.iter().zip(&pose).enumerate() {
             let off = distance(our, their);
-            if off <= TOLERANCE {
+            if off <= actor.tolerance {
                 happened.worst = happened.worst.max(off);
                 continue;
             }
             let nearby = nearby.get_or_insert_with(|| {
                 [-TIME_TOLERANCE, TIME_TOLERANCE].map(|later| before.clone().play((seconds + later).max(0.0)).pose)
             });
-            let is_jump = nearby.iter().any(|pose| distance(&pose.bones[index], their) <= 4.0 * TOLERANCE);
+            let is_jump = nearby.iter().any(|pose| distance(&pose.bones[index], their) <= 4.0 * actor.tolerance);
             assert!(is_jump, "off by {off}: {our:?}, not {their:?}\n{}", when());
             happened.jumped += 1;
         }
@@ -511,7 +516,7 @@ fn machines_move_their_bones_as_in_the_game() {
 #[ignore = "needs the game's executable and files"]
 fn doors_and_weapons_leave_their_bones_at_rest() {
     for project in [r"GenericBehaviors\OpenClose\OpenClose.hkx", r"UniqueBehaviors\MinigunFX\MinigunFX.hkx"] {
-        let happened = compare_runs(&Actor { project, entrance: None, ..ANYTHING });
+        let happened = compare_runs(&Actor { project, entrance: None, tolerance: 1e-6, ..ANYTHING });
         assert!(happened.classes.contains("BGSGamebryoSequenceGenerator"), "{project}");
         assert_eq!((happened.moved, happened.bent), (0, 0), "{project}");
     }
