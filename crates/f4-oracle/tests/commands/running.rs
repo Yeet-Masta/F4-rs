@@ -319,6 +319,9 @@ fn lines_bring_the_player_elsewhere() {
     assert_eq!((world(&game), square(&game)), (Some(commonwealth), [5.0, -7.0]));
     assert_eq!(game.type_line("coc NoSuchCell")[1..], ["There is no cell 'NoSuchCell'."]);
 
+    let wetness = "bEnableWetnessMaterials:Display";
+    assert_eq!(game.type_line(&format!("setini \"{wetness}\" 0"))[1..], [format!("INISetting {wetness} >> 0")]);
+    assert_eq!(game.type_line(&format!("getinisetting \"{wetness}\""))[1..], [format!("INISetting {wetness} >> 0")]);
     assert!(game.hands.may_fast_travel());
     assert!(game.type_line("enablefast 0")[1..].is_empty() && !game.hands.may_fast_travel());
     assert!(game.type_line("enablefast 1")[1..].is_empty() && game.hands.may_fast_travel());

@@ -88,6 +88,7 @@ pub fn carry_out(game: &mut Running<'_>, call: &Call<'_>) -> Option<f32> {
         "ModPCMiscStat" => game::change_statistic(game, call),
         "AddFormToFormList" => game::add_to_list(game, call),
         "RevertFormList" => game::revert_list(game, call),
+        "SetINISetting" => game::change_setting(game, call),
         "CreateEvent" => game::tell_story(game, call),
         "ExitGame" => game::play_credits(game),
 

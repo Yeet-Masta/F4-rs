@@ -43,6 +43,14 @@ pub fn change_statistic(game: &mut Running<'_>, call: &Call<'_>) -> Option<f32> 
     DONE
 }
 
+/// `SetINISetting name value`, which no file keeps
+pub fn change_setting(game: &mut Running<'_>, call: &Call<'_>) -> Option<f32> {
+    let given = Given::to(call);
+    let lines = game.files.set_ini_setting(given.text(0), given.text(1));
+    game.lines.extend(lines);
+    DONE
+}
+
 /// The list that a command is about, or nothing if it is another form, which the console says then.
 fn list(game: &mut Running<'_>, list: FormId) -> Option<Link<FormList>> {
     if game.engine.forms.type_of(list) == Some(FormList::TAG) {

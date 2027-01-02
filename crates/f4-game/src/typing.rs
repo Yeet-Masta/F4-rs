@@ -93,12 +93,12 @@ impl Game {
             lines.push("Macros are not kept in files yet.".to_owned());
         }
         for wish in after.0 {
-            self.fulfil(wish);
+            self.fulfill(wish);
         }
         lines
     }
 
-    fn fulfil(&mut self, wish: WorldWish) {
+    fn fulfill(&mut self, wish: WorldWish) {
         match wish {
             WorldWish::Enter(place) => _ = self.visit(place),
             WorldWish::Stand { place, position, angle } => {
