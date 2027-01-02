@@ -75,11 +75,11 @@ pub enum Sex {
 /// The graphs for the whole body of a race. `bodies` has that of men and that of women. Without a sex, both count, but
 /// only once if they are the same.
 ///
-/// A race whose women have `no_own_graph` has none at all for a woman.
-pub fn own_graphs([male, female]: [Option<&Graph>; 2], no_own_graph: bool, sex: Option<Sex>) -> Vec<Graph> {
+/// If men and women of the race `move_alike`, there is none at all for a woman.
+pub fn own_graphs([male, female]: [Option<&Graph>; 2], move_alike: bool, sex: Option<Sex>) -> Vec<Graph> {
     let male = male.filter(|_| sex != Some(Sex::Female));
     let female = female.filter(|female| {
-        !no_own_graph
+        !move_alike
             && match sex {
                 Some(Sex::Male) => false,
                 Some(Sex::Female) => true,
@@ -155,8 +155,12 @@ pub fn interaction<I: Copy + Eq + Hash, A: Copy + Eq + Hash>(
 
 impl Graph {
     /// The file that an idle means. If its name begins with [`GRAPH`], that is the one in the first folder of this graph
-    /// that has it.
+    /// that has it. Graphs without a complete number leave all names as they are.
     fn animation(&self, name: &str, files: &impl Files) -> Option<String> {
+        let GraphId(id) = self.id;
+        if id as u32 == 0 || id >> 32 == 0 {
+            return Some(name.to_owned());
+        }
         let in_folders = name.strip_prefix(REPLACED).and_then(|rest| {
             let (part, file) = rest.split_at_checked(GRAPH.len())?;
             part.eq_ignore_ascii_case(GRAPH).then(|| file.trim_start_matches('\\'))
@@ -167,4 +171,55 @@ impl Graph {
             .map(|folder| format!(r"{}\{file}", folder.trim_end_matches('\\')))
             .find(|path| files.exists(path))
     }
+}
+
+/// An event of a behavior graph that the editor has written down.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct GraphEvent {
+    /// Its name.
+    pub name: Name,
+    /// The clips that can play after it.
+    pub clips: Vec<Name>,
+    /// Whether the animation moves whoever plays it, and not the game.
+    pub is_motion_driven: bool,
+}
+
+/// An attack that somebody can make, for those who have to know how far it reaches.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Attack {
+    /// The event that begins it.
+    pub event: Name,
+    /// The graph that plays it.
+    pub graph: GraphId,
+    /// The first clip that it plays.
+    pub clip: Name,
+    /// See [`GraphEvent::is_motion_driven`].
+    pub is_motion_driven: bool,
+}
+
+/// The attacks that somebody can make with their graphs. `events` has the events of a behavior graph, and `has_clip` says
+/// whether a graph with its folders has a clip.
+pub fn attacks(
+    graphs: &[Graph],
+    events: impl Fn(Name) -> Vec<GraphEvent>,
+    mut has_clip: impl FnMut(GraphId, Name) -> bool,
+) -> Vec<Attack> {
+    let mut found = Vec::new();
+    for graph in graphs {
+        for GraphEvent { name, clips, is_motion_driven } in events(graph.behavior) {
+            if let Some(&clip) = clips.first()
+                && is_attack(&name)
+                && has_clip(graph.id, clip)
+            {
+                found.push(Attack { event: name, graph: graph.id, clip, is_motion_driven });
+            }
+        }
+    }
+    found
+}
+
+/// Whether an event begins an attack with a weapon in the hand, alone or together with somebody.
+fn is_attack(event: &str) -> bool {
+    const STARTS: [&str; 2] = ["melee", "syncAttack"];
+    STARTS.iter().any(|start| event.get(..start.len()).is_some_and(|found| found.eq_ignore_ascii_case(start)))
 }

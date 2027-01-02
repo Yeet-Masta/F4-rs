@@ -34,34 +34,27 @@ pub unsafe fn set_field<T>(object: Address, offset: usize, value: T) {
     unsafe { ptr::with_exposed_provenance_mut::<T>(object + offset).write_unaligned(value) };
 }
 
-/// The constructor of a `BSFixedString`.
-pub type CreateText = unsafe extern "win64" fn(*mut Text, *const c_char);
-
 /// A `BSFixedString`, which the game keeps for as long as somebody uses it. We never say that we do not.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(transparent)]
 pub struct Text(Address);
 
 impl Text {
-    pub fn new(game: &Game, text: &str) -> Self {
-        // SAFETY: the signature of its constructor.
-        Self::with(unsafe { game.function(0x1_41b4_1d40) }, text)
-    }
-
-    /// The same for stand-ins, which do not have the game. The game takes each name away once that they give it.
-    pub fn with(create: CreateText, text: &str) -> Self {
+    /// Only for tests that have the game, and for stand-ins. The game takes each name away once that they give it.
+    pub fn new(text: &str) -> Self {
+        type Create = unsafe extern "win64" fn(*mut Text, *const c_char);
         let text = CString::new(text).unwrap();
         let mut name = Self(0);
         // SAFETY: the signature of the constructor.
-        unsafe { create(&raw mut name, text.as_ptr()) };
+        unsafe { function::<Create>(0x1_41b4_1d40)(&raw mut name, text.as_ptr()) };
         name
     }
 
-    pub fn read(self, game: &Game) -> String {
+    pub fn read(self) -> String {
         // SAFETY: the signature of `QString`, and the name is one that the game has made.
         unsafe {
-            let letters: unsafe extern "win64" fn(*const Self) -> *const u8 = game.function(0x1_41b4_1fe0);
-            let letters = letters(&raw const self);
+            let letters =
+                function::<unsafe extern "win64" fn(*const Self) -> *const u8>(0x1_41b4_1fe0)(&raw const self);
             if letters.is_null() { String::new() } else { text(letters) }
         }
     }
@@ -79,6 +72,12 @@ pub struct Scrap<T> {
 }
 
 impl<T: Copy> Scrap<T> {
+    /// A list that the game only reads.
+    pub fn of(items: &[T]) -> Self {
+        let length = items.len().try_into().unwrap();
+        Self { heap: 0, items: items.as_ptr(), capacity: length, _a: 0, length, _b: 0 }
+    }
+
     /// An empty list, for the game to fill.
     pub const fn empty() -> Self {
         Self { heap: 0, items: ptr::null(), capacity: 0, _a: 0, length: 0, _b: 0 }
@@ -103,6 +102,46 @@ impl<T: Copy> Scrap<T> {
         unsafe { ptr::copy_nonoverlapping(items.as_ptr(), self.items.cast_mut(), items.len()) };
         self.length = items.len().try_into().unwrap();
     }
+}
+
+/// Functions of the game that are replaced for as long as this is there. Others that run later get the originals.
+pub struct Replaced(Vec<(Address, [u8; 16])>);
+
+impl Replaced {
+    /// Replaces the functions at these addresses.
+    ///
+    /// # Safety
+    ///
+    /// As for [`Game::replace`]. This has to go before the game is given to somebody else.
+    pub unsafe fn new(game: &mut Game, functions: &[(Address, *const c_void)]) -> Self {
+        // SAFETY: the caller vouches for the functions. Their code has at least as many bytes, or is followed by some.
+        let starts = functions.iter().map(|&(address, _)| (address, unsafe { field(address, 0) })).collect();
+        for &(address, function) in functions {
+            // SAFETY: the caller vouches for it.
+            unsafe { game.replace(address, function) };
+        }
+        Self(starts)
+    }
+}
+
+impl Drop for Replaced {
+    fn drop(&mut self) {
+        for &(address, start) in &self.0 {
+            // SAFETY: these bytes were there before, and the game does not run now.
+            unsafe { set_field(address, 0, start) };
+        }
+    }
+}
+
+/// A function of the game for stand-ins, which do not have the game.
+///
+/// # Safety
+///
+/// As for [`Game::function`]. Only for what the game calls.
+pub unsafe fn function<F: Copy>(address: Address) -> F {
+    const { assert!(size_of::<F>() == size_of::<Address>(), "a function pointer") };
+    // SAFETY: function pointers are addresses, and the caller vouches for the type.
+    unsafe { std::mem::transmute_copy(&address) }
 }
 
 /// How many virtual functions our made-up objects have.

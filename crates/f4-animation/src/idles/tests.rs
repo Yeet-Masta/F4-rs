@@ -2,7 +2,7 @@ use f4_core::name::Name;
 
 use super::{
     Idle, IdleFlags, IdleTrees, Parent, Sequence, Wish,
-    interactions::{Files, Graph, Interaction, Sex, find, own_graphs, sets_for},
+    interactions::{Files, Graph, GraphEvent, Interaction, Sex, attacks, find, own_graphs, sets_for},
     waiting::{Follows, Waiting},
 };
 use crate::library::{AnimationSet, GraphId, LabelKind, Races, Role};
@@ -154,7 +154,7 @@ impl Files for OneFile {
     }
 
     fn has_clip(&self, graph: GraphId, _: Name, _: Option<Name>) -> bool {
-        graph != GraphId(3)
+        graph != GraphId(1 << 32 | 3)
     }
 
     fn exists(&self, path: &str) -> bool {
@@ -164,8 +164,9 @@ impl Files for OneFile {
 
 #[test]
 fn idles_of_the_body_count_for_what_one_uses() {
+    let number = |id: u64| GraphId(1 << 32 | id);
     let graph = |id, idles: &str, folders: &[&str]| Graph {
-        id: GraphId(id),
+        id: number(id),
         behavior: Name::new("Behavior"),
         idles: Name::new(idles),
         folders: folders.iter().map(|&folder| folder.to_owned()).collect(),
@@ -179,13 +180,13 @@ fn idles_of_the_body_count_for_what_one_uses() {
     let chair = graph(2, "Chair", &["Stool", "Chair"]);
     let clip = |idle, clip: &str, animation: Option<&str>| Interaction {
         idle,
-        graph: GraphId(2),
+        graph: number(2),
         clip: Name::new(clip),
         animation: animation.map(str::to_owned),
     };
     let found = find(&trees, &[body.clone(), chair.clone()], JUMP, &OneFile, |_| true);
     assert_eq!(found, [clip(1, "Sit", Some(r"Chair\Sit.hkx")), clip(2, "Stay", None)], "the body has no such file");
-    let without_clip = Graph { id: GraphId(3), ..chair };
+    let without_clip = Graph { id: number(3), ..chair };
     assert!(find(&trees, &[body, without_clip], JUMP, &OneFile, |_| true).is_empty());
 }
 
@@ -193,12 +194,33 @@ fn idles_of_the_body_count_for_what_one_uses() {
 fn men_and_women_can_have_their_own_graph() {
     let graph = |id| Graph { id: GraphId(id), behavior: graph(), idles: graph(), folders: Vec::new() };
     let (man, woman) = (graph(1), graph(2));
-    let ids = |bodies, no_own_graph, sex| -> Vec<u64> {
-        own_graphs(bodies, no_own_graph, sex).iter().map(|graph| graph.id.0).collect()
+    let ids = |bodies, move_alike, sex| -> Vec<u64> {
+        own_graphs(bodies, move_alike, sex).iter().map(|graph| graph.id.0).collect()
     };
     assert_eq!(ids([Some(&man), Some(&woman)], false, None), [1, 2]);
     assert_eq!(ids([Some(&man), Some(&man)], false, None), [1]);
     assert_eq!(ids([Some(&man), Some(&woman)], false, Some(Sex::Female)), [2]);
     assert_eq!(ids([Some(&man), Some(&woman)], true, Some(Sex::Female)), [0; 0]);
     assert_eq!(ids([Some(&man), Some(&woman)], false, Some(Sex::Male)), [1]);
+}
+
+#[test]
+fn attacks_are_events_with_a_clip() {
+    let chair = Graph { id: GraphId(1), behavior: graph(), idles: graph(), folders: Vec::new() };
+    let event = |name: &str, clips: &[&str]| GraphEvent {
+        name: Name::new(name),
+        clips: clips.iter().map(|clip| Name::new(clip)).collect(),
+        is_motion_driven: false,
+    };
+    let events = |_| {
+        vec![
+            event("meleeStart", &["Swing", "Hit"]),
+            event("SYNCATTACKleft", &["Bite"]),
+            event("reload", &["Reload"]),
+            event("meleeNothing", &[]),
+        ]
+    };
+    let found = attacks(std::slice::from_ref(&chair), events, |_, _| true);
+    assert_eq!(found.iter().map(|attack| &*attack.clip).collect::<Vec<_>>(), ["Swing", "Bite"]);
+    assert!(attacks(&[chair], events, |_, clip| clip == Name::new("Hit")).is_empty(), "only the first clip counts");
 }

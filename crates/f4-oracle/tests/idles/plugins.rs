@@ -212,6 +212,12 @@ fn made_up(actions: &[FormId]) -> Vec<Loaded> {
             parent: parent.map(Link::new),
             previous: previous.map(Link::new),
             flags,
+            animation: match random.below(6) {
+                0 => Some(format!(r"$(Subgraph)\Sit{index}.hkx")),
+                1 => Some(format!(r"Actors\Sit{index}.hkx")),
+                2 => Some(format!(r"$(Flavor)\Sit{index}.hkx")),
+                _ => None,
+            },
             ..idle::Idle::default()
         };
         let mut data = Vec::new();
@@ -220,7 +226,7 @@ fn made_up(actions: &[FormId]) -> Vec<Loaded> {
             data.extend(u16::try_from(contents.len()).unwrap().to_le_bytes());
             data.extend(contents);
         };
-        for (tag, text) in [(b"DNAM", &record.behavior), (b"ENAM", &record.event)] {
+        for (tag, text) in [(b"DNAM", &record.behavior), (b"ENAM", &record.event), (b"GNAM", &record.animation)] {
             if let Some(text) = text {
                 add(tag, format!("{text}\0").as_bytes());
             }

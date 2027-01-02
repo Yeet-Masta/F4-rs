@@ -15,7 +15,7 @@ use f4_world::furniture::{Met, Passage, Place, Site, Steps, Sweep, Use, Way, nea
 use glam::{Mat3, Quat, Vec3};
 
 use crate::{
-    original::{Address, Scrap, Text, field, functions, object},
+    original::{Address, Replaced, Scrap, Text, field, functions, object},
     plugins::{Seat, plugins},
 };
 
@@ -277,30 +277,35 @@ const SCALE: usize = 0x108;
 const LABELS: usize = 0x50;
 
 struct Stage {
+    _replaced: Replaced,
     user: Box<Memory>,
     furniture: Box<Memory>,
 }
 
 impl Stage {
     fn new(game: &mut Game) -> Self {
-        // SAFETY: these stand for functions with the same signatures, which are named there. No other test of this
-        // program needs them.
-        unsafe {
-            game.replace(0x1_4019_9140, collect as *const _);
-            game.replace(0x1_4080_0140, end_time as *const _);
-            game.replace(0x1_407f_fe10, end_of_way as *const _);
-            game.replace(0x1_4080_0120, event_time as *const _);
-            game.replace(0x1_4047_c9a0, yes as *const _); // IsFurniture
-            game.replace(0x1_4040_f290, nothing as *const _); // GetWorldspace
-            game.replace(0x1_4076_c2b0, yes as *const _); // GetPathingCell
-            game.replace(0x1_4076_8b20, nearest_ground as *const _);
-            game.replace(0x1_4040_8790, orientation as *const _);
-        }
+        // SAFETY: these stand for functions with the same signatures, which are named there.
+        let _replaced = unsafe {
+            Replaced::new(
+                game,
+                &[
+                    (0x1_4019_9140, collect as *const _),
+                    (0x1_4080_0140, end_time as *const _),
+                    (0x1_407f_fe10, end_of_way as *const _),
+                    (0x1_4080_0120, event_time as *const _),
+                    (0x1_4047_c9a0, yes as *const _),     // IsFurniture
+                    (0x1_4040_f290, nothing as *const _), // GetWorldspace
+                    (0x1_4076_c2b0, yes as *const _),     // GetPathingCell
+                    (0x1_4076_8b20, nearest_ground as *const _),
+                    (0x1_4040_8790, orientation as *const _),
+                ],
+            )
+        };
         let mut user = object(0x40, functions(&[(0x338, width as *const _), (0x340, height as *const _)]));
         user.set(LABELS, functions(&[(8, user_has as *const _)]));
         let mut furniture = object(0x40, functions(&[]));
         furniture.set(LABELS, functions(&[(8, furniture_has as *const _)]));
-        Self { user, furniture }
+        Self { _replaced, user, furniture }
     }
 
     /// Puts furniture and somebody into the world.
@@ -635,18 +640,23 @@ fn the_same_things_are_in_the_way() {
     extern "win64" fn havok_world() -> Address {
         *HAVOK.lock().unwrap()
     }
-    // SAFETY: these stand for functions with the same signatures, which are named there. Only this test needs them.
-    unsafe {
-        game.replace(0x1_403b_49a0, havok_world as *const _); // GetHavokWorld
-        game.replace(0x1_41d6_d8d0, nothing as *const _); // markForRead
-        game.replace(0x1_41d6_d8f0, nothing as *const _); // unmarkForRead
-        game.replace(0x1_41d6_d8b0, nothing as *const _); // unmarkForWrite
-        game.replace(0x1_4151_fd40, cast_shape as *const _);
-        game.replace(0x1_4151_ed50, nothing as *const _); // sortHits
-        game.replace(0x1_41d8_c5f0, node_of_body as *const _);
-        game.replace(0x1_4040_8580, thing_of_node as *const _);
-        game.replace(0x1_403f_4070, is_spline as *const _);
-    }
+    // SAFETY: these stand for functions with the same signatures, which are named there.
+    let _replaced = unsafe {
+        Replaced::new(
+            &mut game,
+            &[
+                (0x1_403b_49a0, havok_world as *const _), // GetHavokWorld
+                (0x1_41d6_d8d0, nothing as *const _),     // markForRead
+                (0x1_41d6_d8f0, nothing as *const _),     // unmarkForRead
+                (0x1_41d6_d8b0, nothing as *const _),     // unmarkForWrite
+                (0x1_4151_fd40, cast_shape as *const _),
+                (0x1_4151_ed50, nothing as *const _), // sortHits
+                (0x1_41d8_c5f0, node_of_body as *const _),
+                (0x1_4040_8580, thing_of_node as *const _),
+                (0x1_403f_4070, is_spline as *const _),
+            ],
+        )
+    };
     extern "win64" fn always(_: Address, _: Address, _: Address) -> bool {
         true
     }

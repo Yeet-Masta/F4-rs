@@ -7,3 +7,4 @@ mod original;
 mod plugins;
 mod seats;
 mod trees;
+mod ways;

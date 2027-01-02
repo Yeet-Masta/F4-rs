@@ -16,7 +16,7 @@ use f4_oracle::{
 };
 
 use crate::{
-    original::{Address, CreateText, Scrap, Text, field, functions, is_true, object, set_field, some},
+    original::{Address, Scrap, Text, field, functions, is_true, object, set_field, some},
     plugins::{Plugins, plugins},
 };
 
@@ -43,8 +43,6 @@ struct Scene {
     instead: Vec<Name>,
     /// The graph of somebody.
     own: Option<Name>,
-    /// Makes names for the game.
-    create_text: Option<CreateText>,
     /// The idles that have to rest, with the time when that is over.
     resting: Vec<(Address, f32, u32)>,
 }
@@ -81,7 +79,7 @@ unsafe extern "win64" fn conditions_hold(conditions: Address, about: *const [Add
 /// Stands for `GetBehaviorRootNameOverrides`.
 unsafe extern "win64" fn graphs_instead(_: Address, graphs: *mut Scrap<Text>) -> bool {
     with_scene(|scene| {
-        let names: Vec<Text> = scene.instead.iter().map(|name| Text::with(scene.create_text.unwrap(), name)).collect();
+        let names: Vec<Text> = scene.instead.iter().map(|name| Text::new(name)).collect();
         // SAFETY: the game passes a list with room for 16.
         unsafe { (*graphs).fill(&names) };
         !scene.instead.is_empty()
@@ -93,7 +91,7 @@ unsafe extern "win64" fn own_graph(_: Address, graph: *mut Text) -> bool {
     with_scene(|scene| {
         let Some(own) = scene.own else { return false };
         // SAFETY: the game passes a name that is empty.
-        unsafe { graph.write(Text::with(scene.create_text.unwrap(), &own)) };
+        unsafe { graph.write(Text::new(&own)) };
         true
     })
 }
@@ -109,7 +107,7 @@ extern "win64" fn resting(_: Address) -> Address {
 }
 
 /// The game with all idles in their trees.
-struct Original {
+pub struct Original {
     manager: Box<Memory>,
     somebody: Box<Memory>,
     _person: Box<Memory>,
@@ -191,14 +189,13 @@ impl Original {
         }
     }
 
-    fn number(form: Address) -> Option<FormId> {
+    pub fn number(form: Address) -> Option<FormId> {
         // SAFETY: all forms have their number there.
         (form != 0).then(|| unsafe { field(form, NUMBER) })
     }
 
     /// The first idles of a graph by the places of their actions.
     fn roots(&self, game: &Game, graph: &str) -> Vec<Option<FormId>> {
-        let graph = Text::new(game, graph).read(game);
         let graph = std::ffi::CString::new(graph).unwrap();
         // SAFETY: the signature of `GetIdleAnimRoot` for a name.
         let roots = unsafe {
@@ -216,7 +213,7 @@ impl Original {
     }
 
     /// Lets somebody want something in the scene.
-    fn set_scene(&self, game: &Game, seed: u32, wish: &Wish<'_, FormId, FormId>, own: Option<Name>) {
+    fn set_scene(&self, seed: u32, wish: &Wish<'_, FormId, FormId>, own: Option<Name>) {
         with_scene(|scene| {
             scene.seed = seed;
             scene.asked.clear();
@@ -224,8 +221,6 @@ impl Original {
             let instead = &wish.graphs[..wish.graphs.len() - usize::from(own.is_some())];
             scene.instead = instead.to_vec();
             scene.own = own;
-            // SAFETY: the signature of the constructor of a name.
-            scene.create_text = Some(unsafe { game.function(0x1_41b4_1d40) });
             scene.resting = wish.resting.iter().map(|id| (self.idles[id], 1.0, 0)).collect();
         });
     }
@@ -280,6 +275,11 @@ impl Original {
         found.items().iter().filter_map(|&idle| Self::number(idle)).collect()
     }
 
+    /// Where an action is.
+    pub fn action(&self, id: FormId) -> Address {
+        self.actions[&id].0
+    }
+
     fn has_action(&self, game: &Game, action: FormId) -> bool {
         // SAFETY: the signature of `HasAction`.
         unsafe {
@@ -300,19 +300,20 @@ impl Original {
 }
 
 /// Runs a test with all idles of the plugins in the trees of both.
-fn with_both(action: impl FnOnce(&Game, &Original, &Plugins, &IdleTrees<FormId, FormId>)) {
+pub fn with_both(action: impl FnOnce(&mut Game, &Original, &IdleTrees<FormId, FormId>)) {
     static ORIGINAL: Mutex<Option<Original>> = Mutex::new(None);
     let mut game = game();
     let plugins = plugins();
     let mut original = ORIGINAL.lock().unwrap_or_else(PoisonError::into_inner);
     let original = original.get_or_insert_with(|| Original::new(&mut game, plugins));
-    action(&game, original, plugins, &plugins.trees());
+    action(&mut game, original, &plugins.trees());
 }
 
 #[test]
 #[ignore = "needs the game and its files"]
 fn all_trees_are_the_same() {
-    with_both(|game, original, plugins, trees| {
+    with_both(|game, original, trees| {
+        let plugins = plugins();
         let (mut first, mut all) = (0, 0);
         for graph in plugins.graphs() {
             let theirs = original.roots(game, &graph);
@@ -380,7 +381,8 @@ fn each_wish(
 #[test]
 #[ignore = "needs the game and its files"]
 fn the_same_idle_is_chosen() {
-    with_both(|game, original, plugins, trees| {
+    with_both(|game, original, trees| {
+        let plugins = plugins();
         let (mut chosen, mut steps, mut nothing) = (0, 0, 0);
         let with_steps: Vec<FormId> = plugins
             .idles
@@ -396,7 +398,7 @@ fn the_same_idle_is_chosen() {
                 sequence = Some(Sequence { idle, next: random.below(trees.below(idle).len().max(1) as u32) as usize });
             }
             for turn in 0..3 {
-                original.set_scene(game, seed ^ turn << 24, wish, own);
+                original.set_scene(seed ^ turn << 24, wish, own);
                 let theirs = original.next(game, sequence, wish.action);
                 let mut asked = Vec::new();
                 let idle = trees.next(&mut sequence, wish, |id| {
@@ -418,11 +420,12 @@ fn the_same_idle_is_chosen() {
 #[test]
 #[ignore = "needs the game and its files"]
 fn the_same_idles_are_possible() {
-    with_both(|game, original, plugins, trees| {
+    with_both(|game, original, trees| {
+        let plugins = plugins();
         let mut found = 0;
         let ids: Vec<FormId> = plugins.idles.iter().map(|loaded| loaded.id).collect();
         each_wish(trees, plugins, 5_000, |random, seed, wish, own| {
-            original.set_scene(game, seed, wish, own);
+            original.set_scene(seed, wish, own);
             let ours = trees.all(wish.graphs, wish.action, |id| is_true(seed, id.0));
             assert_eq!(ours, original.all(game, wish.action), "{seed} {wish:?}");
             found += ours.len();
