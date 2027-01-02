@@ -18,14 +18,14 @@ Whoever asks for none of it gets the picture from before, to the pixel.
 
 ## What `crates/f4/src/view/` has to do in each picture
 
-This slice may not touch the view, so **nothing calls these passes yet**. Steps 1 to 5 were tried in `canvas.rs` and gave the numbers below; they are about 20 lines.
+This slice may not touch the view, so **nothing calls these passes yet**. Steps 1 to 5 were tried in `canvas.rs` and gave the numbers below; they are about 20 lines. That was before train 11 came in. With it, they compile, and no pictures were drawn.
 
 **Keep** in `Canvas`: a `SmoothPass`, a `History` (`default()`), and a `Smoothing` from `Smoothing::from_setting` with the value of `sAntiAliasing:Display` (`TAA` if there is none).
 
 **Each picture:**
 
 1. If nothing connects it with the last one, `history.forget()` and `finish.forget()`. That is: the first picture, after loading, after a door or a jump to another place, when a cut in a scene moves the camera, and if none was drawn for a while. Another size of the window needs nothing. `shot.is_first` says this today.
-2. `let frame = history.begin(&Frame::still(view, fog), size, smoothing)`, and `self.frame.set(&queue, &frame)`. `size` is that of the image to draw into.
+2. `let frame = history.begin(&still, size, smoothing)` with the frame that the view makes today, and `self.frame.set(&queue, &frame)`. `size` is that of the image to draw into.
 3. **Draw everything with `&frame.view` from here on**, also what is sorted, culled or bent. That camera shakes by less than a pixel. If one pass takes the old `view`, its things tremble. What is not drawn (sounds, aiming, which cells are near) takes the old one.
 4. After `GeometryPass::draw`: `smooth.move_sky(&mut commands, targets, &frame)`.
 5. At the end, `let shown = smooth.draw(&mut commands, &mut history, &shown, targets)?`. Menus come after that.
@@ -35,10 +35,12 @@ if shot.is_first {
     self.history.forget();
     self.finish.forget();
 }
+let still = Frame { wetness, rain, ..Frame::still(view, moment.fog) };
 let size = [self.lit.image.width(), self.lit.image.height()];
-let frame = self.history.begin(&Frame::still(view, moment.fog), size, self.smoothing);
+let frame = self.history.begin(&still, size, self.smoothing);
 self.frame.set(&self.queue, &frame);
-let shot = &Shot { view: &frame.view, ..*shot };
+let view = &frame.view;
+let shot = &Shot { view, ..*shot };
 // ... geometry ...
 self.smooth.move_sky(&mut commands, targets, &frame);
 // ... light, sky, water, what one can see through ...
