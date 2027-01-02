@@ -89,7 +89,7 @@ The first complete run differed for 5 functions. Three were mistakes of the test
 
 All are what records see, so changing them needs the owner's word.
 
-- **`GetWithinDistance`** takes the bits of the distance for a whole number. Three conditions of the owner's plugins say 10000.0 and one says 1000.0. They are true at any distance in the same place. Two others have a small whole number and work.
+- **`GetWithinDistance`** takes the bits of the distance for a whole number. Three conditions of the owner's plugins say 10000.0 and one says 1000.0. They are true at any distance in the same place. Two others have a small whole number and work, and one has 0.
 - **`Exists`** is false if it is asked about the same thing that it names.
 - **Variables of scripts at aliases** (`GetVMScriptVariable`): if something is in two aliases of the quest and the script is at the second one, the answer is 0.
 - **`GetActionDataFlag`** never sees the last of the 32 flags. Nobody asks for it.
