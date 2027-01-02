@@ -14,6 +14,8 @@ pub mod grab;
 pub mod saves;
 pub mod stay_away;
 pub mod suspicion;
+#[cfg(test)]
+mod tests;
 pub mod watch;
 
 use f4_core::random::Random;
