@@ -102,10 +102,7 @@ impl Card {
         buffer.slice(..).map_async(MapMode::Read, |result| result.unwrap());
         self.device.poll(PollType::wait_indefinitely()).unwrap();
         let bytes = buffer.slice(..).get_mapped_range().unwrap();
-        let all: Vec<[u8; 4]> =
-            bytes.chunks(row).flat_map(|row| row[..width * 4].as_chunks().0.iter().copied()).collect();
-        dump(&all);
-        all
+        bytes.chunks(row).flat_map(|row| row[..width * 4].as_chunks().0.iter().copied()).collect()
     }
 
     /// Puts depths into an image for them, which can only be drawn into.
