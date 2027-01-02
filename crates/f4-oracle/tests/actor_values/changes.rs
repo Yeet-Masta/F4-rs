@@ -57,6 +57,7 @@ fn value() -> impl Strategy<Value = Link<ActorValue>> {
         4 => select(pools.map(Known::link).to_vec()),
         2 => select(limbs),
         3 => select(special),
+        1 => Just(Known::CarryWeight.link()),
         1 => select(all),
     ]
 }
@@ -84,8 +85,10 @@ fn act() -> impl Strategy<Value = Act> {
 fn state() -> impl Strategy<Value = State> {
     let fall = select(vec![Fall::Stands, Fall::Stands, Fall::Essential, Fall::BleedingOut]);
     let bleedout = (prop_oneof![Just(0.0f32), 0.0f32..50.0], any::<Option<i16>>(), 0.0f32..1.0);
+    // Mostly about as much as somebody can carry.
+    let carried = prop_oneof![1 => 0.0f32..1000.0, 3 => 0.0f32..300.0];
     let rarely = proptest::array::uniform13(proptest::bool::weighted(0.3));
-    (rarely, 0u16..100, fall, bleedout, 0.0f32..0.9, 0.0f32..1000.0, 0u8..4).prop_map(
+    (rarely, 0u16..100, fall, bleedout, 0.0f32..0.9, carried, 0u8..4).prop_map(
         |(is, level, fall, (bleedout_rate, bleedout_health, bleedout_part), injured_part, carried, aggression)| State {
             is_player: is[0],
             level,
