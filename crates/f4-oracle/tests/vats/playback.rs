@@ -111,6 +111,7 @@ impl Both<'_> {
         assert_eq!(who, self.theirs.who(), "{here}");
         let lines: Vec<Line> = ours.queue.iter().map(line).collect();
         assert_eq!(lines, self.theirs.lines(), "{here}");
+        assert_eq!(ours.queue.targets() as u32, self.theirs.count_targets(), "{here}");
         let (left, shot) = self.theirs.shot();
         assert_eq!(ours.director.seconds_left(), left, "{here}");
         assert_eq!(ours.director.shot().map_or(0, |shot| shot.id.0), shot, "{here}");

@@ -65,6 +65,21 @@ impl Meter {
         self.charge = limited(if fills { full } else { charge }, full);
     }
 
+    /// Adds what a hit gives: [`CriticalCharge::of_hit`](f4_core::formulas::items::CriticalCharge::of_hit). `perks` says
+    /// what perks make of 0 at a place. Says whether the player sees that a perk has filled the meter.
+    pub fn add_hit(
+        &mut self,
+        settings: &MeterSettings,
+        amount: f32,
+        mut perks: impl FnMut(Place) -> f32,
+        random: &mut Random,
+    ) -> bool {
+        let before = *self;
+        let fills = perks(places::FILL_ON_HIT) > 0.0;
+        self.add(settings, amount, fills, || perks(places::FILL_ON_SAVING), random);
+        fills && (self.charge > before.charge || self.saved > before.saved)
+    }
+
     /// Takes a critical hit: the one in the meter, or else one that was put aside. `perks` says what perks make of 0 at
     /// a place.
     pub fn spend(&mut self, settings: &MeterSettings, mut perks: impl FnMut(Place) -> f32, random: &mut Random) {

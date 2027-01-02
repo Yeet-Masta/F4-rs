@@ -1,13 +1,19 @@
 //! Time, harm to the player, and the light on the target.
 
 use std::{
+    cell::Cell,
     ffi::c_void,
-    sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering::Relaxed},
+    sync::{
+        Mutex,
+        atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering::Relaxed},
+    },
 };
 
 use f4_forms::camera::CameraShot;
 use f4_gameplay::vats::{
+    center_of_detail,
     light::{LightSettings, Lit},
+    targets::Extent,
     time::{Shown, SlowTime, TimeSettings, WorldTime, of_others, of_player},
 };
 use f4_oracle::{
@@ -225,4 +231,111 @@ static TARGET_OF_COMMAND: AtomicUsize = AtomicUsize::new(0);
 extern "win64" fn give_target(_: &u32, out: &mut usize) -> bool {
     *out = TARGET_OF_COMMAND.load(Relaxed);
     true
+}
+
+static CORNERS: Mutex<Option<[[f32; 4]; 2]>> = Mutex::new(None);
+
+mod bounds {
+    use super::*;
+
+    pub extern "win64" fn pose(_: usize) -> usize {
+        usize::from(CORNERS.lock().unwrap().is_some())
+    }
+    pub extern "win64" fn corners(_: usize, out: &mut [[f32; 4]; 2]) -> bool {
+        *out = CORNERS.lock().unwrap().unwrap();
+        true
+    }
+    pub extern "win64" fn least(_: usize, out: &mut [f32; 3]) -> *const [f32; 3] {
+        corner(out, 0)
+    }
+    pub extern "win64" fn most(_: usize, out: &mut [f32; 3]) -> *const [f32; 3] {
+        corner(out, 1)
+    }
+    fn corner(out: &mut [f32; 3], which: usize) -> *const [f32; 3] {
+        let [x, y, z, _] = CORNERS.lock().unwrap().unwrap()[which];
+        *out = [x, y, z];
+        out
+    }
+}
+
+proptest! {
+    #![proptest_config(many_cases())]
+
+    /// What the camera has to show of somebody, and the place around which the world has to be detailed.
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn what_there_is_to_see(
+        is_actor: bool,
+        has_pose in 0..8u32,
+        position in prop::array::uniform3(-5000f32..5000.0),
+        middle in prop::array::uniform3(-5000f32..5000.0),
+        half in prop::array::uniform3(0f32..300.0),
+        has_shot: bool,
+        has_attacker: bool,
+        is_known: bool,
+        eyes in 0f32..130.0,
+    ) {
+        /// How many units of the game are one of its physics.
+        const UNITS: f32 = 69.991_25;
+
+        let mut game = prepared();
+        let [position, middle, half] = [position, middle, half].map(Vec3::from);
+        let corners = [middle - half, middle + half];
+        let scale = if is_actor { UNITS } else { 1.0 };
+        let of_game = corners.map(|corner| (corner / scale).extend(0.0).to_array());
+        *CORNERS.lock().unwrap() = (!is_actor || has_pose != 0).then_some(of_game);
+        let [mut vats, mut context, shot, mut person] = [(); 4].map(|()| Memory::new());
+        person.set(0, functions(&[(0x498, bounds::least as *const c_void), (0x4a0, bounds::most as *const c_void)]));
+        person.set(0x1a, if is_actor { 0x41u8 } else { 0x2d });
+        person.set(0x300, person.address());
+        person.set(0xd0, position);
+        context.set(layout::SHOT, if has_shot { shot.address() } else { 0 });
+        vats.set(layout::CONTEXT, context.address());
+        vats.set(layout::ATTACKER, if has_attacker { person.address() } else { 0 });
+        LEVEL[0].store(eyes.to_bits(), Relaxed);
+        LOOKED_AT.with(|place| place.set(if is_known { middle } else { Vec3::MAX }));
+        let replaced = [
+            (0x1_40e7_8eb0, bounds::pose as *const c_void),
+            (0x1_41d8_10c0, bounds::corners as *const c_void),
+            (0x1_40d8_96e0, stand_ins::light_level as *const c_void),
+            (0x1_404a_51e0, looked_at as *const c_void),
+        ];
+        let (mut center, mut size, mut detail) = (Vec3::ZERO, 0f32, Vec3::ZERO);
+        // SAFETY: the signatures of `GetBoundValues` and `GetTargetPos`.
+        let has_bounds = unsafe {
+            with_all(&mut game, &replaced, |game| {
+                game.function::<unsafe extern "win64" fn(usize, &mut Vec3)>(0x1_40fe_3670)(vats.address(), &mut detail);
+                game.function::<unsafe extern "win64" fn(usize, &mut Vec3, &mut f32) -> bool>(0x1_4083_fac0)(
+                    person.address(),
+                    &mut center,
+                    &mut size,
+                )
+            })
+        };
+        let extent = if is_actor {
+            Extent::Pose((has_pose != 0).then_some(corners))
+        } else {
+            Extent::Model(position, corners)
+        };
+        let ours = extent.bounds();
+        prop_assert_eq!(ours.is_some(), has_bounds);
+        if let Some(ours) = ours {
+            // Going to the units of its physics and back costs some bits.
+            prop_assert!(ours.middle.abs_diff_eq(center, 2e-3), "{} here, {} in the game", ours.middle, center);
+            prop_assert!((ours.size - size).abs() < 4e-3, "{} here, {} in the game", ours.size, size);
+        }
+        let looked_at = (has_shot && is_known).then_some(middle);
+        let ours = center_of_detail(looked_at, has_attacker.then_some((position, eyes)));
+        prop_assert_eq!(ours.unwrap_or(Vec3::MAX), detail);
+    }
+}
+
+thread_local! {
+    static LOOKED_AT: Cell<Vec3> = const { Cell::new(Vec3::ZERO) };
+}
+
+/// `BGSCameraShot::GetTargetPos`.
+extern "win64" fn looked_at(_: usize, out: &mut Vec3) -> *const Vec3 {
+    *out = LOOKED_AT.get();
+    out
 }

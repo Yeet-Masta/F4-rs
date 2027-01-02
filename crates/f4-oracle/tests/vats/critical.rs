@@ -1,7 +1,10 @@
 //! The meter for critical hits.
 
+use std::{cell::Cell, ffi::c_void};
+
+use f4_core::random::Random;
 use f4_gameplay::vats::critical::{Meter, MeterSettings, places};
-use f4_oracle::{assert_same, numbers::many_cases, shading::Memory};
+use f4_oracle::{assert_same, game::Game, numbers::many_cases, shading::Memory};
 use proptest::prelude::*;
 
 use super::{
@@ -19,8 +22,20 @@ fn compare(
     seed: u32,
     before: Meter,
     perks: Perks,
-    theirs: impl FnOnce(&f4_oracle::game::Game),
-    ours: impl FnOnce(&mut Meter, &MeterSettings, &mut f4_core::random::Random),
+    theirs: impl FnOnce(&Game),
+    ours: impl FnOnce(&mut Meter, &MeterSettings, &mut Random),
+) -> Result<(), TestCaseError> {
+    compare_with(&[], seed, before, perks, theirs, ours)
+}
+
+/// The same while the game calls these functions instead of its own.
+fn compare_with(
+    replaced: &[(usize, *const c_void)],
+    seed: u32,
+    before: Meter,
+    perks: Perks,
+    theirs: impl FnOnce(&Game),
+    ours: impl FnOnce(&mut Meter, &MeterSettings, &mut Random),
 ) -> Result<(), TestCaseError> {
     let mut game = prepared();
     let mut player = Memory::new();
@@ -30,7 +45,8 @@ fn compare(
     perks::set(perks);
     // SAFETY: the stand-in has the signature of the original.
     unsafe {
-        with_all(&mut game, &[ASK_PERKS], |game| {
+        let all: Vec<_> = replaced.iter().copied().chain([ASK_PERKS]).collect();
+        with_all(&mut game, &all, |game| {
             set_player(game, &player);
             let mut settings: MeterSettings = game.settings(seed);
             // Otherwise it is no meter.
@@ -45,6 +61,26 @@ fn compare(
             prop_assert_eq!([meter.saved, meter.room], [SAVED, ROOM].map(|place| player.get::<u32>(place)));
             Ok(())
         })
+    }
+}
+
+thread_local! {
+    static AMOUNT: Cell<f32> = const { Cell::new(0.0) };
+    static IS_SHOWN: Cell<bool> = const { Cell::new(false) };
+}
+
+mod stand_ins {
+    use super::*;
+
+    pub extern "win64" fn weapon(_: usize, out: &mut [usize; 2], _: u32) -> *const [usize; 2] {
+        *out = [0; 2];
+        out
+    }
+    pub extern "win64" fn amount(_: usize, _: usize) -> f32 {
+        AMOUNT.get()
+    }
+    pub extern "win64" fn show() {
+        IS_SHOWN.set(true);
     }
 }
 
@@ -68,6 +104,27 @@ proptest! {
         }, |meter, settings, random| {
             meter.add(settings, amount, fills, || perks.change(places::FILL_ON_SAVING, 0.0), random);
         })?;
+    }
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn hits_charge_the_meter(seed: u32, before in meter(), perks in perks(), amount in 0f32..250.0) {
+        const WHAT: [(usize, *const c_void); 4] = [
+            (0x1_40df_fd00, stand_ins::weapon as *const c_void),
+            (0x1_40df_fd80, stand_ins::weapon as *const c_void),
+            (0x1_4066_52b0, stand_ins::amount as *const c_void),
+            (0x1_40ae_2c80, stand_ins::show as *const c_void),
+        ];
+        AMOUNT.set(amount);
+        IS_SHOWN.set(false);
+        let is_filled = Cell::new(false);
+        compare_with(&WHAT, seed, before, perks, |game| {
+            // SAFETY: the signature of the other `IncreaseCriticalCharge`.
+            unsafe { game.function::<unsafe extern "win64" fn()>(0x1_40fe_77b0)() };
+        }, |meter, settings, random| {
+            is_filled.set(meter.add_hit(settings, amount, |place| perks.change(place, 0.0), random));
+        })?;
+        prop_assert_eq!(is_filled.get(), IS_SHOWN.get());
     }
 
     #[test]

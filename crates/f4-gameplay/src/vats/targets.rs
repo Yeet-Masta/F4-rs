@@ -11,6 +11,8 @@ use f4_forms::{
 use f4_world::ReferenceKey;
 use glam::{Mat3, Vec3};
 
+use crate::camera::picking::Bounds;
+
 settings! {
     /// How targets are chosen.
     pub struct TargetSettings {
@@ -221,6 +223,28 @@ fn heading_from(player: Vec3, heading: f32, place: Vec3) -> f32 {
 
 fn angle_of(cosine: f32) -> f32 {
     cosine.clamp(-1.0, 1.0).acos()
+}
+
+/// What the camera of the menu shows of a target: see [`Picking`](crate::camera::picking::Picking).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Extent {
+    /// Two corners of the box around an actor as they stand now. Nothing if there is none.
+    Pose(Option<[Vec3; 2]>),
+    /// Where a thing is, and two corners of the box around its model, as if it were at the origin.
+    Model(Vec3, [Vec3; 2]),
+}
+
+impl Extent {
+    /// The middle and the size, with some room around it.
+    pub fn bounds(&self) -> Option<Bounds> {
+        const ROOM: f32 = 30.0;
+
+        let (position, [low, high]) = match *self {
+            Self::Pose(corners) => (Vec3::ZERO, corners?),
+            Self::Model(position, corners) => (position, corners),
+        };
+        Some(Bounds { middle: (low + high) * 0.5 + position, size: (high - low).max_element() + ROOM })
+    }
 }
 
 /// A part of a target at which the player can aim.

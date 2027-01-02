@@ -1195,6 +1195,12 @@ impl<'g> Theirs<'g> {
         }
     }
 
+    /// For how many different targets there are commands.
+    pub fn count_targets(&self) -> u32 {
+        // SAFETY: the signature of `GetQueuedTargetCountUnique`.
+        unsafe { self.game.function::<unsafe extern "win64" fn(usize) -> u32>(0x1_40fe_0e30)(self.vats.address()) }
+    }
+
     /// Tells it what something that flew only for a test has hit, until it does not want to know more.
     pub fn hear_impacts(&mut self, address: usize, met: &[usize]) {
         /// Where a hit has whom it was.
