@@ -2,6 +2,7 @@
 
 use std::sync::OnceLock;
 
+use f4_ai::values::Known;
 use f4_core::random::Random;
 use f4_forms::{
     Forms, Link,
@@ -53,10 +54,17 @@ impl Arsenal {
                 let address = loaded.address(form.id);
                 let ours = Box::leak(Box::new(MadeWeapon::new(form, &plain, forms)));
                 let with_parts = some_parts(Buildable::find(forms, form.id).unwrap(), random, forms);
-                let with_parts = (!with_parts.parts.is_empty()).then(|| Weapon {
-                    ours: Box::leak(Box::new(MadeWeapon::new(form, &with_parts, forms))),
-                    form: address,
-                    instance: instance(game, address, &with_parts),
+                let with_parts = (!with_parts.parts.is_empty()).then(|| {
+                    let mut ours = MadeWeapon::new(form, &with_parts, forms);
+                    let instance = instance(game, address, &with_parts);
+                    // Hardly any weapon of the owner has a value that protects from it.
+                    if random.below(3) == 0 {
+                        const RESISTANCE: usize = 0x128;
+                        let value = Known::Rads.link();
+                        ours.stats.resistance = Some(value);
+                        write(instance, RESISTANCE, loaded.address(value.id));
+                    }
+                    Weapon { ours: Box::leak(Box::new(ours)), form: address, instance }
                 });
                 [Some(Weapon { ours, form: address, instance: 0 }), with_parts]
             });
