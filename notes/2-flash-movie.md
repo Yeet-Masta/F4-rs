@@ -57,9 +57,13 @@ In Ruffle, the new module `host` does the work, as `ruffle_core` keeps its Actio
 
 Ten tests in `f4-flash` need no game, for CI: every number of a key, the mouse in a movie that is moved and scaled, the date, messages, calls within calls, a call without a game, how long objects stay, the background, and how a movie fits.
 
-@PLANTED@
+**Planted errors:** 27, one after the other, 18 in `f4-flash` and 9 in the patch, each with all tests of `f4-flash` and `flash_movie`. 25 were found at once: places, wheel and keys, what keys do in a text, kinds of values, objects that go too early or never, the wrong game in a call within a call, the first frame, time, files that come a frame late, messages, the date, names and paths, labels, sizes. Two were missed, and the tests find them now: a movie that fits in another way than it says, and a variable that replaces what is shown. A third, left and right button, was only found with the game, and is found without it now.
 
-**Run:** @RUN@
+**Ruffle's own tests**, in debug on `1e71e6486`: 4,309 pass and 252 fail, with the patch and without it, and the same 252. They need `RUST_MIN_STACK=268435456` in debug.
+
+**Run**, all with the patch: `cargo fmt --all --check`, `xtask tidy`, `xtask ledger`, clippy with `-D warnings`; all tests of the workspace without the game in debug and release (2,337 pass in each); `flash_movie`, `flash` and `flash_files` with the game in debug and release. `flash_movie` takes 21 seconds in debug and 19 in release. Of the other tests with the game none was run, as no crate that they use has changed. Places and sizes were tried with 640 random series beyond those that a run has.
+
+**Checked against the skill rust-port:** `own-`, `err-`, `name-`, `pat-`, `api-`, `type-`, `trait-`, `conv-`, `doc-`, `num-`, `closure-`, `test-`, `unsafe-`, `proj-`, `lint-` and `anti-`. Repaired: a function that took all objects away while a movie runs, which would have lost them in a panic, and a background that was read before the movie had set it. Left aside: `own-refcell-interior` for the objects and messages, as a movie reaches them in the middle of a call through what the player holds; `api-types-send`, as a player is bound to its thread.
 
 ## What the comparison found
 
@@ -95,8 +99,7 @@ Still different, and left out of the tests with the reason beside each:
 - Movies of mods, beyond what the experiment shows with the same Ruffle.
 - Keys with Shift or Ctrl in text fields: they select and copy nothing. Whether the game does was not looked up.
 - `Date` was compared with arithmetic and not with the game's player, which has no clock in `f4-oracle`.
-- Ruffle's own 4,909 tests were not run with the patch.
-- The workspace's tests without the game in release, see "Run".
+- How long a call or a frame takes was not measured.
 
 ## For other files
 
