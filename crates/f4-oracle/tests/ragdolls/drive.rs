@@ -136,7 +136,7 @@ fn between([ours, theirs]: &Both) -> [f32; 4] {
 /// What a test found: how far apart the speeds of bodies are as they are driven and after a step, and the worst of each
 /// number of [`between`] for somebody.
 #[derive(Default)]
-struct Found {
+pub struct Found {
     driven: Vec<f32>,
     steps: Vec<f32>,
     poses: [f32; 4],
@@ -144,7 +144,7 @@ struct Found {
 
 impl Found {
     /// Lets both make a step, after they were driven.
-    fn step(&mut self, person: &mut Person) {
+    pub fn step(&mut self, person: &mut Person) {
         self.driven.push(person.apart());
         person.twins.step();
         self.steps.push(person.apart());
@@ -165,7 +165,7 @@ impl Found {
 
     /// `half` is for half of the steps, and `most` for 95 of 100. One of 500 may be apart altogether: where everything
     /// turns as fast as it can, the smallest thing counts.
-    fn check_steps(mut self, half: f32, most: f32) {
+    pub fn check_steps(mut self, half: f32, most: f32) {
         self.driven.sort_by(f32::total_cmp);
         self.steps.sort_by(f32::total_cmp);
         let part = |of: &[f32], part: f32| of[(of.len() as f32 * part) as usize];

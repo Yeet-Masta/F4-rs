@@ -125,7 +125,11 @@ impl<'a> Person<'a> {
 
         let mut system = collision::system(&found.data).unwrap();
         // Only the world of the original game listens to what breaks, and this one has none.
-        system.joints.iter_mut().for_each(|joint| joint.strength = None);
+        system
+            .joints
+            .iter_mut()
+            .filter_map(|joint| joint.strength.as_mut())
+            .for_each(|strength| *strength = f32::INFINITY);
         system.bodies.iter_mut().for_each(|body| body.filter.is_off = true);
         let layers = Layers { collides: [u64::MAX; 64], triggers: 0 };
         let mut ours = Engine::with_one_cell(layers, Space { size: 2000.0 * METER, ..Space::EXTERIOR });

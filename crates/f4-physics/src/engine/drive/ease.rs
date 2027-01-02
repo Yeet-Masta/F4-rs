@@ -23,7 +23,8 @@ impl Engine {
         let Some(mut group) = self.groups.remove(system) else { return };
         for held in &mut group.joints {
             held.restore_limits(1.0);
-            if seconds > 0.0 {
+            // As in the original, one that can break does not give way.
+            if seconds > 0.0 && held.joint.strength.is_none() {
                 let places = self.places_of(held);
                 held.widen_limits(places);
             }

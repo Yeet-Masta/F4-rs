@@ -92,7 +92,7 @@ impl Angles {
             if is_limb {
                 Twist::new([&first, &second], axis, (axis + 1) % 3).angle
             } else {
-                angle::around([&first, &second], axis)
+                angle::between_sides([&first, &second], axis)
             }
         });
         let lean = joint.lean.map(|lean| {

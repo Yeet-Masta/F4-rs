@@ -17,6 +17,16 @@ pub fn around(frames: [&Mat3; 2], axis: usize) -> f32 {
     upright.dot(along).atan2(upright.cross(second.col(axis)).dot(along))
 }
 
+/// How far a side of the first frame leans away from the same side of the second one, as if that were a turn around an
+/// axis. Where the axes lean away from each other too, this is more than [`around`] says.
+pub fn between_sides(frames: [&Mat3; 2], axis: usize) -> f32 {
+    let [first, second] = frames;
+    let (next, last) = ((axis + 1) % 3, (axis + 2) % 3);
+    let side = first.col(next);
+    let angle = second.col(next).dot(side).clamp(-1.0, 1.0).acos();
+    if second.col(last).dot(side) < 0.0 { -angle } else { angle }
+}
+
 /// How much of a rotation goes around an axis, if the rest turns the axis itself on the shortest way.
 ///
 /// If the axis hardly leans, the whole rotation counts, as in the original.

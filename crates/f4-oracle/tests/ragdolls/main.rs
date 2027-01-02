@@ -13,6 +13,7 @@ mod samples;
 mod twins;
 
 mod drive;
+mod ease;
 mod falls;
 mod files;
 mod graphs;
