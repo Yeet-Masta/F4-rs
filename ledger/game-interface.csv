@@ -13004,7 +13004,7 @@ address,status,rust_path,note
 0x140c3c870,ported,f4_ui::pipboy::person::info::Entries::update_load,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
 0x140c3ca20,ported,f4_ui::pipboy::person::info::Entries::update_weapons,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
 0x140c3cda0,ported,f4_ui::pipboy::person::info::Entries::update_armor,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
-0x140c3d450,ported,f4_ui::pipboy::person::info::Entries::update_thing,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
+0x140c3d450,ported,f4_ui::pipboy::person::info::Entries::update_count,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
 0x140c3d520,ported,f4_ui::pipboy::person::info::Info::update,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
 0x140c3d600,ported,f4_ui::pipboy::person::info::Entries::update_armor,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
 0x140c3d700,ported,f4_ui::pipboy::person::info::Entries::update_armor,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news

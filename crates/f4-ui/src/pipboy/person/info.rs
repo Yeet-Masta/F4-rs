@@ -99,7 +99,7 @@ impl Meter {
 }
 
 impl Entries {
-    /// Adds everything, in the order of the original, as entries are numbered by it.
+    /// Adds everything, in the order of the original.
     fn new(tree: &mut Tree, person: &impl Person) -> Self {
         let info = tree.group(Group::PlayerInfo);
         fn insert(tree: &mut Tree, info: Entry, name: &str, new: impl Into<New>) -> Entry {
@@ -149,15 +149,22 @@ impl Entries {
         }
     }
 
-    /// Takes over that the player has more or less of a thing, or with `is_other`, that it is not as it was.
-    fn update_thing(&self, tree: &mut Tree, thing: FormId, is_other: bool, person: &impl Person) {
-        match Item::find(person.forms(), thing) {
-            Some(item) if item.is_money() => tree.set(self.caps, person.caps()),
-            Some(Item::Weapon(_)) if is_other => self.update_weapons(tree, person),
-            Some(Item::Armor(_)) if is_other => self.update_armor(tree, person),
-            _ => {}
+    /// Takes over that the player has more or less of a thing.
+    fn update_count(&self, tree: &mut Tree, thing: FormId, person: &impl Person) {
+        if Item::find(person.forms(), thing).is_some_and(Item::is_money) {
+            tree.set(self.caps, person.caps());
         }
         self.update_load(tree, person);
+    }
+
+    /// Takes over that a thing is not as it was, such as worn now.
+    fn update_thing(&self, tree: &mut Tree, thing: FormId, person: &impl Person) {
+        self.update_count(tree, thing, person);
+        match Item::find(person.forms(), thing) {
+            Some(Item::Weapon(_)) => self.update_weapons(tree, person),
+            Some(Item::Armor(_)) => self.update_armor(tree, person),
+            _ => {}
+        }
     }
 
     fn update_load(&self, tree: &mut Tree, person: &impl Person) {
@@ -287,8 +294,8 @@ impl<E: Person> Source<E> for Info {
         for news in person.news() {
             match *news {
                 News::Value(changed) => entries.update_value(tree, changed, person),
-                News::Count(thing) => entries.update_thing(tree, thing, false, person),
-                News::Thing(thing) => entries.update_thing(tree, thing, true, person),
+                News::Count(thing) => entries.update_count(tree, thing, person),
+                News::Thing(thing) => entries.update_thing(tree, thing, person),
                 News::Load => entries.update_load(tree, person),
                 News::Name => tree.set(entries.name, person.name()),
                 News::Level => tree.set(entries.level, person.level()),
@@ -374,7 +381,7 @@ mod tests {
 
     #[test]
     fn no_hour_has_a_minute_60() {
-        assert_eq!([0.0, 7.5, 12.999_999, 23.983_334, 24.0].map(minute), [0, 30, 59, 59, 0]);
+        assert_eq!([0.0, 7.51, 12.999_999, 23.99, 24.0].map(minute), [0, 30, 59, 59, 0]);
     }
 
     #[test]

@@ -23,7 +23,7 @@ use self::effects::{EffectKey, LastingEffect};
 use super::data::{Entry, Tree};
 use crate::{
     items::{Judge, Thing},
-    movie::{Movie, Object, Value},
+    movie::{Movie, Nobody, Object, Value},
 };
 
 /// The player, as far as the Pip-Boy shows them.
@@ -261,5 +261,5 @@ pub(super) fn replace_items(
     let count = movie.member(&list, "length").unsigned();
     let mut arguments = vec![Value::Unsigned(0), count.into()];
     arguments.extend(items(movie));
-    movie.invoke(&list, "splice", &arguments, &mut crate::movie::Nobody);
+    movie.invoke(&list, "splice", &arguments, &mut Nobody);
 }
