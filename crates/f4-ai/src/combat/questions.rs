@@ -9,6 +9,7 @@ pub mod distances;
 pub mod flight;
 pub mod ground;
 pub mod motion;
+pub mod people;
 pub mod reach;
 pub mod sight;
 pub mod straight;

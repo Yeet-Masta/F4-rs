@@ -7,6 +7,7 @@ mod combat_threats {
     mod hands;
     mod meshes;
     mod motion;
+    mod people;
     mod places;
     mod saving;
     mod sight;

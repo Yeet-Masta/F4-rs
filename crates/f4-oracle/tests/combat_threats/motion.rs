@@ -2,7 +2,10 @@
 
 use std::ffi::c_void;
 
-use f4_ai::combat::questions::motion::{AimLimits, Along, Anticipation, Movers, Moving, Stand};
+use f4_ai::combat::questions::{
+    distances::{HeightSettings, Standing},
+    motion::{AimLimits, Along, Anticipation, Movers, Moving, Stand},
+};
 use f4_core::random::Random;
 use f4_oracle::game::game;
 use f4_world::ReferenceKey;
@@ -162,7 +165,15 @@ unsafe extern "win64" fn along_path(path: usize, seconds: f32, place: *mut [f32;
     }
 }
 
-const FUNCTIONS: [(usize, *const c_void); 13] = [
+/// The distance for a blow is compared elsewhere. Here it is as for places without a height.
+unsafe extern "win64" fn blow_distance(_: usize, one: *const [f32; 3], _: usize, other: *const [f32; 3]) -> f32 {
+    // SAFETY: two places of the game.
+    let [one, other] = unsafe { [one.read(), other.read()] }.map(|place| Standing::at(place.into()));
+    HeightSettings::default().melee_distance_squared(&one, &other)
+}
+
+const FUNCTIONS: [(usize, *const c_void); 14] = [
+    (0x1_410b_6b90, blow_distance as *const c_void),
     (0x1_40e7_3ad0, turning as *const c_void),
     (0x1_40e0_f2c0, mount as *const c_void),
     (0x1_40d8_9ba0, is_mobile as *const c_void),
@@ -335,6 +346,7 @@ proptest! {
             let stand_of: StandOf = game.function(0x1_410b_29c0);
             let squared: Distance = game.function(0x1_410b_67f0);
             let plain: Distance = game.function(0x1_410b_67d0);
+            let blow: Distance = game.function(0x1_410b_6950);
             let away: Toward = game.function(0x1_410b_72c0);
             let toward: Toward = game.function(0x1_410b_73c0);
             let speed: Speed = game.function(0x1_410b_7500);
@@ -343,7 +355,7 @@ proptest! {
                 place_of(person, seconds, &mut place);
                 let heading = place_and_heading(person, seconds, &mut later);
                 stand_of(person, seconds, &mut stood, &mut body, &mut aim);
-                let distances = [squared(person, other_person, seconds), plain(person, other_person, seconds)];
+                let distances = [squared(person, other_person, seconds), plain(person, other_person, seconds), blow(person, other_person, seconds)];
                 let goal = goal.to_array();
                 (heading, distances, away(person, &goal), toward(person, &goal), speed(person, &goal), angle(person, &goal))
             })
@@ -362,6 +374,12 @@ proptest! {
         prop_assert!(near(&stand.aim.to_array(), &aim, DIRECTION), "{stand:?} {aim:?}");
         let squared = settings.distance_squared([key(who), key(other)], seconds, &people);
         prop_assert!(near(&[squared.sqrt(), squared.sqrt()], &[distances[0].sqrt(), distances[1]], 2.0 * CIRCLE), "{squared} {distances:?}");
+
+        let [attacker, target] = [who, other].map(|who| (key(who), Standing::at(people.moving(key(who)).place)));
+        let pair = [(attacker.0, &attacker.1), (target.0, &target.1)];
+        let blow = settings.melee_distance_squared(pair, seconds, &people, &HeightSettings::default());
+        // Heights count three times as much there.
+        prop_assert!((blow.sqrt() - distances[2].sqrt()).abs() <= 6.0 * CIRCLE, "{blow} {distances:?}");
 
         let moving = people.moving(key(who));
         prop_assert_eq!((moving.goes_away_from(goal), moving.goes_toward(goal)), (away, toward));

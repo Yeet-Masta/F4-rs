@@ -4,7 +4,10 @@ use f4_core::{maths, settings::settings};
 use f4_world::ReferenceKey;
 use glam::{Vec2, Vec3, Vec3Swizzles};
 
-use super::directions::{aim_along, aim_from_body, turned_right, with_body, without_body};
+use super::{
+    directions::{aim_along, aim_from_body, turned_right, with_body, without_body},
+    distances::{HeightSettings, Standing},
+};
 use crate::detection::cones;
 
 /// Somebody or something that may move.
@@ -199,6 +202,19 @@ impl Anticipation {
     /// The square of the distance between two after so many seconds.
     pub fn distance_squared(&self, [one, other]: [ReferenceKey; 2], seconds: f32, movers: &impl Movers) -> f32 {
         (self.place(one, seconds, movers) - self.place(other, seconds, movers)).length_squared()
+    }
+
+    /// The square of the distance that a blow has to reach after so many seconds. Both are given as they stand now.
+    pub fn melee_distance_squared(
+        &self,
+        [attacker, target]: [(ReferenceKey, &Standing); 2],
+        seconds: f32,
+        movers: &impl Movers,
+        heights: &HeightSettings,
+    ) -> f32 {
+        let later =
+            |(who, now): (ReferenceKey, &Standing)| Standing { place: self.place(who, seconds, movers), ..*now };
+        heights.melee_distance_squared(&later(attacker), &later(target))
     }
 
     /// Where somebody will be after so many seconds, and their compass heading there.
