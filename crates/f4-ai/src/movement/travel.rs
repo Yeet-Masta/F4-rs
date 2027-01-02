@@ -28,3 +28,5 @@ pub mod news;
 pub mod on_mesh;
 pub mod safe_place;
 pub mod spot;
+#[cfg(test)]
+mod tests;
