@@ -305,7 +305,7 @@ impl<E: Surroundings> Execution<'_, E> {
     }
 
     /// Gives the innermost function the result of its call, and lets it go on behind that.
-    pub fn take_result(&mut self) {
+    fn take_result(&mut self) {
         let Some(frame) = self.stack.frames.last() else { return };
         let function = Arc::clone(&frame.function);
         if let Body::Script(code) = &function.body

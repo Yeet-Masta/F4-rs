@@ -6,7 +6,6 @@ use std::{
 };
 
 use f4_core::name::Name;
-use f4_formats::script::FunctionKind;
 use f4_save::scripts::{
     self, ArrayNumber, Call, CallKind, ElementType, ErrandKind, ObjectFlags, ObjectNumber, Stack, StackState, Struct,
     StructNumber, TextId, Value,
@@ -130,7 +129,7 @@ impl Machine {
         let queues = [&mut self.queue, &mut self.waiting, &mut self.left_over];
         let queued = queues.into_iter().flat_map(Queue::iter_mut).map(|(id, _)| id);
         let inside = self.heap.objects.values_mut().filter_map(|object| object.inside.as_mut());
-        for id in queued.chain(&mut self.ready).chain(&mut self.frozen.stacks).chain(inside) {
+        for id in queued.chain(&mut self.ready).chain(self.frozen.stack_ids()).chain(inside) {
             if *id == old {
                 *id = new;
             }
@@ -304,8 +303,11 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
             let now = self.keeper.handle(attached.thing);
             let existing = match before {
                 Some(handle) => {
-                    let mut others = self.machine.objects_on(handle).iter().copied();
-                    others.find(|&id| self.machine.class_of(id) == Some(class))
+                    let find = |handle| {
+                        let mut others = self.machine.objects_on(handle).iter().copied();
+                        others.find(|&id| self.machine.class_of(id) == Some(class))
+                    };
+                    find(handle).or_else(|| find(self.keeper.moved_from(handle)?))
                 }
                 None => on_nothing.get(&class).copied(),
             };
@@ -324,7 +326,7 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
             };
             // One that is there already stays where it is among the others, unless it moves to another thing.
             match now {
-                Some(handle) if existing.is_none() || before != now => self.machine.bind(id, handle),
+                Some(handle) if self.machine.handle(id) != now => self.machine.bind(id, handle),
                 _ => {}
             }
             if attached.is_from_plugin {
@@ -760,9 +762,7 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
         let today = today.cloned();
 
         let function = from_saved(&self.saved.texts, &saved.function);
-        // The original does not say here what it is for.
-        let kind = FunctionKind::Normal;
-        let loose = LooseFunction { class: owner, state, name, kind, function: &function, source: "<savegame>" };
+        let loose = LooseFunction { class: owner, state, name, function: &function, source: "<savegame>" };
         let (mut problems, engine) = (Vec::new(), &mut *self.engine);
         let before = self.machine.classes.link_function(&loose, &mut |class| engine.script(class), &mut problems);
         self.machine.log.extend(problems.into_iter().map(Report::Link));
@@ -870,8 +870,9 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
         let next: HashMap<_, _> = saved.stacks.iter().map(|stack| (stack.id, stack.next_frozen)).collect();
         let first = saved.frozen.map(|(_, last)| last);
         let order = std::iter::successors(first, |id| next.get(id).copied().flatten());
-        // Each is there once, but for a broken save.
-        let order = order.take(saved.stacks.len()).map(StackId);
+        // In a broken save, they could go round in a circle.
+        let mut met = HashSet::new();
+        let order = order.take_while(|&id| met.insert(id)).map(StackId);
         let order: Vec<_> = order.filter(|id| self.machine.stacks.contains_key(id)).collect();
         self.machine.frozen.stacks.extend(order);
 

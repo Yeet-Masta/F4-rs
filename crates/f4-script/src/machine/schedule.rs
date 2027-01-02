@@ -12,8 +12,7 @@ use super::{
 use crate::{
     Finished, Natives, Run, StackId, Surroundings, Value,
     class::{Body, Function},
-    heap::ObjectId,
-    heap::Variable,
+    heap::{ObjectId, Variable},
     report::{Problem, Report},
     time::Time,
 };

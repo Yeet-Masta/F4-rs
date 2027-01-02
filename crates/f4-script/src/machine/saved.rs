@@ -47,6 +47,11 @@ pub trait Keeper {
         Handle::from_bits(thing.0)
     }
 
+    /// Where the scripts of a thing were before, if the game has moved them to it since the save.
+    fn moved_from(&self, _handle: Handle) -> Option<Handle> {
+        None
+    }
+
     /// The class of the game itself that fits a thing best, such as `Actor`. It takes the place of a script that does
     /// not exist any more.
     fn class_of(&self, _handle: Handle) -> Option<Name> {
@@ -70,6 +75,11 @@ impl Frozen {
     /// Whether nothing was updated since the game was saved or loaded.
     pub fn stands_still(&self) -> bool {
         self.stands_still
+    }
+
+    /// The numbers of all stacks in here.
+    fn stack_ids(&mut self) -> impl Iterator<Item = &mut StackId> {
+        self.stacks.iter_mut().chain(self.returns.iter_mut().map(|(stack, _)| stack))
     }
 }
 

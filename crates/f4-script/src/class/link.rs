@@ -46,7 +46,9 @@ impl Classes {
         load: &mut dyn FnMut(Name) -> Option<Script>,
         problems: &mut Vec<LinkProblem>,
     ) -> Option<Arc<Function>> {
-        let &LooseFunction { class, state, name, kind, function, source } = loose;
+        let &LooseFunction { class, state, name, function, source } = loose;
+        // The original does not ask whether it belongs to a property.
+        let kind = FunctionKind::Normal;
         // It says only where the function comes from.
         let script = Script {
             compiled: 0,
@@ -87,7 +89,6 @@ pub(crate) struct LooseFunction<'a> {
     pub class: ClassId,
     pub state: Name,
     pub name: Name,
-    pub kind: FunctionKind,
     pub function: &'a script::Function,
     /// Stands in the place of the name of its source.
     pub source: &'a str,

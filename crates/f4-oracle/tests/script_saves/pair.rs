@@ -142,6 +142,14 @@ extern "win64" fn no_handle(_: usize, _: u64) -> u64 {
     Handle::NONE
 }
 
+/// The scripts of the first form have moved to the second one.
+pub const MOVED: [Handle; 2] = [Handle::Form(FormId(0x801)), Handle::Form(FormId(0x3001))];
+
+/// Stands in for `IObjectHandlePolicy::GetHandleScriptsMovedFrom`.
+extern "win64" fn moved_from(_: usize, handle: u64) -> u64 {
+    if handle == MOVED[1].bits() { MOVED[0].bits() } else { Handle::NONE }
+}
+
 /// Stands in for `IObjectHandlePolicy::GetHandleType`: all things are of the first kind.
 extern "win64" fn kind_of_thing(_: usize, _: u64, kind: *mut u32) -> bool {
     // SAFETY: the game has room for a number.
@@ -263,6 +271,10 @@ impl Keeper for Tickets {
         }
     }
 
+    fn moved_from(&self, handle: Handle) -> Option<Handle> {
+        (handle == MOVED[1]).then_some(MOVED[0])
+    }
+
     fn class_of(&self, _: Handle) -> Option<Name> {
         self.class
     }
@@ -318,7 +330,7 @@ impl<'a> Pair<'a> {
             functions.into_iter().enumerate().collect()
         };
         // `GetHandleScriptsMovedFrom` and `GetSaveRemappedHandle`.
-        known.extend([(2, kind_of_thing as _), (10, no_handle as _), (11, no_handle as _)]);
+        known.extend([(2, kind_of_thing as _), (10, moved_from as _), (11, no_handle as _)]);
         // SAFETY: fields of the machine that was just made and of the made-up object that it was given. All that they point
         // to stays until the process ends.
         unsafe {
@@ -331,14 +343,8 @@ impl<'a> Pair<'a> {
         STANDS_STILL.set(false);
 
         let world = World { files: Files::clone(files), kinds: kinds.iter().map(|kind| Name::new(kind)).collect() };
-        Self {
-            original,
-            address,
-            machine: Machine::default(),
-            world,
-            natives: deeds::natives(),
-            keeper: Tickets::default(),
-        }
+        let keeper = Tickets { class: world.kinds.first().copied(), ..Tickets::default() };
+        Self { original, address, machine: Machine::default(), world, natives: deeds::natives(), keeper }
     }
 
     /// Makes an object with both, and puts it on a form.

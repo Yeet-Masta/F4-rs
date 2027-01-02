@@ -36,7 +36,7 @@ use self::{
     compiled::{Access, Class, Function, Property},
     deeds::{OURS, THEIRS},
     original::Files,
-    pair::{Pair, Twin, files_by_name, read_machine},
+    pair::{MOVED, Pair, Twin, files_by_name, read_machine},
 };
 
 /// The saves in `private/saves`, or in the folder that `F4_SAVES` names. Tests only read them.
@@ -626,7 +626,7 @@ fn some_frames(machine: &mut scripts::Machine) -> impl Iterator<Item = &mut scri
     machine.stacks.iter_mut().flat_map(|stack| &mut stack.frames.0).step_by(3)
 }
 
-const DAMAGES: [Damage; 15] = [
+const DAMAGES: [Damage; 16] = [
     ("objects that are not there", |machine| {
         let mut count = 0;
         each_value(machine, |value| {
@@ -655,6 +655,11 @@ const DAMAGES: [Damage; 15] = [
         // The original makes one of two such objects, and forgets a stack for which there is no room in that.
         let attached = machine.objects.first_mut().and_then(|object| object.attached.as_mut());
         attached.unwrap().thing = scripts::Thing(Handle::NONE);
+    }),
+    ("a thing whose scripts have moved", |machine| {
+        let attached = machine.objects.iter_mut().filter_map(|object| object.attached.as_mut());
+        let first = attached.into_iter().find(|attached| attached.thing.0 == MOVED[0].bits());
+        first.unwrap().thing = scripts::Thing(MOVED[1].bits());
     }),
     ("a stack in an object that is not there", |machine| {
         machine.objects.iter_mut().step_by(2).for_each(|object| object.inside = Some(NOBODY as u32));
