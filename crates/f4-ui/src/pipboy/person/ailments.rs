@@ -38,6 +38,11 @@ impl Ailments {
     }
 }
 
+/// How much of the radiation that kills the player has, from 0 to 1. Meters show it.
+pub fn radiation_share(person: &impl Person, lethal_rads: f32) -> f32 {
+    (person.value(Link::new(value::RADIATION)) / lethal_rads).clamp(0.0, 1.0)
+}
+
 /// Whether nothing is left of the condition of a limb. What is no number (NaN) counts as nothing.
 fn is_crippled(condition: f32) -> bool {
     const NEXT_TO_NOTHING: f32 = 0.0001;

@@ -737,6 +737,10 @@ impl Person for Ours {
         icon_of(thing.object.id())
     }
 
+    fn magic_icon(&self, magic: FormId) -> u32 {
+        icon_of(magic)
+    }
+
     fn unarmed_damage(&self) -> f32 {
         let forms = &self.loaded.forms;
         self.judge().damage(&MadeWeapon::new(fists(forms), &Assembly::default(), forms), Some(1.0))
@@ -751,7 +755,7 @@ impl Person for Ours {
                 magic: effect.source.id,
                 magic_title: effect.source.title,
                 cause: effect.source.cause,
-                icon: icon_of(if is_addiction { effect.drug } else { effect.source.id }),
+                drug: is_addiction.then_some(effect.drug),
                 applied,
                 base: &self.loaded.forms.get(applied.effect).unwrap().data,
                 is_active: effect.is_active,

@@ -75,6 +75,9 @@ pub trait Person: Judge {
     /// The number of the picture that the movie has for a thing.
     fn icon(&self, thing: &Thing<'_>) -> u32;
 
+    /// The same for food, a drug or a spell. Most spells have [none](effects::NO_ICON).
+    fn magic_icon(&self, magic: FormId) -> u32;
+
     /// How much damage the player's fists do, as menus show it.
     fn unarmed_damage(&self) -> f32;
 

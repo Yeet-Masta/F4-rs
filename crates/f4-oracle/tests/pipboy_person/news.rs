@@ -12,6 +12,7 @@ use f4_ui::{
         data::{Group, Source, Tree},
         person::{
             EffectChange, News, Person,
+            ailments::radiation_share,
             info::{Info, InfoPage},
             special::{Special, SpecialPage},
             stats::{Settings, Stats, StatsPage},
@@ -459,6 +460,21 @@ impl Seen {
         assert!(self.kinds_of_damage.iter().eq(&[1, 6]), "{self:?}");
         assert!(self.kinds_of_resistance.len() > 2, "{self:?}");
     }
+}
+
+#[test]
+#[ignore = "needs the game"]
+fn radiation_is_the_same_part_of_what_kills() {
+    const RADIATION: FormId = FormId(0x2e1);
+    with_person(|loaded, game, player| {
+        let ours = Ours::new(loaded, dress(player, &mut Random::new(1), loaded, game));
+        for rads in [0.0, -1.0, 0.1, 333.0, 999.9, 1_000.0, 1e9, f32::INFINITY] {
+            with_world(|world| world.values.insert(RADIATION, rads));
+            let theirs = call!(game, 0x1_40bc_4c00, fn() -> f32);
+            // The usual setting of `fLethalRads`.
+            assert_eq!(radiation_share(&ours, 1_000.0).to_bits(), theirs.to_bits(), "{rads}");
+        }
+    });
 }
 
 /// Ours adds up what several weapons do, and the game lists the kinds again for each, where only the first has numbers.

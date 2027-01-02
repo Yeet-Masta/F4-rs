@@ -30,8 +30,8 @@ pub struct LastingEffect<'a> {
     pub magic_title: &'a str,
     /// The kind of that, if it is one that the figure on the page shows.
     pub cause: Option<Cause>,
-    /// The number of the picture that the movie has for that. An addiction has the one of the drug.
-    pub icon: u32,
+    /// The drug that it is an addiction to, if it is one.
+    pub drug: Option<FormId>,
     /// Strength and duration, as that says.
     pub applied: &'a AppliedEffect,
     /// The effect.
@@ -60,15 +60,28 @@ impl LastingEffect<'_> {
         self.base.flags & IS_HIDDEN != 0
     }
 
+    /// The number of the picture that the movie has for what it comes from. An addiction has the one of the drug.
+    pub fn icon(&self, person: &impl Person) -> u32 {
+        match self.cause {
+            Some(Cause::Addiction) => self.drug.map_or(NO_ICON, |drug| person.magic_icon(drug)),
+            Some(Cause::AddictiveDrug) | None => person.magic_icon(self.magic),
+        }
+    }
+
+    /// Whether the list of effects has it, also while it is not active.
+    pub fn is_listed(&self, person: &impl Person) -> bool {
+        !self.is_hidden() && self.icon(person) != NO_ICON
+    }
+
     /// Whether the player sees it now, if it lasts for so many seconds.
-    fn is_shown(&self, seconds: f32) -> bool {
+    pub fn is_shown(&self, seconds: f32) -> bool {
         let is_endless = self.base.flags & MagicEffect::HAS_NO_DURATION != 0;
         self.is_active && (!self.is_instant || seconds > 0.0 || is_endless)
     }
 }
 
 /// The number that stands for no picture.
-const NO_ICON: u32 = 59;
+pub const NO_ICON: u32 = 59;
 
 /// The effects in the tree, in a list for each source of some.
 #[derive(Debug)]
@@ -123,11 +136,11 @@ impl Effects {
         let Some(effect) = all.iter().find(|effect| effect.key == key) else { return };
         match self.effects.get(&key) {
             Some(shown) if change == EffectChange::Switched => {
-                if effect.is_hidden() || effect.icon == NO_ICON {
+                if !effect.is_listed(person) {
                     return;
                 }
                 if let Some(source) = self.sources.get(&effect.magic) {
-                    tree.set(source.icon, effect.icon);
+                    tree.set(source.icon, effect.icon(person));
                 }
                 let [_, seconds] = person.effect(effect.magic, effect.applied, effect.base);
                 tree.set(shown.is_shown, effect.is_shown(seconds));
@@ -136,24 +149,24 @@ impl Effects {
         }
     }
 
-    fn add_if_visible(&mut self, tree: &mut Tree, effect: &LastingEffect<'_>, person: &impl Judge) {
-        if !effect.is_hidden() && effect.icon != NO_ICON {
+    fn add_if_visible(&mut self, tree: &mut Tree, effect: &LastingEffect<'_>, person: &impl Person) {
+        if effect.is_listed(person) {
             self.add(tree, effect, person);
         }
     }
 
-    fn add(&mut self, tree: &mut Tree, effect: &LastingEffect<'_>, judge: &impl Judge) {
+    fn add(&mut self, tree: &mut Tree, effect: &LastingEffect<'_>, person: &impl Person) {
         let list = self.list;
         let source = *self.sources.entry(effect.magic).or_insert_with(|| {
             let object = tree.push(list, New::Object);
             insert(tree, object, "Source", effect.magic_title);
-            let icon = insert(tree, object, "Type", effect.icon);
+            let icon = insert(tree, object, "Type", effect.icon(person));
             Source { object, icon, effects: insert(tree, object, "Effects", New::List) }
         });
 
         let object = tree.push(source.effects, New::Object);
-        let [strength, seconds] = judge.effect(effect.magic, effect.applied, effect.base);
-        let label = Label::of(effect, judge);
+        let [strength, seconds] = person.effect(effect.magic, effect.applied, effect.base);
+        let label = Label::of(effect, person);
         if label.is_own_name {
             insert(tree, object, "CustomDesc", true);
         }
