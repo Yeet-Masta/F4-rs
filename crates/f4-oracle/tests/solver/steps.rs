@@ -267,7 +267,8 @@ fn what_flies_has_the_same_speed_to_the_last_bit() {
         for _ in 0..30 {
             worlds::step(&mut both);
             let [ours, theirs] = worlds::states(&both, both.body(0));
-            assert!(ours.center.abs_diff_eq(theirs.center, 1e-3), "{ours:?} {theirs:?}");
+            let turned = ours.axes.dot(theirs.axes).abs();
+            assert!(ours.center.abs_diff_eq(theirs.center, 1e-6) && turned > 1.0 - 1e-6, "{ours:?} {theirs:?}");
             if theirs.velocity.length() > CALMED && theirs.velocity.length() < 100.0 {
                 count += 1;
                 assert_eq!((ours.velocity, ours.spin), (theirs.velocity, theirs.spin));

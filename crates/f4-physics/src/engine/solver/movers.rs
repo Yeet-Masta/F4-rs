@@ -146,6 +146,12 @@ impl Movers {
         all
     }
 
+    /// How all of them are now, by their places here. What never moves is the first one.
+    pub(super) fn ends(cells: &[Vec<MotionKey>], motions: &SlotMap<MotionKey, Motion>) -> Vec<End> {
+        let awake = cells.iter().flatten().map(|key| End::new(motions.get(*key)));
+        std::iter::once(End::FIXED).chain(awake).collect()
+    }
+
     /// The place of a motion here. What never moves or rests has the first one.
     pub fn place_of(&self, motion: Option<&Motion>) -> usize {
         let place = motion.and_then(|motion| Some(self.firsts.get(usize::from(motion.cell))? + motion.place?));
@@ -244,4 +250,97 @@ fn clamped(speed: Vec3, top: f32) -> Vec3 {
         return Vec3::ZERO;
     }
     speed * (top / length)
+}
+
+#[cfg(test)]
+mod tests {
+    use glam::Quat;
+
+    use super::*;
+    use crate::{body::Damping, engine::weight::Weight};
+
+    const PACE: f32 = 1.0 / 60.0;
+
+    /// A motion of 1 kg that nothing holds and nothing pulls at, and how it goes on for a step.
+    fn after_a_step(change: impl FnOnce(&mut Motion)) -> Motion {
+        let weight = Weight { kilograms: 1.0, center: Vec3::ZERO, inertia: Vec3::ONE, axes: Quat::IDENTITY };
+        let properties = Properties { gravity: 0.0, ..Properties::MOVING };
+        let mut motion = Motion::new(&weight, properties);
+        motion.place = Some(0);
+        change(&mut motion);
+        let mut motions = SlotMap::with_key();
+        let key = motions.insert(motion);
+        let pace = Pace::new(PACE);
+        let mut movers = Movers::new(&[vec![key]], &motions, Vec3::ZERO, &pace);
+        for _ in 1..pace.rounds {
+            movers.go_on(&pace);
+        }
+        movers.finish(&mut motions[key], &pace);
+        motions.remove(key).unwrap()
+    }
+
+    #[test]
+    fn nothing_is_faster_than_it_may_be() {
+        let motion = after_a_step(|motion| {
+            motion.velocity = Vec3::new(0.0, 300.0, 400.0);
+            motion.spin = Vec3::X * 500.0;
+        });
+        assert!(motion.velocity.abs_diff_eq(Vec3::new(0.0, 120.0, 160.0), 1e-3), "{motion:?}");
+        assert!(motion.last_velocity.abs_diff_eq(motion.velocity, 1e-3) && (motion.spin.x - 100.0).abs() < 1e-3);
+        let motion = after_a_step(|motion| motion.velocity = Vec3::new(1.0, f32::NAN, 0.0));
+        assert_eq!((motion.velocity, motion.center), (Vec3::ZERO, Vec3::ZERO));
+    }
+
+    #[test]
+    fn speed_gets_less_by_its_damping() {
+        let motion = after_a_step(|motion| {
+            (motion.velocity, motion.spin) = (Vec3::X * 2.0, Vec3::Y);
+            motion.properties.damping = Damping { linear: 6.0, angular: 100.0 };
+        });
+        // It has still gone the whole way in this step.
+        assert!((motion.center.x - 2.0 * PACE).abs() < 1e-6 && (motion.velocity.x - 1.8).abs() < 1e-6, "{motion:?}");
+        assert_eq!(motion.spin, Vec3::ZERO);
+    }
+
+    #[test]
+    fn what_hardly_moves_is_calmed() {
+        let slow = |speed: f32| {
+            after_a_step(|motion| {
+                motion.velocity = Vec3::X * speed;
+                (motion.properties.calm_speed, motion.properties.calming) = (0.17, 0.6);
+            })
+            .velocity
+            .x
+        };
+        // A hundredth of a meter a second goes in a step.
+        assert!((slow(0.1) - 0.09).abs() < 1e-6 && slow(0.005).abs() < 1e-6 && (slow(0.2) - 0.2).abs() < 1e-6);
+    }
+
+    #[test]
+    fn nothing_turns_farther_than_it_may() {
+        let motion = after_a_step(|motion| {
+            motion.spin = Vec3::Z * 12.0;
+            motion.largest_turn = 0.1;
+        });
+        // That is 6 radians a second, rounded down to 8 bits.
+        assert_eq!((motion.last_spin, motion.spin), (Vec3::Z * 5.968_75, Vec3::Z * 5.968_75));
+        // If a push in the last round wants more, its way is cut by as much. But it may always go as fast as before.
+        let slowed = motion.within_limits(Vec3::new(2.0, 0.0, 0.0), 0.5, &Pace::new(PACE));
+        assert_eq!(slowed, Vec3::X);
+    }
+
+    #[test]
+    fn what_may_not_be_pushed_so_far_keeps_its_speed() {
+        // Nothing pushes here, so the limit is met by going on. What was announced is allowed, and forgotten after that.
+        let motion = after_a_step(|motion| {
+            motion.velocity = Vec3::X * 2.0;
+            motion.longest_push = 0.01;
+            motion.expected_velocity = Vec3::Y * 5.0;
+        });
+        assert!((motion.last_velocity - Vec3::X * 2.0).length() < 1e-5, "{motion:?}");
+        assert_eq!(motion.expected_velocity, Vec3::ZERO);
+        let limits = Motion { velocity: Vec3::X * 2.0, longest_push: 0.01, ..motion };
+        let pushed = limits.within_limits(Vec3::new(9.0, -9.0, 0.3), 1.0, &Pace::new(PACE));
+        assert!(pushed.abs_diff_eq(Vec3::new(2.6, -0.6, 0.3), 1e-5), "{pushed}");
+    }
 }

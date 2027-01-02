@@ -41,12 +41,12 @@ fn floor(samples: &[Sample]) -> (&Sample, Vec3) {
 
 /// How long the sides of a block are, in meters, if something is one that is not too long or flat.
 fn sides(sample: &Sample) -> Option<Vec3> {
-    let Shape::Convex { points, sides, .. } = &*sample.ours.bodies[0].shape else { return None };
+    let Shape::Convex { points, sides, radius } = &*sample.ours.bodies[0].shape else { return None };
     if (points.len(), sides.len()) != (8, 6) {
         return None;
     }
     let ends = [Vec3::min, Vec3::max].map(|end| points.iter().copied().reduce(end).unwrap());
-    let size = (ends[1] - ends[0]) / METER;
+    let size = (ends[1] - ends[0] + 2.0 * radius) / METER;
     (size.max_element() < 3.0 * size.min_element()).then_some(size)
 }
 
@@ -120,8 +120,8 @@ fn a_block_falls_and_comes_to_lie() {
     let course = run(&mut both, 1);
     assert_eq!(course.parts, None);
     let [ours, _] = course.ends[0];
-    // It lies flat, and is no more than a centimeter in the floor.
-    assert!(lies(&course.ends[0]) && (ours.center.z - size.z * 0.5).abs() < 0.02, "{course:?}");
+    // It lies flat, and does not sink into the floor.
+    assert!(lies(&course.ends[0]) && (ours.center.z - size.z * 0.5).abs() < 0.001, "{course:?}");
 }
 
 #[test]
@@ -143,7 +143,7 @@ fn ten_blocks_lie_on_each_other() {
     assert!(course.apart < 0.1 && course.ends.iter().all(lies), "{course:?}");
     for (index, ends) in course.ends.iter().enumerate() {
         let height = (index as f32 + 0.5) * size.z;
-        assert!(ends.iter().all(|end| (end.center.z - height).abs() < 0.15), "{index} {ends:?}");
+        assert!(ends.iter().all(|end| (end.center.z - height).abs() < 0.05), "{index} {ends:?}");
     }
 }
 

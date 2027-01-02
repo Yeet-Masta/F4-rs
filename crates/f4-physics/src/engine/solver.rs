@@ -31,7 +31,7 @@ mod friction;
 mod movers;
 mod rows;
 
-use std::ops::Range;
+use std::{ops::Range, sync::LazyLock};
 
 use glam::Vec3;
 
@@ -40,10 +40,7 @@ pub use self::{
     movers::{Mover, Movers},
 };
 
-use self::{
-    contact::{Prepared, Solved, Task},
-    movers::End,
-};
+use self::contact::{Prepared, Solved, Task};
 use super::{
     Engine,
     cells::{self, Cells, Link},
@@ -171,12 +168,13 @@ impl Engine {
         let pace = Pace::new(self.seconds);
         let mut movers = Movers::new(&self.moving, &self.motions, self.gravity, &pace);
         let mut jobs = self.prepare_contacts(&movers, &pace);
-        let order = order(self.contacts.found());
+        let links: Vec<_> = self.contacts.found().iter().map(|found| (found.is_fixed, found.link)).collect();
+        let order = order(&links);
         for round in 0..pace.rounds {
             let is_last = round + 1 == pace.rounds;
             held.hold(round, &pace, &mut movers);
             for job in order.iter().flat_map(|part| part.clone()) {
-                let Job { prepared, movers: places, solved } = &mut jobs[job];
+                let Some(Job { prepared, movers: places, solved }) = jobs.get_mut(job) else { continue };
                 let mut pair = movers.pair(*places);
                 prepared.solve(&mut pair, is_last, solved);
                 movers.set_pair(*places, pair);
@@ -204,11 +202,12 @@ impl Engine {
             0.0 => USUAL_WEIGHT,
             weight => weight,
         };
+        let ends = Movers::ends(&self.moving, &self.motions);
         let found = std::mem::take(&mut self.contacts.found);
         let jobs = found.iter().map(|found| {
             let motions = found.bodies.map(|body| self.motions.get(self.bodies.get(body)?.motion?));
-            let ends = motions.map(End::new);
             let places = motions.map(|motion| movers.place_of(motion));
+            let ends = places.map(|place| ends[place]);
             let count = found.contact.points().len();
             let surface = self.contacts.surface_mut(found)?;
             let marks = surface.point_marks();
@@ -224,10 +223,10 @@ impl Engine {
 
     /// Writes down what each contact did, and what there is to tell of it.
     fn remember_contacts(&mut self, jobs: Vec<Job>, pace: &Pace) {
+        let ends = Movers::ends(&self.moving, &self.motions);
         self.pushes.clear();
         let found = std::mem::take(&mut self.contacts.found);
-        for (found, Job { prepared, solved, .. }) in found.iter().zip(jobs) {
-            let ends = found.bodies.map(|body| End::new(self.motion(body)));
+        for (found, Job { prepared, movers, solved }) in found.iter().zip(jobs) {
             let Some(surface) = self.contacts.surface_mut(found) else { continue };
             for (point, impulse) in surface.points.iter_mut().zip(solved.impulses) {
                 point.impulse = impulse;
@@ -235,7 +234,7 @@ impl Engine {
             let pushed_before = surface.memory.pushed;
             let impulse = solved.impulses.iter().copied().filter(|&impulse| impulse > 0.0).sum::<f32>();
             if impulse > 0.0 {
-                let (points, _) = prepared.points_now(&ends, pace);
+                let (points, _) = prepared.points_now(&movers.map(|place| ends[place]), pace);
                 let weighed = points.iter().zip(solved.impulses).filter(|(_, impulse)| *impulse > 0.0);
                 let point = weighed.map(|(point, impulse)| point.position * impulse).sum::<Vec3>() / impulse;
                 self.pushes.push(Push {
@@ -266,17 +265,46 @@ impl Engine {
     }
 }
 
-/// The order in which contacts are solved, as places in the list of those that were found.
+/// The order in which contacts are solved, as places in the list of those that were found. Of each, it takes whether one of
+/// both never moves, and its link.
 ///
 /// The list goes by link, and what never moves comes last.
-fn order(found: &[Found]) -> Vec<Range<usize>> {
-    let moving = found.partition_point(|found| !found.is_fixed);
-    let of_link = |link: Link| {
-        let links = &found[..moving];
-        links.partition_point(|found| found.link < link)..links.partition_point(|found| found.link <= link)
+fn order(links: &[(bool, Link)]) -> Vec<Range<usize>> {
+    /// All links, round after round.
+    static LINKS: LazyLock<Vec<Link>> =
+        LazyLock::new(|| cells::rounds(Cells::COUNT as u8).into_iter().flatten().collect());
+
+    let moving = links.partition_point(|(is_fixed, _)| !is_fixed);
+    let of_link = |link: &Link| {
+        let start = links.partition_point(|other| *other < (false, *link));
+        start..links.partition_point(|other| *other <= (false, *link))
     };
-    let mut order: Vec<_> = cells::rounds(Cells::COUNT as u8).into_iter().flatten().map(of_link).collect();
+    let mut order: Vec<_> = LINKS.iter().map(of_link).collect();
     order.retain(|part| !part.is_empty());
-    order.push(moving..found.len());
+    order.push(moving..links.len());
     order
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn contacts_are_solved_link_by_link() {
+        let moving = [(0, 0), (0, 0), (0, 1), (1, 1), (2, 2)].map(|link| (false, link));
+        let links = [&moving[..], &[(true, (0, 0)), (true, (1, 1))]].concat();
+        // Each cell is in the first round with itself, so what is between two comes later, and what never moves last.
+        assert_eq!(order(&links), [0..2, 3..4, 4..5, 2..3, 5..7]);
+        assert_eq!(order(&[]), [0..0]);
+    }
+
+    #[test]
+    fn longer_steps_have_more_rounds() {
+        let [short, usual, long] = [1.0 / 120.0, 1.0 / 60.0, 1.0 / 30.0].map(Pace::new);
+        assert_eq!([short.rounds, usual.rounds, long.rounds], [4, 4, 8]);
+        // A round of a short step makes up for less.
+        assert_eq!([short.part, usual.part, long.part], [0.3, 0.6, 0.6]);
+        assert_eq!([usual.push_back, usual.pull_back], [144.0, -72.0]);
+        assert!((long.round - 1.0 / 240.0).abs() < 1e-9 && (long.share - 1.0 / 4.8).abs() < 1e-6);
+    }
 }

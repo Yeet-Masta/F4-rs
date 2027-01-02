@@ -91,10 +91,15 @@ impl Memory {
     /// moved much. `points` is what is remembered of its points.
     pub fn prepare(&mut self, task: &Task, points: &mut [PointMemory], is_kept: bool) -> Box<Prepared> {
         let impulse = sum_of_impulses(points);
-        match self.prepared.take().filter(|prepared| is_kept && prepared.count == points.len()) {
-            Some(mut prepared) => {
+        match self.prepared.take() {
+            Some(mut prepared) if is_kept && prepared.count == points.len() => {
                 prepared.go_on(task, points, impulse, &mut self.slide);
                 prepared
+            }
+            Some(mut old) => {
+                // Its memory is used again.
+                *old = Prepared::new(task, points, impulse, self);
+                old
             }
             None => Box::new(Prepared::new(task, points, impulse, self)),
         }
