@@ -120,7 +120,7 @@ proptest! {
         // The shader does not read the bias, which the game sets.
         let set = of_shadows.filter(|(place, (_, theirs))| **theirs != NOTHING && *place != 80);
         let set: Vec<_> = set.collect();
-        prop_assert!(set.len() >= 12 + 2 + 4 + 1, "{}", set.len());
+        prop_assert_eq!(set.len(), 12 + 2 + 4 + 1);
         let size = focus.image.size[0] as f32;
         for (number, (ours, theirs)) in set {
             // Both may cut the size of the image to another pixel.
