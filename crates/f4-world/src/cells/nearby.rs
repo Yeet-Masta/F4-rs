@@ -609,10 +609,8 @@ impl Nearby {
         if let Some(oldest) = self.rooms.last_mut().and_then(Option::take) {
             self.unload(oldest);
         }
-        let attached = self.rooms.iter().rposition(|room| room.is_some_and(|room| self.is_in_use(room)));
-        let first = attached.map_or(0, |attached| attached + 1).min(self.rooms.len() - 1);
-        self.rooms[first..].rotate_right(1);
-        self.rooms[first] = Some(place);
+        self.rooms.rotate_right(1);
+        self.rooms[0] = Some(place);
     }
 
     /// Forgets a cell, wherever it is.

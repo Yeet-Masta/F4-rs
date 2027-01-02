@@ -204,6 +204,12 @@ fn later_plugins_say_what_is_in_a_cell() {
     assert_eq!(of(&records, FormId(0xb00)), [0xc02]);
     assert_eq!(records.always().map(|(_, thing)| thing.id().0).collect::<Vec<_>>(), [0xc00]);
 
+    // Something that was always there can be there only with its cell.
+    let second = rooms(&[room(ROOM.0, &[], &[thing(0xc00, ITEM, 0, [9.0; 2], &[])])]);
+    let (_, records) = read(&[("first.esm", [bases(), first.clone()].concat()), ("second.esm", second)]);
+    assert_eq!(of(&records, ROOM), [0xc01, 0xc02, 0xc03, 0xc00]);
+    assert_eq!(records.always().count(), 0);
+
     // What belongs to a plugin that is no master is always there, and so is what it changes.
     let third = rooms(&[room(
         ROOM.0,
