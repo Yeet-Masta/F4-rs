@@ -1,7 +1,8 @@
 //! Where emitters, forces and colliders are, which are tied to objects of a mesh that can move.
 
 use f4_core::maths::Transform;
-use f4_formats::nif::{Link, Nif, particles::PlanarCollider};
+use f4_formats::nif::{Block, Link, Nif, particles::PlanarCollider};
+use f4_render::View;
 use glam::{Mat3, Vec3};
 
 use super::{
@@ -10,7 +11,7 @@ use super::{
     collide::Shape,
     emit::Source,
 };
-use crate::mesh::places;
+use crate::facing::Facing;
 
 /// Where all objects of a mesh are.
 #[derive(Clone, Debug)]
@@ -23,10 +24,36 @@ pub struct Places {
 
 impl Places {
     /// For a mesh that is at a place in the world. What moves in it is where the mesh has it: see
-    /// [`Change::place`](crate::moving::Change::place).
+    /// [`Change::place`](crate::moving::Change::place). Nothing turns to the camera.
     pub fn new(mesh: &Nif, place: &Transform) -> Self {
-        let turn = |block: &f4_formats::nif::Block| block.placed().map_or(Mat3::IDENTITY, |it| it.transform.rotation);
-        Self { world: places(mesh, place), turns: mesh.blocks.iter().map(turn).collect() }
+        Self::with_turns(mesh, place, |_, place| place)
+    }
+
+    /// As [`Self::new`], but what turns to the camera does, with everything in it. Many flames and blasts need that.
+    pub fn seen_from(camera: &View, mesh: &Nif, place: &Transform) -> Self {
+        Self::with_turns(mesh, place, |block, place| match block {
+            Block::NiBillboardNode(node) => match Facing::new(node.mode) {
+                Some(facing) => Transform { rotation: facing.turn(&place, camera), ..place },
+                None => place,
+            },
+            _ => place,
+        })
+    }
+
+    fn with_turns(mesh: &Nif, place: &Transform, turn: impl Fn(&Block, Transform) -> Transform) -> Self {
+        let mut world = vec![None; mesh.blocks.len()];
+        let mut left: Vec<_> = mesh.roots.iter().map(|&root| (root, *place)).collect();
+        while let Some((link, parent)) = left.pop() {
+            let (Some(number), Some(block)) = (link.0, mesh.get(link)) else { continue };
+            let Some(placed) = block.placed() else { continue };
+            let place = turn(block, parent * placed.transform);
+            // Nodes in each other must not stop the program.
+            if world[number].replace(place).is_none() {
+                left.extend(block.node().iter().flat_map(|node| &node.children).map(|&child| (child, place)));
+            }
+        }
+        let own_turn = |block: &Block| block.placed().map_or(Mat3::IDENTITY, |placed| placed.transform.rotation);
+        Self { world, turns: mesh.blocks.iter().map(own_turn).collect() }
     }
 
     /// Puts a block somewhere else in the world, such as a bone that an animation moves. What is in it stays.
@@ -199,5 +226,38 @@ impl Cloud {
                 tie.renew(&mut step.change, &frame);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use f4_core::{maths::Frustum, name::Name};
+    use f4_formats::nif::object::{BillboardNode, Node, Object, Placed};
+
+    use super::*;
+
+    fn node(translation: Vec3, children: &[usize]) -> Node {
+        let object = Object { name: Name::new(""), extra_data: Vec::new(), controller: Link(None) };
+        let transform = Transform { translation, ..Transform::IDENTITY };
+        let placed = Placed { object, flags: 0, transform, collision: Link(None) };
+        Node { placed, children: children.iter().map(|&child| Link(Some(child))).collect() }
+    }
+
+    #[test]
+    fn what_is_in_something_that_turns_goes_along() {
+        /// Against where the camera looks, with the camera's upper side.
+        const WITH_CAMERA: u16 = 2;
+        let blocks = vec![
+            Block::NiBillboardNode(Box::new(BillboardNode { node: node(Vec3::X * 100.0, &[1]), mode: WITH_CAMERA })),
+            Block::NiNode(Box::new(node(Vec3::Z * 10.0, &[]))),
+        ];
+        let mesh = Nif { blocks, roots: vec![Link(Some(0))] };
+        // It looks along x, so that what turns to it looks back.
+        let frustum =
+            Frustum { left: -1.0, right: 1.0, top: 1.0, bottom: -1.0, near: 1.0, far: 100.0, orthographic: false };
+        let camera = View::new(&Transform::IDENTITY, &frustum);
+        let child = |places: Places| places.get(1).map(|place| place.translation);
+        assert_eq!(child(Places::new(&mesh, &Transform::IDENTITY)), Some(Vec3::new(100.0, 0.0, 10.0)));
+        assert_eq!(child(Places::seen_from(&camera, &mesh, &Transform::IDENTITY)), Some(Vec3::new(90.0, 0.0, 0.0)));
     }
 }

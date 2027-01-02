@@ -177,3 +177,43 @@ impl BodySurface {
         Some((self.to_particles.point(position), self.to_particles.rotation * velocity))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A vertex with half floats for its place, a byte for each part of its direction, and its bones.
+    fn vertex(place: [f32; 3], weights: [f32; 3], bones: [u8; 4]) -> Vec<u8> {
+        let half = |number: f32| f16::from_f32(number).to_le_bytes();
+        let mut bytes = place.map(half).concat();
+        bytes.extend([0, 0, 255, 0]);
+        bytes.extend(weights.map(half).concat());
+        bytes.extend([0, 0]);
+        bytes.extend(bones);
+        bytes
+    }
+
+    #[test]
+    fn corners_follow_their_bones() {
+        let bytes = vertex([1.0, 2.0, 3.0], [0.5, 0.25, 0.0], [1, 0, 1, 0]);
+        let bones = bones_in(&bytes[10..]).unwrap();
+        assert_eq!(bones, [(1, 0.5), (0, 0.25), (1, 0.0), (0, 0.25)]);
+        let layout = VertexLayout { bits: 0 };
+        let corner = Corner { position: position_in(&bytes, layout).unwrap(), normal: Vec3::Z, bones };
+        let moved_by = |x: f32| Transform { translation: Vec3::X * x, ..Transform::IDENTITY };
+        // The last one does not count, as it comes after one that does not: 0.5 * (1 + 20) + 0.25 * (1 + 100).
+        let moved = corner.moved(&[moved_by(100.0), moved_by(20.0)]);
+        assert_eq!(moved, Vec3::new(35.75, 1.5, 2.25));
+        assert_eq!([0, 255].map(direction), [-1.0, 1.0]);
+    }
+
+    #[test]
+    fn large_bodies_have_more_particles() {
+        let amount = |weight: f32| {
+            let body = Body { shapes: Vec::new(), choice: Choice::new([(weight, 0)]) };
+            body.amount()
+        };
+        assert!((amount(25_000.0) - 1.0).abs() < 1e-4);
+        assert!((amount(200_000.0) - 2.0).abs() < 1e-3);
+    }
+}
