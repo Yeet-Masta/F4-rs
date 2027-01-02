@@ -16,10 +16,10 @@ use f4_ui::{
     buttons::{self, Icons, Request, SaveMessage},
     cursor::Cursor,
     hud::{
-        self, Hud, Make, Place, Player, Settings,
+        self, Hud, Make, Place, Player, Scene, Settings, Widget,
         crosshair::IsCrime,
         modes::Mode,
-        panel::{Fading, Moment},
+        panel::{Fading, Moment, Panel},
         power_armor::{self, Ammunition, Change, Dial, Gauges, Scales},
         quick_container::{self, Contents, Kind, QuickContainer},
         rollover::{self, Prompt, Remapped, Rollover},
@@ -58,8 +58,10 @@ struct Engine {
     remapped: Fact<Remapped>,
     ammunition: Fact<Ammunition>,
     light: Fact<LightIsOn>,
-    /// How the names of buttons end now, as the player has changed them.
+    /// How the player has changed the buttons.
     keys: u32,
+    /// Whether there is something dark behind the lines of the list.
+    is_shaded: bool,
 }
 
 impl Surroundings for Engine {
@@ -184,8 +186,9 @@ knows!(Prompt: prompt, IsCrime: is_crime, Contents: contents, Remapped: remapped
 
 /// What the key and the button of a gamepad for an action are called.
 fn button_names(action: &str, keys: u32) -> [String; 2] {
-    let key = ["E", "R", "T"][(action.len() + keys as usize) % 3];
-    let button = ["Xenon_A", "Xenon_X", "Xenon_Y"][(action.len() + keys as usize) % 3];
+    let place = ["Activate", "ReadyWeapon", "Jump"].iter().position(|known| *known == action).expect("a known action");
+    let place = (place + keys as usize) % 3;
+    let (key, button) = (["E", "R", "T"][place], ["Xenon_A", "Xenon_X", "Xenon_Y"][place]);
     [key.to_owned(), button.to_owned()]
 }
 
@@ -196,6 +199,30 @@ extern "win64" fn find_buttons(action: Address, key: Address, gamepad: Address) 
     let keys = KEYS.load(std::sync::atomic::Ordering::Relaxed);
     for (into, name) in [key, gamepad].into_iter().zip(button_names(&text(get(action, 0)), keys)) {
         set(into, 0, exact_name(&name));
+    }
+}
+
+/// Our list, which says what is behind its lines.
+#[derive(Debug)]
+struct Watched(QuickContainer);
+
+impl Watched {
+    /// The place of the brackets among the parts of the list.
+    const BRACKETS: usize = 1;
+}
+
+impl Widget<Engine> for Watched {
+    fn panel(&mut self) -> &mut Panel {
+        Widget::<Engine>::panel(&mut self.0)
+    }
+
+    fn recolor(&mut self, movie: &mut dyn Movie, colors: &GameColors) {
+        Widget::<Engine>::recolor(&mut self.0, movie, colors);
+    }
+
+    fn update(&mut self, scene: &mut Scene<'_, '_, Engine>) {
+        self.0.update(scene);
+        scene.reach.engine.is_shaded = self.panel().colored.parts[Self::BRACKETS].backdrop().is_some();
     }
 }
 
@@ -269,6 +296,11 @@ impl Theirs {
         get(self.menu, Self::LIST + index * 8)
     }
 
+    /// Whether there is something dark behind the lines of the list.
+    fn is_shaded(&self) -> bool {
+        get::<u32>(self.part(1), 0x1a8 + 0x8c) & 1 != 0
+    }
+
     /// Calls `OnEventReceived` of what a part listens with.
     fn tell(&self, part: usize, offset: usize, receive: usize, event: Address) {
         call!(receive, (Address, Address), self.part(part).wrapping_byte_add(offset), event);
@@ -315,8 +347,15 @@ fn some_colors(random: &mut Random) -> GameColors {
     }
 }
 
-const TEXTS: [&str; 7] =
-    ["Take", "", "Unlock\n[Requires Key]", "$TAKE", "Cap\u{e9}", "A very long name of something", "Pry open"];
+const TEXTS: [&str; 7] = [
+    "Take",
+    "",
+    "Unlock\n[Requires Key]",
+    "$TAKE",
+    "Cap\u{e9}",
+    "A very long name of something",
+    "<b>Bold</b> &amp; old",
+];
 
 /// A `ShowRolloverParameters`, or none.
 fn prompt_event(prompt: Option<&Prompt>) -> Address {
@@ -445,6 +484,7 @@ impl Both {
             ammunition: Fact::default(),
             light: Fact::default(),
             keys: 0,
+            is_shaded: false,
         };
         let [mut our_movie, their_movie] = [(); 2].map(|()| {
             let mut movie = Running::open(HUD);
@@ -455,7 +495,7 @@ impl Both {
         });
         set_colors(&colors);
         let parts: [(Place, Make<Engine>); 2] = [
-            (Place::QuickContainer, |scene, clip| Box::new(QuickContainer::new(scene, clip))),
+            (Place::QuickContainer, |scene, clip| Box::new(Watched(QuickContainer::new(scene, clip)))),
             (Place::Rollover, |scene, clip| Box::new(Rollover::new(scene, clip))),
         ];
         let mut ours = Ours { hud: Hud::new(parts), engine };
@@ -551,6 +591,10 @@ impl Both {
             .collect();
         if ours.len() != theirs.len() {
             different.push(format!("{} and {} readings", ours.len(), theirs.len()));
+        }
+        let (ours, theirs) = (self.ours.engine.is_shaded, self.theirs.is_shaded());
+        if ours != theirs {
+            different.push(format!("something dark behind the lines: {ours} and {theirs}"));
         }
         different.truncate(8);
         different
