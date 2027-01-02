@@ -50,7 +50,7 @@ The original has a class for each of the 16 ways, a template for each of the 64 
 
 ## Proof
 
-Nine tests in `combat_magic`, and nine in the crate that need nothing. Those with the game need the profile `exe`, and those with the owner's magic `plugins` too. All nine together take 18 s in debug.
+Nine tests in `combat_magic`. Ten more need nothing and run in CI: eight in `magic/tests.rs`, and one each for `Weapons::arms` and `Writer::sized`. Those with the game need the profile `exe`, and those with the owner's magic `plugins` too. The nine together take 17 s in debug.
 
 Both sides see the same people and get the same answer to each question, which follows from a seed. The original's own functions run for everything in `CombatMagicCaster`, `CombatBehaviorMagic` and `CombatBehaviorUsePotion`, and for its items, its boards and its machine for trees. What they ask of the rest of the game comes from stand-ins.
 
@@ -64,6 +64,8 @@ Both sides see the same people and get the same answer to each question, which f
 | `trees::all_tasks_do_something` | That each task, with one hand and with both, began and went on |
 
 Before the last changes to the tests, 600 cases of each of the five tests with random seeds were run, which are 38,400 walks for the first one. All were the same.
+
+`combat_weapons::whole::both_choose_the_same_at_the_same_moment` now also compares what the choice of weapons tells magic: the ranges, the kind of the best weapon and its score.
 
 That the original's functions really ran was looked at once with a debugger: of the 209 rows that are marked, all but the tops of trees and what runs only when the game starts stopped there. Those were added or are compared elsewhere.
 
