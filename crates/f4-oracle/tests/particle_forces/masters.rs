@@ -71,7 +71,8 @@ fn many_places_share_particles_as_in_the_game() {
                 Block::BSPSysMultiTargetEmitterCtlr(controller) => Some(usize::from(controller.max_emitters)),
                 _ => None,
             });
-            let has_moving_camera = most.max() < Some(count);
+            // Once some have gone, they stay as they were sorted the last time.
+            let has_moving_camera = last == STEPS && most.max() < Some(count);
             if !has_moving_camera {
                 places.sort_by(|a, b| a.translation.length().total_cmp(&b.translation.length()));
             }
