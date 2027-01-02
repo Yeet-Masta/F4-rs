@@ -723,6 +723,8 @@ impl Both {
     fn new(given: &Given, colors: &GameColors, settings: notifications::Settings) -> Self {
         let mut world = World::new(given.clone());
         let mut engine = Engine { colors: *colors, is_loading: given.is_loading, ..Engine::default() };
+        // One setting of the game is for both.
+        engine.settings.naming.stays = settings.timing.place;
         engine.told.settings = settings;
         engine.player = Player {
             can_move: !given.cannot_move,
