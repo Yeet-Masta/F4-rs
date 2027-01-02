@@ -25,6 +25,7 @@ pub mod mesh;
 pub mod model;
 pub mod moving;
 pub mod particles;
+pub mod parts;
 pub mod ropes;
 pub mod sky;
 pub mod temporary;

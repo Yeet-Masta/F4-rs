@@ -1,0 +1,166 @@
+//! A mesh that others are hung into, and which knows what each object hangs on.
+
+use f4_core::{maths::Transform, name::Name};
+use f4_formats::nif::{
+    Block, Link, Nif,
+    object::{ConnectNames, ConnectPoints, Node, Object, Placed},
+};
+
+use crate::mesh::extra::below;
+
+/// A mesh with the parent of each object.
+#[derive(Clone, Debug)]
+pub(super) struct Tree {
+    pub mesh: Nif,
+    /// What each block hangs on. What is loaded and not attached yet hangs on nothing, as the root does.
+    parents: Vec<Option<usize>>,
+}
+
+impl Tree {
+    /// Begins with a mesh, and gives its root. Nothing if there is nothing to see in it.
+    pub fn new(mesh: Nif) -> Option<(Self, usize)> {
+        let mut tree = Self { mesh: Nif { blocks: Vec::new(), roots: Vec::new() }, parents: Vec::new() };
+        let root = tree.take_in(mesh)?;
+        tree.mesh.roots = vec![Link(Some(root))];
+        Some((tree, root))
+    }
+
+    /// Takes in another mesh, which hangs on nothing yet, and gives its root. If it has several, or one that can have no
+    /// children, a new node holds them.
+    pub fn take_in(&mut self, mesh: Nif) -> Option<usize> {
+        let start = self.mesh.blocks.len();
+        let roots = self.mesh.append(mesh);
+        self.parents.resize(self.mesh.blocks.len(), None);
+        for parent in start..self.mesh.blocks.len() {
+            for child in self.children(parent) {
+                self.parents[child].get_or_insert(parent);
+            }
+        }
+        let is_placed = |root: &Link| self.mesh.get(*root).is_some_and(|block| block.placed().is_some());
+        let tops: Vec<Link> = roots.iter().copied().filter(is_placed).collect();
+        if let [Link(Some(root))] = roots[..]
+            && self.node(root).is_some()
+        {
+            return Some(root);
+        }
+        if tops.is_empty() {
+            return None;
+        }
+        let object = Object { name: Name::new(""), extra_data: Vec::new(), controller: Link(None) };
+        let placed = Placed { object, flags: 0, transform: Transform::IDENTITY, collision: Link(None) };
+        let root = self.add(Block::NiNode(Box::new(Node { placed, children: tops })));
+        for child in self.children(root) {
+            self.parents[child] = Some(root);
+        }
+        Some(root)
+    }
+
+    /// Adds a block that hangs on nothing.
+    pub fn add(&mut self, block: Block) -> usize {
+        self.mesh.blocks.push(block);
+        self.parents.push(None);
+        self.mesh.blocks.len() - 1
+    }
+
+    pub fn node(&self, object: usize) -> Option<&Node> {
+        self.mesh.blocks.get(object)?.node()
+    }
+
+    pub fn placed(&self, object: usize) -> Option<&Placed> {
+        self.mesh.blocks.get(object)?.placed()
+    }
+
+    pub fn placed_mut(&mut self, object: usize) -> Option<&mut Placed> {
+        self.mesh.blocks.get_mut(object)?.placed_mut()
+    }
+
+    pub fn parent(&self, object: usize) -> Option<usize> {
+        *self.parents.get(object)?
+    }
+
+    pub fn name(&self, object: usize) -> Option<Name> {
+        Some(self.placed(object)?.object.name)
+    }
+
+    pub fn rename(&mut self, object: usize, name: Name) {
+        if let Some(placed) = self.placed_mut(object) {
+            placed.object.name = name;
+        }
+    }
+
+    /// The children of a node that are there.
+    pub fn children(&self, object: usize) -> Vec<usize> {
+        self.node(object).into_iter().flat_map(|node| &node.children).filter_map(|child| child.0).collect()
+    }
+
+    /// What an object and everything above it hang on in the end.
+    pub fn top(&self, object: usize) -> usize {
+        let mut top = object;
+        while let Some(parent) = self.parent(top) {
+            top = parent;
+        }
+        top
+    }
+
+    /// Whether an object is another one or hangs on it.
+    pub fn is_below(&self, object: usize, above: usize) -> bool {
+        let mut next = Some(object);
+        while let Some(object) = next {
+            if object == above {
+                return true;
+            }
+            next = self.parent(object);
+        }
+        false
+    }
+
+    /// The first object with a name from another one down.
+    pub fn find(&self, from: usize, name: Name) -> Option<usize> {
+        if name.is_empty() {
+            return None;
+        }
+        below(&self.mesh, from).into_iter().find(|&object| self.name(object) == Some(name))
+    }
+
+    /// Hangs an object on a node, in the first place that is free there. It leaves what it hung on.
+    pub fn attach(&mut self, parent: usize, child: usize) {
+        self.detach(child);
+        let Some(node) = self.mesh.blocks.get_mut(parent).and_then(Block::node_mut) else { return };
+        match node.children.iter_mut().find(|place| place.0.is_none()) {
+            Some(free) => *free = Link(Some(child)),
+            None => node.children.push(Link(Some(child))),
+        }
+        self.parents[child] = Some(parent);
+    }
+
+    /// Takes an object off what it hangs on. Its place there stays free, unless it is the last one.
+    pub fn detach(&mut self, child: usize) {
+        let Some(parent) = self.parents.get_mut(child).and_then(Option::take) else { return };
+        let Some(node) = self.mesh.blocks[parent].node_mut() else { return };
+        if let Some(place) = node.children.iter().position(|other| other.0 == Some(child)) {
+            node.children[place] = Link(None);
+            node.children.pop_if(|last| last.0.is_none());
+        }
+    }
+
+    /// The places that an object has for parts.
+    pub fn points(&self, object: usize) -> Option<&ConnectPoints> {
+        self.extra_data(object).find_map(|block| match block {
+            Block::BSConnectPointParents(points) => Some(&**points),
+            _ => None,
+        })
+    }
+
+    /// The places where an object belongs, if it is a part.
+    pub fn belongs_to(&self, object: usize) -> Option<&ConnectNames> {
+        self.extra_data(object).find_map(|block| match block {
+            Block::BSConnectPointChildren(names) => Some(&**names),
+            _ => None,
+        })
+    }
+
+    fn extra_data(&self, object: usize) -> impl Iterator<Item = &Block> {
+        let links = self.placed(object).map(|placed| &placed.object.extra_data);
+        links.into_iter().flatten().filter_map(|&link| self.mesh.get(link))
+    }
+}

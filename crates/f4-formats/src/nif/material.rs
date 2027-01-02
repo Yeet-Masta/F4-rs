@@ -238,4 +238,8 @@ impl Read for LightingShader {
         };
         Ok(Self { surface, back_light_power, palette_scale, fresnel_power, wetness, feature })
     }
+
+    fn each_link(&mut self, see: &mut dyn FnMut(&mut Link)) {
+        self.surface.each_link(see);
+    }
 }

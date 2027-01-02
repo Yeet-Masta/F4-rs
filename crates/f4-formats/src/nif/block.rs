@@ -18,6 +18,9 @@ pub(super) struct Input<'a> {
 /// Something that a block is made of.
 pub(super) trait Read: Sized {
     fn read(input: &mut Input) -> Result<Self>;
+
+    /// Hands over each link to another block that is in it. What has none leaves this out.
+    fn each_link(&mut self, _see: &mut dyn FnMut(&mut Link)) {}
 }
 
 /// Text that is stored in the block itself, unlike most names.
@@ -34,6 +37,10 @@ macro_rules! parts {
         impl $crate::nif::block::Read for $name {
             fn read(input: &mut $crate::nif::block::Input) -> $crate::Result<Self> {
                 Ok(Self { $($field: input.read()?,)* })
+            }
+
+            fn each_link(&mut self, see: &mut dyn FnMut(&mut $crate::nif::Link)) {
+                $($crate::nif::block::Read::each_link(&mut self.$field, see);)*
             }
         }
     )*};
@@ -59,6 +66,13 @@ macro_rules! blocks {
                     }
                 )*
                 Err(input.reader.invalid("no such type of block"))
+            }
+
+            /// Hands over each link to another block that is in it.
+            pub(super) fn each_link(&mut self, see: &mut dyn FnMut(&mut Link)) {
+                match self {
+                    $(Self::$name(block) => block.each_link(see),)*
+                }
             }
 
             /// The name of its class, as in the file.
@@ -445,12 +459,20 @@ impl<T: Read, const N: usize> Read for [T; N] {
         let list = input.list(N as u64)?;
         list.try_into().map_err(|_| input.invalid("a list of the wrong length"))
     }
+
+    fn each_link(&mut self, see: &mut dyn FnMut(&mut Link)) {
+        self.iter_mut().for_each(|item| item.each_link(see));
+    }
 }
 
 impl<T: Read> Read for Vec<T> {
     fn read(input: &mut Input) -> Result<Self> {
         let count: u32 = input.read()?;
         input.list(count)
+    }
+
+    fn each_link(&mut self, see: &mut dyn FnMut(&mut Link)) {
+        self.iter_mut().for_each(|item| item.each_link(see));
     }
 }
 
@@ -461,6 +483,10 @@ impl Read for Link {
             Ok(index) if index >= input.blocks => Err(input.invalid(format!("there is no block {index}"))),
             index => Ok(Self(index.ok())),
         }
+    }
+
+    fn each_link(&mut self, see: &mut dyn FnMut(&mut Link)) {
+        see(self);
     }
 }
 
