@@ -106,4 +106,19 @@ mod tests {
             assert!(PackedRotation::new(turn).get().abs_diff_eq(turn, 1e-4));
         }
     }
+
+    #[test]
+    fn packing_cuts_off() {
+        // A little less than nothing is a whole step less.
+        let parts = PackedRotation::new(Quat::from_xyzw(-1e-9, 1e-9, 0.0, 0.999_999_9)).0.map(|part| part.0);
+        assert_eq!(parts, [0x7fff, 0x8000, 0x8000, 0x8000 + 29_999]);
+    }
+
+    #[test]
+    fn directions_keep_four_digits() {
+        let direction = Vec3::new(0.6, -0.48, 0.64);
+        let found = PackedDirection::new(direction).get();
+        assert!(found.abs_diff_eq(direction, 1e-4) && found != direction, "{found}");
+        assert_eq!(PackedDirection::new(Vec3::ZERO).get(), Vec3::ZERO);
+    }
 }

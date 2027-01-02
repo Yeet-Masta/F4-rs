@@ -361,3 +361,62 @@ impl Edge {
         if leaving < 0.0 { (0.0, part) } else { (part, 1.0) }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use glam::Mat3;
+
+    use super::*;
+    use crate::{
+        METER, Shape,
+        engine::contact::solid::{Face, Solid},
+    };
+
+    /// The upper side of a block with these half sides in meters, seen from above.
+    fn side(half: Vec3, face: u16) -> Polygon {
+        Solid::new(&Shape::block(half * METER), 1.0).expect("it is solid").polygon(Face::Side(face))
+    }
+
+    /// The lower side of a small block on the upper one of a large block.
+    fn flat(half: Vec3) -> Overlap {
+        let block = Solid::new(&Shape::block(half * METER), 1.0).expect("it is solid");
+        let down =
+            (0..6).find(|&at| block.sides[usize::from(at)].normal == Vec3::NEG_Z).expect("there is a lower side");
+        let up = (0..6).find(|&at| block.sides[usize::from(at)].normal == Vec3::Z).expect("there is an upper side");
+        let place = Place { rotation: Mat3::IDENTITY, position: Vec3::new(0.25, 0.125, -half.z - 4.0) };
+        Overlap::new(&side(half, down), &side(Vec3::splat(4.0), up), &place, Vec3::Z)
+    }
+
+    #[test]
+    fn of_points_that_are_equally_near_the_first_comes_first() {
+        let overlap = flat(Vec3::new(1.0, 2.0, 1.0));
+        // All four corners of the small one, and nothing of the large one.
+        assert_eq!(overlap.valid().map(|(at, _)| at).collect::<Vec<_>>(), [0, 1, 2, 3]);
+        assert!(overlap.valid().all(|(_, corner)| corner.distance == 0.0));
+        // The first one, the one across, and then the two beside, of which the one that comes next is first.
+        assert_eq!(overlap.pick(0.005).corners(), [0, 2, 1, 3]);
+    }
+
+    #[test]
+    fn four_are_looked_at_together() {
+        assert_eq!(Tie::Early.order(), [0, 2, 1, 3]);
+        let mut overlap = flat(Vec3::ONE);
+        // If the second and the third are the nearest, the third one wins, and of the first two the first.
+        for (at, distance) in [(0, 1.0), (1, 0.0), (2, 0.0), (3, 1.0)] {
+            overlap.corners[at].as_mut().expect("it is there").distance = distance;
+        }
+        assert_eq!(overlap.pick(0.005).corners()[0], 2);
+        overlap.corners[0].as_mut().expect("it is there").distance = 0.0;
+        assert_eq!(overlap.pick(0.005).corners()[0], 0);
+    }
+
+    #[test]
+    fn what_lies_on_a_border_begins_there() {
+        let [from, way] = [Vec2::ZERO, Vec2::X];
+        let edge = Edge { from, way };
+        // The same line, one to its left and one to its right.
+        assert_eq!(edge.part_inside(Edge { from, way }), (0.0, 1.0));
+        assert!(edge.part_inside(Edge { from: Vec2::NEG_Y, way }).0 < -1e18);
+        assert!(edge.part_inside(Edge { from: Vec2::Y, way }).0 > 1e18);
+    }
+}

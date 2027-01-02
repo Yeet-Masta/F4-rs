@@ -106,6 +106,16 @@ mod tests {
     }
 
     #[test]
+    fn the_fast_root_makes_rotations_shorter() {
+        // 0.5 * g * (3 - g * g) for the guess g = 1 - 1/4096 is 1 - 8.9e-8, for which 1 - 2^-24 is the next number.
+        assert_eq!(about_unit(Quat::IDENTITY).w, 1.0 - f32::EPSILON / 2.0);
+        let long = about_unit(Quat::from_xyzw(0.0, 0.0, 0.0, 1.000_1));
+        assert!((long.w - 1.0).abs() < 2e-7, "{long}");
+        // What is farther from 1 gets the exact one.
+        assert_eq!(about_unit(Quat::from_xyzw(0.0, 3.0, 0.0, 0.0)), Quat::from_xyzw(0.0, 1.0, 0.0, 0.0));
+    }
+
+    #[test]
     fn axes_become_the_same_rotation_again() {
         // Each of the four numbers is the largest once.
         for axis in [Vec3::new(3.0, 0.2, -0.1), Vec3::new(0.3, -3.0, 0.2), Vec3::new(0.1, 0.4, 3.1), Vec3::splat(0.2)] {

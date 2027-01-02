@@ -303,6 +303,46 @@ fn motors_bring_a_hinge_to_its_pose() {
 }
 
 #[test]
+fn a_motor_that_is_on_pulls_until_somebody_drives_it() {
+    let motor = Motor {
+        torque: (0.0, 100.0 * METER * METER),
+        stiffness: 0.8,
+        damping: 1.0,
+        speed_by_distance: 5.0,
+        least_speed: 0.2,
+    };
+    let (mut engine, system, body) = hinge(|joint| {
+        joint.motor = Some(motor);
+        joint.pull = Some(Quat::from_rotation_x(0.5));
+    });
+    engine.allow_rest(body, false);
+    run(&mut engine, 60);
+    assert!((angle(&engine, body) - 0.5).abs() < 0.01, "{}", angle(&engine, body));
+    engine.drive(system, None);
+    set_speed(&mut engine, body, Vec3::ZERO, Vec3::X);
+    run(&mut engine, 30);
+    assert!((angle(&engine, body) - 1.0).abs() < 0.03, "{}", angle(&engine, body));
+    // Without a motor, there is nothing that could pull.
+    let (mut engine, _, body) = hinge(|joint| joint.pull = Some(Quat::from_rotation_x(0.5)));
+    run(&mut engine, 60);
+    assert!(angle(&engine, body).abs() < 1e-6);
+}
+
+#[test]
+fn events_tell_joints_of_the_same_bodies_apart() {
+    let hook = |strength| Joint { strength, ..joint(Some(1), [Vec3::X * 0.5, Vec3::X * -0.5]) };
+    let bodies = [Vec3::ZERO, Vec3::X].map(|place| block(Motion::Dynamic, place)).to_vec();
+    // The first names a body that is not there, and holds nothing.
+    let joints = vec![joint(Some(9), [Vec3::ZERO; 2]), hook(None), hook(Some(1e-3))];
+    let mut engine = engine(Vec3::ZERO);
+    let key = engine.add(&System { bodies, joints }, &Transform::IDENTITY);
+    let [first, second] = engine.bodies(key).try_into().unwrap();
+    set_speed(&mut engine, second, Vec3::Y * 2.0, Vec3::ZERO);
+    let events = run(&mut engine, 5);
+    assert_eq!(events, [Event::Broke(Broken { bodies: (first, Some(second)), joint: 2 })]);
+}
+
+#[test]
 fn a_hinge_rubs_only_while_nothing_drives_it() {
     let motor = Motor {
         torque: (0.0, 1e-6 * METER * METER),

@@ -480,3 +480,98 @@ fn nearest_side(point: Vec3, corners: [Vec3; 4], sign: f32) -> Option<usize> {
     }
     in_front.iter().position(|&in_front| in_front)
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_core::random::Random;
+    use glam::{Mat3, Quat};
+
+    use super::*;
+    use crate::distance;
+
+    fn at(position: Vec3) -> Place {
+        Place { rotation: Mat3::IDENTITY, position }
+    }
+
+    /// The corners of a block that is two meters long along each axis.
+    fn block() -> Vec<Vec3> {
+        let sign = |at: u8, bit: u8| if at >> bit & 1 == 0 { -1.0 } else { 1.0 };
+        (0..8).map(|at| Vec3::new(sign(at, 0), sign(at, 1), sign(at, 2))).collect()
+    }
+
+    fn any_vector(random: &mut Random) -> Vec3 {
+        Vec3::new(random.signed_unit(), random.signed_unit(), random.signed_unit())
+    }
+
+    #[test]
+    fn of_corners_that_are_equally_far_the_order_decides() {
+        // The third of each four comes first, then the fourth, the first and the second.
+        assert_eq!(farthest(&[Vec3::ZERO; 4], Vec3::X), 2);
+        assert_eq!(farthest(&[Vec3::ZERO, Vec3::ZERO, Vec3::NEG_X, Vec3::NEG_X], Vec3::X), 0);
+        assert_eq!(farthest(&[Vec3::NEG_X, Vec3::X, Vec3::NEG_X, Vec3::X], Vec3::X), 3);
+        // Of two fours, the first one.
+        assert_eq!(farthest(&[Vec3::ZERO; 8], Vec3::X), 2);
+        assert_eq!(farthest(&[Vec3::ZERO, Vec3::X, Vec3::X * 2.0], Vec3::X), 2);
+    }
+
+    #[test]
+    fn blocks_are_apart_along_their_sides() {
+        let block = block();
+        let mut start = Start::default();
+        let found = search([&block, &block], &at(Vec3::new(0.3, 0.2, 2.5)), 1.0, &mut start);
+        let Nearest::Apart { normal, point, distance } = found else { panic!("{found:?}") };
+        assert!(normal.abs_diff_eq(Vec3::NEG_Z, 1e-5) && (distance - 0.5).abs() < 1e-5, "{found:?}");
+        assert!((point.z - 1.0).abs() < 1e-5, "{point}");
+        // From where it ended, it comes to the same.
+        let again = search([&block, &block], &at(Vec3::new(0.3, 0.2, 2.5)), 1.0, &mut start);
+        let Nearest::Apart { normal: other, .. } = again else { panic!("{again:?}") };
+        assert!(other.abs_diff_eq(normal, 1e-5));
+    }
+
+    #[test]
+    fn a_search_ends_where_nobody_needs_to_know_more() {
+        let block = block();
+        let found =
+            |z: f32, limit: f32| search([&block, &block], &at(Vec3::new(0.0, 0.0, z)), limit, &mut Start::default());
+        let Nearest::TooFar(distance) = found(5.0, 1.0) else { panic!("{:?}", found(5.0, 1.0)) };
+        assert!(distance > 1.0 && distance <= 3.0 + 1e-5, "{distance}");
+        assert!(matches!(found(5.0, 3.1), Nearest::Apart { .. }));
+        assert_eq!(found(1.5, 1.0), Nearest::Inside);
+    }
+
+    /// Against the search with 64 bits.
+    #[test]
+    fn it_finds_what_a_more_exact_search_does() {
+        let mut random = Random::new(9);
+        let mut counts = [0; 2];
+        for round in 0..20_000 {
+            let [first, second] = [(); 2].map(|()| {
+                let count = 1 + random.below(20) as usize;
+                let size = any_vector(&mut random).abs().max(Vec3::splat(0.05));
+                (0..count).map(|_| any_vector(&mut random) * size).collect::<Vec<_>>()
+            });
+            let rotation = Mat3::from_quat(Quat::from_scaled_axis(any_vector(&mut random) * 3.0));
+            let place = Place { rotation, position: any_vector(&mut random) * 2.0 };
+            let moved: Vec<_> = second.iter().map(|&point| place.point(point)).collect();
+            let exact = distance::between(&first, &moved, &mut distance::Start::default());
+            match search([&first, &second], &place, f32::INFINITY, &mut Start::default()) {
+                Nearest::Apart { normal, point, distance } => {
+                    counts[0] += 1;
+                    assert!((distance - exact.distance).abs() < 3e-4, "{round}: {distance} {exact:?}");
+                    // The direction says how far they are apart along it, so a wrong one shows here.
+                    let along = |points: &[Vec3]| points.iter().map(|point| point.dot(normal)).collect::<Vec<_>>();
+                    let lowest = along(&first).into_iter().fold(f32::INFINITY, f32::min);
+                    let highest = along(&moved).into_iter().fold(f32::NEG_INFINITY, f32::max);
+                    assert!((lowest - highest - distance).abs() < 3e-4, "{round}: {normal} {exact:?}");
+                    assert!((point.dot(normal) - lowest).abs() < 3e-4, "{round}: {point} {exact:?}");
+                }
+                Nearest::Inside => {
+                    counts[1] += 1;
+                    assert!(exact.distance < 1e-3, "{round}: {exact:?}");
+                }
+                Nearest::TooFar(distance) => panic!("{round}: nothing is that far: {distance}"),
+            }
+        }
+        assert!(counts.iter().all(|&count| count > 400), "{counts:?}");
+    }
+}
