@@ -155,7 +155,8 @@ impl<'a> Both<'a> {
         let functions = scaleform.functions(menu);
         let game =
             scaleform.open_menu_with(menu, opening).map_err(|error| format!("the game: {:?}", error.messages))?;
-        let ruffle = Movie::open_menu(files, menu, functions, opening).map_err(|error| format!("Ruffle: {error}"))?;
+        let ruffle =
+            Movie::open_menu(files, menu, functions, opening, None).map_err(|error| format!("Ruffle: {error}"))?;
         Ok(Self { game, ruffle })
     }
 
@@ -188,21 +189,14 @@ impl<'a> Both<'a> {
     /// Does one step of a conversation. A [`Step::Look`] does nothing here, as looking is up to the test.
     pub fn step(&mut self, step: &Step) {
         match step {
-            Step::Game(action) => {
-                self.game.act(action);
-                self.ruffle.act(action);
-            }
-            Step::Answer(answers) => {
-                self.game.answer(answers);
-                self.ruffle.answer(answers);
-            }
-            Step::Input(input) => {
-                self.game.handle(*input);
-                self.ruffle.handle(*input);
-            }
-            Step::Frames(frames) => self.run(*frames),
+            Step::Game(action) => self.game.act(action),
+            Step::Answer(answers) => self.game.answer(answers),
+            Step::Input(input) => self.game.handle(*input),
+            // Both have one clock, which goes on with the frames.
+            Step::Frames(frames) => return self.run(*frames),
             Step::Look => {}
         }
+        self.ruffle.step(step);
     }
 
     /// Somebody does something, and a frame passes.

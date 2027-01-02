@@ -144,7 +144,10 @@ fn text_fields_are_laid_out_as_in_scaleform() {
                     _ if METRICS.contains(&place) && name.contains("setTextAutoSize") => PIXEL,
                     _ => STEP,
                 };
-                assert!((game - ruffle).abs() <= allowed, "{name}: {place} is {game} in the game and {ruffle} in Ruffle");
+                assert!(
+                    (game - ruffle).abs() <= allowed,
+                    "{name}: {place} is {game} in the game and {ruffle} in Ruffle"
+                );
             }
         }
     });
@@ -154,7 +157,9 @@ fn text_fields_are_laid_out_as_in_scaleform() {
 #[ignore = "needs the game's executable and files"]
 fn room_between_letters_is_in_whole_pixels() {
     with_trials(|both| {
-        let [Data::List(game), Data::List(ruffle)] = call(both, "spacedLetters") else { panic!("the trial gives lists") };
+        let [Data::List(game), Data::List(ruffle)] = call(both, "spacedLetters") else {
+            panic!("the trial gives lists")
+        };
         // 9 widths, each as a format and as HTML
         assert_eq!(game.len(), 2 * 9);
         for (game, ruffle) in game.iter().zip(&ruffle) {

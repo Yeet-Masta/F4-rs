@@ -1,26 +1,33 @@
 //! A movie that runs in Ruffle.
 
 use std::{
+    any::Any,
     cell::{Cell, RefCell},
     rc::Rc,
     sync::{Arc, Mutex, MutexGuard, PoisonError},
 };
 
 use f4_oracle::{
-    player::{Action, Answers, Call, Controls, Data, Input, Message, Opening, Shown, Target},
-    scaleform::{Files, Menu, Request, SCREEN, Scale},
+    player::{Action, Answers, Call, Controls, Data, Input, Message, Opening, Shown, Step, Target},
+    scaleform::{FRAME, Files, Menu, Request, SCREEN, Scale},
 };
 use ruffle_core::{
     FloatDuration, LoadBehavior, Player, PlayerBuilder, PlayerEvent, StageScaleMode, TickMode, TimerClock,
     backend::navigator::NullExecutor,
     events::{MouseButton, MouseWheelDelta},
     external::Value,
+    swf::Color,
     tag_utils::SwfMovieData,
+};
+use ruffle_render_wgpu::{
+    backend::WgpuRenderBackend,
+    target::TextureTarget,
+    wgpu::{Backends, PowerPreference},
 };
 
 use crate::{
     additions::with_questions,
-    clock::Clock,
+    clock::{self, Clock},
     files::{Archives, address},
     fonts::give_fonts,
     game::Game,
@@ -28,6 +35,19 @@ use crate::{
     texts::Texts,
     values::{self, encoded, optional, shown},
 };
+
+/// What a movie can be drawn on without a window.
+pub type Canvas = WgpuRenderBackend<TextureTarget>;
+
+/// Makes a canvas as large as the screen of the tests, with the first graphics device that Vulkan finds.
+///
+/// # Errors
+///
+/// If there is none that can do what Ruffle needs.
+pub fn canvas() -> Result<Canvas, String> {
+    Canvas::for_offscreen((SCREEN[0], SCREEN[1]), Backends::VULKAN, PowerPreference::None)
+        .map_err(|error| error.to_string())
+}
 
 /// A running movie, which is asked the same as `f4_oracle::scaleform::Movie`.
 pub struct Movie {
@@ -45,11 +65,17 @@ impl Movie {
     ///
     /// If there is no such file, or it is not a movie.
     pub fn open(files: &Arc<Files>, path: &str) -> Result<Self, String> {
-        Self::begin(files, path, Scale::ShowAll, &Opening::default())
+        Self::begin(files, path, Scale::ShowAll, &Opening::default(), None)
     }
 
     /// Makes a movie that has its first frame, and nothing of the game but the answers and pictures that it may ask for.
-    fn begin(files: &Arc<Files>, path: &str, scale: Scale, opening: &Opening) -> Result<Self, String> {
+    fn begin(
+        files: &Arc<Files>,
+        path: &str,
+        scale: Scale,
+        opening: &Opening,
+        canvas: Option<Canvas>,
+    ) -> Result<Self, String> {
         /// Imported files can import from others.
         const MOST_ATTEMPTS: u32 = 10;
 
@@ -73,7 +99,11 @@ impl Movie {
         };
         let is_started = Rc::new(Cell::new(false));
         let listen = tracing::subscriber::set_default(game.heard.clone());
-        let player = PlayerBuilder::new()
+        let mut builder = PlayerBuilder::new();
+        if let Some(canvas) = canvas {
+            builder = builder.with_renderer(canvas);
+        }
+        let player = builder
             .with_log(game.heard.clone())
             .with_navigator(archives)
             .with_external_interface(Box::new(game.clone()))
@@ -103,7 +133,7 @@ impl Movie {
     }
 
     /// Opens the movie of a menu and does with it what the game does before the menu is there. `functions` are the names
-    /// of those that the game offers to it.
+    /// of those that the game offers to it. It can only be drawn if there is a canvas.
     ///
     /// # Errors
     ///
@@ -112,11 +142,17 @@ impl Movie {
     /// # Panics
     ///
     /// If an answer of the game could not be given, as for [`Self::act`].
-    pub fn open_menu(files: &Arc<Files>, menu: &Menu, functions: &[String], opening: &Opening) -> Result<Self, String> {
+    pub fn open_menu(
+        files: &Arc<Files>,
+        menu: &Menu,
+        functions: &[String],
+        opening: &Opening,
+        canvas: Option<Canvas>,
+    ) -> Result<Self, String> {
         /// The defaults of `fSafeZoneXWide` and `fSafeZoneYWide`.
         const SAFE_EDGE: [Data; 2] = [Data::Number(64.0), Data::Number(36.0)];
 
-        let mut movie = Self::begin(files, menu.movie, menu.scale, opening)?;
+        let mut movie = Self::begin(files, menu.movie, menu.scale, opening, canvas)?;
         let Some(object) = menu.object.filter(|object| movie.variable(object).is_some()) else { return Ok(movie) };
         let code = format!("{object}.BGSCodeObj");
         if matches!(movie.variable(&code), Some(Data::Object(_))) {
@@ -166,6 +202,32 @@ impl Movie {
         // Many things of the menus arrange themselves only when they are told that they will be drawn.
         self.with_player(Player::render_no_draw);
         self.check_answers();
+    }
+
+    /// Draws the movie as it is now, in front of one color. Gives red, green, blue and alpha of each pixel of the
+    /// [`SCREEN`], or nothing if there is no canvas.
+    pub fn picture(&mut self, background: Color) -> Option<Vec<u8>> {
+        self.with_player(|player| {
+            player.set_background_color(Some(background));
+            player.render();
+            <dyn Any>::downcast_ref::<Canvas>(player.renderer())?.capture_frame().map(|image| image.into_raw())
+        })
+    }
+
+    /// Does one step of a script.
+    pub fn step(&mut self, step: &Step) {
+        match step {
+            Step::Game(action) => self.act(action),
+            Step::Answer(answers) => self.answer(answers),
+            Step::Input(input) => self.handle(*input),
+            Step::Frames(frames) => {
+                for _ in 0..*frames {
+                    clock::advance(FRAME);
+                    self.advance(FRAME);
+                }
+            }
+            Step::Look => {}
+        }
     }
 
     /// Everything that the movie shows, from its stage.

@@ -20,4 +20,4 @@ mod movie;
 mod texts;
 mod values;
 
-pub use movie::Movie;
+pub use movie::{Canvas, Movie, canvas};

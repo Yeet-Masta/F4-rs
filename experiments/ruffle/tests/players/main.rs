@@ -5,6 +5,7 @@ mod fallui;
 mod menus;
 mod mods;
 mod movies;
+mod pictures;
 mod scripts;
 mod talking;
 mod trials;
