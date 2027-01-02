@@ -45,7 +45,9 @@ const FLAGS: [&str; 4] = ["ButtonDisabled", "SecondaryButtonDisabled", "ButtonVi
 
 fn any_hint() -> impl Strategy<Value = Hint> {
     let text = prop::sample::select(vec!["TAKE", "$STORE", "Ünïcode", "", "EXIT"]);
-    let icons = || prop::sample::select(vec![["E", "PSN_A", "Xenon_A"], ["Tab", "PSN_B", "Xenon_B"], ["R", "", "_X"]]);
+    // Letters that the font of icons does not have would be boxes in the game's player, and nothing in ours.
+    let icons =
+        || prop::sample::select(vec![["E", "PSN_A", "Xenon_A"], ["Tab", "PSN_B", "Xenon_B"], ["R", "", "Xenon_X"]]);
     let visible = any::<[bool; 3]>().prop_flat_map(|[disabled, second_disabled, flashing]| {
         prop::bool::weighted(0.8).prop_map(move |is_visible| [disabled, second_disabled, is_visible, flashing])
     });
@@ -330,7 +332,8 @@ fn the_bar_shows_the_same_buttons() {
                 prop_assert_eq!(messages, [], "after {:?}", step);
             }
             for (theirs, ours) in [(theirs.movie, ours.movie), (theirs.source.movie, ours.source.movie)] {
-                let different = Pair { theirs, ours }.differences();
+                // Each button stands beside the one before it, and each has up to three texts.
+                let different = Pair { theirs, ours }.differences(10);
                 prop_assert!(different.is_empty(), "in the end: {different:?}");
             }
             Ok(())

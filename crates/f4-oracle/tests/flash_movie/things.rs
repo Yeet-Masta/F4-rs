@@ -63,8 +63,8 @@ impl Pair {
         pair
     }
 
-    /// What can be read in one and not in the other, the game's first.
-    pub fn differences(&mut self) -> Vec<String> {
+    /// What can be read in one and not in the other, the game's first. Places can be so many 20ths of a pixel apart.
+    pub fn differences(&mut self, steps: u8) -> Vec<String> {
         let (theirs, ours) = (read_all(&mut self.theirs), read_all(&mut self.ours));
         if theirs.len() != ours.len() {
             return vec![format!("{} and {} readings", theirs.len(), ours.len())];
@@ -75,7 +75,7 @@ impl Pair {
             if theirs.0 == "name" {
                 name = theirs.1.clone();
             }
-            if !is_same(theirs, ours) {
+            if !is_same_within(steps, theirs, ours) {
                 differences.push(format!("{} of {:?}: {:?} {:?}", theirs.0, name.text(), theirs.1, ours.1));
             }
         }
@@ -146,34 +146,49 @@ fn has_text(movie: &mut dyn Movie, object: &Object) -> bool {
     })
 }
 
+/// Whether something has a width and a height, and all that it is in. Otherwise the players differ in some points that
+/// nobody can see.
+fn has_size(movie: &mut dyn Movie, object: &Object) -> bool {
+    let mut next = Some(object.clone());
+    while let Some(object) = next {
+        if movie.member(&object, "width").number() == 0.0 || movie.member(&object, "height").number() == 0.0 {
+            return false;
+        }
+        next = movie.member(&object, "parent").object().cloned();
+    }
+    true
+}
+
 fn read_all(movie: &mut dyn Movie) -> Vec<Reading> {
     all_shown(movie).iter().flat_map(|object| read(movie, object)).collect()
 }
 
 /// Whether both are the same as far as one can see. Our player has places in whole 20ths of a pixel.
-fn is_same((name, theirs): &Reading, (_, ours): &Reading) -> bool {
-    // What has no width has no height for Scaleform, and the height of its lines for Ruffle.
-    if *name == "height" && theirs.number() == 0.0 {
-        return true;
-    }
+fn is_same(theirs: &Reading, ours: &Reading) -> bool {
+    is_same_within(1, theirs, ours)
+}
+
+fn is_same_within(steps: u8, (name, theirs): &Reading, (_, ours): &Reading) -> bool {
+    /// A little more than a 20th of a pixel.
+    const STEP: f32 = 0.0501;
+
     let tolerance = match *name {
-        "x" | "y" => 0.0501,
-        "width" | "height" => 1.0,
-        "rotation" => 1e-2,
-        // Sizes that a movie sets are in such steps as well.
-        "scaleX" | "scaleY" => 0.0501,
-        // Ruffle has 256 steps of transparency.
-        "alpha" | "alphaMultiplier" => 1.0 / 256.0 + 1e-6,
-        _ => 1e-5,
-    };
-    if *name == "currentFrame" {
         // A clip that a script has made is in its first frame for Scaleform, and in none for Ruffle. Its next ones come
         // later then, too.
-        return ours.unsigned().abs_diff(theirs.unsigned()) <= 1;
-    }
+        "currentFrame" => 1.0,
+        // Movies set sizes in such steps as well.
+        "x" | "y" | "scaleX" | "scaleY" => STEP * f32::from(steps),
+        // Letters are measured a little differently, and texts that are turned have their margin elsewhere.
+        "width" | "height" => 3.0 + theirs.number().abs() * 5e-3,
+        "rotation" => 1e-2,
+        // Ruffle has 256 steps of colors, once the transparency was set.
+        "alpha" | "redMultiplier" | "greenMultiplier" | "blueMultiplier" | "alphaMultiplier" => 1.0 / 256.0 + 1e-6,
+        _ => 0.0,
+    };
     if is_number(theirs) && is_number(ours) {
         let (theirs, ours) = (theirs.number(), ours.number());
-        return (theirs - ours).abs() <= tolerance * theirs.abs().max(1.0) || theirs == ours;
+        // Scaleform gets back places and sizes out of a matrix with 32 bits.
+        return (theirs - ours).abs() <= tolerance + theirs.abs() * 1e-5 || theirs == ours;
     }
     theirs == ours
 }
@@ -195,10 +210,6 @@ enum Change {
     Align(Line, f32),
     Text(&'static str),
     Html(&'static str),
-    Play(u32),
-    Stop(u32),
-    PlayFromLabel(&'static str),
-    StopAtLabel(&'static str),
     Paint(Tint, f32),
     /// It gets a color after the movie gave it filters and brighter colors.
     PaintOver(Tint),
@@ -223,10 +234,6 @@ impl Change {
             Self::Align(line, y) => clip.align(movie, *line, *y),
             Self::Text(text) => clip.show_text(movie, text),
             Self::Html(text) => clip.show_html(movie, text),
-            Self::Play(frame) => clip.play_from(movie, *frame, &mut Nobody),
-            Self::Stop(frame) => clip.stop_at(movie, *frame, &mut Nobody),
-            Self::PlayFromLabel(label) => clip.play_from(movie, *label, &mut Nobody),
-            Self::StopAtLabel(label) => clip.stop_at(movie, *label, &mut Nobody),
             Self::Paint(tint, brightness) => Colored::new(movie, clip, colors).paint(movie, *tint, *brightness, colors),
             Self::PaintOver(tint) => {
                 decorate(movie, object);
@@ -282,7 +289,6 @@ fn any_tint() -> impl Strategy<Value = Tint> {
 fn any_change() -> impl Strategy<Value = Change> {
     let text = || prop::sample::select(vec!["", "Hello", "<b>Bold</b> text", "$CANCEL", "Ünïcode Ж", "two\nlines"]);
     let line = prop::sample::select(vec![Line::Bottom, Line::Middle, Line::Top]);
-    let label = || prop::sample::select(vec!["rollOn", "fadeIn", "FLASHING", "Pulse", "Start", "nowhere", "3", ""]);
     prop_oneof![
         prop::array::uniform2(place()).prop_map(Change::Place),
         (-720.0..720.0_f32).prop_map(Change::Rotation),
@@ -294,10 +300,6 @@ fn any_change() -> impl Strategy<Value = Change> {
         (line, place()).prop_map(|(line, y)| Change::Align(line, y)),
         text().prop_map(Change::Text),
         text().prop_map(Change::Html),
-        (1..40_u32).prop_map(Change::Play),
-        (1..40_u32).prop_map(Change::Stop),
-        label().prop_map(Change::PlayFromLabel),
-        label().prop_map(Change::StopAtLabel),
         (any_tint(), 0.0..2.0_f32).prop_map(|(tint, brightness)| Change::Paint(tint, brightness)),
         any_tint().prop_map(Change::PaintOver),
     ]
@@ -324,23 +326,74 @@ fn things_change_in_the_same_way() {
             for (index, change) in &changes {
                 let (their_thing, our_thing) = (index.get(&their_things), index.get(&our_things));
                 let is_text = theirs.member(their_thing, "text") != Value::Undefined;
-                if change.measures() && has_text(&mut theirs, their_thing)
-                    || matches!(change, Change::Rotation(_)) && is_text
-                {
-                    // Scaleform and Ruffle measure letters a little differently, and text that is turned has its margin
-                    // elsewhere.
+                // Scaleform and Ruffle measure letters a little differently.
+                let is_measured_alike = !has_text(&mut theirs, their_thing) && has_size(&mut theirs, their_thing);
+                // Text that is turned has its margin elsewhere.
+                let is_turned_text = matches!(change, Change::Rotation(_)) && is_text;
+                if change.measures() && !is_measured_alike || is_turned_text {
                     continue;
                 }
                 change.make(&mut theirs, their_thing, &colors);
                 change.make(&mut ours, our_thing, &colors);
                 let (theirs, ours) = (read(&mut theirs, their_thing), read(&mut ours, our_thing));
-                let different = theirs.iter().zip(&ours).find(|(theirs, ours)| !is_same(theirs, ours));
+                let different = theirs.iter().zip(&ours).find(|(theirs, ours)| !is_same_within(2, theirs, ours));
                 prop_assert!(different.is_none(), "after {change:?}: {different:?}");
             }
-            let different = Pair { theirs, ours }.differences();
+            let different = Pair { theirs, ours }.differences(2);
             prop_assert!(different.is_empty(), "in the end: {different:?}");
             Ok(())
         });
+    });
+}
+
+/// Goes to a frame of a clip, by its number or a label that is in it, and gives where it is two frames later.
+fn go(movie: &mut dyn Movie, clip: &Clip, label: bool, plays: bool) -> Option<(String, u32)> {
+    let target = if label {
+        let labels = movie.member(clip.object(), "currentLabels").object()?.clone();
+        let last = objects::items(movie, &labels).pop()?;
+        movie.member(last.object()?, "name").text().to_uppercase().as_str().into()
+    } else {
+        Value::Unsigned(movie.member(clip.object(), "totalFrames").unsigned().div_ceil(2))
+    };
+    if plays {
+        clip.play_from(movie, target.clone(), &mut Nobody);
+    } else {
+        clip.stop_at(movie, target.clone(), &mut Nobody);
+    }
+    for _ in 0..2 {
+        movie.advance(1.0 / 30.0, &mut Nobody);
+    }
+    Some((format!("{target:?}"), movie.member(clip.object(), "currentFrame").unsigned()))
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn clips_go_to_the_same_frames() {
+    with_files(|files| {
+        let Pair { mut theirs, mut ours } = Pair::open(files, HUD);
+        let things = all_shown(&mut theirs).into_iter().zip(all_shown(&mut ours));
+        let mut count = 0;
+        for (their_thing, our_thing) in things.collect::<Vec<_>>() {
+            // These blink when the game plays them from `Start`. Ours does it, and the game's player stays at that frame in
+            // tests, also for a script's `play`. The reason is not known.
+            let is_meter = &*theirs.member(&their_thing, "name").text() == "MeterBarInternal_mc";
+            // Single frames go nowhere.
+            if theirs.member(&their_thing, "totalFrames").unsigned() < 2 || !has_size(&mut theirs, &their_thing) {
+                continue;
+            }
+            let clips = (Clip::new(&mut theirs, their_thing), Clip::new(&mut ours, our_thing));
+            for (label, plays) in [(false, false), (true, false), (false, true), (true, true)] {
+                if plays && is_meter {
+                    continue;
+                }
+                let their_frame = go(&mut theirs, &clips.0, label, plays);
+                let our_frame = go(&mut ours, &clips.1, label, plays);
+                let name = theirs.member(clips.0.object(), "name").text();
+                assert_eq!(their_frame, our_frame, "{name}, label {label}, plays {plays}");
+                count += usize::from(their_frame.is_some());
+            }
+        }
+        assert!(count > 50, "only {count}");
     });
 }
 

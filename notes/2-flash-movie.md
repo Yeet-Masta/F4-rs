@@ -5,7 +5,7 @@ Work in progress. `f4-flash` needs the patch below in our Ruffle, and does not c
 ## Patch for our Ruffle
 
 ```diff
-From 805356ee1acdb5976f8af5c3969a857725471494 Mon Sep 17 00:00:00 2001
+From 1f59646bf2eaaca436bfbddd8686082b25add91d Mon Sep 17 00:00:00 2001
 From: Yeet-Masta <noreply@anthropic.com>
 Date: Sat, 2 Jan 2027 05:55:13 +0000
 Subject: [PATCH] Let programs work with the objects of a movie, and answer its
@@ -20,10 +20,12 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
  core/src/avm2/globals/__ruffle__/scaleform.as |   9 +
  .../globals/flash/display/display_object.rs   |   8 +-
  core/src/backend/log.rs                       |   3 +
+ core/src/display_object.rs                    |   7 +-
+ core/src/display_object/movie_clip.rs         |  13 +-
  core/src/external.rs                          |   9 +
  core/src/host.rs                              | 372 ++++++++++++++++++
  core/src/lib.rs                               |   1 +
- 8 files changed, 423 insertions(+), 4 deletions(-)
+ 10 files changed, 439 insertions(+), 8 deletions(-)
  create mode 100644 core/src/host.rs
 
 diff --git a/core/src/avm2.rs b/core/src/avm2.rs
@@ -135,6 +137,52 @@ index 1e9a5b0ef..8fb1ba3d4 100644
  }
  
  /// Logging backend that just reroutes traces to the log crate
+diff --git a/core/src/display_object.rs b/core/src/display_object.rs
+index f87acee4e..59d9395e6 100644
+--- a/core/src/display_object.rs
++++ b/core/src/display_object.rs
+@@ -1431,7 +1431,12 @@ pub trait TDisplayObject<'gc>:
+         if let Some(ctr) = self.as_container() {
+             for child in ctr.iter_render_list() {
+                 let matrix = *matrix * child.base().matrix();
+-                bounds = bounds.union(&child.bounds_with_transform(&matrix, mode));
++                let child = child.bounds_with_transform(&matrix, mode);
++                // For scripts of Scaleform, what has no width or no height takes no room in what it is in.
++                let has_area = child.width() != Twips::ZERO && child.height() != Twips::ZERO;
++                if has_area || !matches!(mode, BoundsMode::Script) {
++                    bounds = bounds.union(&child);
++                }
+             }
+         }
+ 
+diff --git a/core/src/display_object/movie_clip.rs b/core/src/display_object/movie_clip.rs
+index 9966c9a9f..0724242d9 100644
+--- a/core/src/display_object/movie_clip.rs
++++ b/core/src/display_object/movie_clip.rs
+@@ -1275,13 +1275,20 @@ impl<'gc> MovieClip<'gc> {
+         _context: &UpdateContext<'gc>,
+     ) -> Option<FrameNumber> {
+         // In AVM1, frame labels are case insensitive (ASCII).
+-        // They are case sensitive in AVM2.
++        // They are case sensitive in AVM2, but not for Scaleform.
+         if self.movie().is_action_script_3() {
+-            self.0
+-                .shared_cell()
++            let shared = self.0.shared_cell();
++            shared
+                 .frame_labels_map
+                 .get(frame_label)
+                 .copied()
++                .or_else(|| {
++                    shared
++                        .frame_labels
++                        .iter()
++                        .find(|(_, label)| label.eq_ignore_case(frame_label))
++                        .map(|(frame, _)| *frame)
++                })
+         } else {
+             let label = frame_label.to_ascii_lowercase();
+             self.0.shared_cell().frame_labels_map.get(&label).copied()
 diff --git a/core/src/external.rs b/core/src/external.rs
 index f8bfb786e..424185bb1 100644
 --- a/core/src/external.rs
