@@ -11,7 +11,7 @@ use super::{
 use crate::{
     BodyKey, Change, METER, Physics, Pose,
     body::Filter,
-    engine::{Engine, Waking},
+    engine::{Engine, Waking, contact::PieceKey},
     query::{Hit, Near, Sought, Sweep},
     shape::Shape,
 };
@@ -34,6 +34,15 @@ pub struct ShapeWalker {
     pub rotation: Quat,
     /// How it wants to move, in meters a second. After a step, it is what came out of that.
     pub velocity: Vec3,
+    /// What it can do.
+    pub gait: Gait,
+    touches: Vec<Touch>,
+    triggers: Vec<BodyPiece>,
+}
+
+/// What a [`ShapeWalker`] can do, and how it goes about it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Gait {
     /// The direction up.
     pub up: Vec3,
     /// How hard it is to slide along what it touches.
@@ -56,8 +65,25 @@ pub struct ShapeWalker {
     pub way_out: f32,
     /// How often it looks around in a step at most.
     pub looks: u32,
-    touches: Vec<Touch>,
-    triggers: Vec<BodyPiece>,
+}
+
+impl Default for Gait {
+    /// The numbers that the original's engine takes if the game says nothing else, but for the direction up.
+    fn default() -> Self {
+        Self {
+            up: Vec3::Z,
+            friction: Friction { sliding: 1.0, ..Friction::default() },
+            gap: 0.05,
+            reach: 0.1,
+            angle_weight: 10.0,
+            top_speed: 10.0,
+            strength: f32::MAX,
+            mass: 0.0,
+            steepest: 0.0,
+            way_out: 1.0,
+            looks: 10,
+        }
+    }
 }
 
 /// Where a [`ShapeWalker`] touches something, or is about to.
@@ -73,27 +99,16 @@ pub struct Touch {
     pub distance: f32,
     /// Which part of the way is before it, if it is only about to touch it.
     pub fraction: f32,
-    /// Which part, triangle or solid piece of the body it is.
-    pub piece: Piece,
+    /// Which piece of the body it is.
+    pub piece: PieceKey,
     /// The part of its own shape.
     pub own_part: Option<u32>,
     /// The number of the surface's [material](crate::shape::Material::surface).
     pub surface: u32,
 }
 
-/// Which piece of a body was met. See [`Hit`] for its numbers.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub struct Piece {
-    /// The part of a compound.
-    pub part: Option<u32>,
-    /// The triangle.
-    pub triangle: Option<u32>,
-    /// The solid shape among triangles.
-    pub solid: Option<u32>,
-}
-
 /// A piece of a trigger.
-type BodyPiece = (BodyKey, Piece);
+type BodyPiece = (BodyKey, PieceKey);
 
 /// Something that somebody pushes as they walk into it.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -169,8 +184,8 @@ mod likeness {
 }
 
 impl ShapeWalker {
-    /// The numbers that the original's engine takes if the game says nothing else.
-    pub fn new(shape: Arc<Shape>, filter: Filter) -> Self {
+    /// Somebody at the origin who stands still.
+    pub fn new(shape: Arc<Shape>, filter: Filter, gait: Gait) -> Self {
         Self {
             shape,
             filter,
@@ -178,17 +193,7 @@ impl ShapeWalker {
             position: Vec3::ZERO,
             rotation: Quat::IDENTITY,
             velocity: Vec3::ZERO,
-            up: Vec3::Z,
-            friction: Friction { sliding: 1.0, ..Friction::default() },
-            gap: 0.05,
-            reach: 0.1,
-            angle_weight: 10.0,
-            top_speed: 10.0,
-            strength: f32::MAX,
-            mass: 0.0,
-            steepest: 0.0,
-            way_out: 1.0,
-            looks: 10,
+            gait,
             touches: Vec::new(),
             triggers: Vec::new(),
         }
@@ -229,7 +234,7 @@ impl ShapeWalker {
         let mut last_way = self.velocity * seconds;
         self.drop_gone(engine, notices);
         let mut looks = 0;
-        while left > f32::EPSILON && looks < self.looks {
+        while left > f32::EPSILON && looks < self.gait.looks {
             looks += 1;
             let (ahead, triggers) = self.look_ahead(engine, last_way);
             let around = self.look_around(engine);
@@ -240,10 +245,10 @@ impl ShapeWalker {
             let speed = self.velocity.length();
             let wish = Wish {
                 velocity: self.velocity,
-                up: self.up,
-                top_speed: self.top_speed,
+                up: self.gait.up,
+                top_speed: self.gait.top_speed,
                 seconds: left,
-                least_seconds: if speed == 0.0 { 0.0 } else { self.gap * 0.5 / speed },
+                least_seconds: if speed == 0.0 { 0.0 } else { self.gait.gap * 0.5 / speed },
             };
             manners.arrange(engine, &self.touches, &wish, &mut surfaces);
             let glide = glide(&surfaces, &wish);
@@ -256,7 +261,7 @@ impl ShapeWalker {
             let part = met.map_or(1.0, |met| {
                 let length = way.length();
                 let steepness = -met.normal.dot(way) / length;
-                (met.fraction - self.gap / steepness / length).clamp(0.0, 1.0)
+                (met.fraction - self.gait.gap / steepness / length).clamp(0.0, 1.0)
             });
             self.position += way * part;
             left -= glide.seconds * part;
@@ -278,7 +283,13 @@ impl ShapeWalker {
             return Ground::default();
         }
         let mut surfaces = self.surfaces(engine, 0.0);
-        let wish = Wish { velocity: down, up: self.up, top_speed: self.top_speed, seconds: STEP, least_seconds: STEP };
+        let wish = Wish {
+            velocity: down,
+            up: self.gait.up,
+            top_speed: self.gait.top_speed,
+            seconds: STEP,
+            least_seconds: STEP,
+        };
         manners.arrange(engine, &self.touches, &wish, &mut surfaces);
         // Whether something carries them does not depend on how it moves.
         let velocities: Vec<_> = surfaces.iter_mut().map(|surface| std::mem::take(&mut surface.velocity)).collect();
@@ -296,7 +307,7 @@ impl ShapeWalker {
         }
         let is_steep = glide.velocity.length_squared() >= NOTHING && {
             let sine = down.dot(glide.velocity.normalize());
-            1.0 - sine * sine < self.steepest * self.steepest
+            1.0 - sine * sine < self.gait.steepest * self.gait.steepest
         };
         Ground {
             hold: if is_steep { Hold::Slides } else { Hold::Stands },
@@ -328,40 +339,63 @@ impl ShapeWalker {
     }
 
     /// What it meets on a way, the first before the others, and the triggers among that.
-    fn look_ahead(&self, engine: &Engine, way: Vec3) -> (Vec<Touch>, Vec<Touch>) {
+    fn look_ahead(&self, engine: &mut Engine, way: Vec3) -> (Vec<Touch>, Vec<Touch>) {
         let (mut touches, mut hits) = (Vec::new(), Vec::new());
         let length = way.length();
         for (own_part, shape, from) in self.parts() {
             hits.clear();
             let to = from.position + way * METER;
             engine.world.sweep_all(&Sweep { shape, from, to, sought: self.sought() }, &mut hits);
-            touches.extend(hits.iter().map(|hit| {
-                let fraction = if length == 0.0 { 0.0 } else { hit.distance / METER / length };
-                Touch { fraction, distance: -hit.normal.dot(way) * fraction, ..touch(hit, own_part) }
-            }));
+            self.take(engine, own_part, &hits, &mut touches);
         }
-        touches.retain(|touch| Some(touch.body) != self.body);
+        for touch in &mut touches {
+            touch.fraction = if length == 0.0 { 0.0 } else { touch.distance / length };
+            touch.distance = -touch.normal.dot(way) * touch.fraction;
+        }
         touches.sort_by(|one, other| one.fraction.total_cmp(&other.fraction));
         touches.into_iter().partition(|touch| !engine.triggers.contains(&touch.body))
     }
 
     /// What is so near that it touches it where it stands. Triggers are not among that.
-    fn look_around(&self, engine: &Engine) -> Vec<Touch> {
+    fn look_around(&self, engine: &mut Engine) -> Vec<Touch> {
         let (mut touches, mut hits) = (Vec::new(), Vec::new());
-        let distance = (self.gap + self.reach) * METER;
+        let distance = (self.gait.gap + self.gait.reach) * METER;
         for (own_part, shape, pose) in self.parts() {
             hits.clear();
             engine.world.closest(&Near { shape, pose, distance, sought: self.sought() }, &mut hits);
-            touches.extend(hits.iter().map(|hit| touch(hit, own_part)));
+            self.take(engine, own_part, &hits, &mut touches);
         }
-        touches.retain(|touch| Some(touch.body) != self.body && !engine.triggers.contains(&touch.body));
+        touches.retain(|touch| !engine.triggers.contains(&touch.body));
         touches
+    }
+
+    /// Turns hits of one of its parts, of which the nearest come first, into touches. Of two triangles that are one piece, only
+    /// the nearer one counts, as the other one is only met at the line between them.
+    fn take(&self, engine: &mut Engine, own_part: Option<u32>, hits: &[Hit], touches: &mut Vec<Touch>) {
+        let first = touches.len();
+        for hit in hits.iter().filter(|hit| Some(hit.body) != self.body) {
+            let Some((shape, _)) = engine.world.shape(hit.body) else { continue };
+            let piece = engine.contacts.piece_of(shape, hit);
+            if touches[first..].iter().any(|touch| (touch.body, touch.piece) == (hit.body, piece)) {
+                continue;
+            }
+            touches.push(Touch {
+                body: hit.body,
+                point: hit.point / METER,
+                normal: hit.normal,
+                distance: hit.distance / METER,
+                fraction: 0.0,
+                piece,
+                own_part,
+                surface: hit.surface,
+            });
+        }
     }
 
     /// Looks at a way that it did not look at before, and returns the first thing there that it does not touch yet.
     fn look_where_it_goes(
         &mut self,
-        engine: &Engine,
+        engine: &mut Engine,
         way: Vec3,
         seen: &mut Vec<Seen>,
         notices: &mut Vec<Notice>,
@@ -393,7 +427,7 @@ impl ShapeWalker {
         if one.body != other.body {
             return likeness::OTHER_BODY;
         }
-        let angle = (1.0 - one.normal.dot(other.normal)) * (self.angle_weight * self.angle_weight);
+        let angle = (1.0 - one.normal.dot(other.normal)) * (self.gait.angle_weight * self.gait.angle_weight);
         let distance = one.distance - other.distance;
         let [one, other] = [one, other].map(|touch| engine.velocity_at(touch.body, touch.point));
         one.distance_squared(other) * OF_SPEED + angle * OF_ANGLE + distance * distance
@@ -465,9 +499,9 @@ impl ShapeWalker {
         let mut surfaces: Vec<_> = self.touches.iter().map(|touch| self.surface(engine, touch, gone)).collect();
         for place in 0..surfaces.len() {
             let slope = surfaces[place];
-            let rise = slope.normal.dot(self.up);
-            if rise > LEAST_RISE && rise < self.steepest {
-                surfaces.push(Surface { normal: (slope.normal - self.up * rise).normalize_or_zero(), ..slope });
+            let rise = slope.normal.dot(self.gait.up);
+            if rise > LEAST_RISE && rise < self.gait.steepest {
+                surfaces.push(Surface { normal: (slope.normal - self.gait.up * rise).normalize_or_zero(), ..slope });
             }
         }
         surfaces
@@ -482,13 +516,13 @@ impl ShapeWalker {
             // As in the original, its turning is taken around the axes of the world, although it is around its own.
             Some(motion) => motion.last_spin.cross(touch.point - motion.center) + motion.last_velocity,
         };
-        let room = touch.distance - self.gap - touch.normal.dot(velocity) * gone;
-        let surface = Surface { normal: touch.normal, room, velocity, friction: self.friction, firmness };
+        let room = touch.distance - self.gait.gap - touch.normal.dot(velocity) * gone;
+        let surface = Surface { normal: touch.normal, room, velocity, friction: self.gait.friction, firmness };
         if room >= -f32::EPSILON {
             return surface;
         }
         // What is too near pushes them away.
-        Surface { room: 0.0, velocity: velocity - touch.normal * (self.way_out * room), ..surface }
+        Surface { room: 0.0, velocity: velocity - touch.normal * (self.gait.way_out * room), ..surface }
     }
 
     /// Pushes what it touches, and tells whom it met.
@@ -520,13 +554,13 @@ impl ShapeWalker {
         let push = if change < 0.0 {
             let arm = motion.axes.conjugate() * (point - motion.center).cross(normal);
             let give = (arm * arm * motion.inverse_inertia).element_sum() + motion.inverse_mass;
-            (change / give).max(-self.strength * seconds)
+            (change / give).max(-self.gait.strength * seconds)
         } else {
             0.0
         };
         // Its weight rests on what is below.
         let fall = (engine.gravity * seconds).dot(normal) - apart.min(0.0);
-        let weight = if fall < -f32::EPSILON { fall * self.mass } else { 0.0 };
+        let weight = if fall < -f32::EPSILON { fall * self.gait.mass } else { 0.0 };
         Some(normal * (push + weight))
     }
 
@@ -586,19 +620,5 @@ fn see(seen: &mut Vec<Seen>, triggers: &[Touch], until: f32) {
             Some(known) => known.is_last = true,
             None => seen.push(Seen { trigger, is_last: true }),
         }
-    }
-}
-
-/// What a question found, in meters.
-fn touch(hit: &Hit, own_part: Option<u32>) -> Touch {
-    Touch {
-        body: hit.body,
-        point: hit.point / METER,
-        normal: hit.normal,
-        distance: hit.distance / METER,
-        fraction: 0.0,
-        piece: Piece { part: hit.part, triangle: hit.triangle, solid: hit.solid },
-        own_part,
-        surface: hit.surface,
     }
 }

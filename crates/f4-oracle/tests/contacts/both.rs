@@ -74,7 +74,7 @@ fn with_whole_capsules(shape: &Arc<Shape>) -> Arc<Shape> {
 }
 
 /// The meshes of the game whose names fit, as far as they have a single body that fits too.
-fn samples_of(
+pub fn samples_of(
     game: &Game,
     every: usize,
     fits_name: impl Fn(&str) -> bool,
