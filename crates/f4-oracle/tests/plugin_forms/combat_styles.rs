@@ -37,9 +37,12 @@ unsafe extern "win64" fn print(
     COLUMNS.with_borrow_mut(|columns| columns[column as usize].push(text));
 }
 
+/// A number of a style.
+type Number = fn(&CombatStyle) -> f32;
+
 /// The numbers that the game has a function for, with its address.
 #[rustfmt::skip]
-const NUMBERS: [(usize, fn(&CombatStyle) -> f32); 34] = [
+const NUMBERS: [(usize, Number); 34] = [
     (0x1_4030_e920, |style| style.general.offensive),
     (0x1_4030_e930, |style| style.general.defensive),
     (0x1_4030_e940, |style| style.general.group_offensive),

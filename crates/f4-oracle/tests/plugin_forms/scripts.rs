@@ -228,7 +228,7 @@ impl<'a> Policy<'a> {
         type Load = unsafe extern "win64" fn(usize, u64, usize, *mut Storage);
         // SAFETY: the signature is that of the original, and the objects have all that it uses of them.
         unsafe {
-            self.game.function::<Load>(0x1_426e_40e0)(self.address, handle, self.numbers, &mut storage(data.to_vec()))
+            self.game.function::<Load>(0x1_426e_40e0)(self.address, handle, self.numbers, &mut storage(data.to_vec()));
         }
     }
 

@@ -148,6 +148,43 @@ fn same_box(ours: Option<Bounds>, theirs: Option<Bounds>) -> bool {
     }
 }
 
+/// Compares the nodes for stages of damage, and gives how many there are of both kinds.
+fn same_nodes(game: &Game, mesh: &Nif, ours: &[Link], scene: usize, theirs: &[SceneObject<'_>]) -> [usize; 2] {
+    let mut nodes = [0; 2];
+    for (kind, (part, address)) in
+        [(StagePart::Blast, 0x1_4013_bb60), (StagePart::Look, 0x1_4013_bf40)].into_iter().enumerate()
+    {
+        for stage in 0..5 {
+            let mut found = [0_usize; 3];
+            // SAFETY: the signature of `FindBlastNodes` and `FindDamageStageNodes`, and the array that they fill.
+            let found: Vec<usize> = unsafe {
+                game.function::<unsafe extern "win64" fn(usize, usize, u32, *mut usize)>(address)(
+                    0,
+                    scene,
+                    stage,
+                    found.as_mut_ptr(),
+                );
+                GameForm { address: found.as_ptr().addr() }.array(0)
+            };
+            let place = |address: &usize| ours[theirs.iter().position(|one| one.address() == *address).unwrap()];
+            let found: Vec<_> = found.iter().map(place).collect();
+            assert_eq!(nodes_for_stage(mesh, ours[0], part, stage), found);
+            nodes[kind] += found.len();
+        }
+    }
+    nodes
+}
+
+/// Where a model is, and how it is turned and scaled.
+fn place_of_model(random: &mut Random) -> Transform {
+    let mut number = || random.below(600) as f32 * 0.01;
+    Transform {
+        rotation: Mat3::from_euler(EulerRot::XYZ, number(), number(), number()),
+        translation: Vec3::new(number(), number(), number()) * 50.0,
+        scale: 0.5 + number(),
+    }
+}
+
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn models_are_as_large_and_break_the_same() {
@@ -202,17 +239,7 @@ fn models_are_as_large_and_break_the_same() {
             SHOWS_MARKERS.set(with_markers);
             let mut form = Memory::new();
             form.set(0, functions.as_ptr());
-            let place = if random.below(2) == 0 {
-                Transform::IDENTITY
-            } else {
-                let mut number = || random.below(600) as f32 * 0.01;
-                let rotation = Mat3::from_euler(EulerRot::XYZ, number(), number(), number());
-                Transform {
-                    rotation,
-                    translation: Vec3::new(number(), number(), number()) * 50.0,
-                    scale: 0.5 + number(),
-                }
-            };
+            let place = if random.below(2) == 0 { Transform::IDENTITY } else { place_of_model(&mut random) };
             let mut memory = Memory::new();
             memory.set_transform(0, &place);
             let (rotation, at) = (Rotation(memory.get(0)), memory.get::<[f32; 3]>(0x30));
@@ -259,26 +286,8 @@ fn models_are_as_large_and_break_the_same() {
             written += usize::from(mesh.blocks.iter().any(|block| matches!(block, Block::BSBound(_))));
         }
 
-        for (kind, (part, address)) in
-            [(StagePart::Blast, 0x1_4013_bb60), (StagePart::Look, 0x1_4013_bf40)].into_iter().enumerate()
-        {
-            for stage in 0..5 {
-                let mut found = [0_usize; 3];
-                // SAFETY: the signature of `FindBlastNodes` and `FindDamageStageNodes`, and the array that they fill.
-                let found: Vec<usize> = unsafe {
-                    game.function::<unsafe extern "win64" fn(usize, usize, u32, *mut usize)>(address)(
-                        0,
-                        scene.address(),
-                        stage,
-                        found.as_mut_ptr(),
-                    );
-                    GameForm { address: found.as_ptr().addr() }.array(0)
-                };
-                let place = |address: &usize| ours[theirs.iter().position(|one| one.address() == *address).unwrap()];
-                let found: Vec<_> = found.iter().map(place).collect();
-                assert_eq!(nodes_for_stage(&mesh, root, part, stage), found, "{path}");
-                nodes[kind] += found.len();
-            }
+        for (count, found) in nodes.iter_mut().zip(same_nodes(&game, &mesh, &ours, scene.address(), &theirs)) {
+            *count += found;
         }
     }
     println!("{} meshes, {boxes} boxes, {largest} without an end, {written} written, {nodes:?} nodes", meshes.len());
