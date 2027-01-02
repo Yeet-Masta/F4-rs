@@ -487,6 +487,8 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | New particles on a large body, for effects that go by its size | Looks for the ages of the additional ones behind the end of the list | The ages start over | Nobody | `large_bodies_get_more_particles` in `crates/f4-scene/src/particles/emit.rs` |
 | Who thinks in a frame among those far away | Two threads share the lists, so the order is another one each time | One after the other: middle high, middle low, low | Nobody | `the_same_crowd_walks_through_cells` compares each list |
 | When a cell goes away and somebody cannot change | Begins with the whole cell again | Goes on with the next one | Nobody | None: only read |
+| JSON with more than 1,000 values in each other | ends the program | an error | nobody | `json::tests::has_a_limit_for_depth` |
+| A lone second half of a letter (`\udc00`) | bytes that are no text | `U+FFFD` | nobody | `json::tests::letters_can_have_two_numbers` |
 
 ## Found, and not changed yet
 

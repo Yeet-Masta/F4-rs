@@ -392,6 +392,7 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **What the HUD tells** (`2-hud-messages`): messages in the corner, news of quests, places, experience and perks, help, and subtitles. With `2-hud-meters` and `2-hud-compass`, all parts of the HUD are there but for what one looks at. A HUD with all of them comes next.
 - **How closely somebody is looked at** (`2-ai-levels`): who thinks in which frame, by where they are; the lists of those close and far away, who is near the player, and effects that end by themselves. Nobody has it think about real people yet.
 - **Particles that follow** (`2-particle-forces`): animations that change particles, skins that let them go, things that move and take them along, and flames that many places share. `f4 view` does not draw these yet.
+- **JSON as the game reads it** (`2-json`): with comments, loose numbers and names that come twice, for materials, segments of meshes and bones of bodies. Their readers still use `serde_json` alone.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting
