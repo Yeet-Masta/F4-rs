@@ -375,76 +375,76 @@ address,status,rust_path,note
 0x142050360,generated,,
 0x1420f0190,dropped,,nothing in the executable refers to it
 0x1420f01f0,generated,,
-0x1420f0290,todo,,
-0x1420f03c0,todo,,
-0x1420f0470,todo,,
-0x1420f0490,todo,,
-0x1420f0560,todo,,
-0x1420f05c0,todo,,
+0x1420f0290,ported,f4_ui::objects::hook::Hook::install,crates/f4-oracle/tests/scaleform/objects/buttons.rs::the_bar_shows_the_same_buttons
+0x1420f03c0,ported,f4_ui::objects::hook::Hook::remove,crates/f4-oracle/tests/scaleform/objects/buttons.rs::the_bar_shows_the_same_buttons
+0x1420f0470,ported,f4_ui::buttons::MenuBar::call,crates/f4-oracle/tests/scaleform/objects/buttons.rs::the_bar_shows_the_same_buttons
+0x1420f0490,ported,f4_ui::objects::hook::Hook::install,crates/f4-oracle/tests/scaleform/objects/buttons.rs::the_bar_shows_the_same_buttons
+0x1420f0560,ported,f4_ui::objects::hook::Hook::remove,crates/f4-oracle/tests/scaleform/objects/buttons.rs::the_bar_shows_the_same_buttons
+0x1420f05c0,generated,f4_ui::objects::hook::Hook,
 0x1420f0640,generated,,
-0x1420f0690,todo,,
-0x1420f06d0,todo,,
-0x1420f0710,todo,,
-0x1420f0780,todo,,
-0x1420f07f0,todo,,
-0x1420f0840,todo,,
+0x1420f0690,generated,f4_ui::movie::Movie,
+0x1420f06d0,generated,f4_ui::movie::Value,
+0x1420f0710,ported,f4_ui::movie::Movie::construct,crates/f4-oracle/tests/scaleform/objects/buttons.rs::the_bar_shows_the_same_buttons
+0x1420f0780,generated,f4_ui::movie::Value,
+0x1420f07f0,ported,f4_ui::objects::Clip::at,crates/f4-oracle/tests/scaleform/objects/buttons.rs::the_bar_shows_the_same_buttons
+0x1420f0840,ported,f4_ui::objects::Clip::part,crates/f4-oracle/tests/scaleform/objects/buttons.rs::the_bar_shows_the_same_buttons
 0x1420f0880,dropped,,nothing in the executable refers to it
-0x1420f08d0,todo,,
-0x1420f0a60,todo,,
-0x1420f0aa0,todo,,
-0x1420f0ae0,todo,,
-0x1420f0b10,todo,,
-0x1420f0b50,todo,,
+0x1420f08d0,ported,f4_ui::movie::decode,crates/f4-oracle/tests/scaleform/objects.rs::text_from_bytes_is_shown_the_same
+0x1420f0a60,generated,f4_ui::movie::Movie,
+0x1420f0aa0,generated,f4_ui::movie::Movie,
+0x1420f0ae0,generated,f4_ui::movie::Movie,
+0x1420f0b10,generated,f4_ui::movie::Movie,
+0x1420f0b50,generated,f4_ui::movie::Movie,
 0x1420f0b90,dropped,,nothing in the executable refers to it
-0x1420f0bd0,todo,,
-0x1420f0c80,todo,,
-0x1420f0d00,todo,,
-0x1420f0dc0,todo,,
-0x1420f0e00,todo,,
-0x1420f0e30,todo,,
-0x1420f0ea0,todo,,
-0x1420f0f10,todo,,
-0x1420f0f90,todo,,
-0x1420f1020,todo,,
-0x1420f10c0,todo,,
-0x1420f1130,todo,,
-0x1420f11a0,todo,,
-0x1420f1210,todo,,
-0x1420f1280,todo,,
-0x1420f1300,todo,,
-0x1420f13a0,todo,,
-0x1420f13b0,todo,,
+0x1420f0bd0,ported,f4_ui::objects::items,crates/f4-oracle/tests/scaleform/objects.rs::lists_are_filled_and_emptied_the_same
+0x1420f0c80,ported,f4_ui::objects::clear,crates/f4-oracle/tests/scaleform/objects.rs::lists_are_filled_and_emptied_the_same
+0x1420f0d00,ported,f4_ui::objects::push,crates/f4-oracle/tests/scaleform/objects.rs::lists_are_filled_and_emptied_the_same
+0x1420f0dc0,generated,f4_ui::movie::Movie,
+0x1420f0e00,ported,f4_ui::objects::find,crates/f4-oracle/tests/scaleform/objects.rs::paths_lead_to_the_same_things
+0x1420f0e30,ported,f4_ui::movie::Value::text,crates/f4-oracle/tests/scaleform/objects.rs::values_of_objects_are_read_the_same
+0x1420f0ea0,ported,f4_ui::movie::Value::is_true,crates/f4-oracle/tests/scaleform/objects.rs::values_of_objects_are_read_the_same
+0x1420f0f10,ported,f4_ui::movie::Value::integer,crates/f4-oracle/tests/scaleform/objects.rs::values_of_objects_are_read_the_same
+0x1420f0f90,ported,f4_ui::movie::Value::unsigned,crates/f4-oracle/tests/scaleform/objects.rs::values_of_objects_are_read_the_same
+0x1420f1020,ported,f4_ui::movie::Value::number,crates/f4-oracle/tests/scaleform/objects.rs::values_of_objects_are_read_the_same
+0x1420f10c0,ported,f4_ui::movie::Movie::set_member,crates/f4-oracle/tests/scaleform/objects.rs::values_of_objects_are_set_the_same
+0x1420f1130,ported,f4_ui::movie::Movie::set_member,crates/f4-oracle/tests/scaleform/objects.rs::values_of_objects_are_set_the_same
+0x1420f11a0,ported,f4_ui::movie::Movie::set_member,crates/f4-oracle/tests/scaleform/objects.rs::values_of_objects_are_set_the_same
+0x1420f1210,ported,f4_ui::movie::Movie::set_member,crates/f4-oracle/tests/scaleform/objects.rs::values_of_objects_are_set_the_same
+0x1420f1280,ported,f4_ui::movie::Movie::set_member,crates/f4-oracle/tests/scaleform/objects.rs::values_of_objects_are_set_the_same
+0x1420f1300,ported,f4_ui::objects::items,crates/f4-oracle/tests/scaleform/objects.rs::lists_are_filled_and_emptied_the_same
+0x1420f13a0,dropped,,a pointer into Scaleform; here the movie is at hand where its objects are
+0x1420f13b0,ported,f4_ui::objects::find,crates/f4-oracle/tests/scaleform/objects.rs::paths_lead_to_the_same_things
 0x1420f1540,dropped,,nothing in the executable refers to it
 0x1420f1570,dropped,,nothing in the executable refers to it
-0x1420f15d0,todo,,
+0x1420f15d0,ported,f4_ui::objects::clear,crates/f4-oracle/tests/scaleform/objects.rs::lists_are_filled_and_emptied_the_same
 0x1420f1690,dropped,,nothing in the executable refers to it
 0x1420f16b0,dropped,,nothing in the executable refers to it
-0x1420f16d0,todo,,
-0x1420f1770,todo,,
-0x1420f1890,todo,,
-0x1420f19b0,todo,,
-0x1420f1ad0,todo,,
-0x1420f1bf0,todo,,
-0x1420f1c20,todo,,
-0x1420f1c90,todo,,
-0x1420f1cf0,todo,,
-0x1420f1d10,todo,,
-0x1420f1d40,todo,,
-0x1420f1d90,todo,,
-0x1420f1de0,todo,,
-0x1420f1e00,todo,,
-0x1420f1e70,todo,,
-0x1420f1e90,todo,,
-0x1420f1f40,todo,,
-0x1420f1fd0,todo,,
-0x1420f2040,dropped,,nothing in the executable refers to it
-0x1420f20d0,todo,,
-0x1420f21b0,todo,,
-0x1420f2360,todo,,
-0x1420f2720,todo,,
-0x1420f2990,todo,,
-0x1420f2be0,todo,,
-0x1420f2c90,todo,,
+0x1420f16d0,generated,f4_ui::objects::color::Colored,
+0x1420f1770,ported,f4_ui::objects::color::Colored::new,crates/f4-oracle/tests/scaleform/objects.rs::the_same_areas_are_colored
+0x1420f1890,ported,f4_ui::objects::color::Colored::new,crates/f4-oracle/tests/scaleform/objects.rs::the_same_areas_are_colored
+0x1420f19b0,ported,f4_ui::objects::color::Colored::new,crates/f4-oracle/tests/scaleform/objects.rs::the_same_areas_are_colored
+0x1420f1ad0,ported,f4_ui::objects::color::Colored::new,crates/f4-oracle/tests/scaleform/objects.rs::the_same_areas_are_colored
+0x1420f1bf0,ported,f4_ui::objects::color::Colored::colored_areas,crates/f4-oracle/tests/scaleform/objects.rs::the_same_areas_are_colored
+0x1420f1c20,ported,f4_ui::objects::color::Colored::shade,crates/f4-oracle/tests/scaleform/objects.rs::the_same_areas_are_colored
+0x1420f1c90,ported,f4_ui::objects::color::Colored::shade,crates/f4-oracle/tests/scaleform/objects.rs::the_same_areas_are_colored
+0x1420f1cf0,ported,f4_ui::objects::color::Colored,crates/f4-oracle/tests/scaleform/objects.rs::the_same_areas_are_colored
+0x1420f1d10,ported,f4_ui::objects::color::Colored::set_shaded,crates/f4-oracle/tests/scaleform/objects.rs::the_same_areas_are_colored
+0x1420f1d40,ported,f4_ui::objects::color::Colored::paint,crates/f4-oracle/tests/scaleform/objects.rs::things_change_as_in_the_game
+0x1420f1d90,ported,f4_ui::objects::color::Colored::paint,crates/f4-oracle/tests/scaleform/objects.rs::things_change_as_in_the_game
+0x1420f1de0,ported,f4_ui::objects::color::Colored::paint,crates/f4-oracle/tests/scaleform/objects.rs::things_change_as_in_the_game
+0x1420f1e00,ported,f4_ui::objects::color::from_bytes,crates/f4-oracle/tests/scaleform/objects.rs::things_change_as_in_the_game
+0x1420f1e70,ported,f4_ui::objects::color::Colored,crates/f4-oracle/tests/scaleform/objects.rs::the_same_areas_are_colored
+0x1420f1e90,ported,f4_ui::objects::Clip::is_seen,crates/f4-oracle/tests/scaleform/objects.rs::the_same_areas_are_colored
+0x1420f1f40,ported,f4_ui::objects::color::Colored::recolor,crates/f4-oracle/tests/scaleform/objects.rs::the_same_areas_are_colored
+0x1420f1fd0,ported,f4_ui::objects::color::Colored::recolor,crates/f4-oracle/tests/scaleform/objects.rs::the_same_areas_are_colored
+0x1420f2040,ported,f4_ui::objects::color::Colored::new,crates/f4-oracle/tests/scaleform/objects.rs::the_same_areas_are_colored
+0x1420f20d0,ported,f4_ui::objects::color::Colored::collect_smallest,crates/f4-oracle/tests/scaleform/objects.rs::the_same_areas_are_colored
+0x1420f21b0,ported,f4_ui::objects::color::Frame::place_of,crates/f4-oracle/tests/scaleform/objects.rs::the_same_areas_are_colored
+0x1420f2360,ported,f4_ui::objects::color::Colored::colored_areas,crates/f4-oracle/tests/scaleform/objects.rs::the_same_areas_are_colored
+0x1420f2720,ported,f4_ui::objects::color::Colored::shaded_areas,crates/f4-oracle/tests/scaleform/objects.rs::the_same_areas_are_colored
+0x1420f2990,ported,f4_ui::objects::color::Colored::paint,crates/f4-oracle/tests/scaleform/objects.rs::things_change_as_in_the_game
+0x1420f2be0,ported,f4_ui::objects::color::GameColors::backdrop,crates/f4-oracle/tests/scaleform/objects.rs::the_same_areas_are_colored
+0x1420f2c90,ported,f4_ui::objects::color::GameColors::tint,crates/f4-oracle/tests/scaleform/objects.rs::things_change_as_in_the_game
 0x1420f2d90,dropped,,nothing in the executable refers to it
 0x1420f2de0,dropped,,nothing in the executable refers to it
 0x1420f2e40,dropped,,nothing in the executable refers to it
@@ -462,7 +462,7 @@ address,status,rust_path,note
 0x1420f33c0,merged,,0x140a00870
 0x1420f3590,dropped,,nothing in the executable refers to it
 0x1420f3600,generated,,
-0x1420f36a0,todo,,
+0x1420f36a0,generated,f4_ui::objects::color::Colored,
 0x1420f37f0,dropped,,nothing in the executable refers to it
 0x1420f38e0,generated,,
 0x1420f3930,generated,,
@@ -484,45 +484,45 @@ address,status,rust_path,note
 0x1420f44a0,generated,,
 0x1420f4550,merged,,0x140a02c50
 0x1420f4720,dropped,,nothing in the executable refers to it
-0x14210cf40,todo,,
-0x14210d040,todo,,
+0x14210cf40,generated,f4_ui::objects::Clip,
+0x14210d040,ported,f4_ui::objects::Clip::attach,crates/f4-oracle/tests/scaleform/objects.rs::new_things_are_put_in_and_taken_out_the_same
 0x14210d180,dropped,,nothing in the executable refers to it
-0x14210d1c0,todo,,
-0x14210d240,todo,,
-0x14210d2c0,todo,,
-0x14210d340,todo,,
-0x14210d400,todo,,
-0x14210d4d0,todo,,
-0x14210d590,todo,,
-0x14210d600,todo,,
-0x14210d620,todo,,
-0x14210d640,todo,,
-0x14210d660,todo,,
-0x14210d680,todo,,
-0x14210d730,dropped,,nothing in the executable refers to it
-0x14210d7e0,todo,,
-0x14210db50,todo,,
-0x14210db60,todo,,
-0x14210db90,todo,,
-0x14210dbe0,todo,,
-0x14210dd70,todo,,
-0x14210ddb0,todo,,
-0x14210ddf0,todo,,
-0x14210de30,todo,,
-0x14210de70,todo,,
-0x14210deb0,todo,,
-0x14210def0,todo,,
-0x14210dfb0,todo,,
+0x14210d1c0,ported,f4_ui::objects::Clip::new,crates/f4-oracle/tests/scaleform/objects.rs::things_change_as_in_the_game
+0x14210d240,ported,f4_ui::objects::Clip::part,crates/f4-oracle/tests/scaleform/objects/buttons.rs::the_bar_shows_the_same_buttons
+0x14210d2c0,ported,f4_ui::objects::Clip::at,crates/f4-oracle/tests/scaleform/objects/buttons.rs::the_bar_shows_the_same_buttons
+0x14210d340,ported,f4_ui::objects::Clip::attach,crates/f4-oracle/tests/scaleform/objects.rs::new_things_are_put_in_and_taken_out_the_same
+0x14210d400,ported,f4_ui::objects::Clip::detach,crates/f4-oracle/tests/scaleform/objects.rs::new_things_are_put_in_and_taken_out_the_same
+0x14210d4d0,ported,f4_ui::objects::Clip::attach,crates/f4-oracle/tests/scaleform/objects.rs::new_things_are_put_in_and_taken_out_the_same
+0x14210d590,ported,f4_ui::objects::Clip::detach,crates/f4-oracle/tests/scaleform/objects.rs::new_things_are_put_in_and_taken_out_the_same
+0x14210d600,ported,f4_ui::objects::Clip::play_from,crates/f4-oracle/tests/scaleform/objects.rs::things_change_as_in_the_game
+0x14210d620,ported,f4_ui::objects::Clip::stop_at,crates/f4-oracle/tests/scaleform/objects.rs::things_change_as_in_the_game
+0x14210d640,ported,f4_ui::objects::Clip::play_from,crates/f4-oracle/tests/scaleform/objects.rs::things_change_as_in_the_game
+0x14210d660,ported,f4_ui::objects::Clip::stop_at,crates/f4-oracle/tests/scaleform/objects.rs::things_change_as_in_the_game
+0x14210d680,ported,f4_ui::objects::Clip::show_text,crates/f4-oracle/tests/scaleform/objects.rs::things_change_as_in_the_game
+0x14210d730,ported,f4_ui::objects::Clip::show_html,crates/f4-oracle/tests/scaleform/objects.rs::things_change_as_in_the_game
+0x14210d7e0,ported,f4_ui::objects::Clip::bounds,crates/f4-oracle/tests/scaleform/objects.rs::the_same_areas_are_colored
+0x14210db50,dropped,,a pointer into Scaleform; here the movie is at hand where its objects are
+0x14210db60,ported,f4_ui::objects::color::Colored::shaded_areas,crates/f4-oracle/tests/scaleform/objects.rs::the_same_areas_are_colored
+0x14210db90,ported,f4_ui::objects::Clip::blended_alpha,crates/f4-oracle/tests/scaleform/objects.rs::the_same_areas_are_colored
+0x14210dbe0,ported,f4_ui::objects::Clip::placement,crates/f4-oracle/tests/scaleform/objects.rs::things_change_as_in_the_game
+0x14210dd70,ported,f4_ui::objects::Clip::place,crates/f4-oracle/tests/scaleform/objects.rs::things_change_as_in_the_game
+0x14210ddb0,ported,f4_ui::objects::Clip::place,crates/f4-oracle/tests/scaleform/objects.rs::things_change_as_in_the_game
+0x14210ddf0,ported,f4_ui::objects::Clip::place,crates/f4-oracle/tests/scaleform/objects.rs::things_change_as_in_the_game
+0x14210de30,ported,f4_ui::objects::Clip::place,crates/f4-oracle/tests/scaleform/objects.rs::things_change_as_in_the_game
+0x14210de70,ported,f4_ui::objects::Clip::place,crates/f4-oracle/tests/scaleform/objects.rs::things_change_as_in_the_game
+0x14210deb0,ported,f4_ui::objects::Clip::place,crates/f4-oracle/tests/scaleform/objects.rs::things_change_as_in_the_game
+0x14210def0,ported,f4_ui::objects::Placement::set_alpha,crates/f4-oracle/tests/scaleform/objects.rs::things_change_as_in_the_game
+0x14210dfb0,ported,f4_ui::objects::Clip::place,crates/f4-oracle/tests/scaleform/objects.rs::things_change_as_in_the_game
 0x14210dfd0,dropped,,nothing in the executable refers to it
 0x14210e020,dropped,,nothing in the executable refers to it
 0x14210e070,dropped,,nothing in the executable refers to it
 0x14210e0c0,dropped,,nothing in the executable refers to it
 0x14210e110,dropped,,nothing in the executable refers to it
-0x14210e1a0,todo,,
-0x14210e230,todo,,
+0x14210e1a0,ported,f4_ui::objects::Clip::scale_for_height,crates/f4-oracle/tests/scaleform/objects.rs::things_change_as_in_the_game
+0x14210e230,ported,f4_ui::objects::Clip::align,crates/f4-oracle/tests/scaleform/objects.rs::things_change_as_in_the_game
 0x14210e2f0,dropped,,nothing in the executable refers to it
-0x14210e3b0,todo,,
-0x14210e5a0,todo,,
+0x14210e3b0,ported,f4_ui::objects::Placement::change_alpha,crates/f4-oracle/tests/scaleform/objects.rs::things_change_as_in_the_game
+0x14210e5a0,generated,f4_ui::objects::Clip,
 0x14210e650,dropped,,nothing in the executable refers to it
 0x14210ecf0,ported,f4_ui::menu::MenuKind::new,crates/f4-oracle/tests/menu_stack.rs::menus_open_and_close_as_in_the_game
 0x14210ed80,generated,,
@@ -568,24 +568,24 @@ address,status,rust_path,note
 0x142110370,dropped,,empty
 0x142110380,dropped,,empty
 0x142110390,ported,f4_ui::stack::links::connect,crates/f4-oracle/tests/menu_stack.rs::movies_hear_the_same
-0x142110430,todo,,
-0x142110970,todo,,
-0x142110ad0,todo,,
-0x142110df0,todo,,
+0x142110430,ported,f4_ui::translate::path,crates/f4-oracle/tests/translations.rs::every_text_of_the_game_is_translated_the_same
+0x142110970,dropped,,sets up and takes down Scaleform; the Flash player behind f4_ui::Movie does it
+0x142110ad0,ported,f4_ui::movie::screen::begin,crates/f4-oracle/tests/scaleform/objects.rs::movies_are_opened_the_same
+0x142110df0,dropped,,"Scaleform's text outside of movies, which only DebugText uses"
 0x142110f30,dropped,,nothing in the executable refers to it
-0x142111000,todo,,
-0x1421110a0,todo,,
+0x142111000,dropped,,sets up and takes down Scaleform; the Flash player behind f4_ui::Movie does it
+0x1421110a0,ported,f4_ui::movie::screen::files,crates/f4-oracle/tests/scaleform/objects.rs::movies_are_opened_the_same
 0x142111190,dropped,,nothing in the executable refers to it
-0x142111210,todo,,
-0x1421113e0,todo,,
-0x142111960,todo,,
-0x142111a90,dropped,,nothing that the game calls leads to it
-0x142111b60,dropped,,nothing that the game calls leads to it
-0x142111c40,todo,,
+0x142111210,ported,f4_ui::movie::screen::Screen::view,crates/f4-oracle/tests/scaleform/objects.rs::movies_are_on_the_same_part_of_the_screen
+0x1421113e0,ported,f4_ui::movie::fonts::FontConfig::read,crates/f4-oracle/tests/translations.rs::made_up_files_of_fonts_say_the_same
+0x142111960,dropped,,"Scaleform's text outside of movies, which only DebugText uses"
+0x142111a90,ported,f4_ui::movie::fonts::FontConfig::allows_name,crates/f4-oracle/tests/translations.rs::the_same_names_are_allowed
+0x142111b60,ported,f4_ui::movie::fonts::FontConfig::allows_name,crates/f4-oracle/tests/translations.rs::the_same_names_are_allowed
+0x142111c40,generated,f4_ui::translate::Translations,
 0x142111d30,dropped,,nothing in the executable refers to it
 0x142111db0,dropped,,nothing in the executable refers to it
 0x142112080,dropped,,nothing in the executable refers to it
-0x1421120c0,todo,,
+0x1421120c0,dropped,,Scaleform's memory; the Flash player behind f4_ui::Movie has its own
 0x142112360,dropped,,nothing in the executable refers to it
 0x142112390,generated,,
 0x142112450,dropped,,nothing in the executable refers to it
@@ -616,36 +616,36 @@ address,status,rust_path,note
 0x142112e00,generated,,
 0x142112e50,generated,,
 0x142112ea0,generated,,
-0x142112ef0,todo,,
+0x142112ef0,dropped,,Scaleform's memory; the Flash player behind f4_ui::Movie has its own
 0x142112f00,dropped,,nothing in the executable refers to it
-0x142112f20,todo,,
+0x142112f20,ported,f4_ui::translate::tokens::Tokens::new,crates/f4-oracle/tests/translations.rs::made_up_files_are_translated_the_same
 0x142113000,dropped,,nothing in the executable refers to it
 0x142113090,dropped,,nothing in the executable refers to it
 0x1421130e0,dropped,,nothing in the executable refers to it
 0x142113110,dropped,,nothing in the executable refers to it
-0x142113140,todo,,
-0x142113150,todo,,
+0x142113140,dropped,,Scaleform's memory; the Flash player behind f4_ui::Movie has its own
+0x142113150,dropped,,sets up and takes down Scaleform; the Flash player behind f4_ui::Movie does it
 0x142113160,dropped,,nothing in the executable refers to it
 0x1421131a0,dropped,,nothing in the executable refers to it
 0x1421131c0,dropped,,nothing in the executable refers to it
-0x1421131e0,todo,,
-0x1421131f0,todo,,
-0x142113200,todo,,
-0x142113210,todo,,
-0x142113470,todo,,
-0x142113480,todo,,
-0x1421134a0,todo,,
+0x1421131e0,dropped,,Scaleform's memory; the Flash player behind f4_ui::Movie has its own
+0x1421131f0,dropped,,Scaleform's memory; the Flash player behind f4_ui::Movie has its own
+0x142113200,dropped,,Scaleform's memory; the Flash player behind f4_ui::Movie has its own
+0x142113210,ported,f4_ui::translate::tokens::Tokens::next,crates/f4-oracle/tests/translations.rs::made_up_files_are_translated_the_same
+0x142113470,dropped,,Scaleform's memory; the Flash player behind f4_ui::Movie has its own
+0x142113480,dropped,,sets up and takes down Scaleform; the Flash player behind f4_ui::Movie does it
+0x1421134a0,dropped,,sets up and takes down Scaleform; the Flash player behind f4_ui::Movie does it
 0x1421134c0,dropped,,nothing in the executable refers to it
 0x1421134f0,dropped,,nothing in the executable refers to it
 0x142113520,dropped,,nothing in the executable refers to it
 0x142113550,dropped,,nothing in the executable refers to it
-0x142113580,todo,,
-0x142113590,todo,,
+0x142113580,dropped,,sets up and takes down Scaleform; the Flash player behind f4_ui::Movie does it
+0x142113590,dropped,,Scaleform's memory; the Flash player behind f4_ui::Movie has its own
 0x1421135d0,merged,,0x1409f5800
-0x142113670,todo,,
+0x142113670,dropped,,Scaleform's memory; the Flash player behind f4_ui::Movie has its own
 0x142113680,merged,,0x140a02a40
-0x142113830,todo,,
-0x142113850,todo,,
+0x142113830,dropped,,Scaleform's memory; the Flash player behind f4_ui::Movie has its own
+0x142113850,dropped,,Scaleform's memory; the Flash player behind f4_ui::Movie has its own
 0x142113870,dropped,,nothing in the executable refers to it
 0x142113880,dropped,,nothing in the executable refers to it
 0x142113890,dropped,,nothing in the executable refers to it
@@ -654,7 +654,7 @@ address,status,rust_path,note
 0x1421138f0,dropped,,nothing in the executable refers to it
 0x142113900,dropped,,nothing in the executable refers to it
 0x142113910,dropped,,nothing that the game calls leads to it
-0x142113920,todo,,
+0x142113920,dropped,,Scaleform's memory; the Flash player behind f4_ui::Movie has its own
 0x142113950,merged,,0x140a02c50
 0x142113b00,ported,f4_ui::cursor::Cursor,crates/f4-oracle/tests/menu_stack.rs::the_mouse_goes_where_it_goes_in_the_game
 0x142113b70,ported,f4_ui::cursor::Cursor::center,crates/f4-oracle/tests/menu_stack.rs::the_mouse_goes_where_it_goes_in_the_game
@@ -955,19 +955,19 @@ address,status,rust_path,note
 0x1422e7250,dropped,,nothing in the executable refers to it
 0x1422e7290,todo,,
 0x1422e72a0,generated,,
-0x1422e72f0,todo,,
-0x1422e7340,todo,,
-0x1422e74f0,todo,,
+0x1422e72f0,generated,f4_ui::translate::Translations,
+0x1422e7340,ported,f4_ui::translate::Translations::add,crates/f4-oracle/tests/translations.rs::every_text_of_the_game_is_translated_the_same
+0x1422e74f0,ported,f4_ui::translate::Translations::translate,crates/f4-oracle/tests/translations.rs::every_text_of_the_game_is_translated_the_same
 0x1422e77a0,dropped,,nothing in the executable refers to it
-0x1422e7870,todo,,
+0x1422e7870,ported,f4_ui::translate::tokens::Tokens::new,crates/f4-oracle/tests/translations.rs::made_up_files_are_translated_the_same
 0x1422e7940,dropped,,nothing in the executable refers to it
-0x1422e79d0,todo,,
-0x142418d80,todo,,
-0x142418d90,todo,,
+0x1422e79d0,ported,f4_ui::translate::tokens::Tokens::next,crates/f4-oracle/tests/translations.rs::made_up_files_are_translated_the_same
+0x142418d80,ported,f4_ui::translate::Translations::add,crates/f4-oracle/tests/translations.rs::every_text_of_the_game_is_translated_the_same
+0x142418d90,ported,f4_ui::translate::Translations::translate,crates/f4-oracle/tests/translations.rs::every_text_of_the_game_is_translated_the_same
 0x142418db0,dropped,,nothing in the executable refers to it
 0x142418dd0,dropped,,nothing in the executable refers to it
 0x142418df0,dropped,,nothing in the executable refers to it
-0x142418e60,todo,,
+0x142418e60,generated,f4_ui::translate::Translations,
 0x142418fd0,dropped,,nothing in the executable refers to it
 0x142419060,dropped,,nothing in the executable refers to it
 0x142419090,dropped,,nothing in the executable refers to it

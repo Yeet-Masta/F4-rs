@@ -9,7 +9,7 @@ use f4_forms::{
     quest::Quest,
     world::World,
 };
-use f4_save::{FormNumbers, Part, Reader, Saved, Writer};
+use f4_save::{FormNumbers, Part, PartContents, Reader, Writer};
 use f4_world::{Reference, ReferenceKey, References};
 use glam::{Vec3, Vec4};
 
@@ -223,9 +223,11 @@ fn people_who_fill_scenes_are_skipped() {
     let numbers = FormNumbers::default();
     // Two of them: who, when, and a flag.
     let data = [&[2 << 2][..], &[0x40, 0x08, 0, 0, 0, 0, 0, 1], &[0x40, 0x08, 1, 0, 0, 0, 0, 0]].concat();
-    let mut reader = Reader::new(&data, &numbers, 0);
-    SceneFillers.load(Part::SceneFillers, &mut reader).unwrap();
-    reader.finish().unwrap();
+    let read = |data| PartContents::read(Part::SceneFillers, Reader::new(data, &numbers, 68));
+    let PartContents::SceneFillers(fillers) = read(&data).unwrap() else { panic!("another part") };
+    assert_eq!(fillers.people.len(), 2);
+    // None of them is in the next save.
+    assert_eq!(SceneFillers.saved().people, []);
     // No count has both of these bits.
-    assert!(SceneFillers.load(Part::SceneFillers, &mut Reader::new(&[3], &numbers, 0)).is_err());
+    assert!(read(&[3]).is_err());
 }

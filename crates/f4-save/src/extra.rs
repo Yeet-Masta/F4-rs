@@ -221,12 +221,12 @@ fields! {
         pub has: Vec<bool>,
     }
 
-    /// Who can kill an actor.
+    /// Who can kill an actor, if that is not as the base says.
     pub struct Essential {
         /// Whether nobody can.
-        pub is_essential: bool,
+        pub is_essential: Override,
         /// Whether only the player can.
-        pub is_protected: bool,
+        pub is_protected: Override,
     }
 
     /// Where an actor began with a package.
@@ -700,6 +700,30 @@ bitflags! {
 }
 flags!(Interactions);
 
+/// An answer that a script gave instead of the record. Without one, the record counts.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Override(pub Option<bool>);
+
+impl Field for Override {
+    fn read(reader: &mut Reader<'_>) -> Result<Self> {
+        match reader.read::<u8>()? {
+            0 => Ok(Self(None)),
+            1 => Ok(Self(Some(true))),
+            2 => Ok(Self(Some(false))),
+            answer => Err(reader.invalid(format!("the answer {answer}, which is neither yes nor no")).into()),
+        }
+    }
+
+    fn write(&self, writer: &mut Writer<'_>) {
+        let answer: u8 = match self.0 {
+            None => 0,
+            Some(true) => 1,
+            Some(false) => 2,
+        };
+        answer.write(writer);
+    }
+}
+
 /// An actor that was chosen from a leveled list.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LeveledActor {
@@ -805,7 +829,8 @@ mod tests {
     use f4_forms::FormId;
 
     use super::{
-        ActorValues, Alias, BaseValue, ChangedName, Extra, Lock, NameSource, Radio, Replacement, ValueModifiers,
+        ActorValues, Alias, BaseValue, ChangedName, Essential, Extra, Lock, NameSource, Override, Radio, Replacement,
+        ValueModifiers,
     };
     use crate::{
         BaseActorChanges, ChangedObject, ChangedReference, FormNumbers, Reader, ReferenceChanges, Text, Writer,
@@ -841,6 +866,15 @@ mod tests {
         let source = NameSource::Quest { message: FormId(0x0f), quest: FormId(0x0f), instance: 7 };
         let replacements = vec![Replacement { word: Text(b"Me"[..].into()), form: FormId(0x0f) }];
         assert_eq!(read_one(&quest), Extra::Name(ChangedName { source, flags: 0, replacements }));
+    }
+
+    #[test]
+    fn who_can_die_is_as_the_base_says_or_not() {
+        // The game keeps 0, 1 and 2, where a plain byte for yes and no would turn the 2 into a 1.
+        let expected = Essential { is_essential: Override(Some(false)), is_protected: Override(None) };
+        assert_eq!(read_one(&[0x17, 2, 0]), Extra::Essential(expected));
+        let expected = Essential { is_essential: Override(None), is_protected: Override(Some(true)) };
+        assert_eq!(read_one(&[0x17, 0, 1]), Extra::Essential(expected));
     }
 
     #[test]
