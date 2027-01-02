@@ -10,7 +10,7 @@ use f4_oracle::game::game;
 use f4_world::calendar::{Calendar, RestPace};
 
 use crate::{
-    original::{Address, Choices, begin, get, memory, put},
+    original::{Address, Choices, MANY_USERS, begin, get, memory, put},
     stand_ins::{Restored, flag, global, nothing, place, set_flag},
 };
 
@@ -59,6 +59,15 @@ mod answers {
     pub unsafe extern "win64" fn packages(_: Address, seconds: f32, only_packages: bool) {
         assert!(only_packages);
         note(Did::Deed(RestDeed::LiveNear(seconds)));
+    }
+
+    /// The one person who is near.
+    pub unsafe extern "win64" fn person(_: *const u32, found: *mut Address) -> bool {
+        let person = memory(0x200);
+        put(person, 0x28, MANY_USERS);
+        // SAFETY: the game passes a place for a person.
+        unsafe { found.write(person) };
+        true
     }
 
     pub unsafe extern "win64" fn movement(_: Address, seconds: f32) {
@@ -138,7 +147,8 @@ fn time_goes_by_in_the_same_way() {
             (0x1_40f0_5520, nothing as *const c_void),
             (0x1_40d1_d850, answers::calendar as *const c_void),
             (0x1_40f0_c0d0, answers::packages as *const c_void),
-            (0x1_40f0_5150, answers::movement as *const c_void),
+            (0x1_4002_3740, answers::person as *const c_void),
+            (0x1_40d7_c920, answers::movement as *const c_void),
             (0x1_40f0_49a0, answers::farther as *const c_void),
             (0x1_40c6_c7d0, answers::affect as *const c_void),
             (0x1_40df_6270, answers::heal as *const c_void),
@@ -167,6 +177,8 @@ fn time_goes_by_in_the_same_way() {
             game.global::<Address>(global::PEOPLE).write(people);
             game.global::<Address>(global::CELLS).write(cells);
         }
+        put(people, 0x40, memory(0x10));
+        put(people, 0x50, 1_u32);
         put(me, place::REST, hours * 3600);
         let mut resting = Resting::default();
         resting.begin(Kind::Sleep, hours.cast_signed(), 0.0);
@@ -180,7 +192,7 @@ fn time_goes_by_in_the_same_way() {
             };
             set_flag(me, place::MOVES, around.is_moving);
             set_flag(me, FORBIDS_WAITING, around.is_waiting_forbidden);
-            put(people, 0x214, !around.nobody_acts);
+            put(people, 0x214, [!around.nobody_acts, true]);
             DID.take();
             // SAFETY: the signature is that of the original, and everything that it asks is there.
             unsafe { game.function::<unsafe extern "win64" fn(Address)>(STEP)(me) };

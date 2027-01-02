@@ -252,3 +252,91 @@ fn the_marker_of_the_player_points_to_the_same() {
         assert_eq!(ours.aim(), None);
     }
 }
+
+/// Where the marker is put, moved to and taken away from, and that the map hears of it each time.
+#[test]
+#[ignore = "needs the game in private/"]
+fn the_player_puts_and_takes_their_marker() {
+    const PUT: usize = 0x1_40ea_7220;
+    const REMOVE: usize = 0x1_40ea_7250;
+    const MARKER: usize = 0xbc4;
+    const DOORS: usize = 0xbc8;
+    thread_local! {
+        /// The object of the marker, whether the doors were looked for and forgotten, and how often the map was told.
+        static STATE: RefCell<(Address, Vec<&'static str>)> = const { RefCell::new((std::ptr::null_mut(), Vec::new())) };
+    }
+    fn note(what: &'static str) {
+        STATE.with_borrow_mut(|(_, did)| did.push(what));
+    }
+    unsafe extern "win64" fn marker(_: *const u32, found: *mut Address) -> bool {
+        // SAFETY: the game passes a place for a reference.
+        unsafe { found.write(STATE.with_borrow(|state| state.0)) };
+        true
+    }
+    unsafe extern "win64" fn persistent_cell(world: Address) -> Address {
+        get(world, 0x70)
+    }
+    unsafe extern "win64" fn find_way(_: Address, _: Address, _: Address, _: bool, is_in_room: bool) {
+        note(if is_in_room { "way into a room" } else { "way" });
+    }
+    unsafe extern "win64" fn forget_way(_: Address) {
+        note("no way");
+    }
+    unsafe extern "win64" fn tell(_: Address, _: Address) {
+        note("told");
+    }
+    let mut game = game();
+    begin();
+    let _replaced = Restored::replace(
+        &mut game,
+        &[
+            (0x1_4000_ab60, marker as *const c_void),
+            (0x1_4049_5a00, persistent_cell as *const c_void),
+            (0x1_4040_c270, find_way as *const c_void),
+            (0x1_4078_0110, forget_way as *const c_void),
+            (0x1_40ee_5bf0, tell as *const c_void),
+        ],
+    );
+    let mut choices = Choices::new(13);
+    let (me, object) = (memory(0x1000), memory(0x200));
+    put(me, DOORS, memory(0x40));
+    put(me, MARKER, handle(Some(5)));
+    STATE.replace((object, Vec::new()));
+    let mut ours = PlayerMarker::default();
+    for _ in 0..500 {
+        put(object, 0x28, MANY_USERS);
+        let (space, position) = (crate::scene::any_space(&mut choices), choices.vector(1000.0));
+        let cell = memory(0x40);
+        let (theirs, way) = match space {
+            Space::World(_) => {
+                let world = memory(0x80);
+                put(world, 0x1a, 0x4a_u8);
+                put(world, 0x70, cell);
+                (world, "way")
+            }
+            Space::Room(_) => {
+                put(cell, 0x1a, 0x3f_u8);
+                (cell, "way into a room")
+            }
+        };
+        let at = position.to_array();
+        // SAFETY: the signature is that of the original.
+        unsafe {
+            game.function::<unsafe extern "win64" fn(Address, *const [f32; 3], Address)>(PUT)(
+                me,
+                &raw const at,
+                theirs,
+            );
+        }
+        ours.put(space, position, Vec::new());
+        assert_eq!(ours.place().map(|(_, at)| at.to_array()), Some(get(object, 0xd0)));
+        assert_eq!(get::<Address>(object, 0xb8), cell);
+        assert_eq!(STATE.with_borrow_mut(|(_, did)| std::mem::take(did)), [way, "told"]);
+    }
+    // The object is not in the list of handles, so that nothing has to be destroyed.
+    // SAFETY: as above.
+    unsafe { game.function::<unsafe extern "win64" fn(Address)>(REMOVE)(me) };
+    ours.remove();
+    assert_eq!((ours.place(), get::<u32>(me, MARKER)), (None, handle(None)));
+    assert_eq!(STATE.with_borrow_mut(|(_, did)| std::mem::take(did)), ["no way", "told"]);
+}

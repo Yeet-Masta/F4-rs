@@ -6711,8 +6711,8 @@ address,status,rust_path,note
 0x1403b8e10,todo,,
 0x1403b8ee0,todo,,
 0x1403b8fb0,todo,,
-0x1403b9210,todo,,
-0x1403b93a0,todo,,
+0x1403b9210,ported,f4_gameplay::player::travel::markers::markers_of,crates/f4-oracle/tests/travel_and_rest/markers.rs::worlds_have_the_same_markers
+0x1403b93a0,merged,,0x1403b9210
 0x1403b9530,todo,,
 0x1403b95f0,todo,,
 0x1403b98c0,todo,,
@@ -10973,7 +10973,7 @@ address,status,rust_path,note
 0x14047fc20,todo,,
 0x14047fc40,ported,f4_world::door::References::exit,crates/f4-oracle/tests/extra_data.rs::doors_lead_to_the_same_places
 0x14047fc80,ported,f4_world::door::References::exit,crates/f4-oracle/tests/extra_data.rs::doors_lead_to_the_same_places
-0x14047fcc0,todo,,
+0x14047fcc0,dropped,,the marker of a reference is looked up in the map of markers
 0x14047fce0,dropped,,nothing in the executable refers to it
 0x14047fd20,todo,,
 0x14047fdc0,ported,f4_world::lock::References::remove_lock,crates/f4-oracle/tests/extra_data.rs::doors_share_their_locks
@@ -11393,8 +11393,8 @@ address,status,rust_path,note
 0x140495b00,todo,,
 0x140495f50,todo,,
 0x140496060,todo,,
-0x140496120,todo,,
-0x140496220,todo,,
+0x140496120,ported,f4_gameplay::player::travel::markers::markers_of,crates/f4-oracle/tests/travel_and_rest/markers.rs::worlds_have_the_same_markers
+0x140496220,merged,,0x140496120
 0x140496360,ported,f4_forms::territory::Territories::location_at,crates/f4-oracle/tests/record_values/levels.rs::places_are_in_the_same_areas
 0x140496450,ported,f4_world::places::Atlas::follow,crates/f4-oracle/tests/places.rs::places_of_plugins_are_the_same
 0x1404965f0,todo,,

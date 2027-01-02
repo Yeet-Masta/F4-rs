@@ -12320,12 +12320,12 @@ address,status,rust_path,note
 0x140e8fdb0,generated,,
 0x140e8fe80,dropped,,nothing in the executable refers to it
 0x140e8fed0,dropped,,nothing in the executable refers to it
-0x140e8ff20,todo,,
-0x140e90030,todo,,
-0x140e900d0,todo,,
-0x140e90120,todo,,
+0x140e8ff20,ported,f4_gameplay::player::region::music::PlayerMusic::enter,crates/f4-oracle/tests/travel_and_rest/regions.rs::music_follows_the_player
+0x140e90030,ported,f4_gameplay::player::region::music::on_death,crates/f4-oracle/tests/travel_and_rest/regions.rs::music_follows_the_player
+0x140e900d0,dropped,,whoever moves the player calls enter and leave: nobody signs up for it
+0x140e90120,ported,f4_gameplay::player::region::music::PlayerMusic::stop,crates/f4-oracle/tests/travel_and_rest/regions.rs::music_follows_the_player
 0x140e90170,ported,f4_save::sky::Audio,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
-0x140e90190,todo,,
+0x140e90190,ported,f4_gameplay::player::region::music::PlayerMusic::load,crates/f4-oracle/tests/travel_and_rest/regions.rs::music_follows_the_player
 0x140e90270,dropped,,nothing in the executable refers to it
 0x140e902f0,dropped,,nothing in the executable refers to it
 0x140e90380,dropped,,nothing in the executable refers to it
@@ -12513,8 +12513,8 @@ address,status,rust_path,note
 0x140e95ce0,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
 0x140e95d10,todo,,
 0x140e95d40,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
-0x140e95d70,todo,,
-0x140e95da0,todo,,
+0x140e95d70,dropped,,whoever tells of a change of the map hands it to the map: there are no lists of listeners
+0x140e95da0,dropped,,whoever tells of a change of the map hands it to the map: there are no lists of listeners
 0x140e95dd0,dropped,,nothing in the executable refers to it
 0x140e95e00,dropped,,nothing in the executable refers to it
 0x140e95e30,dropped,,nothing in the executable refers to it
@@ -12600,9 +12600,9 @@ address,status,rust_path,note
 0x140e96d30,dropped,,nothing in the executable refers to it
 0x140e96d60,dropped,,nothing in the executable refers to it
 0x140e96d90,dropped,,nothing in the executable refers to it
-0x140e96dc0,todo,,
-0x140e96df0,todo,,
-0x140e96e20,todo,,
+0x140e96dc0,dropped,,whoever tells of a change of the map hands it to the map: there are no lists of listeners
+0x140e96df0,dropped,,whoever tells of a change of the map hands it to the map: there are no lists of listeners
+0x140e96e20,dropped,,whoever tells of a change of the map hands it to the map: there are no lists of listeners
 0x140e96e60,todo,,
 0x140e96e90,dropped,,nothing in the executable refers to it
 0x140e96ec0,dropped,,"whoever causes this gives it back as a value, so nobody signs up for it"
@@ -12617,12 +12617,12 @@ address,status,rust_path,note
 0x140e97440,ported,f4_gameplay::player::saved::SavedPlayer,crates/f4-oracle/tests/player_story/saves.rs::a_new_player_is_the_same
 0x140e986d0,generated,f4_gameplay::player::saved::SavedPlayer,
 0x140e99470,todo,,
-0x140e99520,todo,,
+0x140e99520,dropped,,the time of a rest is a field that everybody can read
 0x140e99540,ported,f4_gameplay::player::resting::Resting::begin,crates/f4-oracle/tests/player_story/resting.rs::resting_begins_and_ends_the_same
 0x140e99650,ported,f4_gameplay::player::resting::Resting::begin,crates/f4-oracle/tests/player_story/resting.rs::resting_begins_and_ends_the_same
 0x140e996d0,ported,f4_gameplay::player::resting::Resting::interrupt,crates/f4-oracle/tests/player_story/resting.rs::resting_begins_and_ends_the_same
 0x140e996f0,ported,f4_gameplay::player::resting::Resting::get_up,crates/f4-oracle/tests/player_story/resting.rs::resting_begins_and_ends_the_same
-0x140e99870,todo,,
+0x140e99870,ported,f4_gameplay::player::resting::passing::pass_hours,crates/f4-oracle/tests/travel_and_rest/passing.rs::hours_go_by_at_once
 0x140e99940,todo,,
 0x140e99ac0,todo,,
 0x140e99c40,ported,f4_gameplay::crime::law::Law,crates/f4-oracle/tests/factions.rs::attacks_have_the_same_consequences
@@ -12636,8 +12636,8 @@ address,status,rust_path,note
 0x140e9a4c0,todo,,
 0x140e9a510,dropped,,"finds the talk that is the nearest to the player, which nothing ever asks for"
 0x140e9a720,ported,f4_world::world::extra::water_nearby,crates/f4-oracle/tests/plugin_world/cells.rs::water_is_found_in_the_same_square
-0x140e9a990,todo,,
-0x140e9ac60,todo,,
+0x140e9a990,ported,f4_gameplay::player::travel::Request::to,crates/f4-oracle/tests/travel_and_rest/requests.rs::requests_are_the_same
+0x140e9ac60,ported,f4_gameplay::player::travel::arriving::Travel::go_on,crates/f4-oracle/tests/travel_and_rest/journeys.rs::the_player_is_put_elsewhere_in_the_same_way
 0x140e9bde0,todo,,
 0x140e9be00,todo,,
 0x140e9bf30,todo,,
@@ -12645,13 +12645,13 @@ address,status,rust_path,note
 0x140e9c080,todo,,
 0x140e9c0b0,dropped,,"does nothing, or always says no"
 0x140e9c0c0,ported,f4_ai::life::actor::ActorLife::set_state,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
-0x140e9c100,todo,,
-0x140e9c1d0,todo,,
+0x140e9c100,ported,f4_gameplay::player::travel::Travel::request,crates/f4-oracle/tests/travel_and_rest/requests.rs::requests_are_the_same
+0x140e9c1d0,ported,f4_gameplay::player::travel::Travel::requested,crates/f4-oracle/tests/travel_and_rest/requests.rs::requests_are_the_same
 0x140e9c1e0,ported,f4_gameplay::player::resting::Situation::obstacle,crates/f4-oracle/tests/player_story/resting.rs::the_player_may_rest_in_the_same_situations
 0x140e9c730,ported,f4_ui::pipboy::map::travel::obstacle,crates/f4-oracle/tests/pipboy_map/page.rs::the_movie_shows_and_does_the_same
-0x140e9ca70,todo,,
-0x140e9d2c0,todo,,
-0x140e9d430,todo,,
+0x140e9ca70,ported,f4_gameplay::player::travel::fast::Travel::travel_to,crates/f4-oracle/tests/travel_and_rest/journeys.rs::the_player_is_put_elsewhere_in_the_same_way
+0x140e9d2c0,ported,f4_gameplay::player::travel::Request::to_marker,crates/f4-oracle/tests/travel_and_rest/requests.rs::requests_are_the_same
+0x140e9d430,ported,f4_gameplay::player::travel::placing::Travel::put_outside,crates/f4-oracle/tests/travel_and_rest/journeys.rs::the_player_is_put_elsewhere_in_the_same_way
 0x140e9d530,todo,,
 0x140e9e490,dropped,,nothing in the executable refers to it
 0x140e9e4d0,todo,,
@@ -12675,8 +12675,8 @@ address,status,rust_path,note
 0x140ea0240,todo,,
 0x140ea0630,todo,,
 0x140ea0650,todo,,
-0x140ea0740,todo,,
-0x140ea0b10,todo,,
+0x140ea0740,ported,f4_gameplay::player::travel::safe_place::SafePlace::step_back,crates/f4-oracle/tests/travel_and_rest/borders.rs::borders_keep_the_player_in
+0x140ea0b10,ported,f4_gameplay::player::travel::safe_place::SafePlace::remember,crates/f4-oracle/tests/travel_and_rest/borders.rs::borders_keep_the_player_in
 0x140ea0c00,todo,,
 0x140ea0c40,todo,,
 0x140ea0c80,todo,,
@@ -12687,7 +12687,7 @@ address,status,rust_path,note
 0x140ea0e00,todo,,
 0x140ea0e40,todo,,
 0x140ea0fd0,todo,,
-0x140ea1240,todo,,
+0x140ea1240,ported,f4_gameplay::player::resting::passing::Passing::go_on,crates/f4-oracle/tests/travel_and_rest/passing.rs::time_goes_by_in_the_same_way
 0x140ea1400,todo,,
 0x140ea17a0,todo,,
 0x140ea1810,todo,,
@@ -12754,9 +12754,9 @@ address,status,rust_path,note
 0x140ea6b70,todo,,
 0x140ea6b90,todo,,
 0x140ea6bb0,todo,,
-0x140ea71a0,todo,,
-0x140ea7220,todo,,
-0x140ea7250,todo,,
+0x140ea71a0,ported,f4_gameplay::player::travel::markers::PlayerMarker::aim,crates/f4-oracle/tests/travel_and_rest/markers.rs::the_marker_of_the_player_points_to_the_same
+0x140ea7220,ported,f4_gameplay::player::travel::markers::PlayerMarker::put,crates/f4-oracle/tests/travel_and_rest/markers.rs::the_player_puts_and_takes_their_marker
+0x140ea7250,ported,f4_gameplay::player::travel::markers::PlayerMarker::remove,crates/f4-oracle/tests/travel_and_rest/markers.rs::the_player_puts_and_takes_their_marker
 0x140ea72f0,todo,,
 0x140ea73d0,todo,,
 0x140ea7410,todo,,
@@ -12770,7 +12770,7 @@ address,status,rust_path,note
 0x140eabfe0,todo,,
 0x140eacd10,dropped,,nothing in the executable refers to it
 0x140eacde0,todo,,
-0x140eacef0,todo,,
+0x140eacef0,ported,f4_gameplay::player::travel::Travel::save_at_door,crates/f4-oracle/tests/travel_and_rest/requests.rs::doors_let_the_game_save
 0x140eacf30,todo,,
 0x140ead060,todo,,
 0x140ead140,todo,,
@@ -12790,8 +12790,8 @@ address,status,rust_path,note
 0x140eb0260,todo,,
 0x140eb02c0,ported,f4_gameplay::magic::extra::StartSpells::begin,crates/f4-oracle/tests/plugin_world/life.rs::the_same_spells_are_there_from_the_start
 0x140eb03a0,todo,,
-0x140eb03d0,todo,,
-0x140eb0450,todo,,
+0x140eb03d0,ported,f4_gameplay::player::travel::safe_place::Edge::find,crates/f4-oracle/tests/travel_and_rest/borders.rs::borders_keep_the_player_in
+0x140eb0450,ported,f4_gameplay::player::travel::safe_place::Edge::find,crates/f4-oracle/tests/travel_and_rest/borders.rs::borders_keep_the_player_in
 0x140eb06b0,ported,f4_gameplay::progress::difficulty::chosen_difficulty,crates/f4-oracle/tests/progress.rs::difficulties_change_the_same
 0x140eb06e0,ported,f4_gameplay::progress::difficulty::DifficultyChange::new,crates/f4-oracle/tests/progress.rs::difficulties_change_the_same
 0x140eb07c0,ported,f4_gameplay::progress::difficulty::chosen_difficulty,crates/f4-oracle/tests/progress.rs::difficulties_change_the_same
@@ -12815,8 +12815,8 @@ address,status,rust_path,note
 0x140eb19a0,todo,,
 0x140eb19c0,todo,,
 0x140eb1a20,todo,,
-0x140eb1c10,todo,,
-0x140eb1cb0,todo,,
+0x140eb1c10,ported,f4_gameplay::player::travel::doors::LastRooms::get,crates/f4-oracle/tests/travel_and_rest/requests.rs::doors_remember_their_last_room
+0x140eb1cb0,ported,f4_gameplay::player::travel::doors::LastRooms::set,crates/f4-oracle/tests/travel_and_rest/requests.rs::doors_remember_their_last_room
 0x140eb1cd0,ported,f4_gameplay::crime::law::Warnings::add,crates/f4-oracle/tests/factions.rs::thieves_are_treated_alike
 0x140eb1d00,ported,f4_gameplay::extra::Warnings::warn,crates/f4-oracle/tests/plugin_world/life.rs::the_player_may_save_and_is_warned_the_same
 0x140eb1d30,todo,,
@@ -12899,9 +12899,9 @@ address,status,rust_path,note
 0x140eb7400,ported,f4_gameplay::factions::friends::OwnerFriends::change,crates/f4-oracle/tests/factions/possessions.rs::friends_allow_the_same
 0x140eb7540,ported,f4_gameplay::factions::friends::OwnerFriends::favor,crates/f4-oracle/tests/factions/possessions.rs::friends_allow_the_same
 0x140eb7620,ported,f4_gameplay::crime::ownership::Ties::allow,crates/f4-oracle/tests/factions/possessions.rs::friends_allow_the_same
-0x140eb76e0,todo,,
-0x140eb7830,todo,,
-0x140eb78b0,todo,,
+0x140eb76e0,ported,f4_gameplay::player::travel::markers::TravelMarkers::refresh,crates/f4-oracle/tests/travel_and_rest/markers.rs::worlds_have_the_same_markers
+0x140eb7830,ported,f4_gameplay::player::travel::markers::TravelMarkers::clear,crates/f4-oracle/tests/travel_and_rest/markers.rs::worlds_have_the_same_markers
+0x140eb78b0,dropped,,"the list is lent, and not copied under a lock"
 0x140eb7920,todo,,
 0x140eb7a80,ported,f4_gameplay::crime::law::Law::pretend,crates/f4-oracle/tests/factions.rs::the_player_pretends_alike
 0x140eb7b40,ported,f4_gameplay::crime::law::Law::stop_pretending,crates/f4-oracle/tests/factions.rs::the_player_pretends_alike
@@ -12936,7 +12936,7 @@ address,status,rust_path,note
 0x140eb8f80,todo,,
 0x140eb8ff0,todo,,
 0x140eb9000,todo,,
-0x140eb9030,todo,,
+0x140eb9030,ported,f4_gameplay::player::travel::flight::FastFlight::update,crates/f4-oracle/tests/travel_and_rest/requests.rs::flying_fast_changes_the_weather
 0x140eb91e0,ported,f4_gameplay::camera::talking::Narrowing::update,crates/f4-oracle/tests/cameras/talking.rs::the_player_looks_at_who_talks
 0x140eb9380,ported,f4_gameplay::player::light::PipBoyLight::toggle,crates/f4-oracle/tests/player_story/devices.rs::the_light_is_switched_the_same
 0x140eb93f0,ported,f4_gameplay::player::light::PipBoyLight::is_on,crates/f4-oracle/tests/player_story/devices.rs::the_light_is_switched_the_same
@@ -12969,7 +12969,7 @@ address,status,rust_path,note
 0x140ebabb0,todo,,
 0x140ebaca0,todo,,
 0x140ebad30,todo,,
-0x140ebada0,todo,,
+0x140ebada0,ported,f4_gameplay::player::travel::safe_place::SafePlace,crates/f4-oracle/tests/travel_and_rest/borders.rs::the_player_goes_back_to_a_safe_place
 0x140ebae90,todo,,
 0x140ebaea0,todo,,
 0x140ebaee0,ported,f4_ai::life::killing::ActorLife::kill,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
@@ -12986,8 +12986,8 @@ address,status,rust_path,note
 0x140ebc580,todo,,
 0x140ebc5d0,todo,,
 0x140ebc6a0,dropped,,gives or sets a field
-0x140ebc6c0,todo,,
-0x140ebd140,todo,,
+0x140ebc6c0,ported,f4_gameplay::player::travel::placing::Travel::put,crates/f4-oracle/tests/travel_and_rest/journeys.rs::the_player_is_put_elsewhere_in_the_same_way
+0x140ebd140,ported,f4_gameplay::player::travel::placing::Travel::put_outside,crates/f4-oracle/tests/travel_and_rest/journeys.rs::the_player_is_put_elsewhere_in_the_same_way
 0x140ebd2f0,todo,,
 0x140ebd5d0,todo,,
 0x140ebdd20,todo,,
@@ -13045,7 +13045,7 @@ address,status,rust_path,note
 0x140ec26a0,dropped,,nobody in the game ever signs up for this event
 0x140ec2740,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
 0x140ec27e0,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
-0x140ec2880,todo,,
+0x140ec2880,dropped,,whoever tells of a change of the map hands it to the map: there are no lists of listeners
 0x140ec2920,dropped,,nobody in the game ever signs up for this event
 0x140ec29c0,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
 0x140ec2a60,dropped,,nobody in the game ever signs up for this event
@@ -13074,7 +13074,7 @@ address,status,rust_path,note
 0x140ec38c0,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
 0x140ec3960,todo,,
 0x140ec3a00,dropped,,nobody in the game ever signs up for this event
-0x140ec3aa0,todo,,
+0x140ec3aa0,dropped,,whoever tells of a change of the map hands it to the map: there are no lists of listeners
 0x140ec3b40,todo,,
 0x140ec3be0,dropped,,nothing in the executable refers to it
 0x140ec3c10,dropped,,"whoever causes this gives it back as a value, so nobody signs up for it"
@@ -13110,7 +13110,7 @@ address,status,rust_path,note
 0x140ec5d30,todo,,
 0x140ec5e40,dropped,,nothing in the executable refers to it
 0x140ec5eb0,dropped,,nothing in the executable refers to it
-0x140ec6040,todo,,
+0x140ec6040,ported,f4_gameplay::player::travel::markers::PlayerMarker::put,crates/f4-oracle/tests/travel_and_rest/markers.rs::the_player_puts_and_takes_their_marker
 0x140ec61d0,dropped,,nothing in the executable refers to it
 0x140ec6260,ported,f4_gameplay::player::saved::Bounty,crates/f4-oracle/tests/player_story/saves.rs::made_up_players_are_loaded_and_saved_the_same
 0x140ec6380,dropped,,nothing that the game calls leads to it
@@ -13309,7 +13309,7 @@ address,status,rust_path,note
 0x140ecdc70,dropped,,nothing in the executable refers to it
 0x140ecdca0,dropped,,nothing in the executable refers to it
 0x140ecdd40,dropped,,nothing that the game calls leads to it
-0x140ecddd0,todo,,
+0x140ecddd0,ported,f4_gameplay::player::travel::fast::Travel::travel_to,crates/f4-oracle/tests/travel_and_rest/journeys.rs::the_player_is_put_elsewhere_in_the_same_way
 0x140ecded0,dropped,,nothing in the executable refers to it
 0x140ecdf80,dropped,,nothing that the game calls leads to it
 0x140ece000,dropped,,nothing in the executable refers to it
@@ -13757,7 +13757,7 @@ address,status,rust_path,note
 0x140edc920,dropped,,nothing in the executable refers to it
 0x140edc960,dropped,,nothing in the executable refers to it
 0x140edc9f0,dropped,,nothing in the executable refers to it
-0x140edcac0,todo,,
+0x140edcac0,generated,,
 0x140edcb50,dropped,,nothing in the executable refers to it
 0x140edcbe0,dropped,,nothing in the executable refers to it
 0x140eddd80,dropped,,nothing in the executable refers to it
@@ -13797,8 +13797,8 @@ address,status,rust_path,note
 0x140edeb60,dropped,,nothing in the executable refers to it
 0x140edebd0,generated,,
 0x140edec30,generated,,
-0x140edec90,todo,,
-0x140eded10,todo,,
+0x140edec90,generated,,
+0x140eded10,generated,,
 0x140eded80,dropped,,nothing in the executable refers to it
 0x140ededf0,generated,,
 0x140edee40,generated,,
@@ -13958,7 +13958,7 @@ address,status,rust_path,note
 0x140ee1ce0,dropped,,nothing in the executable refers to it
 0x140ee1ee0,dropped,,nothing in the executable refers to it
 0x140ee1f40,dropped,,nothing in the executable refers to it
-0x140ee1fa0,todo,,
+0x140ee1fa0,generated,,
 0x140ee1fb0,dropped,,nothing in the executable refers to it
 0x140ee1fc0,dropped,,nothing in the executable refers to it
 0x140ee1fd0,dropped,,nothing in the executable refers to it
@@ -13979,7 +13979,7 @@ address,status,rust_path,note
 0x140ee2280,dropped,,nothing in the executable refers to it
 0x140ee22c0,dropped,,nothing in the executable refers to it
 0x140ee2310,dropped,,nothing in the executable refers to it
-0x140ee2350,todo,,
+0x140ee2350,generated,,
 0x140ee2420,generated,,
 0x140ee2430,generated,,
 0x140ee2440,generated,,
@@ -14081,8 +14081,8 @@ address,status,rust_path,note
 0x140ee3cc0,dropped,,nothing in the executable refers to it
 0x140ee3ce0,ported,f4_ai::combat::actor::player::PlayersFights::is_in_combat,untested: says whether the player has a group
 0x140ee3cf0,todo,,
-0x140ee3d70,todo,,
-0x140ee3d80,todo,,
+0x140ee3d70,generated,,
+0x140ee3d80,generated,,
 0x140ee3d90,dropped,,nothing in the executable refers to it
 0x140ee3dc0,dropped,,nothing in the executable refers to it
 0x140ee3df0,dropped,,nothing in the executable refers to it
@@ -14129,7 +14129,7 @@ address,status,rust_path,note
 0x140ee45b0,dropped,,nothing in the executable refers to it
 0x140ee45e0,dropped,,nothing in the executable refers to it
 0x140ee4610,dropped,,nothing in the executable refers to it
-0x140ee4640,todo,,
+0x140ee4640,generated,,
 0x140ee4680,merged,,0x140004eb0
 0x140ee4690,merged,,0x140004eb0
 0x140ee46a0,merged,,0x140004eb0
@@ -14367,7 +14367,7 @@ address,status,rust_path,note
 0x140ef4210,dropped,,nothing in the executable refers to it
 0x140ef4260,dropped,,nothing in the executable refers to it
 0x140ef42b0,dropped,,nothing in the executable refers to it
-0x140ef4320,todo,,
+0x140ef4320,generated,,
 0x140ef43b0,merged,,0x140df2960
 0x140ef43c0,merged,,0x140df2a20
 0x140ef43d0,merged,,0x140df2980
@@ -14390,7 +14390,7 @@ address,status,rust_path,note
 0x140ef4b50,merged,,0x1400126d0
 0x140ef4ca0,merged,,0x140025ec0
 0x140ef4df0,merged,,0x140025ec0
-0x140ef4f40,todo,,
+0x140ef4f40,generated,,
 0x140ef5000,generated,,
 0x140ef5090,generated,,
 0x140ef5120,generated,,
@@ -14417,7 +14417,7 @@ address,status,rust_path,note
 0x140ef56c0,dropped,,nothing in the executable refers to it
 0x140ef5750,generated,f4_gameplay::player::saved::SavedPlayer,
 0x140ef5860,generated,f4_gameplay::player::saved::SavedPlayer,
-0x140ef5b40,todo,,
+0x140ef5b40,generated,,
 0x140ef5b50,dropped,,nothing in the executable refers to it
 0x140ef5ba0,dropped,,nothing in the executable refers to it
 0x140ef5c50,dropped,,does nothing in the original
@@ -14650,14 +14650,14 @@ address,status,rust_path,note
 0x140f014f0,todo,,
 0x140f01870,dropped,,nothing in the executable refers to it
 0x140f018c0,dropped,,nothing in the executable refers to it
-0x140f01910,todo,,
-0x140f01a00,todo,,
-0x140f01a80,todo,,
-0x140f01b90,todo,,
-0x140f01c20,todo,,
-0x140f01c70,todo,,
-0x140f01cf0,todo,,
-0x140f01d60,todo,,
+0x140f01910,dropped,,whoever moves the player calls enter and leave: nobody signs up for it
+0x140f01a00,dropped,,whoever moves the player calls enter and leave: nobody signs up for it
+0x140f01a80,ported,f4_gameplay::player::region::PlayerRegions::leave,crates/f4-oracle/tests/travel_and_rest/regions.rs::regions_end_with_the_cell
+0x140f01b90,dropped,,nothing here reads plugins again while a game runs
+0x140f01c20,dropped,,"the list is lent, and not copied under a lock"
+0x140f01c70,ported,f4_gameplay::player::region::PlayerRegions::is_within_borders,crates/f4-oracle/tests/travel_and_rest/regions.rs::points_are_within_the_same_borders
+0x140f01cf0,ported,f4_gameplay::player::region::PlayerRegions::saved,crates/f4-oracle/tests/travel_and_rest/saves.rs::places_of_saves_come_back
+0x140f01d60,ported,f4_gameplay::player::region::PlayerRegions::load,crates/f4-oracle/tests/travel_and_rest/saves.rs::places_of_saves_come_back
 0x140f01e40,ported,f4_world::places::regions::Surroundings::at,crates/f4-oracle/tests/places.rs::made_up_regions_say_the_same
 0x140f023a0,merged,,0x140008400
 0x140f02420,dropped,,nothing in the executable refers to it
@@ -14666,7 +14666,7 @@ address,status,rust_path,note
 0x140f02520,dropped,,nothing in the executable refers to it
 0x140f02570,merged,,0x1400014f0
 0x140f02640,generated,,
-0x140f027d0,todo,,
+0x140f027d0,ported,f4_gameplay::player::region::PlayerRegions::is_within_borders,crates/f4-oracle/tests/travel_and_rest/regions.rs::points_are_within_the_same_borders
 0x140f029d0,dropped,,nothing in the executable refers to it
 0x140f02a40,generated,,
 0x140f02aa0,dropped,,nothing in the executable refers to it
@@ -14700,7 +14700,7 @@ address,status,rust_path,note
 0x140f04b50,ported,f4_ai::levels::turns::Levels::middle_low_round,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
 0x140f04dc0,ported,f4_ai::levels::turns::Levels::middle_high_round,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
 0x140f05030,todo,,
-0x140f05150,todo,,
+0x140f05150,ported,f4_gameplay::player::resting::passing::Passing::go_on,crates/f4-oracle/tests/travel_and_rest/passing.rs::time_goes_by_in_the_same_way
 0x140f05220,todo,,
 0x140f05460,todo,,
 0x140f05520,ported,f4_ai::levels::Now::new,untested: it writes the same four numbers as the part of ProcessLists::UpdateProcessLists that crates/f4-oracle/tests/levels/small.rs::there_is_as_much_time_in_a_frame compares
