@@ -1717,7 +1717,8 @@ fn from_behind_between_walls() {
 #[test]
 #[ignore = "needs the game's executable"]
 fn from_behind_by_bones() {
-    compare(100, 300, 2e-4, |both, walk, frame| {
+    // Somebody who looks almost straight up, by 82 degrees, turns the rounding of angles into some more distance.
+    compare(100, 300, 3e-4, |both, walk, frame| {
         if frame == 3 {
             both.show_third_person();
         }

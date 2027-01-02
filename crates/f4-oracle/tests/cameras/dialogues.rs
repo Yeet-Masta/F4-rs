@@ -4,7 +4,7 @@ use std::{cell::RefCell, ffi::CString};
 
 use f4_forms::{FormId, Link, camera::CameraShot, condition::Conditions, store::Forms};
 use f4_gameplay::camera::{
-    dialogue::{self, Cue, DialogueSettings, Director, Scene, Set, Talk, TopicMenu, Voice},
+    dialogue::{self, Cue, DialogueSettings, Director, Scene, Set, StepBack, Talk, TopicMenu, Voice},
     path::CameraPaths,
     shot::{Cast, Part, Person, Recorded, Scenery},
 };
@@ -120,9 +120,9 @@ struct Answers {
     /// For each model: what has its path, what has the model, its node and its camera, the shot, and when it began.
     films: Vec<Film>,
     cues: Vec<Cue>,
-    /// Whether the player was just found to be too close.
-    steps_back: bool,
-    /// Whether the game has just asked where the player is, which comes before it finds that out.
+    /// How the player got away from somebody who was too close.
+    steps: Vec<StepBack>,
+    /// Whether the game has just asked where the player is, which comes before it finds that they are too close.
     looks_at_player: bool,
     walks_freely: bool,
     is_seated: bool,
@@ -154,6 +154,11 @@ fn tell(cue: Cue) {
 
 fn number(memory: &Memory) -> usize {
     memory.get::<u32>(own::HANDLE) as usize
+}
+
+/// Whether one can stand at a place. Any mixture of the numbers does.
+fn is_good(place: Vec3) -> bool {
+    !(place.x.abs() as u32).is_multiple_of(3)
 }
 
 /// A node of somebody, or nothing.
@@ -189,6 +194,9 @@ mod answer {
     }
     pub extern "win64" fn name(_: usize) -> *const u8 {
         c"somebody".as_ptr().cast()
+    }
+    pub extern "win64" fn name_of_event(event: *const u8) -> *const u8 {
+        event.wrapping_add(0x100)
     }
     pub extern "win64" fn is_dead(_: usize) -> bool {
         false
@@ -277,16 +285,23 @@ mod answer {
         answers(|answers| answers.looks_at_player = true);
         ptr::from_ref(person).cast::<u8>().wrapping_add(POSITION)
     }
-    /// Only asked if the player is too close to somebody, when that is measured exactly.
+    /// Only asked after where the player is if they are too close to somebody, when that is measured exactly.
     pub extern "win64" fn length(way: &mut Vec3) -> f32 {
         let length = way.length();
         *way = way.normalize_or_zero();
-        answers(|answers| answers.steps_back = answers.looks_at_player);
+        if answers(|answers| std::mem::take(&mut answers.looks_at_player)) {
+            tell(Cue::StepBack(key(PLAYER)));
+        }
         length
     }
-    /// The world has nothing in it for the one question that comes after that.
-    pub extern "win64" fn physics_world(_: usize) -> usize {
-        answers(|answers| usize::from(!std::mem::take(&mut answers.steps_back)))
+    pub extern "win64" fn is_good_place(_: usize, place: &Vec3) -> bool {
+        is_good(*place)
+    }
+    pub extern "win64" fn put(_: usize, place: &Vec3) {
+        answers(|answers| answers.steps.push(StepBack::To(*place)));
+    }
+    pub extern "win64" fn walk(_: usize, _: usize, distance: f32) {
+        answers(|answers| answers.steps.push(StepBack::Walk(distance)));
     }
     pub extern "win64" fn movement(_: usize) -> *const usize {
         answers(|answers| answers.movement) as *const usize
@@ -370,7 +385,9 @@ mod answer {
     }
 }
 
-const FOR_DIALOGUES: [(usize, *const c_void); 50] = [
+const FOR_DIALOGUES: [(usize, *const c_void); 55] = [
+    // The game takes a node for the last one if it is at the same place in memory. Here, no place is used again.
+    (0x1_41b0_f2e0, nothing as *const c_void),
     (0x1_401c_8980, stand_ins::always as *const c_void),
     (0x1_4040_8790, nothing as *const c_void),
     (0x1_4040_8580, answer::owner as *const c_void),
@@ -395,7 +412,11 @@ const FOR_DIALOGUES: [(usize, *const c_void); 50] = [
     (0x1_40d7_9b00, answer::is_seated as *const c_void),
     (0x1_40d7_04e0, answer::position as *const c_void),
     (0x1_4010_d960, answer::length as *const c_void),
-    (0x1_403b_49a0, answer::physics_world as *const c_void),
+    (0x1_41d9_8730, answer::is_good_place as *const c_void),
+    (0x1_40fe_8410, answer::walk as *const c_void),
+    (0x1_40d7_3a00, stand_ins::always as *const c_void),
+    (0x1_40d7_2190, nothing as *const c_void),
+    (0x1_40d7_d980, nothing as *const c_void),
     (0x1_40da_dbf0, answer::movement as *const c_void),
     (0x1_40ca_3c30, answer::talk_to as *const c_void),
     (0x1_40ea_2360, answer::turn_to as *const c_void),
@@ -495,6 +516,9 @@ impl<'a> BothTalk<'a> {
         let settings: DialogueSettings = super::made_up(game, seed, |it: &DialogueSettings| it.turn_back_time > 1.0);
         // The game has made its view before the settings changed.
         both.state(12).set(0x219, settings.plays_opening);
+        // Where the eyes of the player are.
+        // SAFETY: the player was made for this test.
+        unsafe { (*(both.people[1].address() as *mut Memory)).set(0xb90, 120f32) };
         let model = functions(&[(0x38, answer::path as *const c_void)]);
         let mut films = Vec::new();
         let mut conditions = Vec::new();
@@ -553,6 +577,7 @@ impl<'a> BothTalk<'a> {
             *game.global(PLAYER_CAMERA) = both.theirs.address();
             *game.global(0x1_458c_eb30) = menu_memory.address();
             *game.global(0x1_459d_bbc8) = find_form(0x16);
+            *game.global(0x1_4374_d164) = -1f32;
             *game.global(0x1_45a5_9230) = 0usize;
             *game.global(0x1_45a5_916c) = 0f32;
             *game.global(0x1_45a5_9168) = 0f32;
@@ -586,7 +611,9 @@ impl<'a> BothTalk<'a> {
                 ..Answers::default()
             }
         });
-        let asked: [(usize, *const c_void); 6] = [
+        let asked: [(usize, *const c_void); 8] = [
+            (0x650, answer::put as *const c_void),
+            (0x280, nothing as *const c_void),
             (0x1d0, answer::name as *const c_void),
             (0x470, stand_ins::always as *const c_void),
             (0x2e0, answer::current_scene as *const c_void),
@@ -725,7 +752,7 @@ impl<'a> BothTalk<'a> {
                 }
             }
             answers.around = self.around.clone();
-            (answers.looks_at_player, answers.steps_back) = (false, false);
+            answers.looks_at_player = false;
             (answers.walks_freely, answers.is_seated) = (walks_freely, is_seated);
         });
         for ((scene, actors), now) in self.scenes.iter_mut().zip(&mut self.actors).zip(&self.around.scenes) {
@@ -741,6 +768,71 @@ impl<'a> BothTalk<'a> {
     }
 }
 
+impl BothTalk<'_> {
+    /// Lets the player move a key, a stick or the mouse, and gives what the two sides say to that.
+    fn move_something(&mut self, both: &Both<'_>, walk: &mut Walk, now: &Talk<'_>) -> (Option<Cue>, Vec<Cue>) {
+        const BUTTON: usize = 0x1_4083_a850;
+        const STICK: usize = 0x1_4083_aa30;
+        const MOUSE: usize = 0x1_4083_abc0;
+        let (settings, director) = (&self.settings, &mut self.director);
+        let event = kept(Memory::new());
+        event.set(0, functions(&[(0x10, answer::name_of_event as *const c_void)]));
+        let stick = walk.vector(1.0).truncate();
+        let (ours, function) = match walk.random.below(4) {
+            0 => {
+                let name = [c"Forward", c"Back", c"StrafeLeft", c"StrafeRight"][walk.random.below(4) as usize];
+                // SAFETY: the signature of the constructor of a string.
+                unsafe {
+                    let string: unsafe extern "win64" fn(*mut u8, *const u8) = self.game.function(0x1_41b4_1d40);
+                    string(ptr::from_mut(event).cast::<u8>().add(0x100), name.as_ptr().cast());
+                }
+                event.set(0x38, [1f32, 0.5]);
+                (director.walk(settings, now), BUTTON)
+            }
+            1 => {
+                event.set(0x30, 11u32);
+                event.set(0x38, stick);
+                (director.walk_with_stick(settings, now, stick), STICK)
+            }
+            2 => {
+                event.set(0x30, 12u32);
+                (director.look_with_stick(settings, now), STICK)
+            }
+            _ => {
+                let way = [(); 2].map(|()| walk.random.integer_between(-100, 100));
+                event.set(0x38, way);
+                (director.move_mouse(settings, now, way), MOUSE)
+            }
+        };
+        // SAFETY: the signature of the functions for all three kinds of events.
+        unsafe {
+            self.game.function::<unsafe extern "win64" fn(*mut Memory, *const Memory)>(function)(both.state(12), event);
+        }
+        let mut theirs = answers(|answers| std::mem::take(&mut answers.cues));
+        // The game can say twice that the camera lets go, as only the first time counts.
+        theirs.truncate(1);
+        (ours, theirs)
+    }
+
+    /// Lets the scene ask for a shot.
+    fn play(&mut self, both: &Both<'_>, walk: &mut Walk) {
+        let shot = self.forms.camera_shots.iter().nth(walk.random.below(14) as usize).unwrap();
+        let [at, looks_at] = [(); 2].map(|()| [1, 3, 4][walk.random.below(3) as usize]);
+        // Without something to look at, the game can only go on if somebody has spoken.
+        self.director.play(self.forms, Link::new(shot.id), key(at), Some(key(looks_at)));
+        let person = |number: u32| both.people[number as usize].address();
+        // SAFETY: the signature of `DialogueCameraState::PlayEventCamera`.
+        unsafe {
+            self.game.function::<unsafe extern "win64" fn(*mut Memory, usize, usize, usize)>(0x1_4083_b210)(
+                both.state(12),
+                find_form(shot.id.0),
+                person(at),
+                person(looks_at),
+            );
+        }
+    }
+}
+
 /// The face of somebody, which is silent or not.
 fn kept_face(index: usize) -> &'static mut Memory {
     thread_local! {
@@ -750,10 +842,10 @@ fn kept_face(index: usize) -> &'static mut Memory {
     FACES.with(|faces| unsafe { &mut *(faces[index] as *mut Memory) })
 }
 
-/// Cues in the order of the two sides. Stepping back is not one of the game's: it does that itself.
+/// Whether the cues are the same. The game does not say from whom the player steps back, but does that itself.
 fn same_cues(ours: &[Cue], theirs: &[Cue]) -> bool {
-    let ours: Vec<_> = ours.iter().filter(|cue| !matches!(cue, Cue::StepBack(_))).collect();
-    ours.iter().copied().eq(theirs)
+    let ours = ours.iter().map(|&cue| if let Cue::StepBack(_) = cue { Cue::StepBack(key(PLAYER)) } else { cue });
+    ours.eq(theirs.iter().copied())
 }
 
 #[test]
@@ -811,8 +903,10 @@ fn one_dialogue(game: &Game, seed: u32) {
             }
             continue;
         }
-        let ours = Ours { around: &talk.around, conditions: &talk.conditions };
-        let current = talk.around.scenes.get(talk.around.current);
+        let around = talk.around.clone();
+        let conditions = talk.conditions.clone();
+        let ours = Ours { around: &around, conditions: &conditions };
+        let current = around.scenes.get(around.current);
         let person = |number: u32| (number != 0).then(|| key(number));
         let actors: Vec<_> = current.iter().flat_map(|scene| &scene.actors).map(|&actor| key(actor)).collect();
         let scene = current.map(|scene| Scene {
@@ -837,6 +931,14 @@ fn one_dialogue(game: &Game, seed: u32) {
             is_toggle_held: both.now.is_toggle_held,
             pivots_to_face_camera: both.now.people[0].pivots_to_face_camera,
         };
+        if walk.chance(8) {
+            both.show();
+            let (ours, theirs) = talk.move_something(&both, &mut walk, &now);
+            assert_eq!(ours.as_slice(), theirs, "seed {seed}, frame {frame}, {now:?}");
+        }
+        if walk.chance(1) {
+            talk.play(&both, &mut walk);
+        }
         let mut cues = Vec::new();
         both.now.shot = talk.director.update(
             &talk.settings,
@@ -853,7 +955,32 @@ fn one_dialogue(game: &Game, seed: u32) {
         both.now.turned_aside = talk.director.turned_aside();
         let before = (both.ours.eye(), both.root.get::<Vec3>(0x60), both.state(12).get::<usize>(0x148));
         let result = both.frame(1e-3);
-        let theirs = answers(|answers| std::mem::take(&mut answers.cues));
+        let mut theirs = answers(|answers| std::mem::take(&mut answers.cues));
+        // Both let the player get away, but stay where they are here.
+        let steps: Vec<_> = cues
+            .iter()
+            .filter_map(|cue| if let &Cue::StepBack(other) = cue { Some(other) } else { None })
+            .filter_map(|other| {
+                let other = around.people[handle(other) as usize].unwrap().position;
+                let walls = Same(both.now.world.clone());
+                dialogue::step_back(&talk.settings, player, 120.0, other, &walls, is_good)
+            })
+            .collect();
+        if !steps.is_empty() {
+            talk.director.start_from(player);
+            // To turn to the other one is a part of it.
+            theirs.retain(|cue| !matches!(cue, Cue::TurnTo(_)));
+            cues.retain(|cue| !matches!(cue, Cue::TurnTo(_)));
+        }
+        let their_steps = answers(|answers| std::mem::take(&mut answers.steps));
+        assert!(
+            steps.len() == their_steps.len()
+                && steps.iter().zip(&their_steps).all(|(ours, theirs)| match (ours, theirs) {
+                    (StepBack::To(ours), StepBack::To(theirs)) => ours.abs_diff_eq(*theirs, 1e-3),
+                    (ours, theirs) => ours == theirs,
+                }),
+            "seed {seed}, frame {frame}: {steps:?} here, {their_steps:?} in the game"
+        );
         let state = both.state(12);
         let shot = talk.director.shot().map_or(0, |shot| find_form(shot.id.0));
         let is_same = shot == state.get::<usize>(0x148) && same_cues(&cues, &theirs);

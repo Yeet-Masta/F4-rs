@@ -3,7 +3,7 @@
 //! One of the two who talk is the one whom the shots are about: the player, if they are one of them. Shots of action
 //! [`SPEAKER`] are for when that one speaks, those of [`LISTENER`] for when the other one does.
 
-use f4_core::{random::Random, settings::settings};
+use f4_core::{maths::direction, random::Random, settings::settings};
 use f4_forms::{
     FormId, Link,
     camera::{CameraPath, CameraShot},
@@ -17,6 +17,7 @@ use super::{
     path::CameraPaths,
     shot::{Anchor, Cast, ForDialogue, Part, Recorded, Scenery, ShotSettings, Shots},
     staged::Staged,
+    walls::Walls,
 };
 
 settings! {
@@ -42,6 +43,12 @@ settings! {
         choice_delay: f32 = Ini("fDialogueCameraPlayerForceResponseDelay:Dialogue", 1.0),
         /// The player has to be farther away from the other one than this.
         too_close: f32 = Ini("fDialogueCameraPlayerTooCloseDist:Dialogue", 65.0),
+        /// How far away the player is put in that case.
+        distance: f32 = Ini("fDialogueCameraPlayerDesiredDist:Dialogue", 80.0),
+        /// Whether the player walks away if there is no free place for that.
+        walks_away: bool = Ini("bDialogueCameraPlayerTooClose2ndWay:Dialogue", true),
+        /// How far the player walks then.
+        walk_distance: f32 = Ini("fDialogueCameraPlayerDesiredDist2ndWay:Dialogue", 50.0),
         /// After how many seconds the player can move.
         controls_delay: f32 = Ini("fDialogueCameraPlayerControlsDelay:Dialogue", 0.133_333_34),
         /// How fast the player turns the camera.
@@ -162,7 +169,7 @@ pub enum Cue {
     TalkTo(ReferenceKey),
     /// The player turns to this one.
     TurnTo(ReferenceKey),
-    /// The player has to step back from this one. Call [`Director::start_from`] with where they are then.
+    /// The player has to step back from this one: see [`step_back`].
     StepBack(ReferenceKey),
     /// The player can move again.
     ReleasePlayer,
@@ -224,6 +231,36 @@ pub struct Director {
     /// For how long the player has moved, and whether they did since the last frame.
     input_time: f32,
     has_input: bool,
+}
+
+/// How the player gets away from somebody who is too close for the camera.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum StepBack {
+    /// They are put to a place, and turned to the other one.
+    To(Vec3),
+    /// They walk straight towards the other one or away until they are this far apart, and turn to them.
+    Walk(f32),
+}
+
+/// How the player gets away from somebody who is too close, if they can. `is_good_place` says whether one can stand
+/// somewhere. Call [`Director::start_from`] with where the player is afterwards.
+pub fn step_back(
+    settings: &DialogueSettings,
+    player: Vec3,
+    eye_height: f32,
+    other: Vec3,
+    walls: &dyn Walls,
+    is_good_place: impl FnOnce(Vec3) -> bool,
+) -> Option<StepBack> {
+    const RADIUS: f32 = 5.0;
+    let way = (player - other).with_z(0.0);
+    let goal = player + direction(way) * (settings.distance - way.length());
+    let eyes = Vec3::Z * eye_height;
+    let is_free = walls.sweep(player + eyes, goal + eyes, RADIUS).stop.is_none_or(|stop| stop == goal + eyes);
+    if is_free && is_good_place(goal) {
+        return Some(StepBack::To(goal));
+    }
+    settings.walks_away.then_some(StepBack::Walk(settings.walk_distance))
 }
 
 /// What the director works with.
