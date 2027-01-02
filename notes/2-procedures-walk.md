@@ -82,7 +82,7 @@ Seven of them were only found after the made-up worlds had more in them: people 
 ## Not done, and why
 
 - 0x1406e01a0, see above.
-- The names and types of inputs (`QExpectedParamName`, `QExpectedParamType`, `QExpectedParamTypeName` and the lists for them, 24 rows). Nobody was found who asks for them, as slice 23 says of its own.
+- The names and types of inputs (`QExpectedParamName`, `QExpectedParamType`, `QExpectedParamTypeName` and the lists for them, 27 rows). Nobody was found who asks for them, as slice 23 says of its own.
 - `BGSProcedureFollow::GetCanSucceed` (0x1406e0890): nothing was found that asks.
 - `PatrolActorPackageData::GetInitialReferenceForSetup` and `GetPackageType`: they are for packages that the game makes (slice 31).
 
