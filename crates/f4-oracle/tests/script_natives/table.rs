@@ -4,7 +4,7 @@ use std::{
     cell::RefCell,
     collections::HashMap,
     ffi::{CStr, c_char, c_void},
-    rc::Rc,
+    fmt,
 };
 
 use f4_core::name::Name;
@@ -13,7 +13,7 @@ use f4_oracle::data;
 use f4_script::{Native, Reading, ValueType};
 
 use super::{
-    original::{Files, Original, get, text},
+    original::{Original, get, text},
     trap::trap,
     world::memory,
 };
@@ -85,7 +85,7 @@ unsafe extern "win64" fn set_immediate(
 }
 
 /// The scripts of the game without its add-ons, by class.
-pub fn scripts() -> Files {
+pub fn scripts() -> HashMap<String, Vec<u8>> {
     let archives = data::archives();
     let (_, archive) = archives.iter().find(|(path, _)| path.ends_with("Fallout4 - Misc.ba2")).unwrap();
     let mut files = HashMap::new();
@@ -96,7 +96,7 @@ pub fn scripts() -> Files {
             files.insert(class, data);
         }
     }
-    Rc::new(files)
+    files
 }
 
 /// Lets the game register all its functions, and puts a trap in the place of each.
@@ -111,7 +111,7 @@ pub fn register(original: &Original<'_>) -> Vec<Signature> {
     /// Where a function has the address of what it calls.
     const CALLED: usize = 0x50;
 
-    let machine = original.address();
+    let machine = original.machine;
     let functions: usize = get(machine, 0);
     let real_bind: usize = get(functions, BIND * 8);
     let changed = memory(TABLE);
@@ -160,6 +160,42 @@ fn signature(function: usize) -> Signature {
         receiver: is_method.then_some(Reading::Plain),
         is_immediate: get(function, IS_IMMEDIATE),
         is_latent: get(function, 0x42),
+    }
+}
+
+impl fmt::Display for Signature {
+    /// As one would declare it in Rust.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fn rust(kind: &ValueType, reading: Reading) -> String {
+            match (kind, reading) {
+                (ValueType::None, _) => "()".into(),
+                (ValueType::Text, _) => "Arc<str>".into(),
+                (ValueType::Integer, Reading::Unsigned) => "u32".into(),
+                (ValueType::Integer, _) => "i32".into(),
+                (ValueType::Number, _) => "f32".into(),
+                (ValueType::Bool, _) => "bool".into(),
+                (ValueType::Any, _) => "Value".into(),
+                (ValueType::Object(_), Reading::Script) => "Option<Scripted>".into(),
+                (ValueType::Object(class), Reading::MaybeCarried) if *class == Name::new("Form") => {
+                    "Option<FormOrItem>".into()
+                }
+                (ValueType::Object(_), Reading::MaybeCarried) => "Option<ReferenceOrItem>".into(),
+                (ValueType::Object(class) | ValueType::Struct(class), _) => format!("Option<Object<{class}>>"),
+                (ValueType::List(element), _) => format!("Vec<{}>", rust(element, reading)),
+            }
+        }
+
+        let receiver = self.receiver.map(|reading| match reading {
+            Reading::Plain | Reading::Unsigned => format!("Object<{}>", self.class),
+            Reading::MaybeCarried => "ReferenceOrItem".into(),
+            Reading::Script => "Scripted".into(),
+        });
+        let parameters = self.parameters.iter().zip(&self.readings).map(|(kind, &reading)| rust(kind, reading));
+        let parameters: Vec<_> = receiver.into_iter().chain(parameters).collect();
+        let result = rust(&self.result, Reading::Plain);
+        let result = if self.is_latent { format!("Option<Waiting<{result}>>") } else { result };
+        let at_once = if self.is_immediate { " at once" } else { "" };
+        write!(f, "{}.{}({}) -> {result}{at_once}", self.class, self.name, parameters.join(", "))
     }
 }
 

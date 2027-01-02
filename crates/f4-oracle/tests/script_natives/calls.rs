@@ -1,20 +1,22 @@
 //! Calls each of the game's functions through the game's own machine, and hands the same values to the port.
 
-use std::{collections::HashMap, rc::Rc, sync::Arc};
+use std::{collections::HashMap, env, ffi::c_void, fs, rc::Rc, sync::Arc};
 
 use f4_core::{name::Name, random::Random};
+use f4_forms::FormId;
 use f4_oracle::game::game;
 use f4_script::{
-    FormOrItem, Handle, Reading, ReferenceOrItem, Scripted, Surroundings as _, Value, ValueType,
+    Call as Caller, Carried, Class, FormOrItem, Handle, Limits, Machine, Natives, Reading, ReferenceOrItem, Scripted,
+    Surroundings as _, Value, ValueType,
     value::{Answer as _, Argument as _},
 };
 
 use super::{
-    classes,
+    classes, example,
     original::{self, Original, Variable, get, make_text},
     table::{self, Signature},
     trap::{Arrived, CALLS, Call, Given, PLAN, Plan, keep},
-    world::World,
+    world::{OWNER, PLAIN, TAKEN, TAKEN_REFERENCE, THE_QUEST, World},
 };
 
 /// Numbers of plain types in the original.
@@ -41,6 +43,9 @@ struct Bench<'a> {
     objects: HashMap<(Name, Option<Handle>), original::Object>,
     /// How many calls there were.
     calls: u32,
+    /// The machine of the port, with functions that give things.
+    machine: Machine,
+    givers: Natives<World>,
 }
 
 impl Bench<'_> {
@@ -139,7 +144,7 @@ impl Bench<'_> {
         if count == 0 && self.random.below(2) == 0 {
             return Both { theirs: Variable { kind, value: 0 }, ours: Value::None };
         }
-        let (machine, mut made) = (self.original.address(), 0_usize);
+        let (machine, mut made) = (self.original.machine, 0_usize);
         // SAFETY: the signature of `CreateArray`.
         let is_made = unsafe {
             let make: unsafe extern "win64" fn(usize, *const usize, u32, *mut usize) -> bool =
@@ -194,27 +199,30 @@ impl Bench<'_> {
                 (Given::Counted(place), script.into_value())
             }
             ValueType::Object(class) => {
-                let (place, value) = self.thing_to_give(*class);
-                (Given::Plain(place), value)
+                let (place, handle) = self.thing_to_give(*class);
+                (Given::Plain(place), self.given("Give", *class, vec![handle]))
             }
             ValueType::List(element) => self.list_to_give(element),
             ValueType::Struct(name) => panic!("no function gives {name}"),
         }
     }
 
-    /// Something that is there and of the right kind, or nothing.
-    fn thing_to_give(&mut self, class: Name) -> (u64, Value) {
+    /// Something that is there and of the right kind, or nothing. And where the original has it.
+    fn thing_to_give(&mut self, class: Name) -> (u64, Option<Handle>) {
         let found = self
             .handle(class)
             .filter(|&handle| self.world.is_kind(handle, class) == Some(true) && self.world.place(handle).is_some());
-        let Some(handle) = found else { return (0, Value::None) };
-        let place = self.world.place(handle).unwrap() as u64;
-        // As the machine does it when it gets the answer.
-        let handle = match handle {
-            Handle::Form(form) => self.world.item_of(form).map_or(handle, f4_script::Carried::handle),
-            _ => handle,
-        };
-        (place, Value::Object { handle, class })
+        (found.and_then(|handle| self.world.place(handle)).unwrap_or(0) as u64, found)
+    }
+
+    /// What scripts of the port get if a function gives these.
+    fn given(&mut self, function: &str, class: Name, given: Vec<Option<Handle>>) -> Value {
+        self.world.given = given;
+        let function = Name::new(&format!("{function}{class}"));
+        let value = self.machine.call_global(&self.givers, &mut self.world, Name::new("Giver"), function, Vec::new());
+        let log = self.machine.take_log();
+        assert!(log.is_empty(), "{log:?}");
+        value
     }
 
     fn list_to_give(&mut self, element: &ValueType) -> (Given, Value) {
@@ -227,7 +235,7 @@ impl Bench<'_> {
         ];
         const MAKE_NUMBERS: usize = 0x1_4141_fc60;
         let count = self.random.below(4);
-        let (items, ours): (Vec<_>, Vec<_>);
+        let (items, ours): (Vec<_>, Value);
         let make = match element {
             ValueType::Number => {
                 let numbers: Vec<_> = (0..count).map(|_| self.random.between(-9.0, 9.0)).collect();
@@ -238,18 +246,18 @@ impl Bench<'_> {
                         u64::from(pair[0].to_bits()) | pair.get(1).map_or(0, |next| u64::from(next.to_bits()) << 32)
                     })
                     .collect();
-                ours = numbers.into_iter().map(Value::Number).collect();
+                ours = numbers.into_value();
                 MAKE_NUMBERS
             }
             ValueType::Object(class) => {
-                (items, ours) = (0..count).map(|_| self.thing_to_give(*class)).unzip();
+                let handles: Vec<_>;
+                (items, handles) = (0..count).map(|_| self.thing_to_give(*class)).unzip();
+                ours = self.given("List", *class, handles);
                 MAKERS.iter().find(|(name, _)| *class == Name::new(name)).expect("there is a maker").1
             }
             other => panic!("no function gives a list of {other:?}"),
         };
-        let given = Given::List { make, items: keep(&items), count };
-        // The game gives no list instead of an empty one, which is the same for scripts.
-        (given, if count == 0 { Value::None } else { Value::List(ours) })
+        (Given::List { make, items: keep(&items), count }, ours)
     }
 
     /// Lets the game's machine call a function. Gives what arrived, if it was called at all, and what came back.
@@ -266,7 +274,7 @@ impl Bench<'_> {
         self.calls += 1;
         PLAN.set(Some(Plan {
             original: (&raw const self.original).cast(),
-            machine: self.original.address(),
+            machine: self.original.machine,
             signature: signature.clone(),
             given,
         }));
@@ -346,7 +354,7 @@ fn arrives(kind: &ValueType, reading: Reading, value: Value, world: &World) -> A
         (ValueType::Bool, _) => plain::<bool>(value, world),
         (ValueType::Text, _) => plain::<Arc<str>>(value, world),
         (ValueType::Any, _) => plain::<Value>(value, world),
-        (ValueType::List(_), _) => plain::<Vec<Value>>(value, world),
+        (ValueType::List(_), _) => Arrived::Value(Value::List(Vec::from_value(value, world).expect("it is a list"))),
         (ValueType::Object(_), Reading::Script) => {
             Arrived::Script(Option::<Scripted>::from_value(value, world).expect("it is an object"))
         }
@@ -369,7 +377,7 @@ fn arrives(kind: &ValueType, reading: Reading, value: Value, world: &World) -> A
     }
 }
 
-fn carried((thing, item): (Option<f4_forms::FormId>, Option<f4_script::Carried>)) -> Arrived {
+fn carried((thing, item): (Option<FormId>, Option<Carried>)) -> Arrived {
     Arrived::Carried { thing, owner: item.map(|item| item.owner), item: item.map_or(0, |item| item.item) }
 }
 
@@ -388,7 +396,9 @@ fn is_same(ours: &Value, theirs: &Value) -> bool {
 fn with_functions(action: impl FnOnce(&mut Bench<'_>, &[Signature])) {
     let mut game = game();
     World::replace_lookups(&mut game);
-    let files = table::scripts();
+    let mut files = table::scripts();
+    files.extend([classes::giver()]);
+    let files = Rc::new(files);
     let original = Original::new(&mut game, Rc::clone(&files));
     let mut functions = table::register(&original);
     let named = functions.iter().flat_map(|function| {
@@ -405,11 +415,189 @@ fn with_functions(action: impl FnOnce(&mut Bench<'_>, &[Signature])) {
     let world = World::new(&original, files, named);
     let handles = world.handles();
     let random = Random::new(7);
-    let mut bench = Bench { original, world, random, handles, objects: HashMap::new(), calls: 0 };
+    let (machine, givers) = (Machine::new(&Limits::default()), classes::givers());
+    let mut bench = Bench { original, world, random, handles, objects: HashMap::new(), calls: 0, machine, givers };
     for function in &mut functions {
         bench.learn(function);
     }
     action(&mut bench, &functions);
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn the_game_has_these_functions() {
+    with_functions(|_, functions| {
+        // Whoever writes functions can look them up in the file that this names. It is the game's: never commit it.
+        if let Some(file) = env::var_os("F4_NATIVES") {
+            let lines: Vec<_> = functions.iter().map(Signature::to_string).collect();
+            fs::write(file, lines.join("\n") + "\n").unwrap();
+        }
+        let count = |is_meant: &dyn Fn(&Signature) -> bool| functions.iter().filter(|&f| is_meant(f)).count();
+        assert_eq!(functions.len(), 876);
+        let counts = [
+            count(&|function| function.is_immediate),
+            count(&|function| function.is_latent),
+            count(&|function| function.readings.contains(&Reading::Unsigned)),
+            count(&|function| function.readings.contains(&Reading::MaybeCarried)),
+            count(&|function| function.receiver == Some(Reading::MaybeCarried)),
+            count(&|function| function.receiver == Some(Reading::Script)),
+        ];
+        assert_eq!(counts, [159, 55, 70, 3, 32, 57]);
+
+        // Some whose types in the original are known from the names of its templates.
+        let known =
+            ["RefCollectionAlias.GetAt(Object<RefCollectionAlias>, u32) -> Option<Object<ObjectReference>> at once"];
+        for line in known {
+            assert!(functions.iter().any(|function| function.to_string().eq_ignore_ascii_case(line)), "{line}");
+        }
+    });
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn a_class_fits_the_game() {
+    with_functions(|_, functions| {
+        let mut natives = Natives::default();
+        example::add_to(&mut natives);
+        let mut fitting = 0;
+        for function in functions.iter().filter(|function| function.class == "RefCollectionAlias") {
+            let native = natives.get(Name::new(&function.class), Name::new(&function.name));
+            let native = native.unwrap_or_else(|| panic!("{function} is missing"));
+            assert!(function.fits(native), "{function} is {native:?}");
+            fitting += 1;
+        }
+        assert_eq!(fitting, 6);
+    });
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn scripts_call_a_class() {
+    with_functions(|bench, _| {
+        let mut natives = Natives::default();
+        example::add_to(&mut natives);
+        let class = Name::new("RefCollectionAlias");
+        let mut machine = Machine::new(&Limits::default());
+        let world = &mut bench.world;
+        let collection = machine.create(world, class).expect("the script of the game links");
+        machine.bind(collection, Handle::Alias { quest: THE_QUEST, alias: 2 });
+        let reference = |handle| Value::Object { handle, class: Name::new("ObjectReference") };
+        let in_world = reference(Handle::Form(FormId(0x0100_0040)));
+        let mut call = |function: &str, arguments: &[Value]| {
+            machine.call_method(&natives, world, collection, Name::new(function), arguments.to_vec())
+        };
+
+        // A form that is no reference, one that is gone, and an item that never was a reference are nothing.
+        for handle in [Handle::Form(FormId(0x0100_0040)), Handle::Form(THE_QUEST), PLAIN.handle(), TAKEN.handle()] {
+            call("AddRef", &[reference(handle)]);
+        }
+        assert_eq!(call("GetCount", &[]), Value::Integer(2));
+        assert_eq!(call("GetAt", &[Value::Integer(-5)]), in_world, "a negative number counts as 0");
+        assert_eq!(call("GetAt", &[Value::Integer(1)]), reference(TAKEN.handle()), "somebody carries it");
+        assert_eq!(call("GetAt", &[Value::Integer(2)]), Value::None);
+        assert_eq!(call("Find", &[reference(TAKEN.handle())]), Value::Integer(1));
+        call("RemoveRef", std::slice::from_ref(&in_world));
+        assert_eq!(call("Find", &[in_world]), Value::Integer(-1));
+        call("RemoveAll", &[]);
+        assert_eq!(call("GetCount", &[]), Value::Integer(0));
+
+        // The quest does not have this alias, so nothing is called.
+        machine.bind(collection, Handle::Alias { quest: THE_QUEST, alias: 7 });
+        let count = machine.call_method(&natives, world, collection, Name::new("GetCount"), Vec::new());
+        assert_eq!(count, Value::None);
+        let log: Vec<_> = machine.take_log().iter().map(|report| report.text(|_| String::new())).collect();
+        assert!(log.iter().any(|line| line.contains("no native object bound to the script object")), "{log:?}");
+    });
+}
+
+/// Functions can give a script itself, and not only what it is on. `CastAs` is the only one that does.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn the_same_script_comes_back() {
+    with_functions(|bench, functions| {
+        let signature = functions.iter().find(|function| function.name == "CastAs").expect("the game has it");
+        let (base, actor) = (Name::new("ScriptObject"), Name::new("Actor"));
+        let handle = Some(Handle::Form(OWNER));
+        let receiver = bench.object(base, handle);
+        let script = bench.object(actor, handle);
+        let text = Variable { kind: TEXT, value: make_text("Actor") };
+        let (_, theirs) = bench.call(signature, Some(receiver), &[text], Given::Counted(script.value));
+
+        let mut natives = Natives::default();
+        natives.class::<Base>().method(
+            "CastAs",
+            move |_: &mut Caller<'_>, _: &mut World, script: Scripted, _: Arc<str>| {
+                Some(Scripted { class: actor, ..script })
+            },
+        );
+        let mut machine = Machine::new(&Limits::default());
+        let object = machine.create(&mut bench.world, base).expect("the script of the game links");
+        machine.bind(object, Handle::Form(OWNER));
+        let arguments = vec![Value::Text("Actor".into())];
+        let ours = machine.call_method(&natives, &mut bench.world, object, Name::new("CastAs"), arguments);
+        assert_eq!(ours, Value::Object { handle: Handle::Form(OWNER), class: actor });
+        assert_eq!(ours, theirs);
+    });
+}
+
+/// The class that all others extend.
+enum Base {}
+
+impl Class for Base {
+    const NAME: &'static str = "ScriptObject";
+}
+
+/// What the original makes of a reference or item that the game hands to a script.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn items_become_values() {
+    /// `GameScript::CreateVarFromValue` for a `FormOrInventoryObj` and a `RefrOrInventoryObj`.
+    const FROM_FORM: usize = 0x1_412c_65e0;
+    const FROM_REFERENCE: usize = 0x1_412c_6850;
+    with_functions(|bench, _| {
+        let machine = bench.original.machine;
+        let place = |form| bench.world.place(Handle::Form(form)).expect("it is there");
+        let theirs = |function: usize, thing: [usize; 3]| {
+            let mut made = Variable::default();
+            // SAFETY: the signature of both. The second and third word are not read for a form.
+            unsafe {
+                let make: unsafe extern "win64" fn(*mut Variable, *const usize, usize) =
+                    std::mem::transmute(function as *const c_void);
+                make(&raw mut made, thing.as_ptr(), machine);
+            }
+            bench.original.value(&made)
+        };
+        let ours = |value: Value| match value {
+            // As the machine does it when it gets the value.
+            Value::Object { handle: Handle::Form(form), class } => {
+                let handle = bench.world.item_of(form).map_or(Handle::Form(form), Carried::handle);
+                Value::Object { handle, class }
+            }
+            other => other,
+        };
+
+        let in_world = FormId(0x0100_0040);
+        let number = usize::from(PLAIN.item);
+        let forms = [
+            (None, [0, 0, 0]),
+            (Some(FormOrItem::Form(THE_QUEST)), [place(THE_QUEST), 0, 0]),
+            (Some(FormOrItem::Form(TAKEN_REFERENCE)), [place(TAKEN_REFERENCE), 0, 0]),
+            (Some(FormOrItem::Item(PLAIN)), [place(OWNER), number, 0]),
+        ];
+        for (thing, words) in forms {
+            assert!(is_same(&ours(thing.into_value()), &theirs(FROM_FORM, words)), "{thing:?}");
+        }
+        let item = |item, reference| Some(ReferenceOrItem::Item { item, reference });
+        let references = [
+            (None, [0, 0, 0]),
+            (Some(ReferenceOrItem::Reference(in_world)), [place(in_world), 0, 0]),
+            (item(PLAIN, None), [0, place(OWNER), number]),
+            (item(TAKEN, Some(TAKEN_REFERENCE)), [place(TAKEN_REFERENCE), place(OWNER), usize::from(TAKEN.item)]),
+        ];
+        for (thing, words) in references {
+            assert!(is_same(&ours(thing.into_value()), &theirs(FROM_REFERENCE, words)), "{thing:?}");
+        }
+    });
 }
 
 #[test]

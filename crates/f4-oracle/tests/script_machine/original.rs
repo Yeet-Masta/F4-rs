@@ -285,7 +285,7 @@ fn fake(named: &[(usize, *const c_void)]) -> usize {
 
 /// The machine.
 pub struct Original<'a> {
-    machine: usize,
+    pub machine: usize,
     keeper: usize,
     _game: &'a mut Game,
 }
@@ -368,11 +368,6 @@ impl<'a> Original<'a> {
         call!(0x1_4271_db30, loader, &raw const store => usize);
         call!(0x1_4273_16d0, machine, loader => usize);
         Self { machine, keeper, _game: game }
-    }
-
-    /// Where the machine is.
-    pub fn address(&self) -> usize {
-        self.machine
     }
 
     /// Says that a class is one of the game, whose handles have the bit `number`.

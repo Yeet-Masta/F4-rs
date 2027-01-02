@@ -23,12 +23,12 @@ const FORMS: u32 = 0xa0;
 /// Somebody who carries things.
 pub const OWNER: FormId = FormId(0x0100_0041);
 /// A reference that [`OWNER`] carries.
-const TAKEN: Carried = Carried { owner: OWNER, item: 1 };
+pub const TAKEN: Carried = Carried { owner: OWNER, item: 1 };
 /// An item that never was a reference.
-const PLAIN: Carried = Carried { owner: OWNER, item: 2 };
-const TAKEN_REFERENCE: FormId = FormId(0x0100_0800);
+pub const PLAIN: Carried = Carried { owner: OWNER, item: 2 };
+pub const TAKEN_REFERENCE: FormId = FormId(0x0100_0800);
 const GONE: FormId = FormId(0x0100_0999);
-const THE_QUEST: FormId = FormId(0x0100_0050);
+pub const THE_QUEST: FormId = FormId(0x0100_0050);
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum AliasKind {
@@ -231,6 +231,10 @@ pub struct World {
     /// `HandlePolicy::HandleIsType`.
     is_kind: unsafe extern "win64" fn(usize, u32, u64) -> bool,
     policy: usize,
+    /// What the example of a class works on.
+    pub collection: Vec<FormId>,
+    /// What the next function gives.
+    pub given: Vec<Option<Handle>>,
 }
 
 /// Where the game has its rules for handles.
@@ -254,7 +258,7 @@ impl World {
 
         /// `IVirtualMachine::GetTypeIDForScriptObject`.
         const KIND_OF_CLASS: usize = 0x60;
-        let machine = original.address();
+        let machine = original.machine;
         // SAFETY: the signature of that function.
         let kind_of_class: unsafe extern "win64" fn(usize, *const usize, *mut u32) -> bool =
             unsafe { std::mem::transmute(get::<usize>(get(machine, 0), KIND_OF_CLASS)) };
@@ -292,7 +296,7 @@ impl World {
 
         // SAFETY: the signature of that function.
         let is_kind = unsafe { std::mem::transmute(get::<usize>(RULES, IS_KIND * 8)) };
-        Self { files, kinds, is_kind, policy }
+        Self { files, kinds, is_kind, policy, collection: Vec::new(), given: Vec::new() }
     }
 
     /// Lets the game find the things. This is for all tests of this program.

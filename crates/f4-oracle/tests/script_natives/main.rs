@@ -9,6 +9,7 @@ mod compiled;
 #[expect(dead_code, reason = "the test of the machine uses more of it")]
 #[path = "../script_machine/deeds.rs"]
 mod deeds;
+mod example;
 #[expect(dead_code, reason = "the test of the machine uses more of it")]
 #[path = "../script_machine/original.rs"]
 mod original;

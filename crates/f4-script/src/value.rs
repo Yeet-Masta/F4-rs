@@ -227,12 +227,13 @@ impl<T: Argument> Argument for Vec<T> {
     }
 }
 
+/// An empty list becomes nothing, as in the original: scripts see `None` and no array without items.
 impl<T: Answer> Answer for Vec<T> {
     fn value_type() -> ValueType {
         ValueType::List(Box::new(T::value_type()))
     }
 
     fn into_value(self) -> Value {
-        Value::List(self.into_iter().map(T::into_value).collect())
+        if self.is_empty() { Value::None } else { Value::List(self.into_iter().map(T::into_value).collect()) }
     }
 }
