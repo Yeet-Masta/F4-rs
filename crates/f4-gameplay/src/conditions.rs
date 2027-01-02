@@ -143,8 +143,8 @@ fn number(question: &Question<'_>, place: usize) -> u32 {
 
 #[cfg(test)]
 mod tests {
-    use f4_ai::conditions::Scope;
-    use f4_forms::{FormId, condition::Condition, global::Global, keyword::Keyword, package::Input, quest::Quest};
+    use f4_ai::{conditions::Scope, packages::inputs::Inputs};
+    use f4_forms::{FormId, condition::Condition, global::Global, keyword::Keyword, quest::Quest};
     use f4_world::{Reference, References};
 
     use super::{ActorKey, Argument, Function, Link, Question, ReferenceKey, Signature, Surroundings};
@@ -193,7 +193,13 @@ mod tests {
             None
         }
 
-        fn target_of_input(&self, _: &Input, _: Option<ReferenceKey>, _: Option<Link<Quest>>) -> Option<ReferenceKey> {
+        fn target_of_input(
+            &self,
+            _: &Inputs,
+            _: u8,
+            _: Option<ReferenceKey>,
+            _: Option<Link<Quest>>,
+        ) -> Option<ReferenceKey> {
             None
         }
 

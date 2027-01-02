@@ -1,0 +1,278 @@
+//! What somebody does, in saves.
+
+use std::sync::Arc;
+
+use f4_formats::{Error, Result};
+use f4_forms::{
+    FormId, Forms, Link,
+    package::{PackagePlace, StepKind, StepOrder, Steps},
+};
+use f4_save::{Reader, Writer};
+
+use super::{
+    chosen::{Chosen, Content, MadePackage},
+    errand::{Doing, Errand, steps_of},
+};
+use crate::packages::{
+    inputs::{
+        Inputs, Value, is_current,
+        made::{Made, keep_an_eye_on, wait_for_dialogue, warn_to_leave},
+        older::Older,
+    },
+    places::{
+        Surroundings,
+        saves::{load_place, save_place},
+    },
+    rules::{
+        flags::{Behavior, Flags, Manner, Speed},
+        kind::{Action, Kind},
+    },
+    targets::{load_target, save_target},
+    tree::{self, Progress, saves::Keeper},
+};
+
+/// What stands for nothing where a kind is expected.
+const NONE: i8 = -1;
+
+/// Numbers from here on are those of forms that the game made.
+const FIRST_MADE: u32 = 0xff00_0000;
+
+/// The bits that say what a package that the game made has in a save.
+mod parts {
+    pub(super) const PLACE: u8 = 1 << 0;
+    pub(super) const TARGET: u8 = 1 << 1;
+    pub(super) const CONTENT: u8 = 1 << 2;
+}
+
+impl<S> Errand<S> {
+    /// Writes a package that somebody has, or that they have none.
+    ///
+    /// Saves have more for somebody who escorts, patrols, guards or shoots for a package of an older kind. That is not
+    /// kept here yet, and the save says that there is none.
+    pub fn save<K: Keeper<State = S>>(
+        errand: Option<&Self>,
+        forms: &Forms,
+        keeper: &K,
+        world: &impl Surroundings,
+        writer: &mut Writer<'_>,
+    ) {
+        let Some(errand) = errand else { return writer.form(FormId(0)) };
+        writer.form(errand.package.id());
+        if let Chosen::Made(made) = &errand.package {
+            writer.bytes(made.package.kind.to_le_bytes());
+            made.save(writer);
+        }
+        let kind = if errand.doing.is_some() { Kind::Custom.number() } else { NONE };
+        writer.bytes(kind.to_le_bytes());
+        if let Some(doing) = &errand.doing {
+            let record = errand.package.package(forms);
+            writer.bytes(record.map_or(0, |package| u32::from(package.version)).to_le_bytes());
+            let original = match &errand.package {
+                Chosen::Record(_) => record.map(Inputs::from),
+                Chosen::Made(_) => None,
+            };
+            doing.inputs.save(original.as_ref(), world, writer);
+            Progress::save(doing.progress.as_ref(), keeper, writer);
+        }
+        writer.bytes(errand.step.to_le_bytes());
+        writer.bytes(errand.since.to_le_bytes());
+        writer.bytes(errand.manner.flags.bits().to_le_bytes());
+        writer.bytes(errand.manner.behavior.bits().to_le_bytes());
+        // Only says while loading that the package is still to be found.
+        writer.bytes([0]);
+        // No package has a speed that the game does not know.
+        writer.bytes([errand.manner.speed.map_or(0, |speed| speed as u8)]);
+        writer.form(errand.target.and_then(|target| world.id(target)).unwrap_or_default());
+    }
+
+    /// Reads a package that somebody has. It is nothing if they have none, or if no plugin has it any more.
+    ///
+    /// If the package has another version now, or other steps, they begin with it again.
+    ///
+    /// # Errors
+    ///
+    /// If the data is broken, or has more for a package of an older kind, which is not read yet.
+    pub fn load<K: Keeper<State = S>>(
+        forms: &Forms,
+        keeper: &K,
+        world: &impl Surroundings,
+        reader: &mut Reader<'_>,
+    ) -> Result<Option<Self>> {
+        let id = reader.form()?;
+        if id == FormId(0) {
+            return Ok(None);
+        }
+        let mut package = if id.0 < FIRST_MADE {
+            Chosen::Record(Link::new(id))
+        } else {
+            let kind: i8 = reader.read()?;
+            if kind == NONE {
+                return Err(invalid("a package that somebody else has"));
+            }
+            Chosen::Made(Arc::new(MadePackage::load(id, kind, reader)?))
+        };
+        let kind: i8 = reader.read()?;
+        let doing = if kind == Kind::Custom.number() {
+            Some(load_doing(&mut package, forms, keeper, world, reader)?)
+        } else if kind == NONE {
+            None
+        } else {
+            return Err(invalid(format!("what is kept for a package of the kind {kind}")));
+        };
+        let step: u32 = reader.read()?;
+        let since = reader.read()?;
+        let (flags, behavior) = (reader.read()?, reader.read()?);
+        let _is_to_be_found: u8 = reader.read()?;
+        let speed = Speed::from_number(reader.read()?);
+        let target = world.reference(reader.form()?);
+        let manner =
+            Manner { flags: Flags::from_bits_retain(flags), behavior: Behavior::from_bits_retain(behavior), speed };
+        let step = step.min(steps_of(&package));
+        let is_there = package.package(forms).is_some();
+        Ok(is_there.then_some(Self { package, manner, doing, step, since, target }))
+    }
+}
+
+/// Reads what is kept of the steps of a package, and looks whether it still fits.
+fn load_doing<K: Keeper>(
+    package: &mut Chosen,
+    forms: &Forms,
+    keeper: &K,
+    world: &impl Surroundings,
+    reader: &mut Reader<'_>,
+) -> Result<Doing<K::State>> {
+    let version = reader.read()?;
+    let original = match package {
+        Chosen::Record(link) => forms.get(*link).map(|form| Inputs::from(&form.data)).unwrap_or_default(),
+        Chosen::Made(_) => Inputs::default(),
+    };
+    let mut inputs = original.clone();
+    inputs.load(world, reader)?;
+    let progress = Progress::load(keeper, reader)?;
+    match package {
+        Chosen::Record(link) => {
+            let Some(form) = forms.get(*link) else { return Ok(Doing { inputs, progress }) };
+            let find = |link| forms.get(link).map(|form| &form.data);
+            if !is_current(&form.data, version, find) {
+                return Ok(Doing::new(original));
+            }
+            let fits = match (&progress, tree::steps(&form.data, find)) {
+                (Some(progress), Some(steps)) => progress.fits(steps, keeper),
+                _ => true,
+            };
+            Ok(if fits { Doing { inputs, progress } } else { Doing::new(original) })
+        }
+        Chosen::Made(made) => {
+            if let Content::Steps(made) = &mut Arc::make_mut(made).content {
+                made.inputs = inputs.clone();
+            }
+            Ok(Doing { inputs, progress })
+        }
+    }
+}
+
+impl MadePackage {
+    /// Writes what it says, and what it has if it is of an older kind. Steps and their inputs are with the person.
+    pub fn save(&self, writer: &mut Writer<'_>) {
+        let package = &self.package;
+        writer.bytes(package.flags.to_le_bytes());
+        writer.bytes(package.kind.to_le_bytes());
+        writer.bytes(package.interrupt.to_le_bytes());
+        // Nothing is in the last one.
+        writer.bytes([package.speed, 0]);
+        writer.bytes(package.behavior.to_le_bytes());
+        writer.bytes(package.kind_flags.to_le_bytes());
+
+        let (place, target, details) = match &self.content {
+            Content::Steps(_) => (None, None, None),
+            Content::Older(older) => (older.place.as_ref(), older.target.as_ref(), older.details()),
+        };
+        let has_content = details.is_some() || matches!(self.content, Content::Steps(_));
+        writer.bytes([u8::from(place.is_some()) * parts::PLACE
+            | u8::from(target.is_some()) * parts::TARGET
+            | u8::from(has_content) * parts::CONTENT]);
+        if let Some(place) = place {
+            save_place(place, writer);
+        }
+        if let Some(target) = target {
+            save_target(target, writer);
+        }
+        if let Some(details) = details {
+            details.save(writer);
+        }
+        writer.bytes(self.action.number().to_le_bytes());
+    }
+
+    /// Reads one of this kind, with the number that it has from now on.
+    ///
+    /// # Errors
+    ///
+    /// If the data ends too early, or names a kind or an action that there is not.
+    pub fn load(id: FormId, kind: i8, reader: &mut Reader<'_>) -> Result<Self> {
+        let flags: u32 = reader.read()?;
+        // The same as `kind`.
+        let _kind: i8 = reader.read()?;
+        let (interrupt, speed): (i8, u8) = (reader.read()?, reader.read()?);
+        let _unused: u8 = reader.read()?;
+        let (behavior, kind_flags): (u16, u16) = (reader.read()?, reader.read()?);
+
+        let has: u8 = reader.read()?;
+        let kind = Kind::from_number(kind).ok_or_else(|| invalid(format!("there is no kind {kind} of packages")))?;
+        // One with steps has nothing but these.
+        let mut older = if kind == Kind::Custom { None } else { Older::new(kind) };
+        let mut place = None;
+        if has & parts::PLACE != 0 {
+            place = Some(load_place(&PackagePlace::default(), reader)?);
+        }
+        let mut target = None;
+        if has & parts::TARGET != 0 {
+            target = Some(load_target(reader)?);
+        }
+        if let Some(older) = &mut older {
+            older.flags = Flags::from_bits_retain(flags);
+            older.kind_flags = kind_flags;
+            older.place = place.or(older.place);
+            older.target = target.or(older.target);
+            if has & parts::CONTENT != 0
+                && let Some(details) = older.details_mut()
+            {
+                details.load(reader)?;
+            }
+        }
+        let action: i32 = reader.read()?;
+        let action =
+            Action::from_number(action).ok_or_else(|| invalid(format!("there is no action {action} of packages")))?;
+        let mut made = match older {
+            Some(older) => Self::older(id, older, action),
+            None => Self::with_steps(id, action, steps_again(action)),
+        };
+        (made.package.flags, made.package.kind_flags) = (flags, kind_flags);
+        (made.package.interrupt, made.package.speed, made.package.behavior) = (interrupt, speed, behavior);
+        Ok(made)
+    }
+}
+
+/// The steps of a package that the game made, without their inputs, as a save does not have them.
+///
+/// The game only makes them again for three of its packages. Who flees or follows an escort stands still after loading,
+/// until they look for another package.
+fn steps_again(action: Action) -> Made {
+    let (nobody, nowhere) = (FormId(0), || Value::Bool(false));
+    let step = match action {
+        Action::KeepAnEyeOn => keep_an_eye_on(nobody, nowhere(), nowhere()).step,
+        Action::WarnToLeave => warn_to_leave(nobody, nowhere()).step,
+        Action::WaitForDialogue => wait_for_dialogue().step,
+        _ => {
+            let mut step = wait_for_dialogue().step;
+            step.what =
+                StepKind::Steps(Steps { order: StepOrder::Sequence, flags: 0, steps: Vec::new(), changes: None });
+            step
+        }
+    };
+    Made { step, inputs: Inputs::default() }
+}
+
+fn invalid(problem: impl Into<String>) -> Error {
+    // The reader of saves does not say where it is.
+    Error::Invalid { position: 0, problem: problem.into() }
+}

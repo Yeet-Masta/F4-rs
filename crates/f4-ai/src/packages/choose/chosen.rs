@@ -99,11 +99,6 @@ impl MadePackage {
         if let Content::Steps(made) = &self.content { Some(&made.inputs) } else { None }
     }
 
-    /// What it has if it is of an older kind.
-    pub(super) fn as_older(&self) -> Option<&Older> {
-        if let Content::Older(older) = &self.content { Some(older) } else { None }
-    }
-
     /// Whether what people do for it is about where they begin with it.
     pub(super) fn uses_start(&self) -> bool {
         match &self.content {
