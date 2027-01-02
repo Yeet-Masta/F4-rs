@@ -2,6 +2,7 @@
 
 mod detection {
     mod knowledge;
+    mod others;
     mod people;
     mod stage;
     mod world;

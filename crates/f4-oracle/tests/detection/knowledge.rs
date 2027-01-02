@@ -222,18 +222,10 @@ struct Both {
 
 impl Both {
     fn new(script_of_both: impl Fn() -> Script) -> Self {
-        const PRECISE_TIME: usize = 0x1_41b1_58f0;
-        const KEEP_PAGES: [usize; 2] = [0x1_41b1_4720, 0x1_41b1_4730];
         const TICKS: usize = 0x1_4384_5850;
         const MILLISECONDS: usize = 0x1_4384_5854;
 
-        let mut game = game();
-        // SAFETY: it has the signature of `BSPrecisionTimer::GetTimer`, and the other two keep memory for the next
-        // frame, which the test's heap does not do. No other test of this program needs the originals.
-        unsafe {
-            game.replace(PRECISE_TIME, precise_time as *const c_void);
-            KEEP_PAGES.into_iter().for_each(|address| game.replace(address, nothing as *const c_void));
-        }
+        let game = game();
         // SAFETY: numbers in the image.
         unsafe {
             *game.global::<f32>(TICKS) = 1000.0;
@@ -452,12 +444,22 @@ impl Both {
     fn run(&mut self) {
         const CAN_RUN: usize = 0x1_40f6_0620;
         const CALCULATE: usize = 0x1_40da_bb50;
+        const PRECISE_TIME: usize = 0x1_41b1_58f0;
+        /// Keep the memory of a frame for the next one, which the heap of the test does not do.
+        const KEEP_PAGES: [usize; 2] = [0x1_41b1_4720, 0x1_41b1_4730];
 
         let manager = self._objects[1].address();
-        // SAFETY: the signatures of both functions, and of `DetectionManager::RunDetection`.
+        let functions = [
+            (CAN_RUN, can_look as *const c_void),
+            (CALCULATE, calculate as *const c_void),
+            (PRECISE_TIME, precise_time as *const c_void),
+            (KEEP_PAGES[0], nothing as *const c_void),
+            (KEEP_PAGES[1], nothing as *const c_void),
+        ];
+        // SAFETY: the signatures of `DetectionManager::RunDetection`, and of all that it calls instead of the game's own.
         unsafe {
             let start = self.game.function::<unsafe extern "win64" fn(usize)>(0x140f5fba0);
-            replaced(&mut self.game, &[(CAN_RUN, can_look as _), (CALCULATE, calculate as _)], || start(manager));
+            replaced(&mut self.game, &functions, || start(manager));
         }
 
         let clock = self.clock;
@@ -565,6 +567,11 @@ impl State {
             flags,
             padding: 0,
         }
+    }
+
+    /// Puts other times in.
+    pub fn set_times(&mut self, times: [f32; 3]) {
+        self.times = times;
     }
 
     /// The same with ages in the place of times.

@@ -14,9 +14,10 @@ use f4_ai::detection::{
 };
 use f4_core::formulas::{
     BodySize,
-    perception::{Observer, Senses},
+    perception::{Observer, Senses, Surroundings},
 };
 use f4_oracle::{
+    assert_same,
     game::{Game, game},
     numbers::{number, same},
     stand_ins::{Kind, value},
@@ -227,7 +228,7 @@ extern "win64" fn projectile_loudness(projectile: usize) -> i32 {
 }
 
 /// The functions of the game that only give what the stage has.
-const REPLACED: [(usize, *const c_void); 32] = [
+const REPLACED: [(usize, *const c_void); 28] = [
     (0x140e0f2c0, nothing as *const c_void),
     (0x14065c2b0, is_exterior as *const c_void),
     (0x140dff2b0, is_alert as *const c_void),
@@ -256,10 +257,6 @@ const REPLACED: [(usize, *const c_void); 32] = [
     (0x140408580, owner_of_hit as *const c_void),
     (0x140fce280, itself as *const c_void),
     (0x1402fad10, projectile_loudness as *const c_void),
-    (0x14065c500, 0 as *const c_void),
-    (0, 0 as *const c_void),
-    (0, 0 as *const c_void),
-    (0, 0 as *const c_void),
 ];
 
 /// The game's `DetectionData`.
@@ -585,6 +582,7 @@ proptest! {
         mut stage_of_both in made_up(),
         is_fighting in any::<[bool; 2]>(),
         noise in prop::option::of((place(), prop_oneof![Just(200i32), 0i32..300], any::<bool>())),
+        wanted in -50.0f32..50.0,
     ) {
         type Detect = unsafe extern "win64" fn(usize, usize, *mut Data);
 
@@ -603,6 +601,9 @@ proptest! {
             view: shared.vary(&game, seed),
         };
         let mut senses: Senses = shared.vary(&game, seed);
+        if !is_defined(&senses) {
+            senses = shared.vary(&game, 0);
+        }
         let hints: Hints = shared.vary(&game, seed);
         shared.adjust(&mut surveyor.range);
         shared.adjust(&mut surveyor.visibility);
@@ -661,12 +662,10 @@ proptest! {
             *game.global::<usize>(PROJECTILES) = manager.address();
             game.function::<unsafe extern "win64" fn(usize) -> usize>(0x140f5f5d0)(data.address());
             let detect = game.function::<Detect>(0x140dabb50);
-            let functions: Vec<_> = REPLACED.into_iter().filter(|(_, function)| !function.is_null()).collect();
             let (watching, target, address) = (watching.address(), target.address(), data.address() as *mut Data);
-            replaced(&mut game, &functions, || detect(watching, target, address));
+            replaced(&mut game, &REPLACED, || detect(watching, target, address));
             data.get::<Data>(0)
         };
-        data.set(0, 0u32);
         let asked = stage(|stage| std::mem::take(&mut stage.asked));
 
         let stage = &stage_of_both;
@@ -726,7 +725,39 @@ proptest! {
         prop_assert_eq!([look.levels.sight, look.levels.sound], theirs.levels);
         prop_assert_eq!(look.cause as u32, theirs.cause);
         prop_assert_eq!(look.noticed_place.to_array(), theirs.noticed_place);
+
+        // SAFETY: the signature of `Actor::CalculateDetectionRange`, and of all that is replaced.
+        let range = unsafe {
+            let range: unsafe extern "win64" fn(usize, usize, f32) -> f32 = game.function(0x140dac090);
+            let (watching, target) = (watching.address(), target.address());
+            replaced(&mut game, &REPLACED, || range(watching, target, wanted))
+        };
+        let ours = surveyor.sight_distance(&senses, &stage.meeting, &stage, wanted);
+        // The game's answer for somebody who sees nothing is the lowest number.
+        assert_same!(ours.unwrap_or(f32::MIN), range);
     }
+}
+
+/// Whether the formula for noises gives numbers. With a factor of 0 or a negative exponent in the settings, it can be 0 / 0
+/// instead, and the game takes that for noticed in one place and for unnoticed in another.
+fn is_defined(senses: &Senses) -> bool {
+    let observer =
+        Observer { perception: 5.0, blindness: 0.0, deafness: 0.0, alert: false, asleep: false, fights_target: false };
+    [(0.0, false), (0.0, true), (1e6, false)].into_iter().all(|(distance, exterior)| {
+        let around = Surroundings {
+            distance,
+            exterior,
+            angle: 0.0,
+            light: 100.0,
+            sound: 1,
+            sight_range: 500.0,
+            hearing_range: 500.0,
+            in_sight: true,
+            unobstructed: true,
+            ambush: 0,
+        };
+        senses.detect_event(observer, around).iter().all(|level| level.is_finite())
+    })
 }
 
 #[test]
