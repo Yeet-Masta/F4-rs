@@ -283,10 +283,10 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Things that talk with a performed line | Writes behind its memory | Opens as for others | Mods | None |
 | Several things that swing without a file | Share the direction, so that one turns the other around | Each has its own | Two such things that talk at once | None |
 | Names of sounds in `FaceEmotions.bin`, if the game had the same text in another spelling before | Does not find the sound | Finds it | Nobody, as far as known | None |
-| An animation in a graph that cannot be read | Is not looked at | Its bones are at rest, and its time and events still count | Nobody: no file of the game has one | `crates/f4-animation/src/graph/tests.rs` |
-| How much armor stops in menus, if somebody has several of a kind | Each card and comparison uses the condition of the first stack of the kind | Each has its own condition | Who has a worn piece and a good one of the same kind | `cards_say_the_same` in `crates/f4-oracle/tests/item_cards/cards.rs` leaves it out |
-| A weapon that is held only in another place than the first, such as a grenade, in menus | Is compared as if it had no parts, weight and price | Is compared as it is | Who looks at a second kind of grenade | The same |
-| Sorting items by weight | What the player carries without effort counts for the second of two things only if the first kind has a stack with the same number | Always counts | Who sorts by weight with such things: the order was not the same both ways around | `lists_have_the_same_entries` leaves it out |
+| An animation in a graph that cannot be read | Is not looked at | Its bones are at rest, and its time and events still count | Nobody: no file of the game has one | `a_pose_changes_nothing_else` in `crates/f4-animation/src/graph/tests.rs` |
+| How much armor stops in menus, if somebody has several of a kind | Each card and comparison uses the condition of the first stack of the kind | Each has its own condition | Who has a worn piece and a good one of the same kind | `the_game_looks_at_the_wrong_stack` in `crates/f4-oracle/tests/item_cards/lists.rs` |
+| A weapon that is held only in another place than the first, such as a grenade, in menus | Is compared as if it had no parts, weight and price | Is compared as it is | Who looks at a second kind of grenade | `the_game_looks_at_the_wrong_stack` in `crates/f4-oracle/tests/item_cards/lists.rs` |
+| Sorting items by weight | What the player carries without effort counts for the second of two things only if the first kind has a stack with the same number | Always counts | Who sorts by weight with such things: the order was not the same both ways around | `the_game_looks_at_the_wrong_stack` in `crates/f4-oracle/tests/item_cards/lists.rs` |
 
 ## Found, and not changed yet
 
