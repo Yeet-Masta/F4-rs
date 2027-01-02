@@ -24,6 +24,8 @@ const WORK_OUT: usize = 0x1_40db_8000;
 const REMEMBER: usize = 0x1_40db_7dd0;
 /// Where the part for those close by has the movement type: a name, the speeds and two more numbers.
 const KNOWN: usize = 0x1a0;
+/// Where a movement type has how strongly somebody turns in the air.
+const GAIN: usize = 0x7c;
 
 /// Settings of both sides.
 pub struct Settings {
@@ -114,10 +116,9 @@ fn people_of_all_races_are_as_fast() {
     let (Loaded { forms, .. }, mut game) = (loaded(), game());
     let made = original::prepare(&mut game);
     let mut random = Random::new(1);
-    let rounds = if std::env::var_os("F4_ALL_SPEEDS").is_some() { 1000 } else { 40 };
     let all: Vec<_> = forms.movement_types.iter().map(|form| form.id).collect();
     let [mut slowed, mut stopped, mut floating] = [0; 3];
-    for round in 0..rounds {
+    for round in 0..1000 {
         let settings = Settings::new(&game, round % 5);
         for race in forms.races.iter() {
             let nature = Nature::from(&race.data.numbers);
@@ -151,6 +152,9 @@ fn people_of_all_races_are_as_fast() {
                 unsafe { game.function::<unsafe extern "win64" fn(usize)>(REMEMBER)(made.actor) };
                 // Everybody has the part for those close by here, which in the game only they have.
                 known.set(Some(movement.clone()), Attention::High);
+                // SAFETY: the last number of what the game remembers.
+                let gain = unsafe { *((made.high + KNOWN + GAIN) as *const f32) };
+                assert_eq!(gain, movement.flight_angle_gain);
                 // Something changes, and nobody notices.
                 let old = world.race;
                 world = World::new(&mut random);

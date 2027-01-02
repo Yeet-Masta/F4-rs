@@ -17,6 +17,24 @@ use crate::{
 /// Game units in a meter.
 const SCALE: f32 = 69.991_25;
 
+const HARM: usize = 0x1_40dc_cfe0;
+const LANDS: usize = 0x1_40db_e170;
+const LANDS_LIMP: usize = 0x1_40d7_a080;
+const SEED: usize = 0x1_41b1_2b10;
+/// Where somebody hears about the end of a movement, where a cell has whether it has water and its flags, and where
+/// a body in the world of physics has what matters here.
+const LISTENER: usize = 0x150;
+const CELL: usize = 0xb8;
+const CELL_FLAGS: usize = 0x10;
+const IS_PERSISTENT: u32 = 1 << 4;
+const START: usize = 0x328;
+const FLAGS: usize = 0x300;
+const HAS_LANDED: u32 = 1 << 7;
+const WAS_IN_AIR: usize = 0x442;
+const RISE: usize = 0x168;
+const LEGS: [usize; 2] = [0x128, 0x208];
+type Lands = unsafe extern "win64" fn(usize, &[f32; 4], usize) -> u32;
+
 thread_local! {
     /// Where the feet are, in meters.
     static FEET: Cell<f32> = const { Cell::new(0.0) };
@@ -126,24 +144,6 @@ extern "win64" fn defaults() -> usize {
 #[test]
 #[ignore = "needs the game's executable"]
 fn falls_cost_the_same() {
-    const HARM: usize = 0x1_40dc_cfe0;
-    const LANDS: usize = 0x1_40db_e170;
-    const LANDS_LIMP: usize = 0x1_40d7_a080;
-    const SEED: usize = 0x1_41b1_2b10;
-    /// Where somebody hears about the end of a movement, where a cell has whether it has water and its flags, and where
-    /// a body in the world of physics has what matters here.
-    const LISTENER: usize = 0x150;
-    const CELL: usize = 0xb8;
-    const CELL_FLAGS: usize = 0x10;
-    const IS_PERSISTENT: u32 = 1 << 4;
-    const START: usize = 0x328;
-    const FLAGS: usize = 0x300;
-    const HAS_LANDED: u32 = 1 << 7;
-    const WAS_IN_AIR: usize = 0x442;
-    const RISE: usize = 0x168;
-    const LEGS: [usize; 2] = [0x128, 0x208];
-    type Lands = unsafe extern "win64" fn(usize, &[f32; 4], usize) -> u32;
-
     let mut game = game();
     let made = original::prepare(&mut game);
     let cell = original::zeros(0x400);

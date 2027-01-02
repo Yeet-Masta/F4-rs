@@ -181,5 +181,5 @@ fn animations_hear_of_walls() {
     assert_eq!(feedback, Feedback(0.2));
     feedback.next(&Passage { got: Vec3::new(0.0, 5.0, 0.0), ..passage }, 0.1, &settings);
     assert_eq!(feedback, Feedback(0.0));
-    assert_eq!(feedback.next(&passage, 0.0, &settings), None);
+    assert_eq!([0.0, f32::NAN].map(|seconds| feedback.next(&passage, seconds, &settings)), [None; 2]);
 }

@@ -57,7 +57,7 @@ impl Feedback {
     /// Takes a frame, and says what animations hear of it: what somebody really does, or after some time without
     /// trouble what they want. Nothing if no time has passed.
     pub fn next(&mut self, passage: &Passage, seconds: f32, settings: &FeedbackSettings) -> Option<Seen> {
-        if seconds <= 0.0 {
+        if seconds.is_nan() || seconds <= 0.0 {
             return None;
         }
         let Some(heading) = heading(passage.got) else { return Some(Seen::default()) };

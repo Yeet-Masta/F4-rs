@@ -88,8 +88,8 @@ pub struct World {
 /// Something that the game asked others to do.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Did {
-    /// Steer, for so many seconds.
-    Steer(f32),
+    /// Steer, for so many seconds, somebody who is that fast.
+    Steer(f32, f32),
     /// Change a speed on the way to furniture.
     FitToFurniture(f32),
     /// Let animations be so fast.

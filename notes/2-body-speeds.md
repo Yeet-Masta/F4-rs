@@ -40,24 +40,24 @@ In `crates/f4-ai/src/movement/`:
 
 ## Proof (C1)
 
-`crates/f4-oracle/tests/body_speeds/`, 26 tests, 4 s in debug. Profiles `exe` and `plugins`. The game's own functions run with a made-up actor, and ours get the same `World`.
+`crates/f4-oracle/tests/body_speeds/`, 28 tests, 6 s in debug. Profiles `exe` and `plugins`. The game's own functions run with a made-up actor, and ours get the same `World`.
 
 | Test | Compared |
 |---|---|
-| `speeds::people_of_all_races_are_as_fast` | Every race of the owner's plugins and of a made-up one, 40 times with random values, legs, weapons, scale and perks, with its own movement types or one that an animation asks for, and with other settings: all 28 speeds before and after who is held, also while they are remembered; turning, walking, running, height of floating. `F4_ALL_SPEEDS=1` does it 1,000 times |
+| `speeds::people_of_all_races_are_as_fast` | Every race of the owner's plugins and of a made-up one, 1,000 times with random values, legs, weapons, scale and perks, with its own movement types or one that an animation asks for, and with other settings: all 28 speeds before and after who is held, also while they are remembered; turning, walking, running, height of floating. |
 | `speeds::speeds_change_by_the_same_factors` | 20,000 times the three changes of `Movement::MaxSpeeds` |
 | `speeds::races_have_the_same_traits`, `paces::races_are_as_quick` | Every race |
 | `paces::*` | 20,000 each: wanted speed, walk or run, sprints (cost, breath, pause, end), feedback over 2,000 ways of 50 frames |
 | `heights::people_are_as_high` | 20,000 people: twelve questions about heights |
-| `angles::*`, `eyes::*` | 20,000 each |
+| `angles::*`, `eyes::*`, `going::*` | 20,000 each: angles and headings, eyes, and how bodies turn, go and take their models along |
 | `falls::*` | 20,000 falls with all that follows, in order; jumps; who falls |
-| `courses::*` | 20,000 frames: what was asked and done in which order, and how somebody moves after it; takeovers; turning, going, and the model |
+| `courses::*` | 20,000 frames: what was asked and done in which order, and how somebody moves after it; takeovers |
 
 All is the same **bit for bit**, except where sines or angles of a direction come in: the original has other formulas there, and the tolerance with its reason stands in the test.
 
 9 and 8 tests in `f4-ai` have numbers worked out by hand, and run in CI.
 
-PLANTED
+**77 planted errors**, one at a time, in all files. 75 were found at once. Two were missed, and are found since the tests were sharpened: how strongly somebody turns in the air, which nobody compared, and the speed of an animation, which only who steers them sees. An error in the order of the changes is found by the rounding of the speeds.
 
 ## Where the C++ misleads
 
@@ -129,7 +129,7 @@ ported	Mspeed::Known::get Tspeeds.rs::people_of_all_races_are_as_fast	0x140e479e
 ported	Mspeed::Known::float_height Tspeeds.rs::people_of_all_races_are_as_fast	0x140d86820
 ported	Mspeed::Freedom::limit Tspeeds.rs::people_of_all_races_are_as_fast	0x140dc32c0
 ported	Mspeed::Hold::freedom Tspeeds.rs::people_of_all_races_are_as_fast	0x140d89ba0 0x140d89c60
-ported	Mspeed::Freedom::can_turn Tangles.rs::people_look_and_lean_as_far	0x140d89cd0
+ported	Mspeed::Freedom::can_turn Tangles.rs::people_stand_in_the_same_way	0x140d89cd0
 ported	Mspeed::SpeedSettings::turning Tspeeds.rs::people_of_all_races_are_as_fast	0x140d86fd0
 ported	f4_navigation::walk::speed::running Tspeeds.rs::people_of_all_races_are_as_fast	0x140d97ad0
 ported	f4_navigation::walk::speed::walking Tspeeds.rs::people_of_all_races_are_as_fast	0x140d97b30
@@ -142,7 +142,7 @@ ported	Mspeed::pace::Quickness::of Tpaces.rs::races_are_as_quick	0x140d87570 0x1
 ported	Mspeed::pace::Paces::is_running Tcourses.rs::people_run_from_the_same_speed_on	0x140d72290
 ported	Mspeed::pace::Trip::movement Tpaces.rs::somebody_goes_on_in_the_same_way	0x140e3bae0
 ported	Mspeed::pace::is_turning Tpaces.rs::turning_begins_at_the_same_speed	0x140db8730
-ported	Mspeed::sprint::Sprinter::cost Tpaces.rs::sprints_take_the_same	0x140dc2c40
+ported	Mspeed::sprint::Sprinter::cost Tsprints.rs::sprints_take_the_same	0x140dc2c40
 ported	Mspeed::feedback::Feedback::next Tpaces.rs::animations_hear_the_same	0x140e47570
 ported	Mbody::height::KnownHeight::get Theights.rs::people_are_as_high	0x140d866a0
 ported	Mbody::height::Heights::eyes_in_pose Theights.rs::people_are_as_high	0x140d86930 0x140d86b20 0x140d86da0
@@ -155,23 +155,23 @@ ported	Mbody::height::eye_level Theights.rs::people_are_as_high	0x140db0da0 0x14
 ported	Mbody::height::Pose::of Theights.rs::people_are_as_high	0x140db8e40
 ported	Mbody::angles::LookLimits::limit Tangles.rs::people_look_and_lean_as_far	0x140d982c0 0x140d984a0
 ported	Mbody::angles::limit_roll Tangles.rs::people_look_and_lean_as_far	0x140d98520
-ported	Mbody::angles::Steering::can_face Tangles.rs::people_look_and_lean_as_far	0x140d720c0 0x140d72190 0x140d72200
-ported	Mbody::angles::Steering::is_fixed Tangles.rs::people_look_and_lean_as_far	0x140d72050 0x140dc3910
-ported	Mbody::angles::Poise::pitch Tangles.rs::people_look_and_lean_as_far	0x140d98240
-ported	Mbody::angles::Poise::of_model Tangles.rs::people_look_and_lean_as_far	0x140d70650
-ported	Mbody::angles::Poise::is_on_ceiling Tangles.rs::people_look_and_lean_as_far	0x140da75d0
+ported	Mbody::angles::Steering::can_face Tangles.rs::people_turn_to_the_same_headings	0x140d720c0 0x140d72190 0x140d72200
+ported	Mbody::angles::Steering::is_fixed Tangles.rs::people_stand_in_the_same_way	0x140d72050 0x140dc3910
+ported	Mbody::angles::Poise::pitch Tangles.rs::people_stand_in_the_same_way	0x140d98240
+ported	Mbody::angles::Poise::of_model Tangles.rs::people_stand_in_the_same_way	0x140d70650
+ported	Mbody::angles::Poise::is_on_ceiling Tangles.rs::people_stand_in_the_same_way	0x140da75d0
 ported	Mbody::angles::Poise::allowed Tangles.rs::people_look_and_lean_as_far	0x140da8ba0
 ported	Mbody::angles::quarter Tangles.rs::directions_are_in_the_same_quarter	0x140dccf70
 ported	Mbody::angles::full_turn Teyes.rs::eyes_point_in_the_same_direction	0x140ea6af0
-ported	Mbody::place::orientation Tcourses.rs::bodies_get_to_the_same_places	0x140d707c0 0x140d70800
-ported	Mbody::place::of_model Tcourses.rs::bodies_get_to_the_same_places	0x140d705e0 0x140dbd2f0
+ported	Mbody::place::orientation Tgoing.rs::bodies_get_to_the_same_places	0x140d707c0 0x140d70800
+ported	Mbody::place::of_model Tgoing.rs::bodies_get_to_the_same_places	0x140d705e0 0x140dbd2f0
 ported	Mbody::place::in_water Tplaces.rs::people_are_at_the_same_places	0x140d704e0 0x140d70540 0x140e3c500
 ported	Mbody::place::Visitor::is_at Tplaces.rs::people_are_at_the_same_places	0x140da2650
 ported	Mbody::place::way_in_world Tplaces.rs::ways_lead_in_the_same_direction	0x140dc82d0
 ported	Mbody::course::advance Tcourses.rs::frames_pass_in_the_same_way	0x140d7ceb0
 ported	Mbody::course::Course::follow_way Tcourses.rs::courses_follow_from_the_same_ways	0x140dc6c20
 ported	Mbody::course::Course::own_speed Tcourses.rs::courses_follow_from_the_same_ways	0x140db8820 0x140dc3160
-ported	Mbody::course::Place::go Tcourses.rs::bodies_get_to_the_same_places	0x140dbcb30
+ported	Mbody::course::Place::go Tgoing.rs::bodies_get_to_the_same_places	0x140dbcb30
 ported	Mbody::course::Influence::apply Tcourses.rs::ways_are_changed_the_same	0x140dbcfc0
 ported	Mbody::course::Drive::update Tcourses.rs::animations_take_over_at_the_same_time	0x140d7cc70
 ported	Mbody::fall::Falls::harm Tfalls.rs::falls_cost_the_same	0x140dccfe0 0x140d7a080
@@ -187,17 +187,17 @@ ported	Mbody::eyes::head_heading Teyes.rs::eyes_point_in_the_same_direction	0x14
 ported	Mbody::eyes::head_direction Teyes.rs::eyes_point_in_the_same_direction	0x140d898a0
 ported	Mbody::eyes::Look::of_person Teyes.rs::eyes_point_in_the_same_direction	0x140d89a70
 ported	Mbody::eyes::Look::of_player Teyes.rs::eyes_point_in_the_same_direction	0x140ea3d90
-dropped	Mbody::course::Course has it as a field	0x140db8860 0x140db8880 0x140db88a0 0x140db88c0 0x140dc2bc0 0x140dc3110 0x140e73970 0x140e73990 0x140e739f0 0x140e73a10 0x140e73a30 0x140e73a50 0x140e73a70 0x140e73a90 0x140e73ab0 0x140e73ad0 0x140e73af0 0x140e73b10 0x140e73b30 0x140e73b50 0x140e73b70
+dropped	f4_ai::movement::body::course::Course has it as a field	0x140db8860 0x140db8880 0x140db88a0 0x140db88c0 0x140dc2bc0 0x140dc3110 0x140e73970 0x140e73990 0x140e739f0 0x140e73a10 0x140e73a30 0x140e73a50 0x140e73a70 0x140e73a90 0x140e73ab0 0x140e73ad0 0x140e73af0 0x140e73b10 0x140e73b30 0x140e73b50 0x140e73b70
 dropped	f4_ai::values::Sizes has it as a field, and f4_ai::values::Body works it out	0x140d864d0 0x140d86590 0x140d865d0 0x140d86620 0x140d86660 0x140dc36b0 0x140dc36f0 0x140dc3730
 dropped	only passes the call on	0x140d86610 0x140dc33b0 0x140d98230 0x140ea2320 0x140ea2340 0x140f1aed0
-dropped	Mbody::height::KnownHeight keeps it	0x140e48350 0x140e48380
+dropped	f4_ai::movement::body::height::KnownHeight keeps it	0x140e48350 0x140e48380
 dropped	gives or sets a field	0x140d702a0 0x140d71530 0x140dc3060 0x140dc30c0 0x140dc30e0 0x140dc36a0 0x140ebc6a0 0x140db8e20 0x140e3a470 0x140e3a490 0x140e3cc50 0x140e3cc70 0x140e45ec0 0x140e47550 0x140e47960 0x140e729b0 0x140e73b90 0x140e73bb0 0x140e73bf0 0x140f07110 0x140eb3220 0x140eb32b0
 dropped	reads or sets one variable of the animations	0x140db8440 0x140db8460 0x140db86a0
 dropped	does nothing, or always says no	0x140db02a0 0x140e9c0b0 0x140ef9f00
 dropped	compares f4_ai::life::Depths::depth with a number	0x140d86f00
-dropped	adds Mbody::height::Heights::looked_at to the place of the feet	0x140dc3410
-dropped	asks for what Mbody::fall::Support has as a value	0x140da8ad0 0x140dc3850
-dropped	what was steered is given to animations by Mbody::course::Passed	0x140e49310 0x140e49390
+dropped	adds f4_ai::movement::body::height::Heights::looked_at to the place of the feet	0x140dc3410
+dropped	asks for what f4_ai::movement::body::fall::Support has as a value	0x140da8ad0 0x140dc3850
+dropped	what was steered is given to animations by f4_ai::movement::body::course::Passed	0x140e49310 0x140e49390
 dropped	calls a function for each animation graph, which is a loop here	0x140dd4b90 0x140dd4c70 0x140dd4d70
 dropped	goes through what somebody uses and does nothing with it	0x140dd8fb0
 generated		0x140de1b00 0x140de4df0 0x140de4e40 0x140e6a160 0x140e6a930 0x140f199f0 0x140f19b30
