@@ -329,7 +329,7 @@ fn pick<T: Copy>(random: &mut Random, from: &[T]) -> T {
 }
 
 /// Changes some of what somebody does, so that other things stay as they are for a while.
-fn change(random: &mut Random, moving: &mut Moving) {
+pub fn change(random: &mut Random, moving: &mut Moving) {
     let any_speed = [0.0, 4.99, 5.0, 60.0, 130.0, 370.0];
     match random.below(12) {
         0 | 1 => moving.speed = pick(random, &any_speed) * pick(random, &[1.0, 1.0, 0.7]),
@@ -363,7 +363,7 @@ fn change(random: &mut Random, moving: &mut Moving) {
     }
 }
 
-fn somebody(random: &mut Random) -> Moving {
+pub fn somebody(random: &mut Random) -> Moving {
     let mut moving = Moving {
         speed: 0.0,
         direction: 0.0,
@@ -439,7 +439,7 @@ fn compare(
     };
     actor.take(&now);
     set_scene(&now, &graph, &actor, 0);
-    let mut ours = Channels::new(&now, &graph, is_player);
+    let mut ours = Channels::new(&now, std::slice::from_ref(&graph), is_player);
     // SAFETY: the game made these channels, each of which has a name.
     let name_of = |channel: Address| unsafe { field::<Text>(channel, CHANNEL_NAME).read(game) };
     let theirs: Vec<_> =
@@ -515,15 +515,15 @@ fn compare(
     (seen, all_moments, all_changes)
 }
 
-/// The graph of a project, in which variables that the game asks for and that this graph lacks take the place of others. No
-/// graph of the game has one of the first four.
-fn with_all_variables(behaviors: Behaviors, project: &str) -> Graph {
-    const RARE: [&str; 4] = ["Roll", "leftWeaponSpeedMult", "TimeDelta", "fCCNormDotUp"];
+/// Variables that no graph of the game has, though it sets them.
+const RARE: [&str; 4] = ["Roll", "leftWeaponSpeedMult", "TimeDelta", "fCCNormDotUp"];
+
+/// The graph of a project, in which variables that are wanted and that this graph lacks take the place of others.
+pub fn with_variables(behaviors: Behaviors, project: &str, wanted: &[&str]) -> Graph {
     let read = |path: &str| behaviors.file(&format!(r"Meshes\{path}"));
     let graph = Graph::new(&Project::load(project, &mut |path| Ok(read(path))).unwrap(), 1);
-    let wanted = RARE.into_iter().chain(BY_NUMBER.map(|(_, name)| name));
-    let missing: Vec<_> = wanted.filter(|name| graph.integer(name).is_none()).collect();
-    let is_free = |name: &&str| name.len() > 21 && !BY_NUMBER.iter().any(|(_, other)| other == name);
+    let missing: Vec<_> = wanted.iter().filter(|name| graph.integer(name).is_none()).collect();
+    let is_free = |name: &&str| name.len() > 21 && !wanted.contains(name);
     let others: Vec<_> = graph.variables().map(|(name, _)| name).filter(is_free).take(missing.len()).collect();
     assert_eq!(others.len(), missing.len());
     let mut renamed = |path: &str| {
@@ -551,7 +551,8 @@ fn graphs_are_told_the_same_in_each_frame() {
     // SAFETY: the signatures of the game's functions, as far as they read their arguments.
     let _replaced = unsafe { Replaced::new(&mut game, &REPLACED) };
     let behaviors = game.behaviors();
-    let graphs = [with_all_variables(behaviors, PERSON), with_all_variables(behaviors, PLAYER)];
+    let wanted: Vec<_> = RARE.into_iter().chain(BY_NUMBER.map(|(_, name)| name)).collect();
+    let graphs = [PERSON, PLAYER].map(|project| with_variables(behaviors, project, &wanted));
     let files = graph_files(behaviors, "AnimationSpeedInfo");
     // The largest files are for people.
     let mut files: Vec<_> = files.values().map(|path| behaviors.file(path).unwrap()).collect();

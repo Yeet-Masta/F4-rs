@@ -2,12 +2,14 @@
 //! another, and what they are told in each frame.
 
 mod channels;
+mod everybody;
 mod exchanges;
 mod files;
 #[expect(dead_code, reason = "the tests of clips use more of it")]
 #[path = "../clips/original.rs"]
 mod original;
 mod parts;
+mod starts;
 #[expect(dead_code, reason = "the tests of clips use more of it")]
 #[path = "../clips/world.rs"]
 mod world;

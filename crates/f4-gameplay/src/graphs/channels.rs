@@ -87,7 +87,7 @@ pub struct Looking {
 /// What somebody does in this frame.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Moving {
-    /// How fast they want to go, in units in a second.
+    /// How fast they want to go, in units in a second. This is 0 for somebody who rides.
     pub speed: f32,
     /// Where to, seen from where they look, in radians. A right angle is to the right.
     pub direction: f32,
@@ -265,14 +265,17 @@ impl Axis {
 }
 
 impl Channels {
-    /// The channels for somebody whose graph is this one. It is only told what it has a variable for, and nobody notices
-    /// that they start or stop if it has none for that.
+    /// The channels for somebody with these graphs, of which the first one runs now. They are only told what one of them has
+    /// a variable for, and nobody notices that somebody starts or stops if there is none for that.
     #[must_use]
-    pub fn new(moving: &Moving, graph: &Graph, is_player: bool) -> Self {
+    pub fn new(moving: &Moving, graphs: &[Graph], is_player: bool) -> Self {
         let of_player = if is_player { &OF_PLAYER[..] } else { &[] };
-        let all = OF_PEOPLE.iter().chain(of_player).filter(|(variable, _)| graph.integer(variable).is_some());
+        let is_known = |variable| graphs.iter().any(|graph| graph.integer(variable).is_some());
+        let all = OF_PEOPLE.iter().chain(of_player).filter(|(variable, _)| is_known(variable));
         let mut channels = Self(all.map(|&(variable, kind)| Channel { variable, kind }).collect());
-        channels.restart(moving, graph);
+        if let Some(graph) = graphs.first() {
+            channels.restart(moving, graph);
+        }
         channels
     }
 
@@ -385,7 +388,7 @@ fn scale_of(moving: &Moving) -> f32 {
 
 impl Moving {
     /// How fast they turn to the left, in degrees in a second.
-    fn degrees_turned(&self) -> f32 {
+    pub(super) fn degrees_turned(&self) -> f32 {
         -(DEGREES_PER_RADIAN * self.turn)
     }
 }
