@@ -104,6 +104,9 @@ impl Ragdoll {
             let Some(body) = body_of(to_actor.to.bones()[partner].name) else { return Ok(None) };
             numbers[bone] = body;
         }
+        if from_actor.to.bones().len() != numbers.len() {
+            return Err(system.invalid("the two ways between an actor and a ragdoll lead to different ones"));
+        }
         if numbers.iter().any(|&number| number >= skeleton.bones().len()) {
             return Err(system.invalid("a bone of a ragdoll is none of its bodies"));
         }
