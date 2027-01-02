@@ -52,6 +52,7 @@ use f4_oracle::{
 };
 
 mod made_up;
+mod single_changes;
 
 use self::made_up::MadeUp;
 use crate::{
