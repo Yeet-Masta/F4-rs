@@ -10,6 +10,7 @@ use f4_formats::{
         material::{Alpha, EffectShader, Wetness},
         shape::Geometry,
     },
+    visibility::Bounds,
 };
 use f4_forms::{
     Forms,
@@ -29,6 +30,7 @@ use f4_scene::{
     mesh,
     model::Appearance,
     particles::{LookChanges, System},
+    visibility::in_world,
 };
 use glam::{Vec3, Vec4};
 use wgpu::TextureView;
@@ -90,6 +92,8 @@ pub struct Placed {
     pub mesh: Transform,
     /// The part in the mesh.
     pub part: mesh::Place,
+    /// The box around the part, if it is known.
+    pub bounds: Option<Bounds>,
 }
 
 impl Placed {
@@ -106,6 +110,11 @@ impl Placed {
     /// Where it is for a camera.
     pub fn seen_from(&self, camera: &View) -> Transform {
         self.part.in_world(&self.mesh, camera)
+    }
+
+    /// The box around it in the world while it is at this place, if it is known.
+    pub fn bounds(&self, place: &Transform) -> Option<Bounds> {
+        self.bounds.as_ref().map(|bounds| in_world(bounds, place))
     }
 }
 
@@ -235,7 +244,7 @@ impl<M, L> Thing<M, L> {
     fn new(part: &Part, place: &Transform, material: Arc<M>, look: L) -> Self {
         Self {
             mesh: part.mesh.clone(),
-            place: Placed { mesh: *place, part: part.place.clone() },
+            place: Placed { mesh: *place, part: part.place.clone(), bounds: part.bounds },
             bones: part.bones.iter().map(|&bone| *place * bone).collect(),
             material,
             look,
@@ -380,7 +389,7 @@ impl<'a> Painter<'a> {
                 EffectLook { look, textures },
             ));
         }
-        let place = Placed { mesh: *place, part: part.place.clone() };
+        let place = Placed { mesh: *place, part: part.place.clone(), bounds: part.bounds };
         let shape = clouds::Shape::Triangles { mesh: part.mesh.clone(), place };
         self.clouds.add(Cloud { shape, look, changes, textures, tiling });
     }

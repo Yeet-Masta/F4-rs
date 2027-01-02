@@ -27,7 +27,7 @@ use super::{
 /// Water with its place and textures.
 pub struct WaterThing<'a> {
     mesh: Arc<Mesh>,
-    place: Placed,
+    pub place: Placed,
     flags: WaterFlags,
     water: &'a Water,
     waves: [TextureView; 3],
@@ -44,7 +44,7 @@ impl<'a> WaterThing<'a> {
         let waves = Self::waves(library, water);
         let part = |part: &WaterPart| Self {
             mesh: part.mesh.clone(),
-            place: Placed { mesh: *place, part: part.place.clone() },
+            place: Placed { mesh: *place, part: part.place.clone(), bounds: part.bounds },
             flags: part.flags,
             water,
             waves: waves.clone(),
@@ -60,7 +60,7 @@ impl<'a> WaterThing<'a> {
 
     /// Water beyond the loaded cells.
     pub fn far(mesh: Arc<Mesh>, place: Transform, water: &'a Water, waves: &[TextureView; 3]) -> Self {
-        let place = Placed { mesh: place, part: mesh::Place::default() };
+        let place = Placed { mesh: place, part: mesh::Place::default(), bounds: None };
         let flags = WaterFlags::DISTANT | WaterFlags::REFLECTIONS;
         Self { mesh, place, flags, water, waves: waves.clone() }
     }

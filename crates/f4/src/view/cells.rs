@@ -19,7 +19,6 @@ use f4_game::source_world;
 use f4_gameplay::Engine;
 use f4_render::{
     View,
-    geometry_pass::Kept,
     light::{Ambient, Lamp, Lights, Sun},
     shadow_pass::Caster,
 };
@@ -32,7 +31,7 @@ use glam::Vec3;
 use wgpu::TextureView;
 
 use super::{
-    canvas::Preparer,
+    canvas::{Preparer, Solid},
     clouds::Clouds,
     draw::{Painter, Things},
     library::Library,
@@ -45,7 +44,7 @@ use super::{
 pub struct Scenery<'a> {
     pub things: Things<'a>,
     /// Of these, what is solid and does not turn to the camera.
-    pub solid: Vec<Kept>,
+    pub solid: Vec<Solid>,
     pub casters: Vec<Caster>,
     pub clouds: Clouds,
     lamps: Vec<Lamp>,

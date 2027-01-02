@@ -14,6 +14,7 @@ use f4_formats::{
         Block, Link, Nif,
         shape::{TriShape, VertexLayout, VertexPart},
     },
+    visibility::Bounds,
 };
 use f4_platform::files::{Files, in_folder};
 use f4_render::{
@@ -23,7 +24,7 @@ use f4_render::{
     texture::{color_table, upload},
     water_pass::WaterFlags,
 };
-use f4_scene::mesh;
+use f4_scene::{mesh, visibility};
 use wgpu::{Device, Queue, TextureView};
 
 use super::{card::Card, clouds, shelf::Shelf};
@@ -78,6 +79,8 @@ pub struct Model {
 /// Water in a mesh file, which a record says more about.
 pub struct WaterPart {
     pub mesh: Arc<Mesh>,
+    /// The box around it, if it has corners.
+    pub bounds: Option<Bounds>,
     pub place: mesh::Place,
     pub flags: WaterFlags,
 }
@@ -87,6 +90,8 @@ pub struct Part {
     /// Which block of the file it is.
     pub block: usize,
     pub mesh: Arc<Mesh>,
+    /// The box around it, if it has corners and no bones move them.
+    pub bounds: Option<Bounds>,
     pub place: mesh::Place,
     pub bones: Vec<Transform>,
     pub look: PartLook,
@@ -168,7 +173,7 @@ impl<'a> Library<'a> {
             for part in mesh::parts(&file) {
                 if let Some(Block::BSWaterShaderProperty(look)) = file.get(part.shape.geometry.shader) {
                     let (mesh, flags) = (self.mesh(part.shape), WaterFlags::from_bits_retain(look.water_flags));
-                    waters.push(WaterPart { mesh, place: part.place, flags });
+                    waters.push(WaterPart { mesh, bounds: visibility::bounds(part.shape), place: part.place, flags });
                 } else {
                     parts.extend(self.part(&file, part));
                 }
@@ -185,12 +190,13 @@ impl<'a> Library<'a> {
     /// Makes a part of a mesh file ready, if it has a look that is drawn.
     pub fn part(&self, file: &Nif, mesh::Part { block, shape, place, bones }: mesh::Part<'_>) -> Option<Part> {
         let look = part_look(file, shape).map_err(|error| self.note(error.to_string())).ok()?;
+        let bounds = visibility::bounds(shape).filter(|_| bones.is_empty());
         let mesh = Mesh::new(&self.device, shape);
         let mesh = Arc::new(match mesh::fitted_bones(file, shape) {
             Some(fitted) => mesh.with_bones(fitted),
             None => mesh,
         });
-        Some(Part { block, mesh, place, bones, look })
+        Some(Part { block, mesh, bounds, place, bones, look })
     }
 
     /// How a surface looks, if its file can be read.

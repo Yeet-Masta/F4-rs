@@ -16,16 +16,16 @@ use crate::view::{
 };
 
 /// A folder without any settings, so that the tests are the same for everybody.
-struct NoSettings(PathBuf);
+pub struct NoSettings(PathBuf);
 
 impl NoSettings {
-    fn new(name: &str) -> Self {
+    pub fn new(name: &str) -> Self {
         let folder = env::temp_dir().join(format!("f4-view-{name}-{}", process::id()));
         fs::create_dir_all(&folder).unwrap();
         Self(folder)
     }
 
-    fn options(&self) -> Options {
+    pub fn options(&self) -> Options {
         let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../private/data");
         let folder = Some(self.0.clone());
         Options { data: Some(data.into()), settings: folder.clone(), plugins: folder, language: None }
@@ -39,7 +39,7 @@ impl Drop for NoSettings {
 }
 
 /// Plays from a cell on, or from a place in it, and does something with the game and its pictures.
-fn play<R>(
+pub fn play<R>(
     name: &str,
     (cell, from): (&str, Option<[f32; 5]>),
     action: impl FnOnce(&mut Running, &mut Windowless<'_, '_, '_, '_>) -> R,

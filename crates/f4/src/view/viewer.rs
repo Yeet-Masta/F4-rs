@@ -8,6 +8,7 @@ use f4_forms::{Link, cell::Cell, inheritance::People, world::World};
 use f4_game::Picture;
 use f4_gameplay::Engine;
 use f4_render::light::Lights;
+use f4_scene::visibility::RoomMap;
 #[cfg(test)]
 use f4_world::cells::Place;
 use wgpu::{CommandEncoder, Texture};
@@ -18,10 +19,11 @@ use super::{
     card::Card,
     cells::Around,
     far::Far,
+    hidden::LeftOut,
     library::Library,
     load::Game,
     mover::Mover,
-    scene::Scene,
+    scene::{Scene, room_map},
     sky::SkyParts,
 };
 
@@ -36,6 +38,8 @@ pub struct Viewer<'scope, 'env, 'a: 'scope> {
     /// The place whose light there is now.
     here: Option<Here>,
     scene: Option<Scene<'a>>,
+    /// What walls hide in the room where the player is, if somebody found that out and nothing has changed since.
+    pub walls: Option<RoomMap>,
     sky: Option<SkyParts>,
     /// What is far away in the world where the player was last. It stays while they are in a room.
     far: Option<Far<'a>>,
@@ -85,6 +89,7 @@ impl<'scope, 'env, 'a: 'scope> Viewer<'scope, 'env, 'a> {
             around,
             here: None,
             scene: None,
+            walls: None,
             sky: None,
             far: None,
             guest,
@@ -128,8 +133,11 @@ impl<'scope, 'env, 'a: 'scope> Viewer<'scope, 'env, 'a> {
         }
         let (lamps, masks) = self.around.lamps();
         let lights = Lights { sun: moment.sun, ambient: moment.ambient, lamps: lamps.to_vec(), masks: masks.to_vec() };
+        // Nothing opens or closes doors yet. They are drawn as they are in their files, and some are open there.
+        let sight = self.walls.as_ref().and_then(|walls| walls.seen_from(&view, |_| true));
         let shot = Shot {
             view: &view,
+            sight: sight.as_ref(),
             lights: &lights,
             moment: &moment,
             seconds: self.seconds,
@@ -150,8 +158,12 @@ impl<'scope, 'env, 'a: 'scope> Viewer<'scope, 'env, 'a> {
         if self.here == here {
             return Ok(());
         }
+        self.walls = None;
         match here {
-            Some(Here::Room(room)) => self.scene = Some(Scene::room(self.game, room)?),
+            Some(Here::Room(room)) => {
+                self.scene = Some(Scene::room(self.game, room)?);
+                self.walls = self.library.noted("what walls hide", room_map(self.game, room)).flatten();
+            }
             Some(Here::World(world)) => {
                 let world = self.game.forms.get(world).context("there is no such world")?;
                 let scene = Scene::world(self.game, world)?;
@@ -181,6 +193,18 @@ impl<'scope, 'env, 'a: 'scope> Viewer<'scope, 'env, 'a> {
         self.around.seen().map(|(place, scenery)| (place, scenery.census())).collect()
     }
 
+    /// What walls have hidden of the last picture, if it was known what they hide.
+    #[cfg(test)]
+    pub fn left_out(&self) -> Option<LeftOut> {
+        self.canvas.left_out
+    }
+
+    /// How many lamps there are.
+    #[cfg(test)]
+    pub fn lamps(&self) -> usize {
+        self.around.lamps().0.len()
+    }
+
     /// All cells of which there is something, or will be.
     #[cfg(test)]
     pub fn places(&self) -> impl Iterator<Item = Place> {
@@ -191,6 +215,9 @@ impl<'scope, 'env, 'a: 'scope> Viewer<'scope, 'env, 'a> {
     pub fn report(&self, out: &mut impl std::io::Write) -> Result<()> {
         writeln!(out, "{}", self.around.summary())?;
         writeln!(out, "far away and grass: {:?}", self.canvas.count)?;
+        if let Some(LeftOut { parts, lamps, clouds }) = self.canvas.left_out {
+            writeln!(out, "walls hide {parts} parts of things, {lamps} lamps and {clouds} things that change")?;
+        }
         Ok(self.library.report(out)?)
     }
 }

@@ -136,7 +136,7 @@ fn hang<M, L>(thing: &mut Thing<M, L>, actor: &Actor, holds: &Holds) {
             actor.place()
         }
     };
-    thing.place = Placed { mesh, part: Place::default() };
+    thing.place = Placed { mesh, part: Place::default(), bounds: None };
 }
 
 /// What somebody or something looks like, by a name or number.

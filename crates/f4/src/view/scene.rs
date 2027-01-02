@@ -4,6 +4,7 @@ use std::f32::consts::TAU;
 
 use anyhow::{Context, Result};
 use f4_core::maths::Transform;
+use f4_formats::visibility::VisibilityMap;
 use f4_forms::{
     Forms,
     cell::{Cell, CellKind},
@@ -28,6 +29,7 @@ use f4_scene::{
     land::{self, Ground},
     light,
     sky::Sky,
+    visibility::{self, RoomMap},
     water::{self, Outside},
 };
 use glam::{Vec2, Vec3};
@@ -136,6 +138,16 @@ impl<'a> Scene<'a> {
             outside: Some(Outside { sky, strength: image_space.light.sky_scale, usual: water }),
         })
     }
+}
+
+/// The map of what walls hide in a room, if there is one that fits it.
+pub fn room_map(game: &Game, cell: Link<Cell>) -> Result<Option<RoomMap>> {
+    let cell = game.forms.get(cell).context("there is no such room")?;
+    let files = &game.installed.files;
+    let file = visibility::file(game.plugins(), cell)?.filter(|file| files.exists(file));
+    let Some(file) = file else { return Ok(None) };
+    let map = VisibilityMap::read(&files.read(&file)?).with_context(|| format!("cannot read {file}"))?;
+    Ok(RoomMap::new(map, game.plugins(), cell, &cell::things(game.plugins(), cell.id)?)?)
 }
 
 /// The wind of a weather: how far it blows in a second, and where to.

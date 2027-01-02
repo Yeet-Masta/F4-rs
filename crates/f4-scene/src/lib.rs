@@ -22,4 +22,5 @@ pub mod sky;
 pub mod temporary;
 #[cfg(test)]
 mod testing;
+pub mod visibility;
 pub mod water;
