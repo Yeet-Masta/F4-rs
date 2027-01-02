@@ -175,6 +175,8 @@ impl Tree {
                 }
             }
             own.skeleton = Link(Some(top));
+            // Only the bones say where a skin is.
+            self.put(child, Transform::IDENTITY);
             // Other shapes can share the skin.
             let own = self.add(Block::BSSkinInstance(own));
             if let Some(shape) = self.mesh.blocks[shape].shape_mut() {
