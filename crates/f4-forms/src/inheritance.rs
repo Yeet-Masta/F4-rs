@@ -12,7 +12,7 @@ use crate::{
     class::Properties,
     combat::CombatStyle,
     draw::{Challenge, ChallengeSettings, Conditions, Draw},
-    legendary::{Difficulty, LegendaryOdds, LegendarySettings},
+    legendary::{LegendaryOdds, LegendaryRules},
     leveled::LeveledCharacter,
     levels::{LevelSettings, LevelVariation, Place},
     person::{Attacks, Person, PersonStats},
@@ -118,7 +118,7 @@ pub struct Choice<'a, 'f> {
     /// Numbers for that.
     pub challenge_settings: &'a ChallengeSettings,
     /// How likely it is a legendary one. Nothing for those who are dead already.
-    pub legendary: Option<(Difficulty, &'a LegendarySettings)>,
+    pub legendary: Option<LegendaryRules<'a>>,
     /// The person for lists that give none (the default object `FallBackLeveledActorBase`).
     pub fallback: Option<FormId>,
 }
@@ -233,9 +233,8 @@ impl<'a> People<'a> {
         }
         let legendary = templates.legendary.filter(|link| self.source(*link).is_some());
         let chance = templates.legendary_chance.and_then(choice.draw.globals);
-        let is_legendary = choice.legendary.is_some_and(|(difficulty, settings)| {
-            encounters.legendary.is_next(legendary.and(chance), difficulty, settings, random)
-        });
+        let is_legendary =
+            choice.legendary.is_some_and(|rules| encounters.legendary.is_next(legendary.and(chance), rules, random));
         let legendary = legendary.filter(|_| is_legendary);
         let is_each_anew = person.stats.flags & PersonStats::CHOOSES_FOR_EACH_PART != 0;
         let mut known = HashMap::new();

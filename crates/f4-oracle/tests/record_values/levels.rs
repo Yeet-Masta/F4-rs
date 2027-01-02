@@ -393,6 +393,15 @@ fn places_are_in_the_same_areas() {
     const KINDS: [u8; 2] = [0x70, 0x89];
     const LINK: usize = 0x18;
     const SEEDS: u32 = 20;
+    /// Where the table of a reference has the function for the cell in which it was saved.
+    const SAVED_IN_FUNCTION: usize = 0x5f0;
+
+    thread_local! {
+        static SAVED_IN: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    }
+    extern "win64" fn saved_cell(_: usize) -> usize {
+        SAVED_IN.get()
+    }
 
     prepare_for_placed();
     let mut counts = [0; 3];
@@ -477,16 +486,22 @@ fn places_are_in_the_same_areas() {
                             write(&extra(game, list, kind), LINK, get(link).address);
                         }
                     }
-                    // Nothing to the west or the north of the cells with levels, as above.
-                    let position = [random.between(-8192.0, 12000.0), random.between(-12000.0, 8191.0)];
+                    // Nothing to the west or the north of the cells with levels, as above. Some are at the edge of a cell.
+                    let position = match random.below(3) {
+                        0 => [-0.5, -4096.5],
+                        1 => [4096.0, -0.25],
+                        _ => [random.between(-8192.0, 12000.0), random.between(-12000.0, 8191.0)],
+                    };
                     write(person, 0xd0, position);
-                    let has_cell = random.below(5) != 0;
+                    let has_cell = random.below(3) != 0;
+                    // The world of things without a cell is that of the one in which the game saved them.
+                    SAVED_IN.set(if is_room { 0 } else { their_cell.address });
                     write(person, 0xb8, if has_cell { their_cell.address } else { 0 });
                     let at = Surroundings {
                         zone: zone.map(|id| Link::new(FormId(id))),
                         location: location.map(|id| Link::new(FormId(id))),
                         cell: has_cell.then(|| Link::new(cell.id)),
-                        world: cell.data.world.filter(|_| has_cell && !is_room),
+                        world: cell.data.world.filter(|_| !is_room),
                         position,
                     };
                     let player_level = random.below(80) as u16;
@@ -496,9 +511,13 @@ fn places_are_in_the_same_areas() {
                     let is_varied = random.below(2) == 0;
                     // SAFETY: the signatures are those of the originals.
                     let (their_zone, their_level) = unsafe {
-                        let zone = game.function::<unsafe extern "win64" fn(usize) -> usize>(ZONE_OF_REFERENCE);
-                        let level = game.function::<unsafe extern "win64" fn(usize, bool) -> u16>(LEVEL_OF_REFERENCE);
-                        (zone(person.address), level(person.address, is_varied))
+                        let saved_in: usize = GameForm { address: person.get(0) }.get(SAVED_IN_FUNCTION);
+                        game.with_replaced(saved_in, saved_cell as *const c_void, |game| {
+                            let zone = game.function::<unsafe extern "win64" fn(usize) -> usize>(ZONE_OF_REFERENCE);
+                            let level =
+                                game.function::<unsafe extern "win64" fn(usize, bool) -> u16>(LEVEL_OF_REFERENCE);
+                            (zone(person.address), level(person.address, is_varied))
+                        })
                     };
                     let ours = territories.zone(at);
                     let context = || format!("{at:?} seed {seed}");
