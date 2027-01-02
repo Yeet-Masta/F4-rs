@@ -48,7 +48,7 @@ Everything is the same bit for bit, but for these: pushes and lines that physics
 - One was no error: a condition that is always true. It is gone from the code.
 - Two are found now, as the tests were sharpened: walls that are very near below a ceiling, and how fast things fade.
 
-Comparing with the game also found errors in the first version of ours, which are repaired: who is spared (the owner, and not what exploded), harmless magic that did damage, the size of decals that comes from their textures, chains after a beam has arrived, and the animation that says when a hazard has stopped.
+Comparing with the game, and reading its code again for the ledger, also found errors in the first version of ours, which are repaired: who is spared (the owner, and not what exploded), harmless magic that did damage, the size of decals that comes from their textures, chains after a beam has arrived, and the animation that says when a hazard has stopped.
 
 ## Not tested
 
