@@ -127,7 +127,8 @@ impl Modifier {
             (Self::OnTrue(all), Memory::WereTrue(were_true)) => {
                 for (on_true, was_true) in all.iter().zip(were_true) {
                     let is_true = on_true.is_on && on_true.tested;
-                    if is_true && !std::mem::replace(was_true, is_true) {
+                    let was_true = std::mem::replace(was_true, is_true);
+                    if is_true && !was_true {
                         events.push(on_true.sent.clone());
                     }
                 }
@@ -419,7 +420,7 @@ impl Graph {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{super::node::OnTrue, *};
 
     fn signal(event: u32) -> Signal {
         Signal { event: Some(LocalEvent(event)), payload: None }
@@ -443,6 +444,25 @@ mod tests {
         assert_eq!(run(&mut again, &[1.5, 0.5, 0.75, 1.0]), [vec![7], vec![], vec![7], vec![]]);
         let mut random = Modifier::RandomAlarm { least: 1.0, most: 1.0, sent: signal(3), repeats: false };
         assert_eq!(run(&mut random, &[0.5, 0.5, 0.5, 0.5]), [vec![], vec![], vec![3], vec![]]);
+    }
+
+    #[test]
+    fn what_becomes_true_is_told_once() {
+        let on_true = |event, tested| OnTrue { is_on: event != 3, tested, sent: signal(event) };
+        let mut modifier = Modifier::OnTrue([on_true(1, true), on_true(2, false), on_true(3, true)]);
+        let mut dice = Dice::new(1);
+        let mut memory = modifier.activate(true, &mut dice);
+        let mut events = |tested: [bool; 3]| {
+            let Modifier::OnTrue(all) = &mut modifier else { unreachable!("it was made above") };
+            all.iter_mut().zip(tested).for_each(|(on_true, tested)| on_true.tested = tested);
+            let events = modifier.update(&mut memory, true, 0.1, &mut dice);
+            events.iter().filter_map(|signal| Some(signal.event?.0)).collect::<Vec<_>>()
+        };
+        // The third one is turned off.
+        assert_eq!(events([true, false, true]), [1]);
+        assert_eq!(events([true, true, true]), [2]);
+        assert!(events([false, true, true]).is_empty());
+        assert_eq!(events([true, true, true]), [1]);
     }
 
     #[test]

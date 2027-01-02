@@ -305,6 +305,8 @@ struct Happened {
     /// Clips that play beside others.
     blended: usize,
     states: BTreeSet<String>,
+    /// The classes of the active parts.
+    classes: BTreeSet<&'static str>,
 }
 
 /// Lets both graphs run with the same inputs, and compares what they say after each step.
@@ -342,6 +344,7 @@ fn compare(ours: &mut Graph, theirs: &mut Character, inputs: &mut Inputs, steps:
         }
         let count = |start: &str| our_answer.iter().filter(|line| line.starts_with(start)).count();
         happened.steps += 1;
+        happened.classes.extend(theirs.nodes().iter().map(|node| node.class));
         happened.events += count("event");
         happened.clips += count("clip");
         happened.blended += if count("clip") > 1 { count("clip") } else { 0 };
@@ -461,6 +464,7 @@ fn every_project_acts_as_in_the_game() {
         count += 1;
     }
     println!("{count} projects: {} steps, {} events used", happened.steps, happened.used_events);
+    println!("{:?}", happened.classes);
     assert!(count > 200 && happened.used_events > 500, "only {count} projects");
 }
 
