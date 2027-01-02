@@ -35,7 +35,7 @@ impl Engine {
         if first == second {
             return None;
         }
-        let other = if first { 1 } else { 0 };
+        let other = usize::from(first);
         let motion = self.motion(bodies[other])?;
         if motion.is_keyframed() || motion.inverse_mass.recip() <= HEAVY {
             return None;

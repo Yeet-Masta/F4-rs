@@ -17,11 +17,13 @@ use crate::{
 fn rays_hit_the_same_body_as_in_the_game() {
     /// Where a `bhkPickData` has the body that was hit.
     const WORLD: usize = 0xc0;
+    /// How far apart two hits at the same place may be, in meters.
+    const CLOSE: f32 = 0.002;
     let (mut game, mut random) = (game(), Random::new(12));
     prepare(&mut game);
     let samples = [Kind::Solid, Kind::Mesh, Kind::Compound].map(|kind| samples(&game, 97, kind));
     let samples: Vec<_> = samples.into_iter().flatten().collect();
-    let (mut hits, mut others, mut farthest) = (0, 0, 0.0_f32);
+    let (mut hits, mut others, mut elsewhere) = (0, 0, 0);
     for _ in 0..40 {
         let mut worlds = Worlds::new(&game, true, Vec3::ZERO);
         for _ in 0..12 {
@@ -59,14 +61,16 @@ fn rays_hit_the_same_body_as_in_the_game() {
             });
             match (ours, theirs) {
                 (Some((own, part)), Some((number, other))) if own == number => {
+                    let apart = (part - other).abs() * to.distance(from) / METER;
                     hits += 1;
-                    farthest = farthest.max((part - other).abs() * to.distance(from) / METER);
+                    // Through a gap between two triangles, a ray meets something farther behind in one of both.
+                    elsewhere += u32::from(apart > CLOSE);
                 }
                 (None, None) => {}
                 _ => others += 1,
             }
         }
     }
-    println!("{hits} hits at the same body, up to {farthest} meters apart, and {others} others");
-    assert!(hits > 1000 && others * 200 < hits, "{hits} and {others}");
+    println!("{hits} hits at the same body, {elsewhere} of them elsewhere, and {others} others");
+    assert!(hits > 1000 && (others + elsewhere) * 200 < hits, "{hits}, {elsewhere} and {others}");
 }
