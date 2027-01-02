@@ -81,7 +81,6 @@ fn made() -> MutexGuard<'static, Option<Shape>> {
 }
 
 /// Stands for `IRendererResourceManager::CreateTriShape`, and keeps what it gets.
-#[expect(clippy::too_many_arguments, reason = "the original has them")]
 unsafe extern "win64" fn create_shape(
     _: usize,
     triangles: u32,
