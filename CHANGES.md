@@ -547,6 +547,10 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | A hazard from an effect that was saved before it started | Nobody is to blame for it | Its caster is | Hardly anybody | `each_kind_lives_the_same`, which repairs the original |
 | `iMagicGuideWaypoints` below 0 | Goes around four billion times | Shows no way | Nobody | None |
 | A magic effect that ends while another one ends it | Listeners are told twice | Once | Nobody | `each_kind_lives_the_same` leaves the second out |
+| A save says that somebody goes backward on a ring of patrol points | Reads before the first point | The patrol ends there | Only broken saves | None |
+| A patrol far from the player whose points say no time, while every way is refused | Goes around for ever | Stops after 10,000 steps, and goes on the next time | Mods. The original hangs | None |
+| The point that somebody on patrol is about to set out for is not in the world any more | Crashes | The patrol fails | Mods and scripts | `people_patrol_in_the_same_way` leaves it out |
+| Somebody who is escorted is not in the world any more when a save is loaded | Stays in the list for a frame, in which no other follower is looked after | Is left out | Nobody | None |
 
 ## Found, and not changed yet
 
@@ -698,3 +702,4 @@ Mistakes that mods may rely on:
 - **Joints** (`2-joints`): a rod takes turns around the axes of the world times the inertia around those of the body, so at a long body it pushes a little too hard or too softly. A motor takes its highest force in both directions, and nobody reads the lowest one of the file. What breaks a joint is the sum of pushes and turns as if both had one unit.
 - **What comes to rest** (`2-rest`): only the place within a meter is remembered, so something that goes exactly whole meters between two looks seems to stand still.
 - **Kinds of magic** (`2-magic-kinds`): somebody invisible bends the air too little when one of several such effects ends, as the original divides by 100 twice. `fCloakEffectUpdateInterval` counts whole seconds only and is 0.5, so a cloak looks in every frame who is near. Soul traps do nothing but end when one of the two is dead. Who stops being paralyzed falls from where they are then, whatever they did before.
+- **Following, escorting and patrols** (`2-procedures-walk`): people who patrol a line of points, and not a ring, stop at each, as the way behind a point is never ready in time. "Start at the nearest point" starts at the first one in the same room or world, as the original always measures the distance to the very first. After a stay at a point, the next way is made ready as if a ridden patrol went on for ever and a walked one ended. If the first target to follow or pursue is gone, the others are found and not noted, so nobody is followed. Pursuing does not sort its two distances. Whether the leader goes one's own way compares a direction with angles. The last look whether a companion can be seen where they are put tests their height twice, and never their width.

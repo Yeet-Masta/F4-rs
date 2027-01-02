@@ -415,6 +415,7 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Rest, and surfaces with rules of their own** (`2-rest`): things come to rest and wake in groups, also those that a joint holds. Belts, soft and heavy surfaces, a highest push, and triangles that one can go through from behind.
 - **Each kind of magic** (`2-magic-kinds`): what every effect does when it starts, as time goes by and when it ends, such as light, disguises, cloaks, wards, jetpacks, summoned people, telekinesis and paralysis, with all that saves keep of them. What they ask of the world comes from a trait, and the game does not call them yet.
 - **Bones that swing, with the files of all add-ons** (`2-bones-dlc`): the swarm of Nuka-World moves as in the game now, as its weight and its springs follow variables too. Creatures turn with the ground like in the game. Nothing is left out of these tests any more.
+- **People go along** (`2-procedures-walk`): follow somebody, bring others somewhere and wait for them, patrol from marker to marker, wander, pursue, and companions who are put beside the player. Who carries out their orders in the world comes next.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting
