@@ -369,6 +369,10 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Lines of the Pip-Boy that are the same in everything | Change places when the list is sorted again | Stay as they are | Who looks closely | `the_list_is_the_same_whatever_happens` in `crates/f4-oracle/tests/pipboy_items/tree.rs` asks only for equal keys in the order |
 | Something was dropped from the Pip-Boy | The next model is shown while the list is still the old one | It is shown when the list is right | Who looks closely | `the_page_does_the_same` in `crates/f4-oracle/tests/pipboy_items/page.rs` |
 | A negative `iCombatAimMaxIterations` | Guesses some billion times where a target will be, and stands still if the guesses do not get better | 1,000 guesses at most | Nobody with the game's own settings | None |
+| Two lists in `SyncAnimData` with the same scenes and places, but other events | The second graph gets the events of the first, and not its own: a checksum leaves out the names | Each graph has its own events | Mods with animations for two whose places are the same as in another file | `graphs_with_the_same_places_keep_their_events` in `crates/f4-oracle/tests/anim_events/partners.rs`, which shows both |
+| Behavior graphs that wrap each other in a circle | The game never ends the search | It stops after each was there once | Mods that do so work | `wrapping_graphs_use_idles_of_others` in `crates/f4-animation/src/library/events.rs` |
+| A place or a turn in `SyncAnimData` without all its numbers | Reads a bad address | An error | Nobody | `damaged_files_change_nothing` in `crates/f4-animation/src/library/partners/tests.rs` |
+| Counts in `AnimEventInfo` and `SyncAnimData` that are higher than what the file has | Goes on with empty events, up to 4 billion | An error, but for lists at the end | Nobody | `counts_have_to_fit`, and the test above |
 
 ## Found, and not changed yet
 
@@ -478,3 +482,6 @@ Mistakes that mods may rely on:
 - The name of the material for a size of a rock, such as `rock.nif.1.00Dm`, has no second point in front of the letters, and the size of a box larger than 32,767 is wrong.
 - `GetWithinDistance` in the console leaves out what is behind the point.
 - In filters for made objects, such as `( Damage > 20 & Rank >< 1, 3 )`, comparisons work the wrong way round, what stands in front of a `(` counts for what follows its `)` too, and a text is equal to nothing. The box around a model with turned or scaled shapes is wrong when a plugin asks for it.
+- Of an event that a behavior graph has twice, only the first one counts for its clip, also if it has none. In `SyncAnimData`, the last one counts.
+- Who wants to play an animation for two can get their own event as the answer for the other one, if the other's graph has no other event for the scene.
+- The clip's own speed does not count for where furniture leads, and people who stand nearly in the same place turn the long way around if their angles are on both sides of half a turn.

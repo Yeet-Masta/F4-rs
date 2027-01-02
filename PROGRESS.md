@@ -363,6 +363,7 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **What plugins ask of forms, scripts and menus** (`2-plugin-forms`): 153 of 202 functions that the script extender's plugins call; 35 wait for other tasks.
 - **Things in the Pip-Boy** (`2-pipboy-items`): the list with its stacks and order, cards with differences to what is worn, components, favorites, and what one does with a thing.
 - **Where fighters aim and look** (`2-combat-aim`): places to aim at with their ranks, leading a moving target, missing on purpose, where the eyes go, the cone and the kick of a weapon, and which animation fits a movement.
+- **Events of animations** (`2-anim-events`): which clip comes after which event, where it leads somebody and when their feet touch the ground, and which animations belong together for two people.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting
