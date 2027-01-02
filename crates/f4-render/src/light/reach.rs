@@ -54,7 +54,7 @@ impl Lamp {
     }
 
     /// How far away the nearest point of a thing is, where 1 is as far as the light goes.
-    fn relative_distance(&self, thing: Sphere) -> f32 {
+    pub fn relative_distance(&self, thing: Sphere) -> f32 {
         (self.position.distance(thing.center) - thing.radius) / self.radius
     }
 

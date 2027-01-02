@@ -15,6 +15,7 @@ use f4_forms::{
 };
 use f4_gameplay::quests::{
     AliasId, Quests, Request, Start, Surroundings,
+    describe::{NodeOutcome, QuestOutcome, StoryNote},
     event::{Event, EventKind, KINDS},
     flags::{ObjectiveFlags, QuestFlags},
 };
@@ -37,6 +38,8 @@ struct Both<'a> {
     loading: Vec<FormId>,
     entries: Vec<(FormId, u16, u8)>,
     counts: BTreeMap<&'static str, u32>,
+    /// How often the story said something, by its kind.
+    notes: BTreeMap<u32, u32>,
     groups: Groups,
     waiting: Waiting,
 }
@@ -498,7 +501,52 @@ impl Both<'_> {
     fn update(&mut self) {
         self.ours.update(|| true, &mut with!(self));
         self.originals.update();
+        self.same_story();
         self.waiting = Waiting::Nothing;
+    }
+
+    /// Compares what the story says about why quests begin and others do not.
+    fn same_story(&mut self) {
+        /// The node above all others. In the running game it has the first of these numbers, and in the tests the other.
+        const TOP: [FormId; 2] = [FormId(0x5b), FormId(0x0f00_3000)];
+        let above = |id| {
+            let forms = self.forms;
+            let branch = forms.story_branches.get(id).map(|form| &form.data.node);
+            let node = branch.or_else(|| forms.story_quests.get(id).map(|form| &form.data.node));
+            node.and_then(|node| node.parent).map_or(TOP[0], |link| link.id)
+        };
+        let node = |kind, node| (kind, node, above(node), false, [0; 2]);
+        let notes = std::mem::take(&mut self.ours.story_log.notes).into_iter().filter_map(|note| {
+            Some(match note {
+                // The game writes these in another function, where nobody can listen.
+                StoryNote::Begins { .. } | StoryNote::Ends => return None,
+                StoryNote::Node { node: id, outcome, .. } => match outcome {
+                    NodeOutcome::Passed => node(3, id),
+                    NodeOutcome::Failed => node(4, id),
+                    NodeOutcome::Full => node(5, id),
+                    NodeOutcome::Reset => node(10, id),
+                },
+                StoryNote::Quest { quest, list, outcome, .. } => {
+                    let (kind, ends_event, days) = match outcome {
+                        QuestOutcome::Runs => (6, false, [0.0; 2]),
+                        QuestOutcome::Waits { passed, needed } => (7, false, [passed, needed]),
+                        QuestOutcome::RanOnce => (8, false, [0.0; 2]),
+                        QuestOutcome::HadItsTurn => (9, false, [0.0; 2]),
+                        QuestOutcome::Passed { ends_event } => (11, ends_event, [0.0; 2]),
+                        QuestOutcome::Failed => (12, false, [0.0; 2]),
+                        QuestOutcome::EmptyAlias => (13, false, [0.0; 2]),
+                    };
+                    (kind, quest, list, ends_event, days.map(f32::to_bits))
+                }
+            })
+        });
+        let ours: Vec<original::Note> = notes.collect();
+        for note in &ours {
+            *self.notes.entry(note.0).or_default() += 1;
+        }
+        let mut theirs = original::take_story();
+        theirs.iter_mut().filter(|note| note.2 == TOP[1]).for_each(|note| note.2 = TOP[0]);
+        assert_eq!(ours, theirs, "what the story says");
     }
 
     /// Lets something happen, and gives a name to what was done.
@@ -735,6 +783,7 @@ fn quests_live_the_same_lives() {
         loading: Vec::new(),
         entries: Vec::new(),
         counts: BTreeMap::new(),
+        notes: BTreeMap::new(),
         groups: Groups::new(forms),
         waiting: Waiting::Nothing,
     };
@@ -742,6 +791,7 @@ fn quests_live_the_same_lives() {
         both.same_quest(quest.id, "before");
     }
 
+    both.ours.story_log.settings.is_on = true;
     both.ours.start_all(&mut with!(both));
     call!(originals.game, 0x1_407f_a780, fn(Object), read(place::TELLER, 0));
     both.same_requests("start", None);
@@ -760,5 +810,5 @@ fn quests_live_the_same_lives() {
             forms.quests.iter().for_each(|quest| both.same_quest(quest.id, &format!("{step} all")));
         }
     }
-    println!("{:?}", both.counts);
+    println!("{:?}, notes of the story by their kind: {:?}", both.counts, both.notes);
 }

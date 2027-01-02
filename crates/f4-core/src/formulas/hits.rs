@@ -1,5 +1,7 @@
 //! What a hit does to the body, apart from its damage.
 
+mod extra;
+
 use super::{between, limit};
 use crate::{random::Random, settings::settings};
 

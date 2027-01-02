@@ -2,6 +2,8 @@
 //!
 //! Most are binary. The original also reads them as JSON, and some of its own files are that.
 
+mod extra;
+
 use f4_core::name::Name;
 use glam::{Vec2, Vec3};
 use serde_json::{Map, Value};
@@ -24,6 +26,10 @@ macro_rules! materials {
         impl $name {
             fn from_binary(reader: &mut Reader) -> Result<Self> {
                 Ok(Self { $($field: <$type as Field>::read(reader)?,)* })
+            }
+
+            fn to_binary(&self, file: &mut Vec<u8>) {
+                $(extra::Stored::store(&self.$field, file);)*
             }
 
             fn from_json(json: &Map<String, Value>) -> Result<Self> {
@@ -291,9 +297,6 @@ impl Surface {
     ///
     /// If the data is no such file.
     pub fn read(data: &[u8]) -> Result<Self> {
-        /// What the game takes if a material does not name one.
-        const DEFAULT_ROOT: &str = r"template\defaultTemplate_wet.bgsm";
-
         let mut material = match json(data)? {
             Some(json) => {
                 let mut parts = SurfaceParts::from_json(&json)?;
@@ -347,7 +350,6 @@ impl Effect {
 }
 
 fn open<'a>(data: &'a [u8], signature: &[u8]) -> Result<Reader<'a>> {
-    const VERSION: u32 = 2;
     let mut reader = Reader::new(data);
     if reader.bytes(4)? != signature {
         return Err(reader.invalid("this is not a material of this kind"));
@@ -371,6 +373,11 @@ fn json(data: &[u8]) -> Result<Option<Map<String, Value>>> {
 fn wrong(problem: impl Into<String>) -> Error {
     Error::Invalid { position: 0, problem: problem.into() }
 }
+
+/// The only version of binary files.
+const VERSION: u32 = 2;
+/// The root material that the game takes if a material does not name one.
+const DEFAULT_ROOT: &str = r"template\defaultTemplate_wet.bgsm";
 
 /// Something in a material file.
 trait Field: Sized {

@@ -114,6 +114,16 @@ extern "win64" fn wears_power_armor(_: Address) -> bool {
     given(|given| given.wears_power_armor)
 }
 
+/// `Actor::GetVisualsRace`, which is another one in power armor.
+extern "win64" fn race_of(_: Address) -> usize {
+    given(|given| usize::from(given.wears_power_armor))
+}
+
+/// `PowerArmor::GetPowerArmorRace`
+extern "win64" fn race_in_power_armor() -> usize {
+    1
+}
+
 /// `BSInputEnableManager::UserEventEnabled`
 extern "win64" fn is_event_enabled(_: Address, event: u32) -> bool {
     assert_eq!(event, 1, "the bit for walking");
@@ -163,6 +173,7 @@ pub fn stand_ins(game: &mut Game) -> Replaced {
             game,
             [
                 (0x1_409c_c980, wears_power_armor as *const c_void),
+                (0x1_401e_2c10, race_in_power_armor as *const c_void),
                 (0x1_41b2_0ce0, is_event_enabled as *const c_void),
                 (0x1_4204_2160, is_menu_open as *const c_void),
                 (0x1_412b_e320, play_sound as *const c_void),
@@ -200,6 +211,7 @@ impl World {
         let player = memory(0x1000);
         let table = memory(0x800);
         set(table, 0x600, is_dead as *const c_void);
+        set(table, 0x488, race_of as *const c_void);
         set(player, 0, table);
         let values = memory(0x40);
         set(values, 0x8, value_of as *const c_void);

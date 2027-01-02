@@ -4,11 +4,15 @@
 //! `AnimTextData\AnimationStanceData` say where the parts of the body are in each [`Stance`], and where a shot starts.
 //! Places are seen from the feet of somebody who looks along y, in game units.
 
+mod build;
+
 use std::collections::HashMap;
 
 use f4_formats::{Result, reader::Reader};
 use glam::{Mat3, Quat, Vec3};
 
+pub use self::build::Directions;
+use self::build::shot_key;
 use crate::library::name;
 
 /// How somebody stands.
@@ -155,7 +159,7 @@ impl Stances {
 
     /// Where a weapon is in a stance.
     pub fn shot(&self, stance: Stance, hold: Hold) -> Option<&Shot> {
-        let key = u32::from(hold.key()) << 16 | u32::from(stance.key());
+        let key = shot_key(stance, hold);
         self.shots.iter().find(|(there, _)| *there == key).map(|(_, shot)| shot)
     }
 }

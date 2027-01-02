@@ -5,7 +5,7 @@ use std::sync::Arc;
 use f4_formats::plugin::Record;
 use f4_forms::{
     Any, Link,
-    placed::{LinkedObject, PowerLink},
+    placed::{LinkedObject, PowerLink, Radio},
     zone::EncounterZone,
 };
 use f4_save::ReferenceChanges;
@@ -61,6 +61,9 @@ struct KeptExtra {
     attached_to: Option<Link<Any>>,
     radius: Option<f32>,
     power_links: Option<Vec<PowerLink>>,
+    station: Option<Radio>,
+    spawn_container: Option<Link<Any>>,
+    acoustic_parent: Option<Link<Any>>,
     actor: Option<Actor>,
     linked: Vec<LinkedObject>,
     enable_parent: Option<EnableParent>,
@@ -79,6 +82,9 @@ impl KeptExtra {
             attached_to,
             radii,
             power_links,
+            stations,
+            spawn_containers,
+            acoustic_parents,
             actors,
             links,
             enabling,
@@ -93,6 +99,9 @@ impl KeptExtra {
             attached_to: attached_to.remove(key),
             radius: radii.remove(key),
             power_links: power_links.remove(key),
+            station: stations.remove(key),
+            spawn_container: spawn_containers.remove(key),
+            acoustic_parent: acoustic_parents.remove(key),
             actor: actors.remove(key.data().into()),
             linked: links.of(key).to_vec(),
             enable_parent: enabling.parent(key),
@@ -110,6 +119,9 @@ impl KeptExtra {
             attached_to,
             radius,
             power_links,
+            station,
+            spawn_container,
+            acoustic_parent,
             actor,
             linked,
             enable_parent,
@@ -126,6 +138,9 @@ impl KeptExtra {
         put(&mut extra.attached_to, key, attached_to);
         put(&mut extra.radii, key, radius);
         put(&mut extra.power_links, key, power_links);
+        put(&mut extra.stations, key, station);
+        put(&mut extra.spawn_containers, key, spawn_container);
+        put(&mut extra.acoustic_parents, key, acoustic_parent);
         if let Some(key) = actor_key {
             put(&mut extra.actors, key, actor);
         }

@@ -5,6 +5,8 @@ use f4_formats::nif::object::TextKey;
 
 use super::mixing::Mixer;
 
+mod beats;
+
 /// Changes of a mesh that run together.
 #[derive(Clone, Debug)]
 pub struct Sequence {
@@ -35,6 +37,10 @@ pub struct Sequence {
     /// Its time at the last look and at the one before, between its start and its end.
     now: f32,
     before: f32,
+    /// The number of another sequence to whose beats it keeps, see [`Sequence::can_join`].
+    pub(super) leader: Option<usize>,
+    /// Whether it only holds a pose, to go over from that into a sequence.
+    pub(super) is_pose: bool,
 }
 
 /// One thing that a sequence changes.
@@ -66,6 +72,23 @@ pub enum State {
     TakingOver,
     /// It gives way to another one.
     GivingWay,
+    /// It gives way from the next look on, to one that joins in at the same beat.
+    Joining,
+}
+
+/// How far a sequence has come with a look.
+pub(super) struct Step {
+    /// The time of the world, which does not go back to before the start of a fade.
+    now: f32,
+    share: f32,
+    ease: f32,
+}
+
+impl Step {
+    /// The time of the world.
+    pub(super) fn now(&self) -> f32 {
+        self.now
+    }
 }
 
 /// A time in which something comes or goes.
@@ -135,6 +158,8 @@ impl Sequence {
             passed: 0.0,
             now: 0.0,
             before: 0.0,
+            leader: None,
+            is_pose: false,
         }
     }
 
@@ -158,6 +183,7 @@ impl Sequence {
         if self.state != State::Stopped {
             return false;
         }
+        self.leader = None;
         self.weight = start.weight;
         for item in &mut self.items {
             let priority = item.priority.unwrap_or(start.priority);
@@ -208,6 +234,7 @@ impl Sequence {
             *offset += self.passed / self.frequency - last;
         }
         self.held = None;
+        self.leader = None;
         self.state = State::Stopped;
         for item in &mut self.items {
             if let (Some(place), Some(mixer)) = (item.place.take(), mixers.get_mut(item.mixer)) {
@@ -216,13 +243,13 @@ impl Sequence {
         }
     }
 
-    /// Lets time go on, and says whether it has come to its end by fading out. Then it has to be stopped.
-    pub(super) fn update(&mut self, now: f32, mixers: &mut [Mixer]) -> bool {
+    /// Lets time go on. Nothing if it has come to its end by fading out. Then it has to be stopped.
+    pub(super) fn step(&mut self, now: f32) -> Option<Step> {
         let mut now = now;
-        let offset = *self.offset.get_or_insert(-now);
+        self.offset.get_or_insert(-now);
         let (mut share, mut ease) = (1.0, 1.0);
         match self.state {
-            State::Stopped => return false,
+            State::Stopped => {}
             State::Playing => self.before = self.now,
             State::EasingIn => match self.fade.part(&mut now) {
                 Some(part) => ease = part,
@@ -237,23 +264,21 @@ impl Sequence {
                     self.play();
                 }
             },
-            State::EasingOut => match self.fade.rest(&mut now) {
-                Some(rest) => ease = rest,
-                None => return true,
-            },
-            State::GivingWay => match self.fade.rest(&mut now) {
-                Some(rest) => share = rest,
-                None => return true,
-            },
+            State::EasingOut => ease = self.fade.rest(&mut now)?,
+            State::GivingWay | State::Joining => share = self.fade.rest(&mut now)?,
         }
-        let time = self.held.unwrap_or(self.offset.unwrap_or(offset) + now);
+        Some(Step { now, share, ease })
+    }
+
+    /// Lets what it changes know about a step. `led` is the time that its leader gives it, if it has one.
+    pub(super) fn apply(&mut self, step: &Step, led: Option<f32>, mixers: &mut [Mixer]) {
+        let time = self.held.or(led).unwrap_or(self.time_at(step.now));
         self.now = self.own_time(time);
         for item in &self.items {
             if let (Some(place), Some(mixer)) = (item.place, mixers.get_mut(item.mixer)) {
-                mixer.set(place, self.weight * share, ease, self.now);
+                mixer.set(place, self.weight * step.share, step.ease, self.now);
             }
         }
-        false
     }
 
     /// From now on it counts fully.
@@ -262,17 +287,27 @@ impl Sequence {
         self.before = 0.0;
     }
 
-    /// Its time between its start and its end.
+    /// The time of the world with its offset. It is far before everything if it has never run.
+    pub(super) fn time_at(&self, now: f32) -> f32 {
+        self.offset.unwrap_or(f32::MIN) + now
+    }
+
+    /// Lets its own time go on, and gives it.
     fn own_time(&mut self, time: f32) -> f32 {
-        let step = match self.last.replace(time) {
-            Some(last) => time - last,
-            None => {
-                self.passed = 0.0;
-                time
-            }
-        };
-        self.passed += step * self.frequency;
-        let (time, duration) = (self.passed, self.end - self.start);
+        self.passed = self.passed_at(time);
+        self.last = Some(time);
+        self.within(self.passed)
+    }
+
+    /// How much of its own time has passed at a time.
+    fn passed_at(&self, time: f32) -> f32 {
+        let (passed, step) = self.last.map_or((0.0, time), |last| (self.passed, time - last));
+        passed + step * self.frequency
+    }
+
+    /// Its time between its start and its end.
+    fn within(&self, time: f32) -> f32 {
+        let duration = self.end - self.start;
         let time = match time - self.start {
             _ if !self.repeats => time,
             _ if duration == 0.0 => self.start,

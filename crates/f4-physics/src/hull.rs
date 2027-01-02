@@ -123,6 +123,11 @@ impl Polyhedron {
         self.triangles.iter().map(|triangle| triangle.map(|corner| self.corners[corner]))
     }
 
+    /// The places of the corners of the same triangles among its [`corners`](Self::corners).
+    pub(crate) fn corners_of_triangles(&self) -> impl Iterator<Item = [u32; 3]> {
+        self.triangles.iter().map(|triangle| triangle.map(|corner| corner as u32))
+    }
+
     /// The shape of everything that is within a radius of the hull.
     pub fn to_shape(&self, radius: f32) -> Shape {
         Shape::Convex { points: self.corners().collect(), sides: self.sides().collect(), radius }

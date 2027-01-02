@@ -10,6 +10,7 @@ use super::{
     modifier::Memory,
     names::{EventId, LocalEvent, LocalVariable},
     node::{Clip, Kind, LocalNode, Machine, Member, Modifier, Node},
+    offset::OffsetState,
     sync::Sync,
     transition::TransitionState,
     variables::Slot,
@@ -94,6 +95,7 @@ pub(super) enum State {
     Layers(LayersState),
     Selector(SelectorState),
     Cyclic(CyclicState),
+    Offset(OffsetState),
     Sequence {
         part: f32,
         time_part: f32,
@@ -331,6 +333,7 @@ impl State {
             },
             Self::Selector(selector) => (member == Member::Selected).then_some(Slot::Short(&mut selector.selected)),
             Self::Cyclic(cyclic) => (member == Member::BlendPlace).then_some(Slot::Real(&mut cyclic.place)),
+            Self::Offset(offset) => (member == Member::OffsetPlace).then_some(Slot::Real(&mut offset.place)),
             Self::Sequence { part, time_part, .. } => match member {
                 Member::SequencePart => Some(Slot::Real(part)),
                 Member::SequenceTimePart => Some(Slot::Real(time_part)),

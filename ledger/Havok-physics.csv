@@ -42,12 +42,12 @@ address,status,rust_path,note
 0x1414b2340,dropped,,nothing in the executable refers to it
 0x1414b23a0,dropped,,nothing in the executable refers to it
 0x1414b23f0,dropped,,nothing in the executable refers to it
-0x1414b2460,todo,,
-0x1414b2500,todo,,
-0x1414b2640,todo,,
-0x1414b2700,todo,,
-0x1414b28c0,todo,,
-0x1414b2a10,todo,,
+0x1414b2460,generated,f4_physics::engine::Engine,
+0x1414b2500,generated,f4_physics::engine::Engine,
+0x1414b2640,generated,f4_physics::engine::Engine,
+0x1414b2700,generated,f4_physics::engine::Engine,
+0x1414b28c0,generated,f4_physics::engine::Engine,
+0x1414b2a10,generated,f4_physics::engine::Engine,
 0x1414b2a20,dropped,,nothing in the executable refers to it
 0x1414b2a30,dropped,,nothing in the executable refers to it
 0x1414b2a40,dropped,,nothing in the executable refers to it
@@ -396,7 +396,7 @@ address,status,rust_path,note
 0x1414cf090,generated,,
 0x1414cf0d0,generated,,
 0x1414cf110,dropped,,nothing in the executable refers to it
-0x1414cf1a0,todo,,
+0x1414cf1a0,generated,f4_physics::describe::Command,
 0x1414cf200,dropped,,nothing in the executable refers to it
 0x1414cf250,generated,,
 0x1414cf2b0,generated,,
@@ -3441,7 +3441,7 @@ address,status,rust_path,note
 0x14176f740,dropped,,nothing in the executable refers to it
 0x14176f790,dropped,,"only frees memory, as Rust does by itself"
 0x14176f830,dropped,,changes are made at once; none is put into a stream of commands first
-0x14176fd80,todo,,
+0x14176fd80,ported,f4_physics::describe::Command::fmt,crates/f4-oracle/tests/dev_tools/havok.rs::commands_have_the_same_text
 0x1417706c0,dropped,,nothing in the executable refers to it
 0x141770750,dropped,,nothing in the executable refers to it
 0x141770a00,dropped,,nothing in the executable refers to it
@@ -3492,10 +3492,10 @@ address,status,rust_path,note
 0x141771aa0,dropped,,nothing in the executable refers to it
 0x141771ba0,todo,,
 0x141771c80,todo,,
-0x141772910,todo,,
-0x141772a20,todo,,
+0x141772910,ported,f4_physics::describe::EarlyContact::fmt,crates/f4-oracle/tests/dev_tools/havok.rs::early_contacts_have_the_same_text
+0x141772a20,ported,f4_physics::describe::Note::fmt,crates/f4-oracle/tests/dev_tools/havok.rs::early_contacts_have_the_same_text
 0x141772a50,todo,,
-0x141773040,todo,,
+0x141773040,ported,f4_physics::describe::Note::fmt,crates/f4-oracle/tests/dev_tools/havok.rs::early_contacts_have_the_same_text
 0x1417732b0,dropped,,nothing in the executable refers to it
 0x1417732e0,dropped,,only functions that nothing reaches refer to it
 0x141773370,dropped,,nothing in the executable refers to it
@@ -4066,8 +4066,8 @@ address,status,rust_path,note
 0x1417ba540,ported,f4_physics::mass::Matter::polygon,crates/f4-oracle/tests/solids.rs::flat_shapes_weigh_as_much_but_turn_harder
 0x1417baa50,ported,f4_physics::mass::Matter::solid,crates/f4-oracle/tests/solids.rs::shapes_of_any_points_weigh_the_same
 0x1417badf0,dropped,,nothing in the executable refers to it
-0x1417bae20,todo,,
-0x1417bb1e0,todo,,
+0x1417bae20,ported,f4_physics::debug::Shape::surface,crates/f4-oracle/tests/dev_tools/shapes.rs::shapes_of_the_game_have_the_same_form
+0x1417bb1e0,ported,f4_physics::debug::Surface::around,crates/f4-oracle/tests/dev_tools/shapes.rs::solids_have_the_same_form
 0x1417bb470,ported,f4_physics::size::Stretch::new,crates/f4-oracle/tests/scene_bodies/shapes.rs::shapes_in_another_size_are_met_at_the_same_places
 0x1417bb6c0,todo,,
 0x1417bbb00,dropped,,only functions that nothing reaches refer to it
@@ -5166,13 +5166,13 @@ address,status,rust_path,note
 0x1419c8b90,dropped,,nothing in the executable refers to it
 0x1419c8ca0,dropped,,nothing in the executable refers to it
 0x1419c8cf0,generated,,
-0x1419d1870,todo,,
-0x1419d1b40,todo,,
-0x1419d1be0,todo,,
-0x1419d1eb0,todo,,
-0x1419d2140,todo,,
+0x1419d1870,ported,f4_physics::profile::SolidTimes::report,crates/f4-oracle/tests/dev_tools/havok.rs::times_are_reported_the_same
+0x1419d1b40,ported,f4_physics::profile::FieldTimes::report,crates/f4-oracle/tests/dev_tools/havok.rs::times_are_reported_the_same
+0x1419d1be0,ported,f4_physics::profile::PartTimes::report,crates/f4-oracle/tests/dev_tools/havok.rs::times_are_reported_the_same
+0x1419d1eb0,ported,f4_physics::profile::PartsTimes::report,crates/f4-oracle/tests/dev_tools/havok.rs::times_are_reported_the_same
+0x1419d2140,ported,f4_physics::profile::PartsTimes::report,crates/f4-oracle/tests/dev_tools/havok.rs::times_are_reported_the_same
 0x1419d2420,dropped,,it measures time for a tool of Havok
-0x1419d24c0,todo,,
+0x1419d24c0,ported,f4_physics::profile::CollisionTimes::report,crates/f4-oracle/tests/dev_tools/havok.rs::times_are_reported_the_same
 0x1419d2820,todo,,
 0x1419d2900,dropped,,nothing in the executable refers to it
 0x1419d29d0,dropped,,only functions that nothing reaches refer to it

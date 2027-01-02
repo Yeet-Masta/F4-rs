@@ -10,6 +10,7 @@ use crate::{
     animation::Layer,
     graph::{
         Event, Graph,
+        feet::Controls,
         node::{Blend, BlendFlags, Kind, Layers, Mask},
         project::Body,
         running::{Home, NodeId, Running, State},
@@ -27,11 +28,13 @@ pub struct Played {
     pub motion: Placement,
     /// Where the bones of the project's [skeleton](super::super::Project::skeleton) are, each in the space of its parent.
     pub pose: Pose,
+    /// What [`Feet`](super::super::Feet) and [`Hands`](super::super::Hands) do with the pose.
+    pub(in super::super) controls: Controls,
 }
 
 /// What the nodes play that others still need.
 #[derive(Debug, Default)]
-struct Outputs(HashMap<NodeId, Waiting>);
+pub(in super::super) struct Outputs(HashMap<NodeId, Waiting>);
 
 #[derive(Debug)]
 struct Waiting {
@@ -41,6 +44,11 @@ struct Waiting {
 }
 
 impl Outputs {
+    /// What a node plays, for modifiers to change it.
+    pub fn get_mut(&mut self, node: NodeId) -> Option<&mut Output> {
+        self.0.get_mut(&node).map(|waiting| &mut waiting.output)
+    }
+
     /// Takes what a node plays. The last one that needs it gets it without a copy.
     fn take(&mut self, node: NodeId) -> Option<Output> {
         let waiting = self.0.get_mut(&node)?;
@@ -54,26 +62,26 @@ impl Outputs {
 
 impl Graph {
     /// Lets time pass like [`step`](Self::step), and says what the bones and the whole character do.
-    ///
-    /// Modifiers that turn bones, such as those for looking at something, do nothing yet, and neither do animations that
-    /// shift others.
     pub fn play(&mut self, seconds: f32) -> Played {
         let mut outputs = Outputs::default();
-        let events = self.step_with(seconds, |graph, node| {
-            if let Some(running) = graph.nodes.get(node) {
-                let output = graph.output(running, &mut outputs);
-                outputs.0.insert(node, Waiting { output, uses: running.uses });
-            }
-        });
+        let events = self.step_with(seconds, Some(&mut outputs));
         let rest = self.body.skeleton.rest_pose();
-        let Some(Output { motion, mut pose }) = outputs.take(self.root) else {
-            return Played { events, motion: Placement::IDENTITY, pose: rest };
+        let Some(Output { motion, mut pose, controls, .. }) = outputs.take(self.root) else {
+            return Played { events, motion: Placement::IDENTITY, pose: rest, controls: Controls::default() };
         };
         pose.fill(&rest);
         for bone in &mut pose.bones {
             bone.rotation = bone.rotation.normalize();
         }
-        Played { events, motion, pose: Pose { bones: pose.bones } }
+        Played { events, motion, pose: Pose { bones: pose.bones }, controls }
+    }
+
+    /// Works out what a node plays after its children.
+    pub(in super::super) fn play_node(&self, node: NodeId, outputs: &mut Outputs) {
+        if let Some(running) = self.nodes.get(node) {
+            let output = self.output(running, outputs);
+            outputs.0.insert(node, Waiting { output, uses: running.uses });
+        }
     }
 
     /// What a node plays, for which its children are used up.
@@ -100,6 +108,11 @@ impl Graph {
                         output.take_bones(&child.pose, self.weights_of(home, mask));
                     }
                 }
+                output
+            }
+            (Some(Kind::Offset { child: Some(child), .. }), State::Offset(offset)) => {
+                let mut output = outputs.take(home.node(*child));
+                output.iter_mut().for_each(|output| offset.apply(output));
                 output
             }
             (_, State::Transition(transition)) => output_of_transition(transition, outputs),

@@ -6,11 +6,14 @@ use std::{
 };
 
 use f4_formats::Error;
-use f4_gameplay::commands::{Files, Running};
+use f4_gameplay::commands::{
+    Files, Running,
+    world::{Elsewhere, Parts, Wish as WorldWish},
+};
 use f4_platform::settings::current::CurrentSettings;
 use f4_script::console::{Answer, Commands, Console, Wish};
 
-use crate::{Game, stage::Pace};
+use crate::{Game, Viewpoint, stage::Pace};
 
 /// The console.
 pub struct Typing {
@@ -52,6 +55,29 @@ impl Files for FilesOfPlayer<'_> {
     }
 }
 
+/// What commands want of the whole game, which is done once the line is.
+#[derive(Default)]
+struct AfterLine(Vec<WorldWish>);
+
+impl Elsewhere for AfterLine {
+    fn take(&mut self, wish: WorldWish) -> Option<WorldWish> {
+        match wish {
+            WorldWish::Enter(_)
+            | WorldWish::Stand { .. }
+            | WorldWish::AllowFastTravel(_)
+            | WorldWish::PassTime(_)
+            | WorldWish::Rumble { .. }
+            | WorldWish::Wetness(_)
+            | WorldWish::Rain(_) => {
+                self.0.push(wish);
+                None
+            }
+            // The game has no camera yet that could shake, and no radio.
+            WorldWish::ShakeCamera { .. } | WorldWish::SwitchRadio(_) | WorldWish::TuneRadio(_) => Some(wish),
+        }
+    }
+}
+
 impl Game {
     /// Does what somebody types into the console, and gives back what it prints. Without a console, nothing happens.
     pub fn type_line(&mut self, line: &str) -> Vec<String> {
@@ -59,11 +85,32 @@ impl Game {
         let mut files = FilesOfPlayer { settings: &mut self.settings, folder };
         let mut running = Running::new(&mut self.engine, &mut files);
         running.is_in_menu = self.pace == Pace::Paused;
+        let mut after = AfterLine::default();
+        running.world_parts = Parts { elsewhere: Some(&mut after), ..Parts::default() };
         let wish = console.enter(line, &mut running);
         let mut lines = running.lines;
         if matches!(wish, Some(Wish::ReadMacros | Wish::WriteMacros)) {
             lines.push("Macros are not kept in files yet.".to_owned());
         }
+        for wish in after.0 {
+            self.fulfill(wish);
+        }
         lines
+    }
+
+    fn fulfill(&mut self, wish: WorldWish) {
+        match wish {
+            WorldWish::Enter(place) => _ = self.visit(place),
+            WorldWish::Stand { place, position, angle } => {
+                self.go_to(place, Viewpoint { pitch: angle.x, ..Viewpoint::standing(position, angle) });
+            }
+            WorldWish::AllowFastTravel(is_allowed) => self.hands.allow_fast_travel(is_allowed),
+            WorldWish::PassTime(hours) => self.pass_time(hours),
+            WorldWish::Rumble { strengths, seconds } => self.hands.shake(strengths, seconds),
+            // Without wet surfaces in the settings, the next step of the weather dries them again.
+            WorldWish::Wetness(wetness) => self.day.downpour.wetness = wetness,
+            WorldWish::Rain(rain) => self.day.downpour.rain = rain,
+            WorldWish::ShakeCamera { .. } | WorldWish::SwitchRadio(_) | WorldWish::TuneRadio(_) => {}
+        }
     }
 }

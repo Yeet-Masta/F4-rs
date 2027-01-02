@@ -4,12 +4,14 @@
 //! the same name are kept, with higher numbers.
 
 use std::{
+    collections::HashMap,
     fmt, fs,
     io::{self, BufWriter, Write as _},
     path::{Path, PathBuf},
 };
 
 use f4_core::{name::Name, settings::settings};
+use f4_script::profile;
 
 settings! {
     /// What is written into logs.
@@ -66,6 +68,8 @@ pub struct Logs {
     /// Those that scripts opened, in that order.
     users: Vec<(Name, File)>,
     aliases: File,
+    /// How long scripts take.
+    profiles: HashMap<profile::File, File>,
 }
 
 impl Logs {
@@ -128,10 +132,34 @@ impl Logs {
         }
     }
 
+    /// Writes how long scripts take. These files are there also if there are no other logs, and their lines have no time
+    /// but that of the profiler.
+    pub(in crate::scripts) fn write_profile(&mut self, entry: profile::Entry) {
+        let Some(folder) = &self.folder else { return };
+        match entry {
+            profile::Entry::Open(file, name) => {
+                let mut opened = File::default();
+                opened.open(&folder.join("Logs/Script/Profiling"), &name, None);
+                self.profiles.insert(file, opened);
+            }
+            profile::Entry::Line(file, text) => {
+                if let Some(file) = self.profiles.get_mut(&file) {
+                    file.add(None, &text);
+                }
+            }
+            profile::Entry::Close(file) => {
+                if let Some(mut file) = self.profiles.remove(&file) {
+                    file.flush();
+                }
+            }
+        }
+    }
+
     /// Gives everything to the system, so that it can be read. Once in a frame is enough.
     pub fn flush(&mut self) {
-        let Self { papyrus, users, aliases, .. } = self;
-        [papyrus, aliases].into_iter().chain(users.iter_mut().map(|(_, file)| file)).for_each(File::flush);
+        let Self { papyrus, users, aliases, profiles, .. } = self;
+        let users = users.iter_mut().map(|(_, file)| file);
+        [papyrus, aliases].into_iter().chain(users).chain(profiles.values_mut()).for_each(File::flush);
     }
 }
 
@@ -150,10 +178,15 @@ impl File {
     /// Writes an entry, after opening the file if nobody has.
     fn write(&mut self, folder: &Path, name: &str, now: Option<WallTime>, text: &str) {
         if let Self::Unused = self {
-            *self = open(folder, name).map_or(Self::Broken, |file| Self::Open(BufWriter::new(file)));
-            self.add(now, &format!("{name} log opened (PC-64)"));
+            self.open(folder, name, now);
         }
         self.add(now, text);
+    }
+
+    /// Makes a new file, with its first line.
+    fn open(&mut self, folder: &Path, name: &str, now: Option<WallTime>) {
+        *self = open(folder, name).map_or(Self::Broken, |file| Self::Open(BufWriter::new(file)));
+        self.add(now, &format!("{name} log opened (PC-64)"));
     }
 
     fn add(&mut self, now: Option<WallTime>, text: &str) {

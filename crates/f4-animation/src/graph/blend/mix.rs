@@ -1,10 +1,15 @@
 //! Poses that are mixed. Each can lack bones, so that one can move the arms while another one moves the legs.
 
+use std::sync::Arc;
+
 use glam::{Quat, Vec3, Vec4};
 
 use crate::{
     animation::Layer,
+    graph::feet::{self, Controls},
     pose::{Placement, Pose},
+    reach::MovingPose,
+    skeleton::Skeleton,
 };
 
 /// What a part of a graph plays at one moment.
@@ -13,6 +18,28 @@ pub(in super::super) struct Output {
     /// How the whole character moves in this step, seen from where it was before.
     pub motion: Placement,
     pub pose: PartialPose,
+    pub captured: Captured,
+    /// What feet and hands do after everything has played.
+    pub controls: Controls,
+}
+
+/// Poses that modifiers kept for others that come later in the same step.
+#[derive(Clone, Debug, Default)]
+pub(in super::super) struct Captured {
+    /// For looking at something.
+    pub look: Option<Arc<Pose>>,
+    /// For pointing at something.
+    pub direct: Option<Arc<Pose>>,
+}
+
+impl Captured {
+    /// What comes from several things that play. The last one counts, whatever its weight.
+    fn of<'a>(all: impl Iterator<Item = &'a Self>) -> Self {
+        all.fold(Self::default(), |before, next| Self {
+            look: next.look.clone().or(before.look),
+            direct: next.direct.clone().or(before.direct),
+        })
+    }
 }
 
 /// A pose that can lack bones.
@@ -85,7 +112,26 @@ const LEAST_WEIGHT: f32 = f32::EPSILON;
 impl Output {
     /// A pose that the character stands still in.
     pub fn still(pose: PartialPose) -> Self {
-        Self { motion: Placement::IDENTITY, pose }
+        Self { motion: Placement::IDENTITY, pose, captured: Captured::default(), controls: Controls::default() }
+    }
+
+    /// The pose, ready for single bones to be moved. Bones that are missing are at rest.
+    pub fn moving<'a>(&self, skeleton: &'a Skeleton) -> MovingPose<'a> {
+        let mut pose = self.pose.clone();
+        pose.fill(&skeleton.rest_pose());
+        MovingPose::new(skeleton, &Pose { bones: pose.bones })
+    }
+
+    /// Puts all bones where a pose has them. None is missing then.
+    pub fn take_all(&mut self, pose: Pose) {
+        self.pose.bones = pose.bones;
+        self.pose.weights.fill(1.0);
+    }
+
+    /// Puts missing bones to rest. They count then, and all others in full.
+    pub fn complete(&mut self, skeleton: &Skeleton) {
+        self.pose.fill(&skeleton.rest_pose());
+        self.pose.count_all();
     }
 
     /// This one turning into another one, of whose pose and movement there are the given parts.
@@ -98,7 +144,10 @@ impl Output {
         let mut motion = Sum::NOTHING;
         motion.add(&self.motion, 1.0 - motion_part);
         motion.add(&other.motion, motion_part);
-        Self { motion: motion.motion(), pose: PartialPose::mean_of(&sums, layer) }
+        let captured = Captured::of([&self.captured, &other.captured].into_iter());
+        let controls = [feet::Part(&self.controls, 1.0 - part), feet::Part(&other.controls, part)];
+        let controls = Controls::mix(controls.into_iter(), false);
+        Self { motion: motion.motion(), pose: PartialPose::mean_of(&sums, layer), captured, controls }
     }
 
     /// The mean of several, by their weights. What is to be added to others goes over the result.
@@ -112,8 +161,14 @@ impl Output {
         let is_added = |part: &Part| part.output.pose.layer != Layer::Replaces;
         let are_all_added = !parts.is_empty() && parts.iter().all(is_added);
         let layer = if are_all_added { common_layer(&parts) } else { Layer::Replaces };
-        let (added, replacing): (Vec<_>, Vec<_>) =
-            parts.into_iter().filter(|part| part.weight > LEAST_WEIGHT).partition(is_added);
+        let counts = |part: &Part| part.weight > LEAST_WEIGHT;
+        let (added, mut replacing): (Vec<_>, Vec<_>) =
+            parts.into_iter().filter(|part| counts(part) || !is_added(part)).partition(is_added);
+
+        // Graphs have parts that play only to capture a pose, with next to no weight.
+        let captured = Captured::of(replacing.iter().chain(&added).map(|part| &part.output.captured));
+        let controls = Controls::of(replacing.iter().chain(&added), false);
+        replacing.retain(counts);
 
         let mut motion = Sum::NOTHING;
         let mut pose = if are_all_added {
@@ -136,7 +191,7 @@ impl Output {
             let weights: Vec<_> = over.masked(mask).map(|there_is| weight * there_is).collect();
             pose.put(over, over.layer, &weights);
         }
-        Self { motion: motion.motion(), pose: PartialPose { layer, ..pose } }
+        Self { motion: motion.motion(), pose: PartialPose { layer, ..pose }, captured, controls }
     }
 
     /// Puts several over each other, the last one on top. Each bone is filled up from the top until there is all of it.
@@ -146,6 +201,9 @@ impl Output {
             Err(parts) => parts,
         };
         let motion = motion_of_layers(&parts);
+        let active = parts.iter().rev().filter(|part| part.weight > 0.0);
+        let captured = Captured::of(active.clone().map(|part| &part.output.captured));
+        let controls = Controls::of(active, true);
         let mut sums = vec![Sum::NOTHING; count];
         let mut added = PartialPose::unmoved(count);
         // How much room there still is in each bone, for what replaces others and for what is added to them.
@@ -178,13 +236,13 @@ impl Output {
             }
         }
         if !replaces && added.layer != Layer::Replaces {
-            return Self { motion, pose: added };
+            return Self { motion, pose: added, captured, controls };
         }
         let mut pose = PartialPose::mean_of(&sums, Layer::Replaces);
         if added.layer != Layer::Replaces {
             pose.put(&added, added.layer, &added.weights);
         }
-        Self { motion, pose }
+        Self { motion, pose, captured, controls }
     }
 
     /// Takes the bones of a mask from another one. Their sizes stay.
@@ -196,6 +254,15 @@ impl Output {
                 (bone.translation, bone.rotation, *weight) = (other.translation, other.rotation, 1.0);
             }
         }
+    }
+}
+
+impl Controls {
+    /// What comes from several things that play, by their weights.
+    fn of<'a, 'b: 'a>(parts: impl Iterator<Item = &'a Part<'b>> + Clone, fills_up: bool) -> Self {
+        let total: f32 = parts.clone().map(|part| part.weight).sum();
+        let parts = parts.map(|part| feet::Part(&part.output.controls, part.weight));
+        Self::mix(parts, fills_up).scaled(if total == 0.0 { 1.0 } else { total.recip() })
     }
 }
 
@@ -315,7 +382,7 @@ mod tests {
     /// Something with its bones at the places, which moves the character by 1.
     fn output(places: &[f32], weights: &[f32], layer: Layer) -> Output {
         let bones = places.iter().map(|&x| at(x)).collect();
-        Output { motion: at(1.0), pose: PartialPose { bones, weights: weights.to_vec(), layer } }
+        Output { motion: at(1.0), ..Output::still(PartialPose { bones, weights: weights.to_vec(), layer }) }
     }
 
     fn part(output: Output, weight: f32, mask: &[f32]) -> Part<'_> {
@@ -430,5 +497,33 @@ mod tests {
         body.take_bones(&arm, &[1.0, 1.0, 1.0]);
         assert_eq!(places(&body), [3.0, 3.0, 1.0]);
         assert_eq!((body.pose.bones[0].scale, body.pose.weights), (Vec3::ONE, vec![1.0; 3]));
+    }
+
+    #[test]
+    fn a_captured_pose_comes_through_with_hardly_any_weight() {
+        let capturing = || {
+            let mut output = output(&[2.0; 3], &[1.0; 3], Layer::Replaces);
+            output.captured.direct = Some(Arc::new(rest()));
+            output
+        };
+        let plain = || output(&[4.0; 3], &[1.0; 3], Layer::Replaces);
+        let parts = || vec![part(plain(), 1.0, &[]), part(capturing(), 0.0, &[])];
+        let mixed = Output::blend(parts(), &rest(), false);
+        assert_eq!(places(&mixed), [4.0; 3]);
+        assert!(mixed.captured.direct.is_some() && mixed.captured.look.is_none());
+        // Layers without a weight are left out.
+        assert!(Output::layers(parts(), 3).captured.direct.is_none());
+        assert!(capturing().fade(&plain(), 1.0, 1.0).captured.direct.is_some());
+    }
+
+    #[test]
+    fn of_several_captured_poses_the_last_one_counts() {
+        let captured = |x: f32| {
+            let pose = Arc::new(Pose { bones: vec![at(x)] });
+            Captured { look: Some(Arc::clone(&pose)), direct: (x > 2.0).then_some(pose) }
+        };
+        let all = [captured(3.0), captured(1.0), Captured::default()];
+        let Captured { look, direct } = Captured::of(all.iter());
+        assert_eq!([look, direct].map(|pose| pose.unwrap().bones[0]), [at(1.0), at(3.0)]);
     }
 }

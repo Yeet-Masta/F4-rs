@@ -7,7 +7,7 @@ use crate::{
     FrameBuffer,
     finish_pass::Source,
     resources::{Constants, Resources, buffer, bytes, group},
-    shader::{Error, Program, Result, Stage, Translation, translate},
+    shader::{Error, Program, Result, Stage, Translation, translate, translate_for_picture},
 };
 
 /// A corner of a shape: its place, and a second list of numbers, whose meaning depends on the shader.
@@ -40,7 +40,11 @@ struct Half<'a> {
 
 impl<'a> Half<'a> {
     fn new(device: &Device, shader: &'a Shader<'a>, stage: Stage, depth_slot: Option<u32>) -> Result<Self> {
-        let translation = translate(&Program::read(shader.code)?, 0)?;
+        let program = Program::read(shader.code)?;
+        let translation = match depth_slot {
+            Some(_) => translate_for_picture(&program, 0, depth_slot)?,
+            None => translate(&program, 0)?,
+        };
         let entries = translation.bindings.iter().map(|binding| binding.layout_with_depth(stage, depth_slot));
         let entries: Vec<_> = entries.collect();
         let layout = device.create_bind_group_layout(&BindGroupLayoutDescriptor { label: None, entries: &entries });

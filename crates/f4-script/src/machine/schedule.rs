@@ -40,8 +40,9 @@ impl Machine {
             self.finished.extend(ticket.map(|ticket| Finished { ticket, value: Value::None }));
             return Some(());
         }
-        let request = Request { called, receiver: None, arguments: Arguments::Outside(arguments) };
-        let stack = self.add_stack(request, ticket.map(Asker::Game));
+        let arguments = Arguments::Outside(arguments);
+        let stack = self.add_stack(Request { called, receiver: None, arguments }, ticket.map(Asker::Game));
+        self.profile_queued(stack, 0, called);
         self.queue.push((stack, Errand::Call));
         Some(())
     }
@@ -52,6 +53,7 @@ impl Machine {
         if let Some(stack) = self.stacks.get_mut(&id) {
             stack.purpose = purpose;
         }
+        self.profile_queued(id, 0, called);
         self.queue.push((id, Errand::Call));
     }
 

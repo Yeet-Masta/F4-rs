@@ -4,7 +4,8 @@
 #![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
 mod blend;
-mod camera;
+pub mod camera;
+mod depths;
 pub mod distant;
 pub mod effect_pass;
 mod features;
@@ -25,6 +26,7 @@ pub mod shadow_pass;
 pub mod skin;
 pub mod sky_pass;
 pub mod surface;
+pub mod sway;
 pub mod texture;
 pub mod visibility;
 pub mod water_pass;
@@ -43,4 +45,6 @@ pub const NEEDED: wgpu::Features = wgpu::Features::TEXTURE_COMPRESSION_BC
     // For the images of light, which have more than what a screen can show.
     .union(wgpu::Features::RG11B10UFLOAT_RENDERABLE)
     // Many of the game's shaders want it.
-    .union(wgpu::Features::SHADER_EARLY_DEPTH_TEST);
+    .union(wgpu::Features::SHADER_EARLY_DEPTH_TEST)
+    // For depths that are fine far away.
+    .union(wgpu::Features::DEPTH32FLOAT_STENCIL8);

@@ -21,11 +21,12 @@ use crate::{
     Features, View,
     blend::BlendMode,
     camera::sees,
+    depths::{DECAL_BIAS, DEPTH_FORMAT, NEARER_OR_SAME, NOTHING, use_world_depths},
     grass::Patch,
     layer::seen_bound,
     mesh::{Drawing, Mesh, Pipeline, PipelineState, Pipelines, Pose, sampler},
     resources::{FrameBuffer, Resources, group},
-    shader::{BONES, Error, Program, Result, translate},
+    shader::{BONES, Error, Program, Result, translate_for_picture},
     surface::{Look, bone_matrices, pixel_geometry, vertex_geometry, vertex_material},
     texture::upload,
 };
@@ -40,7 +41,6 @@ pub const TARGET_FORMATS: [TextureFormat; 6] = [
     TextureFormat::Rgba8UnormSrgb,
     TextureFormat::Rg16Float,
 ];
-pub(crate) const DEPTH_FORMAT: TextureFormat = TextureFormat::Depth24PlusStencil8;
 
 /// The images that the pass draws into.
 pub struct Targets {
@@ -56,17 +56,6 @@ impl Targets {
         let image = |format| new_target(device, width, height, format);
         Self { images: TARGET_FORMATS.map(image), depth: image(DEPTH_FORMAT) }
     }
-}
-
-/// Sets that what is drawn has the depths of the world. The rest from 0 to 0.01 is for what the player sees of themselves,
-/// which is in front of everything. Later passes tell the two apart by this.
-pub(crate) fn use_world_depths(pass: &mut RenderPass<'_>, size: Extent3d) {
-    pass.set_viewport(0.0, 0.0, size.width as f32, size.height as f32, 0.01, 1.0);
-}
-
-/// The depth of what is drawn, for shaders.
-pub(crate) fn depth_view(depth: &Texture) -> TextureView {
-    depth.create_view(&TextureViewDescriptor { aspect: TextureAspect::DepthOnly, ..TextureViewDescriptor::default() })
 }
 
 /// An image that is drawn into, and read by later passes.
@@ -184,9 +173,6 @@ pub struct Material<'a> {
     /// Whether it is seen from behind too.
     pub two_sided: bool,
 }
-
-/// Brings what is on another surface a little closer, so that it is in front of that one.
-pub(crate) const DECAL_BIAS: DepthBiasState = DepthBiasState { constant: -3, slope_scale: -0.4, clamp: 0.0 };
 
 /// What there is to decide about drawing something, besides the technique.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
@@ -434,7 +420,7 @@ impl<'a> GeometryPass<'a> {
             use_world_depths(&mut pass, targets.depth.size());
             pass.forget_lifetime()
         };
-        let mut pass = begin(&[], LoadOp::Clear(1.0), LoadOp::Clear(0));
+        let mut pass = begin(&[], LoadOp::Clear(NOTHING), LoadOp::Clear(0));
         for (drawing, mesh) in objects.iter().filter_map(|object| Some((object.depth.as_ref()?, object.mesh))) {
             drawing.run(&mut pass, mesh);
         }
@@ -467,11 +453,12 @@ impl<'a> GeometryPass<'a> {
         }
         let [vertex, pixel] = self.shaders(technique)?;
         let [vertex, pixel] = [Program::read(vertex.code)?, Program::read(pixel.code)?];
-        let translations = vec![translate(&vertex, pixel.flat_inputs())?, translate(&pixel, 0)?];
+        let translations =
+            vec![translate_for_picture(&vertex, pixel.flat_inputs(), None)?, translate_for_picture(&pixel, 0, None)?];
         let depth = DepthStencilState {
             format: DEPTH_FORMAT,
             depth_write_enabled: Some(!depth::is_first(technique) && !technique.contains(Technique::BLEND)),
-            depth_compare: Some(CompareFunction::LessEqual),
+            depth_compare: Some(NEARER_OR_SAME),
             stencil: StencilState::default(),
             bias: mode.bias(),
         };

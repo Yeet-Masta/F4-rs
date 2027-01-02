@@ -1473,7 +1473,7 @@ address,status,rust_path,note
 0x1401a6ca0,todo,,
 0x1401a6cd0,todo,,
 0x1401a6d20,todo,,
-0x1401a6dc0,todo,,
+0x1401a6dc0,ported,f4_gameplay::inventory::stack::Particulars,crates/f4-oracle/tests/item_cards/held.rs::stacks_say_the_same
 0x1401a6e50,todo,,
 0x1401a6e90,ported,f4_gameplay::inventory::Inventory::set_fixed,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1401a6fd0,ported,f4_gameplay::inventory::Inventory::put_on,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
@@ -1537,8 +1537,8 @@ address,status,rust_path,note
 0x1401a9670,dropped,,nothing in the executable refers to it
 0x1401a96e0,todo,,
 0x1401a97b0,dropped,,nothing in the executable refers to it
-0x1401a9830,todo,,
-0x1401a9890,todo,,
+0x1401a9830,ported,f4_gameplay::inventory::extra::Held::plain_price,crates/f4-oracle/tests/item_cards/held.rs::stacks_say_the_same
+0x1401a9890,ported,f4_gameplay::inventory::extra::Held::plain_weight,crates/f4-oracle/tests/item_cards/held.rs::stacks_say_the_same
 0x1401a9940,dropped,,nothing in the executable refers to it
 0x1401a99a0,dropped,,nothing in the executable refers to it
 0x1401a9a00,dropped,,nothing in the executable refers to it
@@ -1549,7 +1549,7 @@ address,status,rust_path,note
 0x1401a9f30,dropped,,nothing in the executable refers to it
 0x1401a9f70,dropped,,nothing in the executable refers to it
 0x1401aa030,dropped,,nothing in the executable refers to it
-0x1401aa0b0,todo,,
+0x1401aa0b0,ported,f4_gameplay::inventory::extra::Held::worn_stack,crates/f4-oracle/tests/item_cards/held.rs::stacks_say_the_same
 0x1401aa170,dropped,,nothing in the executable refers to it
 0x1401aa1a0,dropped,,nothing in the executable refers to it
 0x1401aa210,dropped,,nothing in the executable refers to it
@@ -2797,7 +2797,7 @@ address,status,rust_path,note
 0x1401def90,dropped,,"only the app on a phone, which is left out"
 0x1401df080,dropped,,nothing that the game calls leads to it
 0x1401df130,merged,,0x1401df080
-0x1401df1e0,ported,f4_scene::local_map::Camera::squares,"untested: goes through what is loaded of them, which the caller does"
+0x1401df1e0,ported,f4_world::cells::extra::Nearby::attached,crates/f4-oracle/tests/plugin_world/cells.rs::cells_are_walked_through_the_same
 0x1401df270,merged,,0x1401df1e0
 0x1401df300,merged,,0x14001df00
 0x1401df380,dropped,,nothing in the executable refers to it
@@ -3158,7 +3158,7 @@ address,status,rust_path,note
 0x1401ed3e0,generated,,
 0x1401ed3f0,dropped,,nothing in the executable refers to it
 0x1401ed400,dropped,,nothing in the executable refers to it
-0x1401ed410,todo,,
+0x1401ed410,generated,,
 0x1401ed420,dropped,,nothing in the executable refers to it
 0x1401ed430,dropped,,nothing in the executable refers to it
 0x1401ed450,dropped,,nothing in the executable refers to it
@@ -3282,8 +3282,8 @@ address,status,rust_path,note
 0x1401f54f0,todo,,
 0x1401f5540,ported,f4_gameplay::settlement::building::scrap,crates/f4-oracle/tests/settlements/building.rs::scrap_is_the_same
 0x1401f5610,todo,,
-0x1401f56c0,todo,,
-0x1401f5770,todo,,
+0x1401f56c0,ported,f4_world::cells::extra::Cells::in_attached,crates/f4-oracle/tests/plugin_world/cells.rs::cells_are_walked_through_the_same
+0x1401f5770,ported,f4_world::places::extra::Settlement::take_in,crates/f4-oracle/tests/plugin_world/cells.rs::settlements_get_the_same_things
 0x1401f5800,todo,,
 0x1401f5820,todo,,
 0x1401f5860,todo,,

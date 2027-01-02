@@ -61,16 +61,10 @@ impl<'a> PieceLook<'a> {
                 shine: file(|set| &set.shine),
                 tint: tints::body_tint(person, forms),
             },
-            palette_line: palette_line(part.color.or_else(|| hair_color(person, forms)), forms),
+            palette_line: palette_line(part.color.or_else(|| person.hair_color(forms)), forms),
             is_face,
         }
     }
-}
-
-/// The color of somebody's hair, or that which the race has for all.
-fn hair_color(person: &Person, forms: &Forms) -> Option<Link<ColorForm>> {
-    let own = person.looks.hair_color.filter(|&color| forms.get(color).is_some());
-    own.or_else(|| parts::race(person, forms)?.1.hair_color)
 }
 
 /// Where a color is in the texture with the colors of hair, if it is one of these.
@@ -83,7 +77,7 @@ fn palette_line(color: Option<Link<ColorForm>>, forms: &Forms) -> Option<f32> {
 
 /// The line for the color of somebody's hair.
 pub(super) fn hair_line(person: &Person, forms: &Forms) -> Option<f32> {
-    palette_line(hair_color(person, forms), forms)
+    palette_line(person.hair_color(forms), forms)
 }
 
 /// The textures of somebody's face, or those that the race has for all.

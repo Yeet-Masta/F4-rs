@@ -96,11 +96,7 @@ impl Zones {
     }
 
     /// The area with enemies and the location that a cell belongs to.
-    pub(super) fn around(
-        &self,
-        place: Place,
-        forms: &Forms,
-    ) -> (Option<Link<EncounterZone>>, Option<Link<WorldLocation>>) {
+    pub fn around(&self, place: Place, forms: &Forms) -> (Option<Link<EncounterZone>>, Option<Link<WorldLocation>>) {
         let (cell, world) = match place {
             Place::Room(room) => (Some(room), None),
             Place::Square(world, at) => {

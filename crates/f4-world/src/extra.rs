@@ -5,7 +5,11 @@
 //! actor is doing, is in that part, in a table with the same keys.
 
 use f4_forms::{
-    Any, FormId, Link, keyword::LocationRefType, placed::PowerLink, world_location::WorldLocation, zone::EncounterZone,
+    Any, FormId, Link,
+    keyword::LocationRefType,
+    placed::{PowerLink, Radio},
+    world_location::WorldLocation,
+    zone::EncounterZone,
 };
 use slotmap::{Key, SecondaryMap};
 
@@ -35,6 +39,12 @@ pub struct Extra {
     pub radii: SecondaryMap<ReferenceKey, f32>,
     /// What things in a settlement share power with.
     pub power_links: SecondaryMap<ReferenceKey, Vec<PowerLink>>,
+    /// What things send as radio stations.
+    pub stations: SecondaryMap<ReferenceKey, Radio>,
+    /// From which container items come that the game put into the world.
+    pub spawn_containers: SecondaryMap<ReferenceKey, Link<Any>>,
+    /// What says how it sounds where markers for sounds are.
+    pub acoustic_parents: SecondaryMap<ReferenceKey, Link<Any>>,
     /// Actors that differ from others with their base.
     pub actors: SecondaryMap<ActorKey, Actor>,
     /// Which references are linked to which.
@@ -89,6 +99,9 @@ impl Extra {
             attached_to,
             radii,
             power_links,
+            stations,
+            spawn_containers,
+            acoustic_parents,
             actors,
             links,
             enabling,
@@ -102,6 +115,9 @@ impl Extra {
         attached_to.remove(key);
         radii.remove(key);
         power_links.remove(key);
+        stations.remove(key);
+        spawn_containers.remove(key);
+        acoustic_parents.remove(key);
         actors.remove(key.data().into());
         links.remove(key, id);
         enabling.remove(key, id);

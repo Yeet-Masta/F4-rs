@@ -4,6 +4,7 @@
 //! triangles of those that are loaded, and makes a line of it. If the walker does not fit through somewhere, it tries
 //! again without these edges, and with more meshes.
 
+mod describe;
 mod ends;
 mod headings;
 mod stops;
@@ -18,8 +19,11 @@ use f4_core::maths::Sphere;
 use f4_forms::navmesh::Place;
 use glam::Vec3;
 
-pub use self::stops::Stop;
 use self::stops::Stretch;
+pub use self::{
+    describe::{Remark, Severity},
+    stops::Stop,
+};
 use crate::{
     Action, Footing, Goal, Hazard, Map, MapSearch, Meshes, PathPoint, Preference, Reach, Surroundings, curves,
     map::is_same_space,
@@ -195,9 +199,7 @@ impl PathBuilder<'_> {
 
     /// Finds a path.
     pub fn build(&self, request: &Request) -> Path {
-        let (start, goal) = (request.start, request.goal);
-        let path = Path::default();
-        let mut job = Job { builder: *self, request, goal, start, starts: Vec::new(), path, ends_early: false };
+        let mut job = Job::new(*self, request);
         job.run();
         job.path
     }
@@ -217,14 +219,28 @@ struct Job<'a> {
     path: Path,
     /// Whether there is a path that ends before the goal, as far as is known up to now.
     ends_early: bool,
+    /// What there is to say about it, if somebody wants to know.
+    remarks: Option<Vec<Remark>>,
+}
+
+impl<'a> Job<'a> {
+    fn new(builder: PathBuilder<'a>, request: &'a Request) -> Self {
+        let (start, goal) = (request.start, request.goal);
+        let path = Path::default();
+        Self { builder, request, goal, start, starts: Vec::new(), path, ends_early: false, remarks: None }
+    }
 }
 
 impl Job<'_> {
     fn run(&mut self) {
         let is_whole = self.find_stops();
-        if !is_whole && !self.ends_early {
-            return;
+        if !is_whole {
+            self.complain("Cannot build High-level path");
+            if !self.ends_early {
+                return;
+            }
         }
+        self.say("Building Detailed Path");
         let found = self.find_points();
         if found.is_ok() || self.path.points.len() > 1 {
             self.make_round(found.is_ok());
@@ -243,6 +259,9 @@ impl Job<'_> {
         let Start { position, place, mut heading } = self.request.start;
         let mut start = Stop::at(position, place);
         builder.put_on_ground(&mut start);
+        self.say("Building New Path");
+        self.say_ends(start.position, self.goal.position);
+        self.say("Resolving Navmesh Infos");
         // Other starts count as in water, or not, where this one does.
         let reach = builder.reach_in_water(start.position, place);
         builder.find_mesh(&mut start, &reach);
@@ -265,6 +284,8 @@ impl Job<'_> {
         let reach = builder.reach_in_water(self.goal.position, self.goal.place);
         self.goal.position = goal.position;
         builder.find_mesh(&mut goal, &reach);
+        self.say_ends(start.position, goal.position);
+        self.say_meshes(from, goal.mesh);
         let (Some(from), Some(to)) = (from, goal.mesh) else { return false };
         for end in [&mut start, &mut goal] {
             builder.find_mesh(end, &Reach::USUAL);
@@ -278,6 +299,20 @@ impl Job<'_> {
         let route = search.route(start.position, from, goal.position, to);
         let is_whole = builder.add_stops(&route, [start, goal], &mut self.path.stops);
         self.ends_early = !is_whole && self.path.stops.len() > 1;
+        if route.meshes.len() == 1 {
+            self.complain(
+                "BuildNavMeshInfoPath returning only 1 VirtualNode - May need to refinalize navmesh if failing to path \
+                 through a door",
+            );
+        } else if route.is_complete && !is_whole {
+            self.complain("Found an invalid Teleport Door location");
+        }
+        if is_whole {
+            let count = self.path.stops.len();
+            self.say_with(|| format!("NavmeshInfo Search Succeeded and returned {count} virtual navmesh infos"));
+        } else {
+            self.complain("NavmeshInfo Search Failed");
+        }
         is_whole
     }
 
@@ -285,6 +320,15 @@ impl Job<'_> {
     fn find_points(&mut self) -> Found {
         let Some(last) = self.builder.last_loaded(&self.path.stops, self.request.allowance) else { return Ok(()) };
         self.path.loaded = Some(0..=last);
+        let found = self.find_loaded_points(last);
+        if found.is_err() {
+            self.complain_with(|| format!("Could not build detailed path for loaded virtual nodes 0 through {last}"));
+        }
+        found
+    }
+
+    /// Finds the points up to a stop.
+    fn find_loaded_points(&mut self, last: usize) -> Found {
         let stretches = self.builder.stretches(&self.path.stops[..=last]);
         let goes_through_gaps = self.request.allowance.contains(Allowance::GAPS);
         let mut was_on_meshes = false;
@@ -308,6 +352,10 @@ impl Job<'_> {
                     Err(_) => {}
                 }
             }
+            self.warn_with(|| {
+                let (first, last) = (stops.start(), stops.end());
+                format!("Using dummy nodes to build detailed path between virtual nodes {first} through {last}")
+            });
             self.go_straight(stops);
         }
         Ok(())
