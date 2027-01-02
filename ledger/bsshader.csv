@@ -718,7 +718,7 @@ address,status,rust_path,note
 0x1427d47b0,dropped,,nothing in the executable refers to it
 0x1427d47e0,generated,,
 0x1427d4970,merged,,0x14162eaf0
-0x1427d4a40,todo,,
+0x1427d4a40,ported,f4_scene::mesh::extra::first_with_collision,crates/f4-oracle/tests/plugin_world/scene.rs::meshes_have_the_same_below
 0x1427d4b10,dropped,,nothing in the executable refers to it
 0x1427d4bb0,dropped,,nothing that the game calls leads to it
 0x1427d4c80,generated,,
@@ -1846,11 +1846,11 @@ address,status,rust_path,note
 0x142823850,todo,,
 0x142823900,todo,,
 0x1428239c0,todo,,
-0x142823a80,todo,,
+0x142823a80,ported,f4_scene::mesh::extra::editor_threshold,crates/f4-oracle/tests/plugin_world/scene.rs::meshes_have_the_same_below
 0x142823b50,merged,,0x140684710
 0x142823c10,merged,,0x140684710
 0x142823cd0,merged,,0x140684710
-0x142823d90,todo,,
+0x142823d90,ported,f4_scene::mesh::extra::throws_shadow,crates/f4-oracle/tests/plugin_world/scene.rs::meshes_have_the_same_below
 0x142823e60,dropped,,nothing in the executable refers to it
 0x142823e90,dropped,,nothing in the executable refers to it
 0x142823f20,dropped,,nothing in the executable refers to it

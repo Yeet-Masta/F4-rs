@@ -283,7 +283,7 @@ address,status,rust_path,note
 0x1408419d0,dropped,,nothing in the executable refers to it
 0x140841a20,merged,,0x1400014f0
 0x140841b20,dropped,,nothing that the game calls leads to it
-0x140841bd0,todo,,
+0x140841bd0,ported,f4_world::cells::extra::Nearby::attached,crates/f4-oracle/tests/plugin_world/cells.rs::cells_are_walked_through_the_same
 0x140841c60,todo,,
 0x140841d40,dropped,,nothing in the executable refers to it
 0x140841d80,todo,,
@@ -7388,7 +7388,7 @@ address,status,rust_path,note
 0x140d73dd0,todo,,
 0x140d73df0,todo,,
 0x140d73e10,todo,,
-0x140d73e30,todo,,
+0x140d73e30,ported,f4_ai::packages::rules::extra::Kind::searches_for_attacker,crates/f4-oracle/tests/plugin_world/life.rs::steps_are_about_the_same
 0x140d73ea0,todo,,
 0x140d73f20,todo,,
 0x140d73f50,ported,f4_ai::life::protection::note_ghost,crates/f4-oracle/tests/life/posture.rs::nothing_harms_the_same_people
@@ -7617,7 +7617,7 @@ address,status,rust_path,note
 0x140d88a50,todo,,
 0x140d89200,todo,,
 0x140d892e0,ported,f4_ai::packages::choose::interruptions::Errands::end_interruption,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
-0x140d895e0,dropped,,nothing in the executable refers to it
+0x140d895e0,ported,f4_ai::extra::Whereabouts::needs_way_at_once,crates/f4-oracle/tests/plugin_world/life.rs::ways_are_needed_at_once_the_same
 0x140d89690,todo,,
 0x140d896e0,todo,,
 0x140d89730,todo,,
@@ -7713,7 +7713,7 @@ address,status,rust_path,note
 0x140d956f0,todo,,
 0x140d95a50,todo,,
 0x140d95bd0,todo,,
-0x140d95e40,todo,,
+0x140d95e40,ported,f4_ai::packages::choose::extra::MadePackage::pickpocket_warning,crates/f4-oracle/tests/plugin_world/life.rs::people_warn_of_pickpockets_with_the_same_package
 0x140d96030,todo,,
 0x140d96070,todo,,
 0x140d961b0,todo,,
@@ -7740,7 +7740,7 @@ address,status,rust_path,note
 0x140d97220,todo,,
 0x140d972a0,todo,,
 0x140d97480,todo,,
-0x140d97520,todo,,
+0x140d97520,ported,f4_ai::extra::is_guide_behind,crates/f4-oracle/tests/plugin_world/life.rs::guides_are_behind_the_same
 0x140d977b0,todo,,
 0x140d97900,todo,,
 0x140d979b0,todo,,
@@ -7757,7 +7757,7 @@ address,status,rust_path,note
 0x140d98240,todo,,
 0x140d982c0,todo,,
 0x140d984a0,todo,,
-0x140d984c0,todo,,
+0x140d984c0,ported,f4_world::references::Reference,crates/f4-oracle/tests/plugin_world/life.rs::people_have_the_same_level_soul_and_tilt
 0x140d984d0,dropped,,nothing in the executable refers to it
 0x140d98520,todo,,
 0x140d98580,ported,f4_ai::life::actor::ActorLife::set_state,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
@@ -7776,9 +7776,9 @@ address,status,rust_path,note
 0x140d9a9f0,todo,,
 0x140d9b2c0,todo,,
 0x140d9b9b0,todo,,
-0x140d9c1c0,dropped,,nothing in the executable refers to it
+0x140d9c1c0,ported,f4_ai::extra::is_close_to_ground,crates/f4-oracle/tests/plugin_world/life.rs::people_are_as_close_to_the_ground
 0x140d9c270,ported,f4_ai::packages::choose::errands::Errands::running,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
-0x140d9c290,dropped,,nothing in the executable refers to it
+0x140d9c290,ported,f4_ai::extra::HealthView::is_shown,crates/f4-oracle/tests/plugin_world/life.rs::health_is_shown_for_the_same
 0x140d9c3f0,todo,,
 0x140d9c410,todo,,
 0x140d9c5e0,todo,,
@@ -8012,7 +8012,7 @@ address,status,rust_path,note
 0x140daf7e0,todo,,
 0x140daf800,todo,,
 0x140daf820,todo,,
-0x140daf840,todo,,
+0x140daf840,generated,,
 0x140daf860,todo,,
 0x140daf880,todo,,
 0x140daf8c0,todo,,
@@ -8036,7 +8036,7 @@ address,status,rust_path,note
 0x140db03e0,todo,,
 0x140db0410,todo,,
 0x140db0440,dropped,,nothing in the executable refers to it
-0x140db0490,todo,,
+0x140db0490,generated,,
 0x140db04b0,dropped,,nothing in the executable refers to it
 0x140db04d0,dropped,,nothing in the executable refers to it
 0x140db04f0,dropped,,nothing in the executable refers to it
@@ -8116,7 +8116,7 @@ address,status,rust_path,note
 0x140db7380,todo,,
 0x140db7440,dropped,,nothing in the executable refers to it
 0x140db7530,todo,,
-0x140db75d0,todo,,
+0x140db75d0,ported,f4_ai::extra::aim_of_weapon,crates/f4-oracle/tests/plugin_world/things.rs::weapons_point_up_the_same
 0x140db7670,todo,,
 0x140db76c0,todo,,
 0x140db77a0,dropped,,nothing in the executable refers to it
@@ -8221,7 +8221,7 @@ address,status,rust_path,note
 0x140dc0ea0,todo,,
 0x140dc1280,todo,,
 0x140dc12d0,todo,,
-0x140dc1320,todo,,
+0x140dc1320,ported,f4_ai::extra::LastTurn::time_since,crates/f4-oracle/tests/plugin_world/life.rs::the_same_time_went_by
 0x140dc1460,ported,f4_ai::looking::candidates::HeadTracking::worth,crates/f4-oracle/tests/faces_move/judging.rs::the_same_one_is_worth_most
 0x140dc15f0,ported,f4_ai::looking::tracking::Tracking::track,crates/f4-oracle/tests/head_tracking.rs::heads_follow_the_same_targets
 0x140dc2180,ported,f4_ai::looking::candidates::best_target,crates/f4-oracle/tests/faces_move/judging.rs::the_same_one_is_worth_most
@@ -8640,8 +8640,8 @@ address,status,rust_path,note
 0x140dd46f0,dropped,,nothing in the executable refers to it
 0x140dd4760,dropped,,nothing in the executable refers to it
 0x140dd47b0,dropped,,nothing in the executable refers to it
-0x140dd47f0,todo,,
-0x140dd4880,todo,,
+0x140dd47f0,ported,f4_ai::detection::extra::Detection::judge,crates/f4-oracle/tests/plugin_world/life.rs::people_think_again_about_the_same
+0x140dd4880,ported,f4_ai::detection::extra::Detection::forget_reactions,crates/f4-oracle/tests/plugin_world/life.rs::people_think_again_about_the_same
 0x140dd4910,dropped,,nothing in the executable refers to it
 0x140dd4a20,dropped,,nothing in the executable refers to it
 0x140dd4b60,dropped,,nothing in the executable refers to it
@@ -8757,7 +8757,7 @@ address,status,rust_path,note
 0x140dd9110,merged,,0x140dd8ee0
 0x140dd9180,dropped,,nothing in the executable refers to it
 0x140dd9210,dropped,,nothing in the executable refers to it
-0x140dd92a0,todo,,
+0x140dd92a0,ported,f4_gameplay::inventory::extra::Inventory::has,crates/f4-oracle/tests/item_cards/held.rs::all_things_together_say_the_same
 0x140dd9330,dropped,,nothing in the executable refers to it
 0x140dd93c0,dropped,,nothing in the executable refers to it
 0x140dd9450,dropped,,nothing in the executable refers to it
@@ -9257,7 +9257,7 @@ address,status,rust_path,note
 0x140dea870,dropped,,nothing in the executable refers to it
 0x140dea8d0,todo,,
 0x140dea8e0,dropped,,nothing in the executable refers to it
-0x140dea8f0,todo,,
+0x140dea8f0,ported,f4_forms::levels::PersonStats::level_beside,crates/f4-oracle/tests/plugin_world/life.rs::people_have_the_same_level_soul_and_tilt
 0x140dea900,dropped,,nothing in the executable refers to it
 0x140dea910,dropped,,nothing in the executable refers to it
 0x140dea920,dropped,,nothing in the executable refers to it
@@ -10238,7 +10238,7 @@ address,status,rust_path,note
 0x140e15360,todo,,
 0x140e154a0,todo,,
 0x140e154c0,todo,,
-0x140e154d0,todo,,
+0x140e154d0,ported,f4_core::formulas::magic::extra::SoulValues::worth,crates/f4-oracle/tests/plugin_world/life.rs::people_have_the_same_level_soul_and_tilt
 0x140e15540,todo,,
 0x140e155a0,todo,,
 0x140e155b0,todo,,
@@ -10334,9 +10334,9 @@ address,status,rust_path,note
 0x140e18610,todo,,
 0x140e186e0,todo,,
 0x140e187c0,todo,,
-0x140e188b0,todo,,
+0x140e188b0,ported,f4_gameplay::inventory::extra::Inventory::worn_magic,crates/f4-oracle/tests/item_cards/held.rs::all_things_together_say_the_same
 0x140e18900,merged,,0x140e188b0
-0x140e18950,todo,,
+0x140e18950,ported,f4_gameplay::inventory::extra::Inventory::worn_magic,crates/f4-oracle/tests/item_cards/held.rs::all_things_together_say_the_same
 0x140e18a00,merged,,0x140e18950
 0x140e18ab0,dropped,,nothing in the executable refers to it
 0x140e18ad0,dropped,,nothing in the executable refers to it
@@ -10703,7 +10703,7 @@ address,status,rust_path,note
 0x140e28f80,ported,f4_ai::packages::choose::errands::Errands::look_now,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e290b0,todo,,
 0x140e29120,todo,,
-0x140e29160,todo,,
+0x140e29160,ported,f4_ai::packages::rules::extra::Action::wanders,crates/f4-oracle/tests/plugin_world/life.rs::steps_are_about_the_same
 0x140e291d0,todo,,
 0x140e29200,todo,,
 0x140e29210,todo,,
@@ -10715,7 +10715,7 @@ address,status,rust_path,note
 0x140e296f0,todo,,
 0x140e29b00,todo,,
 0x140e29cb0,todo,,
-0x140e29e60,todo,,
+0x140e29e60,ported,f4_ai::packages::rules::extra::Action::goal_radius,crates/f4-oracle/tests/plugin_world/life.rs::steps_are_about_the_same
 0x140e29f70,todo,,
 0x140e29f80,todo,,
 0x140e29f90,todo,,
@@ -12155,7 +12155,7 @@ address,status,rust_path,note
 0x140e89ac0,dropped,,nothing in the executable refers to it
 0x140e89b30,dropped,,nothing in the executable refers to it
 0x140e89bc0,merged,,0x1409d76c0
-0x140e89c30,todo,,
+0x140e89c30,ported,f4_gameplay::inventory::extra::Held::can_take_off,crates/f4-oracle/tests/item_cards/held.rs::stacks_say_the_same
 0x140e89cd0,merged,,0x1409c9f10
 0x140e89d40,ported,f4_ai::life::command::oldest,crates/f4-oracle/tests/life/commands.rs::the_same_people_obey
 0x140e89df0,dropped,,nothing that the game calls leads to it
@@ -12635,7 +12635,7 @@ address,status,rust_path,note
 0x140e9a370,todo,,
 0x140e9a4c0,todo,,
 0x140e9a510,todo,,
-0x140e9a720,todo,,
+0x140e9a720,ported,f4_world::world::extra::water_nearby,crates/f4-oracle/tests/plugin_world/cells.rs::water_is_found_in_the_same_square
 0x140e9a990,todo,,
 0x140e9ac60,todo,,
 0x140e9bde0,todo,,
@@ -12788,7 +12788,7 @@ address,status,rust_path,note
 0x140eaf6b0,todo,,
 0x140eaff80,todo,,
 0x140eb0260,todo,,
-0x140eb02c0,todo,,
+0x140eb02c0,ported,f4_gameplay::magic::extra::StartSpells::begin,crates/f4-oracle/tests/plugin_world/life.rs::the_same_spells_are_there_from_the_start
 0x140eb03a0,todo,,
 0x140eb03d0,todo,,
 0x140eb0450,todo,,
@@ -12801,7 +12801,7 @@ address,status,rust_path,note
 0x140eb0920,ported,f4_gameplay::progress::difficulty::LoadedDifficulty::new,crates/f4-oracle/tests/progress.rs::difficulties_change_the_same
 0x140eb0a20,ported,f4_gameplay::progress::difficulty::survival_flag,crates/f4-oracle/tests/progress.rs::difficulties_change_the_same
 0x140eb0ab0,todo,,
-0x140eb0b60,todo,,
+0x140eb0b60,ported,f4_core::formulas::hits::extra::HitFlash::of_hit,crates/f4-oracle/tests/plugin_world/life.rs::the_player_may_save_and_is_warned_the_same
 0x140eb0c20,todo,,
 0x140eb0eb0,todo,,
 0x140eb0f60,todo,,
@@ -12818,7 +12818,7 @@ address,status,rust_path,note
 0x140eb1c10,todo,,
 0x140eb1cb0,todo,,
 0x140eb1cd0,ported,f4_gameplay::crime::law::Warnings::add,crates/f4-oracle/tests/factions.rs::thieves_are_treated_alike
-0x140eb1d00,todo,,
+0x140eb1d00,ported,f4_gameplay::extra::Warnings::warn,crates/f4-oracle/tests/plugin_world/life.rs::the_player_may_save_and_is_warned_the_same
 0x140eb1d30,todo,,
 0x140eb1d50,todo,,
 0x140eb1d80,todo,,
@@ -12912,7 +12912,7 @@ address,status,rust_path,note
 0x140eb7ec0,todo,,
 0x140eb7f70,todo,,
 0x140eb7f80,ported,f4_gameplay::dialogue::memory::Memory::finish,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_given
-0x140eb8090,todo,,
+0x140eb8090,ported,f4_gameplay::dialogue::memory::Memory::stop_resting,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_given
 0x140eb81b0,ported,f4_gameplay::dialogue::memory::Memory::is_resting,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_given
 0x140eb82a0,ported,f4_gameplay::dialogue::memory::Memory::wake,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_given
 0x140eb8600,todo,,
@@ -12928,7 +12928,7 @@ address,status,rust_path,note
 0x140eb8c00,todo,,
 0x140eb8c20,todo,,
 0x140eb8c50,todo,,
-0x140eb8df0,todo,,
+0x140eb8df0,ported,f4_gameplay::extra::SafeToSave::allows,crates/f4-oracle/tests/plugin_world/life.rs::the_player_may_save_and_is_warned_the_same
 0x140eb8e40,todo,,
 0x140eb8e60,todo,,
 0x140eb8e80,todo,,
@@ -14411,7 +14411,7 @@ address,status,rust_path,note
 0x140ef5560,dropped,,nothing in the executable refers to it
 0x140ef5570,dropped,,nothing in the executable refers to it
 0x140ef5580,dropped,,nothing in the executable refers to it
-0x140ef5590,todo,,
+0x140ef5590,generated,,
 0x140ef55a0,dropped,,nothing in the executable refers to it
 0x140ef5630,dropped,,nothing in the executable refers to it
 0x140ef56c0,dropped,,nothing in the executable refers to it
@@ -14749,7 +14749,7 @@ address,status,rust_path,note
 0x140f09a60,dropped,,nothing in the executable refers to it
 0x140f09ad0,todo,,
 0x140f09e60,todo,,
-0x140f0a0e0,todo,,
+0x140f0a0e0,ported,f4_ai::extra::left_behind,crates/f4-oracle/tests/plugin_world/life.rs::people_around_the_player_do_the_same
 0x140f0a200,todo,,
 0x140f0a2d0,ported,f4_gameplay::crime::list::Crimes::list,crates/f4-oracle/tests/factions.rs::crimes_are_forgotten_alike
 0x140f0a3e0,ported,f4_gameplay::crime::law::Law::take_recent,crates/f4-oracle/tests/factions.rs::players_who_give_up_are_treated_alike
@@ -14795,10 +14795,10 @@ address,status,rust_path,note
 0x140f0e380,todo,,
 0x140f0e5d0,todo,,
 0x140f0e650,todo,,
-0x140f0e660,todo,,
+0x140f0e660,ported,f4_ai::extra::in_other_conversations,crates/f4-oracle/tests/plugin_world/life.rs::people_around_the_player_do_the_same
 0x140f0e7c0,todo,,
 0x140f0e900,todo,,
-0x140f0eb90,todo,,
+0x140f0eb90,ported,f4_ai::extra::sort_by_distance,crates/f4-oracle/tests/plugin_world/life.rs::people_around_the_player_do_the_same
 0x140f0ec80,todo,,
 0x140f0edf0,todo,,
 0x140f0efd0,ported,f4_ai::detection::noise::Noises::clear,untested: it only forgets everything
@@ -14821,7 +14821,7 @@ address,status,rust_path,note
 0x140f10960,todo,,
 0x140f10a20,todo,,
 0x140f10a50,todo,,
-0x140f10af0,todo,,
+0x140f10af0,ported,f4_world::references::References::actor,crates/f4-oracle/tests/plugin_world/things.rs::people_are_found_by_the_same_number
 0x140f10b50,todo,,
 0x140f10bf0,dropped,,nothing in the executable refers to it
 0x140f10c20,todo,,
@@ -18218,7 +18218,7 @@ address,status,rust_path,note
 0x140f8bdf0,todo,,
 0x140f8be00,merged,,0x140011ca0
 0x140f8bee0,dropped,,nothing in the executable refers to it
-0x140f8bf70,todo,,
+0x140f8bf70,ported,f4_ai::values::known::Known::link,crates/f4-oracle/tests/plugin_world/life.rs::the_same_values_have_names
 0x140f8bfa0,dropped,,nothing in the executable refers to it
 0x140f8bfc0,todo,,
 0x140f8c080,merged,,0x1400126d0
@@ -19263,7 +19263,7 @@ address,status,rust_path,note
 0x140fc2c00,dropped,,nothing that the game calls leads to it
 0x140fc2d60,todo,,
 0x140fc2e40,dropped,,nothing in the executable refers to it
-0x140fc2f10,todo,,
+0x140fc2f10,ported,f4_ai::values::known::Known::link,crates/f4-oracle/tests/plugin_world/life.rs::the_same_values_have_names
 0x140fc2f30,dropped,,nothing in the executable refers to it
 0x140fc3090,dropped,,nothing in the executable refers to it
 0x140fc30e0,dropped,,nothing in the executable refers to it
