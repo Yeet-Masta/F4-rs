@@ -14,6 +14,7 @@
 #![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
 pub mod class;
+pub mod console;
 pub mod handle;
 mod heap;
 mod machine;
