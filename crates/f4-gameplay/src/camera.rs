@@ -23,6 +23,7 @@ pub mod shot;
 pub mod solid;
 pub mod spring;
 pub mod staged;
+pub mod talking;
 pub mod third_person;
 pub mod vanity;
 mod views;

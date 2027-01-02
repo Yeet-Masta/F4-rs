@@ -13,6 +13,7 @@ mod path_choice;
 mod shots;
 mod solid;
 mod staged;
+mod talking;
 
 use std::{
     ffi::c_void,
