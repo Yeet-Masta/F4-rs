@@ -773,7 +773,7 @@ fn the_menu_tells_its_movie_the_same() {
         // SAFETY: the game has a pointer there.
         unsafe { *game.global::<Address>(ALL_MENUS) = zeros(0x400) };
         let mut steps = std::collections::BTreeMap::new();
-        for round in 0..rounds(150) {
+        for round in 0..rounds(200) {
             let random = &mut Random::new(round);
             one_menu(round, random, (loaded, game), [player, container], &mut steps);
         }

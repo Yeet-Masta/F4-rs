@@ -155,6 +155,7 @@ impl Movie for Screen {
         match name {
             "playerListArray" => Value::Object(MovieObject::new(1)),
             "containerListArray" => Value::Object(MovieObject::new(2)),
+            "length" => Value::Unsigned(1),
             _ => Value::Undefined,
         }
     }

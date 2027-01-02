@@ -156,7 +156,11 @@ impl Movie for Store {
     }
 
     fn member(&mut self, object: &Object, name: &str) -> Value {
-        Store::member(self, object.number() as usize, name).map_or(Value::Undefined, Self::value)
+        let object = object.number() as usize;
+        match (&self.nodes[object], name) {
+            (Node::List(items), "length") => Value::Unsigned(items.len() as u32),
+            _ => Store::member(self, object, name).map_or(Value::Undefined, Self::value),
+        }
     }
 
     fn set_member(&mut self, object: &Object, name: &str, value: Value) {

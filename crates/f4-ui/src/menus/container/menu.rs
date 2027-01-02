@@ -1,23 +1,21 @@
 //! The menu itself: what its movie calls and hears, and what buttons do.
 
-use std::sync::Arc;
-
-use f4_core::{formulas::stealing::Loot, name::Name, settings::settings};
-use f4_forms::{FormId, Forms};
+use f4_core::{formulas::stealing::Loot, name::Name};
+use f4_forms::FormId;
 use f4_platform::input::controls::Context;
 use f4_world::{Message, MessageKind, Payload};
 
-use super::{Access, Companion, Container, Deed, Exchange, Line, Load, Mode, Side, Transfer, Visit, Wish};
+use super::{Deed, Ending, EquipCheck, Exchange, Host, Load, Mode, Purse, Side, Transfer, View, Visit, Wish};
 use crate::{
     items::{
-        Judge, KnownForms, Object, Thing,
-        card::{Comparison, Numbers, Ratings, Writer, worn_like},
-        list::{Edit, Entry, List, Rules},
+        Object, Thing,
+        list::{Edit, Entry, List},
         order::SortBy,
-        shown::{Pages, Viewer, Wearing},
+        shown::{Pages, Wearing},
     },
     menu::{Action, Depth, Features, Menu, MenuKind, Reach, Reaction, Surface},
     movie::{Object as MovieObject, Value},
+    objects::clear,
 };
 
 /// The name of the menu, and of its movie.
@@ -30,192 +28,6 @@ const MODEL: &str = "Container3D";
 const VIGNETTE: &str = "VignetteMenu";
 /// The menu that shows a single thing.
 const EXAMINE: &str = "ExamineMenu";
-
-/// What the player and the container have at the moment, with all that decides about it.
-pub struct View<'a> {
-    /// What the player has. Stacks of the same form are beside each other, in both.
-    pub own: &'a [Thing<'a>],
-    /// What is in the container.
-    pub inside: &'a [Thing<'a>],
-    /// The player.
-    pub judge: &'a dyn Judge,
-    /// All forms.
-    pub forms: &'a Forms,
-    /// Those that decide about lists.
-    pub known: &'a KnownForms,
-    /// What the container is.
-    pub container: Container<'a>,
-    /// What decides about clothes, if the container is somebody.
-    pub companion: Option<Companion>,
-    /// What somebody carries, if the container is somebody.
-    pub load: Load,
-    /// Whether the player is in jail.
-    pub is_in_jail: bool,
-    /// Whether somebody is aware of the player.
-    pub is_detected: bool,
-    /// Whether the perk `CanPlantExplosive` lets the player plant a grenade, nothing makes the other one invulnerable, and
-    /// there is no grenade in their pocket yet.
-    pub can_plant: bool,
-    /// Whether perks let the player take something worn out of pockets.
-    pub can_steal_worn: &'a dyn Fn(&Thing<'_>) -> bool,
-    /// Whether two stacks of one kind look the same, which are on this side.
-    pub looks_same: &'a dyn Fn(Side, &Thing<'_>, &Thing<'_>) -> bool,
-    /// Whether the player steals who takes something of this price out of the container.
-    pub is_stolen: &'a dyn Fn(&Thing<'_>, i32) -> bool,
-    /// Whether the player looks for a thing, or for something that it is made of.
-    pub is_tagged: &'a dyn Fn(FormId) -> bool,
-    /// `sInventoryPlayerMoneySingularList`, the name of a single cap.
-    pub one_cap: &'a str,
-    /// `sItemCardMax`, in which `%s` stands for the name of health or action points.
-    pub at_most: &'a str,
-    /// When something counts as better.
-    pub ratings: &'a Ratings,
-    /// Numbers on cards.
-    pub numbers: &'a Numbers,
-}
-
-/// What the menu is opened for.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Opening {
-    /// What the player wants to do: see [`Mode::for_container`].
-    pub mode: Mode,
-    /// What the container is called, if it is there. That is empty for somebody whose form has no name.
-    pub name: Option<Arc<str>>,
-    /// Whether the container opens its lid now. Time goes on until that is done.
-    pub waits_for_lid: bool,
-}
-
-/// What somebody carries, as the movie shows it.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct Purse {
-    /// How heavy all of it is. Nobody asks for that of a container.
-    pub weight: f32,
-    /// How much they can carry.
-    pub most: f32,
-    /// How many caps they have.
-    pub caps: u32,
-}
-
-/// Whether somebody can wear or hold something now.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum EquipCheck {
-    /// They can.
-    Possible,
-    /// It works, but they are not to change what they wear at the moment.
-    Fixed,
-    /// They wear it already, it is broken, or something else keeps them from it.
-    Impossible,
-}
-
-/// Something that happens when the menu closes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Ending {
-    /// If the lid of the container is open, the player closes it.
-    CloseLid,
-    /// The owner of the container notices that so many caps are missing, and raises the alarm.
-    RaiseAlarm(u32),
-    /// What the weapon in the player's hands is loaded with is counted anew.
-    CountLoaded,
-}
-
-settings! {
-    /// What decides when everything is taken at once.
-    pub struct TakingAll {
-        /// From how many entries on the player is asked before.
-        least_entries_to_ask: u32 = Ini("uConfirmContainerTakeAllMinimumItems:Interface", 11),
-        /// What weighs something stays if it is not worth more caps than this for each pound. The greatest number turns
-        /// that off.
-        least_ratio: f32 = Ini("fPackratRatio:Interface", f32::MAX),
-    }
-}
-
-/// What the menu needs from the rest of the game.
-pub trait Host {
-    /// Looks at what there is now.
-    fn look<R>(&self, action: impl FnOnce(&View<'_>) -> R) -> R;
-
-    /// Looks at what there is now, and changes it. The things that are seen are those from before, all the time.
-    ///
-    /// The menu does [`Deed::Inspect`] and [`Deed::Close`] itself.
-    fn trade<R>(&mut self, action: impl FnOnce(&View<'_>, &mut dyn Exchange) -> R) -> R;
-
-    /// What the menu is opened for.
-    fn opening(&self) -> Opening;
-
-    /// The settings for taking everything.
-    fn taking_all(&self) -> TakingAll;
-
-    /// Sends a message to a menu.
-    fn send(&mut self, message: Message);
-
-    /// Plays a sound of menus.
-    fn play(&mut self, sound: &str);
-
-    /// Shows a tutorial about something that begins or ends, such as `PickpocketingEntered`.
-    fn teach(&mut self, event: &'static str);
-
-    /// Switches the HUD to its mode `ContainerMode`, or back.
-    fn set_shown(&mut self, is_shown: bool);
-
-    /// Draws the list of the container in the color of the HUD, or in the one that warns.
-    fn set_warning(&mut self, warns: bool);
-
-    /// Shows things in the container that whoever it is dropped into the world. They are only there as long as the menu is
-    /// open.
-    fn show_dropped(&mut self);
-
-    /// Shows the core of the power armor that somebody wears among their things, in the same way. There is none if
-    /// something they wear has the label that keeps it, if they are leaving the armor, or if the armor is not in its
-    /// usual state.
-    fn show_core(&mut self);
-
-    /// Takes those things away again.
-    fn hide_temporary(&mut self);
-
-    /// Whether the lid of the container is still opening.
-    fn is_lid_opening(&self) -> bool;
-
-    /// Does something because the menu closes.
-    fn end(&mut self, ending: Ending);
-
-    /// The kinds of things of which somebody has more or less since this was last asked, or nothing if all is the same. An
-    /// empty list says that everything can be different.
-    fn take_changes(&mut self, side: Side) -> Option<Vec<FormId>>;
-
-    /// What somebody carries.
-    fn purse(&self, side: Side) -> Purse;
-
-    /// What something weighs without its parts.
-    fn plain_weight(&self, object: FormId) -> f32;
-
-    /// How likely it is that nobody notices when the player takes or gives this, in percent
-    /// ([`Pickpocketing::chance`](f4_core::formulas::stealing::Pickpocketing::chance)).
-    fn pickpocket_chance(&self, wish: Wish<'_>, loot: Loot) -> i32;
-
-    /// Whether somebody can use a weapon at all, or their race can wear some armor. Nobody asks about other things.
-    fn can_use(&self, side: Side, object: FormId) -> bool;
-
-    /// Whether somebody can wear or hold something now.
-    fn check_equip(&self, side: Side, entry: &Entry) -> EquipCheck;
-
-    /// Lets somebody put something on, or take it off, and draws them anew. What they wear changes at once, and
-    /// whoever is not the player is not to change it back by themselves.
-    fn toggle(&mut self, side: Side, entry: &Entry);
-
-    /// Shows the model of something, as if it was not turned or moved yet.
-    fn show_model(&mut self, side: Side, entry: &Entry);
-
-    /// Opens the menu that shows a single thing.
-    fn inspect(&mut self, side: Side, entry: &Entry);
-
-    /// Does the same for a special thing that the player just got, and notes that they saw it. Says whether the player
-    /// has one that they did not see yet.
-    fn inspect_new(&mut self, object: FormId) -> bool;
-
-    /// Asks the player whether they want to take everything (`sConfirmContainerTakeAll`). The answer comes as a message of
-    /// the kind [`MessageKind::Custom`], with [`Payload::Bool`].
-    fn ask_to_take_all(&mut self);
-}
 
 /// The game's half of `ContainerMenu`.
 #[derive(Debug)]
@@ -346,58 +158,6 @@ impl Side {
     }
 }
 
-impl<'a> View<'a> {
-    fn things(&self, side: Side) -> &'a [Thing<'a>] {
-        match side {
-            Side::Player => self.own,
-            Side::Container => self.inside,
-        }
-    }
-
-    /// Does something with the rules of a list.
-    fn with_rules<R>(&self, mode: Mode, side: Side, sort: SortBy, action: impl FnOnce(&Rules<'a, '_>) -> R) -> R {
-        let looks_same = |one: &Thing<'_>, other: &Thing<'_>| (self.looks_same)(side, one, other);
-        let access = Access {
-            mode,
-            side,
-            is_in_jail: self.is_in_jail,
-            is_detected: self.is_detected,
-            companion: self.companion.filter(|_| side == Side::Container),
-            can_steal_worn: self.can_steal_worn,
-            looks_same: &looks_same,
-            known: self.known,
-            forms: self.forms,
-        };
-        let things = self.things(side);
-        action(&Rules {
-            is_shown: &|thing| access.shows(thing, things),
-            looks_same: &looks_same,
-            compare: &|one, other| sort.compare(one, other, self.judge, self.forms),
-        })
-    }
-
-    fn transfer(&self, mode: Mode) -> Transfer<'a> {
-        Transfer { mode, container: self.container, can_plant: self.can_plant, known: self.known, forms: self.forms }
-    }
-
-    /// What a list shows of an entry, unless it is gone.
-    fn line(&self, menu: &ContainerMenu, side: Side, entry: &Entry) -> Option<Line> {
-        let things = self.things(side);
-        let first = entry.first(things)?;
-        let (judge, forms, known) = (self.judge, self.forms, self.known);
-        let viewer = Viewer { judge, forms, known, own: self.own, one_cap: self.one_cap, is_tagged: self.is_tagged };
-        let writer =
-            Writer { judge, forms, known, ratings: self.ratings, numbers: self.numbers, at_most: self.at_most };
-        let worn: Vec<_> = worn_like(first.object, self.own).cloned().collect();
-        let card = writer.card(first, Comparison { worn: &worn, ..Comparison::default() });
-        let is_stolen =
-            side == Side::Container && entry.things(things).any(|thing| (self.is_stolen)(thing, first.price));
-        let is_to_plant = side == Side::Player && self.transfer(menu.mode).is_to_plant(first, &menu.visit);
-        let shown = viewer.show(entry, things)?;
-        Some(Line::new((shown, card), first, (menu.mode, side), menu.load_of_other(side), is_stolen, is_to_plant))
-    }
-}
-
 /// Passes on what happens, but keeps what the menu does itself.
 struct Kept<'a> {
     game: &'a mut dyn Exchange,
@@ -467,7 +227,7 @@ impl ContainerMenu {
     }
 
     fn open<E: Host>(&mut self, reach: &mut Reach<'_, E>) {
-        self.root = object(reach.movie.variable(ROOT));
+        self.root = reach.movie.variable(ROOT).object().cloned();
         let host = &mut *reach.engine;
         host.set_shown(true);
         host.send(message(VIGNETTE, MessageKind::Show));
@@ -487,7 +247,7 @@ impl ContainerMenu {
             Mode::Syringer => "$SYRINGER".into(),
             _ => opening.name.unwrap_or_else(|| "$CONTAINER".into()),
         };
-        self.tell(reach, "SetContainerInfo", &[Value::Text(title), Value::Unsigned(self.mode as u32)]);
+        self.tell(reach, "SetContainerInfo", &[title.into(), (self.mode as u32).into()]);
 
         let host = &mut *reach.engine;
         host.show_dropped();
@@ -534,14 +294,11 @@ impl ContainerMenu {
 
     /// Makes a list anew, or only the entries of some kinds, and tells the movie what is different.
     fn refresh<E: Host>(&mut self, side: Side, changed: &[FormId], reach: &mut Reach<'_, E>) {
-        /// More than any list has.
-        const ALL: u32 = u32::MAX;
-
         let SortedList { mut list, sorting, .. } = std::mem::take(&mut self.lists[side as usize]);
         let root = self.root.as_ref();
-        let array = root.and_then(|root| object(reach.movie.member(root, side.array())));
+        let array = root.and_then(|root| reach.movie.member(root, side.array()).object().cloned());
         if let Some(array) = array.as_ref().filter(|_| changed.is_empty()) {
-            reach.invoke(self, array, "splice", &[Value::Integer(0), Value::Unsigned(ALL)]);
+            clear(reach.movie, array);
         }
         let lines = reach.engine.look(|view| {
             let things = view.things(side);
@@ -549,7 +306,9 @@ impl ContainerMenu {
                 if changed.is_empty() { list.fill(things, rules) } else { list.update(changed, things, rules) }
             });
             let lines = edits.into_iter().map(|edit| match edit {
-                Edit::Added(place, entry) => (place, Some(view.line(self, side, &entry))),
+                Edit::Added(place, entry) => {
+                    (place, Some(view.line(&entry, (self.mode, side), self.load_of_other(side), &self.visit)))
+                }
                 Edit::Removed(place) => (place, None),
             });
             lines.collect::<Vec<_>>()
@@ -558,16 +317,16 @@ impl ContainerMenu {
 
         if let Some(array) = array {
             for (place, added) in lines {
-                let place = Value::Integer(place as i32);
+                let place = Value::from(place as i32);
                 let Some(line) = added else {
-                    reach.invoke(self, &array, "splice", &[place, Value::Unsigned(1)]);
+                    reach.invoke(self, &array, "splice", &[place, 1_u32.into()]);
                     continue;
                 };
                 let new = reach.movie.create_object(None);
                 if let (Some(line), Value::Object(entry)) = (line, &new) {
                     line.show(reach.movie, entry);
                 }
-                reach.invoke(self, &array, "splice", &[place, Value::Unsigned(0), new]);
+                reach.invoke(self, &array, "splice", &[place, 0_u32.into(), new]);
             }
         }
         self.show_purse(side, reach);
@@ -602,13 +361,7 @@ impl ContainerMenu {
             Side::Container => (true, [0; 2]),
         };
         // The last one is how many caps come or go, which only merchants show.
-        let about = [
-            Value::Bool(is_inside),
-            Value::Unsigned(weight),
-            Value::Unsigned(most),
-            Value::Unsigned(caps),
-            Value::Integer(0),
-        ];
+        let about = [is_inside.into(), weight.into(), most.into(), caps.into(), 0_i32.into()];
         self.tell(reach, "UpdateEncumbranceAndCaps", &about);
     }
 
@@ -616,7 +369,7 @@ impl ContainerMenu {
     fn show_junk<E: Host>(&self, reach: &mut Reach<'_, E>) {
         let is_junk = |thing: &Thing<'_>| !thing.is_needed_by_quest && !thing.object.components().is_empty();
         let has_junk = reach.engine.look(|view| view.own.iter().any(is_junk));
-        self.set(reach, "playerHasJunk", Value::Bool(has_junk));
+        self.set(reach, "playerHasJunk", has_junk.into());
     }
 
     /// Lets things change hands, and does what the menu itself has to do then.
@@ -634,8 +387,8 @@ impl ContainerMenu {
         self.visit = visit;
         for object in found {
             if reach.open.last().is_some_and(|top| **top == *MENU) && reach.engine.inspect_new(object) {
-                self.set(reach, "visible", Value::Bool(false));
-                self.set(reach, "inspectingFeaturedItem", Value::Bool(true));
+                self.set(reach, "visible", false.into());
+                self.set(reach, "inspectingFeaturedItem", true.into());
             }
         }
         if closes {
@@ -646,7 +399,7 @@ impl ContainerMenu {
 
     /// Does what the player chose in the movie.
     fn move_chosen<E: Host>(&mut self, place: i32, amount: u32, from: Side, reach: &mut Reach<'_, E>) {
-        self.set(reach, "playFocusSounds", Value::Bool(false));
+        self.set(reach, "playFocusSounds", false.into());
         if let Some(entry) = self.entry(from, place).cloned() {
             let is_moved = self.trade(reach, |menu, transfer, view, visit, game| {
                 let room = |thing: &Thing<'_>, count| menu.load_of_other(from).room_for(thing, count);
@@ -661,7 +414,7 @@ impl ContainerMenu {
             }
         }
         self.weigh(reach.engine);
-        self.set(reach, "playFocusSounds", Value::Bool(true));
+        self.set(reach, "playFocusSounds", true.into());
         self.show_junk(reach);
     }
 
@@ -689,7 +442,7 @@ impl ContainerMenu {
                 let count = self.lists[Side::Container as usize].list.last_count();
                 if count as u32 >= reach.engine.taking_all().least_entries_to_ask {
                     reach.engine.ask_to_take_all();
-                    self.set(reach, "messageBoxIsActive", Value::Bool(true));
+                    self.set(reach, "messageBoxIsActive", true.into());
                 } else {
                     self.take_all(reach);
                 }
@@ -732,7 +485,7 @@ impl ContainerMenu {
             reach.engine.pickpocket_chance(wish, Loot { value, weight })
         });
         let is_there = wish.is_some();
-        let about = [Value::Bool(is_there), Value::Bool(side == Side::Container), Value::Unsigned(chance as u32)];
+        let about = [is_there.into(), (side == Side::Container).into(), (chance as u32).into()];
         self.tell(reach, "UpdatePickpocketInfo", &about);
     }
 
@@ -771,7 +524,7 @@ impl ContainerMenu {
             first.is_some_and(|first| !matches!(first.object, Object::Ammo(_)))
         });
         if can_be_toggled {
-            if self.mode == Mode::Companion {
+            if self.mode == Mode::Companion && side == Side::Container {
                 host.trade(|_, game| game.perform(Deed::ChooseClothes));
             }
             host.toggle(side, entry);
@@ -782,10 +535,10 @@ impl ContainerMenu {
     /// Shows the entry alone that is chosen in the movie.
     fn inspect<E: Host>(&mut self, reach: &mut Reach<'_, E>) {
         let Some(root) = self.root.clone() else { return };
-        let side = Side::of_container(boolean(&reach.movie.member(&root, "containerIsSelected")));
-        let place = whole(&reach.movie.member(&root, "selectedIndex"));
-        let Some(entry) = place.and_then(|place| self.entry(side, place)).cloned() else { return };
-        self.set(reach, "visible", Value::Bool(false));
+        let side = Side::of_container(reach.movie.member(&root, "containerIsSelected").is_true());
+        let place = reach.movie.member(&root, "selectedIndex").integer();
+        let Some(entry) = self.entry(side, place).cloned() else { return };
+        self.set(reach, "visible", false.into());
         self.inspecting = Inspecting::Soon;
         reach.engine.inspect(side, &entry);
     }
@@ -793,7 +546,7 @@ impl ContainerMenu {
     /// Goes on when the player has seen enough of a single thing.
     fn end_inspecting<E: Host>(&mut self, reach: &mut Reach<'_, E>) {
         self.inspecting = Inspecting::No;
-        self.set(reach, "visible", Value::Bool(true));
+        self.set(reach, "visible", true.into());
         self.tell(reach, "onEndInspect", &[]);
     }
 }
@@ -802,7 +555,7 @@ impl<E: Host> Menu<E> for ContainerMenu {
     fn call(&mut self, function: &str, arguments: &[Value], reach: &mut Reach<'_, E>) -> Value {
         // A place in a list, and whether that is the one of the container.
         let chosen = || match arguments {
-            [place, is_inside, ..] => Some((whole(place)?, Side::of_container(boolean(is_inside)))),
+            [place, is_inside, ..] => Some((place.integer(), Side::of_container(is_inside.is_true()))),
             _ => None,
         };
         match function {
@@ -812,10 +565,9 @@ impl<E: Host> Menu<E> for ContainerMenu {
                 }
             }
             "transferItem" => {
-                if let [place, amount, is_inside, ..] = arguments
-                    && let (Some(place), Some(amount)) = (whole(place), whole(amount))
-                {
-                    self.move_chosen(place, amount as u32, Side::of_container(boolean(is_inside)), reach);
+                if let [place, amount, is_inside, ..] = arguments {
+                    let from = Side::of_container(is_inside.is_true());
+                    self.move_chosen(place.integer(), amount.unsigned(), from, reach);
                 }
             }
             "onIntroAnimComplete" => self.is_appearing = false,
@@ -840,18 +592,18 @@ impl<E: Host> Menu<E> for ContainerMenu {
                     let entry = self.entry(side, place)?;
                     reach.engine.look(|view| Some(entry.first(view.things(side))?.price))
                 });
-                return Value::Unsigned(price.unwrap_or(0) as u32);
+                return (price.unwrap_or(0) as u32).into();
             }
             "updateItemPickpocketInfo" => {
-                if let (Some((place, side)), Some(amount)) = (chosen(), arguments.get(2).and_then(whole)) {
+                if let (Some((place, side)), Some(amount)) = (chosen(), arguments.get(2).map(Value::integer)) {
                     self.show_chance(place, side, amount, reach);
                 }
             }
             "getSelectedItemEquippable" => {
-                return Value::Bool(chosen().is_some_and(|(place, side)| self.can_equip(place, side, reach.engine)));
+                return chosen().is_some_and(|(place, side)| self.can_equip(place, side, reach.engine)).into();
             }
             "getSelectedItemEquipped" => {
-                return Value::Bool(chosen().is_some_and(|(place, side)| self.is_equipped(place, side, reach.engine)));
+                return chosen().is_some_and(|(place, side)| self.is_equipped(place, side, reach.engine)).into();
             }
             "toggleSelectedItemEquipped" => {
                 if let Some((place, side)) = chosen() {
@@ -863,14 +615,14 @@ impl<E: Host> Menu<E> for ContainerMenu {
                     let sorting = &mut self.lists[side as usize].sorting;
                     sorting.tab = tab;
                     let label = sorting.by().label();
-                    self.set(reach, "sortButtonLabel", Value::Text(label.into()));
+                    self.set(reach, "sortButtonLabel", label.into());
                 }
             }
             "sortItems" => {
                 if let Some((side, tab)) = tab(arguments) {
                     let sorting = &mut self.lists[side as usize].sorting;
                     sorting.tab = tab;
-                    if arguments.get(2).is_some_and(boolean) {
+                    if arguments.get(2).is_some_and(Value::is_true) {
                         sorting.go_on();
                     }
                     self.refresh(side, &[], reach);
@@ -898,7 +650,7 @@ impl<E: Host> Menu<E> for ContainerMenu {
             MessageKind::InventoryUpdate => self.refresh_changed(reach),
             MessageKind::Custom => {
                 let Payload::Bool(takes_all) = message.payload else { return Reaction::PassOn };
-                self.set(reach, "messageBoxIsActive", Value::Bool(false));
+                self.set(reach, "messageBoxIsActive", false.into());
                 if takes_all {
                     self.take_all(reach);
                 }
@@ -929,26 +681,8 @@ impl<E: Host> Menu<E> for ContainerMenu {
     }
 }
 
-fn object(value: Value) -> Option<MovieObject> {
-    if let Value::Object(object) = value { Some(object) } else { None }
-}
-
-fn boolean(value: &Value) -> bool {
-    matches!(value, Value::Bool(true))
-}
-
-/// A whole number, whatever kind of number the movie gives.
-fn whole(value: &Value) -> Option<i32> {
-    match *value {
-        Value::Integer(number) => Some(number),
-        Value::Unsigned(number) => Some(number as i32),
-        Value::Number(number) => Some(number as i32),
-        Value::Undefined | Value::Null | Value::Bool(_) | Value::Text(_) | Value::Object(_) => None,
-    }
-}
-
 /// Which list, and which tab of it, a movie wants to sort.
 fn tab(arguments: &[Value]) -> Option<(Side, usize)> {
     let [is_inside, tab, ..] = arguments else { return None };
-    Some((Side::of_container(boolean(is_inside)), usize::try_from(whole(tab)?).ok()?))
+    Some((Side::of_container(is_inside.is_true()), tab.unsigned() as usize))
 }
