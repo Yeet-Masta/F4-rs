@@ -59,6 +59,11 @@ pub enum Said {
     Foresee,
     BeginShot(u32, Option<usize>, Option<usize>, f32),
     /// To get from somebody to somebody, that near, or at least and at most so near.
+    /// Looks whom the player aims at so far away, also if they are not quite in front.
+    AimWithin(f32, bool),
+    /// Lets something fly to see whether it hits somebody.
+    TestFlight(usize),
+    EndTest,
     LookForWay(usize, Option<usize>, [f32; 2]),
 }
 

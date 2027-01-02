@@ -9,6 +9,7 @@ use f4_oracle::{
 
 mod chance;
 mod critical;
+mod hunts;
 mod layout;
 mod original;
 mod owned;

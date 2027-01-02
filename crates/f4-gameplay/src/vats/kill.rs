@@ -2,7 +2,7 @@
 //!
 //! The game has all of this, and `bVATSDisable` turns it off. It is on in some mods.
 
-use f4_core::{random::Random, settings::settings};
+use f4_core::settings::settings;
 use f4_forms::equipment::WeaponKind;
 use f4_world::ReferenceKey;
 use glam::Vec3;
@@ -159,7 +159,6 @@ impl Vats {
         &mut self,
         settings: &VatsSettings,
         hunt: &mut dyn Hunt,
-        random: &mut Random,
         target: Option<ReferenceKey>,
         is_forced: bool,
     ) {
@@ -171,7 +170,7 @@ impl Vats {
         if strikes(kind) && !is_forced {
             return;
         }
-        let found = if is_forced { None } else { self.find_prey(&settings.kill, hunt, random, kind) };
+        let found = if is_forced { None } else { self.find_prey(&settings.kill, hunt, kind) };
         if let Some(target) = found.or(target) {
             hunt.end_test();
             self.show(settings, hunt, Command::new(armed.deed(), Some(target)), false);
@@ -182,7 +181,6 @@ impl Vats {
         &self,
         settings: &KillSettings,
         hunt: &mut dyn Hunt,
-        random: &mut Random,
         kind: Option<WeaponKind>,
     ) -> Option<ReferenceKey> {
         /// With less power, nobody is shown.
@@ -199,7 +197,7 @@ impl Vats {
         let is_shown = is_alive(hunt, target)
             && hunt.power().is_none_or(|power| power >= LEAST_POWER)
             && (dies || settings.without_death)
-            && (settings.is_worth_showing(hunt, random, target, kind) || !settings.is_choosy)
+            && (settings.is_worth_showing(hunt, target, kind) || !settings.is_choosy)
             && (is_sure || hunt.test_flight(target) == Some(target) || settings.without_test);
         is_shown.then_some(target)
     }
@@ -218,7 +216,6 @@ impl Vats {
         &mut self,
         settings: &VatsSettings,
         hunt: &mut dyn Hunt,
-        random: &mut Random,
         curse: &Curse,
         enemies: &[ReferenceKey],
         dooms: impl Fn(&dyn Hunt, ReferenceKey) -> Doom,
@@ -229,7 +226,7 @@ impl Vats {
         let target = if curse.reach == CurseReach::Around {
             victim_of_blast(&settings.kill, hunt, enemies, dooms)
         } else {
-            victim_of_spell(&settings.kill, hunt, random, curse, dooms)
+            victim_of_spell(&settings.kill, hunt, curse, dooms)
         };
         if let Some(target) = target {
             hunt.end_test();
@@ -270,7 +267,8 @@ fn find_target(hunt: &mut dyn Hunt, is_wide: bool) -> Option<(ReferenceKey, bool
     hunt.aimed_at(Some(range), is_wide).map(|target| (target, false))
 }
 
-/// Whom one sees when a spell hurts all around the player: somebody in front, or else who is nearest. All have to die.
+/// Whom one sees when a spell hurts all around the player: somebody in front, if all die of it. The original also looks for
+/// the nearest one if nobody is in front, but then forgets that all die. So that only counts if nobody has to.
 fn victim_of_blast(
     settings: &KillSettings,
     hunt: &mut dyn Hunt,
@@ -279,24 +277,24 @@ fn victim_of_blast(
 ) -> Option<ReferenceKey> {
     let aimed = hunt.aimed_at(None, false);
     let (hunt, player) = (&*hunt, hunt.body(hunt.player())?.position);
-    let places = || enemies.iter().filter_map(|&enemy| Some((enemy, hunt.body(enemy)?.position)));
-    let kills_all = || places().all(|(enemy, _)| dooms(hunt, enemy).kills_in.is_some());
-    if !settings.without_death && !kills_all() {
-        return None;
+    let mut places = enemies.iter().filter_map(|&enemy| Some((enemy, hunt.body(enemy)?.position)));
+    if settings.without_death {
+        return aimed.or_else(|| nearest(player, places));
     }
-    aimed.or_else(|| nearest(player, places()))
+    aimed.filter(|_| places.all(|(enemy, _)| dooms(hunt, enemy).kills_in.is_some()))
 }
 
-/// Who of these is nearest. Of two who are as near, it is the first.
+/// Who of these is nearest, if anybody is near at all. Of two who are as near, it is the first.
 fn nearest(player: Vec3, people: impl Iterator<Item = (ReferenceKey, Vec3)>) -> Option<ReferenceKey> {
+    const FARTHEST: f32 = 2500.0;
     let distances = people.map(|(key, place)| (key, player.distance_squared(place)));
+    let distances = distances.filter(|&(_, distance)| distance < FARTHEST * FARTHEST);
     distances.reduce(|best, next| if next.1 < best.1 { next } else { best }).map(|(key, _)| key)
 }
 
 fn victim_of_spell(
     settings: &KillSettings,
     hunt: &mut dyn Hunt,
-    random: &mut Random,
     curse: &Curse,
     dooms: impl Fn(&dyn Hunt, ReferenceKey) -> Doom,
 ) -> Option<ReferenceKey> {
@@ -309,11 +307,12 @@ fn victim_of_spell(
     let range = curse.range.clamp(0.0, FARTHEST);
     let (target, is_sure) =
         if curse.reach == CurseReach::Held { (hunt.aimed_at(None, false)?, false) } else { find_target(hunt, false)? };
-    let doom = dooms(hunt, target);
-    let dies = !hunt.prey(target).death_waits && doom.kills_in.is_some_and(|seconds| seconds <= 0.0);
+    // Nobody asks what it does to somebody whose death is held back.
+    let doom = (!hunt.prey(target).death_waits).then(|| dooms(hunt, target));
+    let dies = doom.and_then(|doom| doom.kills_in).is_some_and(|seconds| seconds <= 0.0);
     if !is_alive(hunt, target)
         || !(dies || settings.without_death)
-        || !settings.is_worth_showing(hunt, random, target, None) && settings.is_choosy
+        || !settings.is_worth_showing(hunt, target, None) && settings.is_choosy
     {
         return None;
     }
@@ -321,7 +320,8 @@ fn victim_of_spell(
         CurseReach::Around => true,
         CurseReach::Held => {
             let (player, target) = (hunt.body(hunt.player())?, hunt.body(target)?);
-            doom.damage <= target.health * MOST_DAMAGE && player.position.distance(target.position) <= range
+            doom.map_or(0.0, |doom| doom.damage) <= target.health * MOST_DAMAGE
+                && player.position.distance(target.position) <= range
         }
         // The original has the last one the wrong way round here.
         CurseReach::Flies => is_sure || hunt.test_flight(target) == Some(target) && !settings.without_test,
@@ -331,13 +331,7 @@ fn victim_of_spell(
 
 impl KillSettings {
     /// Whether a kill is worth showing: always for strong enemies and from far away, and else by chance.
-    fn is_worth_showing(
-        &self,
-        hunt: &mut dyn Hunt,
-        random: &mut Random,
-        target: ReferenceKey,
-        kind: Option<WeaponKind>,
-    ) -> bool {
+    fn is_worth_showing(&self, hunt: &mut dyn Hunt, target: ReferenceKey, kind: Option<WeaponKind>) -> bool {
         let player = hunt.player();
         let (Some(own), Some(other)) = (hunt.body(player), hunt.body(target)) else { return false };
         let (hunter, prey) = (hunt.prey(player), hunt.prey(target));
@@ -361,7 +355,7 @@ impl KillSettings {
             bonus += self.no_threat;
         }
         let percent = (distance / (self.long_distance * 0.01)).max(self.least);
-        random.between(0.0, 100.0) <= percent - bonus
+        hunt.random() * 100.0 <= percent - bonus
     }
 }
 

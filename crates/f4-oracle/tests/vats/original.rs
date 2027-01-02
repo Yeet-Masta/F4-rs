@@ -93,7 +93,7 @@ fn scene<R>(action: impl FnOnce(&mut Scene) -> R) -> R {
     SCENE.with_borrow_mut(|scene| action(scene.as_mut().expect("there is a scene")))
 }
 
-fn say(said: Said) {
+pub fn say(said: Said) {
     let count = scene(|scene| {
         scene.said.push(said);
         scene.said.len()
@@ -136,6 +136,26 @@ impl Scene {
     fn shot(&self, address: usize) -> usize {
         self.shots.iter().position(|shot| shot.address() == address).expect("something that flies")
     }
+}
+
+/// Who has an address.
+pub fn who_of(address: usize) -> usize {
+    scene(|scene| scene.who(address))
+}
+
+/// The address of somebody, or 0.
+pub fn address_of(who: Option<usize>) -> usize {
+    who.map_or(0, |who| scene(|scene| scene.people[who].address()))
+}
+
+/// The health of somebody by their address.
+pub fn health_of(address: usize) -> f32 {
+    scene(|scene| scene.person(address).body.health)
+}
+
+/// Changes what the game has of somebody.
+pub fn change(who: usize, action: impl FnOnce(&mut Memory)) {
+    scene(|scene| action(scene.people[who]));
 }
 
 /// An action by its number in the original.
@@ -354,8 +374,8 @@ mod stand_ins {
         static VALUES: [usize; 0x200] = [0; 0x200];
         VALUES.as_ptr().addr()
     }
-    pub extern "win64" fn value() -> f32 {
-        0.0
+    pub extern "win64" fn value(values: usize, _: usize) -> f32 {
+        health(values - person::VALUES)
     }
     pub extern "win64" fn spend(values: usize, _: u32, _: usize, amount: f32) {
         let who = scene(|scene| scene.who(values - person::VALUES));
@@ -673,6 +693,9 @@ macro_rules! table {
 }
 
 /// What the game calls of itself beside V.A.T.S.
+pub use stand_ins::{resolve, yes};
+
+/// What the game calls of itself beside V.A.T.S.
 pub const REPLACED: &[(usize, *const c_void)] = table![
     0x1_4000_ab60 stand_ins::resolve,
     0x1_4000_ac90 stand_ins::resolve,
@@ -785,7 +808,7 @@ pub const REPLACED: &[(usize, *const c_void)] = table![
     0x1_424b_34d0 stand_ins::ground,
     0x1_424c_28b0 nothing,
     0x1_40d7_1b70 nothing,
-    0x1_40d8_64d0 stand_ins::value,
+    0x1_40d8_64d0 stand_ins::total,
     0x1_4077_b570 stand_ins::way_near,
     0x1_4078_e5e0 stand_ins::way_to_any_place,
     0x1_40da_ef70 stand_ins::ask_for_way,
@@ -1170,6 +1193,27 @@ impl<'g> Theirs<'g> {
             let hear = self.game.function::<unsafe extern "win64" fn(usize, *const c_void, usize) -> u32>(address);
             hear(self.vats.address() + part, std::ptr::from_ref(event).cast(), 0);
         }
+    }
+
+    /// Tells it what something that flew only for a test has hit, until it does not want to know more.
+    pub fn hear_impacts(&mut self, address: usize, met: &[usize]) {
+        /// Where a hit has whom it was.
+        const WHOM: usize = 0x20;
+        const GOES_ON: u32 = 1;
+        let visitor = self.vats.address();
+        for &who in met {
+            let mut impact = Memory::new();
+            impact.set(WHOM, who as u32 + 1);
+            // SAFETY: the signature of what is done with each hit.
+            let answer = unsafe {
+                let hear = self.game.function::<unsafe extern "win64" fn(&usize, *const Memory) -> u32>(address);
+                hear(&visitor, &*impact)
+            };
+            if answer != GOES_ON {
+                return;
+            }
+        }
+        say(Said::EndTest);
     }
 
     /// The address of somebody.
