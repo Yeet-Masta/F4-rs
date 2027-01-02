@@ -444,6 +444,20 @@ mod tests {
     }
 
     #[test]
+    fn of_plugins_with_the_same_time_the_last_name_is_first() {
+        let folder = Folder::new("times");
+        folder.plugin(MAIN, 0, 1.0, &[]);
+        for name in ["one.esm", "Two.esm", "ccCreation.esl"] {
+            folder.plugin(name, 5, 1.0, &[MAIN]);
+        }
+        folder.plugin("mod.esp", 5, 1.0, &["one.esm", "two.esm"]);
+        folder.write("game/Fallout4.ccc", "cccreation.esl\n");
+        // Creations come first, whatever `Plugins.txt` says.
+        folder.write("player/Plugins.txt", "*mod.esp\n*ccCreation.esl\n");
+        assert_eq!(folder.find().0, [MAIN, "ccCreation.esl", "Two.esm", "one.esm", "mod.esp"]);
+    }
+
+    #[test]
     fn the_main_plugin_is_always_loaded() {
         let folder = Folder::new("main");
         folder.plugin(MAIN, 0, 1.0, &[]);

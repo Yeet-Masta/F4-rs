@@ -87,7 +87,7 @@ fn archive(random: &mut Random, name: &str) -> Vec<u8> {
     const PARTS: u32 = 0x10_0100;
     const END: u32 = 0xbaad_f00d;
 
-    let paths: Vec<_> = PATHS.into_iter().filter(|_| random.below(2) == 0).collect();
+    let paths: Vec<_> = PATHS.into_iter().filter(|_| random.below(4) == 0).collect();
     let mut data = [&b"BTDX\x01\0\0\0GNRL"[..], &(paths.len() as u32).to_le_bytes(), &[0; 8]].concat();
     let start = (data.len() + paths.len() * ENTRY) as u32;
     for (index, path) in paths.iter().enumerate() {
@@ -199,7 +199,7 @@ impl Case {
                 others_build_on.push(name.to_ascii_lowercase());
             }
             let data = if is_empty { Vec::new() } else { plugin(version, flags, &masters) };
-            add(format!(r"Data\{name}"), data, random.below(5));
+            add(format!(r"Data\{name}"), data, random.below(3));
             names.push(name);
         }
         (names, has_odd_master)
@@ -449,4 +449,22 @@ proptest! {
             prop_assert_eq!(ours, theirs, "{}\n{}", path, about());
         }
     }
+}
+
+/// Plugins that were changed at the same time, and are only loaded because another one builds on them. Made-up cases
+/// rarely have two of these.
+#[test]
+#[ignore = "needs the game's executable"]
+fn plugins_with_the_same_time_are_in_the_same_order() {
+    let mut files: Vec<_> = ["one.esm", "Two.esm", "three.esl", "Four.esm"]
+        .map(|name| Entry { path: format!(r"Data\{name}"), data: plugin(1.0, 1, &[MAIN.to_owned()]), second: 5 })
+        .into();
+    files.push(Entry { path: format!(r"Data\{MAIN}"), data: plugin(1.0, 1, &[]), second: 5 });
+    let masters = ["one.esm", "two.esm", "three.esl", "four.esm"].map(String::from);
+    files.push(Entry { path: r"Data\mod.esp".into(), data: plugin(1.0, 0, &masters), second: 5 });
+    files.push(Entry { path: "Plugins.txt".into(), data: b"*mod.esp\n".into(), second: 0 });
+    let case = Case { files, chosen: Default::default(), has_odd_master: false };
+    let theirs = start_original(&mut game(), &case).plugins;
+    assert_eq!(theirs.as_ref().unwrap().len(), 6);
+    assert_eq!(start_ours(&case).0.plugins, theirs);
 }
