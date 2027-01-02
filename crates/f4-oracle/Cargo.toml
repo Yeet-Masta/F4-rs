@@ -17,6 +17,7 @@ proptest.workspace = true
 anyhow.workspace = true
 f4-ai.workspace = true
 f4-audio.workspace = true
+f4-flash.workspace = true
 f4-forms.workspace = true
 f4-game.workspace = true
 f4-gameplay.workspace = true

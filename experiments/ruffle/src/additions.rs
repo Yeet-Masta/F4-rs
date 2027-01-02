@@ -15,11 +15,11 @@ use ruffle_core::swf::{
 
 /// What Scaleform has beyond Flash, and the class that answers our questions.
 const SCALEFORM: [(&str, &str); 6] = [
-    ("scaleform/gfx/DisplayObjectEx.as", include_str!("../actionscript/scaleform/gfx/DisplayObjectEx.as")),
-    ("scaleform/gfx/InteractiveObjectEx.as", include_str!("../actionscript/scaleform/gfx/InteractiveObjectEx.as")),
-    ("scaleform/gfx/Extensions.as", include_str!("../actionscript/scaleform/gfx/Extensions.as")),
-    ("scaleform/gfx/TextFieldEx.as", include_str!("../actionscript/scaleform/gfx/TextFieldEx.as")),
-    ("scaleform/gfx/FocusManager.as", include_str!("../actionscript/scaleform/gfx/FocusManager.as")),
+    ("scaleform/gfx/DisplayObjectEx.as", include_str!("../../../crates/f4-flash/actionscript/scaleform/gfx/DisplayObjectEx.as")),
+    ("scaleform/gfx/InteractiveObjectEx.as", include_str!("../../../crates/f4-flash/actionscript/scaleform/gfx/InteractiveObjectEx.as")),
+    ("scaleform/gfx/Extensions.as", include_str!("../../../crates/f4-flash/actionscript/scaleform/gfx/Extensions.as")),
+    ("scaleform/gfx/TextFieldEx.as", include_str!("../../../crates/f4-flash/actionscript/scaleform/gfx/TextFieldEx.as")),
+    ("scaleform/gfx/FocusManager.as", include_str!("../../../crates/f4-flash/actionscript/scaleform/gfx/FocusManager.as")),
     ("Questions.as", include_str!("../actionscript/Questions.as")),
 ];
 
