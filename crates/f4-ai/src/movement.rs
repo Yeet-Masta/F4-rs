@@ -6,3 +6,4 @@
 
 pub mod agents;
 pub mod avoid;
+pub mod controller;
