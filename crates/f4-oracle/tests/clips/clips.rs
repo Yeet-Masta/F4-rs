@@ -32,7 +32,7 @@ fn singleton(game: &Game) -> Address {
 }
 
 /// Lets the game read a file in `AnimationOffsets`, unless it has read one for the same graph.
-fn load_graph(game: &Game, id: GraphId, contents: &[u8]) -> bool {
+pub fn load_graph(game: &Game, id: GraphId, contents: &[u8]) -> bool {
     let path = CString::new(format!(r"Meshes\AnimTextData\AnimationOffsets\{id}.txt")).unwrap();
     let data = Memory::new();
     singleton(game);
@@ -44,7 +44,7 @@ fn load_graph(game: &Game, id: GraphId, contents: &[u8]) -> bool {
 }
 
 /// Lets the game read the clips of a behavior graph.
-fn load_behavior(game: &Game, contents: &[u8]) -> bool {
+pub fn load_behavior(game: &Game, contents: &[u8]) -> bool {
     with_reader(game, contents, |reader| {
         type Load = unsafe extern "win64" fn(Address, Address, *const u64, bool) -> bool;
         // SAFETY: the signature of `ReadClipGeneratorDataHelper`. The time of the file is not used.
@@ -154,7 +154,7 @@ fn ours(found: &Found) -> String {
 }
 
 /// Compares everything about a clip of a graph, and where the animation leads at some times.
-fn compare(game: &Game, clips: &Clips, random: &mut Random, graph: GraphId, clip: Name, chosen: &str) -> bool {
+pub fn compare(game: &Game, clips: &Clips, random: &mut Random, graph: GraphId, clip: Name, chosen: &str) -> bool {
     let chosen_name = (!chosen.is_empty()).then(|| Name::new(chosen));
     let found = clips.find(graph, clip, chosen_name);
     let original = Original::find(game, graph, &clip, chosen);

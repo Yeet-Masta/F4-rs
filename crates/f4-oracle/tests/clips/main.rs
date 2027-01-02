@@ -4,6 +4,7 @@
 //! With the variable `F4_ALL_CLIPS`, every file is compared and not only some.
 
 mod clips;
+mod made_up;
 mod original;
 mod races;
 mod world;
