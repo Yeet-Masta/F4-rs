@@ -7,6 +7,7 @@ use f4_ai::packages::{
     old::{
         deeds::Deed,
         keep_away::{Distant, Shy, flee_far},
+        steps::use_unseen,
     },
 };
 use f4_core::random::Random;
@@ -225,6 +226,25 @@ fn people_stop_to_flee_the_same_far_away() {
             let ends = calls().iter().any(|call| call.function == END_INTERRUPTION);
             assert_eq!(flee_far(is_at_place), if ends { vec![Deed::EndInterruption] } else { Vec::new() });
             assert_eq!(ends, is_at_place);
+        }
+    });
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn people_use_things_the_same_far_away() {
+    const USE: usize = 0x1_40e3_0010;
+    let mut game = stage();
+    with_stubs(&mut game, &shy_stubs(), |game| {
+        for (is_at_place, ends) in [(false, false), (false, true), (true, false), (true, true)] {
+            let (process, package) = (room(0x40), fake(0x20, &[(0x250, stub::<IS_AT_PLACE> as *const c_void)]));
+            write(package, 0x20, if ends { 1_u32 << 2 } else { 3 });
+            write(process, 0x20, package);
+            reset();
+            answer(IS_AT_PLACE, is_at_place.into());
+            call!(game, USE, fn(Object, Object) -> bool, process, things().objects[ME]);
+            let theirs: Vec<Deed> = calls().iter().filter_map(deed).collect();
+            assert_eq!(use_unseen(is_at_place, ends).into_iter().collect::<Vec<_>>(), theirs);
         }
     });
 }

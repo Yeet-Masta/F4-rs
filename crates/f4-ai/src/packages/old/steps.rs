@@ -2,6 +2,8 @@
 
 use f4_save::actor::Attention;
 
+use super::deeds::Deed;
+
 use crate::packages::rules::kind::Action;
 
 macro_rules! steps {
@@ -366,7 +368,8 @@ const fn chore_nearby(step: Step) -> Chore {
         | S::DialogueActivate
         | S::Done => Chore::Do(step, Detail::Middle),
         S::Notify | S::MovementBlocked | S::Custom => Chore::Do(step, Detail::Full),
-        S::UseItemAt | S::WaitInAmbush | S::AvoidReference | S::UseWeapon | S::Land => Chore::Do(step, Detail::Low),
+        S::UseItemAt | S::WaitInAmbush | S::UseWeapon => Chore::Do(step, Detail::Low),
+        S::AvoidReference | S::Land => Chore::GoOn(1),
         S::TakeBackItem => Chore::GoOn(2),
         S::Wander
         | S::Sleep
@@ -459,4 +462,10 @@ const fn chore_far_away(step: Step, is_loaded: bool) -> Chore {
         | S::CannibalFeed
         | S::ClearPowerArmorExit => Chore::Nothing,
     }
+}
+
+/// What somebody does who [uses something](Step::UseItemAt) or [shoots](Step::UseWeapon) while nobody sees them: nothing but
+/// to go back to where it is, or on. `ends` says whether the package is done once they did it.
+pub fn use_unseen(is_at_place: bool, ends: bool) -> Option<Deed> {
+    if is_at_place { ends.then_some(Deed::GoOn(1)) } else { Some(Deed::GoOn(-1)) }
 }

@@ -86,7 +86,6 @@ fn doer(step: Step, detail: Detail) -> Option<(usize, Option<u8>)> {
         (S::RemoveWornItems, D::Full | D::Middle) => (0x1_40e7_00a0, Some(1)),
         (S::ClearMountPosition, D::Full) => (0x1_40e5_b050, None),
         (S::AvoidReference, D::Full) => (0x1_40e5_b800, None),
-        (S::AvoidReference, D::Low) => (0x1_40e3_10b0, None),
         (S::TakeBackItem, D::Full) => (0x1_40e5_e190, None),
         (S::UseIdleMarker, D::Full) => (0x1_40e5_d180, None),
         (S::BumpReaction, D::Full) => (0x1_40e5_bbe0, None),
@@ -98,7 +97,6 @@ fn doer(step: Step, detail: Detail) -> Option<(usize, Option<u8>)> {
         (S::CannibalFeed, D::Full) => (0x1_40e3_7560, None),
         (S::Custom, D::Full) | (S::Done, D::Low) => (0x1_40e3_07b0, Some(0)),
         (S::Land, D::Full) => (0x1_40e5_5020, None),
-        (S::Land, D::Low) => (0x1_40e2_fb20, None),
         (S::ClearPowerArmorExit, D::Full) => (0x1_40e5_b540, None),
         _ => return None,
     })
@@ -231,8 +229,8 @@ const AROUND_FRAMES: &[(usize, *const c_void)] = stubs! {
     0x1_40e2_a310 0x1_40e2_a4f0 0x1_40e2_a670 0x1_40e2_a6a0 0x1_40e2_a710 0x1_40e2_a740 0x1_40e2_a770 0x1_40e2_a800
     0x1_40e2_a9e0 0x1_40e2_aa10 0x1_40e2_aa30 0x1_40e2_aaa0 0x1_40e2_ad80 0x1_40e2_adb0 0x1_40e2_add0 0x1_40e2_ba80
     0x1_40e2_baa0 0x1_40e2_bcb0 0x1_40e2_cc80 0x1_40e2_cd70 0x1_40e2_ce60 0x1_40e2_ee10 0x1_40e2_f020 0x1_40e2_fa20
-    0x1_40e2_fb20 0x1_40e2_fb40 0x1_40e3_0010 0x1_40e3_0080 0x1_40e3_02e0 0x1_40e3_0650 0x1_40e3_07b0 0x1_40e3_0a70
-    0x1_40e3_10b0 0x1_40e3_3e70 0x1_40e3_4610 0x1_40e3_58c0 0x1_40e3_5ef0 0x1_40e3_6910 0x1_40e3_7560 0x1_40e3_7930
+    0x1_40e2_fb40 0x1_40e3_0010 0x1_40e3_0080 0x1_40e3_02e0 0x1_40e3_0650 0x1_40e3_07b0 0x1_40e3_0a70
+    0x1_40e3_3e70 0x1_40e3_4610 0x1_40e3_58c0 0x1_40e3_5ef0 0x1_40e3_6910 0x1_40e3_7560 0x1_40e3_7930
     0x1_40e3_9c40 0x1_40e3_9e10 0x1_40e3_9fd0 0x1_40e3_a4d0 0x1_40e3_ab30 0x1_40e3_abd0 0x1_40e3_b170 0x1_40e3_bf50
     0x1_40e3_bfe0 0x1_40e3_cd00 0x1_40e4_3b10 0x1_40e4_54a0 0x1_40e4_65d0 0x1_40e4_7d80 0x1_40e4_95d0 0x1_40e4_a620
     0x1_40e4_ac30 0x1_40e4_b420 0x1_40e4_b750 0x1_40e5_4a30 0x1_40e5_5020 0x1_40e5_5980 0x1_40e5_7110 0x1_40e5_7da0

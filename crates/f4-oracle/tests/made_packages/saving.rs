@@ -257,3 +257,28 @@ fn duties_have_the_same_bytes_in_saves() {
     }
     assert_eq!(GuardDuty::new(&Watch::default()).since_warning, 5.0);
 }
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn alarms_are_about_the_same_crimes() {
+    const ADD: usize = 0x1_40f5_1320;
+    const IS_ABOUT: usize = 0x1_40f5_1430;
+    let game = stage();
+    for seed in seeds(300) {
+        let mut random = Random::new(seed);
+        let package = stage::package(&game, Kind::Alarm.number());
+        let mut ours = Alarm::default();
+        let marks: Vec<_> = (0..6).map(|number| CrimeMark { kind: random.below(7) as i8, number }).collect();
+        let crimes: Vec<Object> = marks.iter().map(|&mark| stage::crime(mark)).collect();
+        for _ in 0..8 {
+            let place = random.below(6) as usize;
+            let is_known = call!(game, IS_ABOUT, fn(Object, Object) -> bool, package, crimes[place]);
+            assert_eq!(ours.is_about(marks[place]), is_known, "seed {seed}");
+            if !is_known {
+                call!(game, ADD, fn(Object, Object), package, crimes[place]);
+                ours.add(marks[place]);
+            }
+            assert_eq!(Memory::Alarm(ours.clone()), their_memory(Kind::Alarm, package), "seed {seed}");
+        }
+    }
+}
