@@ -119,6 +119,9 @@ mod tests {
             assert!(slide < speed * 0.25, "{speed}: {slide}");
         }
         assert!(slide(body, 0.0) < 2.0);
+        // Who begins again does it at the speed that the graph heard last, and hears of no other.
+        let again = slide(body, 400.0);
+        assert!(again < 100.0, "{again}");
     }
 
     #[test]
