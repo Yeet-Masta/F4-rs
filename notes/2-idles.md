@@ -32,7 +32,7 @@ Nothing of `f4_animation` knows about forms: idles, actions and labels are type 
 | Whether something is in the way | `f4_physics::Physics::sweep` with `Use::sweep`. Lengths are in units of the game |
 | The nearest ground | `f4_navigation` |
 | Whether a graph moves anything (`Watch::update`) | `f4_animation::graph`. In the original, a graph is at rest if none of its active nodes is a sequence of a mesh, a transition, or a clip that is not `Play::ByUser` |
-| `Ended::of` | `f4_scene::moving` of `2-node-animations`, whose `events` say which sequences are over |
+| `Ended::of` | `f4_scene::moving`, whose `events` say which sequences are over |
 
 ## Proof
 
@@ -169,17 +169,18 @@ generated		0x14016a8f0 0x14016a940 0x14016a990 0x14016a9e0 0x14016adf0 0x14016b5
 | 17 of `TESObjectREFR_Animation` | The running graph of something in the world: it is made, updated, connected with sounds, feet and weapons, and thrown away (`InitAnimation`, `UpdateAnimation_GraphManager`, `GetBehaviorRootData` and others). They need the object that holds a `graph::Graph` in the world, which nobody has made yet |
 | 5 of the same | Saves: `SaveAnimation`, `LoadAnimation` and what goes through clothes. `Resumed` is the part about sequences, and compared with `LoadAnimation`; the graph itself in a save is not read yet |
 | 3 of the same | Whether a graph is at rest (0x140431690, 0x140432170, 0x140433ed0). What they look for is above; it needs the nodes of `graph`, which were not my files |
-| 1 | `PlaySequenceSounds` 0x140431d00: `2-node-animations` has compared it. To mark when that is merged |
+| 1 | `PlaySequenceSounds` 0x140431d00: `2-node-animations` has compared it, and is in `main`. Not marked, as it is not work of this task, and its test needs meshes that were not there. The command is below |
 | 3 of `BGSInteractionUtils` | Copies of Havok's functions for convex shapes: they go with `2-solids` |
 | 4 of `TESActorUtils` | Bones of weapons and parts of bodies, whether somebody never moves. They belong to what people wear |
 | 5 | Numbers of form types (3), and the model that shows a marker if `bLoadMarkers` is set (2) |
 | 1 | `TESIdleForm::CreateDuplicateForm`: who copies idles is not known |
 
-**Compared, but of slice 3, so not marked:**
+**Compared, but not marked:** the first two are of slice 3, the last is the work of `2-node-animations`.
 
 ```text
 ported	f4_animation::idles::choice::IdleTrees::possible crates/f4-oracle/tests/idles/trees.rs::the_same_idles_are_possible	0x140140990
 ported	f4_animation::idles::choice::IdleTrees::is_any_possible crates/f4-oracle/tests/idles/trees.rs::the_same_idles_are_possible	0x1401408a0
+ported	f4_scene::moving::Moving::events crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game	0x140431d00
 ```
 
 ## Not tested
