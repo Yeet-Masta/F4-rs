@@ -231,10 +231,16 @@ fn roofs_keep_the_rain_out() {
 
 #[test]
 #[ignore = "needs the game's files, and llvmpipe"]
-fn snow_falls_through_roofs() {
-    let cards = cards(&[(Vec3::new(80.0, -20.0, -10.0), Vec2::new(8.0, 8.0), Vec2::ZERO)]);
+fn snow_finds_shelter_too() {
+    let size = Vec2::new(8.0, 8.0);
+    // Below the roof, above it, and beside it.
+    let places = [Vec3::new(80.0, -20.0, -10.0), Vec3::new(80.0, -20.0, 30.0), Vec3::new(80.0, 20.0, -10.0)];
+    let cards = cards(&places.map(|place| (place, size, Vec2::ZERO)));
     let image = draw(&cards, Kind::Snow { turn: 0.0 }, 1.0, &[(Vec3::new(75.0, -30.0, 15.0), 25.0)]);
-    check(&image, [0.5, -0.25], 1.0);
+    // In the original, there is a flake at the first place as well.
+    for (place, is_there) in [([0.5, -0.25], 0.0), ([0.5, 0.75], 1.0), ([-0.5, -0.25], 1.0)] {
+        check(&image, place, is_there);
+    }
 }
 
 #[test]

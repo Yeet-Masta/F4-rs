@@ -334,7 +334,8 @@ fn shaders_learn_what_falls() {
         let mut compared = 0;
         for (place, (ours, theirs)) in ours.iter().zip(theirs).enumerate().take(count) {
             if theirs == NOTHING {
-                assert_eq!(*ours, 0.0, "{place}");
+                // The game does not say where snow finds shelter, as `snow_finds_shelter_too` checks.
+                assert!(*ours == 0.0 || kind.is_snow && place >= 32, "{place}");
                 continue;
             }
             // Rain has no turn, and its shader does not read that one.

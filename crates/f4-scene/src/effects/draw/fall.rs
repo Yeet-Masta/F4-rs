@@ -95,7 +95,7 @@ impl Fall {
         }
     }
 
-    /// What shelters from it, if it is rain.
+    /// What shelters from it.
     pub fn shelter(&self, view: &View) -> Shelter {
         Shelter::new((self.drift + self.down).normalize_or_zero(), self.box_size, view)
     }

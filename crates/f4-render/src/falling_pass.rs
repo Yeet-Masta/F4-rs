@@ -1,7 +1,7 @@
 //! Rain and snow around the camera.
 //!
 //! There is one box of a thousand [`Cards`] for each kind. It is drawn up to [`COPIES`] times, each time shifted in another
-//! way, and goes along with the camera, while what leaves it on one side comes in on the other. Rain is not where
+//! way, and goes along with the camera, while what leaves it on one side comes in on the other. Nothing falls where
 //! something [shelters](Shelter) from it.
 
 use std::collections::HashMap;
@@ -71,10 +71,10 @@ impl Falling {
     }
 }
 
-/// What shelters from rain: an image of how far it falls until it hits something.
+/// What shelters from rain and snow: an image of how far they fall until they hit something.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Shelter {
-    /// Looks along the rain, from above everything that it can hit.
+    /// Looks along the way they fall, from above everything that they can hit.
     pub view: View,
 }
 
@@ -82,7 +82,7 @@ impl Shelter {
     /// How many pixels the image has in each direction.
     const SIZE: u32 = 512;
 
-    /// For rain that falls in this direction, in a box of this size around a camera.
+    /// For what falls in this direction, in a box of this size around a camera.
     pub fn new(direction: Vec3, box_size: f32, camera: &View) -> Self {
         /// What moves less far than this does not fall.
         const LEAST: f32 = 0.001;
@@ -170,11 +170,11 @@ pub fn vertex_geometry(
     let turn = match kind {
         Kind::Rain { streak } => {
             constants.set(STREAK, &streak.to_array());
-            constants.set_matrix(SHELTER, shelter.from_camera(view));
             0.0
         }
         Kind::Snow { turn } => turn,
     };
+    constants.set_matrix(SHELTER, shelter.from_camera(view));
     constants.set(PLACE, &(moved - ahead + shift).extend(turn).to_array());
     constants.set(AHEAD, &ahead.extend((density - copy as f32).clamp(0.0, 1.0)).to_array());
     constants.set(BOX_SIZE, &[box_size]);
@@ -191,7 +191,7 @@ pub struct FallingPass<'a> {
     repeated: Sampler,
     /// For the colors of a palette.
     clamped: Sampler,
-    /// The image of what shelters from rain.
+    /// The image of what shelters.
     shelter: Texture,
 }
 
@@ -237,8 +237,8 @@ impl<'a> FallingPass<'a> {
         })
     }
 
-    /// Draws what rain hits first, in place of the last image. That is needed before each picture with rain: without any
-    /// image, all of it is under a shelter. With no casters, it rains everywhere.
+    /// Draws what rain or snow hits first, in place of the last image. That is needed before each picture with them: without
+    /// any image, all is under a shelter. With no casters, it falls everywhere.
     pub fn draw_shelter(
         &self,
         commands: &mut CommandEncoder,
