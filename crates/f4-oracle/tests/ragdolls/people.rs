@@ -185,8 +185,9 @@ impl<'a> Person<'a> {
         self.character.drive(&self.game_ragdoll, &bone(&place), SECONDS);
         let scene = Scene { ragdoll: &self.ragdoll, controls, pose, place };
         let orders = self.driver.drive(&scene, SECONDS);
-        if let Some(orders) = &orders {
-            obey(&mut self.twins, &self.ragdoll, orders, SECONDS);
+        match &orders {
+            Some(orders) => obey(&mut self.twins, &self.ragdoll, orders, SECONDS),
+            None => self.twins.ours.pull(self.twins.system, &vec![None; pose.bones.len()]),
         }
         orders
     }

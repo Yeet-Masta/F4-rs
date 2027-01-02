@@ -36,9 +36,8 @@ fn any_place(random: &mut Random) -> Placement {
     Placement { translation: any_vector(random) * 100.0, rotation: any_turn(random, 3.0), scale: Vec3::ONE }
 }
 
-/// Something for some of the bones, or for all.
-fn any_shares<T: Copy>(random: &mut Random, count: usize, mut item: impl FnMut(&mut Random) -> T) -> Shares<T> {
-    let items = [item(random), item(random)];
+/// One of two things for some of the bones, or for all.
+fn any_shares<T: Copy>(random: &mut Random, count: usize, items: [T; 2]) -> Shares<T> {
     let takes_all = random.below(2) == 0;
     let bones = (0..count).map(|_| {
         let choice = random.below(if takes_all { 2 } else { 3 }) as usize;
@@ -115,8 +114,8 @@ fn scratch() {
                     1 => controls.powered = Some(Shares { part: 1.0, bones: vec![Some(any_power(&mut random)); count] }),
                     2 => controls.followed = Some(Shares { part: 1.0, bones: vec![Some(any_follow(&mut random)); count] }),
                     _ => {
-                        controls.powered = (random.below(3) > 0).then(|| any_shares(&mut random, count, any_power));
-                        controls.followed = (random.below(3) > 0).then(|| any_shares(&mut random, count, any_follow));
+                        controls.powered = (random.below(3) > 0).then(|| { let power = any_power(&mut random); any_shares(&mut random, count, [power, Power { torque: 0.0, ..power }]) });
+                        controls.followed = (random.below(3) > 0).then(|| { let items = [any_follow(&mut random), any_follow(&mut random)]; any_shares(&mut random, count, items) });
                     }
                 }
                 person.drive(&controls, &pose, place);
@@ -143,28 +142,28 @@ fn scratch() {
 
 #[test]
 #[ignore = "needs the game's files"]
-fn scratch_motors() {
+fn scratch_mixed() {
     let mut game = game();
-    let mut random = Random::new(7);
     let found = files::all().iter().find(|f| f.path.contains(r"actors\character\")).unwrap();
     let count = 18;
-    for bone in 1..count {
-        let mut line = format!("{bone}:");
-        for (spread, torque) in [(0.0, 50.0), (0.02, 50.0), (0.3, 50.0), (0.3, 0.1), (0.3, 1e5)] {
-            let mut person = Person::load(&mut game, found).unwrap();
-            let pose = any_pose(&person, &mut random, spread);
-            let near = any_pose(&person, &mut random, 0.0);
-            person.put(&near, Placement::IDENTITY);
+    for seed in 0..5 {
+        let mut random = Random::new(seed);
+        let mut person = Person::load(&mut game, found).unwrap();
+        for kind in 0..6 {
+            let pose = any_pose(&person, &mut random, 0.1);
+            person.put(&pose, Placement::IDENTITY);
+            for body in person.twins.bodies() { person.twins.set_speed(body, Vec3::ZERO, Vec3::ZERO); }
             person.twins.follow();
-            let mut bones = vec![Some(Power::default()); count];
-            bones[bone] = Some(Power { torque, stiffness: 0.8, damping: 1.0, speed_by_distance: 2.0, least_speed: 1.0 });
-            let controls = RagdollControls { powered: Some(Shares { part: 1.0, bones }), ..RagdollControls::default() };
-            person.drive(&controls, &pose, Placement::IDENTITY);
+            let power = any_power(&mut random);
+            let powered = (random.below(3) > 0).then(|| any_shares(&mut random, count, [power, Power { torque: 0.0, ..power }]));
+            let items = [any_follow(&mut random), any_follow(&mut random)];
+            let followed = (random.below(3) > 0).then(|| any_shares(&mut random, count, items));
+            let controls = RagdollControls { powered, followed, ..RagdollControls::default() };
+            let orders = person.drive(&controls, &pose, Placement::IDENTITY);
+            let drive = apart(&person.twins);
             person.twins.step();
-            line += &format!(" {:.5}", apart(&person.twins));
-            let [a, b] = person.twins.states(person.twins.bodies()[bone]);
-            line += &format!("({:.2} {:.2})", a.spin.length(), b.spin.length());
+            println!("-- {seed} {kind} {} {} held {:?} drive {drive:.4} step {:.4}", controls.powered.is_some(), controls.followed.is_some(), orders.map(|o| o.held.iter().enumerate().filter(|h| *h.1).map(|h| h.0).collect::<Vec<_>>()), apart(&person.twins));
+            for (i, &body) in person.twins.bodies().iter().enumerate() { let [a, b] = person.twins.states(body); let d = a.spin.distance(b.spin).max(a.velocity.distance(b.velocity)); if d > 0.1 { println!("      {i} v {:?} {:?} s {:?} {:?}", a.velocity, b.velocity, a.spin, b.spin); } }
         }
-        println!("{line}");
     }
 }

@@ -84,7 +84,7 @@ pub struct Taken {
 
 impl Driver {
     /// Says what the bodies do in the next step. There is nothing if the graph does not ask for the ragdoll, or if no time
-    /// passes.
+    /// passes. Then all bodies go on as they are, but no joint pulls any more.
     pub fn drive(&mut self, scene: &Scene, seconds: f32) -> Option<Orders> {
         let Scene { ragdoll, controls, place, .. } = scene;
         let count = ragdoll.skeleton().bones().len();
@@ -99,7 +99,8 @@ impl Driver {
             return None;
         }
 
-        // Where both are wanted, pulling wins, unless following counts for more than all. Then it gets what is left.
+        // Where both are wanted neither happens and the bone hangs limp, unless following counts for more than all.
+        // Then the two share the bone.
         let [follow_part, power_part] = controls.parts();
         let is_shared = follow_part > 1.0 && power_part <= 1.0;
         let follow_of = |bone: usize| followed.as_ref().and_then(|followed| followed.get(bone));
@@ -124,7 +125,7 @@ impl Driver {
                 (Some(_), None) => [1.0, 0.0],
                 (None, Some(_)) => [0.0, 1.0],
                 (Some(_), Some(_)) if is_shared => [1.0 - power_part, power_part],
-                (Some(_), Some(_)) => [0.0, 1.0],
+                (Some(_), Some(_)) => [0.0; 2],
             };
             let has_both = follow.is_some() && power.is_some();
             follows[bone] = follow.filter(|_| !has_both || is_shared).map(|follow| (follow, parts[0]));
