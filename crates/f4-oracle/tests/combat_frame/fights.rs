@@ -685,7 +685,10 @@ proptest! {
                 let [is_searching, has_no_targets, flees] = [coin(6), coin(6), coin(6)];
                 let [hunts_player, has_lost_player, no_music, is_noticed] = [coin(3), coin(3), coin(4), coin(2)];
                 let distance = random.between(0.0, 4500.0);
-                let mut duel = || [random.below(3) as f32 * 50.0, random.below(3) as f32 * 20.0, random.between(0.0, 90.0)];
+                let mut duel = || {
+ let player = if random.below(2) == 0 { random.below(5) as f32 * 20.0 } else { random.between(0.0, 90.0) };
+ [random.below(3) as f32 * 50.0, random.below(3) as f32 * 20.0, player]
+ };
                 Band {
                     is_searching, has_targets: !has_no_targets, flees, hunts_player, has_lost_player,
                     is_worth_music: !no_music, distance, is_noticed, duels: [duel(), duel()],

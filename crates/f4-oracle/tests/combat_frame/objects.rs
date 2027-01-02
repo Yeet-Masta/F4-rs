@@ -460,6 +460,22 @@ proptest! {
         prop_assert!(first.is_some());
         prop_assert_eq!(first == second, is_shared);
 
+        // The numbers of things that are not shared only count for one fighter.
+        let mut writer = Writer::new(&mut forms);
+        Saved::default().save(Some(thing), &both.ours, clock, &mut writer);
+        let data = writer.finish();
+        let mut load = || {
+            loaded.next_fighter();
+            let mut reader = Reader::new(&data, &forms, NEWEST);
+            if is_shared {
+                loaded.load_shared(&mut arena, clock, &mut reader).unwrap()
+            } else {
+                loaded.load(&mut arena, clock, &mut reader).unwrap()
+            }
+        };
+        let [first, second] = [load(), load()];
+        prop_assert_eq!(first == second, is_shared);
+
         // The game crashes for a class that there is not. Here that is an error.
         let mut unknown = 3_u64.to_le_bytes().to_vec();
         unknown.extend(Class::named("CombatNothing").0.to_le_bytes());

@@ -194,7 +194,7 @@ proptest! {
         let settings: Turning = game.settings(0);
         let mut random = Random::new(seed);
         let mut people = [1, 2].map(|index| Actor::new(&game, index));
-        let mut place = || Vec3::from_array([(); 3].map(|()| random.between(-130.0, 130.0)));
+        let mut place = || Vec3::from_array([(); 3].map(|()| if random.below(4) == 0 { 0.0 } else { random.between(-130.0, 130.0) }));
         let places = [place(), place()];
         people.iter_mut().zip(places).for_each(|(person, place)| person.place(place));
         let (mut controller, state) = (Object::new(0x190), Object::new(0xc0));
