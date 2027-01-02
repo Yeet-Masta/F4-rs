@@ -1,4 +1,6 @@
-//! The ground outside.
+//! The ground outside: what is drawn of it, and what it is [like](surface) at a place.
+
+pub mod surface;
 
 use std::array;
 

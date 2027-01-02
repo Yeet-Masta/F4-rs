@@ -202,6 +202,29 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | A path with several starts where the last one is beside the navigation meshes, and an earlier one was close to one | Reads through a description that is not there, and crashes | The path begins with a straight piece, if gaps are allowed | Mods that give actors such starts | `without_start` in `crates/f4-oracle/tests/paths/builder.rs` counts them |
 | Meshes with three or more animations at once, of which only the strongest counts | Still counts one that has stopped, and then nothing changes any more | Only counts those that run | Nobody: no file has it | None against the game |
 | Something that follows a closed way whose upper side may flip | Makes a rotation of axes that are not at right angles | The same axes, but another rotation of them | Nobody: no file has it | None |
+| The local map outdoors, once 248 of the 256 points of a square were seen | The square goes dark again but for what one sees now, as the points are forgotten and nothing asks for the mark that all was seen | It stays bright | Who explores all of a square | `a_square_stays_bright_once_enough_of_it_was_seen` in `crates/f4-world/src/seen.rs` |
+| The local map in rooms, near the eastern or northern end of a section of 4,096 units | What is beyond counts as seen only once one goes there | It counts as in all other directions | Who looks at the map near such a line, which nobody sees in the room | `one_sees_beyond_all_ends_of_a_section` in `crates/f4-world/src/seen.rs` |
+| How far a place is from a square of land to its west | Less than 0, from the wrong end | The distance | Nobody: the original only looks at a few more cells | `a_cell_knows_what_is_hidden_and_how_far_it_is` in `crates/f4-world/src/world/tests.rs` |
+| Worlds that are parents of each other | Never ends | Ends after as many steps as there are worlds | Nobody: the game hangs | None |
+| Two quests have an alias for somebody who is not loaded, or for something that is only made when the first one is loaded, and one of them ends or is loaded first | The other alias loses them: both share one stand-in, which the first quest destroys | The other alias keeps them | Quests that take over an alias of another quest while that one begins | None: the test keeps such quests apart, see `Groups::share_what_is_made` in `crates/f4-oracle/tests/quests/lives.rs` |
+| A script changes an alias while its quest is being loaded, and something is to be made for it, or there for another alias | It is made where the alias is when all is loaded, or not at all if the alias is empty by then. Another alias that it was added to has something that never comes into the world | It is made where the alias was when the quest began | Scripts that change an alias within a moment after the quest began | None: the test leaves such aliases alone while a quest is loaded |
+| An alias for several gets something that is made for another alias | It begins with an entry for nobody, and the thing stands at the end. Nobody gets what the alias gives | It stands where it was added | Mods. No quest of the owner has this | None: the made-up quests leave it out |
+| Many quests can begin with one event | The search stops when the time for the frame is over, and goes on in the next one | The search for one event is done at once | Nobody, if it is fast | None |
+| An entry of the log with many functions | Cut off after 1,023 letters, with `<truncated stack>` | Whole | Who reads the log | None: the tests allow it |
+| Something that has to be tried again while 512 new things were put off | Is forgotten, and its script waits for ever | Is kept | Nobody, unless a mod puts off hundreds of things in each frame | None |
+| `bEnableProfiling:Papyrus` | Writes files with the times of scripts | Does nothing | Who measures scripts | None |
+| Logs in letters that are not English | In the code page of Windows | In UTF-8 | Who reads such a log | None |
+| Blocks that are made at run time and are 1 to 20 mm thick, such as a very thin trigger | Two corners can become one, and now and then a part of the plate is missing | All corners stay | Who walks through such a trigger and is not noticed | None: `blocks_are_made_the_same` leaves them out |
+| How heavy stretched shapes are if their file does not say it | As heavy as a block around them, up to ten times too much | As heavy as the shape | Who pushes one of the 13 stretched things that can move | None |
+| How hard flat shapes with more than three corners are to turn | 1.5 times harder for each triangle, but not for its way around the middle | 1.5 times harder for all of it | Nobody: the flat ones in the files stand still | `flat_shapes_weigh_as_much_but_turn_harder` in `crates/f4-oracle/tests/solids.rs` |
+| How heavy flat shapes with four corners are | 2 kg, whatever their size | By their size, as all others | Nobody, as above | `flat_shapes_weigh_as_much_but_turn_harder`, the same file |
+| Triangles that lie diagonally and are thick | Their middle and how hard they are to turn are partly those of a block | Their own | Nobody, as above | None |
+| A package to tell somebody to leave | Leaves one of four inputs to chance: whatever was in memory says where the other one has to be for it to end | There is none | Nobody, or people who stop or never stop to follow | None: `the_game_makes_the_same_packages` leaves it out |
+| A place that is about another input, which is not there or is no target | Crashes | Is nowhere | Nobody, unless a mod has one | None, as the original crashes |
+| A save with an input of a type that there is not | Crashes | Is an error | Nobody | None, as the original crashes |
+| A place that is nowhere in the record | Is written into each save, though everybody has the same one for it | Is not written | Nobody | `made_up_packages_give_the_same_inputs` in `crates/f4-oracle/tests/package_inputs.rs` |
+| Order of scripts that are told of the same hit, effect, radiation, hint, menu or animation | That of a hash table of addresses, another one in each run | That in which they asked | Scripts that depend on chance | None: `scripts_are_told_the_same` compares them without their order |
+| A timer that is left over when a script was forgotten, because the one that took the place of a cancelled one is not looked at | Tells the old script, which is not there any more | Finds its script by thing and class when it ends. If the thing has got a new script of the same class, that one is told | Scripts that are taken off and put on again while a timer runs | None |
 
 ## Found, and not changed yet
 
@@ -262,5 +285,13 @@ Mistakes that mods may rely on:
 - What `*` and `?` match in patterns (`f4_core::wildcard`), and which paths count as being in a folder (`in_folder`).
 - What stays of a record if a later plugin replaces it without saying it: the decal of an impact, the message of a key, how somebody looks from far away, and the sliders, body textures and hair colors of a race. Each `FormType::again` says what. A mod can look right only because of that.
 - What is not a number equals every number in conditions (`Comparison::holds`).
+- Clear things and effects that more lamps reach than they can be drawn with keep the lamps that reach them least, if they are smaller than 150 units.
+- A clear thing in the passage between two rooms does not get the light of a lamp that only reaches the room that comes first.
+- A save loses some of what packages have: the keyword of a place that is linked by one, and that the target became another one if only its subject differs.
+- Cancelling all timers of a script can leave some, and a timer that is cancelled can make others late.
+- If two scripts wait for the same walk, the first one waits for ever.
+- Those who wait for a stage of a quest with two parts of the same number wait for ever.
+- If `PlayerMoveToAndWait` gets the name of a place that does not exist, the script waits until the player comes into another cell for some other reason.
+- A world takes the height of its water from where its land comes from, and the kind of water from elsewhere. What the worlds of the game look like follows from it.
 - If a repeater of a radio station is found before its source, scripts are told that the source is not heard (`OnPipboyRadioDetection`).
 - An entry of a leveled list is missing one percent more often than it says. The chance of the whole list is exact. So are other odds of loot and of templates, which `notes/1-templates.md` lists.
