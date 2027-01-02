@@ -432,7 +432,8 @@ fn controllers_are_saved_in_the_same_way() {
     theirs::make_sets(&game);
     let mut seen = BTreeMap::new();
     HAS_ANIMATIONS.set(false);
-    for seed in 0..walks::walks(300) {
+    // Each of the last ones has found an error once.
+    for seed in (0..walks::walks(300)).chain([867, 3104]) {
         original::begin();
         streams::prepare(&mut game);
         THINGS.take();

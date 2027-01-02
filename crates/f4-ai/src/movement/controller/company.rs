@@ -23,7 +23,7 @@ use f4_navigation::{
         traveler::{TravelStage, stops_around},
         walker::{Follower, Stopped, may_start_anywhere},
     },
-    walk::{Body, angles::direction_from_body, choice::Path},
+    walk::{Body, angles::direction_from_body, choice::Path, speed::SLOWEST},
 };
 use glam::Vec3;
 
@@ -185,7 +185,7 @@ impl<M: PathAnimations, H> Company<'_, '_, M, H> {
             current_speed: self.last.step.motion.speed,
             dodges: self.person.evades,
             blocked: self.planner.evasion.blocked,
-            is_searching: self.stage == TripStage::Searches,
+            is_on_way: self.stage == TripStage::Follows,
         };
         let mover = self.mover(self.person.body);
         ask(&mut self.parts.others.part, &mover, &going, self.scene.crowd)
@@ -322,7 +322,8 @@ impl<M: PathAnimations, H> Company<'_, '_, M, H> {
             }
             Part::Progress => {
                 let mover = self.mover(self.person.body);
-                let wanted = Some(self.last.destination());
+                // Who crept was not going anywhere.
+                let wanted = (self.last.step.motion.speed > SLOWEST).then(|| self.last.destination());
                 let verdict = self.parts.progress.part.next(&mover, wanted, &settings.progress);
                 if matches!(verdict, Verdict::Fail(_)) && settings.progress.tells_others {
                     self.mail.post(Message::Blocked);

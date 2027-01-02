@@ -707,6 +707,8 @@ struct Theirs {
 impl Theirs {
     fn is_same(&self, ours: &Outcome, stage: TripStage, set: Option<Set>) -> bool {
         const TOLERANCE: f32 = 1e-3;
+        /// Who begins to walk has a direction that depends on the last bits, and that changes how fast they get faster.
+        const SPEED: f32 = 2e-3;
         /// In units per second, squared.
         const NEARLY_STILL: f32 = 0.5;
         /// Velocities are differences of positions, divided by the seconds of a frame.
@@ -718,7 +720,7 @@ impl Theirs {
         let Outcome { step, push, .. } = ours;
         let off = Vec3::from((step.motion.direction - self.direction).to_array().map(wrapped));
         // Who comes to a stop has a speed like the root of the way that is left, and the last bits of that count much then.
-        let is_as_fast = (step.motion.speed - self.speed).abs() <= TOLERANCE * self.speed.max(1.0)
+        let is_as_fast = (step.motion.speed - self.speed).abs() <= SPEED * self.speed.max(1.0)
             || (step.motion.speed.powi(2) - self.speed.powi(2)).abs() <= NEARLY_STILL;
         is_as_fast
             && stage as u32 == self.stage
