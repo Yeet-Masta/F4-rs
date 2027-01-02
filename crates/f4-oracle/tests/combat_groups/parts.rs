@@ -28,6 +28,10 @@ use super::{
 type PlaceOfGame = ([f32; 4], usize);
 
 /// Asks the game something about a group and somebody.
+///
+/// # Safety
+///
+/// The function at `address` takes both and gives an `R`.
 unsafe fn ask<R>(game: &Game, address: usize, group: usize, person: usize) -> R {
     // SAFETY: the caller vouches for the function.
     unsafe { game.function::<unsafe extern "win64" fn(usize, usize) -> R>(address)(group, person) }

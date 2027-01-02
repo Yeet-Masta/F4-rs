@@ -79,7 +79,8 @@ fn note(deed: Deed) {
     script(|script| script.world.deeds.push(deed));
 }
 
-pub unsafe fn at<T>(address: usize) -> *mut T {
+/// Something in the memory of the game.
+pub fn at<T>(address: usize) -> *mut T {
     ptr::with_exposed_provenance_mut(address)
 }
 
@@ -93,6 +94,10 @@ pub mod squad {
 }
 
 /// The first values of all entries in a list of a group.
+///
+/// # Safety
+///
+/// `group` has such a list at these offsets, and its entries begin with a `T`.
 pub unsafe fn listed<T: Copy>(group: usize, (list, count, size): (usize, usize, usize)) -> Vec<T> {
     // SAFETY: the caller has a group of the game.
     unsafe {
@@ -239,6 +244,10 @@ mod stand_ins {
     }
 
     /// Makes a place for the search of ways out of a place in the world. The position comes first in both.
+    ///
+    /// # Safety
+    ///
+    /// There is room for it at `location`.
     unsafe fn write_location(location: *mut [f32; 12], [x, y, z]: [f32; 3]) -> *mut [f32; 12] {
         // SAFETY: the game gives room for it.
         unsafe { location.write([x, y, z, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]) };
@@ -355,6 +364,11 @@ mod stand_ins {
         });
         area
     }
+    /// The number that `make_area` gave to some memory.
+    ///
+    /// # Safety
+    ///
+    /// `area` was made by `make_area`.
     unsafe fn number(area: usize) -> u32 {
         // SAFETY: memory that `make_area` filled.
         unsafe { *at::<u32>(area + 0x10) }

@@ -822,6 +822,22 @@ mod tests {
     }
 
     #[test]
+    fn a_clue_is_good_until_it_has_no_points_left() {
+        let settings = HuntSettings::default();
+        let mut hunt = Hunt::new(&settings, at(0.0));
+        hunt.add_clue(actor(1), clue(0.0, ClueKind::Attack), None, &settings, at(1.0));
+        // An attack has 60 points, and loses one each second.
+        assert!(hunt.has_good_clue(actor(1), &settings, at(60.5)));
+        assert!(!hunt.has_good_clue(actor(1), &settings, at(61.5)));
+        assert!(!hunt.has_good_clue(actor(2), &settings, at(2.0)));
+        hunt.clues[0].is_out_of_reach = true;
+        assert!(!hunt.has_good_clue(actor(1), &settings, at(2.0)));
+        // Where somebody was who was never really noticed is no good clue.
+        hunt.add_clue(actor(2), clue(900.0, ClueKind::Alert), None, &settings, at(1.0));
+        assert!(!hunt.has_good_clue(actor(2), &settings, at(2.0)));
+    }
+
+    #[test]
     fn the_heaviest_place_comes_last() {
         let place = |x| Place { position: Vec3::X * x, space: None };
         let mut places: Vec<_> =
