@@ -1,0 +1,23 @@
+//! Lets made-up people keep out of each other's way, in the game and here.
+
+#[path = "avoid/choice.rs"]
+mod choice;
+#[path = "avoid/doors.rs"]
+mod doors;
+#[path = "avoid/edges.rs"]
+mod edges;
+#[path = "avoid/follower.rs"]
+mod follower;
+#[path = "avoid/memory.rs"]
+mod memory;
+#[expect(dead_code, reason = "another test needs more of it")]
+#[path = "movement_agents/original.rs"]
+mod original;
+#[path = "avoid/others.rs"]
+mod others;
+#[path = "avoid/people.rs"]
+mod people;
+#[path = "avoid/shapes.rs"]
+mod shapes;
+#[path = "avoid/tape.rs"]
+mod tape;

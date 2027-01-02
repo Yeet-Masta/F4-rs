@@ -34,12 +34,19 @@ settings! {
 }
 
 /// Who of two goes around the other: the one with the lower standing. `f4_ai` works it out.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Standing {
     /// How important they are.
     pub rank: u32,
     /// What decides if that is the same.
     pub tie: u32,
+}
+
+impl Default for Standing {
+    /// Who does not know their standing yet makes way for nobody.
+    fn default() -> Self {
+        Self { rank: u32::MAX, tie: 0 }
+    }
 }
 
 /// Somebody who is close. `K` tells one from the other.
@@ -156,6 +163,11 @@ impl<K: Copy + PartialEq> Others<K> {
     /// Goes along a path from now on.
     pub fn set_path(&mut self, errand: Errand<K>) {
         self.errand = Some(errand);
+    }
+
+    /// Forgets everybody, as the path is done.
+    pub fn finish_path(&mut self) {
+        self.watched.clear();
     }
 
     /// Forgets the path, and everybody.
