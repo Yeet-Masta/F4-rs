@@ -227,14 +227,12 @@ fn draw_as_the_game(
             let ([left, right], [top, bottom]) = (backdrop.sides, backdrop.ends);
             [if backdrop.has_gradient { -left } else { left }, top, right, bottom]
         });
-        let colors = backdrops.iter().flat_map(|backdrop| {
-            let [red, green, blue] = backdrop.color;
-            [red, green, blue, 0.0]
-        });
+        // The shader takes the color of the first for all.
+        let [red, green, blue] = backdrops[0].color;
         let constants = [
             (place::TECHNIQUE, place::BACKDROPS, vec![backdrops.len() as f32, 800.0, 1.0, opacity]),
             (place::TECHNIQUE, place::BACKDROP_PLACES, places.collect()),
-            (place::TECHNIQUE, place::BACKDROP_COLORS, colors.collect()),
+            (place::TECHNIQUE, place::BACKDROP_COLORS, vec![red, green, blue, 0.0]),
         ];
         let constants: Vec<_> = constants.into_iter().chain(material(SHADOW)).collect();
         run_games_shader((device, commands), find(BACKDROPS), (&constants, &[(0, &white)]), to);
