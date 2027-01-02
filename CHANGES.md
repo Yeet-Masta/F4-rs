@@ -328,6 +328,22 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | The picture of the flesh at its edge | Starts again at one corner of the picture | Goes on | The edge has the right color | None |
 | Reflections on torn skin | Its directions are written over the constants for reflections | Both are there | Torn skin of shiny clothes | None |
 | Flesh far away | Has fewer triangles, in fractions | Always as many | Nobody | None |
+| `iMaxSummonedCreatures` or perks that make the number of followers hugely negative | Counts down to it, which takes seconds for each new follower | Everybody goes, at once | Nobody | None: the test leaves such numbers out, as the game is so slow |
+| Powers that somebody used, in a save | Writes the first one as often as there are powers, so all others can be used again after loading | Writes each | Who loads after using two powers | `a_save_keeps_every_power` in `crates/f4-gameplay/src/magic/cast/powers.rs` |
+| The strength of an effect in a row is worked out again while it is in the row, as when a resistance changes | The row can lead back to where it began, and then the game goes round for good and hangs | The row ends | Mods with labels on such effects. The owner has none | `a_row_that_leads_back_ends` in `crates/f4-gameplay/src/magic/active.rs`, and the large tests end a scene before the game gets there |
+| Magic without a caster that teaches even if it hits nobody, as a light from a trap does | Crashes | Nobody learns | Mods | The test leaves it out |
+| A caster is told to start without magic, or an effect changes a value and has none | Crashes | Nothing happens | Nobody | The test leaves it out |
+| The cost of an effect of made magic is below 0 | Is saved like this | Is saved as 0 | Nobody | None |
+| Something that works on its caster, and is kept from working by other magic | Looks for that magic at the caster | Always works | Nobody: no addiction of the owner works on its caster | The test leaves it out |
+| The magnitude that a script gives a drug | Is that of the addiction too, if the drug makes addicted | Only that of the drug | Scripts that do so | The test leaves it out |
+| Somebody takes a drug with a hand and gets addicted | Breaks off what they cast at once at that moment, and that with both hands | Goes on | Nobody | The test leaves it out |
+| Two weapons held at once, by a mod | Lists each kind of damage once more for every weapon, with 0 in all but one | Lists each kind once, with the sum | Mods that let somebody hold two weapons | `two_weapons_are_listed_once` in `crates/f4-oracle/tests/pipboy_person/news.rs` |
+| Something worn that is not the first stack of its form | Protects nothing and does no damage on the page, as the game only looks whether the first stack is worn | Counts | Who wears one of several that look different | `what_is_worn_counts_from_behind_another_stack` in `crates/f4-oracle/tests/pipboy_person/news.rs` |
+| The count of stimpaks when one is used | Counts one less before it is gone, and then again | Is counted when it is gone | Nobody | None of its own |
+| The meter for sneaking | Hidden and shown again in the same frame, it jumps to its value | Glides there | Nobody | None |
+| A movie for the HUD that lacks a part | Works with nothing | The part is not made | Nobody | `the_modes_are_in_the_same_order` in `crates/f4-oracle/tests/hud_frame/orders.rs` runs without a movie |
+| A mode with a name that the game does not have | Goes on the stack, so that nothing is shown | Ignored | A plugin of the script extender that has modes of its own, if there is one | None |
+| Way out of something deep inside | Not always the shortest, as the search stops early | The shortest | Nobody: it is at most a little shorter | None |
 
 ## Found, and not changed yet
 
@@ -384,6 +400,12 @@ What these are meant to do is not certain, and no file of the owner has them, so
 | A text exactly at the end of an animation of a mesh is never passed on, and while an animation comes in little by little, all its texts are passed on at once | A sound or a script there comes never, or too early |
 | With random numbers from `BSRandom::UnsignedInt`, only each fourth of 100 parts can come up when a weather is chosen, and it thunders twice as often as an even number for how often asks for | It decides how often it rains and thunders |
 | `Weather.FindWeather` gives the weather of a kind with the smallest chance, and not the likeliest | Scripts of mods may count on it |
+| Whether somebody was looked at a moment ago is subtracted the wrong way around over midnight: from 23 to 1 o'clock are 45 hours (`midnight_is_counted_wrong`) | Who dies at midnight while the player walks away stops in the fall. Clearly a mistake, and small |
+| How often somebody takes a drug is never counted, effects that end because their magic is dispelled later give nothing back, and somebody whom magic kills in an explosion is never pushed. More is in `notes/2-casters.md` | It decides how magic and drugs work |
+| Two people with the same record hit each other with magic without anybody being told, so raiders of one kind do not get angry at each other | It decides who fights |
+| After waiting for whole hours, the Pip-Boy can show the old hour, and what it says about an effect is as strong as when that began | It changes what players see |
+| The warning about the battery of power armor is not shown in all modes in which one sees the cockpit, a lamp of a piece above 100 percent is off as if it were broken, and a part of the HUD that begins to fade in during a frame of no length stays invisible | The same. More is in `notes/2-ui-hud.md` |
+| Of more than two points at which bodies touch, not always the one that pushed comes first, although that is meant (`Surface::put_loaded_first`) | It changes how things fall and come to rest |
 
 ## Kept for good
 
@@ -402,7 +424,6 @@ Mistakes that mods may rely on:
 - A character with mods or in survival gets a new identity when the player confirms the same name again.
 - In scripts of the console, a declared reference within an `if` that is not true leaves out one line too many, and a sum of `&&` and `||` binds `||` stronger.
 - Commands for sounds want the markers of older games, and so never work with the sounds that one can type.
-- `iMapMarkerFadeStartDistance` and `iMapMarkerFullAlphaDistance` are used before any file with settings is read, so a mod that changes them changes nothing.
 - In menus, a gamepad's button without a meaning there counts as the key with the same number: `Back` is the space bar.
 - Pressing one of the six keys of the Pip-Boy and letting go of another opens the page of the second.
 - Whether somebody can reach a goal by turning takes the root of a circle's width for its radius, so the answer is yes too often; and how fast they can go through a curve forgets the time that it takes to stop a turn to the other side.

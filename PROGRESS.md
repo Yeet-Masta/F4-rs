@@ -353,6 +353,11 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Small questions about forms** (`2-form-basics`): keywords, names, sizes, parts, slots, needed objects and numbers for what is made while playing.
 - **Scripts in saves** (`2-script-saves`): the machine of the scripts is read from the four saves and written back, with all that waits and runs.
 - **Limbs that come off** (`2-cut-limbs`): with `--lost` in `f4 view`. Nobody loses one by themselves yet.
+- **Life and death** (`2-ai-life`): who is down, dies, bleeds, swims, sits or is commanded, who vanishes when, and when bodies are taken away.
+- **Who casts magic** (`2-casters`): from aiming to the effects on somebody, rows of effects, drugs and addictions. What each kind of effect does comes next.
+- **The person in the Pip-Boy** (`2-pipboy-person`): health, limbs, effects, special and perks as its movie gets them.
+- **The HUD** (`2-ui-hud`): which parts there are and when each shows itself. What is in the meters, the messages and the compass comes next. `iMapMarkerFadeStartDistance` and `iMapMarkerFullAlphaDistance` do work in the original, other than `2-ui-names` says, so `hud::markers` has to read them yet.
+- **Where bodies touch** (`2-contacts`): shapes against shapes, and the points between two bodies over time. The solver comes next.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting
