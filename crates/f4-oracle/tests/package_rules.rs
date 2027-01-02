@@ -43,7 +43,7 @@ use f4_oracle::{
     game::{Game, game},
     records::GameForm,
 };
-use f4_save::{FormNumbers, Part, Reader, Saved, Writer};
+use f4_save::{FormNumbers, Part, PartContents, Reader, Writer};
 use f4_world::{ActorKey, Reference, ReferenceKey, References};
 
 /// The newest version of the editor's format.
@@ -1335,15 +1335,16 @@ fn causes_have_the_same_numbers_and_go_into_saves_alike() {
     unsafe { game.function::<unsafe extern "win64" fn(*mut u64)>(0x1_4069_a0e0)(buffer.as_mut_ptr()) };
     let mut numbers = FormNumbers::default();
     let mut writer = Writer::new(&mut numbers);
-    ours.save(Part::ActorCauses, &mut writer);
+    PartContents::ActorCauses(ours.saved()).write(&mut writer);
     let written = writer.finish();
     assert_eq!(written, data[..(buffer[2] >> 32) as usize]);
 
     // Both forget everything and take it back from the save.
     ours.revert();
-    let mut reader = Reader::new(&written, &numbers, 68);
-    ours.load(Part::ActorCauses, &mut reader).unwrap();
-    reader.finish().unwrap();
+    assert_eq!(ours, Causes::default());
+    let saved = PartContents::read(Part::ActorCauses, Reader::new(&written, &numbers, 68)).unwrap();
+    let PartContents::ActorCauses(saved) = saved else { panic!("another part") };
+    ours = Causes::from(&saved);
     let mut buffer = [0_u64; 8];
     buffer[1] = written.as_ptr().expose_provenance() as u64;
     // SAFETY: the signatures of `ActorCause::RevertActorCausesList` and `LoadActorCausesList`. Then the list has as

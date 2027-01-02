@@ -18,7 +18,7 @@ use f4_ai::packages::{
 use f4_core::random::Random;
 use f4_forms::{FormId, navmesh::Waypoint};
 use f4_oracle::{game::Game, records::GameForm};
-use f4_save::{FormNumbers, Reader, Writer};
+use f4_save::{FormNumbers, Part, PartContents, Reader, Writer};
 use f4_world::{ActorKey, Reference, References};
 use glam::{Vec2, Vec3};
 
@@ -495,19 +495,22 @@ fn same_formations_in_saves(game: &Game, theirs: usize, ours: &Formations, now: 
     };
     let mut numbers = FormNumbers::default();
     let mut writer = Writer::new(&mut numbers);
-    ours.save(now, |key| FormId(handle_of(key)), &mut writer);
+    let write = |formations: &Formations, writer: &mut Writer<'_>| {
+        PartContents::Formations(formations.saved(now, |key| FormId(handle_of(key)))).write(writer);
+    };
+    write(ours, &mut writer);
     let our_bytes = writer.finish();
     assert_eq!(our_bytes.len(), theirs.len());
     assert_eq!(entries(&our_bytes), entries(&theirs));
     // What the game wrote means the same here.
-    let mut reader = Reader::new(&theirs, &numbers, 68);
-    let read = Formations::load(now, |form| Some(key(form.0)), &mut reader).unwrap();
-    reader.finish().unwrap();
+    let saved = PartContents::read(Part::Formations, Reader::new(&theirs, &numbers, 68)).unwrap();
+    let PartContents::Formations(saved) = saved else { panic!("another part") };
+    let read = Formations::load(now, |form| Some(key(form.0)), &saved);
     for &key in keys {
         assert_eq!(read.place(key), ours.place(key));
     }
     let mut writer = Writer::new(&mut numbers);
-    read.save(now, |key| FormId(handle_of(key)), &mut writer);
+    write(&read, &mut writer);
     assert_eq!(entries(&writer.finish()), entries(&theirs));
 }
 
