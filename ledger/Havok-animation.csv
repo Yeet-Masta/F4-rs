@@ -1,37 +1,37 @@
 address,status,rust_path,note
-0x14171eb60,todo,,
-0x14171eb70,todo,,
-0x14171eb80,todo,,
-0x14171ec00,todo,,
-0x14171ec60,todo,,
-0x14171ed10,todo,,
-0x14171f9f0,todo,,
-0x141720020,todo,,
-0x141720130,todo,,
+0x14171eb60,dropped,,"the empty answer of an interface for rays, for which f4_animation::feet::Foot::place takes a function"
+0x14171eb70,dropped,,"the empty answer of an interface for rays, for which f4_animation::feet::Foot::place takes a function"
+0x14171eb80,generated,f4_animation::feet::Leg,
+0x14171ec00,ported,f4_animation::feet::Speed::default,crates/f4-oracle/tests/pose_tools/main.rs::feet_have_the_same_speed_at_first
+0x14171ec60,ported,f4_animation::feet::Foot::new,crates/f4-oracle/tests/pose_tools/main.rs::feet_stand_on_the_ground_in_the_same_way
+0x14171ed10,ported,f4_animation::feet::Foot::place,crates/f4-oracle/tests/pose_tools/main.rs::feet_stand_on_the_ground_in_the_same_way
+0x14171f9f0,ported,f4_animation::feet::Leg::feel,crates/f4-oracle/tests/pose_tools/main.rs::feet_stand_on_the_ground_in_the_same_way
+0x141720020,ported,f4_animation::feet::Foot::smoothed,crates/f4-oracle/tests/pose_tools/main.rs::feet_stand_on_the_ground_in_the_same_way
+0x141720130,ported,f4_animation::feet::Foot::in_air,crates/f4-oracle/tests/pose_tools/main.rs::feet_stand_on_the_ground_in_the_same_way
 0x1417201c0,dropped,,nothing in the executable refers to it
 0x141720240,dropped,,nothing in the executable refers to it
 0x141720250,dropped,,nothing in the executable refers to it
-0x1417202b0,todo,,
+0x1417202b0,generated,f4_animation::feet::Foot,
 0x141720310,dropped,,nothing in the executable refers to it
-0x141873340,todo,,
-0x1418733a0,todo,,
-0x1418733e0,todo,,
-0x141874120,todo,,
-0x141874150,todo,,
-0x141874270,todo,,
-0x1418742f0,todo,,
-0x1418743a0,todo,,
-0x1418743d0,todo,,
-0x1418747c0,todo,,
-0x1418747d0,todo,,
-0x1418749d0,todo,,
-0x141874af0,todo,,
-0x141874d00,todo,,
-0x1418753e0,todo,,
-0x141875440,todo,,
-0x141876e40,todo,,
-0x141876ef0,todo,,
-0x141876f90,todo,,
+0x141873340,generated,f4_animation::mapping::Mapping,
+0x1418733a0,generated,f4_animation::mapping::Mapping,
+0x1418733e0,ported,f4_animation::mapping::Mapping::pose,crates/f4-oracle/tests/pose_tools/main.rs::every_mapping_gives_the_same_poses
+0x141874120,dropped,,"only for animations of another skeleton: no file has such a mapping, and no character names one"
+0x141874150,dropped,,"only for animations of another skeleton: no file has such a mapping, and no character names one"
+0x141874270,dropped,,"only for animations of another skeleton: no file has such a mapping, and no character names one"
+0x1418742f0,dropped,,"nothing calls it, and no table has it"
+0x1418743a0,dropped,,"only for animations of another skeleton: no file has such a mapping, and no character names one"
+0x1418743d0,dropped,,"only for animations of another skeleton: no file has such a mapping, and no character names one"
+0x1418747c0,dropped,,"only for animations of another skeleton: no file has such a mapping, and no character names one"
+0x1418747d0,dropped,,"only for animations of another skeleton: no file has such a mapping, and no character names one"
+0x1418749d0,dropped,,"only for animations of another skeleton: no file has such a mapping, and no character names one"
+0x141874af0,dropped,,"nothing calls it, and no table has it"
+0x141874d00,dropped,,"nothing calls it, and no table has it"
+0x1418753e0,dropped,,"nothing calls it, and no table has it"
+0x141875440,dropped,,"only for animations of another skeleton: no file has such a mapping, and no character names one"
+0x141876e40,dropped,,"only for animations of another skeleton: no file has such a mapping, and no character names one"
+0x141876ef0,ported,f4_animation::mapping::Chain::apply,crates/f4-oracle/tests/pose_tools/main.rs::every_mapping_gives_the_same_poses
+0x141876f90,dropped,,"only for animations of another skeleton: no file has such a mapping, and no character names one"
 0x141876fb0,dropped,,nothing in the executable refers to it
 0x141876fc0,dropped,,nothing in the executable refers to it
 0x141877010,dropped,,nothing in the executable refers to it
@@ -46,8 +46,8 @@ address,status,rust_path,note
 0x141877510,dropped,,nothing in the executable refers to it
 0x1418775c0,dropped,,nothing in the executable refers to it
 0x1418776a0,dropped,,nothing in the executable refers to it
-0x1418777d0,todo,,
-0x141877d70,todo,,
+0x1418777d0,generated,f4_animation::mapping::Mapping,
+0x141877d70,generated,f4_animation::mapping::Mapping,
 0x141877dd0,dropped,,nothing in the executable refers to it
 0x141877e50,dropped,,nothing in the executable refers to it
 0x141878000,dropped,,nothing in the executable refers to it
@@ -58,30 +58,30 @@ address,status,rust_path,note
 0x1418852c0,dropped,,nothing in the executable refers to it
 0x1418852e0,dropped,,nothing in the executable refers to it
 0x141885310,dropped,,nothing in the executable refers to it
-0x141885380,todo,,
+0x141885380,dropped,,"nothing calls it, and no table has it"
 0x1418853a0,ported,f4_animation::pose::Pose::in_model,crates/f4-oracle/tests/animations.rs::bones_are_at_the_same_places_in_the_model
-0x1418853d0,todo,,
-0x141885550,todo,,
-0x141885580,todo,,
-0x141885710,todo,,
-0x141885920,todo,,
-0x141885aa0,todo,,
+0x1418853d0,ported,f4_animation::reach::moving::MovingPose::in_model,crates/f4-oracle/tests/pose_tools/main.rs::poses_are_the_same_in_the_world
+0x141885550,ported,f4_animation::reach::moving::MovingPose::from_model,crates/f4-oracle/tests/pose_tools/main.rs::poses_are_the_same_in_the_world
+0x141885580,ported,f4_animation::reach::moving::Pose::at,crates/f4-oracle/tests/pose_tools/main.rs::poses_are_the_same_in_the_world
+0x141885710,ported,f4_animation::reach::moving::Pose::at,crates/f4-oracle/tests/pose_tools/main.rs::poses_are_the_same_in_the_world
+0x141885920,ported,f4_animation::reach::moving::Pose::at,crates/f4-oracle/tests/pose_tools/main.rs::poses_are_the_same_in_the_world
+0x141885aa0,ported,f4_animation::reach::moving::Pose::at,crates/f4-oracle/tests/pose_tools/main.rs::poses_are_the_same_in_the_world
 0x141885e10,ported,f4_animation::pose::Pose::apply,crates/f4-oracle/tests/animations.rs::poses_are_mixed_the_same_way
 0x141885f30,ported,f4_animation::pose::Pose::apply_to_bones,crates/f4-oracle/tests/animations.rs::poses_are_mixed_the_same_way
 0x141886090,ported,f4_animation::pose::Pose::apply,crates/f4-oracle/tests/animations.rs::poses_are_mixed_the_same_way
-0x1418861f0,todo,,
-0x1418863a0,todo,,
-0x141886510,todo,,
+0x1418861f0,dropped,,"nothing calls it, and no table has it"
+0x1418863a0,ported,f4_animation::mapping::Pose::keep_distances,crates/f4-oracle/tests/pose_tools/main.rs::every_mapping_gives_the_same_poses
+0x141886510,ported,f4_animation::mapping::Pose::keep_distances,crates/f4-oracle/tests/pose_tools/main.rs::every_mapping_gives_the_same_poses
 0x141886610,ported,f4_animation::skeleton::Skeleton::find,crates/f4-oracle/tests/animations.rs::bones_have_the_same_names
-0x141886730,todo,,
-0x1418869b0,todo,,
-0x141886ce0,todo,,
-0x141886f40,todo,,
+0x141886730,ported,f4_animation::reach::moving::Skeleton::chain,crates/f4-oracle/tests/pose_tools/main.rs::bones_have_the_same_families
+0x1418869b0,dropped,,"only makes new mappings, which nothing asks for: the files have theirs"
+0x141886ce0,ported,f4_animation::reach::moving::Skeleton::descendants,crates/f4-oracle/tests/pose_tools/main.rs::bones_have_the_same_families
+0x141886f40,ported,f4_animation::reach::moving::Skeleton::ancestors,crates/f4-oracle/tests/pose_tools/main.rs::bones_have_the_same_families
 0x141886fd0,dropped,,nothing in the executable refers to it
 0x141887060,dropped,,nothing in the executable refers to it
-0x1418872c0,todo,,
-0x141887300,todo,,
-0x141887460,todo,,
+0x1418872c0,ported,f4_animation::reach::moving::MovingPose::in_model,crates/f4-oracle/tests/pose_tools/main.rs::poses_are_the_same_in_the_world
+0x141887300,dropped,,"nothing calls it, and no table has it"
+0x141887460,dropped,,"nothing calls it, and no table has it"
 0x1418877b0,dropped,,nothing in the executable refers to it
 0x1418878e0,todo,,
 0x141887d40,todo,,
@@ -178,9 +178,9 @@ address,status,rust_path,note
 0x1418ba5d0,todo,,
 0x1418ba6a0,todo,,
 0x1418ba770,todo,,
-0x1418ba8a0,todo,,
-0x1418ba8d0,todo,,
-0x1418ba8e0,todo,,
+0x1418ba8a0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1418ba8d0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1418ba8e0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x1418ba910,dropped,,nothing in the executable refers to it
 0x1418baa30,todo,,
 0x1418baa40,todo,,
@@ -188,36 +188,36 @@ address,status,rust_path,note
 0x1418baa70,todo,,
 0x1418bc810,dropped,,nothing in the executable refers to it
 0x1418bc870,dropped,,nothing in the executable refers to it
-0x1418bc8f0,todo,,
-0x1418bc910,todo,,
-0x1418bc930,todo,,
+0x1418bc8f0,ported,f4_animation::reach::moving::MovingPose::into_pose,crates/f4-oracle/tests/pose_tools/main.rs::moved_bones_are_at_the_same_places
+0x1418bc910,ported,f4_animation::reach::moving::MovingPose::into_model,crates/f4-oracle/tests/pose_tools/main.rs::moved_bones_are_at_the_same_places
+0x1418bc930,ported,f4_animation::reach::moving::MovingPose::new,crates/f4-oracle/tests/pose_tools/main.rs::moved_bones_are_at_the_same_places
 0x1418bc9a0,dropped,,nothing in the executable refers to it
-0x1418bca10,todo,,
-0x1418bccc0,todo,,
-0x1418bce80,todo,,
-0x1418bd380,todo,,
-0x1418bd750,todo,,
-0x1418bd780,todo,,
-0x1418bd7b0,todo,,
-0x1418bd7f0,todo,,
-0x1418bd830,todo,,
+0x1418bca10,ported,f4_animation::reach::moving::MovingPose::into_pose,crates/f4-oracle/tests/pose_tools/main.rs::moved_bones_are_at_the_same_places
+0x1418bccc0,ported,f4_animation::reach::moving::MovingPose::into_model,crates/f4-oracle/tests/pose_tools/main.rs::moved_bones_are_at_the_same_places
+0x1418bce80,ported,f4_animation::reach::moving::MovingPose::set_in_parent,crates/f4-oracle/tests/pose_tools/main.rs::moved_bones_are_at_the_same_places
+0x1418bd380,ported,f4_animation::reach::moving::MovingPose::set_in_model,crates/f4-oracle/tests/pose_tools/main.rs::moved_bones_are_at_the_same_places
+0x1418bd750,ported,f4_animation::reach::moving::MovingPose::into_pose,crates/f4-oracle/tests/pose_tools/main.rs::moved_bones_are_at_the_same_places
+0x1418bd780,ported,f4_animation::reach::moving::MovingPose::into_model,crates/f4-oracle/tests/pose_tools/main.rs::moved_bones_are_at_the_same_places
+0x1418bd7b0,ported,f4_animation::reach::moving::MovingPose::into_pose,crates/f4-oracle/tests/pose_tools/main.rs::moved_bones_are_at_the_same_places
+0x1418bd7f0,ported,f4_animation::reach::moving::MovingPose::into_model,crates/f4-oracle/tests/pose_tools/main.rs::moved_bones_are_at_the_same_places
+0x1418bd830,ported,f4_animation::skeleton::Skeleton::rest_pose,crates/f4-oracle/tests/pose_tools/main.rs::mirrored_poses_are_the_same
 0x1418bd8d0,dropped,,nothing in the executable refers to it
-0x1418bd9a0,todo,,
+0x1418bd9a0,dropped,,"nothing calls it, and no table has it"
 0x1418bdb20,dropped,,nothing in the executable refers to it
 0x1418bdbc0,dropped,,nothing in the executable refers to it
-0x1418bdd50,todo,,
+0x1418bdd50,ported,f4_animation::reach::moving::MovingPose::in_model,crates/f4-oracle/tests/pose_tools/main.rs::moved_bones_are_at_the_same_places
 0x1418bdfa0,dropped,,nothing in the executable refers to it
-0x1418be050,todo,,
+0x1418be050,dropped,,"nothing calls it, and no table has it"
 0x1418be120,dropped,,nothing in the executable refers to it
 0x1418be1c0,dropped,,nothing in the executable refers to it
 0x1418be260,dropped,,nothing in the executable refers to it
 0x1418be2d0,dropped,,nothing in the executable refers to it
-0x1418be430,todo,,
+0x1418be430,dropped,,"nothing calls it: its callers have copies of their own, which are compared"
 0x1418be530,dropped,,nothing in the executable refers to it
 0x1418be650,dropped,,nothing in the executable refers to it
-0x1418be770,todo,,
-0x1418c0790,todo,,
-0x1418c0970,todo,,
+0x1418be770,ported,f4_animation::reach::limb::Limb::reach,crates/f4-oracle/tests/pose_tools/main.rs::limbs_reach_the_same_places
+0x1418c0790,dropped,,"nothing calls it: its callers have copies of their own, which are compared"
+0x1418c0970,dropped,,"nothing calls it: its callers have copies of their own, which are compared"
 0x1418db200,todo,,
 0x1418db250,todo,,
 0x1418db280,dropped,,nothing in the executable refers to it
@@ -282,32 +282,32 @@ address,status,rust_path,note
 0x1418e0710,todo,,
 0x1418e0770,dropped,,nothing in the executable refers to it
 0x1418e07e0,dropped,,nothing in the executable refers to it
-0x141986bf0,todo,,
-0x141986d50,todo,,
-0x141986e20,todo,,
-0x141986e40,todo,,
-0x141987010,todo,,
+0x141986bf0,ported,f4_animation::mirror::Mirror::new,crates/f4-oracle/tests/pose_tools/main.rs::mirrored_poses_are_the_same
+0x141986d50,generated,f4_animation::mirror::Mirror,
+0x141986e20,ported,f4_animation::mirror::Mirror::motion,crates/f4-oracle/tests/pose_tools/main.rs::mirrored_poses_are_the_same
+0x141986e40,ported,f4_animation::mirror::Mirror::place,crates/f4-oracle/tests/pose_tools/main.rs::mirrored_poses_are_the_same
+0x141987010,ported,f4_animation::mirror::Mirror::new,crates/f4-oracle/tests/pose_tools/main.rs::mirrored_poses_are_the_same
 0x141987280,dropped,,nothing in the executable refers to it
-0x1419872d0,todo,,
-0x1419875e0,todo,,
-0x141987600,todo,,
-0x141987620,todo,,
-0x141987640,todo,,
+0x1419872d0,ported,f4_animation::mirror::Mirror::new,crates/f4-oracle/tests/pose_tools/main.rs::mirrored_poses_are_the_same
+0x1419875e0,ported,f4_animation::mirror::Mirror::place,crates/f4-oracle/tests/pose_tools/main.rs::mirrored_poses_are_the_same
+0x141987600,ported,f4_animation::mirror::Mirror::new,crates/f4-oracle/tests/pose_tools/main.rs::mirrored_poses_are_the_same
+0x141987620,dropped,,"only for partitions of a skeleton, which no file has"
+0x141987640,dropped,,"only for partitions of a skeleton, which no file has"
 0x141987660,dropped,,nothing in the executable refers to it
-0x141987690,todo,,
-0x1419876b0,todo,,
+0x141987690,ported,f4_animation::mirror::Mirror::new,crates/f4-oracle/tests/pose_tools/main.rs::mirrored_poses_are_the_same
+0x1419876b0,ported,f4_animation::mirror::Mirror::partner,crates/f4-oracle/tests/pose_tools/main.rs::mirrored_poses_are_the_same
 0x1419876d0,dropped,,nothing in the executable refers to it
 0x141987730,dropped,,nothing in the executable refers to it
 0x141987780,dropped,,nothing in the executable refers to it
-0x1419877f0,todo,,
-0x141987a10,todo,,
+0x1419877f0,dropped,,"nothing calls it, and no table has it"
+0x141987a10,dropped,,"nothing calls it, and no table has it"
 0x141987c30,dropped,,nothing in the executable refers to it
-0x141987cc0,todo,,
-0x141987ea0,todo,,
-0x141988090,todo,,
-0x1419880b0,todo,,
-0x141988130,todo,,
-0x1419881d0,todo,,
+0x141987cc0,dropped,,"nothing calls it, and no table has it"
+0x141987ea0,dropped,,"nothing calls it, and no table has it"
+0x141988090,ported,f4_animation::mirror::Mirror::new,crates/f4-oracle/tests/pose_tools/main.rs::mirrored_poses_are_the_same
+0x1419880b0,ported,f4_animation::mirror::straightened,crates/f4-oracle/tests/pose_tools/main.rs::mirrored_poses_are_the_same
+0x141988130,dropped,,"nothing calls it, and no table has it"
+0x1419881d0,ported,f4_animation::mirror::Mirror::new,crates/f4-oracle/tests/pose_tools/main.rs::mirrored_poses_are_the_same
 0x1419881e0,dropped,,nothing in the executable refers to it
 0x1419881f0,dropped,,nothing in the executable refers to it
 0x141988230,dropped,,nothing in the executable refers to it
@@ -316,15 +316,15 @@ address,status,rust_path,note
 0x141988340,todo,,
 0x141988360,dropped,,nothing in the executable refers to it
 0x1419885c0,dropped,,nothing in the executable refers to it
-0x141988610,todo,,
+0x141988610,generated,f4_animation::mirror::Mirror,
 0x141988670,dropped,,nothing in the executable refers to it
 0x1419886c0,dropped,,nothing in the executable refers to it
 0x141988730,dropped,,nothing in the executable refers to it
 0x1419887a0,dropped,,nothing in the executable refers to it
 0x1419887f0,dropped,,nothing in the executable refers to it
-0x141988850,todo,,
-0x1419888f0,todo,,
-0x141988900,todo,,
+0x141988850,generated,f4_animation::mapping::Mapping,
+0x1419888f0,generated,f4_animation::mapping::Mapping,
+0x141988900,generated,f4_animation::mapping::Mapping,
 0x141988c50,dropped,,nothing in the executable refers to it
 0x141988cb0,dropped,,nothing in the executable refers to it
 0x141988d10,dropped,,nothing in the executable refers to it
@@ -368,24 +368,24 @@ address,status,rust_path,note
 0x14198aa10,dropped,,nothing in the executable refers to it
 0x14198ab10,todo,,
 0x14198ac10,dropped,,nothing in the executable refers to it
-0x1419a47e0,todo,,
-0x1419a4ad0,todo,,
-0x1419a4b20,todo,,
-0x1419a52c0,todo,,
-0x1419a85e0,todo,,
-0x1419a88a0,todo,,
-0x1419a8930,todo,,
-0x1419a8990,todo,,
-0x1419a8e30,todo,,
-0x1419a9280,todo,,
-0x1419a93d0,todo,,
-0x1419a9480,todo,,
-0x1419a9690,todo,,
-0x1419a97f0,todo,,
-0x1419a98c0,todo,,
-0x1419a9980,todo,,
-0x1419a9ae0,todo,,
-0x1419a9b30,todo,,
+0x1419a47e0,dropped,,"only makes new mappings, which nothing asks for: the files have theirs"
+0x1419a4ad0,dropped,,"only makes new mappings, which nothing asks for: the files have theirs"
+0x1419a4b20,dropped,,"only makes new mappings, which nothing asks for: the files have theirs"
+0x1419a52c0,dropped,,"only makes new mappings, which nothing asks for: the files have theirs"
+0x1419a85e0,dropped,,"only makes new mappings, which nothing asks for: the files have theirs"
+0x1419a88a0,dropped,,"only hkbProjectAssetManager::loadProject calls it, which nothing calls"
+0x1419a8930,dropped,,"only makes new mappings, which nothing asks for: the files have theirs"
+0x1419a8990,dropped,,"only makes new mappings, which nothing asks for: the files have theirs"
+0x1419a8e30,dropped,,"only makes new mappings, which nothing asks for: the files have theirs"
+0x1419a9280,dropped,,"only makes new mappings, which nothing asks for: the files have theirs"
+0x1419a93d0,dropped,,"only makes new mappings, which nothing asks for: the files have theirs"
+0x1419a9480,dropped,,"only makes new mappings, which nothing asks for: the files have theirs"
+0x1419a9690,dropped,,"only makes new mappings, which nothing asks for: the files have theirs"
+0x1419a97f0,dropped,,"only makes new mappings, which nothing asks for: the files have theirs"
+0x1419a98c0,dropped,,"only makes new mappings, which nothing asks for: the files have theirs"
+0x1419a9980,dropped,,"only makes new mappings, which nothing asks for: the files have theirs"
+0x1419a9ae0,dropped,,"only makes new mappings, which nothing asks for: the files have theirs"
+0x1419a9b30,dropped,,"only makes new mappings, which nothing asks for: the files have theirs"
 0x1419a9b80,dropped,,nothing in the executable refers to it
 0x1419a9b90,dropped,,nothing in the executable refers to it
 0x1419a9c30,dropped,,nothing in the executable refers to it
@@ -398,21 +398,21 @@ address,status,rust_path,note
 0x1419a9dc0,dropped,,nothing in the executable refers to it
 0x1419a9dd0,dropped,,nothing in the executable refers to it
 0x1419a9ee0,dropped,,nothing in the executable refers to it
-0x1419aa010,todo,,
+0x1419aa010,dropped,,"only makes new mappings, which nothing asks for: the files have theirs"
 0x1419aa420,dropped,,nothing in the executable refers to it
 0x1419aa480,dropped,,nothing in the executable refers to it
 0x1419aa4e0,dropped,,nothing in the executable refers to it
-0x1419aa570,todo,,
+0x1419aa570,dropped,,"only makes new mappings, which nothing asks for: the files have theirs"
 0x1419aa670,dropped,,nothing in the executable refers to it
 0x1419aa760,dropped,,nothing in the executable refers to it
 0x1419aa8d0,dropped,,nothing in the executable refers to it
 0x1419aa930,dropped,,nothing in the executable refers to it
 0x1419aa990,dropped,,nothing in the executable refers to it
 0x1419aa9f0,dropped,,nothing in the executable refers to it
-0x1419aaa40,todo,,
-0x1419aaa60,todo,,
-0x1419aaa80,todo,,
-0x1419aaaa0,todo,,
+0x1419aaa40,dropped,,"only makes new mappings, which nothing asks for: the files have theirs"
+0x1419aaa60,dropped,,"only makes new mappings, which nothing asks for: the files have theirs"
+0x1419aaa80,dropped,,"only makes new mappings, which nothing asks for: the files have theirs"
+0x1419aaaa0,dropped,,"only makes new mappings, which nothing asks for: the files have theirs"
 0x1419aaac0,dropped,,nothing in the executable refers to it
 0x1419aab60,dropped,,nothing in the executable refers to it
 0x1419aabb0,dropped,,nothing in the executable refers to it
@@ -420,10 +420,10 @@ address,status,rust_path,note
 0x1419aac50,dropped,,nothing in the executable refers to it
 0x1419aaca0,dropped,,nothing in the executable refers to it
 0x1419aacf0,dropped,,nothing in the executable refers to it
-0x1419aad80,todo,,
-0x1419aaed0,todo,,
+0x1419aad80,dropped,,"only makes new mappings, which nothing asks for: the files have theirs"
+0x1419aaed0,dropped,,"only makes new mappings, which nothing asks for: the files have theirs"
 0x1419ab020,dropped,,nothing in the executable refers to it
-0x1419ab080,todo,,
+0x1419ab080,dropped,,"only makes new mappings, which nothing asks for: the files have theirs"
 0x1419ab0e0,dropped,,nothing in the executable refers to it
 0x1419ab1a0,dropped,,nothing in the executable refers to it
 0x1419ab290,dropped,,nothing in the executable refers to it
@@ -525,11 +525,11 @@ address,status,rust_path,note
 0x1419b3ce0,todo,,
 0x1419b3dd0,dropped,,nothing in the executable refers to it
 0x1419b3df0,dropped,,nothing in the executable refers to it
-0x1419b3e90,todo,,
-0x1419b3ea0,todo,,
-0x1419b3eb0,todo,,
-0x1419b3ec0,todo,,
-0x1419b3ee0,todo,,
+0x1419b3e90,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1419b3ea0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1419b3eb0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1419b3ec0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1419b3ee0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x1419b3ef0,dropped,,nothing in the executable refers to it
 0x1419b3f00,dropped,,nothing in the executable refers to it
 0x1419b3f40,dropped,,nothing in the executable refers to it
@@ -1316,16 +1316,16 @@ address,status,rust_path,note
 0x142035ce0,dropped,,nothing in the executable refers to it
 0x142035e20,dropped,,nothing in the executable refers to it
 0x142035f30,dropped,,nothing in the executable refers to it
-0x142036060,todo,,
-0x142036d00,todo,,
-0x142036ed0,todo,,
+0x142036060,ported,f4_animation::reach::gaze::Gaze::look_at,crates/f4-oracle/tests/pose_tools/main.rs::heads_look_at_the_same_places
+0x142036d00,ported,f4_animation::reach::gaze::Range::limit,crates/f4-oracle/tests/pose_tools/main.rs::heads_look_at_the_same_places
+0x142036ed0,ported,f4_animation::reach::gaze::Range::limit,crates/f4-oracle/tests/pose_tools/main.rs::heads_look_at_the_same_places
 0x142ae2250,todo,,
 0x142ae22d0,todo,,
 0x142ae22e0,todo,,
 0x142ae2340,todo,,
 0x142ae23b0,todo,,
-0x142ae2410,todo,,
-0x142ae2480,todo,,
+0x142ae2410,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x142ae2480,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x142ae26a0,todo,,
 0x142ae2710,todo,,
 0x142ae4960,todo,,
@@ -1339,11 +1339,11 @@ address,status,rust_path,note
 0x142ae4c50,todo,,
 0x142ae4cb0,todo,,
 0x142ae4d20,todo,,
-0x142ae4d80,todo,,
-0x142ae4de0,todo,,
-0x142ae4e60,todo,,
-0x142ae4e70,todo,,
-0x142ae4ed0,todo,,
+0x142ae4d80,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x142ae4de0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x142ae4e60,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x142ae4e70,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x142ae4ed0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x142ae7dd0,todo,,
 0x142ae7e30,todo,,
 0x142ae7e90,todo,,

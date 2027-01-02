@@ -2,11 +2,11 @@
 //!
 //! What is loaded from files stays as long as the process.
 
-use std::{ffi::c_void, ptr};
+use std::{ffi::c_void, mem::offset_of, ptr};
 
 use f4_animation::{
     Distances, Placement,
-    feet::{Footing, Ground, Leg, Step},
+    feet::{Footing, Ground, Leg, Speed, Step},
     reach::{Children, Gaze, Goal, Limb, Range, Strength},
 };
 use f4_oracle::game::{Game, text};
@@ -325,6 +325,21 @@ impl<'a> GameSkeleton<'a> {
         from_game(&converted)
     }
 
+    /// Where one bone of a pose is in the model, with `hkaSkeletonUtils::transformLocalBoneToModelBone`, and how large it
+    /// is there, with `getModelSpaceScale`.
+    pub fn bone_in_model(&self, pose: &[Placement], bone: usize) -> (Placement, Vec3) {
+        type Place = unsafe extern "win64" fn(i32, *const i16, *const Qs, *mut Qs);
+        type Size = unsafe extern "win64" fn(*const c_void, *const Qs, i32, *mut Vector);
+        let (pose, bone) = (to_game(pose), i32::from(short(bone)));
+        let (mut place, mut size) = (Qs::default(), Vector::default());
+        // SAFETY: the signatures of both functions. The pose has as many bones as the skeleton.
+        unsafe {
+            self.game.function::<Place>(0x1_4188_53d0)(bone, self.parents(), pose.as_ptr(), &raw mut place);
+            self.game.function::<Size>(0x1_4188_72c0)(self.skeleton, pose.as_ptr(), bone, &raw mut size);
+        }
+        (place.into(), size.into())
+    }
+
     /// The bones below one, with `hkaSkeletonUtils::getDescendants`.
     pub fn descendants(&self, bone: usize) -> Vec<usize> {
         type Get = unsafe extern "win64" fn(*const c_void, i16, *mut Array<i16>, bool);
@@ -626,6 +641,18 @@ impl GameFoot<'_> {
         let StepOutput { normal, too_low, place, is_grounded } = output;
         Footing { normal: normal.into(), too_low, place: place.into(), is_grounded }
     }
+}
+
+/// How fast a foot is if nobody says it, by the constructor of `hkaFootPlacementIkSolver::Input`.
+pub fn usual_speed(game: &Game) -> Speed {
+    let mut input = Object::new();
+    // SAFETY: the signature of the constructor, and the speeds are where `StepInput` has them.
+    let [on_off, rising, falling, planted, raised, holding] = unsafe {
+        let new: unsafe extern "win64" fn(*mut Object) = game.function(0x1_4171_ec00);
+        new(&raw mut *input);
+        (&raw const *input).byte_add(offset_of!(StepInput, speeds)).cast::<[f32; 6]>().read()
+    };
+    Speed { on_off, rising, falling, planted, raised, holding }
 }
 
 /// Stands for `hkaRaycastInterface::castRay` without a filter.

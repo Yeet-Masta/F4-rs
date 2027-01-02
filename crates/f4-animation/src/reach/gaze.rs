@@ -49,8 +49,8 @@ pub struct Look {
 impl Gaze {
     /// Turns a bone that is at `bone` in the model toward `target`: not at all for a strength of 0, all the way for 1.
     ///
-    /// The bone turns the short way, and never by more than a quarter: if the target is behind it, it turns only as far
-    /// as it would for the same place in front. The original has it like this, and its callers do not look behind.
+    /// The angle follows from its sine, as in the original. So it is never more than a quarter of a turn, and a bone turns
+    /// only part of the way to what is behind it. The original's caller does not look at such targets.
     pub fn look_at(&self, bone: &Placement, target: Vec3, strength: f32) -> Look {
         /// The sine of a turn that is not worth it.
         const NO_TURN: f32 = 1e-6;

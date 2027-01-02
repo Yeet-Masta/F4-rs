@@ -119,8 +119,8 @@ fn mirrored(place: &Placement, around: Quat, inside: Quat) -> Placement {
     }
 }
 
-/// Takes the first rotation by quarters of a turn that is near this one, if there is one. Skeletons are never built quite
-/// evenly, and this keeps small differences out of mirrored poses.
+/// The first rotation by quarters of a turn that is near this one, or this one if there is none. So skeletons that are not
+/// quite the same on both sides are mirrored as if they were.
 fn straightened(rotation: Quat) -> Quat {
     /// The cosine of half the angle up to which two rotations are near, which is about 52 degrees.
     const NEAR: f32 = 1.0 - 0.1;

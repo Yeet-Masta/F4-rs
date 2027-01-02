@@ -23,7 +23,7 @@ use f4_oracle::{
     game::{Game, game},
 };
 use glam::{Quat, Vec3};
-use original::{Conversion, File, GameSkeleton, look_at};
+use original::{Conversion, File, GameSkeleton, look_at, usual_speed};
 
 /// How much numbers around 1 may differ from rounding alone.
 const ROUNDING: f32 = 3e-6;
@@ -209,6 +209,11 @@ fn poses_are_the_same_in_the_world() {
             let theirs = game_skeleton.convert(conversion, &pose.bones, &world);
             assert_near(&ours.bones, &theirs, ROUNDING, || format!("{path} {conversion:?}"));
         }
+
+        let bone = below(&mut random, skeleton.bones().len());
+        let (theirs, size) = game_skeleton.bone_in_model(&pose.bones, bone);
+        let ours = MovingPose::new(skeleton, &pose).in_model(bone);
+        assert_near(&[ours], &[Placement { scale: size, ..theirs }], ROUNDING, || format!("{path} {bone} alone"));
     });
 }
 
@@ -395,10 +400,17 @@ fn limbs_reach_the_same_places() {
             let [upper, lower, end] = [limb.upper, limb.lower, limb.end].map(|bone| model[bone].translation);
             let length = upper.distance(lower) + lower.distance(end);
             let place = upper + any_direction(&mut random) * length * random.between(0.05, 1.3);
-            let goal = Goal {
+            let mut goal = Goal {
                 place: (random.below(4) > 0).then_some(place),
                 rotation: (random.below(2) == 0).then(|| any_rotation(&mut random)),
             };
+            let is_opposite = round % 8 == 0;
+            if is_opposite {
+                // Exactly the other way, so that no axis follows from the two directions.
+                limb.grip = Placement::IDENTITY;
+                goal = Goal { place: Some(upper * 2.0 - end), rotation: None };
+            }
+            let place = goal.place.unwrap_or(place);
             let strength = if random.below(2) == 0 {
                 Strength::of(1.0)
             } else {
@@ -414,6 +426,8 @@ fn limbs_reach_the_same_places() {
                 (place - rotation * limb.grip.rotation.conjugate() * limb.grip.translation, Vec3::ZERO)
             });
             let doubt = goal.place.map_or(0.0, |_| doubt(&limb, &model, &ours, target, tip));
+            // The axis of half a turn is made of two of the three coordinates, which can be small.
+            let doubt = if is_opposite { 10.0 * doubt } else { doubt };
             limbs += 1;
             let theirs = theirs.model();
             let size = ours.iter().map(|bone| bone.translation.length()).fold(1.0, f32::max);
@@ -477,6 +491,12 @@ fn heads_look_at_the_same_places() {
     }
     println!("{in_range} in range, {close} within a hundred-thousandth");
     assert!(close > 100_000, "{close} within a hundred-thousandth");
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn feet_have_the_same_speed_at_first() {
+    assert_eq!(Speed::default(), usual_speed(&game()));
 }
 
 /// A floor of large tiles, each with its own height and slope. Some are missing.
