@@ -17,6 +17,8 @@ pub mod rating;
 mod save;
 pub mod slots;
 mod stock;
+#[cfg(test)]
+mod tests;
 mod wielder;
 
 use f4_core::{

@@ -23,16 +23,8 @@ use f4_forms::{
 use f4_oracle::{data, game::Game, records::GameForm};
 
 /// The types of records that matter here.
-const READ: [Tag; 8] = [
-    Keyword::TAG,
-    EquipSlot::TAG,
-    Explosion::TAG,
-    Projectile::TAG,
-    Ammo::TAG,
-    Weapon::TAG,
-    Armor::TAG,
-    Light::TAG,
-];
+const READ: [Tag; 8] =
+    [Keyword::TAG, EquipSlot::TAG, Explosion::TAG, Projectile::TAG, Ammo::TAG, Weapon::TAG, Armor::TAG, Light::TAG];
 
 /// How many effects each magic has here.
 pub const EFFECTS: usize = 3;
@@ -90,10 +82,8 @@ pub fn loaded(game: &mut Game) -> &'static Loaded {
 
     if LOADED.get().is_none() {
         // `TESForm::GetFormByNumericID` and `AddCompileIndex`.
-        let functions = [
-            (0x1_4015_2c90, form_of_number as *const c_void),
-            (0x1_4015_49f0, to_running_number as *const c_void),
-        ];
+        let functions =
+            [(0x1_4015_2c90, form_of_number as *const c_void), (0x1_4015_49f0, to_running_number as *const c_void)];
         let pointer = std::ptr::from_ref(game);
         // SAFETY: the signatures are those of the originals, and nothing else changes the game meanwhile.
         let loaded = unsafe { super::stage::replaced(game, &functions, || Loaded::new(&*pointer)) };
@@ -356,7 +346,8 @@ fn made_up(originals: &[Raw], first: u32) -> Vec<Raw> {
         // Staffs with and without magic, bows, mines, and guns with flags that are rare.
         let weapons: Vec<_> = of_type(Weapon::TAG).filter(|weapon| weapon.version >= 131).collect();
         let original = weapons[index as usize * 37 % weapons.len()];
-        for (kind, flags) in [(8, 0), (8, 0), (7, 0), (11, 0), (9, 1 << 13), (9, 1 << 22), (10, 1 << 23), (0, 1 << 15)] {
+        for (kind, flags) in [(8, 0), (8, 0), (7, 0), (11, 0), (9, 1 << 13), (9, 1 << 22), (10, 1 << 23), (0, 1 << 15)]
+        {
             let parts = Fields::new(&original.data).map(Result::unwrap);
             let data = parts.flat_map(|part| {
                 let mut data = part.data.to_vec();

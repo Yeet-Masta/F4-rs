@@ -114,11 +114,8 @@ impl Parts {
         let address = loaded.address(form);
         if let Some(weapon) = loaded.forms.weapons.get(form) {
             const DATA: usize = 0x198;
-            let made = f4_forms::instance::MadeWeapon::new(
-                weapon,
-                &f4_forms::instance::Assembly::default(),
-                &loaded.forms,
-            );
+            let made =
+                f4_forms::instance::MadeWeapon::new(weapon, &f4_forms::instance::Assembly::default(), &loaded.forms);
             let (mut stats, mut shooting) = (made.stats, made.shooting);
             let copy = self.copy(address + DATA, 0x138);
             // As the game does when it makes parts, which begin with the labels of the weapon.
@@ -176,6 +173,7 @@ struct Pool {
     rare: Vec<FormId>,
     armor: Vec<FormId>,
     lights: Vec<FormId>,
+    staffs: Vec<FormId>,
     potions: Vec<FormId>,
     spells: Vec<FormId>,
 }
@@ -191,6 +189,7 @@ impl Pool {
         Self {
             weapons: forms.weapons.iter().filter(|it| has_slot(it.data.equipment.slot)).map(|it| it.id).collect(),
             rare: of(&[WeaponKind::Staff, WeaponKind::Bow, WeaponKind::Grenade, WeaponKind::HandToHand]),
+            staffs: of(&[WeaponKind::Staff]),
             armor: forms.armor.iter().filter(|it| has_slot(it.data.equipment.slot)).map(|it| it.id).collect(),
             lights: forms.lights.iter().map(|it| it.id).collect(),
             potions: forms.ingestibles.iter().map(|it| it.id).collect(),
@@ -215,6 +214,7 @@ fn piles(
             5..8 => pick(random, &pool.rare),
             8 => pick(random, &pool.armor),
             9 => pick(random, &pool.lights),
+            10 => pick(random, &pool.staffs),
             _ => pick(random, &pool.potions),
         };
         let ammo = loaded.forms.weapons.get(form).and_then(|weapon| weapon.data.stats.ammo);
@@ -228,7 +228,8 @@ fn piles(
                 continue;
             }
             // Parts of a staff do not count, so two of a kind would be the same, and which comes first follows from nothing.
-            let is_staff = loaded.forms.weapons.get(form).is_some_and(|it| it.data.stats.kind == Some(WeaponKind::Staff));
+            let is_staff =
+                loaded.forms.weapons.get(form).is_some_and(|it| it.data.stats.kind == Some(WeaponKind::Staff));
             for place in 0..if is_staff { 1 } else { 1 + random.below(3) } {
                 let made = (place > 0 || random.below(2) == 0).then(|| parts.make(form, loaded, random)).flatten();
                 if place > 0 && made.is_none() && random.below(2) == 0 {
@@ -489,17 +490,17 @@ impl Both<'_> {
             prop_assert_eq!(Weapons::place_count(Some(&self.ours)), count as usize);
 
             // Each item, and whether it is busy or in their hands.
-            let (score, busy) = (9 * 8, 11 * 8);
+            let busy = 11 * 8;
             for category in Category::ALL {
                 for place in 0..self.weapons.of_category(category).len() {
                     let (key, item) = self.item(category, place).unwrap();
                     let ours = self.weapons.item(key).unwrap();
                     let functions = GameForm { address: GameForm { address: item }.at(0) };
                     let ask = |place: usize| {
-                        let function = game.function::<unsafe extern "win64" fn(usize, usize) -> u8>(functions.at(place));
+                        let function =
+                            game.function::<unsafe extern "win64" fn(usize, usize) -> u8>(functions.at(place));
                         function(item, self.theirs.controller.address()) & 1 != 0
                     };
-                    let _ = score;
                     prop_assert_eq!(ours.is_busy(&self.ours), ask(busy), "busy {:?}", ours);
                     let kept = game.function::<unsafe extern "win64" fn(usize) -> f32>(functions.at(8 * 8))(item);
                     prop_assert_eq!(ours.equip_range(&rules.equip_ranges).to_bits(), kept.to_bits(), "{:?}", ours);
@@ -507,6 +508,18 @@ impl Both<'_> {
                     prop_assert_eq!(ours.optimal_range(&rules.optimal).to_bits(), optimal.to_bits(), "{:?}", ours);
                     let whole = game.function::<unsafe extern "win64" fn(usize) -> u8>(functions.at(16 * 8))(item);
                     prop_assert_eq!(ours.is_whole(), whole & 1 != 0, "{:?}", ours);
+                    let role = game.function::<unsafe extern "win64" fn(usize, usize) -> u32>(0x1_4104_d8d0);
+                    for &slot in &scene(|scene| scene.slots.clone()) {
+                        let place = role(item + 0x28, scene(|scene| scene.loaded.address(slot.id)));
+                        let theirs = ours.roles.get(place as usize).copied().flatten();
+                        prop_assert_eq!(
+                            ours.role_in(slot, scene(|scene| scene.forms())),
+                            theirs,
+                            "{} {:?}",
+                            place,
+                            ours
+                        );
+                    }
                     let is_equipped = game.function::<unsafe extern "win64" fn(usize, usize) -> bool>(0x1_4103_eb80);
                     prop_assert_eq!(self.weapons.is_equipped(key), is_equipped(inventory, item));
                 }
@@ -514,7 +527,8 @@ impl Both<'_> {
 
             // Things, whether they have them or not.
             let objects = scene(|scene| {
-                let others = [scene.unarmed.id, scene.forms().weapons.iter().nth(random.below(300) as usize).unwrap().id];
+                let others =
+                    [scene.unarmed.id, scene.forms().weapons.iter().nth(random.below(300) as usize).unwrap().id];
                 let others = others.map(|form| Object::plain(Link::<Any>::new(form)));
                 scene.piles.iter().map(|pile| pile.object).chain(others).collect::<Vec<_>>()
             });

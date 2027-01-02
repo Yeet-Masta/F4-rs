@@ -8,11 +8,7 @@ use std::{
 
 use f4_ai::combat::{
     formulas::Range,
-    weapons::{
-        Body, Object,
-        magic::Caster,
-        slots::Slots,
-    },
+    weapons::{Body, Object, magic::Caster, slots::Slots},
 };
 use f4_core::random::Random;
 use f4_forms::{
@@ -196,6 +192,10 @@ impl Scene {
     /// How much an attack hurts. Some weapons are as good as others.
     pub fn damage(&self, object: Object, ammo: FormId) -> f32 {
         let mut dice = self.dice(("damage", object.form.id, object.parts, ammo, self.moment.number / 3));
+        if self.dice(("alike", object.form.id)).below(3) == 0 {
+            // All of a kind are so nearly the same that their order counts as well.
+            return 20.0 + dice.below(5) as f32 * 1e-4;
+        }
         match dice.below(6) {
             0 => 0.0,
             1 => 10.0,
@@ -227,8 +227,11 @@ impl Scene {
             return None;
         }
         let duration = [0.0, 5.0, 10.0, 30.0, 60.0][dice.below(5) as usize];
+        // Those that heal and those that protect are for the same places, and come one after the other.
+        const RIVALS: [Caster; 3] = [Caster::Restore, Caster::Ward, Caster::Offensive];
+        let all: &[Caster] = if dice.below(3) == 0 { &RIVALS } else { &Caster::ALL };
         Some(Worth {
-            caster: Caster::ALL[dice.below(16) as usize],
+            caster: all[dice.below(all.len() as u32) as usize],
             effect: dice.below(EFFECTS as u32) as usize,
             duration,
             magnitude: dice.between(0.0, 100.0),

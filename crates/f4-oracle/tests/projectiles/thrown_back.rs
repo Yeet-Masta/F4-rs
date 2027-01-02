@@ -5,7 +5,7 @@ use std::{cell::Cell, ffi::c_void};
 use f4_core::random::Random;
 use f4_formats::plugin::Tag;
 use f4_forms::projectile::Projectile as Record;
-use f4_gameplay::projectile::{Event, Projectile, Rules, State, contact::Ricochet};
+use f4_gameplay::projectile::{Event, Projectile, Rules, Shot, SpellCarried, State, contact::Ricochet};
 use f4_oracle::game::{Game, game};
 
 use crate::{
@@ -63,7 +63,7 @@ fn prepare(game: &mut Game) {
     const VALUES: usize = 0x58;
     const ANSWERED: [(usize, *const c_void); 5] = [
         (0x14006b1f0, actor_values as *const c_void),
-        (0x140408bd0, middle as *const c_void), // TESObjectREFR::GetObjectCenter
+        (0x140408bd0, middle as *const c_void),  // TESObjectREFR::GetObjectCenter
         (0x140d6fdc0, nothing as *const c_void), // Actor::GetBodyPartData
         (0x14082f700, nothing as *const c_void), // BGSAudio::GetSoundDescriptor
         (0x140ae2b70, nothing as *const c_void), // the picture of the perk
@@ -88,9 +88,9 @@ fn prepare(game: &mut Game) {
 #[derive(Debug, Default)]
 struct Count {
     thrown_back: u32,
-    /// Although they have the perk.
+    /// Although they have the perk, and it came from a weapon.
     kept: u32,
-    without_perk: u32,
+    others: u32,
 }
 
 #[test]
@@ -130,7 +130,10 @@ fn they_throw_back_the_same() {
         put(shooter, at::PLACE, (origin + place(&mut random, 100.0)).to_array());
         let references = vec![shooter, target];
         let theirs = construct(&game, constructor, launch_data(&pair, origin, angles, shooter, 0));
-        put(theirs, WEAPON, weapon);
+        // Only what comes from a weapon can be thrown back. The original's spell is only a shot without a weapon, so the
+        // rest of what it does is not compared.
+        let is_spell = random.below(8) == 0;
+        put(theirs, WEAPON, if is_spell { 0 } else { weapon });
 
         // Some have no health at all, and some more than they should have.
         let most_health = [0.0, 100.0, random.between(1.0, 500.0)][random.below(3) as usize];
@@ -138,10 +141,8 @@ fn they_throw_back_the_same() {
         let has_perk = random.below(4) != 0;
         let chance = [0.0, 0.5, 1.0, random.unit()][random.below(4) as usize];
         PERSON.set((has_perk, [health, most_health]));
-        let ricochet = has_perk.then(|| Ricochet {
-            most: chance,
-            health: if most_health > 0.0 { health / most_health } else { 0.0 },
-        });
+        let ricochet = has_perk
+            .then(|| Ricochet { most: chance, health: if most_health > 0.0 { health / most_health } else { 0.0 } });
         let mut rules = Rules::default();
         rules.ricochets.full_health = [0.25, random.unit()][random.below(2) as usize];
         // SAFETY: a number of the game.
@@ -177,13 +178,15 @@ fn they_throw_back_the_same() {
         let_fly(&game, theirs, prepare, 0);
         put(theirs, at::TIMER, pair.record.explosion_time);
 
-        let shot = around.shot(origin, angles, Some(0), None, damage, State::empty());
+        let shot = Shot {
+            spell: is_spell.then(SpellCarried::default),
+            ..around.shot(origin, angles, Some(0), None, damage, State::empty())
+        };
         let design = around.design(&pair.record, false);
         let mut own_random = game.random(number);
         let mut events = Vec::new();
-        let mut ours =
-            Projectile::launch(design, &shot, &mut around.moment(0.0, &rules, &mut own_random, &mut events))
-                .expect("a projectile");
+        let mut ours = Projectile::launch(design, &shot, &mut around.moment(0.0, &rules, &mut own_random, &mut events))
+            .expect("a projectile");
         for frame in 0..FRAMES {
             let case = format!("shot {number}, frame {frame}, {ricochet:?}, {:?}, {:?}", ours.kind, around.walls);
             events.clear();
@@ -197,22 +200,24 @@ fn they_throw_back_the_same() {
             }
             // As in `hits`, what falls off flies a little differently.
             let precision = Precision::Near(if hits::is_thrown(&seen) { 0.02 } else { 1e-5 });
-            precision.assert_same_events(&seen, &theirs_seen, &case);
+            if !is_spell {
+                precision.assert_same_events(&seen, &theirs_seen, &case);
+            }
             let was_thrown_back = get::<u64>(theirs, at::FLAGS) & WAS_THROWN_BACK != 0;
             assert_eq!(ours.state.contains(State::RICOCHETED), was_thrown_back, "{case}");
             let own = ours.shooter.map_or(0, |key| stage::handle(&game, around.references[around.index(key)]));
             assert_eq!(own, get::<u32>(theirs, SHOOTER), "the shooter, {case}");
             if events.iter().any(|event| matches!(event, Event::Hit(_))) {
-                *match (was_thrown_back, has_perk) {
+                *match (was_thrown_back, has_perk && !is_spell) {
                     (true, _) => &mut count.thrown_back,
                     (false, true) => &mut count.kept,
-                    (false, false) => &mut count.without_perk,
+                    (false, false) => &mut count.others,
                 } += 1;
                 break;
             }
         }
     }
     println!("{count:?}");
-    let Count { thrown_back, kept, without_perk } = count;
-    assert!([thrown_back, kept, without_perk].into_iter().min() > Some(SHOTS / 20), "{count:?}");
+    let Count { thrown_back, kept, others } = count;
+    assert!([thrown_back, kept, others].into_iter().min() > Some(SHOTS / 20), "{count:?}");
 }

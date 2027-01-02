@@ -5,7 +5,7 @@ use f4_ai::combat::{
     formulas::Range,
     weapons::{
         Object,
-        magic::{Caster, Durations, Magic, Vessel},
+        magic::{Caster, Magic, Vessel},
         slots::Hands,
     },
 };
@@ -66,8 +66,7 @@ fn compare_weapons(game: &mut Game, seed: u32, default_settings: bool) -> Result
             theirs.call(game, 0x1_4103_e3e0);
             let ours = Ours::new();
             let actor: usize = theirs.controller.get(0x178);
-            let (scale, slots, optional) =
-                scene(|scene| (scene.scale, scene.slots.clone(), scene.optional.clone()));
+            let (scale, slots, optional) = scene(|scene| (scene.scale, scene.slots.clone(), scene.optional.clone()));
             let hands = Hands { slots: &slots, optional: &optional, forms: &loaded.forms };
 
             let ammo: Vec<Link<Ammo>> = loaded.forms.ammo.iter().map(|ammo| Link::new(ammo.id)).collect();
@@ -151,7 +150,8 @@ fn all_magic_has_the_same_class_and_category() {
         let address = loaded.address(potion);
         (address, GameForm { address }.at::<usize>(0x98))
     };
-    let durations = Durations::default();
+    // Other tests leave their settings in the game.
+    let durations = rules(game, 0).durations;
     let mut count = 0;
     for (place, caster) in Caster::ALL.into_iter().enumerate() {
         for vessel in Vessel::ALL {
@@ -169,7 +169,9 @@ fn all_magic_has_the_same_class_and_category() {
                 game.function::<unsafe extern "win64" fn(usize) -> u32>(functions.at(place))(item)
             };
             // All of them have one that says their category, and these stand next to each other in the program.
-            let category = (0..0x20).map(|slot| slot * 8).find(|&slot| (0x1_4107_f410..0x1_4107_fbd0).contains(&functions.at::<usize>(slot)));
+            let category = (0..0x20)
+                .map(|slot| slot * 8)
+                .find(|&slot| (0x1_4107_f410..0x1_4107_fbd0).contains(&functions.at::<usize>(slot)));
             let category = category.unwrap();
             for duration in [0.0, 0.1, 5.0, 9.9, 10.0, 29.9, 30.0, 31.0, 1_000.0] {
                 for effect in 0..EFFECTS {

@@ -2,7 +2,9 @@
 
 use f4_core::settings::settings;
 use f4_forms::{
-    Any, Link,
+    Any, Forms, Link,
+    body::slots::base_slots,
+    combat::EquipSlot,
     equipment::{Ammo, WeaponKind},
 };
 
@@ -278,6 +280,13 @@ impl Item {
             (Use::Magic(_), 0) => Some(kind),
             (Use::Magic(_), _) => place.slot.is_some_and(|slot| !hands.needs_all(slot)).then_some(kind),
         }
+    }
+
+    /// What it counts as in a slot: that in which it is held, or a base slot that this one is made of.
+    pub fn role_in(&self, slot: Link<EquipSlot>, forms: &Forms) -> Option<Kind> {
+        let own = self.place.slot?;
+        let place = if own == slot { 0 } else { base_slots(own, forms).iter().position(|&base| base == slot)? };
+        *self.roles.get(place)?
     }
 
     /// The kind of thing that it is.

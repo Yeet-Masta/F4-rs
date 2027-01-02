@@ -48,9 +48,7 @@ impl Ours {
         let spell = self.forms.spells.get(magic).and_then(|spell| spell.data.delivery);
         let delivery = spell.or_else(|| self.forms.enchantments.get(magic).and_then(|it| it.data.delivery));
         match delivery {
-            Some(Delivery::Aimed) => {
-                SpellReach::Flies(scene(|scene| scene.loaded.projectile_of(magic)).map(Link::new))
-            }
+            Some(Delivery::Aimed) => SpellReach::Flies(scene(|scene| scene.loaded.projectile_of(magic)).map(Link::new)),
             Some(Delivery::TargetActor | Delivery::TargetLocation) => SpellReach::Aimed,
             _ => SpellReach::Own,
         }

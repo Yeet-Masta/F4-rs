@@ -4,7 +4,8 @@ use f4_core::{maths::Transform, random::Random};
 use f4_forms::{FormId, FormType, Link, explosion::Explosion, physics::MaterialType, projectile::Projectile as Record};
 use f4_gameplay::projectile::{
     Charge, Contact, Design, Event, Impact, Moment, Muzzle, Passerby, Person, Projectile, Rules, Shooter, Shot, State,
-    Struck, Surroundings, Target, contact::{Material, Ricochet},
+    Struck, Surroundings, Target,
+    contact::{Material, Ricochet},
 };
 use f4_oracle::game::Game;
 use f4_physics::BodyKey;
