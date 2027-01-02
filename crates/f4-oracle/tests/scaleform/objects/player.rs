@@ -9,6 +9,7 @@ use std::{
     ptr, slice,
 };
 
+use f4_oracle::game::Game;
 use f4_ui::{
     Calls, Movie, Object, Value,
     movie::{
@@ -168,6 +169,35 @@ unsafe extern "win64" fn answer(handler: &Handler, parameters: &Parameters) {
     }
 }
 
+/// Functions of the game that others stand for, until this is dropped.
+pub struct Replaced(Vec<(usize, [u8; 12])>);
+
+impl Replaced {
+    /// # Safety
+    ///
+    /// As for [`Game::replace`], for each.
+    pub unsafe fn new<const N: usize>(game: &mut Game, functions: [(usize, *const c_void); N]) -> Self {
+        let mut originals = Self(Vec::new());
+        for (address, function) in functions {
+            // SAFETY: the address is that of a function, and the caller vouches for the signature.
+            unsafe {
+                originals.0.push((address, *game.global(address)));
+                game.replace(address, function);
+            }
+        }
+        originals
+    }
+}
+
+impl Drop for Replaced {
+    fn drop(&mut self) {
+        for (address, start) in &self.0 {
+            // SAFETY: the code can be written, and whoever has this holds the game.
+            unsafe { (*address as *mut [u8; 12]).write(*start) };
+        }
+    }
+}
+
 /// A movie that runs in the game's player.
 pub struct Running {
     movie: *mut c_void,
@@ -203,6 +233,18 @@ impl Running {
             movie
         };
         assert!(!movie.is_null(), "{path} does not run");
+        Self::with(movie)
+    }
+
+    /// A movie that the game has opened. It can be used for as long as this exists.
+    pub fn of_game(movie: *mut c_void) -> Self {
+        assert!(!movie.is_null(), "the game has no movie");
+        // SAFETY: the signature of `RefCountImpl::AddRef`, for a movie that runs.
+        unsafe { original::<unsafe extern "win64" fn(*mut c_void)>(0x1_4210_ebf0)(movie) };
+        Self::with(movie)
+    }
+
+    fn with(movie: *mut c_void) -> Self {
         let handler = Handler { table: &HANDLER, users: Cell::new(1), names: RefCell::default(), now: Cell::new(None) };
         let handler = Box::into_raw(Box::new(handler));
         Self { movie, handler, objects: HashMap::new(), texts: Vec::new() }

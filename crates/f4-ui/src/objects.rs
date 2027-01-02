@@ -14,21 +14,11 @@ use crate::movie::{Calls, Movie, Nobody, Object, Value, screen::Rect};
 const TOO_SMALL: f32 = 1e-4;
 
 /// What is at a path of names with dots between them, from an object.
-///
-/// After the first name, one that is not there is skipped, so that `List_mc.Missing` is the list. The original does so,
-/// and movies of mods that left out a part were made with it.
 pub fn find(movie: &mut dyn Movie, object: &Object, path: &str) -> Value {
     let mut names = path.split('.').filter(|name| !name.is_empty());
     let Some(first) = names.next() else { return Value::Undefined };
-    let mut found = movie.member(object, first);
-    for name in names {
-        let Value::Object(parent) = &found else { break };
-        match movie.member(parent, name) {
-            Value::Undefined => {}
-            value => found = value,
-        }
-    }
-    found
+    let first = movie.member(object, first);
+    names.fold(first, |found, name| found.object().map_or(Value::Undefined, |parent| movie.member(parent, name)))
 }
 
 /// Takes everything out of a list. It is an `Array` or a `Vector`, and stays the same object, so that whoever has it sees

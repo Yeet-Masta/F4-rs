@@ -4,15 +4,17 @@
 mod player;
 
 use std::{
-    ffi::{CString, c_char, c_void},
+    cell::RefCell,
+    ffi::{CStr, CString, c_char, c_void},
     ptr,
+    sync::Mutex,
 };
 
 use f4_oracle::{game::game, scaleform::Files};
 use f4_ui::{
     Movie, Object, Value,
     movie::{
-        Nobody,
+        self, Nobody,
         screen::{Fit, Rect, SafeZone, Screen, Stage},
     },
     objects::{
@@ -20,15 +22,16 @@ use f4_ui::{
         color::{self, Area, Backdrop, Color, Colored, Frame, GameColors, Tint},
     },
 };
-use proptest::prelude::*;
+use proptest::{prelude::*, test_runner::TestRunner};
 
-use self::player::{Block, Raw, Running, original};
+use self::player::{Block, Raw, Replaced, Running, original};
 
+const INTERFACE: &str = "Fallout4 - Interface.ba2";
 const HUD: &str = r"Interface\HUDMenu.swf";
 
 /// Runs something with Scaleform, and with what tells things in movies that a color is different.
 fn with_scaleform<R>(action: impl FnOnce() -> R) -> R {
-    game().with_scaleform(Files::open(&["Fallout4 - Interface.ba2"]), |_| {
+    game().with_scaleform(Files::open(&[INTERFACE]), |_| {
         // SAFETY: the signature of `InitSDM` for the singleton `BSTGlobalEvent`, which makes it if it is not there.
         unsafe { original::<unsafe extern "win64" fn()>(0x1_41b1_b4f0)() };
         action()
@@ -487,6 +490,13 @@ fn cases(cases: u32) -> ProptestConfig {
     ProptestConfig { cases, failure_persistence: None, ..ProptestConfig::default() }
 }
 
+/// Runs a test that changes what is outside of it, with so many random values.
+fn check<S: Strategy>(count: u32, values: &S, test: impl FnMut(S::Value) -> Result<(), TestCaseError>) {
+    let test = RefCell::new(test);
+    let result = TestRunner::new(cases(count)).run(values, |value| (test.borrow_mut())(value));
+    result.unwrap_or_else(|failure| panic!("{failure}"));
+}
+
 proptest! {
     #![proptest_config(cases(60))]
 
@@ -738,4 +748,393 @@ proptest! {
             Ok::<_, TestCaseError>(())
         })?;
     }
+}
+
+/// Numbers of all kinds, with those that do not fit into 32 bits.
+fn any_number() -> impl Strategy<Value = Value> {
+    let edges = vec![0.0, -0.5, -1.0, 1e10, -1e10, 2_147_483_647.5, -2_147_483_648.5, 4_294_967_295.0, 1e300, f64::NAN];
+    prop_oneof![
+        any::<i32>().prop_map(Value::Integer),
+        any::<u32>().prop_map(Value::Unsigned),
+        any::<f64>().prop_map(Value::Number),
+        (-1000.0..1000.0_f64).prop_map(Value::Number),
+        prop::sample::select(edges).prop_map(Value::Number),
+    ]
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn values_of_objects_are_read_the_same() {
+    with_scaleform(|| {
+        let mut movie = open(HUD);
+        let object = movie.create_object(None).object().unwrap().clone();
+        let raw = movie.raw(&object.clone().into());
+        let name = c"value".as_ptr();
+        check(2_000, &any_number(), |number| {
+            movie.set_member(&object, "value", number.clone());
+            let ours = movie.member(&object, "value");
+            // SAFETY: the signatures of `BSGFxObject::GetMemberFloat`, `GetMemberInt` and `GetMemberUInt`. Their object
+            // begins with a value.
+            unsafe {
+                let float: unsafe extern "win64" fn(*const Raw, *const c_char) -> f32 = original(0x1_420f_1020);
+                let integer: unsafe extern "win64" fn(*const Raw, *const c_char) -> i32 = original(0x1_420f_0f10);
+                let unsigned: unsafe extern "win64" fn(*const Raw, *const c_char) -> u32 = original(0x1_420f_0f90);
+                prop_assert_eq!(ours.number().to_bits(), float(&raw, name).to_bits());
+                prop_assert_eq!(ours.integer(), integer(&raw, name));
+                prop_assert_eq!(ours.unsigned(), unsigned(&raw, name));
+            }
+            Ok(())
+        });
+        for (value, is_true) in [(true.into(), true), (false.into(), false), (1.into(), true), (0.into(), false)] {
+            movie.set_member(&object, "value", value);
+            // SAFETY: the signature of `BSGFxObject::GetMemberBool`.
+            let theirs = unsafe {
+                original::<unsafe extern "win64" fn(*const Raw, *const c_char) -> bool>(0x1_420f_0ea0)(&raw, name)
+            };
+            assert_eq!((movie.member(&object, "value").is_true(), theirs), (is_true, is_true));
+        }
+        for text in ["", "Text", "Ünïcode Ж"] {
+            movie.set_member(&object, "value", text.into());
+            // SAFETY: the signature of `BSGFxObject::GetMemberString`. The object keeps the text.
+            let theirs = unsafe {
+                let text = original::<unsafe extern "win64" fn(*const Raw, *const c_char) -> *const c_char>(
+                    0x1_420f_0e30,
+                )(&raw, name);
+                CStr::from_ptr(text).to_str().unwrap().to_owned()
+            };
+            assert_eq!((&*movie.member(&object, "value").text(), &*theirs), (text, text));
+        }
+    });
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn values_of_objects_are_set_the_same() {
+    type Set<T> = unsafe extern "win64" fn(*const Raw, *const c_char, T);
+
+    with_scaleform(|| {
+        let mut movie = open(HUD);
+        let object = movie.create_object(None).object().unwrap().clone();
+        let raw = movie.raw(&object.clone().into());
+        // SAFETY: the signatures of `SetMemberBool`, `SetMemberInt`, `SetMemberUInt`, `SetMemberFloat` and
+        // `SetMemberString` of `BSGFxObject`.
+        unsafe {
+            original::<Set<bool>>(0x1_420f_1130)(&raw, c"bool".as_ptr(), true);
+            original::<Set<i32>>(0x1_420f_11a0)(&raw, c"integer".as_ptr(), -7);
+            original::<Set<u32>>(0x1_420f_1210)(&raw, c"unsigned".as_ptr(), u32::MAX);
+            original::<Set<f32>>(0x1_420f_1280)(&raw, c"number".as_ptr(), 0.1);
+            original::<Set<*const c_char>>(0x1_420f_10c0)(&raw, c"text".as_ptr(), c"Name".as_ptr());
+        }
+        let ours = [
+            ("bool", true.into()),
+            ("integer", (-7).into()),
+            ("unsigned", u32::MAX.into()),
+            ("number", 0.1_f32.into()),
+        ];
+        for (name, value) in ours.into_iter().chain([("text", "Name".into())]) {
+            let theirs = movie.member(&object, name);
+            movie.set_member(&object, name, value);
+            assert_eq!(movie.member(&object, name), theirs, "{name}");
+        }
+    });
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn text_from_bytes_is_shown_the_same() {
+    type Make = unsafe extern "win64" fn(*const Raw, *mut Raw, *const c_char) -> *mut Raw;
+
+    /// The game takes more for UTF-8 than there is: halves of letters beyond 16 bits, letters that do not exist, and some
+    /// with five or six bytes. Nothing could show them.
+    fn is_strange(bytes: &[u8]) -> bool {
+        bytes.iter().any(|byte| *byte >= 0xf4) || bytes.contains(&0xed)
+    }
+
+    with_scaleform(|| {
+        let mut movie = open(HUD);
+        let object = movie.variable("root1");
+        let raw = movie.raw(&object);
+        let piece = prop_oneof![
+            any::<char>().prop_map(|letter| letter.to_string().into_bytes()),
+            prop::sample::select(vec!["a", "é", "Ж", "€", "😀", "\u{fffd}"]).prop_map(|text| text.as_bytes().to_vec()),
+            (1..=255_u8).prop_map(|byte| vec![byte]),
+        ];
+        let text = prop::collection::vec(piece, 0..5).prop_map(|pieces| pieces.concat());
+        check(3_000, &text, |mut bytes| {
+            bytes.retain(|byte| *byte != 0);
+            prop_assume!(!is_strange(&bytes));
+            let text = CString::new(bytes.clone()).unwrap();
+            let mut made = Raw::NOTHING;
+            // SAFETY: the signature of `BSGFxObject::CreateManagedString`.
+            unsafe { original::<Make>(0x1_420f_08d0)(&raw, &mut made, text.as_ptr()) };
+            prop_assert_eq!(&*f4_ui::movie::decode(&bytes), &*movie.own(made).text());
+            Ok(())
+        });
+    });
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn paths_lead_to_the_same_things() {
+    type Find = unsafe extern "win64" fn(*mut Raw, *const Raw, *const c_char) -> *mut Raw;
+
+    with_scaleform(|| {
+        let mut movie = open(HUD);
+        let root = movie.variable("root1").object().unwrap().clone();
+        let raw = movie.raw(&root.clone().into());
+        for path in [
+            "RightMeters_mc",
+            "RightMeters_mc.ActionPointMeter_mc",
+            "RightMeters_mc.ActionPointMeter_mc.x",
+            "RightMeters_mc..ActionPointMeter_mc.",
+            "RightMeters_mc.Missing",
+            "RightMeters_mc.ActionPointMeter_mc.Missing",
+            "SafeRect_mc.Missing",
+            "stage.Missing",
+            "Missing",
+            "",
+        ] {
+            let text = CString::new(path).unwrap();
+            let mut found = Raw::NOTHING;
+            // SAFETY: the signature of `BSGFxObject::AcquireFlashObjectByMemberName`.
+            unsafe { original::<Find>(0x1_420f_13b0)(&mut found, &raw, text.as_ptr()) };
+            let theirs = movie.own(found);
+            assert_eq!(objects::find(&mut movie, &root, path), theirs, "{path}");
+        }
+    });
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn lists_are_filled_and_emptied_the_same() {
+    with_scaleform(|| {
+        let mut movie = open(HUD);
+        for class in ["Array", "Vector.<Object>", "Vector.<int>"] {
+            let lists = [(); 2].map(|()| movie.create_object(Some(class)).object().unwrap().clone());
+            let raw = movie.raw(&lists[1].clone().into());
+            let item = movie.raw(&7.into());
+            for _ in 0..3 {
+                objects::push(&mut movie, &lists[0], 7.into());
+                // SAFETY: the signature of `BSGFxObject::PushBack`.
+                unsafe { original::<unsafe extern "win64" fn(*const Raw, *const Raw)>(0x1_420f_0d00)(&raw, &item) };
+            }
+            let [ours, theirs] = lists.each_ref().map(|list| objects::items(&mut movie, list));
+            assert_eq!(ours, theirs, "{class}");
+            let mut last = Raw::NOTHING;
+            // SAFETY: the signatures of `BSGFxObject::GetArraySize` and `GetElement`.
+            unsafe {
+                let count = original::<unsafe extern "win64" fn(*const Raw) -> u32>(0x1_420f_0bd0)(&raw);
+                assert_eq!((ours.len(), count), (3, 3), "{class}");
+                original::<unsafe extern "win64" fn(*const Raw, *mut Raw, u32) -> *mut Raw>(0x1_420f_1300)(
+                    &raw, &mut last, 2,
+                );
+            }
+            assert_eq!(movie.own(last), ours[2], "{class}");
+
+            objects::clear(&mut movie, &lists[0]);
+            // SAFETY: the signature of `BSGFxObject::ClearElements`.
+            unsafe { original::<unsafe extern "win64" fn(*const Raw)>(0x1_420f_0c80)(&raw) };
+            for list in &lists {
+                assert!(objects::items(&mut movie, list).is_empty(), "{class}");
+            }
+        }
+    });
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn new_things_are_put_in_and_taken_out_the_same() {
+    with_scaleform(|| {
+        for class in ["QuestMarker", "DoorMarker"] {
+            let (mut ours, mut theirs) = (open(HUD), open(HUD));
+            let parent = Clip::at(&mut ours, "root1.RightMeters_mc").unwrap();
+            let child = parent.attach(&mut ours, class, "New_mc", &mut Nobody).expect("the movie has the class");
+
+            let object = theirs.variable("root1.RightMeters_mc").object().unwrap().clone();
+            let mut their_parent = Target::new(&mut theirs, &object);
+            let (mut init, mut their_child) = (Block::<0x140>::zeroed(), Block::<0x60>::zeroed());
+            let name = CString::new(class).unwrap();
+            // SAFETY: the signatures of `DisplayObjectInit`, which has the name of the thing here, and of the constructor of
+            // `BSGFxDisplayObject` that takes it.
+            unsafe {
+                original::<unsafe extern "win64" fn(*mut c_void, *const c_char)>(0x1_4210_d040)(
+                    init.address(),
+                    name.as_ptr(),
+                );
+                original::<unsafe extern "win64" fn(*mut usize, *const c_char)>(0x1_41b4_2740)(
+                    init.address().byte_add(0xe8).cast(),
+                    c"New_mc".as_ptr(),
+                );
+                original::<unsafe extern "win64" fn(*mut c_void, *mut c_void, *mut c_void)>(0x1_4210_d340)(
+                    their_child.address(),
+                    their_parent.0.address(),
+                    init.address(),
+                );
+            }
+            let (our_things, their_things) = (all_shown(&mut ours), all_shown(&mut theirs));
+            assert_eq!(our_things.len(), their_things.len());
+            assert_eq!(differences(&read_all(&mut ours), &read_all(&mut theirs)), [], "{class}");
+            let shown = Clip::at(&mut ours, "root1.RightMeters_mc.New_mc");
+            assert_eq!(shown.as_ref().map(Clip::object), Some(child.object()), "{class}");
+
+            parent.detach(&mut ours, &child, &mut Nobody);
+            // SAFETY: the signature of the destructor of `BSGFxDisplayObject`, which takes it out.
+            unsafe { original::<unsafe extern "win64" fn(*mut c_void)>(0x1_4210_d590)(their_child.address()) };
+            assert!(all_shown(&mut ours).len() < our_things.len());
+            assert_eq!(all_shown(&mut ours).len(), all_shown(&mut theirs).len());
+        }
+    });
+}
+
+/// What the game asked for when it looked for a movie, and which of it is there.
+static WANTED: Mutex<(Vec<String>, Option<String>)> = Mutex::new((Vec::new(), None));
+
+/// Stands for `BSScaleformFileOpener::ExistsIn`.
+///
+/// # Safety
+///
+/// Only for the game, which gives a path that ends with a zero byte.
+unsafe extern "win64" fn exists(path: *const c_char) -> bool {
+    // SAFETY: the game vouches for the path.
+    let path = unsafe { CStr::from_ptr(path) }.to_str().unwrap().to_owned();
+    let mut wanted = WANTED.lock().unwrap();
+    let is_there = wanted.1.as_ref() == Some(&path);
+    wanted.0.push(path);
+    is_there
+}
+
+extern "win64" fn nothing() {}
+
+/// `BSScaleformFileOpener::ExistsIn`
+const EXISTS: usize = 0x1_4211_4c40;
+/// `IMenu::RefreshPlatform`, which asks the devices for input. There are none here.
+const REFRESH_PLATFORM: usize = 0x1_4210_ef40;
+
+/// Gives the game a screen.
+fn set_screen(screen: &Screen) {
+    // SAFETY: width and height of the back buffer, whether there are black bars, and the upper and lower edge between
+    // them. No other thread runs the game.
+    unsafe {
+        *(0x1_4654_1f68 as *mut [u32; 2]) = screen.size;
+        *(0x1_4654_1f91 as *mut bool) = screen.letterbox.is_some();
+        *(0x1_438c_5100 as *mut [f32; 2]) = [screen.letterbox.unwrap_or(1.0), 0.0];
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn movies_are_on_the_same_part_of_the_screen() {
+    let screen = (
+        prop_oneof![
+            prop::array::uniform2(200..5000_u32),
+            prop::sample::select(vec![[1024, 768], [1280, 800], [1680, 1050], [1920, 1080], [640, 481]]),
+        ],
+        prop_oneof![Just([1.0; 2]), prop::array::uniform2(0.25..=1.0_f32)],
+        prop::option::of(0.25..=1.0_f32),
+    );
+    let screen = screen.prop_map(|(size, drawn, letterbox)| Screen { size, drawn, letterbox });
+    for seed in 0..4 {
+        let mut game = game();
+        let zone: SafeZone = game.settings(seed);
+        game.with_scaleform(Files::open(&[INTERFACE]), |_| {
+            let (mut ours, mut theirs) = (Running::open(HUD), Running::open(HUD));
+            check(300, &screen, |screen| {
+                set_screen(&screen);
+                ours.set_view(&screen.view(&zone));
+                // SAFETY: the signature of `InitMovieViewport`, which does not use its first argument.
+                unsafe {
+                    original::<unsafe extern "win64" fn(usize, *mut c_void, f32, f32)>(0x1_4211_1210)(
+                        0,
+                        theirs.address(),
+                        screen.drawn[0],
+                        screen.drawn[1],
+                    );
+                }
+                prop_assert_eq!(ours.stage(), theirs.stage());
+                Ok(())
+            });
+        });
+        let _: SafeZone = game.settings(0);
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn movies_are_opened_the_same() {
+    type Load = unsafe extern "win64" fn(
+        *mut c_void,
+        *mut c_void,
+        *mut *mut c_void,
+        *const c_char,
+        *const c_char,
+        u32,
+        f32,
+    ) -> bool;
+
+    let mut game = game();
+    let _: SafeZone = game.settings(0);
+    // SAFETY: the signatures of both functions.
+    let _replaced = unsafe {
+        Replaced::new(&mut game, [(EXISTS, exists as *const c_void), (REFRESH_PLATFORM, nothing as *const c_void)])
+    };
+    game.with_scaleform(Files::open(&[INTERFACE]), |_| {
+        let screen = Screen { size: [1920, 1080], drawn: [1.0; 2], letterbox: None };
+        set_screen(&screen);
+        for (name, fit, number, alpha) in [
+            ("HUDMenu", Fit::Stretch, 2, 0.0),
+            ("LoadingMenu", Fit::ShowAll, 1, 0.5),
+            ("Console", Fit::AsMade, 0, 1.0),
+            ("Book", Fit::Fill, 3, 0.25),
+        ] {
+            let path = movie::screen::files(name)[0].clone();
+            *WANTED.lock().unwrap() = (Vec::new(), Some(path.clone()));
+            let mut menu = Block::<0x80>::zeroed();
+            let mut movie = ptr::null_mut();
+            let text = CString::new(name).unwrap();
+            // SAFETY: the signatures of `IMenu::IMenu` and `LoadMovie`. The start has set the address of the manager.
+            let mut theirs = unsafe {
+                original::<unsafe extern "win64" fn(*mut c_void)>(0x1_4210_ecf0)(menu.address());
+                // The menu and we have the same pointer to the movie.
+                let place = menu.address().byte_add(0x40).cast::<*mut c_void>();
+                let manager = *(0x1_458d_e410 as *const *mut c_void);
+                let is_loaded = original::<Load>(0x1_4211_0ad0)(
+                    manager,
+                    menu.address(),
+                    place,
+                    text.as_ptr(),
+                    ptr::null(),
+                    number,
+                    alpha,
+                );
+                assert!(is_loaded, "{name}");
+                movie = *place;
+                Running::of_game(movie)
+            };
+            assert!(!movie.is_null());
+
+            let mut ours = Running::open(&path);
+            movie::screen::begin(&mut ours, fit, alpha, &mut Nobody);
+            ours.set_view(&screen.view(&SafeZone::default()));
+            assert_eq!(ours.stage(), theirs.stage(), "{name}");
+            assert_eq!(differences(&read_all(&mut ours), &read_all(&mut theirs)), [], "{name}");
+        }
+
+        // Nothing is there.
+        *WANTED.lock().unwrap() = (Vec::new(), None);
+        let mut path = Block::<0x120>::zeroed();
+        // SAFETY: the signature of `GetMovieFilename`, which does not use its first argument, with room for a path of 260
+        // letters and its address.
+        let is_found = unsafe {
+            original::<unsafe extern "win64" fn(usize, *const c_char, *mut c_void) -> bool>(0x1_4211_10a0)(
+                0,
+                c"Name".as_ptr(),
+                path.address(),
+            )
+        };
+        assert!(!is_found);
+        let mut theirs = WANTED.lock().unwrap().0.clone();
+        // The one with a slash at the beginning is the same file as the next.
+        theirs.retain(|path| !path.starts_with('/'));
+        assert_eq!(movie::screen::files("Name")[..], theirs);
+    });
 }
