@@ -12,7 +12,6 @@ use f4_oracle::data;
 /// The Havok data of a mesh that has joints.
 #[derive(Clone)]
 pub struct Sample {
-    pub name: String,
     pub data: Vec<u8>,
 }
 
@@ -147,5 +146,5 @@ fn samples_of(archive: &Archive, entry: &Entry) -> Vec<Sample> {
         Block::BhkPhysicsSystem(system) if has(&system.data, JOINT) => Some(system.data),
         _ => None,
     });
-    systems.map(|data| Sample { name: data::path_of(entry).to_string(), data: data.to_vec() }).collect()
+    systems.map(|data| Sample { data: data.to_vec() }).collect()
 }

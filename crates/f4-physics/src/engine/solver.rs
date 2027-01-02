@@ -4,9 +4,9 @@
 //!
 //! 1. Each contact is prepared: how hard both have to be pushed at each point to change their speed there, and which
 //!    speed they should have.
-//! 2. In each round, [joints](super::joint) and what else [holds](Hold) bodies come first. Then contacts are solved one after the
-//!    other: first its points, each by itself, and then its friction. So what one contact does is undone in part by the
-//!    next, and gets better from round to round. At the end of a round, everything goes on a little, and falls.
+//! 2. In each round, [joints](super::joint) and what else [holds](Hold) bodies come first. Then contacts are solved one
+//!    after the other: first its points, each by itself, and then its friction. So what one contact does is undone in part
+//!    by the next, and gets better from round to round. At the end of a round, everything goes on a little, and falls.
 //! 3. Each motion goes as far as all rounds together let it, its speed gets less by its damping, and its bodies follow.
 //! 4. What was pushed how hard is remembered for the next step, and [told](Push).
 //!

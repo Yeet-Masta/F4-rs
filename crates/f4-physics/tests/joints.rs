@@ -10,7 +10,7 @@ use f4_physics::{
     Body, BodyKey, Change, Drive, Engine, Event, Filter, Joint, Layers, METER, Material, Motion, Physics, Pose, Shape,
     System, SystemKey, Velocity,
     body::{Damping, Lean, Limit, Mass, Motor, TopSpeed},
-    engine::Space,
+    engine::{Space, Start},
 };
 use glam::{Quat, Vec3};
 
@@ -309,4 +309,23 @@ fn bodies_know_with_whom_they_are_joined() {
     assert_eq!(engine.joined().collect::<Vec<_>>(), [[first, second]]);
     engine.hold_joints(&[first, second, third], false);
     assert_eq!(engine.joined().count(), 0);
+}
+
+#[test]
+fn a_joint_wakes_what_rests_if_the_other_body_is_awake() {
+    let bodies = [Vec3::ZERO, Vec3::X].map(|place| block(Motion::Dynamic, place)).to_vec();
+    let system = System { bodies, joints: vec![joint(Some(1), [Vec3::X, Vec3::ZERO])] };
+    let mut engine = engine(Vec3::ZERO);
+    let key = engine.add(&system, &Transform::IDENTITY);
+    let [first, second] = engine.bodies(key).try_into().unwrap();
+    engine.hold_joints(&[first, second], false);
+    engine.hide(key);
+    engine.show(key, Start::Resting);
+    set_speed(&mut engine, first, Vec3::Y, Vec3::ZERO);
+    run(&mut engine, 2);
+    let awake = |engine: &Engine| [first, second].map(|body| engine.body(body).unwrap().is_awake);
+    assert_eq!(awake(&engine), [true, false]);
+    engine.hold_joints(&[first, second], true);
+    run(&mut engine, 2);
+    assert_eq!(awake(&engine), [true, true]);
 }

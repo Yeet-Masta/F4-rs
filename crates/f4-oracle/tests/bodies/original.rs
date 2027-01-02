@@ -348,7 +348,7 @@ impl<'a> World<'a> {
             type Create =
                 unsafe extern "win64" fn(*mut Memory, *const c_void, *mut Memory, *const Columns<4>, i32, u8, i32);
             let create: Create = self.game.function(0x1_414d_e1f0);
-            create(system, collision.0, self.address(), &raw const place, DO_NOT_ADD, 0, 0);
+            create(system, collision.address(), self.address(), &raw const place, DO_NOT_ADD, 0, 0);
         }
         let system = System(system);
         for &body in system.bodies() {

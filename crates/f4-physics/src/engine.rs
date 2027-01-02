@@ -524,8 +524,7 @@ impl Physics for Engine {
     }
 
     /// Lets everything fall, pushes apart what touches, and tells what came into triggers and went out of them, and which
-    /// joints broke. How hard
-    /// something was hit is in [`Engine::pushes`].
+    /// joints broke. How hard something was hit is in [`Engine::pushes`].
     fn step(&mut self, seconds: f32, events: &mut Vec<Event>) {
         self.begin_step(seconds, events);
         self.solve(&mut ());
