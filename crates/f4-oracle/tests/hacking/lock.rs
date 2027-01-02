@@ -63,6 +63,7 @@ mod menu {
     pub const LOCK_ANIMATION: usize = 0x160;
     pub const PICK_ANGLE: usize = 0x188;
     pub const LOCK_ANGLE: usize = 0x18c;
+    pub const SWEET_SPOT: usize = 0x1a0;
     pub const HAS_MODELS: usize = 0x1b0;
 }
 
@@ -607,7 +608,7 @@ struct Plan {
 }
 
 impl Plan {
-    fn next(&mut self, pick_angle: f32, choices: &mut Random) -> Vec<Turn> {
+    fn next(&mut self, pick_angle: f32, sweet_spot: f32, choices: &mut Random) -> Vec<Turn> {
         let mut turns = Vec::new();
         if self.holds > 0 {
             self.holds -= 1;
@@ -624,7 +625,7 @@ impl Plan {
             });
         } else {
             self.holds = 1 + choices.below(90);
-            self.aim = choices.between(-90.0, 90.0);
+            self.aim = if choices.below(4) == 0 { sweet_spot } else { choices.between(-90.0, 90.0) };
         }
         turns
     }
@@ -674,7 +675,7 @@ fn pick(game: &Game, seed: u32, seen: &mut Seen) {
     for frame in 0..1200 {
         let milliseconds = [8, 16, 16, 33][choices.below(4) as usize];
         let seconds = milliseconds as f32 / 1000.0;
-        let turns = plan.next(field(theirs.menu, menu::PICK_ANGLE), &mut choices);
+        let turns = plan.next(field(theirs.menu, menu::PICK_ANGLE), field(theirs.menu, menu::SWEET_SPOT), &mut choices);
         let is_on_top = choices.below(300) != 0;
 
         let before = world();
@@ -717,6 +718,15 @@ fn pick(game: &Game, seed: u32, seen: &mut Seen) {
         assert_eq!(ours.health.to_bits(), field::<u32>(global::HEALTH, 0));
 
         seen.look(&our_log);
+        if our_log.iter().any(|line| line == "sound UILockpickingUnlock") && world().key_chance.is_some() {
+            // Right at the border of whether the key is found, which chance alone would hardly reach.
+            let mut next = ours.random.clone();
+            if world().risk.is_some() {
+                next.unit();
+            }
+            let border = (next.below(u32::MAX) % 100) as f32 + choices.below(2) as f32;
+            change_world(|world| world.key_chance = Some(border));
+        }
         if our_log.iter().any(|line| line == "LockpickingMenu Hide") {
             break;
         }
