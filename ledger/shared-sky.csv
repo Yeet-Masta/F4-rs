@@ -154,7 +154,7 @@ address,status,rust_path,note
 0x14064e530,todo,,
 0x14064ea90,todo,,
 0x14064f950,todo,,
-0x140650190,todo,,
+0x140650190,ported,f4_scene::grass::gusts::Gusts::wind,crates/f4-oracle/tests/far_draw/constants.rs::weather_has_the_same_gusts
 0x140650510,todo,,
 0x140650bf0,todo,,
 0x140650f20,todo,,

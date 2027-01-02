@@ -1563,8 +1563,8 @@ address,status,rust_path,note
 0x141cc4270,todo,,
 0x141cc4400,todo,,
 0x141cc4510,todo,,
-0x141cc45a0,todo,,
-0x141cc4870,todo,,
+0x141cc45a0,ported,f4_render::geometry_pass::grass::Grass::object,crates/f4-oracle/tests/drawing/far.rs::grass_fades_with_the_distance
+0x141cc4870,ported,f4_render::grass::is_seen,crates/f4-oracle/tests/far_draw/choices.rs::cameras_see_the_same_patches
 0x141cc4a00,todo,,
 0x141cc4bd0,todo,,
 0x141cc4d30,todo,,

@@ -12,19 +12,19 @@ address,status,rust_path,note
 0x1407a75b0,todo,,
 0x1407a7700,todo,,
 0x1407a7900,todo,,
-0x1407a79a0,todo,,
+0x1407a79a0,ported,f4::view::far::Far::choose,untested: only looked at in pictures of the game
 0x1407a7a60,todo,,
-0x1407a7ae0,todo,,
+0x1407a7ae0,ported,f4::view::far::Far::objects,untested: only looked at in pictures of the game
 0x1407a7c00,todo,,
 0x1407a7d40,todo,,
-0x1407a7e20,todo,,
-0x1407a7f20,todo,,
+0x1407a7e20,ported,f4::view::far::Far::keep,untested: no made-up block has something that a thing is needed for
+0x1407a7f20,ported,f4_render::surface::Look::faded,crates/f4-oracle/tests/drawing/far.rs::blocks_that_change_places_fill_the_picture
 0x1407a7fc0,todo,,
 0x1407a8060,todo,,
 0x1407a8100,todo,,
 0x1407a81f0,todo,,
 0x1407a82a0,todo,,
-0x1407a8330,todo,,
+0x1407a8330,ported,f4::view::far::loader::Workshop::block,untested: only looked at in pictures of the game
 0x1407a8530,todo,,
 0x1407a8660,todo,,
 0x1407a8690,dropped,,nothing in the executable refers to it
@@ -365,9 +365,9 @@ address,status,rust_path,note
 0x1407b8f90,todo,,
 0x1407b90e0,todo,,
 0x1407b9370,todo,,
-0x1407b9510,todo,,
+0x1407b9510,ported,f4::view::far::Far::objects,untested: only looked at in pictures of the game
 0x1407b9740,dropped,,nothing in the executable refers to it
-0x1407b9780,todo,,
+0x1407b9780,ported,f4::view::far::Far::choose,untested: only looked at in pictures of the game
 0x1407b98a0,todo,,
 0x1407b9910,todo,,
 0x1407b99e0,todo,,
@@ -375,11 +375,11 @@ address,status,rust_path,note
 0x1407b9b80,todo,,
 0x1407b9c30,todo,,
 0x1407b9c80,todo,,
-0x1407b9cd0,todo,,
+0x1407b9cd0,ported,f4::view::far::loader::Workshop::block_textures,untested: only looked at in pictures of the game
 0x1407b9d60,todo,,
-0x1407b9e30,todo,,
-0x1407b9ef0,todo,,
-0x1407b9fb0,todo,,
+0x1407b9e30,ported,f4::view::far::loader::Workshop::block_textures,untested: only looked at in pictures of the game
+0x1407b9ef0,ported,f4::view::far::loader::Workshop::block_textures,untested: only looked at in pictures of the game
+0x1407b9fb0,ported,f4::view::far::loader::Workshop::block,untested: only looked at in pictures of the game
 0x1407ba2a0,dropped,,nothing in the executable refers to it
 0x1407ba320,dropped,,nothing in the executable refers to it
 0x1407ba3b0,dropped,,nothing in the executable refers to it
@@ -608,8 +608,8 @@ address,status,rust_path,note
 0x1407c6100,todo,,
 0x1407c61e0,todo,,
 0x1407c62c0,ported,f4_scene::distant::Distant::hurry,crates/f4-oracle/tests/distant.rs::missing_files_leave_the_same_blocks
-0x1407c6370,todo,,
-0x1407c65a0,todo,,
+0x1407c6370,ported,f4_scene::distant::groups::left_triangles,crates/f4-scene/src/distant/groups.rs::real_cells_take_the_place_of_their_group
+0x1407c65a0,ported,f4_scene::distant::groups::left_triangles,crates/f4-scene/src/distant/groups.rs::real_cells_take_the_place_of_their_group
 0x1407c6860,dropped,,nothing in the executable refers to it
 0x1407c6900,todo,,
 0x1407c6ae0,todo,,

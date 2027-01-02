@@ -977,13 +977,13 @@ address,status,rust_path,note
 0x1401915b0,todo,,
 0x1401919f0,todo,,
 0x140191b20,todo,,
-0x140191c10,todo,,
+0x140191c10,ported,f4::view::far::Far::keep_grass,untested: only looked at in pictures of the game
 0x140191d20,ported,f4_scene::grass::visibility::Visibility::shows_grass,crates/f4-oracle/tests/grass.rs::grass_is_seen_from_as_far_away
 0x140191d60,ported,f4_scene::grass::visibility::Visibility::fade,crates/f4-oracle/tests/grass.rs::grass_is_seen_from_as_far_away
 0x140191dc0,todo,,
 0x140191e10,ported,f4_scene::grass::bed::Bed::plants,crates/f4-oracle/tests/grass.rs::the_same_grass_grows_in_real_cells
 0x140192830,ported,f4_scene::grass::bed::Cover::has_plant,crates/f4-oracle/tests/grass.rs::the_same_grass_grows_in_real_cells
-0x140192910,todo,,
+0x140192910,ported,f4::view::far::loader::Workshop::grass_model,untested: only looked at in pictures of the game
 0x140193150,todo,,
 0x1401931c0,todo,,
 0x140193410,todo,,
