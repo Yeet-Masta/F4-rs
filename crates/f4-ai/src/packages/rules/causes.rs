@@ -1,8 +1,7 @@
 //! Who is to blame for what happens later, such as an explosion or a fire.
 
-use f4_formats::Result;
 use f4_forms::FormId;
-use f4_save::{Part, Reader, Saved, Writer};
+use f4_save::people::{ActorCause, ActorCauses};
 
 /// The number of a [`Cause`], by which whatever it caused remembers it. Saves name it so too.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -23,13 +22,13 @@ pub struct Cause {
 pub struct Causes {
     causes: Vec<Cause>,
     /// The number of the next one. They are never used again.
-    next: i32,
+    next: u32,
 }
 
 impl Causes {
     /// Remembers that an actor at `origin` is to blame for something that begins now.
     pub fn add(&mut self, actor: FormId, origin: [f32; 3]) -> CauseId {
-        let id = CauseId(self.next);
+        let id = CauseId(self.next.cast_signed());
         self.next = self.next.wrapping_add(1);
         self.causes.push(Cause { id, actor, origin });
         id
@@ -48,27 +47,23 @@ impl Causes {
     }
 }
 
-impl Saved for Causes {
-    fn parts(&self) -> &'static [Part] {
-        &[Part::ActorCauses]
+impl Causes {
+    /// The causes for a save.
+    pub fn saved(&self) -> ActorCauses {
+        let cause = |cause: &Cause| ActorCause { origin: cause.origin, number: cause.id.0, actor: cause.actor };
+        ActorCauses { next: self.next, causes: self.causes.iter().map(cause).collect() }
     }
 
-    fn save(&self, _: Part, writer: &mut Writer<'_>) {
-        writer.bytes(self.next.to_le_bytes());
-        // Never as many as there are numbers.
-        writer.count(self.causes.len() as u32);
-        self.causes.iter().for_each(|cause| cause.save(writer));
-    }
-
-    fn load(&mut self, _: Part, reader: &mut Reader<'_>) -> Result<()> {
-        self.next = reader.read()?;
-        let count = reader.count()?;
-        self.causes = (0..count).map(|_| Cause::load(reader)).collect::<Result<_>>()?;
-        Ok(())
-    }
-
-    fn revert(&mut self) {
+    /// Goes back to how a new game begins.
+    pub fn revert(&mut self) {
         *self = Self::default();
+    }
+}
+
+impl From<&ActorCauses> for Causes {
+    fn from(saved: &ActorCauses) -> Self {
+        let cause = |cause: &ActorCause| Cause { id: CauseId(cause.number), actor: cause.actor, origin: cause.origin };
+        Self { causes: saved.causes.iter().map(cause).collect(), next: saved.next }
     }
 }
 
@@ -77,24 +72,12 @@ impl Cause {
     pub fn id(&self) -> CauseId {
         self.id
     }
-
-    /// Writes it into a save.
-    fn save(&self, writer: &mut Writer<'_>) {
-        self.origin.iter().for_each(|number| writer.bytes(number.to_le_bytes()));
-        writer.bytes(self.id.0.to_le_bytes());
-        writer.form(self.actor);
-    }
-
-    /// Reads one from a save.
-    fn load(reader: &mut Reader<'_>) -> Result<Self> {
-        Ok(Self { origin: reader.read()?, id: CauseId(reader.read()?), actor: reader.form()? })
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use f4_forms::FormId;
-    use f4_save::{FormNumbers, Part, Reader, Saved, Writer};
+    use f4_save::{FormNumbers, Part, PartContents, Reader, Writer};
 
     use super::{CauseId, Causes};
 
@@ -116,18 +99,17 @@ mod tests {
         causes.retain(|other| other == id);
         let mut numbers = FormNumbers::default();
         let mut writer = Writer::new(&mut numbers);
-        causes.save(Part::ActorCauses, &mut writer);
+        PartContents::ActorCauses(causes.saved()).write(&mut writer);
         let data = writer.finish();
         let cause = [0, 0, 0x80, 0x3f, 0, 0, 0, 0, 0, 0, 0, 0xc0, 1, 0, 0, 0, 0x40, 0, 0x14];
         // Of the count, the two lowest bits say that it has one byte.
         assert_eq!(data, [&[2, 0, 0, 0, 1 << 2][..], &cause].concat());
 
-        let mut loaded = Causes::default();
-        let mut reader = Reader::new(&data, &numbers, 68);
-        loaded.load(Part::ActorCauses, &mut reader).unwrap();
-        reader.finish().unwrap();
+        let read = |data| PartContents::read(Part::ActorCauses, Reader::new(data, &numbers, 68));
+        let PartContents::ActorCauses(saved) = read(&data).unwrap() else { panic!("another part") };
+        let mut loaded = Causes::from(&saved);
         assert_eq!(loaded, causes);
-        loaded.load(Part::ActorCauses, &mut Reader::new(&data[..20], &numbers, 68)).unwrap_err();
+        read(&data[..20]).unwrap_err();
         loaded.revert();
         assert_eq!(loaded, Causes::default());
     }

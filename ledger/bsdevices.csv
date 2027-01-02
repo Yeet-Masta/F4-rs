@@ -17,7 +17,7 @@ address,status,rust_path,note
 0x141b20f00,ported,f4_platform::input::layers::Layers::force,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
 0x141b20f60,dropped,,sets the field Layers::is_locked
 0x141b20fc0,dropped,,sets the field Layers::is_locked
-0x141b21020,ported,f4_platform::input::layers::Layers::save,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
+0x141b21020,ported,f4_platform::input::layers::Layers::saved,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
 0x141b212f0,ported,f4_platform::input::layers::Layers::load,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
 0x141b217d0,ported,f4_platform::input::layers::Layers::revert,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
 0x141b21a30,ported,f4_platform::input::layers::Layers::held,untested: what it lists is compared one by one in layers_forbid_the_same
@@ -32,7 +32,7 @@ address,status,rust_path,note
 0x141b220b0,ported,f4_platform::input::layers::Layers::held,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
 0x141b22180,ported,f4_platform::input::layers::Layers::allocate,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
 0x141b222a0,ported,f4_platform::input::layers::Layers::combination,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
-0x141b22310,ported,f4_platform::input::layers::Layers::save,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
+0x141b22310,ported,f4_platform::input::layers::Layers::saved,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
 0x141b223f0,dropped,,nothing in the executable refers to it
 0x141b22460,ported,f4_platform::input::layers::Layers::release,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
 0x141b224b0,dropped,,nothing in the executable refers to it
