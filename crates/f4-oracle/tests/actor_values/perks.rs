@@ -338,6 +338,8 @@ proptest! {
         const OPERATION: usize = 0x11;
         const ACTOR_VALUE: usize = 0x18;
         const ARGUMENTS: u8 = 1;
+        const EXECUTE: usize = 0x1_4056_13f0;
+        type Execute = unsafe extern "win64" fn(u32, usize, u32, u8, &[*mut f32; 1], usize);
 
         let mut game = game();
         actor::prepare(&mut game);
@@ -353,6 +355,14 @@ proptest! {
         let mut random = Random::new(seed);
         let perk: Link<Perk> = all[random.below(all.len() as u32) as usize];
         let address = plugins::form(&game, Tag(*b"PERK"), perk.id).unwrap();
+        for operation in [PerkOperation::MakePositive, PerkOperation::MakeNegative] {
+            let change =
+                PerkChange { place: 0, operation: Some(operation), conditions: Vec::new(), operand: None, id: 0 };
+            let mut original = start;
+            // SAFETY: the signature of `ExecuteFunction`. These two look at no data.
+            unsafe { game.function::<Execute>(EXECUTE)(operation as u32, made.actor, 0, ARGUMENTS, &[&raw mut original], 0) };
+            prop_assert!(same(change_number(&change, start, |_| 0.0, &mut Random::new(seed)), original));
+        }
         // SAFETY: a `BGSPerk` has pointers to its entries there.
         let entries = unsafe { *((address + 0x68) as *const *const usize) };
         for (index, entry) in PLUGINS.forms.get(perk).unwrap().data.entries.iter().enumerate() {
