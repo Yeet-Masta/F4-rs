@@ -8,6 +8,7 @@ pub mod camera;
 mod depths;
 pub mod distant;
 pub mod effect_pass;
+pub mod falling_pass;
 mod features;
 pub mod finish_pass;
 pub mod forward_pass;

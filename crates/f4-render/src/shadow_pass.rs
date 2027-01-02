@@ -12,6 +12,7 @@ use wgpu::*;
 
 use crate::{
     Features, Frame, FrameBuffer, View,
+    camera::sees,
     frame::Fog,
     geometry_pass::{Material, Slot},
     layer::bound,
@@ -37,7 +38,7 @@ pub struct Shadow {
 pub(crate) const SIZE: u32 = 2048;
 /// How far from the camera lamps with shadows still are there.
 pub(crate) const DISTANCE: f32 = 3000.0;
-const FORMAT: TextureFormat = TextureFormat::Depth16Unorm;
+pub(crate) const FORMAT: TextureFormat = TextureFormat::Depth16Unorm;
 
 impl Lamp {
     /// The sphere around where its light goes. The game moves its middle if a cone has another size, and keeps its radius.
@@ -98,6 +99,11 @@ enum Projection {
     Half,
     /// Flat, and what is in front of the camera counts as being right at it.
     Sun,
+}
+
+/// The lower left corner of an image, with this width and height.
+fn lower_left([width, height]: [u32; 2]) -> [f32; 4] {
+    [0.0, SIZE as f32 - height as f32, width as f32, height as f32]
 }
 
 /// The number of the shaders for something. `None` if it throws no shadow.
@@ -320,7 +326,7 @@ impl<'a> ShadowPass<'a> {
         let is_cone = matches!(lamp.shape, LampShape::Cone { .. });
         let projection = if is_cone { Projection::Flat } else { Projection::Half };
         for (view, layer) in lamp.cameras().iter().zip(&self.layers) {
-            self.draw_image(device, commands, (layer, size), (view, projection), &near);
+            self.draw_image(device, commands, (layer, lower_left(size)), (view, projection), &near);
         }
     }
 
@@ -334,16 +340,31 @@ impl<'a> ShadowPass<'a> {
     ) {
         for (part, layer) in parts.iter().zip(&self.layers) {
             let inside = casters.iter().copied().filter(|caster| part.sees(&caster.bound)).collect::<Vec<_>>();
-            self.draw_image(device, commands, (layer, part.size), (&part.camera(), Projection::Sun), &inside);
+            self.draw_image(device, commands, (layer, lower_left(part.size)), (&part.camera(), Projection::Sun), &inside);
         }
     }
 
-    /// Draws one image, of which only the lower left corner is used.
+    /// Draws what a camera without a perspective sees into all of a square image of another pass.
+    pub(crate) fn draw_into(
+        &self,
+        device: &Device,
+        commands: &mut CommandEncoder,
+        (image, size): (&TextureView, u32),
+        view: &View,
+        casters: &[&Caster],
+    ) {
+        let planes = view.planes();
+        let inside = casters.iter().copied().filter(|caster| sees(&planes, caster.bound)).collect::<Vec<_>>();
+        let whole = [0.0, 0.0, size as f32, size as f32];
+        self.draw_image(device, commands, (image, whole), (view, Projection::Flat), &inside);
+    }
+
+    /// Draws an image into an area, which has its upper left corner, its width and its height.
     fn draw_image(
         &self,
         device: &Device,
         commands: &mut CommandEncoder,
-        (layer, [width, height]): (&TextureView, [u32; 2]),
+        (layer, [left, top, width, height]): (&TextureView, [f32; 4]),
         (view, projection): (&View, Projection),
         casters: &[&Caster],
     ) {
@@ -356,7 +377,7 @@ impl<'a> ShadowPass<'a> {
             }),
             ..RenderPassDescriptor::default()
         });
-        pass.set_viewport(0.0, SIZE as f32 - height as f32, width as f32, height as f32, 0.0, 1.0);
+        pass.set_viewport(left, top, width, height, 0.0, 1.0);
         for caster in casters {
             caster.drawings[projection as usize].run(&mut pass, &caster.mesh);
         }
