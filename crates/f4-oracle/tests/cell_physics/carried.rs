@@ -15,7 +15,7 @@ use f4_world::physics::{CellPhysics, Pace};
 use glam::{Mat3, Quat, Vec3};
 
 use crate::{
-    both::{Kind, Sample, any_turn, any_vector, number, samples},
+    both::{Kind, any_turn, any_vector, number, samples},
     frames::layers,
     original::{Columns, NONE, Number, World, vector},
     stage::{Stage, prepare},
