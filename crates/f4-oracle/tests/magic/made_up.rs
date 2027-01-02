@@ -9,6 +9,7 @@ const KEYWORDS: u32 = 0x1200;
 const GLOBALS: u32 = 0x1300;
 const DAMAGE_TYPES: u32 = 0x1400;
 const PROJECTILES: u32 = 0x1500;
+const EXPLOSIONS: u32 = 0x1600;
 const EFFECTS: u32 = 0x2000;
 const ITEMS: u32 = 0x4000;
 const ADDICTIONS: u32 = 0x3000;
@@ -156,13 +157,24 @@ fn effect(random: &mut Random, place: u32) -> Vec<u8> {
     let mut data = vec![bits(random, &[0, 1, 2, 9, 10, 11, 15, 19, 20, 21, 22, 24]), strength(random)];
     data.extend([associated, skill, resistance(random), 0, 0, 0, 0, 0, 0, 0]);
     data.extend([strength(random), 0, 0, 0, archetype, value(random)]);
-    data.extend([one_of(random, &[0, PROJECTILES]), 0, random.below(3), random.below(5), value(random)]);
+    let explosion = match place / ARCHETYPES % 4 {
+        0 => 0,
+        other => EXPLOSIONS + other - 1,
+    };
+    data.extend([one_of(random, &[0, PROJECTILES]), explosion, random.below(3), random.below(5), value(random)]);
     data.extend([0, 0, 0, strength(random)]);
     data.extend([0; 11]);
     let mut fields = vec![text(b"DNAM", &description(random))];
     fields.extend(keywords(random));
     fields.push(field(b"DATA", &numbers(&data)));
     record(b"MGEF", EFFECTS + place, &fields)
+}
+
+/// An explosion that goes off so much of somebody's height above their feet.
+fn explosion((place, height): (u32, f32)) -> Vec<u8> {
+    let mut data = [0; 21];
+    data[11] = height.to_bits();
+    record(b"EXPL", EXPLOSIONS + place, &[field(b"DATA", &numbers(&data))])
 }
 
 fn usage_monitor() -> Vec<u8> {
@@ -272,6 +284,7 @@ pub fn plugin() -> Vec<u8> {
         group(b"GLOB", globals.into_iter().enumerate().map(global)),
         group(b"DMGT", damage_types),
         group(b"PROJ", [record(b"PROJ", PROJECTILES, &[])]),
+        group(b"EXPL", (0..).zip([0.0, 0.3, 1.5]).map(explosion)),
         group(b"MGEF", [usage_monitor()]),
         magic.concat(),
         group(b"SPEL", addictions),

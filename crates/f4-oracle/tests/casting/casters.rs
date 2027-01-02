@@ -13,7 +13,7 @@ use f4_oracle::{game::Game, records::GameForm};
 
 use crate::{
     original::{self, id_of, place, read, with, write, zeros},
-    stage::Did,
+    stage::{self, Did},
     world::World as Plugins,
 };
 
@@ -312,9 +312,15 @@ extern "win64" fn angle(to: &mut Vector, _: usize) -> *const Vector {
     to
 }
 
-/// The corner of the box around somebody.
-extern "win64" fn corner(_: usize, to: &mut Vector) -> *const Vector {
+/// The lowest corner of the box around somebody.
+extern "win64" fn bottom(_: usize, to: &mut Vector) -> *const Vector {
     *to = [0.0; 3];
+    to
+}
+
+/// The highest corner of the box around somebody.
+extern "win64" fn top(actor: usize, to: &mut Vector) -> *const Vector {
+    *to = [0.0, 0.0, with(|it| stage::height(it.index(actor)))];
     to
 }
 
@@ -401,7 +407,7 @@ pub fn prepare(game: &mut Game) {
 
 /// The table of functions of an actor has these in place of others.
 pub const OF_ACTOR: [(usize, *const c_void); 3] =
-    [(0x3e0, caster_of as *const c_void), (0x498, corner as *const c_void), (0x4a0, corner as *const c_void)];
+    [(0x3e0, caster_of as *const c_void), (0x498, bottom as *const c_void), (0x4a0, top as *const c_void)];
 
 /// Something that a caster does.
 #[derive(Clone, Copy, Debug)]
