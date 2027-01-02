@@ -16,7 +16,9 @@ use glam::{Quat, Vec3, Vec4};
 use crate::{
     both::Both,
     original::bits,
-    original_actor::{self, Actor, Orders, PushOrders, field, find_bound, from_self, nothing, set_time, world_of, yes},
+    original_actor::{
+        self, Actor, Orders, PushOrders, field, find_bound, from_self, nothing, objects_of, set_time, world_of, yes,
+    },
     original_controller::{at, flag, stance},
     original_walker, theirs, worlds,
 };
@@ -124,6 +126,8 @@ impl Pair<'_> {
 pub struct People<'a> {
     pub pairs: Vec<Pair<'a>>,
     world: Box<Memory>,
+    /// What the bodies of things belong to.
+    _objects: Vec<Box<Memory>>,
     orders: Orders,
     pushes: PushOrders,
 }
@@ -135,10 +139,11 @@ impl<'a> People<'a> {
     pub fn new(both: &mut Both<'a>) -> Self {
         theirs::with_quality_of_people(&mut both.theirs);
         let world = world_of(&mut both.theirs);
-        Self { pairs: Vec::new(), world, orders: Orders::new(), pushes: PushOrders::new() }
+        let _objects = objects_of(&mut both.theirs);
+        Self { pairs: Vec::new(), world, _objects, orders: Orders::new(), pushes: PushOrders::new() }
     }
 
-    /// Adds somebody at a place, in meters.
+    /// Adds somebody at a place, in meters. Everything else has to be there before.
     pub fn add(&mut self, both: &mut Both<'a>, traits: &Traits, feet: Vec3) {
         /// Nobody pushes them.
         const IMMOVABLE: u32 = 1 << 14;

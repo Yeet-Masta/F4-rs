@@ -91,6 +91,26 @@ pub fn world_of(world: &mut World) -> Box<Memory> {
     memory
 }
 
+/// Gives each body of a world something that it belongs to, a `bhkNPCollisionObject` of which only the count of those who hold
+/// it is ever asked. Controllers do not push what belongs to nothing.
+pub fn objects_of(world: &mut World) -> Vec<Box<Memory>> {
+    const BODIES: usize = 0x20;
+    const BODY: usize = 0x90;
+    const OWNER: usize = 0x88;
+    const COUNT: usize = 0x08;
+    let mut objects = Vec::new();
+    // The first body is the world itself.
+    while world.body(objects.len() as u32 + 1).flags != 0 {
+        let mut object = Memory::new();
+        object.set(COUNT, 1_000_000_u32);
+        objects.push(object);
+        let bodies: *mut u8 = world.memory.get(BODIES);
+        // SAFETY: the body is there, as it was just read.
+        unsafe { bodies.add(objects.len() * BODY + OWNER).cast::<usize>().write(objects[objects.len() - 1].address()) };
+    }
+    objects
+}
+
 thread_local! {
     /// The `BSBound` that the next controller is made from.
     static BOUND: std::cell::RefCell<Box<Memory>> = std::cell::RefCell::new(Memory::new());
