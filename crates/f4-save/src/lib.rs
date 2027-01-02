@@ -43,6 +43,7 @@ pub mod projectile;
 pub mod quest;
 pub mod reference;
 pub mod scene;
+pub mod scripts;
 pub mod sky;
 pub mod state;
 

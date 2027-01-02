@@ -8,9 +8,11 @@ impl Machine {
     /// among the others.
     pub(super) fn sweep(&mut self, running: Option<&Stack>) -> Reached {
         let stacks = || self.stacks.values().chain(running);
-        let variables = stacks().flat_map(Stack::in_use);
-        let objects =
-            stacks().filter_map(Stack::requested).chain(self.nursery.objects()).chain(self.listeners.objects());
+        let returns = self.frozen.returns.iter().map(|(_, result)| result);
+        let variables = stacks().flat_map(Stack::in_use).chain(returns);
+        let loans = self.loans.iter().map(|loan| loan.object);
+        let objects = stacks().flat_map(|stack| [stack.requested(), stack.unbinds]).flatten();
+        let objects = objects.chain(self.nursery.objects()).chain(self.listeners.objects()).chain(loans);
         self.heap.sweep(variables, objects)
     }
 
@@ -19,9 +21,13 @@ impl Machine {
     /// Only objects of a class of the game itself can be taken off. A thing gets another one when a script asks for it.
     /// Those of other scripts stay until the thing is gone, as they may have something to remember.
     pub(super) fn free_unneeded(&mut self, surroundings: &impl Surroundings) {
-        if !self.heap.is_due() {
-            return;
+        if self.heap.is_due() {
+            self.free_all_unneeded(surroundings);
         }
+    }
+
+    /// As [`free_unneeded`](Self::free_unneeded), but now.
+    pub(super) fn free_all_unneeded(&mut self, surroundings: &impl Surroundings) {
         let reached = self.sweep(None);
         let Self { attached, heap, classes, .. } = self;
         attached.retain(|handle, objects| {

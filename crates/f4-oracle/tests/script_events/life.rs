@@ -1,34 +1,16 @@
 //! From the first property to the last event.
 
-use f4_core::random::Random;
-use f4_forms::{
-    FormId,
-    script::{Change, Property, Script, Value},
-};
+use f4_forms::script::{Change, Value};
 use f4_oracle::game::game;
-use f4_script::Handle;
 
 use super::{
     both::Argument,
     deeds::OURS,
     forms::{form, object, property, script},
     lamps,
+    play::{PLENTY, Play, base_of, things},
     world::{ALIAS, BASE_FORM, PERSON, QUEST, REFERENCE, Said, World},
 };
-
-/// More milliseconds than anything needs.
-const PLENTY: f32 = 1e6;
-
-/// The references of a test.
-fn things() -> Vec<FormId> {
-    let number = |index: u32| 0x1000 + index * 0x100;
-    (0..6).map(|index| form(number(index) | if index % 3 == 2 { PERSON } else { REFERENCE })).collect()
-}
-
-/// The form that a reference is one of.
-fn base_of(thing: FormId) -> FormId {
-    FormId(thing.0 & !0xff | 0x80_0000 | BASE_FORM)
-}
 
 /// Runs frames until nobody can go on, and ends all waits. Returns what happened.
 fn settle(world: &mut World<'_>) -> Vec<String> {
@@ -297,243 +279,11 @@ fn many_listen_to_one() {
     }
 }
 
-/// Makes up games.
-struct Play<'a, 'g> {
-    world: &'a mut World<'g>,
-    random: Random,
-    things: Vec<FormId>,
-    /// Those that get no more scripts. If their scripts have moved, they would get several at once, which has no fixed
-    /// order in the original. If they begin anew, it would matter when the original looks at what forms say, which never
-    /// changes in the game.
-    complete: Vec<FormId>,
-    /// The one whose lamp is the next of those that get something now. Every lamp is the next of only one, as the
-    /// original tells those who listen to the same in the order of their places in memory.
-    next: FormId,
-    /// Those that somebody may listen to.
-    sources: Vec<FormId>,
-    /// Whether scripts have moved. Then nobody begins to listen, and the other way round, as several could listen to one.
-    has_moved: bool,
-    calls: u32,
-}
-
-impl Play<'_, '_> {
-    fn below(&mut self, limit: usize) -> usize {
-        self.random.below(limit as u32) as usize
-    }
-
-    fn pick<T: Copy>(&mut self, from: &[T]) -> T {
-        from[self.below(from.len())]
-    }
-
-    fn change(&mut self) -> Change {
-        self.pick(&[Change::New, Change::Edited, Change::Edited, Change::Inherited, Change::Removed])
-    }
-
-    /// A value, which fits the property most of the time.
-    fn value(&mut self, name: &str) -> Value {
-        let thing = object(self.things[self.random.below(6) as usize]);
-        let number = self.below(50) as i32;
-        let wrong = self.below(12) == 0;
-        match name {
-            _ if wrong => Value::Number(0.5),
-            "Next" => object(self.next),
-            "Owner" | "Target" => {
-                if number == 0 {
-                    Value::Object(None)
-                } else {
-                    thing
-                }
-            }
-            "Steps" => Value::List((0..=number % 4).map(Value::Integer).collect()),
-            "Friends" => Value::List(vec![thing, Value::Object(None)]),
-            "Pair" => self.pair(),
-            "Pairs" => Value::List(vec![self.pair(), self.pair()]),
-            "Label" => Value::Text(["one", "two", ""][number as usize % 3].into()),
-            "Size" => Value::Number(number as f32 / 4.0),
-            "Lit" => Value::Bool(number % 2 == 0),
-            _ => Value::Integer(number),
-        }
-    }
-
-    fn pair(&mut self) -> Value {
-        if self.below(10) == 0 {
-            // Alone, as the original stops at such a member, and has no fixed order for them.
-            return Value::Struct(vec![property("who", Change::New, Value::Integer(1))]);
-        }
-        let mut members = Vec::new();
-        for name in ["x", "who", "f", "gone"] {
-            if self.below(3) > 0 {
-                let value = match name {
-                    "who" => object(self.pick(&self.things.clone())),
-                    "f" => Value::Number(2.5),
-                    _ => Value::Integer(self.below(9) as i32),
-                };
-                members.push(property(name, Change::New, value));
-            }
-        }
-        Value::Struct(members)
-    }
-
-    fn properties(&mut self) -> Vec<Property> {
-        const NAMES: [&str; 18] = [
-            "Level", "Owner", "Next", "Steps", "Friends", "Pair", "Pairs", "Label", "Size", "Lit", "Any", "Kind",
-            "Visits", "Tuned", "Weight", "Metal", "Count", "Target",
-        ];
-        let mut properties = Vec::new();
-        for name in NAMES {
-            if self.below(3) == 0 || name == "Next" && self.below(4) > 0 {
-                let (change, value) = (self.change(), self.value(name));
-                properties.push(property(name, change, value));
-            }
-        }
-        properties
-    }
-
-    fn some_script(&mut self, name: &str) -> Script {
-        let (change, properties) = (self.change(), self.properties());
-        script(name, change, properties)
-    }
-
-    /// Makes things up for this one from now on.
-    fn look_at(&mut self, thing: FormId) {
-        let index = self.things.iter().position(|&other| other == thing).unwrap();
-        self.next = self.things[(index + 1) % self.things.len()];
-    }
-
-    /// Gives a thing one more script, or other values for one that it has.
-    fn give(&mut self, thing: FormId) {
-        self.look_at(thing);
-        let name = self.pick(&["Lamp", "Lamp", "Heavy", "Switch", "Constant", "Lost"]);
-        let new = self.some_script(name);
-        let holds = self.below(4) == 0;
-        if holds {
-            self.world.hold();
-        }
-        self.world.load(thing, vec![new]);
-        self.world.attach(thing);
-        if holds {
-            if self.below(2) == 0 {
-                self.world.attach(thing);
-            }
-            self.world.fill();
-        }
-    }
-
-    fn step(&mut self) {
-        let is_heard = self.below(2) == 0 && !self.sources.is_empty();
-        let thing = self.pick(&if is_heard { self.sources.clone() } else { self.things.clone() });
-        match self.below(16) {
-            0 | 1 if self.complete.contains(&thing) => {}
-            0 | 1 => self.give(thing),
-            2 | 3 => {
-                let who = self.pick(&self.things.clone());
-                // It can have moved to another thing.
-                let is_there = self.below(2) == 0 && self.world.script(who, "ObjectReference").is_some();
-                let thing_said = Said::Thing(Handle::Form(who), "ObjectReference");
-                let who = if is_there { thing_said } else { Said::Nothing };
-                let wanted = self.pick(&[None, None, Some("Lamp"), Some("Switch")]);
-                let number = self.below(9) as i32;
-                self.world.send(thing, "OnActivate", &[who, Said::Integer(number)], wanted);
-            }
-            4 => self.world.send(thing, "OnLoad", &[], None),
-            5 => self.world.send(thing, "OnText", &[Said::Text("text")], None),
-            // These have what the functions do not take.
-            6 => self.world.send(thing, "OnText", &[Said::Integer(1)], None),
-            7 => self.world.send(thing, "OnDeath", &[Said::Integer(1)], None),
-            8 => {
-                self.complete.push(thing);
-                self.world.reset(thing);
-            }
-            9..=13 => {
-                let class = if self.world.script(thing, "Lamp").is_some() { "Lamp" } else { "Heavy" };
-                let function = if is_heard {
-                    self.pick(&["Blink", "Blink", "Blink", "BlinkEmpty"])
-                } else {
-                    self.pick(&["Listen", "Listen", "ListenAgain", "ListenToNobody", "Forget", "ForgetAll", "Ring"])
-                };
-                // A call from outside finds the first script that fits, and the other one would listen as well.
-                let Some(lamp) = self.world.script(thing, class) else { return };
-                if self.world.both.machine.objects_on(Handle::Form(thing)).iter().any(|&other| {
-                    other != lamp.ours
-                        && self
-                            .world
-                            .both
-                            .machine
-                            .class_of(other)
-                            .is_some_and(|name| ["Lamp", "Heavy"].iter().any(|one| name.eq_ignore_ascii_case(one)))
-                }) {
-                    return;
-                }
-                if self.has_moved && function.starts_with("Listen") {
-                    return;
-                }
-                if function.starts_with("Listen") {
-                    self.look_at(thing);
-                    self.sources.push(self.next);
-                }
-                self.calls += 1;
-                let arguments = [Argument::Text("someone"), Argument::Integer(self.below(9) as i32)];
-                self.world.both.start(self.calls, class, Some(lamp), function, &arguments);
-            }
-            14 => {
-                let to = self.pick(&self.things.clone());
-                if to != thing && self.sources.is_empty() {
-                    self.world.move_scripts(thing, to);
-                    self.complete.extend([thing, to]);
-                    self.has_moved = true;
-                    // Otherwise the property that is set first decides which one it gets.
-                    self.world.both.object("ObjectReference", Some(thing.0));
-                }
-            }
-            _ => {
-                if let Some(stack) = OURS.with_borrow(|diary| diary.waiting.first().copied()) {
-                    self.world.both.end_wait(stack, Argument::Integer(4));
-                }
-            }
-        }
-    }
-}
-
 /// Plays one game for 60 frames. Returns what happened.
 fn play(seed: u32) -> Vec<String> {
     let mut game = game();
-    let mut world = World::new(&mut game, lamps::files());
-    let things = things();
-    for &thing in &things {
-        world.both.object("ObjectReference", Some(thing.0));
-    }
-    let mut play = Play {
-        world: &mut world,
-        random: Random::new(seed),
-        things: things.clone(),
-        complete: Vec::new(),
-        next: things[0],
-        sources: Vec::new(),
-        has_moved: false,
-        calls: 0,
-    };
-    // The next of each is there first.
-    for &thing in things.iter().rev() {
-        play.look_at(thing);
-        if play.below(4) > 0 {
-            let name = play.pick(&["Lamp", "Lamp", "Heavy", "Switch"]);
-            let script = play.some_script(name);
-            play.world.load(base_of(thing), vec![script]);
-        }
-        play.world.attach(thing);
-    }
-    play.world.both.set_tick(1);
-    let mut events = Vec::new();
-    for frame in 0..60 {
-        for _ in 0..play.below(6) {
-            play.step();
-        }
-        // In between, it would matter that the original looks at the clock once more.
-        let budget = play.pick(&[0.0, PLENTY]);
-        events.extend(play.world.both.frame(budget, budget).events);
-        play.world.compare(&things, &lamps::SCRIPTS, &format!("frame {frame} of {seed}"));
-    }
-    events
+    let mut play = Play::begin(&mut game, seed);
+    (0..60).flat_map(|frame| play.frame(&format!("frame {frame} of {seed}"))).collect()
 }
 
 #[test]

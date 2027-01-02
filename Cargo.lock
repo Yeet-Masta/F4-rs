@@ -862,6 +862,7 @@ dependencies = [
  "f4-core",
  "f4-formats",
  "f4-forms",
+ "f4-save",
  "slotmap",
  "thiserror 2.0.27",
 ]
