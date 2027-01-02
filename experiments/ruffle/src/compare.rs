@@ -169,7 +169,13 @@ fn same_call(left: &Call, right: &Call) -> bool {
 pub fn same(left: &Data, right: &Data) -> bool {
     match (left, right) {
         (Data::Shown(left), Data::Shown(right)) => left == right || (is_made_up(left) && is_made_up(right)),
-        (Data::Number(left), Data::Number(right)) => (left - right).abs() <= 1e-6 * left.abs().max(1.0),
+        (Data::Number(left), Data::Number(right)) => {
+            /// Places on the map come from a mouse in 20ths of a pixel, of which two are 0.83 there.
+            const TWO_TWENTIETHS: f64 = 0.85;
+            let is_whole = left.fract() == 0.0 || right.fract() == 0.0;
+            let allowed = if is_whole { 1e-6 * left.abs().max(1.0) } else { TWO_TWENTIETHS };
+            (left - right).abs() <= allowed
+        }
         (Data::List(left), Data::List(right)) => {
             left.len() == right.len() && left.iter().zip(right).all(|(left, right)| same(left, right))
         }

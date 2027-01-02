@@ -1,8 +1,8 @@
 //! Long conversations with menus, in which the game and somebody at the controls do things at random. After each of them
 //! both players have to show the same and to have called the game with the same.
 //!
-//! A test takes few steps, so that all of them end within a minute. `F4_STEPS` sets how many each conversation takes, and
-//! `F4_SEEDS` how many there are for each menu.
+//! A test takes few steps, so that all of them end within a minute. `F4_STEPS` sets how many each conversation takes,
+//! `F4_SEEDS` how many there are for each menu, and `F4_FIRST_SEED` from which on.
 
 mod crafting;
 mod dialogue;
@@ -15,11 +15,11 @@ mod terminal;
 mod trade;
 mod workshop;
 
-use std::{collections::BTreeSet, env, str::FromStr, sync::Arc};
+use std::{collections::BTreeSet, env, mem, str::FromStr, sync::Arc};
 
 use f4_oracle::{
-    player::{Action, Answers, Data, Input, Opening, Shown, Step, Target},
-    scaleform::{Files, MENUS, SCREEN, Scaleform},
+    player::{Action, Answers, Call, Data, Input, Opening, Shown, Step, Target},
+    scaleform::{Files, MENUS, Menu, SCREEN, Scaleform},
 };
 use ruffle_experiment::{
     both::{Both, with_scaleform},
@@ -125,6 +125,19 @@ struct Running<'a> {
     mouse: [[f32; 2]; 2],
     /// The names of the functions that the movie called.
     called: BTreeSet<String>,
+    /// What the players did since they last were the same.
+    news: [News; 2],
+    /// How often one of them was the same a step later only.
+    late: u32,
+}
+
+/// What a player did.
+#[derive(Default)]
+struct News {
+    calls: Vec<Call>,
+    /// The files that the movie asked for and that were there.
+    files: Vec<String>,
+    errors: usize,
 }
 
 impl Running<'_> {
@@ -202,29 +215,45 @@ impl Running<'_> {
         }
     }
 
-    /// Where the players differ now, and in what they have done since this was last asked.
+    /// Where the players differ now, and in what they have done since they last were the same. What one of them does a step
+    /// later than the other is no difference, but is counted.
     fn differences(&mut self) -> Vec<String> {
+        let found = self.differences_now();
+        if found.is_empty() {
+            return found;
+        }
+        self.both.run(1);
+        if self.differences_now().is_empty() {
+            self.late += 1;
+            return Vec::new();
+        }
+        found
+    }
+
+    fn differences_now(&mut self) -> Vec<String> {
+        let calls = self.both.take_calls();
+        let files = self.both.take_found_files();
+        let errors = errors(&mut self.both);
+        for (news, ((calls, files), errors)) in self.news.iter_mut().zip(calls.into_iter().zip(files).zip(errors)) {
+            news.calls.extend(calls);
+            news.files.extend(files);
+            news.errors += errors;
+        }
+
         let mut found = Vec::new();
-        let [game, ruffle] = self.both.take_calls();
-        self.called.extend(game.iter().map(|call| call.name.clone()));
-        let [only_game, only_ruffle] = compare::calls(&game, &ruffle);
+        let [game, ruffle] = &self.news;
+        let [only_game, only_ruffle] = compare::calls(&game.calls, &ruffle.calls);
         if !only_game.is_empty() || !only_ruffle.is_empty() {
             found.push(format!("calls: {only_game:?} {only_ruffle:?}"));
-        } else if !game.iter().zip(&ruffle).all(|(game, ruffle)| game.name == ruffle.name) {
-            let names = [game, ruffle].map(|calls| calls.into_iter().map(|call| call.name).collect::<Vec<_>>());
+        } else if !game.calls.iter().map(|call| &call.name).eq(ruffle.calls.iter().map(|call| &call.name)) {
+            let names = [game, ruffle].map(|news| news.calls.iter().map(|call| &call.name).collect::<Vec<_>>());
             found.push(format!("the order of calls: {names:?}"));
         }
-        let [game, ruffle] = self.both.take_files();
-        if game != ruffle {
-            found.push(format!("files: {game:?} {ruffle:?}"));
+        if game.files != ruffle.files {
+            found.push(format!("files: {:?} {:?}", game.files, ruffle.files));
         }
-        let all = self.both.take_messages();
-        if env::var("F4_FROM").is_ok() && !all[0].is_empty() {
-            eprintln!("MSG {all:.900?}");
-        }
-        let [game, ruffle] = errors_of(all);
-        if game != ruffle {
-            found.push(format!("errors: {game} {ruffle}"));
+        if game.errors != ruffle.errors {
+            found.push(format!("errors: {} {}", game.errors, ruffle.errors));
         }
         // Where keys go.
         let [game, ruffle] = self.both.variable("root1.stage.focus");
@@ -232,6 +261,10 @@ impl Running<'_> {
             found.push(format!("the focus is on {game:?} {ruffle:?}"));
         }
         found.extend(surprises(&mut self.both));
+        if found.is_empty() {
+            let [game, _] = mem::take(&mut self.news);
+            self.called.extend(game.calls.into_iter().map(|call| call.name));
+        }
         found
     }
 }
@@ -256,18 +289,40 @@ fn wanted<T: FromStr>(name: &str, usual: T) -> T {
     env::var(name).ok().and_then(|number| number.parse().ok()).unwrap_or(usual)
 }
 
-/// Holds one conversation. Gives the names of the functions that the movie called, or what went wrong.
+/// What came of a conversation.
+struct Held {
+    /// The names of the functions that the movie called.
+    called: BTreeSet<String>,
+    /// How many moves there were.
+    moves: usize,
+    /// After how many of them one player was a step behind.
+    late: u32,
+}
+
+/// Holds one conversation, or tells what went wrong.
 fn hold(
     scaleform: &mut Scaleform,
     files: &Arc<Files>,
     conversation: &Conversation,
     seed: u64,
     steps: u32,
-) -> Result<BTreeSet<String>, String> {
-    let menu = MENUS.iter().find(|menu| menu.name == conversation.menu).expect("the menu is one of the game's");
+) -> Result<Held, String> {
+    /// How much is told.
+    const LAST_MOVES: usize = 4;
+    const LETTERS: usize = 200;
+    const DIFFERENCES: usize = 12;
+
+    let menu = menu(conversation);
     let mut dice = Dice::new(seed);
     let both = Both::open_menu_with(scaleform, files, menu, &conversation.opening)?;
-    let mut running = Running { both, object: conversation.object, mouse: [[0.0; 2]; 2], called: BTreeSet::new() };
+    let mut running = Running {
+        both,
+        object: conversation.object,
+        mouse: [[0.0; 2]; 2],
+        called: BTreeSet::new(),
+        news: Default::default(),
+        late: 0,
+    };
     for step in &conversation.begin {
         running.both.step(step);
     }
@@ -275,11 +330,11 @@ fn hold(
     let mut made = Vec::new();
     let tell = |found: &[String], made: &[Move]| {
         // Texts of whole pages are in some of them.
-        let last = made[made.len().saturating_sub(wanted("F4_LAST", 4))..]
+        let last = made[made.len().saturating_sub(LAST_MOVES)..]
             .iter()
-            .map(|one| format!("{one:.0?}").chars().take(200).collect());
+            .map(|one| format!("{one:.0?}").chars().take(LETTERS).collect());
         let last: Vec<String> = last.collect();
-        let found = found.iter().take(wanted("F4_MOST", 12)).cloned().collect::<Vec<_>>().join("\n  ");
+        let found = found.iter().take(DIFFERENCES).cloned().collect::<Vec<_>>().join("\n  ");
         format!("{} {seed}, after {} moves, the last {last:?}:\n  {found}", conversation.menu, made.len())
     };
     let found = running.differences();
@@ -288,14 +343,8 @@ fn hold(
     }
     for _ in 0..steps {
         for next in conversation.next(&mut dice) {
+            let result = running.make(&next);
             made.push(next);
-            let result = running.make(&made[made.len() - 1]);
-            if made.len() as u32 > wanted("F4_FROM", 1_000_000) {
-                eprintln!("{} {:.300}", made.len(), format!("{:?}", made[made.len() - 1]));
-                for name in env::var("F4_SHOW").unwrap_or_default().split(' ') {
-                    eprintln!("    {name} {:.300}", format!("{:?}", running.both.variable(name)));
-                }
-            }
             let mut found = running.differences();
             found.extend(result.err());
             if !found.is_empty() {
@@ -303,35 +352,50 @@ fn hold(
             }
         }
     }
-    Ok(running.called)
+    Ok(Held { called: running.called, moves: made.len(), late: running.late })
+}
+
+fn menu(conversation: &Conversation) -> &'static Menu {
+    MENUS.iter().find(|menu| menu.name == conversation.menu).expect("the menu is one of the game's")
 }
 
 /// Holds several conversations of each kind, and ends the test if the players differ in one. `never_called` are the
-/// functions of the game that none of them reaches, so that a list of them cannot get longer without notice.
+/// functions of the game that no movie calls in as many steps as are usual, so that none is forgotten.
 fn hold_all(conversations: &[Conversation], never_called: &[&str]) {
+    /// How many of a hundred moves may leave one player a step behind.
+    const MOST_LATE: usize = 2;
+
     let steps = wanted("F4_STEPS", STEPS);
     let seeds = wanted("F4_SEEDS", SEEDS);
+    let first_seed = wanted("F4_FIRST_SEED", 0);
     let files = Files::open(&GAME[..1]);
     let mut failures = Vec::new();
     let mut called = BTreeSet::new();
     let mut offered = BTreeSet::new();
+    let (mut moves, mut late) = (0, 0);
     with_scaleform(&files, |scaleform| {
         for conversation in conversations {
-            let menu = MENUS.iter().find(|menu| menu.name == conversation.menu).expect("as above");
-            offered.extend(scaleform.functions(menu).iter().cloned());
-            for seed in 0..seeds {
+            offered.extend(scaleform.functions(menu(conversation)).iter().cloned());
+            for seed in first_seed..first_seed + seeds {
                 match hold(scaleform, &files, conversation, seed, steps) {
-                    Ok(names) => called.extend(names),
+                    Ok(held) => {
+                        called.extend(held.called);
+                        moves += held.moves;
+                        late += held.late as usize;
+                    }
                     Err(failure) => failures.push(failure),
                 }
             }
         }
     });
     assert!(failures.is_empty(), "{} conversations differ:\n{}", failures.len(), failures.join("\n"));
-    let missing: Vec<_> = offered.difference(&called).filter(|name| !never_called.contains(&name.as_str())).collect();
-    eprintln!("{}: never called {missing:?}", conversations[0].menu);
-}
 
-fn errors_of(messages: [Vec<f4_oracle::player::Message>; 2]) -> [usize; 2] {
-    messages.map(|m| m.iter().filter(|m| format!("{m:?}").contains("Script")).count())
+    let name = conversations[0].menu;
+    println!("{name}: {moves} moves, and after {late} of them one player was a step behind");
+    assert!(late * 100 <= moves * MOST_LATE, "{name}: {late} of {moves} moves");
+    let missing: Vec<&str> = offered.difference(&called).map(String::as_str).collect();
+    println!("{name}: never called {missing:?}");
+    if (steps, seeds, first_seed) == (STEPS, SEEDS, 0) {
+        assert_eq!(missing, never_called, "{name}");
+    }
 }

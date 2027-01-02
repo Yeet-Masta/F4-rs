@@ -550,6 +550,11 @@ package {
             }
         }
 
+        /** Shows or hides the box of `watchMouse`. */
+        public function showTarget(isShown:Boolean):void {
+            getChildByName("target").visible = isShown;
+        }
+
         private var events:Array = [];
 
         private function remember(event:Event):void {
@@ -679,6 +684,101 @@ package {
                 removeChild(made);
             }
             return results;
+        }
+
+        private var turned:Array = [];
+
+        /** Shows boxes of some sizes at some places, which say where the mouse is on them. */
+        public function makeTurned():void {
+            for each (var scale:Number in [1, 0.6945, 2.4, 0.1234, -1.3]) {
+                for each (var angle:Number in [0, 30]) {
+                    var outer:Sprite = box("outer", 0, 0, 10, 10);
+                    outer.x = 100.35;
+                    outer.y = 77.7;
+                    outer.scaleX = outer.scaleY = scale;
+                    outer.rotation = angle;
+                    addChild(outer);
+                    turned.push(outer);
+                }
+            }
+        }
+
+        /** Where the mouse is on them. */
+        public function miceOnTurned():Array {
+            return turned.map(function(made:Sprite, index:int, all:Array):Array {
+                return [made.mouseX, made.mouseY];
+            });
+        }
+
+        /** Which letters are at places of a text. */
+        public function lettersAt(font:String, size:Number):Array {
+            var results:Array = [];
+            var field:TextField = new TextField();
+            field.defaultTextFormat = new TextFormat(font, size);
+            field.embedFonts = true;
+            field.multiline = field.wordWrap = true;
+            field.width = 200;
+            field.height = 100;
+            addChild(field);
+            field.text = "0xF4A0 one\ntwo ,;. three four five six seven\n\nnine ten eleven twelve";
+            for (var y:Number = -1; y < 155; y += 1.3) {
+                if (y > 105 && field.length > 10) {
+                    field.text = "ab\ncd";
+                }
+                for (var x:Number = -3; x < 205; x += 13.7) {
+                    results.push([x, y, field.getCharIndexAtPoint(x, y), field.getLineIndexAtPoint(x, y)]);
+                }
+            }
+            removeChild(field);
+            return results;
+        }
+
+        /** Which sizes boxes have after they were set, whatever their shape and place. */
+        public function sizesBack():Array {
+            var results:Array = [];
+            for each (var start:Number in [0, -3.35, 10.05]) {
+                for each (var size:Number in [1, 10, 151, 33.35, 417.95]) {
+                    for each (var place:Number in [0, 7.35, 122.45]) {
+                        var made:Sprite = new Sprite();
+                        var inner:Sprite = box("inner", 3, 5, 100, 100);
+                        inner.x = inner.y = start;
+                        inner.scaleX = inner.scaleY = size / 77;
+                        made.addChild(inner);
+                        made.x = made.y = place;
+                        addChild(made);
+                        for each (var wanted:Number in [505.3, 27.8, 99.95, 1.05, 333.35, 700]) {
+                            made.height = wanted;
+                            results.push([start, size, place, wanted, made.height, made.scaleY]);
+                        }
+                        removeChild(made);
+                    }
+                }
+            }
+            return results;
+        }
+
+        /** Shows a box with a line around it, as thick as is wanted. */
+        public function makeLined(thickness:Number, scale:Number, isFilled:Boolean):void {
+            if (scene) {
+                removeChild(scene);
+            } else {
+                stage.addEventListener("mouseMove", function(event:Object):void {
+                    hitName = event.target == stage ? "stage" : event.target.name;
+                });
+            }
+            scene = new Sprite();
+            scene.name = "scene";
+            addChild(scene);
+            var lined:Sprite = new Sprite();
+            lined.name = "lined";
+            lined.graphics.lineStyle(thickness);
+            if (isFilled) {
+                lined.graphics.beginFill(0);
+            }
+            lined.graphics.drawRect(0, 0, 100, 100);
+            lined.x = lined.y = 100;
+            lined.scaleX = lined.scaleY = scale;
+            scene.addChild(lined);
         }
 
         private var lost:int = 0;

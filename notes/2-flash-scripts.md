@@ -1,7 +1,28 @@
 # 2-flash-scripts (draft, the machine can vanish)
 ```diff
+diff --git a/core/src/avm2/globals/flash/display/Loader.as b/core/src/avm2/globals/flash/display/Loader.as
+index 2c9bae161..13b35714e 100644
+--- a/core/src/avm2/globals/flash/display/Loader.as
++++ b/core/src/avm2/globals/flash/display/Loader.as
+@@ -1,5 +1,4 @@
+ package flash.display {
+-    import __ruffle__.stub_method;
+ 
+     import flash.display.LoaderInfo;
+     import flash.display.DisplayObject;
+@@ -32,9 +31,7 @@ package flash.display {
+         [API("662")]
+         public native function unloadAndStop(gc:Boolean = true):void;
+ 
+-        public function close():void {
+-            stub_method("flash.display.Loader", "close");
+-        }
++        public native function close():void;
+ 
+         override public function addChild(child:DisplayObject):DisplayObject {
+             throw new IllegalOperationError("Error #2069: The Loader class does not implement this method.", 2069);
 diff --git a/core/src/avm2/globals/flash/display/display_object.rs b/core/src/avm2/globals/flash/display/display_object.rs
-index 682d9ebb5..54745d874 100644
+index 682d9ebb5..4603bc3d9 100644
 --- a/core/src/avm2/globals/flash/display/display_object.rs
 +++ b/core/src/avm2/globals/flash/display/display_object.rs
 @@ -22,6 +22,7 @@ use crate::context::UpdateContext;
@@ -81,7 +102,7 @@ index 682d9ebb5..54745d874 100644
          if let Some(new_filters) = new_filters {
              if let Some(filters_storage) = new_filters.as_array_storage() {
                  let filter_class_object = activation.avm2().classes().bitmapfilter;
-@@ -387,6 +401,13 @@ pub fn get_x<'gc>(
+@@ -387,6 +401,17 @@ pub fn get_x<'gc>(
      Ok(Value::Undefined)
  }
  
@@ -89,13 +110,17 @@ index 682d9ebb5..54745d874 100644
 +fn place_of(object: DisplayObject<'_>, pixels: f64) -> Twips {
 +    let twips = pixels * f64::from(Twips::TWIPS_PER_PIXEL);
 +    let is_text = object.as_edit_text().is_some();
-+    Twips::new(if is_text { twips.round() } else { twips.floor() } as i32)
++    Twips::new(if is_text {
++        twips.round()
++    } else {
++        twips.floor()
++    } as i32)
 +}
 +
  /// Implements `x`'s setter.
  pub fn set_x<'gc>(
      _activation: &mut Activation<'_, 'gc>,
-@@ -401,7 +422,7 @@ pub fn set_x<'gc>(
+@@ -401,7 +426,7 @@ pub fn set_x<'gc>(
          if x.is_nan() {
              return Ok(Value::Undefined);
          }
@@ -104,7 +129,7 @@ index 682d9ebb5..54745d874 100644
      }
  
      Ok(Value::Undefined)
-@@ -436,7 +457,7 @@ pub fn set_y<'gc>(
+@@ -436,7 +461,7 @@ pub fn set_y<'gc>(
          if y.is_nan() {
              return Ok(Value::Undefined);
          }
@@ -113,7 +138,7 @@ index 682d9ebb5..54745d874 100644
      }
  
      Ok(Value::Undefined)
-@@ -554,7 +575,7 @@ pub fn get_rotation<'gc>(
+@@ -554,7 +579,7 @@ pub fn get_rotation<'gc>(
      let this = this.as_object().unwrap();
  
      if let Some(dobj) = this.as_display_object() {
@@ -122,6 +147,56 @@ index 682d9ebb5..54745d874 100644
      }
  
      Ok(Value::Undefined)
+diff --git a/core/src/avm2/globals/flash/display/loader.rs b/core/src/avm2/globals/flash/display/loader.rs
+index d9f22f161..ff3757990 100644
+--- a/core/src/avm2/globals/flash/display/loader.rs
++++ b/core/src/avm2/globals/flash/display/loader.rs
+@@ -84,16 +84,8 @@ pub fn load<'gc>(
+         return Err(make_error_2146(activation, "Loader.load"));
+     }
+ 
+-    if loader_info.init_event_fired() {
+-        // FIXME: When calling load/loadBytes, then calling load/loadBytes again
+-        // before the `init` event is fired, the first load is cancelled.
+-        avm2_stub_method!(
+-            activation,
+-            "flash.display.Loader",
+-            "load",
+-            "reusing a Loader"
+-        );
+-    }
++    // The first load is cancelled if it has not got anything yet.
++    activation.context.load_manager.close(loader_info);
+ 
+     // Unload the loader, in case something was already loaded.
+     loader_info.unload(activation.context);
+@@ -319,6 +311,26 @@ pub fn load_bytes<'gc>(
+     Ok(Value::Undefined)
+ }
+ 
++/// Implements `Loader.close`
++pub fn close<'gc>(
++    activation: &mut Activation<'_, 'gc>,
++    this: Value<'gc>,
++    _args: FunctionArgs<'_, 'gc>,
++) -> Result<Value<'gc>, Error<'gc>> {
++    let loader_info = this
++        .as_object()
++        .unwrap()
++        .get_slot(loader_slots::_CONTENT_LOADER_INFO)
++        .as_object()
++        .unwrap();
++
++    let loader_info = loader_info.as_loader_info_object().unwrap();
++
++    activation.context.load_manager.close(loader_info);
++
++    Ok(Value::Undefined)
++}
++
+ pub fn unload<'gc>(
+     activation: &mut Activation<'_, 'gc>,
+     this: Value<'gc>,
 diff --git a/core/src/avm2/globals/flash/display/movie_clip.rs b/core/src/avm2/globals/flash/display/movie_clip.rs
 index faafe9aa6..84414e46d 100644
 --- a/core/src/avm2/globals/flash/display/movie_clip.rs
@@ -159,10 +234,10 @@ index faafe9aa6..84414e46d 100644
  
      if frame == 0 && mc.is_executing_avm2_frame_script() {
 diff --git a/core/src/avm2/globals/flash/text/text_field.rs b/core/src/avm2/globals/flash/text/text_field.rs
-index afe76edc3..a70e8722d 100644
+index afe76edc3..63a72761f 100644
 --- a/core/src/avm2/globals/flash/text/text_field.rs
 +++ b/core/src/avm2/globals/flash/text/text_field.rs
-@@ -10,7 +10,7 @@ use crate::avm2::value::Value;
+@@ -10,10 +10,10 @@ use crate::avm2::value::Value;
  use crate::avm2::{ArrayObject, Avm2StrRepresentable, Error};
  use crate::display_object::{AutoSizeMode, EditText, TextSelection};
  use crate::html::TextFormat;
@@ -170,7 +245,11 @@ index afe76edc3..a70e8722d 100644
 +use crate::string::{AvmString, WStr, WString};
  use crate::{avm2_stub_getter, avm2_stub_setter};
  use ruffle_macros::istr;
- use swf::{Color, Point};
+-use swf::{Color, Point};
++use swf::{Color, Point, Twips};
+ 
+ pub fn text_field_allocator<'gc>(
+     class: ClassObject<'gc>,
 @@ -547,7 +547,7 @@ pub fn set_text<'gc>(
      {
          let text = args.get_string_non_null(activation, 0, "text")?;
@@ -210,6 +289,57 @@ index afe76edc3..a70e8722d 100644
              activation.context,
          );
      }
+@@ -1601,6 +1606,13 @@ pub fn get_line_index_of_char<'gc>(
+     }
+ }
+ 
++/// The point at the nearest twip.
++fn point_of(x: f64, y: f64) -> Point<Twips> {
++    let twips =
++        |pixels: f64| Twips::new((pixels * f64::from(Twips::TWIPS_PER_PIXEL)).round() as i32);
++    Point::new(twips(x), twips(y))
++}
++
+ pub fn get_char_index_at_point<'gc>(
+     _activation: &mut Activation<'_, 'gc>,
+     this: Value<'gc>,
+@@ -1615,11 +1627,10 @@ pub fn get_char_index_at_point<'gc>(
+         return Ok(Value::Undefined);
+     };
+ 
+-    // No idea why FP does this weird 1px translation...
+-    let x = args.get_f64(0) + 1.0;
++    let x = args.get_f64(0);
+     let y = args.get_f64(1);
+ 
+-    if let Some(index) = this.char_index_at_point(Point::from_pixels(x, y)) {
++    if let Some(index) = this.char_index_at_point(point_of(x, y)) {
+         Ok(Value::from_usize_lossy(index))
+     } else {
+         Ok(Value::Number(-1f64))
+@@ -1640,11 +1651,10 @@ pub fn get_line_index_at_point<'gc>(
+         return Ok(Value::Undefined);
+     };
+ 
+-    // No idea why FP does this weird 1px translation...
+-    let x = args.get_f64(0) + 1.0;
++    let x = args.get_f64(0);
+     let y = args.get_f64(1);
+ 
+-    if let Some(index) = this.line_index_at_point(Point::from_pixels(x, y)) {
++    if let Some(index) = this.line_index_at_point(point_of(x, y)) {
+         Ok(Value::from_usize_lossy(index))
+     } else {
+         Ok(Value::Number(-1f64))
+@@ -1726,7 +1736,7 @@ pub fn get_char_boundaries<'gc>(
+         return Ok(Value::Null);
+     };
+ 
+-    if bounds.width() == swf::Twips::ZERO {
++    if bounds.width() == Twips::ZERO {
+         return Ok(Value::Null);
+     }
+ 
 diff --git a/core/src/avm2/namespace.rs b/core/src/avm2/namespace.rs
 index 7529ef77e..6a302645f 100644
 --- a/core/src/avm2/namespace.rs
@@ -357,7 +487,7 @@ index 26cbab19e..ba6b66f07 100644
          for slot in new_slots {
              if let Some(slot) = slot {
 diff --git a/core/src/context.rs b/core/src/context.rs
-index 3583c3852..93a154861 100644
+index 3583c3852..89cb87221 100644
 --- a/core/src/context.rs
 +++ b/core/src/context.rs
 @@ -28,7 +28,7 @@ use crate::focus_tracker::FocusTracker;
@@ -369,7 +499,17 @@ index 3583c3852..93a154861 100644
  use crate::local_connection::LocalConnections;
  use crate::net_connection::NetConnections;
  use crate::orphan_manager::OrphanManager;
-@@ -193,6 +193,9 @@ pub struct UpdateContext<'gc> {
+@@ -144,6 +144,9 @@ pub struct UpdateContext<'gc> {
+     /// The location of the mouse when it was last over the player.
+     pub mouse_position: &'gc Point<Twips>,
+ 
++    /// The same position in twips, which can be between two of them.
++    pub exact_mouse_position: [f64; 2],
++
+     /// The object being dragged via a `startDrag` action.
+     pub drag_object: &'gc mut Option<crate::player::DragObject<'gc>>,
+ 
+@@ -193,6 +196,9 @@ pub struct UpdateContext<'gc> {
      /// The instant at which the current update started.
      pub update_start: Instant,
  
@@ -380,7 +520,7 @@ index 3583c3852..93a154861 100644
      /// is raised. This defaults to 15 seconds but can be changed.
      pub max_execution_duration: Duration,
 diff --git a/core/src/display_object.rs b/core/src/display_object.rs
-index f87acee4e..f38afc2f7 100644
+index f87acee4e..ffea17c2c 100644
 --- a/core/src/display_object.rs
 +++ b/core/src/display_object.rs
 @@ -532,6 +532,12 @@ impl<'gc> DisplayObjectBase<'gc> {
@@ -396,7 +536,135 @@ index f87acee4e..f38afc2f7 100644
      fn rotation(&self) -> Degrees {
          self.cache_scale_rotation();
          // Normalize into the range of [-180, 180].
-@@ -1577,26 +1583,11 @@ pub trait TDisplayObject<'gc>:
+@@ -1298,6 +1304,56 @@ pub fn apply_standard_mask_and_scroll<'gc, F>(
+     }
+ }
+ 
++/// The matrix for lines around shapes if they can be hit. In ActionScript 3, Scaleform looks at fills only.
++fn lines_to_hit<'a>(object: DisplayObject<'_>, local_matrix: &'a Matrix) -> Option<&'a Matrix> {
++    (!object.movie().is_action_script_3()).then_some(local_matrix)
++}
++
++/// A matrix whose place is not in whole twips.
++pub struct ExactMatrix {
++    a: f64,
++    b: f64,
++    c: f64,
++    d: f64,
++    tx: f64,
++    ty: f64,
++}
++
++impl From<Matrix> for ExactMatrix {
++    fn from(matrix: Matrix) -> Self {
++        Self {
++            a: matrix.a.into(),
++            b: matrix.b.into(),
++            c: matrix.c.into(),
++            d: matrix.d.into(),
++            tx: matrix.tx.get().into(),
++            ty: matrix.ty.get().into(),
++        }
++    }
++}
++
++impl ExactMatrix {
++    fn apply(&self, x: Twips, y: Twips) -> [f64; 2] {
++        let [x, y] = [f64::from(x.get()), f64::from(y.get())];
++        [
++            self.a * x + self.c * y + self.tx,
++            self.b * x + self.d * y + self.ty,
++        ]
++    }
++
++    /// The matrix of something in what this one is the matrix of.
++    fn then(&self, inner: &Self) -> Self {
++        Self {
++            a: self.a * inner.a + self.c * inner.b,
++            b: self.b * inner.a + self.d * inner.b,
++            c: self.a * inner.c + self.c * inner.d,
++            d: self.b * inner.c + self.d * inner.d,
++            tx: self.a * inner.tx + self.c * inner.ty + self.tx,
++            ty: self.b * inner.tx + self.d * inner.ty + self.ty,
++        }
++    }
++}
++
+ #[enum_trait_object(
+     #[derive(Clone, Collect, Debug, Copy)]
+     #[collect(no_drop)]
+@@ -1438,6 +1494,70 @@ pub trait TDisplayObject<'gc>:
+         bounds
+     }
+ 
++    /// The width and height of this object and what is in it, before it is scaled, in pixels. Nothing is rounded, as
++    /// scripts set sizes, read them back and compare, which Scaleform lets come out even.
++    #[no_dynamic]
++    fn unscaled_size(self) -> [f64; 2] {
++        let [x_min, y_min, x_max, y_max] = self.edges(Matrix::IDENTITY).unwrap_or_default();
++        [x_max - x_min, y_max - y_min].map(|size| size / f64::from(Twips::TWIPS_PER_PIXEL))
++    }
++
++    /// The same as it is scaled now, in whole twips.
++    #[no_dynamic]
++    fn scaled_size(self) -> [f64; 2] {
++        let edges = self.edges(self.base().matrix()).unwrap_or_default();
++        let [x_min, y_min, x_max, y_max] = edges;
++        [x_max - x_min, y_max - y_min].map(|size| {
++            Twips::new(size.round_ties_even() as i32).to_pixels()
++        })
++    }
++
++    /// The edges from the left, the top, the right and the bottom, in twips, or nothing if there is nothing in it.
++    #[no_dynamic]
++    fn edges(self, matrix: Matrix) -> Option<[f64; 4]> {
++        let mut edges = None;
++        self.add_edges(&ExactMatrix::from(matrix), BoundsMode::Script, &mut edges);
++        edges
++    }
++
++    #[no_dynamic]
++    fn add_edges(self, matrix: &ExactMatrix, mode: BoundsMode, edges: &mut Option<[f64; 4]>) {
++        let mut add = |bounds: Rectangle<Twips>| {
++            if !bounds.is_valid() {
++                return;
++            }
++            for x in [bounds.x_min, bounds.x_max] {
++                for y in [bounds.y_min, bounds.y_max] {
++                    let [x, y] = matrix.apply(x, y);
++                    let [x_min, y_min, x_max, y_max] = edges.unwrap_or([x, y, x, y]);
++                    *edges = Some([x_min.min(x), y_min.min(y), x_max.max(x), y_max.max(y)]);
++                }
++            }
++        };
++        if let Some(scroll_rect) = self.scroll_rect() {
++            add(Rectangle {
++                x_min: Twips::ZERO,
++                y_min: Twips::ZERO,
++                x_max: scroll_rect.width(),
++                y_max: scroll_rect.height(),
++            });
++            return;
++        }
++        if self.as_avm2_button().is_some() {
++            add(self.bounds(mode));
++            return;
++        }
++        add(self.self_bounds(mode));
++        for child in self
++            .as_container()
++            .iter()
++            .flat_map(|container| container.iter_render_list())
++        {
++            let matrix = matrix.then(&ExactMatrix::from(child.base().matrix()));
++            child.add_edges(&matrix, mode, edges);
++        }
++    }
++
+     /// Gets the **render bounds** of this object and all its children.
+     /// This differs from the bounds that are exposed to Flash, in two main ways:
+     /// - It may be larger if filters are applied which will increase the size of what's shown
+@@ -1577,26 +1697,18 @@ pub trait TDisplayObject<'gc>:
      /// This matches Flash's behavior for `mouseX`/`mouseY` on an object with zero scale.
      #[no_dynamic]
      fn local_mouse_position(self, context: &UpdateContext<'gc>) -> Point<Twips> {
@@ -415,19 +683,27 @@ index f87acee4e..f38afc2f7 100644
 -        let local_twips_to_global_device_pixels =
 -            twips_to_device_pixels * local_twips_to_global_twips;
 -        let global_device_pixels_to_local_twips = local_twips_to_global_device_pixels
-+        // The mouse can be between two pixels.
-+        self.local_to_global_matrix()
-             .inverse()
+-            .inverse()
 -            .unwrap_or(Matrix::IDENTITY);
 -
 -        // Get local mouse position in twips
 -        global_device_pixels_to_local_twips * global_device_pixels
-+            .unwrap_or(Matrix::TWIPS_TO_PIXELS)
-+            * *context.mouse_position
++        // Only the result is in whole twips.
++        let [x, y] = context.exact_mouse_position;
++        let matrix = self.local_to_global_matrix();
++        let [a, b, c, d] = [matrix.a, matrix.b, matrix.c, matrix.d].map(f64::from);
++        let determinant = a * d - b * c;
++        if determinant == 0.0 {
++            return Matrix::TWIPS_TO_PIXELS * *context.mouse_position;
++        }
++        let x = x - f64::from(matrix.tx.get());
++        let y = y - f64::from(matrix.ty.get());
++        let twips = |value: f64| Twips::new((value / determinant).round() as i32);
++        Point::new(twips(d * x - c * y), twips(a * y - b * x))
      }
  
      /// The `x` position in pixels of this display object in local space.
-@@ -1656,6 +1647,16 @@ pub trait TDisplayObject<'gc>:
+@@ -1656,6 +1768,16 @@ pub trait TDisplayObject<'gc>:
          }
      }
  
@@ -444,7 +720,46 @@ index f87acee4e..f38afc2f7 100644
      /// The rotation in degrees this display object in local space.
      /// Returned by the `_rotation`/`rotation` ActionScript properties.
      #[no_dynamic]
-@@ -1954,7 +1955,10 @@ pub trait TDisplayObject<'gc>:
+@@ -1731,7 +1853,7 @@ pub trait TDisplayObject<'gc>:
+     /// Gets the pixel width of the AABB containing this display object in local space.
+     /// Returned by the ActionScript `_width`/`width` properties.
+     fn width(self) -> f64 {
+-        self.local_bounds(BoundsMode::Script).width().to_pixels()
++        self.scaled_size()[0]
+     }
+ 
+     /// Sets the pixel width of this display object in local space.
+@@ -1739,9 +1861,7 @@ pub trait TDisplayObject<'gc>:
+     /// Set by the ActionScript `_width`/`width` properties.
+     /// This does odd things on rotated clips to match the behavior of Flash.
+     fn set_width(self, _context: &mut UpdateContext<'gc>, value: f64) {
+-        let object_bounds = self.bounds(BoundsMode::Script);
+-        let object_width = object_bounds.width().to_pixels();
+-        let object_height = object_bounds.height().to_pixels();
++        let [object_width, object_height] = self.unscaled_size();
+         let aspect_ratio = object_height / object_width;
+ 
+         let (target_scale_x, target_scale_y) = if object_width != 0.0 {
+@@ -1779,16 +1899,14 @@ pub trait TDisplayObject<'gc>:
+     /// Gets the pixel height of the AABB containing this display object in local space.
+     /// Returned by the ActionScript `_height`/`height` properties.
+     fn height(self) -> f64 {
+-        self.local_bounds(BoundsMode::Script).height().to_pixels()
++        self.scaled_size()[1]
+     }
+ 
+     /// Sets the pixel height of this display object in local space.
+     /// Set by the ActionScript `_height`/`height` properties.
+     /// This does odd things on rotated clips to match the behavior of Flash.
+     fn set_height(self, _context: &mut UpdateContext<'gc>, value: f64) {
+-        let object_bounds = self.bounds(BoundsMode::Script);
+-        let object_width = object_bounds.width().to_pixels();
+-        let object_height = object_bounds.height().to_pixels();
++        let [object_width, object_height] = self.unscaled_size();
+         let aspect_ratio = object_width / object_height;
+ 
+         let (target_scale_x, target_scale_y) = if object_height != 0.0 {
+@@ -1954,7 +2072,10 @@ pub trait TDisplayObject<'gc>:
          let parent_removed = had_parent && parent.is_none();
  
          if parent_removed {
@@ -456,7 +771,7 @@ index f87acee4e..f38afc2f7 100644
                  int.drop_focus(context);
              }
  
-@@ -2211,8 +2215,11 @@ pub trait TDisplayObject<'gc>:
+@@ -2211,8 +2332,11 @@ pub trait TDisplayObject<'gc>:
              parent.invalidate_cached_bitmap();
          }
  
@@ -471,7 +786,7 @@ index f87acee4e..f38afc2f7 100644
          }
      }
 diff --git a/core/src/display_object/edit_text.rs b/core/src/display_object/edit_text.rs
-index b1d1366f8..f261fef95 100644
+index b1d1366f8..745ac5651 100644
 --- a/core/src/display_object/edit_text.rs
 +++ b/core/src/display_object/edit_text.rs
 @@ -322,7 +322,9 @@ impl<'gc> EditText<'gc> {
@@ -485,7 +800,79 @@ index b1d1366f8..f261fef95 100644
          };
  
          if swf_tag.is_password() {
-@@ -2589,12 +2591,6 @@ impl<'gc> EditText<'gc> {
+@@ -2481,22 +2483,29 @@ impl<'gc> EditText<'gc> {
+     /// It returns `None` when there's no line at the given position,
+     /// with the exception that positions below the last line will
+     /// return the index of the last line.
++    /// Returns the line that is at the given height. Scaleform asks neither whether it can be seen
++    /// nor whether it is as wide, and it forgets the gutter.
+     pub fn line_index_at_point(self, position: Point<Twips>) -> Option<usize> {
+-        // Check bounds
+-        let bounds = self.0.bounds.get().grow(-Self::GUTTER);
+-        if !bounds.contains(position) {
++        if position.y < Twips::ZERO {
+             return None;
+         }
++        self.line_index_at_height(position.y + Self::GUTTER)
++    }
+ 
+-        let position = self.local_to_layout(position)?;
+-
+-        Some(
+-            self.0
+-                .layout
+-                .borrow()
+-                .find_line_index_by_y(position.y)
+-                .unwrap_or_else(|i| i),
+-        )
++    /// `height` is counted from the top of the field, wherever the movie has put that.
++    fn line_index_at_height(self, height: Twips) -> Option<usize> {
++        // As for the places of letters, the vertical alignment is left out.
++        let top = self.0.bounds.get().y_min + self.0.text_top.get();
++        let position = self.local_to_layout(Point::new(Twips::ZERO, height + top))?;
++        let layout = self.0.layout.borrow();
++        let last = layout.lines().last()?;
++        if position.y >= last.bounds().extent_y() + last.leading() {
++            return None;
++        }
++        let index = layout
++            .find_line_index_by_y(position.y)
++            .unwrap_or_else(|index| index);
++        Some(index)
+     }
+ 
+     /// Returns the index of the character that is at the given position.
+@@ -2509,7 +2518,10 @@ impl<'gc> EditText<'gc> {
+     ///  3. Positions with `y` below the last line will behave
+     ///     the same way as at the last line.
+     pub fn char_index_at_point(self, position: Point<Twips>) -> Option<usize> {
+-        let line_index = self.line_index_at_point(position)?;
++        if position.y < Self::GUTTER || position.x > self.0.bounds.get().width() {
++            return None;
++        }
++        let line_index = self.line_index_at_height(position.y)?;
+ 
+         let layout = self.0.layout.borrow();
+         let line = &layout.lines()[line_index];
+@@ -2527,8 +2539,16 @@ impl<'gc> EditText<'gc> {
+             return Some(line.start());
+         }
+ 
++        // A space at which the line was broken is not there for Scaleform.
++        let spans = self.0.text_spans.borrow();
++        let text = spans.text();
++        let is_broken = line.end() < text.len()
++            && line.end() > line.start()
++            && text.at(line.end() - 1) == u16::from(b' ');
++        let end = line.end() - usize::from(is_broken);
++
+         // TODO Use binary search here when possible
+-        for ch in line.start()..line.end() {
++        for ch in line.start()..end {
+             let bounds = line.char_x_bounds(ch);
+             let Some((a, b)) = bounds else {
+                 continue;
+@@ -2589,12 +2609,6 @@ impl<'gc> EditText<'gc> {
          let layout = self.0.layout.borrow();
  
          let line_index = layout.find_line_index_by_position(position)?;
@@ -498,7 +885,7 @@ index b1d1366f8..f261fef95 100644
  
          let line = layout.lines().get(line_index)?;
          // Scaleform gives the place within the line, and not where the line or the field begins.
-@@ -2611,11 +2607,12 @@ impl<'gc> EditText<'gc> {
+@@ -2611,11 +2625,12 @@ impl<'gc> EditText<'gc> {
          // Scaleform leaves the vertical alignment out.
          let bounds = Matrix::translate(Twips::ZERO, -self.0.text_top.get()) * bounds;
  
@@ -516,7 +903,7 @@ index b1d1366f8..f261fef95 100644
      }
  
      fn execute_avm1_asfunction(
-@@ -3327,8 +3324,7 @@ impl<'gc> TInteractiveObject<'gc> for EditText<'gc> {
+@@ -3327,8 +3342,7 @@ impl<'gc> TInteractiveObject<'gc> for EditText<'gc> {
      }
  
      fn is_focusable_by_mouse(self, _context: &mut UpdateContext<'gc>) -> bool {
@@ -526,6 +913,43 @@ index b1d1366f8..f261fef95 100644
      }
  
      fn is_highlightable(self, _context: &mut UpdateContext<'gc>) -> bool {
+diff --git a/core/src/display_object/graphic.rs b/core/src/display_object/graphic.rs
+index 63694f877..9f5313745 100644
+--- a/core/src/display_object/graphic.rs
++++ b/core/src/display_object/graphic.rs
+@@ -4,7 +4,9 @@ use crate::avm2::{
+     StageObject as Avm2StageObject,
+ };
+ use crate::context::{RenderContext, UpdateContext};
+-use crate::display_object::{BoundsMode, DisplayObjectBase, HitTestOptions, TDisplayObject};
++use crate::display_object::{
++    BoundsMode, DisplayObjectBase, HitTestOptions, TDisplayObject, lines_to_hit,
++};
+ use crate::drawing::Drawing;
+ use crate::library::MovieLibrarySource;
+ use crate::tag_utils::SwfMovie;
+@@ -279,12 +281,19 @@ impl<'gc> TDisplayObject<'gc> for Graphic<'gc> {
+             };
+             let point = local_matrix * point;
+             if let Some(drawing) = self.0.drawing.get() {
+-                if drawing.borrow().hit_test(point, &local_matrix) {
++                if drawing
++                    .borrow()
++                    .hit_test(point, lines_to_hit(self.into(), &local_matrix))
++                {
+                     return true;
+                 }
+             } else {
+                 let shape = &self.0.shared.get().shape;
+-                return ruffle_render::shape_utils::shape_hit_test(shape, point, &local_matrix);
++                return ruffle_render::shape_utils::shape_hit_test(
++                    shape,
++                    point,
++                    lines_to_hit(self.into(), &local_matrix),
++                );
+             }
+         }
+ 
 diff --git a/core/src/display_object/interactive.rs b/core/src/display_object/interactive.rs
 index edd918d60..504c6da8f 100644
 --- a/core/src/display_object/interactive.rs
@@ -583,10 +1007,43 @@ index edd918d60..504c6da8f 100644
                  let string_roll_over = istr!("rollOver");
                  let mut handled = dispatch_roll_events(
                      &mut activation,
+diff --git a/core/src/display_object/morph_shape.rs b/core/src/display_object/morph_shape.rs
+index 9b0920f7f..ba49fc81a 100644
+--- a/core/src/display_object/morph_shape.rs
++++ b/core/src/display_object/morph_shape.rs
+@@ -1,7 +1,9 @@
+ use crate::avm1::Object as Avm1Object;
+ use crate::avm2::StageObject as Avm2StageObject;
+ use crate::context::{RenderContext, UpdateContext};
+-use crate::display_object::{BoundsMode, DisplayObjectBase, HitTestOptions, TDisplayObject};
++use crate::display_object::{
++    BoundsMode, DisplayObjectBase, HitTestOptions, TDisplayObject, lines_to_hit,
++};
+ use crate::fixed16_math::Fixed16Ext;
+ use crate::library::MovieLibrarySource;
+ use crate::tag_utils::SwfMovie;
+@@ -186,7 +188,7 @@ impl<'gc> TDisplayObject<'gc> for MorphShape<'gc> {
+                 return ruffle_render::shape_utils::shape_hit_test(
+                     &frame.shape,
+                     local_matrix * point,
+-                    &local_matrix,
++                    lines_to_hit(self.into(), &local_matrix),
+                 );
+             } else {
+                 tracing::warn!("Missing ratio for morph shape");
 diff --git a/core/src/display_object/movie_clip.rs b/core/src/display_object/movie_clip.rs
-index 9966c9a9f..82f249eb8 100644
+index 9966c9a9f..7a9433b1f 100644
 --- a/core/src/display_object/movie_clip.rs
 +++ b/core/src/display_object/movie_clip.rs
+@@ -28,7 +28,7 @@ use crate::display_object::interactive::{
+ use crate::display_object::{
+     Avm1Button, Avm1TextFieldBinding, Avm2Button, BoundsMode, Depth, DisplayObject,
+     DisplayObjectBase, DisplayObjectPtr, EditText, Graphic, HitTestOptions, MorphShape,
+-    TDisplayObject, Text, Video,
++    TDisplayObject, Text, Video, lines_to_hit,
+ };
+ use crate::drawing::Drawing;
+ use crate::events::{ButtonKeyCode, ClipEvent, ClipEventResult};
 @@ -187,6 +187,9 @@ pub struct MovieClipData<'gc> {
      /// A DisplayObject (doesn't need to be visible) to use for hit tests instead of this clip.
      hit_area: Lock<Option<DisplayObject<'gc>>>,
@@ -636,7 +1093,28 @@ index 9966c9a9f..82f249eb8 100644
              // Check for frame-scripts before starting the frame-script phase,
              // to differentiate the pre-existing scripts from those introduced during frame-script phase.
              self.check_has_pending_script();
-@@ -3171,7 +3189,9 @@ impl<'gc> TInteractiveObject<'gc> for MovieClip<'gc> {
+@@ -2764,7 +2782,7 @@ impl<'gc> TDisplayObject<'gc> for MovieClip<'gc> {
+ 
+             let point = local_matrix * point;
+             if let Some(drawing) = self.drawing()
+-                && drawing.hit_test(point, &local_matrix)
++                && drawing.hit_test(point, lines_to_hit(self.into(), &local_matrix))
+             {
+                 return true;
+             }
+@@ -3151,7 +3169,10 @@ impl<'gc> TInteractiveObject<'gc> for MovieClip<'gc> {
+             if self.mouse_enabled()
+                 && check_non_interactive
+                 && let Some(drawing) = self.drawing()
+-                && drawing.hit_test(local_matrix * point, &local_matrix)
++                && drawing.hit_test(
++                    local_matrix * point,
++                    lines_to_hit(self.into(), &local_matrix),
++                )
+             {
+                 return Some(this);
+             }
+@@ -3171,7 +3192,9 @@ impl<'gc> TInteractiveObject<'gc> for MovieClip<'gc> {
              return Avm2MousePick::Miss;
          }
  
@@ -647,7 +1125,7 @@ index 9966c9a9f..82f249eb8 100644
              let this: InteractiveObject<'gc> = self.into();
              let Some(local_matrix) = self.global_to_local_matrix() else {
                  return Avm2MousePick::Miss;
-@@ -3192,6 +3212,21 @@ impl<'gc> TInteractiveObject<'gc> for MovieClip<'gc> {
+@@ -3192,6 +3215,21 @@ impl<'gc> TInteractiveObject<'gc> for MovieClip<'gc> {
                  return Avm2MousePick::Miss;
              }
  
@@ -669,7 +1147,7 @@ index 9966c9a9f..82f249eb8 100644
              // Maybe we could skip recursing down at all if !world_bounds.contains(point),
              // but a child button can have an invisible hit area outside the parent's bounds.
              let mut options = HitTestOptions::SKIP_INVISIBLE;
-@@ -3224,7 +3259,7 @@ impl<'gc> TInteractiveObject<'gc> for MovieClip<'gc> {
+@@ -3224,7 +3262,7 @@ impl<'gc> TInteractiveObject<'gc> for MovieClip<'gc> {
              let non_interactive = self
                  .iter_render_list()
                  .rev()
@@ -678,7 +1156,7 @@ index 9966c9a9f..82f249eb8 100644
  
              for child in interactive.into_iter().chain(non_interactive) {
                  // Mask children are not clickable
-@@ -3296,7 +3331,8 @@ impl<'gc> TInteractiveObject<'gc> for MovieClip<'gc> {
+@@ -3296,9 +3334,13 @@ impl<'gc> TInteractiveObject<'gc> for MovieClip<'gc> {
              }
  
              // Check drawing, because this selects the current clip, it must have mouse enabled
@@ -686,8 +1164,63 @@ index 9966c9a9f..82f249eb8 100644
 +            if !has_hit_area
 +                && self.world_bounds(BoundsMode::Engine).contains(point)
                  && let Some(drawing) = self.drawing()
-                 && drawing.hit_test(local_matrix * point, &local_matrix)
+-                && drawing.hit_test(local_matrix * point, &local_matrix)
++                && drawing.hit_test(
++                    local_matrix * point,
++                    lines_to_hit(self.into(), &local_matrix),
++                )
              {
+                 return if self.mouse_enabled() {
+                     Avm2MousePick::Hit(self.into())
+diff --git a/core/src/drawing.rs b/core/src/drawing.rs
+index ec9aee850..a619861de 100644
+--- a/core/src/drawing.rs
++++ b/core/src/drawing.rs
+@@ -282,10 +282,11 @@ impl Drawing {
+         }
+     }
+ 
++    /// Lines count only if there is a matrix, by which they are at least a pixel wide.
+     pub fn hit_test(
+         &self,
+         point: Point<Twips>,
+-        local_matrix: &ruffle_render::matrix::Matrix,
++        lines: Option<&ruffle_render::matrix::Matrix>,
+     ) -> bool {
+         use ruffle_render::shape_utils;
+         for path in &self.paths {
+@@ -296,12 +297,14 @@ impl Drawing {
+                     }
+                 }
+                 DrawingPath::Line(line) => {
+-                    if shape_utils::draw_command_stroke_hit_test(
+-                        &line.commands,
+-                        line.style.width(),
+-                        point,
+-                        local_matrix,
+-                    ) {
++                    if let Some(local_matrix) = lines
++                        && shape_utils::draw_command_stroke_hit_test(
++                            &line.commands,
++                            line.style.width(),
++                            point,
++                            local_matrix,
++                        )
++                    {
+                         return true;
+                     }
+                 }
+@@ -315,6 +318,10 @@ impl Drawing {
+             return true;
+         }
+ 
++        let Some(local_matrix) = lines else {
++            return false;
++        };
++
+         for line in &self.pending_lines {
+             if shape_utils::draw_command_stroke_hit_test(
+                 &line.commands,
 diff --git a/core/src/focus_tracker.rs b/core/src/focus_tracker.rs
 index 02b5888bb..f5830926b 100644
 --- a/core/src/focus_tracker.rs
@@ -741,6 +1274,22 @@ index c2c4a27fc..832ba1663 100644
      }
  }
  
+diff --git a/core/src/font/glyph.rs b/core/src/font/glyph.rs
+index 1f560e641..e7eb17aed 100644
+--- a/core/src/font/glyph.rs
++++ b/core/src/font/glyph.rs
+@@ -68,9 +68,9 @@ impl GlyphShape {
+                 let mut glyph = glyph.borrow_mut();
+                 let (shape, _) = glyph.shape();
+                 shape.shape_bounds.contains(point)
+-                    && ruffle_render::shape_utils::shape_hit_test(shape, point, local_matrix)
++                    && ruffle_render::shape_utils::shape_hit_test(shape, point, Some(local_matrix))
+             }
+-            GlyphShape::Drawing(drawing) => drawing.hit_test(point, local_matrix),
++            GlyphShape::Drawing(drawing) => drawing.hit_test(point, Some(local_matrix)),
+             GlyphShape::AtlasGlyph(_) => {
+                 // TODO Implement this.
+                 true
 diff --git a/core/src/frame_lifecycle.rs b/core/src/frame_lifecycle.rs
 index 560f0c77c..6330b8f3c 100644
 --- a/core/src/frame_lifecycle.rs
@@ -853,11 +1402,72 @@ index 560f0c77c..6330b8f3c 100644
              dobj.enter_frame(context);
              dobj.construct_frame(context);
          }
+diff --git a/core/src/html/layout.rs b/core/src/html/layout.rs
+index 2019696bc..c8b402096 100644
+--- a/core/src/html/layout.rs
++++ b/core/src/html/layout.rs
+@@ -967,22 +967,16 @@ impl<'gc> Layout<'gc> {
+             return Err(0);
+         }
+ 
+-        let result = self.lines.binary_search_by(|probe| {
+-            let bounds = probe.bounds();
+-            if bounds.extent_y() + probe.leading() <= y {
+-                Ordering::Less
+-            } else if y < bounds.offset_y() {
+-                Ordering::Greater
+-            } else {
+-                Ordering::Equal
+-            }
+-        });
+-        let line = result.unwrap_or_else(|i| i);
+-        let max_line = lines_len.saturating_sub(1);
+-        if line <= max_line {
+-            Ok(line)
++        // All that is between two lines belongs to the upper one.
++        let below = self
++            .lines
++            .partition_point(|line| line.bounds().offset_y() <= y);
++        let index = below.saturating_sub(1);
++        let line = &self.lines[index];
++        if below == lines_len && line.bounds().extent_y() + line.leading() <= y {
++            Err(index)
+         } else {
+-            Err(max_line)
++            Ok(index)
+         }
+     }
+ 
 diff --git a/core/src/loader.rs b/core/src/loader.rs
-index 80fc363ec..c0a147de3 100644
+index 80fc363ec..8218fc006 100644
 --- a/core/src/loader.rs
 +++ b/core/src/loader.rs
-@@ -1847,13 +1847,14 @@ impl<'gc> MovieLoader<'gc> {
+@@ -41,7 +41,7 @@ use crate::tag_utils::{SwfMovie, SwfMovieData};
+ use crate::vminterface::Instantiator;
+ use chardetng::{EncodingDetector, Iso2022JpDetection, Utf8Detection};
+ use encoding_rs::{UTF_8, WINDOWS_1252};
+-use gc_arena::Collect;
++use gc_arena::{Collect, Gc};
+ use indexmap::IndexMap;
+ use memchr::memmem;
+ use ruffle_common::tag_utils::LoadBytesInfo;
+@@ -267,6 +267,15 @@ impl<'gc> LoadManager<'gc> {
+             .any(|loader| DisplayObject::ptr_eq(loader.target_clip, clip))
+     }
+ 
++    /// Forgets what an AVM2 `Loader` has asked for and not got yet, so that no event comes of it.
++    pub fn close(&mut self, closed: LoaderInfoObject<'gc>) {
++        self.0.retain(|_, loader| {
++            let is_closed = matches!(loader.vm_data, MovieLoaderVMData::Avm2 { loader_info, .. }
++                if Gc::ptr_eq(loader_info.0, closed.0));
++            !(is_closed && loader.loader_status == LoaderStatus::Pending)
++        });
++    }
++
+     /// Checks if the target clip on the given handle's loader
+     /// has been `avm1_removed()`. If so, it will set the `loader_status`
+     /// to `Failed` and return `true`.
+@@ -1847,13 +1856,14 @@ impl<'gc> MovieLoader<'gc> {
  
                  // NOTE: Certain tests specifically expect small files to preload immediately
                  if !from_bytes {
@@ -879,8 +1489,21 @@ index 80fc363ec..c0a147de3 100644
                  };
  
                  return Ok(());
+@@ -2300,8 +2310,10 @@ impl<'gc> MovieLoader<'gc> {
+             }
+         }
+ 
+-        let loader = uc.load_manager.get_loader_mut(handle).unwrap();
+-        loader.loader_status = LoaderStatus::Failed;
++        // A script that heard of the error can have closed the loader.
++        if let Some(loader) = uc.load_manager.get_loader_mut(handle) {
++            loader.loader_status = LoaderStatus::Failed;
++        }
+ 
+         Ok(())
+     }
 diff --git a/core/src/player.rs b/core/src/player.rs
-index 19d0abfa8..e4cff8b6c 100644
+index 19d0abfa8..2a78d3fee 100644
 --- a/core/src/player.rs
 +++ b/core/src/player.rs
 @@ -341,6 +341,9 @@ pub struct Player {
@@ -893,7 +1516,17 @@ index 19d0abfa8..e4cff8b6c 100644
      run_state: RunState,
      needs_render: bool,
  
-@@ -560,6 +563,16 @@ impl Player {
+@@ -382,6 +385,9 @@ pub struct Player {
+     mouse_in_stage: bool,
+     mouse_position: Point<Twips>,
+ 
++    /// The same position in twips, which can be between two of them.
++    exact_mouse_position: [f64; 2],
++
+     /// The current mouse cursor icon.
+     mouse_cursor: MouseCursor,
+     mouse_cursor_needs_check: bool,
+@@ -560,6 +566,16 @@ impl Player {
              return;
          }
  
@@ -910,7 +1543,7 @@ index 19d0abfa8..e4cff8b6c 100644
          self.frame_accumulator += dt;
          let frame_duration = self.frame_duration();
  
-@@ -567,7 +580,7 @@ impl Player {
+@@ -567,7 +583,7 @@ impl Player {
          // remainder at the frame boundary and alternate zero and two frames per refresh. Run a frame
          // due within half a tick (at most half a frame) now, so frames advance steadily.
          let early_frame_tolerance = match self.tick_mode {
@@ -919,7 +1552,7 @@ index 19d0abfa8..e4cff8b6c 100644
              TickMode::ConstantRate => {
                  FloatDuration::from_millis((dt.min(frame_duration).as_millis() / 2.0).max(0.0))
              }
-@@ -617,25 +630,81 @@ impl Player {
+@@ -617,25 +633,81 @@ impl Player {
              self.frame_accumulator = FloatDuration::ZERO;
          }
  
@@ -1008,7 +1641,7 @@ index 19d0abfa8..e4cff8b6c 100644
      pub fn time_til_next_timer(&self) -> Option<f64> {
          self.time_til_next_timer
      }
-@@ -1068,6 +1137,12 @@ impl Player {
+@@ -1068,6 +1140,12 @@ impl Player {
          })
      }
  
@@ -1021,7 +1654,21 @@ index 19d0abfa8..e4cff8b6c 100644
      /// Handle an event sent into the player from the external windowing system
      /// or an HTML element.
      pub fn handle_event(&mut self, event: PlayerEvent) -> bool {
-@@ -1523,7 +1598,9 @@ impl Player {
+@@ -1358,6 +1436,13 @@ impl Player {
+                 self.mutate_with_update_context(|context| context.stage.inverse_view_matrix());
+             let prev_mouse_position = self.mouse_position;
+             self.mouse_position = inverse_view_matrix * Point::from_pixels(x, y);
++            let twips = f64::from(Twips::TWIPS_PER_PIXEL);
++            let [x, y] = [x * twips, y * twips];
++            let Matrix { a, b, c, d, .. } = inverse_view_matrix;
++            let [a, b, c, d] = [a, b, c, d].map(f64::from);
++            let [tx, ty] =
++                [inverse_view_matrix.tx, inverse_view_matrix.ty].map(|t| f64::from(t.get()));
++            self.exact_mouse_position = [a * x + c * y + tx, b * x + d * y + ty];
+ 
+             // Update the dragged object here to keep it constantly in sync with the mouse position.
+             self.mutate_with_update_context(|context| {
+@@ -1523,7 +1608,9 @@ impl Player {
          let needs_render = self.mutate_with_update_context(|context| {
              // Objects may be hovered using Tab,
              // skip mouse hover when it's not necessary.
@@ -1032,7 +1679,7 @@ index 19d0abfa8..e4cff8b6c 100644
                  && changed_mouse_buttons.is_empty()
                  && context.mouse_data.hovered.is_some();
  
-@@ -1828,12 +1905,15 @@ impl Player {
+@@ -1828,12 +1915,15 @@ impl Player {
                              // The new object is rolled over immediately.
                              if let Some(over_object) = context.mouse_data.hovered {
                                  new_cursor = over_object.mouse_cursor(context);
@@ -1054,7 +1701,7 @@ index 19d0abfa8..e4cff8b6c 100644
                              } else {
                                  new_cursor = MouseCursor::Arrow;
                              }
-@@ -2009,6 +2089,14 @@ impl Player {
+@@ -2009,6 +2099,14 @@ impl Player {
  
      #[instrument(level = "debug", skip_all)]
      pub fn run_frame(&mut self) {
@@ -1069,7 +1716,7 @@ index 19d0abfa8..e4cff8b6c 100644
          let frame_time = self.frame_time(750_000_000.0);
          let frame_time = Duration::from_nanos(frame_time as u64);
          let (mut execution_limit, may_execute_while_streaming) = match self.load_behavior {
-@@ -2022,12 +2110,11 @@ impl Player {
+@@ -2022,12 +2120,11 @@ impl Player {
              ),
              LoadBehavior::Blocking => (ExecutionLimit::none(), false),
          };
@@ -1086,7 +1733,15 @@ index 19d0abfa8..e4cff8b6c 100644
          self.update(|context| {
              // TODO: Is this order correct?
              run_all_phases_avm2(context);
-@@ -2338,6 +2425,7 @@ impl Player {
+@@ -2318,6 +2415,7 @@ impl Player {
+                 mouse_data,
+                 input: &this.input,
+                 mouse_position: &this.mouse_position,
++                exact_mouse_position: this.exact_mouse_position,
+                 drag_object,
+                 player: this.self_reference.clone(),
+                 load_manager,
+@@ -2338,6 +2436,7 @@ impl Player {
                  avm2,
                  external_interface,
                  update_start: Instant::now(),
@@ -1094,7 +1749,15 @@ index 19d0abfa8..e4cff8b6c 100644
                  max_execution_duration: this.max_execution_duration,
                  focus_tracker: stage.focus_tracker(),
                  times_get_time_called: 0,
-@@ -3140,6 +3228,7 @@ impl PlayerBuilder {
+@@ -3124,6 +3223,7 @@ impl PlayerBuilder {
+                 input: InputManager::new(self.gamepad_button_mapping),
+                 mouse_in_stage: true,
+                 mouse_position: Point::ZERO,
++                exact_mouse_position: [0.0; 2],
+                 mouse_cursor: MouseCursor::Arrow,
+                 mouse_cursor_needs_check: false,
+ 
+@@ -3140,6 +3240,7 @@ impl PlayerBuilder {
                  player_mode: self.player_mode,
                  platform: self.platform,
                  tick_mode: self.tick_mode,
@@ -1102,7 +1765,7 @@ index 19d0abfa8..e4cff8b6c 100644
                  run_state: if self.autoplay {
                      RunState::Playing
                  } else {
-@@ -3381,6 +3470,12 @@ pub enum TickMode {
+@@ -3381,6 +3482,12 @@ pub enum TickMode {
  
      /// The frontend ticks at a constant rate, e.g. on every display refresh.
      ConstantRate,
@@ -1181,4 +1844,41 @@ index 95d695dc9..7b894fd25 100644
      },
  }
  
+diff --git a/render/src/shape_utils.rs b/render/src/shape_utils.rs
+index 2e12258b9..24947565e 100644
+--- a/render/src/shape_utils.rs
++++ b/render/src/shape_utils.rs
+@@ -601,10 +601,11 @@ impl<'a> ShapeConverter<'a> {
+ 
+ /// Test whether the given point in object space is contained within the contour of the given shape.
+ /// local_matrix is used to calculate the proper stroke widths.
++/// Lines count only if there is a matrix, by which they are at least a pixel wide.
+ pub fn shape_hit_test(
+     shape: &swf::Shape,
+     test_point: swf::Point<Twips>,
+-    local_matrix: &Matrix,
++    lines: Option<&Matrix>,
+ ) -> bool {
+     let mut cursor = swf::Point::ZERO;
+     let fill_rule = FillRule::from_flags(shape.flags);
+@@ -613,7 +614,7 @@ pub fn shape_hit_test(
+     let mut has_fill_style0 = false;
+     let mut has_fill_style1 = false;
+ 
+-    let min_width = stroke_minimum_width(local_matrix);
++    let min_width = lines.map(stroke_minimum_width);
+     let mut stroke_width = None;
+     let mut line_styles = &shape.styles.line_styles;
+ 
+@@ -643,7 +644,9 @@ pub fn shape_hit_test(
+                 if let Some(i) = style_change.line_style {
+                     stroke_width = if i > 0 {
+                         // Flash renders strokes with a 1px minimum width.
+-                        if let Some(line_style) = line_styles.get(i as usize - 1) {
++                        if let Some(min_width) = min_width
++                            && let Some(line_style) = line_styles.get(i as usize - 1)
++                        {
+                             let width = line_style.width().get() as f64;
+                             let scaled_width = 0.5 * width.max(min_width);
+                             Some((scaled_width, scaled_width * scaled_width))
 ```
