@@ -4,6 +4,8 @@
 mod bolts;
 #[path = "swaying/fading.rs"]
 mod fading;
+#[path = "swaying/packed.rs"]
+mod packed;
 #[path = "swaying/ropes.rs"]
 mod ropes;
 #[path = "swaying/wind.rs"]
