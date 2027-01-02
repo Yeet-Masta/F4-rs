@@ -72,6 +72,8 @@ pub struct State {
     pub is_rising: bool,
     /// Forward and to the right, in radians.
     pub lean: [f32; 2],
+    /// The direction that they look in, along the map.
+    pub facing: Vec3,
 }
 
 impl State {
@@ -91,6 +93,7 @@ impl Pair<'_> {
             is_supported: course.footing.is_supported,
             is_rising: course.is_rising,
             lean: state.lean,
+            facing: course.facing,
         };
         let theirs = State {
             feet: self.theirs.feet(),
@@ -99,6 +102,8 @@ impl Pair<'_> {
             is_supported: self.theirs.flags() & flag::SUPPORTED != 0,
             is_rising: self.theirs.flags() & flag::RISES != 0,
             lean: [field::PITCH, field::ROLL].map(|field| self.theirs.get(field)),
+            // Havok's characters look backward.
+            facing: -self.theirs.get::<Vec4>(at::FORWARD).truncate(),
         };
         [ours, theirs]
     }

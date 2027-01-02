@@ -66,7 +66,7 @@ struct Apart {
     alike: [usize; 2],
     /// In meters.
     places: Vec<f32>,
-    /// In radians.
+    /// How far they leaned or looked elsewhere, in radians.
     leans: Vec<f32>,
 }
 
@@ -75,7 +75,8 @@ impl Apart {
         self.alike[usize::from(!ours.is_like(theirs))] += 1;
         self.places.push(ours.feet.distance(theirs.feet));
         let leans = ours.lean.iter().zip(theirs.lean);
-        self.leans.push(leans.map(|(ours, theirs)| (ours - theirs).abs()).fold(0.0, f32::max));
+        let turn = ours.facing.distance(theirs.facing);
+        self.leans.push(leans.map(|(ours, theirs)| (ours - theirs).abs()).fold(turn, f32::max));
     }
 
     /// Fails if more than one of so many steps is another, or if 90 of 100 are not within so many meters and radians.
@@ -141,13 +142,13 @@ fn people_push_each_other_in_the_same_way() {
         let floors = floors(game);
         let mut random = Random::new(5);
         for kinds in [[KINDS[0]; 2], [KINDS[1]; 2], KINDS, [KINDS[1], KINDS[0]]] {
-            let (mut apart, mut met) = (Apart::default(), 0);
-            for walk in 0..16 {
+            let (mut apart, mut met, mut turned) = (Apart::default(), 0, 0);
+            for walk in 0..40 {
                 let mut both = world(game, &floors[walk % floors.len()], Quat::IDENTITY);
                 let start = top(&both) + Vec3::Z * 0.02;
                 let mut people = People::new(&mut both);
-                // An animal turns others.
-                let extents: Vec<_> = extents().into_iter().take(3).chain(animals().into_iter().take(1)).collect();
+                // An animal turns others that stand still.
+                let extents: Vec<_> = extents().into_iter().take(3).chain(animals().into_iter().take(2)).collect();
                 for (at, kind) in kinds.into_iter().enumerate() {
                     let traits = Traits {
                         priority: random.below(2),
@@ -163,10 +164,16 @@ fn people_push_each_other_in_the_same_way() {
                     let wishes = [speed, other].map(|speed| Wish { way: Vec3::Y * speed, ..Wish::default() });
                     let events = people.step(&mut both, &wishes);
                     met += usize::from(events.iter().any(|event| matches!(event, f4_physics::Event::Met { .. })));
-                    people.pairs.iter_mut().for_each(|pair| apart.add(&pair.states(&both)));
+                    for pair in &mut people.pairs {
+                        let states = pair.states(&both);
+                        // Nobody wants to look anywhere but to the north.
+                        turned += usize::from(states[1].facing.x.abs() > 0.01);
+                        apart.add(&states);
+                    }
                 }
             }
-            assert!(met > 50, "{kinds:?} met only {met} times");
+            println!("{kinds:?} met in {met} steps, and {turned} times somebody was turned");
+            assert!(met > 50 && turned > 20, "{kinds:?}");
             apart.check(&format!("{kinds:?}"), 100, [0.02, 0.001]);
         }
     });
