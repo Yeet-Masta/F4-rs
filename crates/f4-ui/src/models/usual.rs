@@ -205,7 +205,7 @@ pub fn container(glass: &Glass, camera: &CameraSettings) -> Stage {
         },
         screen: Triangles::of_material(FLAT_GLASS),
         shadow: Triangles::of_shape("HUDShadow"),
-        effect: Effect::Glass,
+        effect: Effect::Whole,
         is_always_drawn: false,
         ..stage(CONTAINER, Depth::StandardModel, camera)
     }

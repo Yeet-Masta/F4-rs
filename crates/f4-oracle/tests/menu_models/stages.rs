@@ -157,9 +157,20 @@ fn ours(light: &Light) -> Seen {
     Seen { kind, place, color, radius, brightness, width }
 }
 
+/// Compares the lights in one of the two lists of a stage.
+#[track_caller]
+pub fn compare_lights(stage: Address, offset: usize, lights_of: &[Light]) {
+    assert_eq!(lights_of.iter().map(ours).collect::<Vec<_>>(), lights(stage, offset));
+}
+
+/// The files that were loaded.
+pub fn locked_files() -> Vec<String> {
+    locked(&LOADED).iter().map(|(file, _)| file.clone()).collect()
+}
+
 /// Compares all that a stage has. `place` is where the game has put the model in front.
 #[track_caller]
-fn compare(game: &Game, theirs: Address, ours_is: &Stage, size: [u32; 2]) {
+pub fn compare(game: &Game, theirs: Address, ours_is: &Stage, size: [u32; 2]) {
     use field::*;
     let about = &*ours_is.name;
     assert_eq!(named(read(theirs, 0x208)).as_deref(), Some(about));
@@ -197,9 +208,8 @@ fn compare(game: &Game, theirs: Address, ours_is: &Stage, size: [u32; 2]) {
     let Stage { screen, shadow, .. } = ours_is;
     let expected = [screen.shape, screen.material, shadow.shape, shadow.material];
     assert_eq!(expected, names.each_ref().map(Option::as_deref), "{about}: triangles");
-    for (offset, lights_of) in [(FRONT_LIGHTS, &ours_is.front_lights), (THING_LIGHTS, &ours_is.thing_lights)] {
-        assert_eq!(lights_of.iter().map(ours).collect::<Vec<_>>(), lights(theirs, offset), "{about}: lights");
-    }
+    compare_lights(theirs, FRONT_LIGHTS, &ours_is.front_lights);
+    compare_lights(theirs, THING_LIGHTS, &ours_is.thing_lights);
     let sun: Address = read(theirs, SUN);
     assert_eq!(ours_is.sun.is_some(), sun != 0, "{about}");
     if let Some(ours) = ours_is.sun {
@@ -243,7 +253,7 @@ fn compare_camera(_: &Game, camera: Address, view: &View, size: [u32; 2]) {
 }
 
 /// The models that were loaded: their files, and the node that the game got.
-static LOADED: Mutex<Vec<(String, Address)>> = Mutex::new(Vec::new());
+pub static LOADED: Mutex<Vec<(String, Address)>> = Mutex::new(Vec::new());
 
 /// Stands for `BSModelDB::Demand` with a place for an entry, which has the model at 0x20.
 unsafe extern "win64" fn demand_entry(path: *const u8, entry: *mut Address, _: Address) -> u32 {
@@ -272,7 +282,7 @@ fn node(path: *const u8) -> Address {
 }
 
 /// Makes empty nodes of the game for the next models.
-fn prepare_nodes(game: &Game) {
+pub fn prepare_nodes(game: &Game) {
     locked(&LOADED).clear();
     let mut nodes = locked(&NODES);
     while nodes.len() < 8 {
@@ -617,6 +627,68 @@ fn benches_are_set_up_the_same() {
         compare_front(&ours, 0);
         let spot = usual::workbench_spot(false, &places);
         assert_eq!(read::<Vec3>(menu, SHOWCASE + 0x14), spot.at.extend(spot.distance));
+        call!(game, 0x1_40ae_5ad0, fn(Address), theirs);
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn containers_are_set_up_the_same() {
+    /// `ContainerMenuBase`, and where it has its showcase.
+    const CONSTRUCTOR: usize = 0x1_40b0_9860;
+    const SHOWCASE: usize = 0x2a0;
+    /// What it does with Scaleform, the HUD, the controls, messages, and the inventory of the player.
+    const OTHERS: [usize; 24] = [
+        0x1_40a4_fea0,
+        0x1_40a9_c060,
+        0x1_40ae_1ff0,
+        0x1_40ae_d200,
+        0x1_40b0_fbe0,
+        0x1_40b0_fcb0,
+        0x1_40b0_fd80,
+        0x1_40b0_fe50,
+        0x1_40b0_ff20,
+        0x1_40b0_fff0,
+        0x1_40b1_00c0,
+        0x1_40b1_0180,
+        0x1_40b1_0680,
+        0x1_40b3_24e0,
+        0x1_40b3_26d0,
+        0x1_41b2_5df0,
+        0x1_41b2_85a0,
+        0x1_4204_cb90,
+        0x1_420f_1c20,
+        0x1_420f_1d90,
+        0x1_4211_0ad0,
+        0x1_4041_1410,
+        0x1_405d_12a0,
+        0x1_4128_a440,
+    ];
+    let mut game = prepared();
+    for address in OTHERS {
+        // SAFETY: nobody reads what they would give, or write into the menu.
+        unsafe { game.replace(address, nothing as *const c_void) };
+    }
+    // SAFETY: a node has to be its own copy.
+    unsafe { game.replace(0x1_41b9_4b00, itself as *const c_void) };
+    let size = SIZES[0];
+    set_size(&game, size);
+    for seed in 0..4 {
+        let camera = camera_settings(&game, seed);
+        let glass: usual::Glass = game.settings(seed);
+        let places: usual::Places = game.settings(seed);
+        prepare_nodes(&game);
+        write(0x1_45a6_70e0, 0, name(&game, usual::CONTAINER));
+        let menu = zeros(0x600);
+        call!(game, CONSTRUCTOR, fn(Address, *const c_char) -> Address, menu, c"ContainerMenu".as_ptr());
+        let ours = usual::container(&glass, &camera);
+        let theirs = find(&game, &ours.name);
+        compare(&game, theirs, &ours, size);
+        compare_front(&ours, 0);
+        let spot = usual::container_spot(&places);
+        assert_eq!(read::<Vec3>(menu, SHOWCASE + 0x14), spot.at.extend(spot.distance));
+        // The flag for things whose middle is in the middle.
+        assert_ne!(read::<u8>(menu, SHOWCASE + 0x10) & 0x20, 0);
         call!(game, 0x1_40ae_5ad0, fn(Address), theirs);
     }
 }

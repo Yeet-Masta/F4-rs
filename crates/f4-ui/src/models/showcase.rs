@@ -33,7 +33,7 @@ settings! {
         down: f32 = Ini("fInventory3DItemScreenPosY:Interface", 0.5),
         /// How fast a stick turns things, in radians per second.
         stick_speed: f32 = Ini("fInventory3DItemRotSpeed:Interface", 1.5),
-        /// How fast the mouse turns things, in radians per second for each pixel in a frame.
+        /// How many times as far the mouse turns things as it turns the view of the player, see [`MouseSettings`].
         mouse_speed: f32 = Ini("fInventory3DItemRotMouseSpeed:Interface", 5.0),
         /// Where the left and the lower edge are for a thing that is moved, as part of the picture.
         first_edge: f32 = Ini("fInventory3DMinScreenThreshold:Interface", 0.25),
@@ -43,6 +43,17 @@ settings! {
         nearest: f32 = Ini("fInspectModeMinZoomDistance:Interface", -42.5),
         /// How much farther away it can go.
         farthest: f32 = Ini("fInspectModeMaxZoomDistance:Interface", 42.5),
+    }
+
+    /// How far the mouse turns the view of the player, in radians for each pixel: the speed and one of the factors.
+    /// Things in menus follow it, but not the setting that turns up and down around.
+    pub struct MouseSettings {
+        /// The speed, which the player chooses.
+        speed: f32 = Preferences("fMouseHeadingSensitivity:Controls", 0.03),
+        /// The factor for the sides.
+        sideways: f32 = Ini("fMouseHeadingXScale:Controls", 0.021),
+        /// The factor for up and down.
+        upwards: f32 = Ini("fMouseHeadingYScale:Controls", 0.021),
     }
 }
 
@@ -102,6 +113,8 @@ enum TakenOver {
 pub struct Showcase<Id> {
     /// How things feel.
     pub settings: ShowcaseSettings,
+    /// How far the mouse turns them.
+    pub mouse: MouseSettings,
     /// Where things are shown.
     pub spot: Spot,
     /// How large things are. 1 is the size of their model.
@@ -129,6 +142,7 @@ impl<Id: Clone + PartialEq> Showcase<Id> {
         Self {
             spot: Spot { at: Vec2::new(settings.right, settings.down), distance: 1.0 },
             settings,
+            mouse: MouseSettings::default(),
             scale: 1.0,
             is_centered: false,
             ignores_hands: false,
@@ -190,7 +204,8 @@ impl<Id: Clone + PartialEq> Showcase<Id> {
         let mut shown =
             Shown { item, place: first, first_turn: first.rotation, edges: [Vec2::ZERO; 2], chosen_part: None };
         if self.is_centered {
-            shown.place.translation.x -= shown.middle().x;
+            // What the form says about the place to the side does not count then.
+            shown.place.translation.x = -shown.middle().x;
             shown.edges = self.edges(&shown);
         }
         if let TakenOver::Turn(angle) = taken_over {
@@ -203,8 +218,10 @@ impl<Id: Clone + PartialEq> Showcase<Id> {
             let size = Vec2::new(self.size[0] as f32, self.size[1] as f32);
             let place = &mut shown.place.translation;
             let spot = self.view.behind_pixel(self.spot.at * size, self.size, place.length() * self.spot.distance);
-            *place = Vec3::new(place.x + spot.x, spot.y.abs(), place.z + spot.z);
+            *place = Vec3::new(place.x + spot.x, spot.y, place.z + spot.z);
         }
+        // Nothing begins behind the camera.
+        shown.place.translation.y = shown.place.translation.y.abs();
         self.shown = Some(shown);
     }
 

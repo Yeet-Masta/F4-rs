@@ -57,6 +57,8 @@ impl Measured<'_> {
                 let child = usize::try_from(switch.index).ok().and_then(|index| switch.node.children.get(index))?;
                 self.child(*child, place)
             }
+            // Who made the mesh can say it for these.
+            Block::BSOrderedNode(ordered) if ordered.fixed_bound => Some(ordered.bound.transformed(place)),
             _ => match block.shape() {
                 Some(shape) => Some(self.around_shape(shape, place)),
                 None => self.around_all(&block.node()?.children, place),

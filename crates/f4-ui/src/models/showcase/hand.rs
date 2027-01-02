@@ -2,7 +2,7 @@
 
 use glam::Vec2;
 
-use super::Showcase;
+use super::{MouseSettings, Showcase};
 
 /// What the player does to a thing in a frame.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -11,7 +11,7 @@ pub enum Hand {
     Mouse([i32; 2]),
     /// How far the right stick is to the right and up, from -1 to 1.
     Stick(Vec2),
-    /// The button that holds the thing, `Click`, was pressed or let go.
+    /// The button of the mouse that holds the thing, `Click`, was pressed or let go.
     Hold(bool),
 }
 
@@ -37,13 +37,15 @@ impl<Id: Clone + PartialEq> Showcase<Id> {
             }
     }
 
-    /// Turns the thing as the player wants it in a frame of so many seconds. Says whether nobody else should get it.
+    /// Turns the thing as the player wants it in a frame of so many seconds, which only matter for the stick. Says
+    /// whether nobody else should get it.
     pub fn feel(&mut self, hand: Hand, seconds: f32) -> bool {
         match hand {
             Hand::Mouse([right, down]) => {
-                let moved = Vec2::new(right as f32, down as f32);
                 if self.is_held {
-                    self.turn(Vec2::new(-moved.x, moved.y) * (seconds * self.settings.mouse_speed));
+                    let MouseSettings { speed, sideways, upwards } = self.mouse;
+                    let moved = Vec2::new(-(right as f32), down as f32) * Vec2::new(sideways, upwards);
+                    self.turn(moved * (speed * self.settings.mouse_speed));
                 }
                 self.is_held
             }

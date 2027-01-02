@@ -7,7 +7,7 @@ use f4_core::{
     },
     settings,
 };
-use glam::{Mat3, Vec3};
+use glam::Vec3;
 
 settings! {
     /// Where the lock and the pick are, and how they turn.
@@ -54,9 +54,8 @@ impl LockSettings {
     pub fn pick(&self, pick: f32, lock: f32, size: [u32; 2]) -> Transform {
         let origin = self.lock(size) - self.hole(0.0);
         let pivot = Vec3::new(self.pivot_right, 0.0, self.pivot_up) - origin;
-        let rotation = from_angles(AngleOrder::Xyz, Vec3::new(0.0, -pick.to_radians(), 0.0));
-        let turned: Mat3 = rotation;
-        Transform { rotation, translation: self.hole(lock) + origin + pivot - turned * pivot, scale: 1.0 }
+        let rotation = from_angles(AngleOrder::Xyz, Vec3::new(0.0, pick.to_radians(), 0.0));
+        Transform { rotation, translation: self.hole(lock) + origin + pivot - rotation * pivot, scale: 1.0 }
     }
 
     /// Where the hole is in a lock that is turned by so many degrees, seen from its middle.
