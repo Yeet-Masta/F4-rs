@@ -1,22 +1,22 @@
 use f4_formats::Error;
 use f4_forms::FormId;
-use f4_save::{FormNumbers, LongList, Reader, Writer};
 
-use super::{Ammo, AmmoStack, HeldItem, LoadedWeapon, ResistedCrime, SavedPlayer, stored::Source, stored::Stored};
+use super::{Ammo, AmmoStack, HeldItem, LoadedWeapon, ResistedCrime, SavedPlayer};
+use crate::{FormNumbers, LongList, Reader, Writer, fields::Field};
 
 const LAYOUT: u8 = 68;
 
-fn write(value: &impl Stored) -> Vec<u8> {
+fn write(value: &impl Field) -> Vec<u8> {
     let mut numbers = FormNumbers::new(Vec::new());
     let mut writer = Writer::new(&mut numbers);
     value.write(&mut writer);
     writer.finish()
 }
 
-fn read<T: Stored>(bytes: &[u8]) -> Result<T, Error> {
+fn read<T: Field>(bytes: &[u8]) -> Result<T, Error> {
     let numbers = FormNumbers::new(Vec::new());
     let mut reader = Reader::new(bytes, &numbers, LAYOUT);
-    let value = T::read(&mut Source::new(&mut reader))?;
+    let value = T::read(&mut reader)?;
     reader.finish()?;
     Ok(value)
 }

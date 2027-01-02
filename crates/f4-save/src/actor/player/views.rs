@@ -1,11 +1,10 @@
 //! What a save says about the player's camera.
 
 use f4_forms::FormId;
-use f4_save::{LongList, Text};
 
-use super::stored::stored;
+use crate::fields::{LongList, Text, fields_with_start};
 
-stored! {
+fields_with_start! {
     /// The camera, with what each view keeps while another one is in use.
     ///
     /// The views that only look at something for a moment (V.A.T.S., menus, changes from one view to another) keep
@@ -41,7 +40,7 @@ stored! {
         pub animated: ThirdPersonView = ThirdPersonView::default(),
         /// While the player talks with somebody.
         pub dialogue: DialogueView = DialogueView::default(),
-        /// The number of the [view](crate::camera::View) in use.
+        /// The number of the view in use.
         pub current: u32 = 0,
         /// The numbers of the views that come back when the one in use ends, the next one last.
         pub returns_to: LongList<u32> = LongList::default(),
@@ -122,7 +121,7 @@ stored! {
         /// What it has in common with the others from behind.
         pub behind: ThirdPersonView = ThirdPersonView::default(),
         /// The number of what it forbids the player to do, in
-        /// [`Part::InputLayers`](f4_save::Part::InputLayers), or [`NO_LAYER`](Self::NO_LAYER).
+        /// [`Part::InputLayers`](crate::Part::InputLayers), or [`NO_LAYER`](Self::NO_LAYER).
         pub input_layer: u32 = DialogueView::NO_LAYER,
     }
 }

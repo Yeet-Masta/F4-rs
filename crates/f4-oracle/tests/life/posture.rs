@@ -10,10 +10,7 @@ use f4_core::random::Random;
 use f4_formats::{plugin::Tag, save::Save};
 use f4_forms::FormId;
 use f4_oracle::game::{Game, game};
-use f4_save::{
-    ChangedActor, FormNumbers, Reader, ReferenceChanges,
-    actor::{ActorState, OnlyActor},
-};
+use f4_save::{ChangedActor, FormNumbers, Reader, ReferenceChanges, actor::ActorState};
 
 use super::{
     original::{Patch, at, place, prepare, write, zeros},
@@ -231,14 +228,8 @@ fn postures_of_saves_are_known() {
             let (contents, changes) =
                 (form.unpack().expect("its data"), ReferenceChanges::from_bits_retain(form.changes));
             let reader = Reader::new(&contents, &numbers, form.layout);
-            let condition = match ChangedActor::read(id, changes, reader).expect("an actor").actor {
-                Some(
-                    OnlyActor::Moving { condition, .. }
-                    | OnlyActor::Fighting { condition, .. }
-                    | OnlyActor::Idle { condition, .. },
-                ) => condition,
-                Some(OnlyActor::Thinking { .. }) | None => continue,
-            };
+            let actor = ChangedActor::read(id, changes, reader).expect("an actor").actor.expect("all of it");
+            let condition = actor.condition;
             let (posture, life) = Posture::from_saved(&condition.state);
             assert_eq!(posture.saved(life), condition.state);
             count += 1;

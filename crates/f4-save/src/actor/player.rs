@@ -1,21 +1,23 @@
 //! What a save says about the player that it says about nobody else.
 //!
-//! The player is saved as an [actor](f4_save::ChangedActor). What is here stands behind what every actor has.
+//! The player is saved as an [actor](super::ChangedActor). What is here stands behind what every actor has.
 
-mod stored;
 #[cfg(test)]
 mod tests;
 mod things;
 mod views;
 
-use f4_formats::Result;
 use f4_forms::FormId;
-use f4_save::{LongList, Reader, Writer, base_actor::Tint};
 
-use self::stored::{Source, Stored, stored};
 pub use self::{
     things::{Action, Ammo, AmmoStack, HeldItem, LoadedWeapon},
     views::{DialogueView, FirstPersonView, FreeView, MountedView, ThirdPersonView, Views},
+};
+
+use crate::{
+    Reader, Writer,
+    base_actor::Tint,
+    fields::{Field, LongList, Result, fields_with_start},
 };
 
 /// A time that lies infinitely long ago, as something never happened.
@@ -27,7 +29,7 @@ const NOWHERE: [f32; 3] = [f32::MAX; 3];
 /// No form.
 const NONE: FormId = FormId(0);
 
-stored! {
+fields_with_start! {
     /// All that only the player has, in the order of the file.
     ///
     /// Its default is what the player has before a game begins. Moments are in seconds from the one of saving.
@@ -328,7 +330,7 @@ stored! {
         pub objective: u32 = 0,
         /// Which texts of the quest belong to it.
         pub instance: u32 = 0,
-        /// What became of it, by the numbers of [`ObjectiveState`](f4_save::quest::ObjectiveState).
+        /// What became of it, by the numbers of [`ObjectiveState`](crate::quest::ObjectiveState).
         pub state: u32 = 0,
     }
 
@@ -392,11 +394,11 @@ impl ResistedCrime {
     const NO_KIND: u8 = u8::MAX;
 }
 
-impl Stored for ResistedCrime {
-    fn read(source: &mut Source<'_, '_>) -> Result<Self> {
-        match source.number()? {
+impl Field for ResistedCrime {
+    fn read(reader: &mut Reader<'_>) -> Result<Self> {
+        match Field::read(reader)? {
             Self::NO_KIND => Ok(Self(None)),
-            kind => Ok(Self(Some((kind, source.number()?)))),
+            kind => Ok(Self(Some((kind, Field::read(reader)?)))),
         }
     }
 
@@ -420,17 +422,16 @@ impl SavedPlayer {
     /// # Errors
     ///
     /// If the data is broken, or older than [`OLDEST_LAYOUT`](Self::OLDEST_LAYOUT).
-    pub fn read(reader: &mut Reader<'_>) -> Result<Self> {
-        let version = reader.version();
-        let mut source = Source::new(reader);
-        if version < Self::OLDEST_LAYOUT {
-            return Err(source.invalid(format!("the layout {version} of the player is too old")));
+    pub fn read(reader: &mut Reader<'_>) -> f4_formats::Result<Self> {
+        let layout = reader.version();
+        if layout < Self::OLDEST_LAYOUT {
+            return Err(reader.invalid(format!("the layout {layout} of the player is too old")));
         }
-        Stored::read(&mut source)
+        Ok(Field::read(reader)?)
     }
 
     /// Writes it.
     pub fn write(&self, writer: &mut Writer<'_>) {
-        Stored::write(self, writer);
+        Field::write(self, writer);
     }
 }

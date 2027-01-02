@@ -8,6 +8,8 @@ use f4_formats::{
 };
 use f4_forms::FormId;
 
+use crate::fields::{self, Seen};
+
 /// The numbers of forms that a save names, each once.
 ///
 /// Three bytes stand for a form in a save. Their two highest bits say what the others are. Places in this list count
@@ -137,12 +139,13 @@ pub struct Reader<'a> {
     data: reader::Reader<'a>,
     forms: &'a FormNumbers,
     version: u8,
+    seen: Seen,
 }
 
 impl<'a> Reader<'a> {
     /// Starts at the beginning of `data`, which has the layout of a version.
     pub fn new(data: &'a [u8], forms: &'a FormNumbers, version: u8) -> Self {
-        Self { data: reader::Reader::new(data), forms, version }
+        Self { data: reader::Reader::new(data), forms, version, seen: Seen::default() }
     }
 
     /// The version of the layout. Older ones have less.
@@ -209,6 +212,31 @@ impl<'a> Reader<'a> {
     pub fn text(&mut self) -> Result<&'a [u8]> {
         let length: u16 = self.read()?;
         self.bytes(length.into())
+    }
+
+    /// Whether the form that comes next is named at all. [`Self::form`] gives 0 for one whose plugin is gone too.
+    pub(crate) fn names_form(&self) -> Result<bool> {
+        Ok(self.data.clone().read::<[u8; 3]>()? != [0; 3])
+    }
+
+    /// Which shared things were read already.
+    pub(crate) fn seen(&mut self) -> &mut Seen {
+        &mut self.seen
+    }
+
+    /// Reads something that takes exactly `length` bytes.
+    pub(crate) fn part<T>(
+        &mut self,
+        length: usize,
+        read: impl FnOnce(&mut Self) -> fields::Result<T>,
+    ) -> fields::Result<T> {
+        let start = self.data.position();
+        let mut part = self.clone();
+        part.data = reader::Reader::new(self.bytes(length)?);
+        let thing = read(&mut part).map_err(|stop| stop.behind(start))?;
+        part.data.finish().map_err(|error| fields::Stop::from(error).behind(start))?;
+        self.seen = part.seen;
+        Ok(thing)
     }
 
     /// How many bytes are left.

@@ -632,6 +632,7 @@ fields! {
     }
 
     /// Actor values that differ from those of the record.
+    #[derive(Default)]
     pub struct ActorValues {
         /// Actor values with their bases.
         pub bases: Vec<BaseValue>,

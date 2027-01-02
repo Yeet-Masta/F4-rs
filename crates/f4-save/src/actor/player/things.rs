@@ -1,12 +1,13 @@
 //! What a save says about things that the player has to do with: weapons, ammunition, and what they did last.
 
-use f4_formats::Result;
 use f4_forms::FormId;
-use f4_save::{LongList, Writer};
 
-use super::stored::{Source, Stored, stored};
+use crate::{
+    Reader, Writer,
+    fields::{Field, LongList, Result, fields_with_start},
+};
 
-stored! {
+fields_with_start! {
     /// Something that the player did, which others can speak about for a while.
     pub struct Action {
         /// What they did, by the numbers of the original.
@@ -36,7 +37,7 @@ stored! {
     }
 }
 
-/// Something that was in the player's hand.
+/// Something that somebody holds or wears, or that was in the hand of the player.
 #[derive(Clone, Debug, PartialEq)]
 pub struct HeldItem {
     /// What it is.
@@ -56,17 +57,19 @@ impl HeldItem {
     const WEAPON: u32 = 0x6241_c761;
 }
 
-impl Stored for HeldItem {
-    fn read(source: &mut Source<'_, '_>) -> Result<Self> {
+impl Field for HeldItem {
+    fn read(reader: &mut Reader<'_>) -> Result<Self> {
         Ok(Self {
-            base: Stored::read(source)?,
-            stack: Stored::read(source)?,
-            slot: Stored::read(source)?,
-            equip_index: Stored::read(source)?,
-            weapon: match source.number()? {
+            base: Field::read(reader)?,
+            stack: Field::read(reader)?,
+            slot: Field::read(reader)?,
+            equip_index: Field::read(reader)?,
+            weapon: match Field::read(reader)? {
                 0 => None,
-                Self::WEAPON => Some(Stored::read(source)?),
-                kind => return Err(source.invalid(format!("something in a hand of the unknown kind {kind:#x}"))),
+                Self::WEAPON => Some(Field::read(reader)?),
+                kind => {
+                    return Err(reader.invalid(format!("something in a hand of the unknown kind {kind:#x}")).into());
+                }
             },
         })
     }
@@ -95,12 +98,12 @@ pub struct AmmoStack {
     pub flags: u16,
 }
 
-impl Stored for AmmoStack {
-    fn read(source: &mut Source<'_, '_>) -> Result<Self> {
+impl Field for AmmoStack {
+    fn read(reader: &mut Reader<'_>) -> Result<Self> {
         // Ammunition has nothing that makes one piece differ from another.
-        match Vec::<u8>::read(source)?.len() {
-            0 => Ok(Self { count: source.number()?, flags: source.number()? }),
-            extra => Err(source.invalid(format!("ammunition with {extra} things of its own"))),
+        match Vec::<u8>::read(reader)?.len() {
+            0 => Ok(Self { count: Field::read(reader)?, flags: Field::read(reader)? }),
+            extra => Err(reader.invalid(format!("ammunition with {extra} things of its own")).into()),
         }
     }
 

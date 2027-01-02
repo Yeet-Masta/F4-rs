@@ -5,16 +5,14 @@ use std::{collections::BTreeMap, env, fs, path::PathBuf};
 use f4_core::random::Random;
 use f4_formats::save::Save;
 use f4_forms::FormId;
-use f4_gameplay::player::{
-    SavedPlayer,
-    saved::{
-        Action, Bounty, Destination, DialogueView, FactionFriends, FirstPersonView, FreeView, HeldItem, JournalEntry,
-        JournalObjective, LoadedWeapon, LockedTerminal, MountedView, ResistedCrime, SaidLine, Theft, ThirdPersonView,
-        Velocity, Views,
-    },
-};
 use f4_save::{
-    ChangedActor, FormNumbers, LongList, Reader, ReferenceChanges, Text, Writer, actor::OnlyActor, base_actor::Tint,
+    ChangedActor, FormNumbers, LongList, Reader, ReferenceChanges, Text, Writer,
+    actor::player::{
+        Action, Bounty, Destination, DialogueView, FactionFriends, FirstPersonView, FreeView, HeldItem, JournalEntry,
+        JournalObjective, LoadedWeapon, LockedTerminal, MountedView, ResistedCrime, SaidLine, SavedPlayer, Theft,
+        ThirdPersonView, Velocity, Views,
+    },
+    base_actor::Tint,
 };
 
 use crate::original::Original;
@@ -22,16 +20,8 @@ use crate::original::Original;
 /// The player.
 const PLAYER: FormId = FormId(0x14);
 
-/// What a save has of the player behind everything that is known of every actor, and the list of its forms.
-struct Behind {
-    name: String,
-    layout: u8,
-    numbers: FormNumbers,
-    bytes: Vec<u8>,
-}
-
 /// The player in each save of `private/saves`, or of the folder that `F4_SAVES` names. Tests only read them.
-fn players() -> Vec<Behind> {
+fn players() -> Vec<SavedPlayer> {
     let folder = env::var_os("F4_SAVES")
         .map_or_else(|| PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../private/saves")), PathBuf::from);
     let files = fs::read_dir(&folder).unwrap_or_else(|error| panic!("{}: {error}", folder.display()));
@@ -50,41 +40,16 @@ fn players() -> Vec<Behind> {
             let contents = form.unpack().unwrap();
             let reader = Reader::new(&contents, &numbers, form.layout);
             let actor = ChangedActor::read(PLAYER, ReferenceChanges::from_bits_retain(form.changes), reader).unwrap();
-            let Some(OnlyActor::Thinking { unread, .. }) = actor.actor else { panic!("the player always thinks") };
-            let name = path.file_name().unwrap().to_string_lossy().into_owned();
-            Behind { name, layout: form.layout, bytes: unread, numbers }
+            *actor.actor.expect("all of them is known").player.expect("what only the player has")
         })
         .collect()
 }
 
-/// Reads the player from `start` on, if that leaves nothing and gives the same bytes again.
-fn read_from(behind: &Behind, start: usize) -> Option<SavedPlayer> {
-    let mut reader = Reader::new(&behind.bytes[start..], &behind.numbers, behind.layout);
-    let player = SavedPlayer::read(&mut reader).ok()?;
-    reader.finish().ok()?;
-    let mut numbers = behind.numbers.clone();
-    let mut writer = Writer::new(&mut numbers);
-    player.write(&mut writer);
-    (writer.finish() == behind.bytes[start..]).then_some(player)
-}
-
-/// The player in a save, and where they begin in [`Behind::bytes`].
-///
-/// What actors think stands in front of it, and nobody can read that yet. So every place is tried. Only one may fit.
-fn only_player(behind: &Behind) -> (usize, SavedPlayer) {
-    let mut found: Vec<_> =
-        (0..behind.bytes.len()).filter_map(|start| Some((start, read_from(behind, start)?))).collect();
-    let places: Vec<_> = found.iter().map(|(start, _)| start).collect();
-    assert_eq!(found.len(), 1, "{}: the player can begin at {places:?}", behind.name);
-    found.remove(0)
-}
-
 #[test]
 #[ignore = "needs saves of the game"]
-fn players_are_read_and_written_again() {
-    for behind in players() {
-        let (start, player) = only_player(&behind);
-        println!("{}: {} of {} bytes", behind.name, behind.bytes.len() - start, behind.bytes.len());
+fn real_players_are_read_as_they_are() {
+    // That the same bytes come out again is checked where all people are.
+    for player in players() {
         // What nobody would believe if a field had changed places.
         assert!((60.0..180.0).contains(&player.eye_height), "{}", player.eye_height);
         assert!((1..1_000_000_000).contains(&player.play_time), "{}", player.play_time);
@@ -469,9 +434,8 @@ fn made_up_players_are_loaded_and_saved_the_same() {
 #[test]
 #[ignore = "needs the game's executable and saves"]
 fn the_game_loads_and_saves_real_players_the_same() {
-    for behind in players() {
-        let (_, mut player) = only_player(&behind);
-        println!("{}: {} objectives, {} lines", behind.name, player.objectives.len(), player.resting_lines.len());
+    for mut player in players() {
+        println!("{} objectives, {} lines", player.objectives.len(), player.resting_lines.len());
         sort_tables(&mut player);
         compare(&mut Original::new(), player);
     }

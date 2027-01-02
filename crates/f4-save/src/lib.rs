@@ -52,7 +52,7 @@ pub use self::{
     buffer::{FormNumbers, Reader, Writer},
     change::{ActorChanges, BaseActorChanges, Changed, ObjectChanges, ReferenceChanges},
     extra::Extra,
-    fields::{LongList, Text},
+    fields::{LongList, Measured, Shared, Text},
     form::ChangedForm,
     part::{Group, Part, Saved},
     plugins::SavedPlugins,

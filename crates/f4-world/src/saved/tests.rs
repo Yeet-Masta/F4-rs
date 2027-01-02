@@ -9,7 +9,7 @@ use f4_forms::{
 };
 use f4_save::{
     ChangedActor, ChangedForm, ChangedObject, ChangedReference, Extra, LongList, ReferenceChanges, SavedPlugins,
-    actor::{LastThought, OnlyActor},
+    actor::{OnlyActor, SavedPlayer},
     base_actor::FactionRank,
     cell::{self, CellChanges, CellFlags, ChangedCell, Left, Outdoors, SkyCell},
     extra,
@@ -327,7 +327,7 @@ fn people_need_what_a_save_says_about_them() {
         attention: None,
         flags: 5,
         reference: ChangedReference { extra: Some(extra), ..ChangedReference::default() },
-        actor: Some(OnlyActor::Thinking { last: LastThought { hour: 3.0, day: 1 }, unread: vec![1, 2, 3] }),
+        actor: Some(OnlyActor { flags: 3, player: Some(Box::new(SavedPlayer::default())), ..OnlyActor::default() }),
     };
     let contents = ChangedForm::Actor(Box::new(actor.clone()));
     let (saved, _) = load(&mut world, &[SavedReference { id: GUARD, changes: ReferenceChanges::GAME_ONLY, contents }]);
