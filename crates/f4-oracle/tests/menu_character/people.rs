@@ -325,6 +325,15 @@ pub unsafe fn entries(address: usize, next: usize) -> Vec<GameForm> {
     }
 }
 
+/// Lets the game find these files about what the menu shows, for men and women of a race.
+pub fn set_mappings(known: &Known, race: FormId, texts: [&str; 2]) {
+    let name = known.forms.races.get(race).unwrap().name.as_deref().unwrap();
+    for (sex, text) in texts.into_iter().enumerate() {
+        let path = Mapping::file(name, sex).to_lowercase();
+        lock(&FILES).as_mut().unwrap().insert(path, text.as_bytes().to_vec());
+    }
+}
+
 /// Whether only what has no conditions can be chosen.
 pub static IS_STRICT: Mutex<bool> = Mutex::new(false);
 

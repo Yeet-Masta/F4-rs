@@ -84,7 +84,8 @@ pub fn kind<E: Host>() -> MenuKind<E> {
         | Features::DRAWS_CURSOR
         | Features::HAS_BUTTONS;
     let open = |_: &mut E| Box::new(LevelUpMenu::default()) as Box<dyn Menu<E>>;
-    MenuKind::new(GameMenu::LevelUp.text(), ROOT, Depth::Standard, features, FUNCTIONS, open)
+    // It is above the Pip-Boy, from which it can be opened.
+    MenuKind::new(GameMenu::LevelUp.text(), ROOT, Depth::Terminal, features, FUNCTIONS, open)
 }
 
 fn hide(menu: GameMenu) -> Message {
@@ -382,5 +383,7 @@ impl<E: Host> Menu<E> for LevelUpMenu {
     }
 }
 
+#[cfg(test)]
+pub(super) mod testing;
 #[cfg(test)]
 mod tests;

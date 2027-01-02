@@ -4,6 +4,7 @@
 //! Both get the same messages, keys and calls. After each step, both movies have to show the same, and both must have
 //! wanted the same of the game. What the game's menus call ends in functions of these tests, which write it down.
 
+mod invitation;
 mod level_up;
 #[path = "../races/loaded.rs"]
 #[expect(dead_code, reason = "other tests need more of it")]

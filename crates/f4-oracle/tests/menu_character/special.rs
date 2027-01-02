@@ -7,7 +7,7 @@ use std::{
 
 use f4_core::{name::Name, random::Random};
 use f4_ui::{
-    Depth, Value,
+    Value,
     menu::Features,
     menus::special::{self, About, Change, Host, Question},
     movie::screen::Fit,
@@ -458,6 +458,6 @@ fn special_is_the_same_kind_of_menu() {
     with_world(|_| {
         let (ours, theirs) = open(Player::default());
         assert_eq!(ours.behavior.features - Features::HAS_BUTTONS, theirs.features());
-        assert_eq!(ours.behavior.depth, Depth::Standard);
+        assert_eq!(ours.behavior.depth, theirs.depth());
     });
 }

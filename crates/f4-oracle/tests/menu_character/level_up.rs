@@ -8,7 +8,7 @@ use std::{
 use f4_core::random::Random;
 use f4_forms::FormId;
 use f4_ui::{
-    Depth, Value,
+    Value,
     menu::Features,
     menus::level_up::{self, Change, Choice, Host, Level, PICTURES, Stick, Zooming},
     movie::screen::Fit,
@@ -647,7 +647,7 @@ fn the_chart_is_the_same_kind_of_menu() {
     with_world(|world| {
         let (ours, theirs) = open(world, any_scene(&mut Random::new(1)));
         assert_eq!(ours.behavior.features - Features::HAS_BUTTONS, theirs.features());
-        assert_eq!((ours.behavior.depth, get::<u8>(theirs.menu, 0x64)), (Depth::Standard, 9));
+        assert_eq!(ours.behavior.depth, theirs.depth());
     });
 }
 

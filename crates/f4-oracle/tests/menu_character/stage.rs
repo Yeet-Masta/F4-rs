@@ -12,7 +12,7 @@ use f4_oracle::{
 };
 use f4_platform::input::controls::Context;
 use f4_ui::{
-    Calls, Menu, MenuKind, Movie, Object, Reaction, Value,
+    Calls, Depth, Menu, MenuKind, Movie, Object, Reaction, Value,
     cursor::Cursor,
     hud::message::Order,
     menu::{Action, Behavior, Features, Reach},
@@ -496,6 +496,16 @@ impl Theirs {
     pub fn call(&mut self, function: &str, arguments: &[Value]) -> Value {
         let code = self.movie.member(&self.root, "BGSCodeObj").object().unwrap().clone();
         self.movie.invoke(&code, function, arguments, &mut Nobody)
+    }
+
+    /// `IMenu::uiDepthPriority` in our words, for the depths that matter here.
+    pub fn depth(&self) -> Depth {
+        match get::<u8>(self.menu, 0x64) {
+            6 => Depth::Standard,
+            8 => Depth::Pipboy,
+            9 => Depth::Terminal,
+            other => panic!("the depth {other}"),
+        }
     }
 
     /// The bits of `IMenu::uiMenuFlags` in our words, but for the bar with buttons, which these tests leave out.

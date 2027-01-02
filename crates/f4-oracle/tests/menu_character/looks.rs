@@ -564,6 +564,22 @@ fn actor(person: Address) -> Address {
     actor
 }
 
+/// A file that maps what the movie shows in another way, for regions of both sexes. All shades are those of the owner's.
+fn any_mapping(known: &Known, race: FormId, random: &mut Random) -> String {
+    let mut text = String::from(";Made up\r\n");
+    for (place, region) in known.regions(race).concat().iter().enumerate() {
+        let axes = (0..6).map(|_| ["X", "Y", "Z", "-X", "-y", "-z"][random.below(6) as usize]).collect::<Vec<_>>();
+        let (shade, remark) = (place % 22 * 5 + 25, random.below(12));
+        let _ = write!(text, "Region\t{}\t{}\t{shade}\t{remark}\t;Region\r\n", region.id, axes.join("\t"));
+        for (place, slider) in region.sliders.iter().enumerate() {
+            // Each region has one for each of the first two axes, as the game's menu does not survive others.
+            let axis = if random.below(2) == 0 { "-" } else { "" }.to_owned() + if place == 0 { "1" } else { "2" };
+            let _ = write!(text, "Slider\t{slider}\t{axis}\r\n");
+        }
+    }
+    text
+}
+
 /// What one test of the menu is about.
 struct Case {
     mode: Mode,
@@ -656,6 +672,11 @@ fn open(world: &mut World, known: &'static Known, random: &mut Random, round: u6
         call!(0x1_402a_4740, (Address, Address), tints, own_tints);
     }
 
+    let mappings = sexes.map(|sex| match round % 5 {
+        2 => any_mapping(known, race, random),
+        _ => known.mapping(race, sex).to_owned(),
+    });
+    people::set_mappings(known, race, [&mappings[sexes[0]], &mappings[sexes[1]]]);
     let editor = |place: usize| {
         let source = Source {
             forms: &known.forms,
@@ -663,7 +684,7 @@ fn open(world: &mut World, known: &'static Known, random: &mut Random, round: u6
             sex: sexes[place],
             mode,
             regions: known.regions(race),
-            mapping: Some(known.mapping(race, sexes[place])),
+            mapping: Some(&mappings[place]),
             order: Some(&order),
             is_for_players: true,
             is_met: &people::ours_is_met,
@@ -1137,7 +1158,7 @@ fn any_call(case: &Case, random: &mut Random) -> (&'static str, Vec<Value>) {
 }
 
 /// Compares everything that both did and have.
-fn compare(ours: &mut Ours<Engine>, theirs: &mut Theirs, case: &Case, where_it_is: &str) {
+fn compare(ours: &mut Ours<Engine>, case: &Case, where_it_is: &str) {
     let (mut done, mut expected) = (ours.engine.basics.take_done(), take_done());
     // Ours does some things at the next frame, and both come together here.
     done.deeds.sort();
@@ -1186,25 +1207,21 @@ fn assert_same_looks(ours: &Looks, theirs: &Looks, where_it_is: &str) {
 #[ignore = "needs the game's executable and files"]
 fn the_same_changes_give_the_same_face() {
     with_world(|world| {
-        let (known, mut redraws) = (known(), 0);
-        for round in std::env::var("FROM").map_or(0, |from| from.parse().unwrap())
-            ..std::env::var("FROM").map_or(0, |from| from.parse().unwrap()) + 24
-        {
+        let (known, mut redraws, mut called) = (known(), 0, std::collections::BTreeSet::new());
+        for round in 0..24 {
             let random = &mut Random::new(round);
             set_gamepad(false);
             let (mut ours, mut theirs, case) = open(world, known, random, round.into());
             let mut clock = Clock::default();
-            compare(&mut ours, &mut theirs, &case, &format!("round {round}, at the beginning"));
+            compare(&mut ours, &case, &format!("round {round}, at the beginning"));
             for number in 0..90 {
                 let what = step(&mut ours, &mut theirs, &mut clock, &case, random);
                 // What changed is shown at once, as enough time passes.
                 frame(&mut ours, &mut theirs, &mut clock, LAST);
                 ours.engine.last_presets[ours.engine.person] = ours.call("GetLastCharacterPreset", &[]);
                 let where_it_is = format!("round {round}, step {number}: {what}");
-                if std::env::var("SHOW").is_ok() {
-                    eprintln!("{where_it_is} {:?}", ours.engine.basics.deeds);
-                }
-                compare(&mut ours, &mut theirs, &case, &where_it_is);
+                compare(&mut ours, &case, &where_it_is);
+                called.extend(what.split_once('[').map(|(function, _)| function.to_owned()));
                 if number % 6 == 5 {
                     let root = ours.root.clone();
                     let regions = regions_of(&mut ours.movie, &root);
@@ -1217,8 +1234,13 @@ fn the_same_changes_give_the_same_face() {
             }
             redraws += ours.engine.redraws;
             close(&mut ours, &mut theirs, &case);
+            // `GameMenuBase::~GameMenuBase`, which lets go of the movie.
+            call!(0x1_40b3_25a0, (Address), theirs.menu);
         }
         assert!(redraws > 200, "{redraws}");
+        let functions = looks::kind::<Engine>().functions;
+        let missing: Vec<_> = functions.iter().filter(|function| !called.contains(&***function)).collect();
+        assert!(missing.is_empty(), "nobody called {missing:?}");
     });
 }
 
@@ -1236,4 +1258,14 @@ fn close(ours: &mut Ours<Engine>, theirs: &mut Theirs, case: &Case) {
             assert_same_looks(&sorted(*looks), &known().looks(person), "at the end");
         }
     }
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn looks_is_the_same_kind_of_menu() {
+    with_world(|world| {
+        let (ours, theirs, _) = open(world, known(), &mut Random::new(0), 0);
+        assert_eq!(ours.behavior.features - f4_ui::menu::Features::HAS_BUTTONS, theirs.features());
+        assert_eq!(ours.behavior.depth, theirs.depth());
+    });
 }
