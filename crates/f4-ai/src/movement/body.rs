@@ -3,6 +3,7 @@
 //! | Module | What |
 //! |---|---|
 //! | [`height`] | How high somebody and their eyes are, standing, sneaking and behind cover |
+//! | [`eyes`] | Where the eyes are, and where they point |
 //! | [`angles`] | Heading, pitch and roll: their limits, and what the ground adds to them |
 //! | [`place`] | Whether somebody is at a place, and how their model follows them |
 //! | [`course`] | How somebody moves, and one frame of it |
@@ -10,9 +11,12 @@
 
 pub mod angles;
 pub mod course;
+pub mod eyes;
 pub mod fall;
 pub mod height;
 pub mod place;
+#[cfg(test)]
+mod tests;
 
 use f4_forms::race::RaceNumbers;
 
@@ -27,6 +31,16 @@ pub fn is_airborne(flight: Flight) -> bool {
 pub fn is_sneaking(posture: &Posture, wears_power_armor: bool, rides: bool) -> bool {
     let swims = posture.movement.contains(Movement::SWIMS) && !wears_power_armor;
     posture.stance == Stance::Sneaking && !swims && !rides
+}
+
+/// Lets somebody sneak, or stand up again. Gives whether that is a change: then animations, perks and scripts hear of
+/// it. Who is behind cover and is to stop sneaking stays there.
+pub fn set_sneaking(stance: &mut Stance, sneaks: bool) -> bool {
+    if sneaks == (*stance == Stance::Sneaking) {
+        return false;
+    }
+    *stance = if sneaks { Stance::Sneaking } else { Stance::Normal };
+    true
 }
 
 /// What the race of somebody says about how their body gets along.

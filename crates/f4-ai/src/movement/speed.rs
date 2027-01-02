@@ -9,6 +9,8 @@
 pub mod feedback;
 pub mod pace;
 pub mod sprint;
+#[cfg(test)]
+mod tests;
 
 use f4_core::{formulas, settings::settings};
 use f4_forms::{
