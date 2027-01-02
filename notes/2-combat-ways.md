@@ -70,7 +70,22 @@ All of it is in `f4_ai::combat::ways`.
 
 `F4_WAYS=3/40` takes the third of each 40 meshes, `1/1` all.
 
-@FULL@
+**All meshes**, `F4_WAYS=1/1` in three parts, in release, 50 minutes on 4 cores: 894,337 ways, 678,527 of them with a path, 927,203 searches, 299 million steps, 5.5 million points, 89,078 ways with a tunnel, and no difference. The usual sample has about 1,900 ways and takes half a minute in debug.
+
+| Test | Ways | Steps |
+|---|---:|---:|
+| `ways_to_known_goals_are_the_same` | 69,310 | 27,828,263 |
+| `better_ways_are_the_same` | 127,281 | 39,574,886 |
+| `ways_to_one_of_several_goals_are_the_same` | 55,448 | 19,373,579 |
+| `who_keeps_away_goes_the_same_way` | 94,714 | 8,414,703 |
+| `who_flees_goes_the_same_way` | 92,838 | 19,105,787 |
+| `who_leaves_danger_goes_the_same_way` | 96,816 | 5,659,045 |
+| `who_draws_back_goes_the_same_way` | 93,194 | 10,722,117 |
+| `who_gets_behind_somebody_goes_the_same_way` | 80,678 | 64,821,892 |
+| `who_wants_to_shoot_goes_the_same_way` | 89,066 | 53,252,065 |
+| `who_takes_cover_goes_the_same_way` | 94,992 | 50,253,816 |
+
+The first runs over all meshes found two rare differences, which are repaired: the direction of a place at the edge of a step of 5 degrees, where the game's factor for degrees is one bit smaller than that of `to_degrees`, and the end of a path at the end of a tunnel.
 
 **Planted errors:** 13 of 15 were found. Going back to the triangle from which one comes changes nothing, as that is never cheaper. That the goal is chosen before the start moves onto its mesh only shows in wider samples (`F4_WAYS=17/80`).
 
