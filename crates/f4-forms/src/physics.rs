@@ -3,7 +3,7 @@
 use f4_formats::plugin::Tag;
 use glam::Vec3;
 
-use crate::{Any, FormType, Link, record::Field};
+use crate::{Any, FormType, Forms, Link, impact::ImpactSet, record::Field};
 
 /// A group of objects that collide with the same others.
 #[derive(Clone, Debug, PartialEq)]
@@ -45,6 +45,10 @@ impl FormType for CollisionLayer {
             b"INTV" | b"DESC" => field.skip(),
             _ => {}
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        forms.keep(&mut self.collides_with);
     }
 }
 
@@ -97,5 +101,9 @@ impl FormType for MaterialType {
             b"MODT" => field.skip(),
             _ => {}
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        forms.only(&mut self.impacts, &[ImpactSet::TAG]);
     }
 }

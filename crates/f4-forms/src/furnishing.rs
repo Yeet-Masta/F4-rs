@@ -5,9 +5,11 @@ pub mod extra;
 use f4_formats::plugin::Tag;
 
 use crate::{
-    Any, FormType, Link,
+    Any, FormId, FormType, Forms, Link,
+    activator::Terminal,
     class::Properties,
     destructible::Destructible,
+    finish::OBJECTS,
     idle::Idle,
     item::Contents,
     keyword::{Keyword, Keywords, LocationRefType},
@@ -73,6 +75,15 @@ impl FormType for Door {
             b"TNAM" => self.destinations.push(field.link()),
             _ => self.model.read(field),
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        self.keywords.link(forms);
+        self.destructible.iter_mut().for_each(|it| it.link(forms));
+        forms.link_sound(&mut self.open_sound);
+        forms.link_sound(&mut self.close_sound);
+        forms.link_sound(&mut self.loop_sound);
+        forms.only(&mut self.terminal, &[Terminal::TAG]);
     }
 }
 
@@ -141,6 +152,17 @@ impl FormType for Container {
             _ => self.model.read(field),
         }
     }
+
+    fn link(&mut self, forms: &Forms) {
+        self.keywords.link(forms);
+        self.properties.link(forms);
+        self.destructible.iter_mut().for_each(|it| it.link(forms));
+        self.contents.link(forms);
+        forms.only(&mut self.terminal, &[Terminal::TAG]);
+        forms.link_sound(&mut self.open_sound);
+        forms.link_sound(&mut self.close_sound);
+        forms.link_sound(&mut self.take_all_sound);
+    }
 }
 
 /// Something that physics can move, but that nobody carries.
@@ -177,6 +199,13 @@ impl FormType for MovableStatic {
             b"SNAM" => self.sound = field.link(),
             _ => self.model.read(field),
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        self.keywords.link(forms);
+        self.properties.link(forms);
+        self.destructible.iter_mut().for_each(|it| it.link(forms));
+        forms.link_sound(&mut self.sound);
     }
 }
 
@@ -257,6 +286,10 @@ impl FormType for Static {
             _ => self.model.read(field),
         }
     }
+
+    fn link(&mut self, forms: &Forms) {
+        self.properties.link(forms);
+    }
 }
 
 /// Something that people only hold during an animation, such as a cigarette.
@@ -293,6 +326,14 @@ pub struct IdleAnimations {
 }
 
 impl IdleAnimations {
+    /// Leaves out animations that do not exist or that no event begins.
+    pub(crate) fn link(&mut self, forms: &Forms) {
+        self.list.retain(|idle| {
+            let idle = idle.and_then(|idle| forms.get(idle));
+            idle.is_some_and(|idle| idle.data.event.is_some())
+        });
+    }
+
     /// Takes what a field says if it is about these.
     pub(crate) fn read(&mut self, field: &mut Field<'_>) {
         match &field.tag.0 {
@@ -342,6 +383,11 @@ impl FormType for IdleMarker {
             _ => self.model.read(field),
         }
     }
+
+    fn link(&mut self, forms: &Forms) {
+        self.keywords.link(forms);
+        self.animations.link(forms);
+    }
 }
 
 /// Several objects that stand together and are drawn as one.
@@ -366,6 +412,18 @@ pub struct Placement {
     pub angles: [f32; 3],
     /// How large it is. 1 is normal.
     pub scale: f32,
+}
+
+impl StaticCollection {
+    /// The file with all objects together, in the folder for meshes. The editor makes it.
+    ///
+    /// `plugin` is the one that the collection was first in. The original does not use the path in the record.
+    pub fn file(plugin: &str, id: FormId) -> String {
+        /// The highest byte of forms in small plugins.
+        const SMALL: u32 = 0xfe;
+        let number = if id.0 >> 24 == SMALL { id.0 & 0xfff } else { id.0 & 0xff_ffff };
+        format!("SCOL\\{plugin}\\CM{number:08X}.NIF")
+    }
 }
 
 impl FormType for StaticCollection {
@@ -396,6 +454,10 @@ impl FormType for StaticCollection {
             b"FLTR" => field.skip(),
             _ => self.model.read(field),
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        self.objects.retain(|(object, _)| forms.is_any(object.id, &OBJECTS));
     }
 }
 

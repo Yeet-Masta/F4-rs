@@ -3,8 +3,9 @@
 use f4_formats::{plugin::Tag, reader::Number};
 
 use crate::{
-    Any, FormType, Link,
+    Any, FormType, Forms, Link,
     effect::{Precipitation, ReferenceEffect},
+    finish::{MAGIC, STATICS},
     furnishing::Static,
     image::ImageSpace,
     light::{AmbientLight, Color, GodRays, LensFlare},
@@ -425,5 +426,10 @@ impl FormType for Weather {
             fill_times(&mut colors, middle_color);
             self.ambient.iter_mut().zip(colors).for_each(|(light, color)| light.shine = color);
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        self.sky_objects.retain(|object| object.is_some_and(|object| forms.is_any(object.id, &STATICS)));
+        self.spells.iter_mut().for_each(|spell| forms.only(&mut spell.spell, &MAGIC));
     }
 }

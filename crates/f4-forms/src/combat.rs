@@ -4,7 +4,7 @@ pub mod extra;
 
 use f4_formats::plugin::Tag;
 
-use crate::{Any, FormType, Link, actor_value::ActorValue, record::Field};
+use crate::{Any, FormType, Forms, Link, actor_value::ActorValue, finish::MAGIC, record::Field};
 
 /// A kind of damage, such as that of fire.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -23,6 +23,10 @@ impl FormType for DamageType {
             self.resistance = field.actor_value();
             self.spell = field.link();
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        forms.only(&mut self.spell, &MAGIC);
     }
 }
 
@@ -47,6 +51,10 @@ impl FormType for EquipSlot {
             b"ANAM" => self.condition = field.actor_value(),
             _ => {}
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        forms.keep(&mut self.parents);
     }
 }
 

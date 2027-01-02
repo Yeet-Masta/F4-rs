@@ -3,7 +3,8 @@
 use f4_formats::plugin::Tag;
 
 use crate::{
-    Any, FormType, Link,
+    Any, FormType, Forms, Link,
+    finish::OBJECTS,
     material::TextureSet,
     model::{Model, SwappedModel},
     physics::MaterialType,
@@ -56,6 +57,10 @@ impl FormType for GroundTexture {
             b"GNAM" => self.grasses.extend(field.link()),
             _ => {}
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        self.grasses.retain(|&grass| forms.has(grass));
     }
 }
 
@@ -208,5 +213,10 @@ impl FormType for Tree {
             }
             _ => self.model.read(field),
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        forms.link_sound(&mut self.harvest_sound);
+        forms.only(&mut self.product, &OBJECTS);
     }
 }

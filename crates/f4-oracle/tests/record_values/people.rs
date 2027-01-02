@@ -11,10 +11,10 @@ use f4_oracle::{game::game, records::GameForm};
 use crate::{
     Special,
     actor_values::same_properties,
-    compare, field,
+    compare_records, field,
     furnishings::same_contents,
     labels::{ATTACH_POINT, make_labels, same_keywords, same_places},
-    map_entries,
+    linked, map_entries,
     models::same_destructible,
     parts::same_object,
     raw, raw_all, read, shown, text,
@@ -128,6 +128,54 @@ fn same_looks(ours: &Looks, theirs: &GameForm) {
     }
 }
 
+/// Compares what a person has in common with other types. The game finds these forms with the functions of the
+/// parts, and the others in one function that also asks templates, which the tests in `templates.rs` are about. Which
+/// attacks and packages stay is for the tests of packages.
+fn same_parts(data: &Person, theirs: &GameForm) {
+    same_contents(&data.contents, theirs.address + 0xd0);
+    same_destructible(&data.destructible, theirs, 0x138);
+    same_keywords(&data.keywords, theirs, 0x158);
+    same_properties(&data.properties, theirs, 0x1a8);
+    same_places(&data.attach_points, ATTACH_POINT, theirs, 0x228);
+    // SAFETY: the places and types are those of the original's classes.
+    unsafe {
+        assert_eq!([raw(data.death_items), raw(data.voice), raw(data.templates.base)], theirs.get::<[u64; 3]>(0x88));
+        let parts = GameForm { address: theirs.get(0xa0) };
+        let parts = (parts.address != 0).then(|| parts.get::<[u64; 13]>(0));
+        assert_eq!(data.templates.parts.map(|parts| parts.map(raw)), parts);
+        let legendary = [raw(data.templates.legendary_chance), raw(data.templates.legendary)];
+        assert_eq!(legendary, theirs.get::<[u64; 2]>(0xa8));
+        let factions = theirs.array::<(u64, i8)>(0xb8);
+        let our_factions = data.factions.iter().map(|&(faction, rank)| (raw(Some(faction)), rank));
+        assert_eq!(our_factions.collect::<Vec<_>>(), factions);
+
+        let spells = GameForm { address: theirs.get(0xf0) };
+        let spells: Vec<u64> = if spells.address == 0 {
+            Vec::new()
+        } else {
+            // Lists of spells are behind the spells, once the game has looked at them.
+            let list = |kind: usize| {
+                let list = GameForm { address: spells.get(kind * 8) };
+                (0..spells.get::<u32>(0x18 + kind * 4) as usize).map(move |place| list.get(place * 8))
+            };
+            list(0).chain(list(1)).collect()
+        };
+        assert_eq!(raw_all(&data.spells), spells);
+        assert_eq!([raw(data.skin)], theirs.get::<[u64; 1]>(0x150));
+        let perks = GameForm { address: theirs.get(0x190) };
+        let perks = (0..theirs.get::<u32>(0x198) as usize).map(|place| perks.get::<(u64, u8)>(place * 0x10));
+        let our_perks = data.perks.iter().map(|&(perk, rank)| (raw(perk), rank));
+        assert_eq!(our_perks.collect::<Vec<_>>(), perks.collect::<Vec<_>>());
+        assert_eq!([raw(data.race)], theirs.get::<[u64; 1]>(0x1b8));
+        let special = &data.special_packages;
+        let lists =
+            [special.spectator, special.sees_body, special.guard_warns, special.enters_combat, special.follower_order];
+        assert_eq!(lists.map(raw), theirs.get::<[u64; 5]>(0x1c8));
+        assert_eq!([raw(special.elevator)], theirs.get::<[u64; 1]>(0x1f0));
+        assert_eq!([raw(data.location_type), raw(data.terminal)], [theirs.get::<u64>(0x200), theirs.get(0x210)]);
+    }
+}
+
 /// Compares a person.
 pub fn same_person(ours: &Form<Person>, theirs: &GameForm) {
     const ACTIVATE_TEXTS: usize = 0x1_4371_5398;
@@ -135,11 +183,7 @@ pub fn same_person(ours: &Form<Person>, theirs: &GameForm) {
     let data = &ours.data;
     same_object(ours, theirs);
     assert_eq!([shown(&data.title), shown(&data.short_title)], [text(theirs, 0x128), text(theirs, 0x298)]);
-    same_contents(&data.contents, theirs.address + 0xd0);
-    same_destructible(&data.destructible, theirs, 0x138);
-    same_keywords(&data.keywords, theirs, 0x158);
-    same_properties(&data.properties, theirs, 0x1a8);
-    same_places(&data.attach_points, ATTACH_POINT, theirs, 0x228);
+    same_parts(data, theirs);
     same_looks(&data.looks, theirs);
     // SAFETY: the places and types are those of the original's classes.
     unsafe {
@@ -159,24 +203,6 @@ pub fn same_person(ours: &Form<Person>, theirs: &GameForm) {
         assert_eq!([stats.health, stats.action_points], theirs.get::<[i16; 2]>(0x238));
         assert_eq!((stats.far_distance, stats.shown_weapons), (theirs.get(0x23c), theirs.get(0x23e)));
 
-        assert_eq!([raw(data.death_items), raw(data.voice), raw(data.templates.base)], theirs.get::<[u64; 3]>(0x88));
-        let parts = GameForm { address: theirs.get(0xa0) };
-        let parts = (parts.address != 0).then(|| parts.get::<[u64; 13]>(0));
-        assert_eq!(data.templates.parts.map(|parts| parts.map(raw)), parts);
-        let legendary = [raw(data.templates.legendary_chance), raw(data.templates.legendary)];
-        assert_eq!(legendary, theirs.get::<[u64; 2]>(0xa8));
-        let factions = theirs.array::<(u64, i8)>(0xb8);
-        let our_factions = data.factions.iter().map(|&(faction, rank)| (raw(Some(faction)), rank));
-        assert_eq!(our_factions.collect::<Vec<_>>(), factions);
-
-        let spells = GameForm { address: theirs.get(0xf0) };
-        let spells: Vec<u64> = if spells.address == 0 {
-            Vec::new()
-        } else {
-            let list = GameForm { address: spells.get(0) };
-            (0..spells.get::<u32>(0x18) as usize).map(|place| list.get(place * 8)).collect()
-        };
-        assert_eq!(raw_all(&data.spells), spells);
         let behavior = &data.behavior;
         let bits = u32::from(behavior.aggression)
             | u32::from(behavior.confidence) << 2
@@ -192,19 +218,6 @@ pub fn same_person(ours: &Form<Person>, theirs: &GameForm) {
         let packages = std::iter::successors(Some(theirs.get::<(u64, usize)>(0x110)), next);
         let packages: Vec<_> = packages.map(|node| node.0).filter(|package| *package != 0).collect();
         assert_eq!(data.packages.iter().map(|package| raw(Some(*package))).collect::<Vec<_>>(), packages);
-
-        assert_eq!([raw(data.skin)], theirs.get::<[u64; 1]>(0x150));
-        let perks = GameForm { address: theirs.get(0x190) };
-        let perks = (0..theirs.get::<u32>(0x198) as usize).map(|place| perks.get::<(u64, u8)>(place * 0x10));
-        let our_perks = data.perks.iter().map(|&(perk, rank)| (raw(perk), rank));
-        assert_eq!(our_perks.collect::<Vec<_>>(), perks.collect::<Vec<_>>());
-        assert_eq!([raw(data.race)], theirs.get::<[u64; 1]>(0x1b8));
-        let special = &data.special_packages;
-        let lists =
-            [special.spectator, special.sees_body, special.guard_warns, special.enters_combat, special.follower_order];
-        assert_eq!(lists.map(raw), theirs.get::<[u64; 5]>(0x1c8));
-        assert_eq!([raw(special.elevator), raw(special.default)], [theirs.get::<u64>(0x1f0), theirs.get(0x2c0)]);
-        assert_eq!([raw(data.location_type), raw(data.terminal)], [theirs.get::<u64>(0x200), theirs.get(0x210)]);
         assert_eq!([raw(data.class), raw(data.gifts)], [theirs.get::<u64>(0x240), theirs.get(0x250)]);
         assert_eq!([raw(data.combat_style)], theirs.get::<[u64; 1]>(0x258));
         let clothes = [raw(data.far_skin), raw(data.power_armor), raw(data.outfit), raw(data.sleep_outfit)];
@@ -315,7 +328,8 @@ fn people_mean_the_same() {
     // Not `ATKW` and `ATKS`: without an attack, the original writes them into the last one of another form.
     let rare: [&[u8; 4]; 10] =
         [b"BCLF", b"GNAM", b"SPOR", b"OCOR", b"GWOR", b"ECOR", b"FCPL", b"HEAD", b"ENAM", b"ATKR"];
-    compare(&texts, &rare, false, same_person);
+    compare_records(&texts, &rare, false, same_person);
+    linked::compare::<Person>(|ours, theirs| same_parts(&ours.data, theirs));
     let mut random = Random::new(1);
     let least = field(Tag(*b"PRPS"), &[0; 8]);
     let old = game().load_form(Person::TAG, 131, &least);
