@@ -1,9 +1,6 @@
 # 2-combat-threats: what fighters keep away from, and the questions of combat (AI36)
 
-**Changes outside of `crates/f4-ai/src/combat/{threat,questions}*`:**
-
-- `f4-ai` depends on `f4-navigation` now, for the types of its meshes (`Cargo.toml`, `Cargo.lock`). `2-ai-agents` has the same line. Nothing from outside the repository is new.
-- In `f4-navigation`, some functions are public that were not: `Meshes::{surface, ends, edge_kind, other_side}` and `Moves::can_be_on`. Three are new, each a line around what was there: `TriangleAt::edges`, `Meshes::height_at` and `Meshes::go_straight`, with the type `Crossing`. What they do has not changed.
+**Changes outside of `crates/f4-ai/src/combat/{threat,questions}*`:** in `f4-navigation`, some functions are public that were not: `Meshes::{surface, ends, edge_kind, other_side}` and `Moves::can_be_on`. Three are new, each a line around what was there: `TriangleAt::edges`, `Meshes::height_at` and `Meshes::go_straight`, with the type `Crossing`. What they do has not changed. There is no new dependency.
 
 ## What is there
 
