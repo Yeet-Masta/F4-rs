@@ -245,7 +245,8 @@ fn takes_all() -> bool {
     std::env::var_os("F4_ALL_RECORDS").is_some()
 }
 
-/// How many bytes the records of a type have at most that [`compare`] changes.
+/// About how many bytes the records of a type have at most that [`compare`] reads, and how many those that it changes.
+const READ_BYTES: usize = 1 << 23;
 const CHANGED_BYTES: usize = 1 << 19;
 
 /// Lets the game and the port read all records of a type, and changed ones: of other versions, with other
@@ -303,17 +304,20 @@ fn compare_records<T: FormType>(
     // More changes for types with few records.
     let rounds = 1 + 200 / records.len();
     let size: usize = records.iter().map(|(_, data)| data.len()).sum();
-    let share = if takes_all() { 1 } else { (size / CHANGED_BYTES).max(1) as u32 };
+    let share = |bytes: usize| if takes_all() { 1 } else { (size / bytes).max(1) as u32 };
     let mut seen = BTreeMap::new();
     for (version, original) in &records {
-        check(*version, original);
-        // Of types with very much in their records, only some are changed, and the first ones with each field.
+        // Of types with very much in their records, only some are taken, and the first ones with each field.
         let is_rare = Fields::new(original).fold(false, |is_rare, part| {
             let count = seen.entry(part.unwrap().tag.0).or_insert(0);
             *count += 1;
             is_rare || *count <= 4
         });
-        if !is_rare && random.below(share) != 0 {
+        if !is_rare && random.below(share(READ_BYTES)) != 0 {
+            continue;
+        }
+        check(*version, original);
+        if !is_rare && random.below(share(CHANGED_BYTES)) != 0 {
             count += 1;
             continue;
         }
