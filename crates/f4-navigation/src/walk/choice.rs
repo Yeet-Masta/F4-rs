@@ -466,7 +466,7 @@ fn best_for_start<'c, A>(
 
         let to_path = place.position - body.position;
         let is_far = to_path.y * to_path.y + to_path.x * to_path.x > settings.near_path_squared;
-        let heading = maths::heading(if is_far { to_path } else { place.direction });
+        let heading = maths::heading(to_path).filter(|_| is_far).or_else(|| maths::heading(place.direction));
         let turn = heading.map_or(0.0, |heading| wrapped(heading - body.angles.z));
         let animated = candidate.average_turn.z;
         if animated * turn < 0.0 && (animated * movement.duration - turn).abs() >= TURN_TOLERANCE {

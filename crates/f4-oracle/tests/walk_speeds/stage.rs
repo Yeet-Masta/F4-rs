@@ -212,7 +212,7 @@ pub struct Idle {
     has_release: bool,
     _a: [u32; 2],
     name: usize,
-    number: u32,
+    pub number: u32,
 }
 
 impl From<&Candidate<u32>> for Idle {
@@ -854,6 +854,13 @@ impl Parts {
         // SAFETY: the game keeps its address there.
         unsafe { *game.global(0x1_4659_3dc0) = memory(0x100) };
         Self { state, registry, request, parameters }
+    }
+
+    /// A part, by the address of its name.
+    pub fn part(&self, name: usize) -> Address {
+        let part = REGISTRY
+            .with_borrow(|registry| registry.parts.iter().find(|(other, _)| *other == name).map(|(_, part)| *part));
+        part.unwrap_or(ptr::null_mut())
     }
 
     /// Gives a part that others do not have, by the address of its name, or takes it away.
