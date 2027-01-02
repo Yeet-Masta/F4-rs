@@ -4,7 +4,7 @@
 //! there, as a whole.
 
 use std::{
-    collections::{BTreeMap, HashMap},
+    collections::{BTreeMap, HashMap, HashSet},
     sync::{
         Arc, Mutex, PoisonError, Weak,
         mpsc::{self, Receiver, Sender},
@@ -22,7 +22,7 @@ use f4_render::{
     light::{Ambient, Lamp, Lights, Sun},
     shadow_pass::Caster,
 };
-use f4_scene::{light, mesh, model::Appearance, water};
+use f4_scene::{combined::shapes::SharedFiles, light, mesh, model::Appearance, water};
 use f4_world::{
     Reference, ReferenceKey,
     cells::{Change, Place, PlacedThing},
@@ -34,6 +34,7 @@ use super::{
     canvas::Preparer,
     clouds::Clouds,
     draw::{Painter, Things},
+    joined,
     library::Library,
     load::Game,
     people::Heads,
@@ -66,10 +67,10 @@ impl Scenery<'_> {
 }
 
 /// Something in a cell as it is now.
-struct Placed {
-    thing: Arc<PlacedThing>,
-    place: Transform,
-    flags: u32,
+pub struct Placed {
+    pub thing: Arc<PlacedThing>,
+    pub place: Transform,
+    pub flags: u32,
 }
 
 impl Placed {
@@ -153,7 +154,9 @@ impl<'a> Around<'a> {
         let workers = thread::available_parallelism().map_or(1, usize::from).div_ceil(4).min(MOST);
         let (tasks, to_do) = mpsc::channel();
         let (results, done) = mpsc::channel();
-        let workshop = Arc::new(Workshop { game, people, library: library.clone(), preparer: Mutex::new(preparer) });
+        let shared = library.noted("joined meshes", SharedFiles::open(game.installed.data()).map_err(Into::into));
+        let (shared, preparer) = (shared.unwrap_or_default(), Mutex::new(preparer));
+        let workshop = Arc::new(Workshop { game, people, library: library.clone(), shared, preparer });
         let to_do = Arc::new(Mutex::new(to_do));
         for _ in 0..workers {
             let (to_do, results, workshop) = (Arc::clone(&to_do), results.clone(), Arc::clone(&workshop));
@@ -302,6 +305,7 @@ struct Workshop<'a> {
     game: &'a Game,
     people: &'a People<'a>,
     library: Library<'a>,
+    shared: SharedFiles,
     /// One for all, as it keeps what the graphics card needs a long time for.
     preparer: Mutex<Preparer<'a>>,
 }
@@ -337,7 +341,9 @@ impl<'a> Workshop<'a> {
             painter: Painter::new(self.library.for_visit(visit)),
             lamps: Vec::new(),
             masks: Vec::new(),
+            joined: HashSet::new(),
         };
+        builder.joined = joined::add(&mut builder.painter, (self.game, &self.shared), place, &things);
         let boxes = boxes.iter().filter_map(|thing| match &**thing {
             PlacedThing::Object(form) => Some((form.id, &**form)),
             _ => None,
@@ -387,6 +393,8 @@ struct Builder<'a> {
     painter: Painter<'a>,
     lamps: Vec<Lamp>,
     masks: Vec<TextureView>,
+    /// What is in joined meshes, which are drawn already.
+    joined: HashSet<FormId>,
 }
 
 impl Builder<'_> {
@@ -401,7 +409,9 @@ impl Builder<'_> {
         let (forms, thing) = (&self.game.forms, &form.data);
         let look = Appearance::of(thing, forms);
         if let Some(look) = &look {
-            self.painter.add(look, &place);
+            if !self.joined.contains(&form.id) {
+                self.painter.add(look, &place);
+            }
             let water = thing.base.and_then(|base| forms.activators.get(base.id)?.data.water);
             let water = water.and_then(|water| forms.get(water)).map(|water| &water.data);
             self.painter.add_water(look.path, &place, water);
