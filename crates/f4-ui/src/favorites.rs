@@ -292,14 +292,22 @@ impl Favorites {
     }
 
     /// Uses what is at a place, or wears it, or takes it off. It says whether that worked.
+    ///
+    /// If [`Host::toggle`] has to get at these favorites, [prepare](Self::prepare) it first and then [`toggle`] it.
     pub fn use_at(&mut self, place: Place, host: &mut impl Host) -> bool {
-        let Some(stack) = stack_at(host.tree(), place) else { return false };
+        self.prepare(place, host).is_some_and(|stack| toggle(stack, host))
+    }
+
+    /// Does all that comes before [using](toggle) what is at a place, and says what that is. There is nothing to use if
+    /// stimpaks are not allowed now.
+    pub fn prepare(&mut self, place: Place, host: &mut impl Host) -> Option<Stack> {
+        let stack = stack_at(host.tree(), place)?;
         if let Some(old) = place_in_hand(host) {
             self.shots[old.number()] = Some(host.shots());
         }
         if host.is_stimpak(stack.object) {
             if !self.allows_stimpaks {
-                return false;
+                return None;
             }
             host.heal_player();
         }
@@ -310,9 +318,7 @@ impl Favorites {
         if is_loaded && let Some(shots) = self.shots[place.number()].take() {
             host.load_next_weapon(shots);
         }
-        let worked = host.toggle(stack);
-        host.refresh_player();
-        worked
+        Some(stack)
     }
 
     /// Forgets how many shots were in the weapon that the player holds now, as it was loaded anew.
@@ -321,6 +327,13 @@ impl Favorites {
             self.shots[place.number()] = None;
         }
     }
+}
+
+/// Uses a stack that was [prepared](Favorites::prepare), and says whether that worked.
+pub fn toggle(stack: Stack, host: &mut impl Host) -> bool {
+    let worked = host.toggle(stack);
+    host.refresh_player();
+    worked
 }
 
 /// Models of weapons, which are loaded before they are needed.

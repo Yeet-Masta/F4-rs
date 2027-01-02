@@ -158,10 +158,14 @@ impl<E: Host> Menu<E> for FavoritesMenu {
         match (function, arguments) {
             ("useQuickkey", [Value::Unsigned(_) | Value::Integer(_) | Value::Number(_)]) => {
                 if let Some(place) = Place::new(arguments[0].integer()) {
-                    // The favorites need the rest of the game while they work.
+                    // The favorites need the rest of the game for this. They are back before the thing is used, as that
+                    // can change keys.
                     let mut favorites = std::mem::take(reach.engine.favorites());
-                    favorites.use_at(place, reach.engine);
+                    let stack = favorites.prepare(place, reach.engine);
                     *reach.engine.favorites() = favorites;
+                    if let Some(stack) = stack {
+                        favorites::toggle(stack, reach.engine);
+                    }
                 }
                 reach.engine.send(hide);
             }

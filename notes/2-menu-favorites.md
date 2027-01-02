@@ -20,7 +20,7 @@ Each trait has a sentence for every function. What is not obvious:
 | Trait | What to know |
 |---|---|
 | `favorites::Bag` | `tree` is the Pip-Boy's. It has to be filled also while the Pip-Boy is closed, as favorites are looked up there |
-| `favorites::Host` | `f4_gameplay::Inventory::set_favorite` is `set_key`. Call `Favorites::hear_new` when the player gets a kind of thing that they did not have, `hear_key` when a key moves with a stack, `forget_shots` when a weapon is loaded, `finish_load` and `keep_models` after loading. V.A.T.S. sets `allows_stimpaks` |
+| `favorites::Host` | `f4_gameplay::Inventory::set_favorite` is `set_key`. Whoever has the favorites in the host itself calls `prepare`, puts them back, and then calls `toggle`, as the menu does, because using a thing can change keys. Call `Favorites::hear_new` when the player gets a kind of thing that they did not have, `hear_key` when a key moves with a stack, `forget_shots` when a weapon is loaded, `finish_load` and `keep_models` after loading. V.A.T.S. sets `allows_stimpaks` |
 | `menus::favorites::Host` | Send `things_changed` when the player's things change |
 | `pipboy::items::page::Hands` | `Deed::SetFavorite` is `Favorites::assign`, `Deed::LoadFavorite` is `favorites::keep_model`, `Deed::Read` is `book::open` |
 | `menus::book::Host` | See "For slice 26" |
@@ -47,11 +47,11 @@ C1. Two programs, with the profiles `exe plugins base`.
 
 | Test | What is equal |
 |---|---|
-| `the_cross_shows_and_does_the_same` | 30 series of up to 30 steps: keys, mouse, other things, with a gamepad and without, and what the layer forbids |
+| `the_cross_shows_and_does_the_same` | 30 series of up to 30 steps: keys, mouse, other things, other colors, with a gamepad and without, and what the layer forbids |
 | `keys_mean_the_same`, `the_same_keeps_the_player_from_favorites` | The names of all keys, and all 256 sets of hindrances |
-| `books_show_and_do_the_same` | 40 books of up to 40 steps: made-up texts with tags, pictures and page breaks, turning, taking, loading late, and where the model is in each step |
+| `books_show_and_do_the_same` | 40 books of up to 40 steps, and each key for turning by itself in `each_key_turns_the_same_page`: made-up texts with tags, pictures and page breaks, turning, taking, loading late, and where the model is in each step |
 | `names_of_files_are_the_same` | How names of pictures are written |
-| `programs_run_the_same` | Seven programs of the game, 24 series of up to 25 steps, on both devices |
+| `programs_run_the_same` | Seven programs of the game, 24 series of up to 25 steps, on both devices, also with sticks |
 | `programs_are_answered_the_same` | 200 series of up to 40 calls of all 17 functions |
 | `what_programs_saved_is_kept_the_same` | Saving, loading over it, and forgetting |
 | Three more | Features, depth, keys, and what menus want although it is forbidden |
@@ -60,7 +60,7 @@ C1. Two programs, with the profiles `exe plugins base`.
 
 `F4_ALL_MENUS` makes twenty times as many. That was run once for each test, and passes.
 
-Planted errors: the run is not finished yet, and its result comes here.
+72 errors were planted, one after the other. The tests found 60 at first. The other 12 showed what was too rare or not looked at: the shots of a weapon whose key changes, colors, messages about somebody else, what movies are told about buttons and sticks, which keys reach the movie of a book, and a program that takes the key for closing. The tests have that now, and find all 72. A 73rd, favorites that are missing in the host while a thing is used, was a mistake of the first version, which the review found.
 
 ## What was not tested
 
@@ -94,6 +94,7 @@ Changed:
 |---|---|---|---|---|
 | A book that comes closer | Stays where it was in the last frame before the end | Ends at the reader | Nobody | `a_book_waits_and_then_ends_at_the_reader` in `f4-ui` |
 | Pictures in books without `img://`, if a later one has it | Cuts off the first six letters of the name | Takes the whole name | Mods with such books | `pictures_are_found_by_their_files` in `f4-ui` has the rule. The original's was read |
+| Letting go of Shift while reading | Only the menu below gets it | The movie of the book gets it too, as `Stack` gives a movie all that its menu leaves to others | Nobody: the movie does nothing with it | `books_show_and_do_the_same` leaves this one key out |
 | Programs that give a number of another kind | Nothing happens | It counts | Mods whose programs did nothing there | None: it was read |
 | The spelling of what a program saved | The one that any part of the game used first for these letters | The program's | Programs that save letters whose case counts | `programs_find_what_they_saved_by_its_name` in `f4-ui` |
 | Taking a key away | Also looks anew at the keys of the first thing that has none, which can change what the game remembers for another place | Changes only that thing | Nobody | `assign` in `menu_favorites_keys/keys.rs` leaves such cases out |

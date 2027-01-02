@@ -1,6 +1,6 @@
 //! A menu of ours with its movie, among the menus that are open.
 
-use std::{cell::RefCell, rc::Rc};
+use std::{cell::RefCell, rc::Rc, sync::Mutex};
 
 use f4_core::name::Name;
 use f4_ui::{
@@ -210,4 +210,40 @@ impl<E: Surroundings> Ours<E> {
         assert!(!lock(&WORLD).open.contains(&self.menu.to_string()));
         self.stack.let_go(&self.menus, &mut self.engine);
     }
+}
+
+/// What [`Told`] answers to everything, if anything.
+pub static ANSWER: Mutex<Option<bool>> = Mutex::new(None);
+
+/// A movie that only notes what it is told.
+pub struct Told;
+
+impl Movie for Told {
+    fn variable(&mut self, _: &str) -> Value {
+        Value::Object(Object::new(1))
+    }
+    fn member(&mut self, _: &Object, _: &str) -> Value {
+        Value::Undefined
+    }
+    fn set_member(&mut self, _: &Object, _: &str, _: Value) {}
+    fn create_object(&mut self, _: Option<&str>) -> Value {
+        Value::Undefined
+    }
+    fn create_array(&mut self, _: &[Value]) -> Value {
+        Value::Undefined
+    }
+    fn create_function(&mut self, _: &str) -> Value {
+        Value::Undefined
+    }
+    fn elements(&mut self, _: &Object) -> Vec<Value> {
+        Vec::new()
+    }
+    fn invoke(&mut self, _: &Object, function: &str, arguments: &[Value], _: &mut dyn Calls) -> Value {
+        let arguments: Vec<_> = arguments.iter().map(|argument| format!("{argument:?}")).collect();
+        say(format!("movie {function}({arguments:?})"));
+        lock(&ANSWER).map_or(Value::Undefined, Value::from)
+    }
+    fn input(&mut self, _: Input, _: &mut dyn Calls) {}
+    fn advance(&mut self, _: f32, _: &mut dyn Calls) {}
+    fn resize(&mut self, _: [u32; 2]) {}
 }

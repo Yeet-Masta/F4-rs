@@ -26,11 +26,11 @@ use proptest::prelude::*;
 use super::{
     border::{
         Address, Changed, SCREEN, WORLD, World, call, check, get, global, heard, instead::something, lock, memory,
-        name_at, object_with, rounds, say, set, text_at, with_border,
+        name_at, object_with, rounds, say, set, text_at, told, with_border, with_border_and,
     },
     ours::{Ours, note, surroundings},
     shown::{differences, read_all},
-    theirs::{Theirs, message, pass},
+    theirs::{Theirs, listen_to_keys, message, pass},
 };
 
 const MENU: &str = "BookMenu";
@@ -333,7 +333,8 @@ fn with_books(action: impl FnOnce()) {
     const CAMERA: usize = 0x1_458c_eb28;
     let stands_for = |function: extern "win64" fn() -> Address| function as *const c_void;
     let nothing = super::border::instead::nothing as *const c_void;
-    with_border(
+    with_border_and(
+        [told::listener()],
         [
             (0x1_40cb_ce70, instead::is_loading as *const c_void),
             (0x1_41c8_e0c0, instead::load as *const c_void),
@@ -461,97 +462,132 @@ fn distance<'a>(ours: impl IntoIterator<Item = &'a f32>, theirs: impl IntoIterat
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn books_show_and_do_the_same() {
-    const CONSTRUCTOR: usize = 0x1_4125_7720;
     with_books(|| {
         check(rounds(40), &(any_case(), prop::collection::vec(any_step(), 1..40)), |(case, steps)| {
-            *lock(&WORLD) = World { open: Vec::new(), uses_gamepad: case.uses_gamepad };
-            *lock(&DESK) = case.desk;
-            set(global::NOW, 0, 0_u64);
-            let model = object_with(&[]);
-            set(model, 8, 0x100_u32);
-            *lock(&MODEL) = model;
-
-            let mut engine = Engine { messages: Vec::new(), reading: None, pose: None, moves: 0 };
-            let their_log = begin_theirs(&case);
-            prop_assert_eq!(begin_ours(&case, &mut engine), their_log);
-
-            let mut theirs = Theirs::made_by(CONSTRUCTOR, "root1");
-            theirs.receive(message::SHOW, MENU, 0);
-            theirs.come_on_top();
-            // The manager of menus tells the menu on top that a frame has passed, after all other messages.
-            theirs.receive(message::UPDATE, "TopMenu", 0);
-            let their_log = heard();
-            let show = Message {
-                menu: GameMenu::Book.name(),
-                kind: f4_world::MessageKind::Show,
-                payload: f4_world::Payload::None,
-            };
-            let mut ours = Ours::open(book::kind::<Engine>(), Fit::Stretch, show, engine);
-            prop_assert_eq!(heard(), their_log);
-
-            for step in &steps {
-                let (frames, milliseconds) =
-                    if let Step::Wait(frames, each) = step { (*frames, *each) } else { (1, 33) };
-                let seconds = milliseconds as f32 / 1000.0;
-                let now = get::<u64>(global::NOW, 0);
-                let mut is_taken = [false; 2];
-                match step {
-                    Step::Act(action, value, held) => is_taken[1] = theirs.act(action, *value, *held),
-                    Step::Key(code, is_down) => {
-                        theirs.input(Input::Key { code: *code, is_down: *is_down });
-                    }
-                    Step::Mouse(place) => {
-                        theirs.input(Input::MouseMoved(*place));
-                    }
-                    Step::Turning(is_turning) => lock(&DESK).is_turning = *is_turning,
-                    Step::Ready => lock(&DESK).is_loading = false,
-                    Step::Wait(..) => {}
-                }
-                for _ in 0..frames {
-                    theirs.receive(message::UPDATE, "TopMenu", 0);
-                    theirs.advance(seconds);
-                    // Ours counts the time of a frame at its end.
-                    pass(milliseconds);
-                }
-                let their_log = heard();
-                set(global::NOW, 0, now + u64::from(frames) * milliseconds);
-
-                match step {
-                    Step::Act(action, value, held) => is_taken[0] = ours.act(action, *value, *held),
-                    Step::Key(code, is_down) => ours.input(Input::Key { code: *code, is_down: *is_down }),
-                    Step::Mouse(place) => ours.input(Input::MouseMoved(*place)),
-                    Step::Turning(_) | Step::Ready | Step::Wait(..) => {}
-                }
-                (0..frames).for_each(|_| ours.frame(seconds));
-                prop_assert_eq!(heard(), their_log, "{:?}", step);
-                prop_assert_eq!(is_taken[0], is_taken[1], "who takes {:?}", step);
-
-                let shown = read_all(&mut ours.movie.borrow_mut());
-                let different = differences(&shown, &read_all(&mut theirs.movie));
-                prop_assert!(different.is_empty(), "after {step:?}: {different:?}");
-
-                if let Some(pose) = ours.engine.pose {
-                    // The sine of Microsoft's library can have another last bit, and turns go through quaternions.
-                    const CLOSE: f32 = 2e-3;
-                    // The original leaves the book where it was in the last frame before the end, and ours ends there.
-                    let end = ours.engine.point_in_space([0.5, 0.5], 36.0);
-                    if pose.place != end {
-                        let (turn, place, scale) = their_pose(model);
-                        let ours = rows_of(pose.turn);
-                        let is_same = distance(ours.as_flattened(), turn.as_flattened()) < CLOSE
-                            && distance(&pose.place.to_array(), &place) < CLOSE * 50.0
-                            && (pose.scale - scale).abs() < CLOSE;
-                        prop_assert!(is_same, "{pose:?} {turn:?} {place:?} {scale}");
-                    }
-                }
-            }
-            theirs.close();
-            let their_log = heard();
-            ours.close();
-            prop_assert_eq!(heard(), their_log);
-            Ok(())
+            compare(&case, &steps)
         });
     });
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn each_key_turns_the_same_page() {
+    with_books(|| {
+        let desk = Desk { is_loading: false, is_turning: false, is_pipboy_open: false };
+        for (is_in_inventory, uses_gamepad) in [(false, false), (true, true)] {
+            let case = Case {
+                text: "Page[pagebreak]".repeat(6),
+                is_in_world: true,
+                is_in_inventory,
+                offset: [0; 2],
+                angles: [0.0; 3],
+                place: [0.0; 3],
+                scale: 1.0,
+                desk,
+                uses_gamepad,
+            };
+            // Forwards by each key, and back again.
+            let keys = [39, 40, 39, 40, 37, 38, 38, 37].map(|code| Step::Key(code, true));
+            let actions = ["NextPage", "NextPage", "PrevPage"].map(|action| Step::Act(action, 0.0, 0.4));
+            let steps: Vec<_> = keys.into_iter().chain(actions).collect();
+            if let Err(error) = compare(&case, &steps) {
+                panic!("{error}");
+            }
+        }
+    });
+}
+
+/// Lets both sides read the same and do the same.
+fn compare(case: &Case, steps: &[Step]) -> Result<(), TestCaseError> {
+    /// `BookMenu::BookMenu`
+    const CONSTRUCTOR: usize = 0x1_4125_7720;
+
+    *lock(&WORLD) = World { open: Vec::new(), uses_gamepad: case.uses_gamepad };
+    *lock(&DESK) = case.desk;
+    set(global::NOW, 0, 0_u64);
+    let model = object_with(&[]);
+    set(model, 8, 0x100_u32);
+    *lock(&MODEL) = model;
+
+    let mut engine = Engine { messages: Vec::new(), reading: None, pose: None, moves: 0 };
+    let their_log = begin_theirs(case);
+    prop_assert_eq!(begin_ours(case, &mut engine), their_log);
+
+    let mut theirs = Theirs::made_by(CONSTRUCTOR, "root1");
+    theirs.receive(message::SHOW, MENU, 0);
+    theirs.come_on_top();
+    // The manager of menus tells the menu on top that a frame has passed, after all other messages.
+    theirs.receive(message::UPDATE, "TopMenu", 0);
+    let their_log = heard();
+    let show =
+        Message { menu: GameMenu::Book.name(), kind: f4_world::MessageKind::Show, payload: f4_world::Payload::None };
+    let mut ours = Ours::open(book::kind::<Engine>(), Fit::Stretch, show, engine);
+    prop_assert_eq!(heard(), their_log);
+
+    listen_to_keys(&theirs.movie);
+    listen_to_keys(&ours.movie.borrow());
+    for step in steps {
+        let (frames, milliseconds) = if let Step::Wait(frames, each) = step { (*frames, *each) } else { (1, 33) };
+        let seconds = milliseconds as f32 / 1000.0;
+        let now = get::<u64>(global::NOW, 0);
+        let mut is_taken = [false; 2];
+        match step {
+            Step::Act(action, value, held) => is_taken[1] = theirs.act(action, *value, *held),
+            Step::Key(code, is_down) => {
+                theirs.input(Input::Key { code: *code, is_down: *is_down });
+            }
+            Step::Mouse(place) => {
+                theirs.input(Input::MouseMoved(*place));
+            }
+            Step::Turning(is_turning) => lock(&DESK).is_turning = *is_turning,
+            Step::Ready => lock(&DESK).is_loading = false,
+            Step::Wait(..) => {}
+        }
+        for _ in 0..frames {
+            theirs.receive(message::UPDATE, "TopMenu", 0);
+            theirs.advance(seconds);
+            // Ours counts the time of a frame at its end.
+            pass(milliseconds);
+        }
+        let their_log = heard();
+        set(global::NOW, 0, now + u64::from(frames) * milliseconds);
+
+        match step {
+            Step::Act(action, value, held) => is_taken[0] = ours.act(action, *value, *held),
+            Step::Key(code, is_down) => ours.input(Input::Key { code: *code, is_down: *is_down }),
+            Step::Mouse(place) => ours.input(Input::MouseMoved(*place)),
+            Step::Turning(_) | Step::Ready | Step::Wait(..) => {}
+        }
+        (0..frames).for_each(|_| ours.frame(seconds));
+        // What our menu leaves to the one below goes to its own movie too, which does nothing with this key.
+        let our_log: Vec<_> = heard().into_iter().filter(|line| line != "key 16 6").collect();
+        prop_assert_eq!(our_log, their_log, "{:?}", step);
+        prop_assert_eq!(is_taken[0], is_taken[1], "who takes {:?}", step);
+
+        let shown = read_all(&mut ours.movie.borrow_mut());
+        let different = differences(&shown, &read_all(&mut theirs.movie));
+        prop_assert!(different.is_empty(), "after {step:?}: {different:?}");
+
+        if let Some(pose) = ours.engine.pose {
+            // The sine of Microsoft's library can have another last bit, and turns go through quaternions.
+            const CLOSE: f32 = 2e-3;
+            // The original leaves the book where it was in the last frame before the end, and ours ends there.
+            let end = ours.engine.point_in_space([0.5, 0.5], 36.0);
+            if pose.place != end {
+                let (turn, place, scale) = their_pose(model);
+                let ours = rows_of(pose.turn);
+                let is_same = distance(ours.as_flattened(), turn.as_flattened()) < CLOSE
+                    && distance(&pose.place.to_array(), &place) < CLOSE * 50.0
+                    && (pose.scale - scale).abs() < CLOSE;
+                prop_assert!(is_same, "{pose:?} {turn:?} {place:?} {scale}");
+            }
+        }
+    }
+    theirs.close();
+    let their_log = heard();
+    ours.close();
+    prop_assert_eq!(heard(), their_log);
+    Ok(())
 }
 
 #[test]

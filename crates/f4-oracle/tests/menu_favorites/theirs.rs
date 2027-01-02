@@ -1,5 +1,7 @@
 //! A menu of the game with its movie.
 
+use std::{ffi::c_void, sync::OnceLock};
+
 use f4_ui::{
     Movie, Value,
     menu::{Behavior, Depth, Features, Surface},
@@ -7,7 +9,7 @@ use f4_ui::{
 };
 
 use super::{
-    border::{Address, WORLD, call, get, global, lock, memory, name, object_with, set},
+    border::{Address, WORLD, call, get, global, lock, memory, name, object_with, say, set},
     player::Running,
 };
 use f4_platform::input::controls::Context;
@@ -47,10 +49,35 @@ impl Event {
     }
 }
 
+/// Where a movie has its function `HandleEvent`.
+const HANDLE: usize = 0x118;
+
+/// Writes down from now on which keys get to a movie.
+pub fn listen_to_keys(movie: &Running) {
+    /// How many functions of a movie are taken over.
+    const FUNCTIONS: usize = 0x100;
+    /// The function of all movies.
+    static HANDLES: OnceLock<usize> = OnceLock::new();
+
+    extern "win64" fn hear(movie: Address, event: *const Event) -> u32 {
+        // SAFETY: the game gives an event, and all begin with these numbers.
+        let [kind, _, code] = unsafe { *event.cast::<[u32; 3]>() };
+        if matches!(kind, 5 | 6) {
+            say(format!("key {code} {kind}"));
+        }
+        call!(HANDLES.get().copied().unwrap(), (Address, *const Event) -> u32, movie, event)
+    }
+
+    let movie = movie.address() as Address;
+    let (before, table) = (get::<Address>(movie, 0), memory(FUNCTIONS * 8));
+    set(table, 0, get::<[usize; FUNCTIONS]>(before, 0));
+    assert_eq!(*HANDLES.get_or_init(|| get(before, HANDLE)), get::<usize>(before, HANDLE));
+    set(table, HANDLE, hear as *const c_void);
+    set(movie, 0, table);
+}
+
 /// Gives something to a movie itself.
 pub fn hand_to_movie(movie: &Running, input: Input, mouse: &mut [f32; 2]) {
-    /// Where a movie has its function `HandleEvent`.
-    const HANDLE: usize = 0x118;
     let movie = movie.address() as Address;
     let event = Event::new(input, mouse);
     call!(get::<usize>(get(movie, 0), HANDLE), (Address, *const Event) -> u32, movie, &event);
@@ -115,21 +142,7 @@ impl Theirs {
 
     /// The player does something. It says whether the menu took it.
     pub fn act(&self, action: &str, value: f32, held: f32) -> bool {
-        /// The functions of `ButtonEvent`.
-        const BUTTON: usize = 0x1_42d1_e238;
-        const WANTS: usize = 8;
-        const TAKE: usize = 0x40;
-        const TAKEN: u32 = 2;
-
-        let event = memory(0x40);
-        set(event, 0, BUTTON);
-        set(event, 0x28, name(action));
-        set(event, 0x38, [value, held]);
-        let (user, table) = (self.menu + Self::USER, get::<usize>(self.menu, Self::USER));
-        if call!(get::<usize>(table, WANTS), (Address, Address) -> bool, user, event) {
-            call!(get::<usize>(table, TAKE), (Address, Address), user, event);
-        }
-        get::<u32>(event, 0x24) == TAKEN
+        act_on(self.menu, action, value, held)
     }
 
     /// The player moves a stick, which an event says.
@@ -205,6 +218,25 @@ impl Theirs {
     pub fn close(self) {
         call!(get::<usize>(get(self.menu, 0), 0), (Address, u32) -> Address, self.menu, 0);
     }
+}
+
+/// The same for a menu that may have no movie.
+pub fn act_on(menu: Address, action: &str, value: f32, held: f32) -> bool {
+    /// The functions of `ButtonEvent`.
+    const BUTTON: usize = 0x1_42d1_e238;
+    const WANTS: usize = 8;
+    const TAKE: usize = 0x40;
+    const TAKEN: u32 = 2;
+
+    let event = memory(0x40);
+    set(event, 0, BUTTON);
+    set(event, 0x28, name(action));
+    set(event, 0x38, [value, held]);
+    let (user, table) = (menu + Theirs::USER, get::<usize>(menu, Theirs::USER));
+    if call!(get::<usize>(table, WANTS), (Address, Address) -> bool, user, event) {
+        call!(get::<usize>(table, TAKE), (Address, Address), user, event);
+    }
+    get::<u32>(event, 0x24) == TAKEN
 }
 
 /// Lets time pass for the game.

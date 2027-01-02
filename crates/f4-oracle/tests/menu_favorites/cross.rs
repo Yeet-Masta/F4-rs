@@ -12,8 +12,10 @@ use f4_platform::input::{
     layers::{Actions, LayerId, Layers},
 };
 use f4_ui::{
+    Menu,
+    cursor::Cursor,
     favorites::{self, Bag, Favorites, Hindrances, PLACES, Place},
-    menu::{Action, Surface},
+    menu::{Action, Reach, Surface},
     menus::favorites::{self as menu, Host},
     movie::{Input, screen::Fit},
     objects::color::GameColors,
@@ -28,9 +30,9 @@ use proptest::prelude::*;
 use super::{
     border::{
         Address, Changed, WORLD, World, call, check, get, global, heard, instead::nothing, lock, memory, name, rounds,
-        say, set, with_border,
+        say, set, set_colors, with_border,
     },
-    ours::{Ours, note, surroundings},
+    ours::{Ours, Told, note, surroundings},
     shown::{differences, read_all},
     theirs::{Theirs, message},
 };
@@ -275,20 +277,24 @@ struct Engine {
     forms: Forms,
     player: ReferenceKey,
     hindrances: Hindrances,
+    colors: GameColors,
 }
 
 impl Engine {
     fn new(things: &[Thing]) -> Self {
         let player = somebody(0);
+        let mut favorites = Favorites::default();
+        favorites.load_shots(&[7]);
         Self {
             messages: Vec::new(),
             things: things.to_vec(),
             tree: our_tree(things),
-            favorites: Favorites::default(),
+            favorites,
             layers: Layers::default(),
             forms: Forms::default(),
             player,
             hindrances: Hindrances::empty(),
+            colors: GameColors::default(),
         }
     }
 
@@ -329,6 +335,7 @@ impl favorites::Host for Engine {
     fn heal_player(&mut self) {}
     fn load_next_weapon(&mut self, _: u32) {}
     fn toggle(&mut self, stack: Stack) -> bool {
+        assert_ne!(self.favorites, Favorites::default(), "using a thing can change keys, so they have to be there");
         say(format!("use {:x}", stack.object.0));
         true
     }
@@ -356,7 +363,7 @@ impl Host for Engine {
         self.player
     }
     fn colors(&self) -> GameColors {
-        GameColors::default()
+        self.colors
     }
 }
 
@@ -368,9 +375,27 @@ enum Step {
     Input(Input),
     /// They have other things now.
     Things(Vec<Thing>),
-    /// Somebody else has other things now.
-    Others,
+    /// Somebody else has other things now, and nobody says that the player has these.
+    Others(Vec<Thing>),
+    /// The player chooses other colors.
+    Recolor(GameColors),
     Wait(u32),
+}
+
+fn any_colors() -> impl Strategy<Value = GameColors> {
+    let colors = prop::array::uniform8(prop::array::uniform3(0.0..=1.0_f32));
+    colors.prop_map(|[hud, chosen, power_armor, warning, other_warning, behind, behind_chosen, behind_armor]| {
+        GameColors {
+            hud,
+            chosen,
+            power_armor,
+            warning,
+            other_warning,
+            hud_background: behind,
+            chosen_background: behind_chosen,
+            power_armor_background: behind_armor,
+        }
+    })
 }
 
 fn any_step() -> impl Strategy<Value = Step> {
@@ -387,7 +412,8 @@ fn any_step() -> impl Strategy<Value = Step> {
         4 => button.prop_map(Step::Input),
         6 => key.prop_map(Step::Input),
         2 => any_things().prop_map(Step::Things),
-        1 => Just(Step::Others),
+        1 => any_things().prop_map(Step::Others),
+        1 => any_colors().prop_map(Step::Recolor),
         1 => (1..20_u32).prop_map(Step::Wait),
     ]
 }
@@ -440,11 +466,12 @@ struct Both {
 }
 
 impl Both {
-    fn open(tree: &TheirTree, things: &[Thing], place: Option<u32>) -> Self {
+    fn open(tree: &TheirTree, things: &[Thing], colors: GameColors, place: Option<u32>) -> Self {
         const CONSTRUCTOR: usize = 0x1_4127_1790;
         /// Where data of a message have a number.
         const NUMBER: usize = 0x28;
 
+        set_colors(&colors);
         *lock(&THINGS) = things.to_vec();
         tree.fill(things);
         let theirs = Theirs::made_by(CONSTRUCTOR, ROOT);
@@ -460,7 +487,7 @@ impl Both {
         if place.is_none() {
             show.payload = f4_world::Payload::None;
         }
-        let ours = Ours::open(menu::kind::<Engine>(), Fit::ShowAll, show, Engine::new(things));
+        let ours = Ours::open(menu::kind::<Engine>(), Fit::ShowAll, show, Engine { colors, ..Engine::new(things) });
         let our_log = heard();
         assert_eq!(our_log, their_log.into_iter().filter(|line| !line.starts_with("layer")).collect::<Vec<_>>());
         Self { ours, theirs }
@@ -479,9 +506,12 @@ impl Both {
                 tree.fill(things);
                 theirs.receive(message::THINGS, MENU, things_of(PLAYER_NUMBER));
             }
-            Step::Others => {
+            Step::Others(things) => {
+                *lock(&THINGS) = things.clone();
+                tree.fill(things);
                 theirs.receive(message::THINGS, MENU, things_of(PLAYER_NUMBER + 1));
             }
+            Step::Recolor(colors) => set_colors(colors),
             Step::Wait(more) => frames = *more,
         }
         (0..frames).for_each(|_| theirs.advance(FRAME));
@@ -495,9 +525,12 @@ impl Both {
                 ours.engine.tree = our_tree(things);
                 ours.engine.messages.push(menu::things_changed(ours.engine.player));
             }
-            Step::Others => {
+            Step::Others(things) => {
+                ours.engine.things.clone_from(things);
+                ours.engine.tree = our_tree(things);
                 ours.engine.messages.push(menu::things_changed(somebody(1)));
             }
+            Step::Recolor(colors) => ours.engine.colors = *colors,
             Step::Wait(_) => {}
         }
         (0..frames).for_each(|_| ours.frame(FRAME));
@@ -522,10 +555,10 @@ fn the_cross_shows_and_does_the_same() {
     with_cross(|tree| {
         let place = prop::option::of(0..13_u32);
         // The movie has other buttons for a gamepad.
-        let cases = (any::<bool>(), any_things(), place, prop::collection::vec(any_step(), 1..30));
-        check(rounds(30), &cases, |(uses_gamepad, things, place, steps)| {
+        let cases = (any::<bool>(), any_things(), any_colors(), place, prop::collection::vec(any_step(), 1..30));
+        check(rounds(30), &cases, |(uses_gamepad, things, colors, place, steps)| {
             *lock(&WORLD) = World { open: Vec::new(), uses_gamepad };
-            let mut both = Both::open(tree, &things, place);
+            let mut both = Both::open(tree, &things, colors, place);
             let layer: LayerId = both.ours.engine.layers.held().last().expect("the cross has a layer").0;
             let allowed = both.ours.engine.layers.allowed_by(layer).actions;
             prop_assert_eq!(Some(allowed), lock(&ALLOWED).map(Actions::from_bits_retain));
@@ -554,17 +587,27 @@ fn the_cross_is_the_same_kind_of_menu() {
     with_cross(|tree| {
         for uses_gamepad in [false, true] {
             *lock(&WORLD) = World { open: Vec::new(), uses_gamepad };
-            let both = Both::open(tree, &[], None);
-            let (ours, mut theirs) = (both.ours.behavior(), both.theirs.behavior());
-            // Ours decides this when it opens.
-            theirs.features.remove(f4_ui::Features::WALKING_IS_DIRECTION);
+            let both = Both::open(tree, &[], GameColors::default(), None);
+            let (mut ours, theirs) = (both.ours.behavior(), both.theirs.behavior());
+            // Ours decides some of it when it opens.
+            let mut menu = menu::FavoritesMenu::default();
+            let mut reach = Reach {
+                movie: &mut Told,
+                engine: &mut Engine::new(&[]),
+                behavior: &mut ours,
+                cursor: &mut Cursor::default(),
+                open: &[],
+                functions: &[],
+                added: &[],
+            };
+            menu.receive(&favorites::open(None), &mut reach);
+            heard();
             assert!(matches!(ours.surface, Surface::Model(_)));
             assert_eq!(ours.keys, Some(Context::Menu));
             assert_eq!(f4_ui::menu::Behavior { surface: theirs.surface, ..ours }, theirs);
             for action in ["PrimaryAttack", "SecondaryAttack", "Cancel", "Jump"] {
                 let forbidden =
                     Action { name: f4_core::name::Name::new(action), value: 1.0, held: 0.0, is_forbidden: true };
-                let menu = menu::FavoritesMenu::default();
                 assert_eq!(f4_ui::Menu::<Engine>::wants(&menu, &forbidden), both.theirs.wants_forbidden(action));
             }
             both.theirs.close();

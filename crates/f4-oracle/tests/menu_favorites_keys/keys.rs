@@ -9,7 +9,7 @@ use std::{
 };
 
 use f4_core::random::Random;
-use f4_forms::{FormId, Forms};
+use f4_forms::{FormId, Forms, equipment::WeaponKind};
 use f4_oracle::game::Game;
 use f4_ui::{
     favorites::{self, Bag, Favorites, Hindrances, Host, PLACES, Place},
@@ -289,6 +289,14 @@ impl<'a> Test<'a> {
         }
         let stimpak = default_object("StimpackObject_DO", &loaded.forms).unwrap();
         belongings.add(stimpak, random, &loaded.forms);
+        // A weapon that is loaded, and one that is not.
+        for kind in [WeaponKind::Gun, WeaponKind::Grenade] {
+            let all: Vec<_> = loaded.forms.weapons.iter().filter(|form| form.data.stats.kind == Some(kind)).collect();
+            let object = all[random.below(all.len() as u32) as usize].id;
+            if !belongings.stacks.iter().any(|(other, _)| *other == object) {
+                belongings.add(object, random, &loaded.forms);
+            }
+        }
         // Keys without a place are a case of their own.
         for (_, stack) in &mut belongings.stacks {
             stack.particulars.item.favorite_key = None;
@@ -346,12 +354,24 @@ impl<'a> Test<'a> {
         self.belongings.stacks = stacks.collect();
     }
 
+    /// Something that the player has: often what they hold, or another weapon.
+    fn some_kind(&self, kinds: &[FormId], random: &mut Random) -> FormId {
+        let held = kinds.iter().copied().find(|kind| self.loaded.address(*kind) == WEAPON.load(Relaxed));
+        let weapons: Vec<_> =
+            kinds.iter().copied().filter(|kind| self.loaded.forms.weapons.get(*kind).is_some()).collect();
+        match (random.below(3), held) {
+            (0, Some(held)) => held,
+            (1, _) if !weapons.is_empty() => weapons[random.below(weapons.len() as u32) as usize],
+            _ => kinds[random.below(kinds.len() as u32) as usize],
+        }
+    }
+
     /// Gives some stacks of a thing a key, or takes it away.
     fn assign(&mut self, random: &mut Random) {
         let (game, manager) = (self.game, self.manager);
         let kinds = self.belongings.kinds();
         const ASSIGN: usize = 0x1_4127_0000;
-        let object = kinds[random.below(kinds.len() as u32) as usize];
+        let object = self.some_kind(&kinds, random);
         let number = self.belongings.both.ours.get(object).unwrap().stacks().len() as u32;
         let stacks: Vec<_> = (0..number).filter(|_| random.below(3) != 0).collect();
         // When the game takes a key away, it also looks anew at the keys of the first thing that has none. This is an
@@ -450,7 +470,14 @@ impl<'a> Test<'a> {
             Step::Use => {
                 const USE: usize = 0x1_4126_fcb0;
                 SHOTS.store(random.below(50), Relaxed);
-                let place = Place::new(random.below(PLACES as u32)).unwrap();
+                // Mostly one that has something.
+                let keys = self.belongings.stacks.iter().filter_map(|(_, stack)| stack.particulars.item.favorite_key);
+                let taken: Vec<_> = keys.filter_map(Place::new).collect();
+                let place = if taken.is_empty() || random.below(4) == 0 {
+                    Place::new(random.below(PLACES as u32)).unwrap()
+                } else {
+                    taken[random.below(taken.len() as u32) as usize]
+                };
                 write(self.player, NEXT_SHOTS, -7);
                 let theirs = call!(game, USE, fn(Address, i32) -> bool, manager, place.number() as i32);
                 let their_log = heard();
@@ -470,7 +497,7 @@ impl<'a> Test<'a> {
                 write(manager, field::ALLOWS_STIMPAKS, self.ours.allows_stimpaks);
             }
             Step::TakeWeapon => {
-                let object = any(random);
+                let object = self.some_kind(&kinds, random);
                 let number = self.belongings.both.ours.get(object).unwrap().stacks().len() as u32;
                 let has_one = random.below(5) != 0;
                 WEAPON.store(if has_one { self.loaded.address(object) } else { 0 }, Relaxed);

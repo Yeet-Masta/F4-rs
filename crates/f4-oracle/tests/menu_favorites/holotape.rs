@@ -10,7 +10,7 @@ use std::{
 use f4_core::name::Name;
 use f4_forms::FormId;
 use f4_ui::{
-    Calls, Menus, Movie, Object, Value,
+    Menus, Value,
     cursor::Cursor,
     menu::{Action, Behavior, Reach, Surface},
     menus::holotape::{self, Button, Control, Device, Host, Saved, Stick},
@@ -23,12 +23,12 @@ use proptest::prelude::*;
 use super::{
     border::{
         Address, Changed, WORLD, World, call, check, get, global, heard, instead::nothing, instead::something, lock,
-        memory, name, name_at, object_with, rounds, say, set, text_at, with_border_and,
+        memory, name, name_at, object_with, rounds, say, set, text_at, told, with_border_and,
     },
-    ours::{Ours, note, surroundings},
+    ours::{ANSWER, Ours, Told, note, surroundings},
     player::Raw,
     shown::{differences, read_all},
-    theirs::{Theirs, message, pass},
+    theirs::{Theirs, act_on, message, pass},
 };
 
 /// All programs of the game without its add-ons, as files in `Programs`.
@@ -423,7 +423,7 @@ const FRAME: u64 = 33;
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn programs_run_the_same() {
-    with_programs([], || {
+    with_programs([told::listener()], || {
         let device = prop::sample::select(vec![Device::Pipboy, Device::Terminal]);
         let program = prop::sample::select(PROGRAMS.to_vec());
         let cases = (program, device, any::<bool>(), prop::collection::vec(any_step(), 1..25));
@@ -535,7 +535,7 @@ fn any_call() -> impl Strategy<Value = (&'static str, Vec<Value>)> {
 extern "win64" fn invoke(
     _: Address,
     _: u64,
-    _: Address,
+    result: Address,
     function: *const c_char,
     arguments: *const Raw,
     count: u64,
@@ -546,6 +546,11 @@ extern "win64" fn invoke(
         described(&unsafe { *arguments.add(index) })
     });
     say(format!("movie {}({:?})", text_at(function), arguments.collect::<Vec<_>>()));
+    if let Some(answer) = *lock(&ANSWER) {
+        // The number for what is true or false.
+        set(result, 8, 2_u32);
+        set(result, 0x10, answer);
+    }
     true
 }
 
@@ -574,39 +579,6 @@ fn raw(value: &Value) -> [u64; 4] {
     [0, kind, bits, 0]
 }
 
-/// A movie that only notes what it is told.
-struct Told;
-
-impl Movie for Told {
-    fn variable(&mut self, _: &str) -> Value {
-        Value::Object(Object::new(1))
-    }
-    fn member(&mut self, _: &Object, _: &str) -> Value {
-        Value::Undefined
-    }
-    fn set_member(&mut self, _: &Object, _: &str, _: Value) {}
-    fn create_object(&mut self, _: Option<&str>) -> Value {
-        Value::Undefined
-    }
-    fn create_array(&mut self, _: &[Value]) -> Value {
-        Value::Undefined
-    }
-    fn create_function(&mut self, _: &str) -> Value {
-        Value::Undefined
-    }
-    fn elements(&mut self, _: &Object) -> Vec<Value> {
-        Vec::new()
-    }
-    fn invoke(&mut self, _: &Object, function: &str, arguments: &[Value], _: &mut dyn Calls) -> Value {
-        let arguments: Vec<_> = arguments.iter().map(|argument| format!("{argument:?}")).collect();
-        say(format!("movie {function}({arguments:?})"));
-        Value::Undefined
-    }
-    fn input(&mut self, _: Input, _: &mut dyn Calls) {}
-    fn advance(&mut self, _: f32, _: &mut dyn Calls) {}
-    fn resize(&mut self, _: [u32; 2]) {}
-}
-
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn programs_are_answered_the_same() {
@@ -619,6 +591,8 @@ fn programs_are_answered_the_same() {
         // `BSScaleformManager::LoadMovie`, as these menus need none.
         (0x1_4211_0ad0, nothing as *const c_void),
         (0x1_420b_1d20, invoke as *const c_void),
+        // `ObjectInterface::HasMember`: the root has no function that hears of all keys.
+        (0x1_420a_fcb0, nothing as *const c_void),
     ];
     with_programs(without_movie, || {
         let form = prop::option::of((any::<u32>(), any::<bool>(), any::<bool>()));
@@ -671,6 +645,23 @@ fn programs_are_answered_the_same() {
                 let result = menu.call(function, arguments, &mut reach);
                 prop_assert_eq!((heard(), format!("{result:?}")), theirs, "{}{:?}", function, arguments);
             }
+            // A program can take the key for closing. The game only asks it if its root is shown in a movie.
+            const KIND_OF_ROOT: usize = 0x28;
+            const SHOWN: u32 = 10;
+            set(theirs, KIND_OF_ROOT, SHOWN);
+            // Whether it is a game is only known once it has a movie.
+            const IS_GAME: usize = 0x101;
+            set(theirs, IS_GAME, false);
+            for answer in [None, Some(false), Some(true)] {
+                *lock(&ANSWER) = answer;
+                let is_taken_there = act_on(theirs, "Cancel", 0.0, 0.4);
+                let their_log = heard();
+                let action = Action { name: Name::new("Cancel"), value: 0.0, held: 0.4, is_forbidden: false };
+                let is_taken = menu.wants(&action) && menu.act(&action, &mut reach);
+                *lock(&ANSWER) = None;
+                prop_assert_eq!((is_taken, heard()), (is_taken_there, their_log), "{:?}", answer);
+            }
+            set(theirs, KIND_OF_ROOT, 0_u32);
             call!(get::<usize>(get(theirs, 0), 0), (Address, u32) -> Address, theirs, 0);
             let (their_log, _) = without_mouse(heard());
             menu.receive(

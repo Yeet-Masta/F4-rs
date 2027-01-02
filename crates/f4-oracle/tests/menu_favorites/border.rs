@@ -6,6 +6,7 @@ use std::{
 };
 
 use f4_oracle::{game::game, scaleform::Files};
+use f4_ui::objects::color::GameColors;
 use proptest::{prelude::*, test_runner::TestRunner};
 
 use super::player::Replaced;
@@ -192,6 +193,89 @@ pub mod instead {
 }
 use instead::nothing;
 
+/// What menus tell their movies, as far as one does not see it in them.
+pub mod told {
+    use super::*;
+
+    /// `ObjectInterface::Invoke`, which also the tests call for our menus.
+    const INVOKE: usize = 0x1_420b_1d20;
+    /// The functions of movies that are written down.
+    const NAMES: [&str; 3] = ["SetButtonVisibility", "OnLeftStickInput", "OnRightStickInput"];
+    /// How long a jump to another function is.
+    type Start = [u8; 12];
+    /// How the function begins without a stand-in.
+    static START: Mutex<Start> = Mutex::new([0; 12]);
+
+    /// The stand-in, which writes the call down before the movie gets it.
+    pub fn listener() -> (usize, *const c_void) {
+        (INVOKE, invoke as *const c_void)
+    }
+
+    /// Looks at the function before it gets a stand-in. The game has to be there.
+    pub(super) fn prepare() {
+        *lock(&START) = get(INVOKE, 0);
+    }
+
+    extern "win64" fn invoke(
+        interface: Address,
+        object: Address,
+        result: Address,
+        function: *const c_char,
+        arguments: Address,
+        count: usize,
+        is_shown: bool,
+    ) -> bool {
+        let name = text_at(function);
+        if NAMES.contains(&&*name) {
+            let arguments: Vec<_> = (0..count).map(|index| number(arguments + index * 0x20)).collect();
+            say(format!("movie {name}{arguments:?}"));
+        }
+        // What the movie calls meanwhile is not written down, on both sides.
+        let stand_in: Start = get(INVOKE, 0);
+        set(INVOKE, 0, *lock(&START));
+        let worked = call!(
+            INVOKE,
+            (Address, Address, Address, *const c_char, Address, usize, bool) -> bool,
+            interface,
+            object,
+            result,
+            function,
+            arguments,
+            count,
+            is_shown,
+        );
+        set(INVOKE, 0, stand_in);
+        worked
+    }
+
+    /// A value of Scaleform as a number, whatever kind of number it is.
+    fn number(value: Address) -> f64 {
+        const VALUE: usize = 0x10;
+        match get::<u32>(value, 8) {
+            2 => u8::from(get::<bool>(value, VALUE)).into(),
+            3 => get::<i32>(value, VALUE).into(),
+            4 => get::<u32>(value, VALUE).into(),
+            5 => get(value, VALUE),
+            other => panic!("a value of the kind {other}"),
+        }
+    }
+}
+
+/// Gives the game these colors, which tells everything that has one.
+pub fn set_colors(colors: &GameColors) {
+    let all = [
+        colors.hud,
+        colors.chosen,
+        colors.power_armor,
+        colors.warning,
+        colors.other_warning,
+        colors.chosen_background,
+        colors.power_armor_background,
+        colors.hud_background,
+    ];
+    call!(0x1_420f_1f40, (*const [[f32; 3]; 8]), &all);
+}
+
 /// How large the screen is here.
 pub const SCREEN: [u32; 2] = [1280, 720];
 
@@ -245,6 +329,7 @@ pub fn with_border_and<const N: usize, const M: usize>(
     action: impl FnOnce(),
 ) {
     let mut game = game();
+    told::prepare();
     // SAFETY: the signatures of the functions, without arguments and results that nobody looks at.
     let _replaced = unsafe {
         [
