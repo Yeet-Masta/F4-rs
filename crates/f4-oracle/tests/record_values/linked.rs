@@ -307,6 +307,19 @@ impl Linked {
         for original in by_type[&LeveledItem::TAG.0].iter().take(4) {
             contents.extend(made.add(LeveledSpell::TAG, &self.records[original].2));
         }
+        // And no projectiles that stay as walls.
+        for original in by_type[&Projectile::TAG.0].iter().take(4) {
+            let Raw { flags, version, data } = &self.records[original].2;
+            let fields = Fields::new(data).map(Result::unwrap).flat_map(|part| {
+                let mut value = part.data.to_vec();
+                if part.tag.0 == *b"DNAM" {
+                    value[2] |= (Projectile::BARRIER >> 16) as u8;
+                }
+                field(part.tag, &value)
+            });
+            contents
+                .extend(made.write(Projectile::TAG, Raw { flags: *flags, version: *version, data: fields.collect() }));
+        }
         for (tag, ids) in by_type.iter().filter(|(tag, _)| **tag != Answer::TAG.0) {
             let has_parts = |id: &&FormId| {
                 let mut fields = Fields::new(&self.records[id].2.data).map(Result::unwrap);
@@ -369,9 +382,6 @@ impl MadeUp<'_> {
         // Parts that come with others, for men and for women.
         let is_extra = |id: &&FormId| forms.head_parts.get(**id).unwrap().data.flags & HeadPart::IS_EXTRA != 0;
         let extra_parts: Vec<FormId> = by_type[&HeadPart::TAG.0].iter().filter(is_extra).copied().collect();
-        // Projectiles that stay as walls.
-        let is_wall = |id: &&FormId| forms.projectiles.get(**id).unwrap().data.flags & Projectile::BARRIER != 0;
-        let walls: Vec<FormId> = by_type[&Projectile::TAG.0].iter().filter(is_wall).copied().collect();
         let data = changed_links(tag, &original.data, |link| {
             let target = forms.type_of(FormId(link)).filter(|_| link > BUILT_IN)?;
             match random.below(8) {
@@ -386,7 +396,7 @@ impl MadeUp<'_> {
                 // Sounds in the world stand for what is heard.
                 2 if target == Sound::TAG => any(random, by_type.get(&PlacedSound::TAG.0)?),
                 2 if target == HeadPart::TAG => any(random, &extra_parts),
-                2 if target == Projectile::TAG => any(random, &walls),
+                2 if target == Projectile::TAG => any(random, made_up.get(&target.0)?),
                 // For the game, this is a keyword, too.
                 2 if target == Keyword::TAG && random.below(4) == 0 => any(random, by_type.get(&Action::TAG.0)?),
                 2 => any(random, by_type.get(&target.0)?),
@@ -760,7 +770,7 @@ impl Drop for Replaced {
 
 /// The types of forms whose contents the game wants to know from others. Of the rest it gets empty ones, unless the
 /// test is about them.
-const READ: [Tag; 12] = [
+const READ: [Tag; 13] = [
     Tag(*b"QUST"),
     Tag(*b"DIAL"),
     Tag(*b"KYWD"),
@@ -773,6 +783,7 @@ const READ: [Tag; 12] = [
     Tag(*b"ENCH"),
     Tag(*b"EXPL"),
     Tag(*b"SOUN"),
+    Tag(*b"PROJ"),
 ];
 
 /// Where a form has its number.
