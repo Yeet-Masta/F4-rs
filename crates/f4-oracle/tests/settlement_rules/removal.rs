@@ -18,12 +18,12 @@ use f4_oracle::game::Game;
 use crate::{
     loaded::{nothing, write_array},
     original::{
-        Object, Value, actor_value, alone, call, change_functions, extra, known, known_form, make_thing, room, value, world,
+        Object, Value, actor_value, call, change_functions, extra, known, known_form, make_thing, room, value, world,
         write,
     },
     stage::{
-        ACTOR, CURRENT_WORKSHOP, THING, TYPE, WORKSHOP, add_settlement, build_at, link, named, note, noting, pick, rarely, take_deeds,
-        with_all, write_handle,
+        ACTOR, CURRENT_WORKSHOP, THING, TYPE, WORKSHOP, add_settlement, alone, build_at, link, named, note, noting,
+        pick, rarely, take_deeds, with_all, write_handle,
     },
 };
 
@@ -187,8 +187,7 @@ fn things_go_by_the_same_steps() {
             link(&game, thing, workbench, known_form(known::ITEM));
         }
         let is_in_settlement = has_link && workbench.is_some() && !is_dead;
-        let leaving =
-            Leaving { holder, has_contents, can_be_carried, is_wire, has_power, is_in_settlement, has_role };
+        let leaving = Leaving { holder, has_contents, can_be_carried, is_wire, has_power, is_in_settlement, has_role };
 
         *answers() = Answers {
             contents: i32::from(has_contents) * 3,
@@ -233,7 +232,16 @@ fn things_go_by_the_same_steps() {
                 let is_quiet = matches!(manner, Manner::WithOther { .. });
                 let is_its_wire = manner == Manner::WithOther { is_its_wire: true };
                 let store = 0x1_4020_7b10;
-                call!(game, store, fn(Object, &Object, bool, bool, bool), context, &thing, was_there, is_its_wire, is_quiet);
+                call!(
+                    game,
+                    store,
+                    fn(Object, &Object, bool, bool, bool),
+                    context,
+                    &thing,
+                    was_there,
+                    is_its_wire,
+                    is_quiet
+                );
             } else {
                 let rewards = room(0x18);
                 write_array(rewards, vec![[room(0x10), 2]]);
@@ -292,8 +300,7 @@ fn the_same_ties_are_undone() {
         let mut random = Random::new(seed);
         world().keywords.clear();
         let has_workbench = random.below(4) != 0;
-        let workbench =
-            make_workbench(&game, Workbench { has_container: true, is_free: false }, &mut random);
+        let workbench = make_workbench(&game, Workbench { has_container: true, is_free: false }, &mut random);
         if !has_workbench {
             write(CURRENT_WORKSHOP, 0, 0_u32);
         }

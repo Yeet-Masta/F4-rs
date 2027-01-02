@@ -28,7 +28,10 @@ use f4_gameplay::{
 };
 use f4_oracle::{data, game::Game};
 
-use crate::original::{self, Object, call, read, room, world, write};
+use crate::{
+    original::{Object, call, read, room, world, write},
+    stage,
+};
 
 /// The types of records that the game reads for these tests, in this order.
 const READ: [Tag; 8] =
@@ -163,7 +166,7 @@ pub fn with_forms(action: impl FnOnce(&Loaded, &mut Game)) {
         (0x1_4072_c530, is_true as *const c_void),
     ];
     // This forgets all forms of the test before.
-    let mut game = original::alone();
+    let mut game = stage::alone();
     for (address, function) in functions {
         // SAFETY: the signatures are those of the originals, or nothing is read of them. All tests here want the same.
         unsafe { game.replace(address, function) };

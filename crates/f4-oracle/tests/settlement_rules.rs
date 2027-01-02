@@ -3,6 +3,8 @@
 //!
 //! The references are the game's own. Stand-ins answer what is not part of a settlement, as in `settlements.rs`.
 
+#[path = "settlement_rules/changes.rs"]
+mod changes;
 #[path = "settlement_rules/handling.rs"]
 mod handling;
 #[path = "settlement_rules/loaded.rs"]
