@@ -37,7 +37,7 @@ use self::{
 };
 use super::{
     Engine, Group,
-    body::{Body, Place},
+    body::Place,
     motion::Motion,
     solver::{self, End, Mover, Movers, Pace},
 };
