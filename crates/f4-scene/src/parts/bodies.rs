@@ -44,18 +44,18 @@ pub fn joined_bodies(mesh: &Nif, blueprint: &Blueprint) -> Vec<Joined> {
             to = above;
         }
         if moves(to) && joined.iter().all(|group| group.to != to) {
-            joined.push(Joined { to, parts: below(&pairs, to).into_iter().filter(|&part| moves(part)).collect() });
+            joined.push(Joined { to, parts: below(&pairs, to, moves) });
         }
     }
     joined
 }
 
-/// Everything that is joined to a body, directly or by way of others.
-fn below(pairs: &[(usize, usize)], to: usize) -> Vec<usize> {
+/// Everything that is joined to a body, directly or by way of others. What never moves joins nothing.
+fn below(pairs: &[(usize, usize)], to: usize, moves: impl Fn(usize) -> bool) -> Vec<usize> {
     let mut found = vec![to];
     // What hangs on another comes after it in the order of the blueprint, so one look at each is enough.
     for &(above, node) in pairs {
-        if found.contains(&above) {
+        if found.contains(&above) && moves(node) {
             found.push(node);
         }
     }

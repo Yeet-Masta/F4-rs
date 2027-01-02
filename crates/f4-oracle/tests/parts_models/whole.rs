@@ -5,6 +5,7 @@ use f4_formats::nif::{Block, Nif};
 use f4_forms::{
     FormId,
     instance::{Additions, Assembly, Buildable, MadeArmor, MadeWeapon},
+    keyword::call::ModelCall,
 };
 use f4_oracle::{game::Game, scenes::SceneObject};
 use f4_scene::parts::{Files, Order, Paint, Thing, Viewer, Whole, put_together};
@@ -76,10 +77,7 @@ unsafe fn theirs_at(other: SceneObject<'_>, address: Address) -> SceneObject<'_>
 
 /// Where the game has an object, relative to what it hangs on.
 pub fn place(object: SceneObject<'_>) -> Transform {
-    let rows: [[f32; 4]; 3] = read(object.address(), 0x30);
-    let [x, y, z, scale] = read::<[f32; 4]>(object.address(), 0x60);
-    let rotation = glam::Mat3::from_cols_array_2d(&rows.map(|[x, y, z, _]| [x, y, z]));
-    Transform { rotation, translation: glam::Vec3::new(x, y, z), scale }
+    original::place_at(object.address() + 0x30)
 }
 
 /// Whether two places are the same but for rounding.
@@ -159,6 +157,13 @@ pub fn compare<'a>(ours: &Whole, theirs: SceneObject<'a>) -> Result<Found<'a>, S
     Ok(Found { pairs: found, shapes })
 }
 
+/// The nodes that labels move, and where to.
+pub fn moved_nodes(additions: Option<&Additions<'_>>) -> Vec<(Name, Name)> {
+    let labels = additions.into_iter().flat_map(|additions| additions.keywords.as_slice());
+    let calls = labels.filter_map(|&label| ModelCall::of(FORMS.get(label)?));
+    calls.map(|ModelCall::MoveNode { node, to }| (node, to)).collect()
+}
+
 /// A thing of the owner to put together.
 struct Case {
     id: FormId,
@@ -177,11 +182,7 @@ impl Case {
         let base = Owned.mesh(path).unwrap();
         let thing = Thing { assembly, paint: *paint, additions, viewer: *viewer, order: *order };
         let ours = put_together(base, &thing, &FORMS, &Owned).unwrap();
-        let labels = additions.into_iter().flat_map(|additions| additions.keywords.as_slice());
-        let calls = labels.filter_map(|&label| f4_forms::keyword::call::ModelCall::of(FORMS.get(label)?));
-        let moved: Vec<(Name, Name)> =
-            calls.map(|f4_forms::keyword::call::ModelCall::MoveNode { node, to }| (node, to)).collect();
-        let (theirs, attached) = original::put_together(game, &contents, &thing, &moved);
+        let (theirs, attached) = original::put_together(game, &contents, &thing, &moved_nodes(additions));
         let parts = || {
             let names = assembly.parts.iter().filter_map(|part| FORMS.get(part.part)?.data.model.model.path.clone());
             names.collect::<Vec<_>>()

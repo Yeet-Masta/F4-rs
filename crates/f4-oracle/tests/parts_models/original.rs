@@ -6,6 +6,7 @@ use std::{
     sync::{LazyLock, MutexGuard, Once},
 };
 
+use f4_core::maths::Transform;
 use f4_forms::{FormId, instance::Assembly};
 use f4_oracle::{
     game::{Game, game, text},
@@ -13,6 +14,7 @@ use f4_oracle::{
     shading::nothing,
 };
 use f4_scene::parts::{Files, Thing, Viewer};
+use glam::{Mat3, Vec3};
 
 use super::{
     Address, call, is_loaded, locked, read,
@@ -239,7 +241,7 @@ fn instance(game: &Game, thing: &Thing<'_>) -> Address {
 }
 
 /// The extra data of the game for parts.
-fn make_parts(game: &Game, assembly: &Assembly) -> Address {
+pub fn make_parts(game: &Game, assembly: &Assembly) -> Address {
     let extra = call!(game, 0x1_4004_2480, fn(Address) -> Address, zeros(0x28));
     for part in &assembly.parts {
         let form = loaded(game, part.part.id);
@@ -326,4 +328,17 @@ pub fn look(shape: SceneObject<'_>) -> (Option<String>, Option<f32>) {
 fn unsafe_is(shape: SceneObject<'_>, class: &str) -> bool {
     // SAFETY: a shape has the address of its shader here, which the caller has looked at.
     unsafe { shape.at(SHADER) }.is(class)
+}
+
+/// Where an object is in the world, since the last update.
+pub fn world(object: SceneObject<'_>) -> Transform {
+    place_at(object.address() + 0x70)
+}
+
+/// A place in the memory of the game: three rows of a rotation, then where it is, and its size.
+pub fn place_at(address: Address) -> Transform {
+    let rows: [[f32; 4]; 3] = read(address, 0);
+    let [x, y, z, scale] = read::<[f32; 4]>(address, 0x30);
+    let rotation = Mat3::from_cols_array_2d(&rows.map(|[x, y, z, _]| [x, y, z]));
+    Transform { rotation, translation: Vec3::new(x, y, z), scale }
 }

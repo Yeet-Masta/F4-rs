@@ -30,6 +30,9 @@ const NODES: [&str; 10] =
 const KINDS: [&str; 12] =
     ["Barrel", "Mag", "Grip", "Arm|0", "Arm|1", "Arm|2", "Arm,2", "Arm", "PistonA", "PistonATarget", "Arm|1|0", ""];
 
+/// Kinds of places without numbers and pistons.
+pub const PLAIN: [&str; 4] = ["Barrel", "Mag", "Grip", "Arm"];
+
 /// Writes a mesh.
 #[derive(Default)]
 struct Writer {
@@ -106,7 +109,7 @@ fn turn(random: &mut Random) -> [f32; 4] {
 /// `belongs` whether it says where it belongs itself.
 ///
 /// `kinds` are those of its places, and a chain has all nodes in a row.
-fn mesh(random: &mut Random, kinds: &[&str], [has_places, belongs, is_chain]: [bool; 3]) -> Vec<u8> {
+pub fn mesh(random: &mut Random, kinds: &[&str], [has_places, belongs, is_chain]: [bool; 3]) -> Vec<u8> {
     let mut writer = Writer::default();
     let count = 1 + random.below(7) as usize + if is_chain { 3 } else { 0 };
     let parents: Vec<usize> = (1..count)
@@ -200,7 +203,7 @@ fn may_hang_on_itself(whole: &Whole) -> bool {
 }
 
 /// Five parts with different meshes. Any will do, as their meshes are made up.
-fn some_parts() -> Vec<Link<Part>> {
+pub fn some_parts() -> Vec<Link<Part>> {
     let mut parts: Vec<Link<Part>> = Vec::new();
     for part in FORMS.parts.iter() {
         let path = |part: &Part| part.model.model.path.clone().filter(|path| !path.is_empty());
