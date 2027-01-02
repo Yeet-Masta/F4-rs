@@ -32,7 +32,7 @@ pub enum Step {
     /// The player answers the last question.
     Answer(u32),
     /// The world changes, and the menu has to look at it again.
-    Change(World),
+    Change { can_save: bool, can_load: bool, difficulty: u32 },
     /// The game could not be loaded after all.
     NotLoaded(bool),
     /// The key for the menu.
@@ -245,9 +245,8 @@ fn any_step(random: &mut Random) -> Step {
         ),
         86..91 => Step::Answer(random.below(2)),
         91..94 => {
-            let now = world(World::clone);
-            let World { can_save, can_load, .. } = any_world(random);
-            Step::Change(World { can_save, can_load, difficulty: random.below(7), has_data: true, ..now })
+            let World { can_save, can_load, difficulty, .. } = any_world(random);
+            Step::Change { can_save, can_load, difficulty }
         }
         94 => Step::NotLoaded(random.below(2) == 0),
         95 => Step::Toggle,
@@ -455,8 +454,9 @@ impl Pair {
                 }
             }
             Step::Answer(button) => self.both(step, |theirs| theirs.answer(*button), |ours| ours.answer(*button)),
-            Step::Change(new) => {
-                change_world(|world| *world = new.clone());
+            Step::Change { can_save, can_load, difficulty } => {
+                let change = (*can_save, *can_load, *difficulty, true);
+                change_world(|world| (world.can_save, world.can_load, world.difficulty, world.has_data) = change);
                 theirs::sync();
                 if self.is_main {
                     return;

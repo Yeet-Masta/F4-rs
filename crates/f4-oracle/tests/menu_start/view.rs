@@ -30,6 +30,15 @@ fn all_shown(movie: &mut Running) -> Vec<(String, Object)> {
 /// Something that can be read about a thing in a movie: whose it is, its name and its value.
 type Reading = (String, &'static str, Value);
 
+/// Values of objects that do not show.
+const HIDDEN: [(&str, &[&str]); 2] = [
+    ("root1.Menu_mc", &["currentState", "shouldIgnoreInput", "uiPlatform"]),
+    (
+        "root1.Menu_mc.MainPanel_mc.List_mc",
+        &["selectedIndex", "disableInput", "disableSelection", "numListItems", "scrollPosition"],
+    ),
+];
+
 /// Everything that a movie shows.
 pub fn read_all(movie: &mut Running) -> Vec<Reading> {
     const NAMES: [&str; 11] =
@@ -37,6 +46,19 @@ pub fn read_all(movie: &mut Running) -> Vec<Reading> {
     const COLORS: [&str; 4] = ["redMultiplier", "greenMultiplier", "blueMultiplier", "alphaMultiplier"];
 
     let mut readings = Vec::new();
+    // What one does not see: where the player is, and what can be chosen.
+    for (path, names) in HIDDEN {
+        if let Value::Object(object) = movie.variable(path) {
+            let values = names.iter().map(|name| (path.to_owned(), *name, movie.member(&object, name)));
+            readings.extend(values.filter(|(.., value)| !matches!(value, Value::Object(_))));
+        }
+    }
+    // Who gets the keys.
+    let root = movie.variable("root1").object().cloned();
+    if let Some(focus) = root.map(|root| objects::find(movie, &root, "stage.focus")) {
+        let name = focus.object().map_or(Value::Null, |focus| movie.member(focus, "name"));
+        readings.push(("focus".to_owned(), "name", name));
+    }
     for (path, object) in all_shown(movie) {
         readings.extend(NAMES.map(|name| (path.clone(), name, movie.member(&object, name))));
         if let Value::Object(colors) = objects::find(movie, &object, "transform.colorTransform") {
