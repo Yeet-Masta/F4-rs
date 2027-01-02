@@ -11,10 +11,13 @@ use std::{
 use f4_oracle::{game::game, scaleform::Files};
 use f4_ui::{
     Movie, Object, Value,
-    movie::{self, Nobody, screen::Stage},
+    movie::{
+        Nobody,
+        screen::{Fit, Rect, SafeZone, Screen, Stage},
+    },
     objects::{
         self, Clip, Line,
-        color::{self, Backdrop, Color, Colored, Frame, GameColors, Tint},
+        color::{self, Area, Backdrop, Color, Colored, Frame, GameColors, Tint},
     },
 };
 use proptest::prelude::*;
@@ -155,8 +158,6 @@ struct List<T> {
 impl Target {
     /// Where it has the parts that are colored by themselves.
     const PARTS: usize = 0x90;
-    /// Where it has its colors.
-    const COLORS: usize = 0x58;
 
     fn new(movie: &mut Running, object: &Object) -> Self {
         let value = movie.raw(&object.clone().into());
@@ -505,10 +506,9 @@ proptest! {
             let mut colors = colors;
             for (index, change) in &changes {
                 let (our_thing, their_thing) = (index.get(&our_things), index.get(&their_things));
-                // The game reads what is not there if something is not in anything.
+                // The game reads what is not there if the movie took the thing out in the meantime.
                 let is_in_something = theirs.member(their_thing, "parent").object().is_some();
                 if matches!(change, Change::Align(..)) && !is_in_something {
-                    println!("SKIP");
                     continue;
                 }
                 change.by_us(&mut ours, our_thing, &mut colors);
@@ -524,8 +524,218 @@ proptest! {
     }
 }
 
-#[expect(dead_code, reason = "for the next tests")]
-fn unused(_: Backdrop, _: Frame, _: &dyn Stage) {
-    let _ = movie::decode(b"");
-    let _ = Target::COLORS;
+/// Something that the game colors, and which of those before it has it as a part.
+#[derive(Clone, Debug)]
+struct Node {
+    thing: prop::sample::Index,
+    parent: Option<prop::sample::Index>,
+    tint: Option<(Tint, f32)>,
+    backdrop: Option<(Backdrop, f32)>,
+    /// Whether the backdrop is switched off again.
+    is_shaded: bool,
+    fades_vertically: bool,
+    shadow_has_alpha: bool,
+}
+
+fn any_node() -> impl Strategy<Value = Node> {
+    let known = prop::sample::select(vec![Backdrop::Hud, Backdrop::Chosen, Backdrop::PowerArmor]);
+    let backdrop = prop_oneof![known, any_color().prop_map(Backdrop::Own)];
+    (
+        any::<prop::sample::Index>(),
+        prop::option::weighted(0.8, any::<prop::sample::Index>()),
+        prop::option::weighted(0.4, (any_tint(), 0.0..2.0_f32)),
+        prop::option::weighted(0.4, (backdrop, 0.0..1.5_f32)),
+        any::<[bool; 3]>(),
+    )
+        .prop_map(|(thing, parent, tint, backdrop, [is_shaded, fades_vertically, shadow_has_alpha])| Node {
+            thing,
+            parent,
+            tint,
+            backdrop,
+            is_shaded,
+            fades_vertically,
+            shadow_has_alpha,
+        })
+}
+
+impl Node {
+    fn by_game(&self, movie: &mut Running, object: &Object) -> Target {
+        type WithBool = unsafe extern "win64" fn(*mut c_void, bool);
+
+        let mut target = Target::new(movie, object);
+        let address = target.0.address();
+        // SAFETY: the signatures of `BSGFxShaderFXTarget`.
+        unsafe {
+            match self.tint {
+                Some((Tint::Own(color), brightness)) => {
+                    original::<unsafe extern "win64" fn(*mut c_void, *const Color, f32)>(0x1_420f_1de0)(
+                        address, &color, brightness,
+                    );
+                }
+                Some((tint, brightness)) => {
+                    original::<unsafe extern "win64" fn(*mut c_void, u32, f32)>(0x1_420f_1d90)(
+                        address,
+                        number_of(tint),
+                        brightness,
+                    );
+                }
+                None => {}
+            }
+            let number = match self.backdrop {
+                Some((Backdrop::Own(color), share)) => {
+                    original::<unsafe extern "win64" fn(*mut c_void, *const Color, f32)>(0x1_420f_1c90)(
+                        address, &color, share,
+                    );
+                    None
+                }
+                Some((Backdrop::Hud, share)) => Some((1, share)),
+                Some((Backdrop::Chosen, share)) => Some((2, share)),
+                Some((Backdrop::PowerArmor, share)) => Some((3, share)),
+                None => None,
+            };
+            if let Some((number, share)) = number {
+                original::<unsafe extern "win64" fn(*mut c_void, u32, f32)>(0x1_420f_1c20)(address, number, share);
+            }
+            if self.backdrop.is_some() {
+                original::<WithBool>(0x1_420f_1d10)(address, self.is_shaded);
+            }
+            if self.fades_vertically {
+                target.call(0x1_420f_1cf0);
+            }
+            original::<WithBool>(0x1_420f_1e70)(address, self.shadow_has_alpha);
+        }
+        target
+    }
+
+    fn by_us(&self, movie: &mut Running, object: &Object, colors: &GameColors) -> Colored {
+        let clip = Clip::new(movie, object.clone());
+        let mut colored = Colored::new(movie, clip, colors);
+        if let Some((tint, brightness)) = self.tint {
+            colored.paint(movie, tint, brightness, colors);
+        }
+        if let Some((backdrop, share)) = self.backdrop {
+            colored.shade(backdrop, share, colors);
+            colored.set_shaded(self.is_shaded);
+        }
+        colored.fades_vertically = self.fades_vertically;
+        colored.shadow_has_alpha = self.shadow_has_alpha;
+        colored
+    }
+}
+
+/// Puts each node into the one that has it.
+fn tree_of(nodes: &[Node], mut all: Vec<Option<Colored>>) -> Colored {
+    for index in (1..all.len()).rev() {
+        let part = all[index].take().unwrap();
+        let parent = nodes[index].parent.map_or(0, |parent| parent.index(index));
+        all[parent].as_mut().unwrap().parts.insert(0, part);
+    }
+    all[0].take().unwrap()
+}
+
+/// An area of ours in the form of the game. Of the colors that are not used, the game has what was there before.
+fn info_of(area: &Area) -> Info {
+    let order = |Rect { left, top, right, bottom }| [left, right, top, bottom];
+    let [red, green, blue] = area.paint.map_or([0.0; 3], |paint| paint.color);
+    let [back_red, back_green, back_blue] = area.shade.map_or([0.0; 3], |shade| shade.color);
+    let flags = [area.shade.is_some(), area.paint.is_some(), area.fades_vertically, area.shadow_has_alpha];
+    let flags = flags.iter().enumerate().map(|(bit, is_set)| u32::from(*is_set) << bit).sum();
+    Info {
+        place: order(area.place),
+        part: area.shade.map_or([0.0; 4], |shade| order(shade.part)),
+        backdrop: [back_red, back_green, back_blue, 0.0],
+        color: [red, green, blue, 0.0],
+        brightness: area.paint.map_or(1.0, |paint| paint.brightness),
+        flags,
+        unused: [0; 2],
+    }
+}
+
+/// Compares areas: places within a thousandth of a pixel, all else exactly.
+fn compare_areas(ours: &[Area], theirs: &[Info], alpha_of: impl Fn(&Info) -> f32) -> Result<(), TestCaseError> {
+    /// A thousandth of a pixel of 1280.
+    const TOLERANCE: f32 = 1e-6;
+    const HAS_SHADE: u32 = 1;
+
+    prop_assert_eq!(ours.len(), theirs.len());
+    for (area, theirs) in ours.iter().zip(theirs) {
+        prop_assert_eq!(area.alpha, alpha_of(theirs));
+        let (mut ours, mut theirs) = (info_of(area), *theirs);
+        for (ours, theirs) in ours.place.iter().zip(theirs.place) {
+            prop_assert!((ours - theirs).abs() <= TOLERANCE * theirs.abs().max(1.0), "{} and {}", ours, theirs);
+        }
+        ours.place = theirs.place;
+        // The transparency was compared, and is in only one of them.
+        theirs.backdrop[3] = 0.0;
+        theirs.color[3] = 0.0;
+        theirs.unused = [0; 2];
+        if theirs.flags & HAS_SHADE == 0 {
+            (theirs.part, theirs.backdrop) = (ours.part, ours.backdrop);
+        }
+        prop_assert_eq!(ours, theirs);
+    }
+    Ok(())
+}
+
+proptest! {
+    #![proptest_config(cases(60))]
+
+    #[test]
+    #[ignore = "needs the game's executable and files"]
+    fn the_same_areas_are_colored(
+        colors in prop::array::uniform2(any_colors()),
+        nodes in prop::collection::vec(any_node(), 1..12),
+        changes in prop::collection::vec((any::<prop::sample::Index>(), percent(), percent(), prop::bool::weighted(0.8)), 0..6),
+        // With bars above and below, and as large as the movie or not.
+        size in prop::sample::select(vec![[1280, 720], [1920, 1080], [1280, 1024], [2560, 1080]]),
+        letterbox in prop::option::of(Just(0.5_f32)),
+    ) {
+        with_scaleform(|| {
+            let mut ours = open(HUD);
+            let mut theirs = open(HUD);
+            let screen = Screen { size, drawn: [1.0; 2], letterbox };
+            let view = screen.view(&SafeZone::default());
+            for movie in [&mut ours, &mut theirs] {
+                movie.set_view(&view);
+                movie.set_fit(Fit::ShowAll);
+            }
+            set_colors(&colors[0]);
+            // Without the root, as the game cannot say where that is: it leaves out what it had to calculate with.
+            let our_things = all_shown(&mut ours).split_off(1);
+            let their_things = all_shown(&mut theirs).split_off(1);
+            for (index, x, alpha, is_visible) in &changes {
+                for change in [Change::X(*x), Change::Alpha(*alpha), Change::Visible(*is_visible)] {
+                    change.by_us(&mut ours, index.get(&our_things), &mut GameColors::default());
+                    change.by_game(&mut theirs, index.get(&their_things));
+                }
+                take_rounding(&mut ours, index.get(&our_things), &mut theirs, index.get(&their_things));
+            }
+
+            let our_nodes = nodes.iter().map(|node| Some(node.by_us(&mut ours, node.thing.get(&our_things), &colors[0])));
+            let mut our_tree = tree_of(&nodes, our_nodes.collect());
+            let mut their_nodes: Vec<_> =
+                nodes.iter().map(|node| node.by_game(&mut theirs, node.thing.get(&their_things))).collect();
+            let mut their_parts = vec![Vec::new(); nodes.len()];
+            for index in 1..nodes.len() {
+                let parent = nodes[index].parent.map_or(0, |parent| parent.index(index));
+                let address = their_nodes[index].0.address();
+                their_parts[parent].push(address);
+            }
+            for (node, parts) in their_nodes.iter_mut().zip(&mut their_parts) {
+                node.set_parts(parts);
+            }
+
+            for new in &colors {
+                set_colors(new);
+                our_tree.recolor(&mut ours, new);
+                let frame = Frame { visible: ours.visible_frame(), view };
+                let [their_colors, their_backdrops] = their_nodes[0].areas();
+                let our_colors = our_tree.colored_areas(&mut ours, &frame);
+                compare_areas(&our_colors, &their_colors, |info| info.color[3])?;
+                let our_backdrops = our_tree.shaded_areas(&mut ours, &frame);
+                compare_areas(&our_backdrops, &their_backdrops, |info| info.backdrop[3])?;
+            }
+            Ok::<_, TestCaseError>(())
+        })?;
+    }
 }
