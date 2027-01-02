@@ -514,14 +514,14 @@ address,status,rust_path,note
 0x14169e100,dropped,,nothing in the executable refers to it
 0x14169e280,dropped,,nothing in the executable refers to it
 0x14169e4a0,dropped,,only functions that nothing reaches refer to it
-0x14169e520,todo,,
+0x14169e520,ported,f4_physics::hull::Polyhedron::around,crates/f4-oracle/tests/debris.rs::debris_gets_the_same_solids
 0x14169e5d0,dropped,,nothing in the executable refers to it
 0x14169e5f0,dropped,,nothing in the executable refers to it
 0x14169e6a0,dropped,,only functions that nothing reaches refer to it
 0x14169e780,dropped,,only functions that nothing reaches refer to it
 0x14169ecd0,dropped,,only functions that nothing reaches refer to it
 0x14169ef10,dropped,,only functions that nothing reaches refer to it
-0x14169ef30,todo,,
+0x14169ef30,ported,f4_gameplay::debris::shapes::add_convex,crates/f4-oracle/tests/debris.rs::debris_gets_the_same_solids
 0x14169ef90,dropped,,only functions that nothing reaches refer to it
 0x14169f710,dropped,,only functions that nothing reaches refer to it
 0x14169fd10,dropped,,only functions that nothing reaches refer to it

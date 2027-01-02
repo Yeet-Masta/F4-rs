@@ -13,6 +13,7 @@ pub mod conditions;
 pub mod controls;
 pub mod crafting;
 pub mod crime;
+pub mod debris;
 pub mod dialogue;
 pub mod engine;
 pub mod factions;

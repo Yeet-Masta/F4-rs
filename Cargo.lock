@@ -743,6 +743,7 @@ dependencies = [
  "f4-script",
  "f4-world",
  "glam",
+ "half",
  "slotmap",
 ]
 
@@ -801,6 +802,7 @@ version = "0.0.0"
 dependencies = [
  "f4-core",
  "glam",
+ "rayon",
  "slotmap",
 ]
 
