@@ -6,7 +6,7 @@ use f4_formats::{
     shader::{Shader, ShaderGroup},
     texture as image,
 };
-use glam::{Mat3, Vec3};
+use glam::{Mat3, Vec3, Vec4};
 use wgpu::*;
 
 use super::moving::{Moving, Outliner};
@@ -425,16 +425,16 @@ impl<'a> MarkPass<'a> {
         let places = marks.iter().map(|&(mark, number)| placement(mark, mark.on.map(|on| (moving[on].place, number))));
         let places = self.placer.run(&self.device, commands, frame, &places.collect::<Vec<_>>())?;
         let normals = self.copy_normals(commands, targets);
+        let constants: Vec<_> = frame.constants().iter().map(Vec4::to_array).collect();
         let image = Image {
             size: [targets.depth.width(), targets.depth.height()],
-            frame: bytes(frame.constants().iter().map(glam::Vec4::to_array).collect::<Vec<_>>().as_flattened()),
+            frame: buffer(&self.device, &bytes(constants.as_flattened()), BufferUsages::UNIFORM),
             normals: normals.create_view(&TextureViewDescriptor::default()),
             depth: depth_view(&targets.depth),
             places,
             seconds,
             is_wet: frame.wetness > 0.0,
         };
-        let frame_buffer = buffer(&self.device, &image.frame, BufferUsages::UNIFORM);
 
         let same =
             |(a, on): &(&Mark<'_>, u8), (b, other): &(&Mark<'_>, u8)| ptr::eq(a.material, b.material) && on == other;
@@ -442,7 +442,7 @@ impl<'a> MarkPass<'a> {
         let mut drawings = Vec::new();
         for run in marks.chunk_by(same) {
             let (mark, number) = run[0];
-            let (pipeline, groups) = self.prepare(mark.material, &image, &frame_buffer, first)?;
+            let (pipeline, groups) = self.prepare(mark.material, &image, first)?;
             drawings.push((pipeline, groups, number, run.len() as u32));
             first += run.len() as u32;
         }
@@ -500,7 +500,6 @@ impl<'a> MarkPass<'a> {
         &mut self,
         material: &Material<'_>,
         image: &Image,
-        frame: &Buffer,
         first: u32,
     ) -> Result<(RenderPipeline, [BindGroup; 2])> {
         /// Where the shaders have what does not change during a frame, and what this function gives them.
@@ -525,7 +524,7 @@ impl<'a> MarkPass<'a> {
             let bindings = &translations[stage].bindings;
             let constants = constant_buffer(&self.device, constants, bindings, group::GEOMETRY);
             bind(&self.device, &layouts[stage], bindings, |binding| match binding.kind {
-                BindingKind::Constants(_) if binding.slot == FRAME => Some(frame.as_entire_binding()),
+                BindingKind::Constants(_) if binding.slot == FRAME => Some(image.frame.as_entire_binding()),
                 BindingKind::Constants(_) => Some(constants.as_entire_binding()),
                 BindingKind::Buffer => Some(image.places.as_entire_binding()),
                 BindingKind::Texture { .. } => texture(binding.slot).map(BindingResource::TextureView),
@@ -588,7 +587,8 @@ const DEPTH_SLOT: u32 = 7;
 /// What all marks in a picture have in common.
 struct Image {
     size: [u32; 2],
-    frame: Vec<u8>,
+    /// What the shaders know about the frame.
+    frame: Buffer,
     normals: TextureView,
     depth: TextureView,
     /// Where the marks are.
