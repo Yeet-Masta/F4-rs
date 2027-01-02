@@ -85,6 +85,16 @@ impl Mixer {
         inputs.next().filter(|_| inputs.next().is_none())
     }
 
+    /// Whether any sequence says something.
+    pub fn has_inputs(&self) -> bool {
+        self.inputs.iter().any(Option::is_some)
+    }
+
+    /// The source of the only input, if there is just one.
+    pub fn only_source(&self) -> Option<usize> {
+        self.only().map(|(_, input)| input.source)
+    }
+
     /// The value of all inputs together, or nothing if none has one.
     pub fn value<T: Mix>(&self, sources: &mut [Source]) -> Option<T> {
         if let Some((_, input)) = self.only() {
@@ -143,6 +153,15 @@ impl Mixer {
         };
         let scale = part_of(ease * sum(Some(high)) + (1.0 - ease) * sum(next));
         let mut shares: Vec<_> = inputs().map(|input| (input, share(input) * scale)).collect();
+        if shares.len() == 2 {
+            if sum(Some(high)) == 0.0 && sum(next) == 0.0 {
+                return shares;
+            }
+            // Of two, the one with the higher priority counts alone once it is all there, even if it has no weight yet.
+            if next.is_some() && ease == 1.0 {
+                shares.iter_mut().for_each(|(input, share)| *share = f32::from(u8::from(input.priority == high)));
+            }
+        }
         if self.threshold > 0.0 {
             for (_, share) in &mut shares {
                 *share = if *share < self.threshold { 0.0 } else { *share };

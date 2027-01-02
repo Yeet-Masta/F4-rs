@@ -263,7 +263,7 @@ impl Builder<'_> {
     fn item(&mut self, item: &SequenceItem, root: usize, objects: &HashMap<Name, usize>) -> Option<Item> {
         const NO_PRIORITY: u8 = u8::MAX;
         let source = self.source(item.interpolator)?;
-        let &object = objects.get(&item.object)?;
+        let &object = objects.get(&item.object).filter(|_| !item.object.is_empty())?;
         let mixer = if &*item.controller_kind == "NiTransformController" {
             self.place_mixer(object, root)
         } else {

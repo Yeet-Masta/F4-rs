@@ -321,6 +321,23 @@ impl Values<'_> {
         }
     }
 
+    /// The place that sequences give an object, or nothing if none of them runs. `before` is that of the last object.
+    ///
+    /// The original has a mistake here: what a way does not say, which is the size and often the rotation, is that of the
+    /// object before. The large doors of vaults roll along such ways, and are not turned as their mesh says.
+    fn pose_after(&mut self, mixer: usize, before: Pose) -> Option<Pose> {
+        let only = self.mixers.get(mixer)?.only_source();
+        if only.is_none() && !self.mixers[mixer].has_inputs() {
+            return None;
+        }
+        let pose: Pose = self.get(Input::Mixer(mixer), None).unwrap_or_default();
+        let is_way = only.is_some_and(|source| matches!(self.sources[source], Source::Path { .. }));
+        if !is_way || pose.translation.is_none() {
+            return Some(pose);
+        }
+        Some(Pose { rotation: pose.rotation.or(before.rotation), scale: pose.scale.or(before.scale), ..pose })
+    }
+
     /// The block of the source that counts most, and what time it is for it.
     fn strongest(&self, input: Input, time: Option<f32>) -> Option<(usize, Option<f32>)> {
         let (source, time) = match input {
@@ -355,9 +372,11 @@ impl Controller {
         let mut change = |block, value: Option<Value>| changes.extend(value.map(|value| Change { block, value }));
         match &self.effect {
             Effect::Group(movers) => {
+                let mut before = Pose::default();
                 for mover in movers.iter().filter(|mover| mover.can_move) {
-                    let pose = values.get(Input::Mixer(mover.mixer), None).unwrap_or_default();
+                    let Some(pose) = values.pose_after(mover.mixer, before) else { continue };
                     pose_values(pose).for_each(|value| change(mover.target, Some(value)));
+                    before = pose;
                 }
             }
             &Effect::Place(input) => {

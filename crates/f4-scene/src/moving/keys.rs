@@ -222,10 +222,22 @@ fn place<'a, T>(keys: &'a [Key<T>], time: f32, cursor: &mut usize) -> Option<Pla
 }
 
 /// What can have values between two others.
-pub trait Value: Copy + Default + Add<Output = Self> + Sub<Output = Self> + Mul<f32, Output = Self> {}
+pub trait Value: Copy + Default + Add<Output = Self> + Sub<Output = Self> + Mul<f32, Output = Self> {
+    /// The value after the last key.
+    fn after(last: &Key<Self>) -> Self {
+        last.value
+    }
+}
 
 impl Value for f32 {}
-impl Value for Vec3 {}
+
+impl Value for Vec3 {
+    /// The original has a mistake here: on a curve, it goes on by the direction of the last key. So positions and colors
+    /// jump when they come to the end.
+    fn after(last: &Key<Self>) -> Self {
+        last.value + last.tangents.map_or(Self::ZERO, |[_, out]| out)
+    }
+}
 
 /// The value of keys at a time, or 0 if there are none.
 pub fn value<T: Value>(keys: &Keys<T>, time: f32) -> T {
@@ -235,8 +247,7 @@ pub fn value<T: Value>(keys: &Keys<T>, time: f32) -> T {
 fn between<T: Value>(kind: Curve, place: Option<Place<T>>) -> T {
     let Some(Place { before, after, part }) = place else { return T::default() };
     match kind {
-        // The last key.
-        _ if ptr::eq(before, after) => before.value,
+        _ if ptr::eq(before, after) => T::after(before),
         Curve::Step if part < 1.0 => before.value,
         Curve::Step => after.value,
         Curve::Linear => before.value * (1.0 - part) + after.value * part,
@@ -321,6 +332,22 @@ mod tests {
         for (found, expected) in found.iter().flatten().zip(expected.iter().flatten()) {
             assert!((found - expected).abs() < 1e-6, "{found} and {expected}");
         }
+    }
+
+    #[test]
+    fn places_jump_at_the_end_of_a_curve() {
+        // No direction at the start, and two to the right at the end.
+        fn key<T: Value>(time: f32, value: T, out: T) -> Key<T> {
+            Key { time, value, tangents: Some([T::default(), out]), tcb: None }
+        }
+        let places = Keys {
+            curve: Curve::Bezier,
+            keys: vec![key(0.0, Vec3::ZERO, Vec3::ZERO), key(1.0, Vec3::Y, Vec3::X * 2.0)],
+        };
+        assert_eq!([1.0, 1.5].map(|time| value(&places, time)), [Vec3::Y, Vec3::new(2.0, 1.0, 0.0)]);
+        // Numbers do not.
+        let numbers = Keys { curve: Curve::Bezier, keys: vec![key(0.0, 0.0, 0.0), key(1.0, 1.0, 2.0)] };
+        assert_eq!([1.0, 1.5].map(|time| value(&numbers, time)), [1.0, 1.0]);
     }
 
     #[test]

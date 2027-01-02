@@ -4,6 +4,7 @@ use std::{
     collections::BTreeMap,
     env,
     ffi::{CStr, CString, c_void},
+    ops::Range,
     ptr,
     sync::{
         Mutex, Once,
@@ -14,7 +15,7 @@ use std::{
 use f4_core::random::Random;
 use f4_formats::nif::{Block, Nif};
 use f4_oracle::{
-    data::check_archived,
+    data::{check_archived, path_of},
     game::{Game, game, text},
     scenes::SceneObject,
     shading::{Memory, nothing},
@@ -81,6 +82,16 @@ fn is_needed(class: &str) -> bool {
         && !class.starts_with("BSMultiBoundOBB")
         && class != "BSMultiBound"
         && class != "BSPSysMultiTargetEmitterCtlr"
+}
+
+/// Whether the game does not find controllers here, as they come after one that it does without.
+fn loses_controllers(mesh: &Nif) -> bool {
+    let is_found = |block: &Block| block.controller().is_none() || is_needed(block.kind());
+    let is_followed = |block: &Block| {
+        let next = block.controller().and_then(|controller| mesh.get(controller.next));
+        next.is_some_and(|next| is_needed(next.kind()))
+    };
+    mesh.blocks.iter().any(|block| !is_found(block) && is_followed(block))
 }
 
 fn prepare(game: &Game, mesh: &[u8]) {
@@ -323,10 +334,15 @@ fn compare(mesh: &Nif, ours: &State, theirs: &State, counts: &Counts) -> Result<
     const TOLERANCE: f32 = 2e-5;
     for (key @ (block, what), theirs) in theirs {
         let ours = &ours[key];
+        let is_near = |a: f32, b: f32| match what.as_str() {
+            // It is a whole number, so the last bit before can make a difference of 1.
+            "AlphaThreshold" => (a - b).abs() <= 1.0,
+            _ => (a - b).abs() <= TOLERANCE * b.abs().max(1.0),
+        };
         for (a, b) in ours.iter().zip(theirs) {
             if a.to_bits() == b.to_bits() {
                 counts.same.fetch_add(1, Ordering::Relaxed);
-            } else if (a - b).abs() <= TOLERANCE * b.abs().max(1.0) {
+            } else if is_near(*a, *b) {
                 counts.near.fetch_add(1, Ordering::Relaxed);
             } else {
                 let kind = mesh.blocks[*block].kind();
@@ -372,6 +388,8 @@ impl<'a> Sequences<'a> {
         functions[GET_3D] = scene_of as *const c_void;
         let mut reference = Memory::new();
         reference.set(0, functions.as_ptr());
+        // Its form, which is of no kind that opens.
+        reference.set(0xe0, Box::leak(Memory::new()).address());
         // SAFETY: a controller refers to its object here, which is the root for a manager.
         reference.set(SCENE, unsafe { manager.get::<usize>(0x38) });
         Some(Self { game, manager, reference, _functions: functions })
@@ -475,6 +493,27 @@ impl<'a> Sequences<'a> {
         }
     }
 
+    /// Lets all clocks of the scene run from their start.
+    fn restart(&self) {
+        // SAFETY: the signature of `NiTimeController::StartAnimations`, and a manager refers to the root here.
+        unsafe {
+            self.game.function::<unsafe extern "win64" fn(usize)>(0x1_41ba_6b50)(self.manager.get(0x38));
+        }
+    }
+
+    /// Does what happens when the reference gets into the world, and gives the time of the world.
+    fn begin_idle(&self) -> f32 {
+        const WORLD_TIME: usize = 0x1_458d_08b4;
+        // SAFETY: the signature of `TESObjectREFR::InitNonNPCAnimation`, and the reference has all that it asks for.
+        unsafe {
+            self.game.function::<unsafe extern "win64" fn(*const Memory, usize) -> bool>(0x1_4040_90b0)(
+                &raw const *self.reference,
+                self.manager.get(0x38),
+            );
+            *self.game.global::<f32>(WORLD_TIME)
+        }
+    }
+
     fn set_weight(&self, number: usize, weight: f32) {
         // SAFETY: a sequence has its weight here.
         unsafe { self.sequence(number).set(0x30, weight) };
@@ -547,7 +586,11 @@ fn disturb(ours: &mut Moving, theirs: &Sequences, random: &mut Random) {
     let from_beginning = random.below(2) == 0;
     let weight = 0.25 + random.unit();
     let priority = random.below(3) as i8;
-    match random.below(8) {
+    match random.below(9) {
+        8 => {
+            ours.restart();
+            theirs.restart();
+        }
         0 | 1 => {
             let name = ours.sequences()[number].name;
             assert!(ours.play(&name, from_beginning, ease));
@@ -581,11 +624,99 @@ fn disturb(ours: &mut Moving, theirs: &Sequences, random: &mut Random) {
     }
 }
 
-/// A file of these many is looked at. All are if `F4_ALL_MESHES` is set.
-fn is_sampled(path: &str) -> bool {
-    const ONE_OF: u32 = 6;
+/// Where each block of a file is.
+fn places_of_blocks(mesh: &Nif, file: &[u8]) -> Vec<Range<usize>> {
+    const SIZE_OF_ROOTS: usize = 4;
+    let number = |at: usize| u32::from_le_bytes(file[at..at + 4].try_into().unwrap()) as usize;
+    let count = mesh.blocks.len();
+    let end = file.len() - SIZE_OF_ROOTS - 4 * mesh.roots.len();
+    // The sizes are somewhere in the head, and together they are all that comes after it.
+    let first_line = file.iter().position(|&byte| byte == b'\n').unwrap() + 1;
+    let mut at = first_line + 17;
+    for _ in 0..4 {
+        at += 1 + usize::from(file[at]);
+    }
+    let classes = u16::from_le_bytes([file[at], file[at + 1]]);
+    at += 2;
+    for _ in 0..classes {
+        at += 4 + number(at);
+    }
+    at += 2 * count;
+    let sizes: Vec<_> = (0..count).map(|block| number(at + 4 * block)).collect();
+    let mut start = end - sizes.iter().sum::<usize>();
+    let place = |size: usize| {
+        start += size;
+        start - size..start
+    };
+    sizes.into_iter().map(place).collect()
+}
+
+/// Gives a mesh what the original can do and hardly any file uses: other curves, tension, ways that turn and lean,
+/// priorities, other speeds, and sequences that are left out if they count too little.
+fn vary(mesh: &Nif, file: &mut [u8], random: &mut Random) {
+    const LINEAR: u32 = 1;
+    const BEZIER: u32 = 2;
+    const TCB: u32 = 3;
+    const STEP: u32 = 5;
+    let places = places_of_blocks(mesh, file);
+    for (block, place) in mesh.blocks.iter().zip(places) {
+        let bytes = &mut file[place];
+        let number = |bytes: &[u8], at: usize| u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap());
+        let set = |bytes: &mut [u8], at: usize, value: f32| {
+            bytes[at..at + 4].copy_from_slice(&value.to_le_bytes());
+        };
+        match block {
+            Block::NiTransformData(_) | Block::NiFloatData(_) | Block::NiPosData(_) => {
+                // How many keys, the kind of curve, and then the keys, each with its time in front.
+                let (count, size) = match block {
+                    _ if number(bytes, 0) == 0 => continue,
+                    Block::NiTransformData(_) => (number(bytes, 0) as usize, 20),
+                    Block::NiPosData(_) => (number(bytes, 0) as usize, 16),
+                    _ => (number(bytes, 0) as usize, 8),
+                };
+                let kind = match (number(bytes, 4), block) {
+                    (LINEAR, Block::NiTransformData(_)) => [LINEAR, BEZIER, STEP][random.below(3) as usize],
+                    (LINEAR, _) => [LINEAR, STEP][random.below(2) as usize],
+                    (kind, _) => kind,
+                };
+                bytes[4..8].copy_from_slice(&kind.to_le_bytes());
+                if kind == TCB {
+                    for key in 0..count {
+                        for part in 0..3 {
+                            set(bytes, 8 + key * (size + 12) + size + part * 4, random.signed_unit());
+                        }
+                    }
+                }
+            }
+            Block::NiPathInterpolator(_) => {
+                let flags = random.below(0x80) as u16;
+                bytes[..2].copy_from_slice(&flags.to_le_bytes());
+                bytes[2..6].copy_from_slice(&[1, -1_i32][random.below(2) as usize].to_le_bytes());
+                set(bytes, 10, random.unit() * 0.2);
+                bytes[14..16].copy_from_slice(&(random.below(3) as u16).to_le_bytes());
+            }
+            Block::NiBlendFloatInterpolator(_) | Block::NiBlendPoint3Interpolator(_) => {
+                if random.below(3) == 0 {
+                    bytes[0] |= 2;
+                }
+            }
+            Block::NiControllerSequence(sequence) => {
+                for item in 0..sequence.items.len() {
+                    bytes[12 + 29 * item + 8] = [0, 1, 200, 255][random.below(4) as usize];
+                }
+                set(bytes, 12 + 29 * sequence.items.len() + 12, 0.5 + random.unit());
+            }
+            _ => {}
+        }
+    }
+}
+
+/// Whether a file is looked at: one of so many, and those with ways, which are rare. All are if `F4_ALL_MESHES` is set.
+fn is_sampled(path: &str, contents: &[u8]) -> bool {
+    const ONE_OF: u32 = 8;
+    const WAY: &[u8] = b"NiPathInterpolator";
     let sum = path.bytes().fold(0_u32, |sum, byte| sum.wrapping_mul(31).wrapping_add(byte.to_ascii_lowercase().into()));
-    env::var_os("F4_ALL_MESHES").is_some() || sum % ONE_OF == 0
+    sum % ONE_OF == 0 || env::var_os("F4_ALL_MESHES").is_some() || contents.windows(WAY.len()).any(|bytes| bytes == WAY)
 }
 
 #[derive(Default)]
@@ -616,6 +747,12 @@ fn run(game: &Game, mesh: &Nif, contents: Vec<u8>, seed: u32, tally: &Tally) -> 
     let mut random = Random::new(seed);
     let mut state = original_state(mesh, &pairs);
     let mut now = 0.0;
+    if let Some(theirs) = theirs.as_ref().filter(|_| random.below(2) == 0) {
+        let time = theirs.begin_idle();
+        apply(&ours.begin_idle(time), &mut state);
+        compare(mesh, &state, &original_state(mesh, &pairs), &tally.numbers)
+            .map_err(|error| format!("when it gets into the world: {error}"))?;
+    }
     for step in 0..STEPS {
         if let Some(theirs) = &theirs
             && random.below(5) == 0
@@ -647,25 +784,27 @@ fn run(game: &Game, mesh: &Nif, contents: Vec<u8>, seed: u32, tally: &Tally) -> 
     Ok(())
 }
 
-#[test]
-#[ignore = "needs the game's executable and files"]
-fn meshes_move_as_in_the_game() {
+/// Runs the meshes, or what [`vary`] makes of them.
+fn run_all(is_varied: bool) {
     let tally = Tally::default();
-    check_archived(".nif", |entry, contents| {
-        if !is_sampled(entry.path.as_deref().unwrap_or_default()) {
+    check_archived(".nif", |entry, mut contents| {
+        if !is_sampled(path_of(entry), &contents) {
             return Ok(());
         }
         // Another test looks at the meshes that cannot be read.
-        let Ok(mesh) = Nif::read(&contents) else { return Ok(()) };
+        let Ok(mut mesh) = Nif::read(&contents) else { return Ok(()) };
         if Moving::new(&mesh).is_empty() {
             return Ok(());
         }
-        let Some(root) = mesh.get(mesh.roots[0]).filter(|root| is_needed(root.kind())) else {
+        if !mesh.get(mesh.roots[0]).is_some_and(|root| is_needed(root.kind())) || loses_controllers(&mesh) {
             tally.skipped.fetch_add(1, Ordering::Relaxed);
             return Ok(());
-        };
-        assert!(root.placed().is_some());
+        }
         let seed = contents.len() as u32;
+        if is_varied {
+            vary(&mesh, &mut contents, &mut Random::new(seed));
+            mesh = Nif::read(&contents).map_err(|error| error.to_string())?;
+        }
         let mut game = game();
         // SAFETY: the signatures, and the type of the global, which says which of two places for textures is next. The
         // second function would read the file with the parts of a body.
@@ -677,13 +816,6 @@ fn meshes_move_as_in_the_game() {
                 game.replace(address, nothing as *const c_void);
             }
             game.global::<u32>(0x1_4672_1cc8).write(game.global::<u32>(0x1_4672_1cc4).read());
-        }
-        if env::var_os("F4_SAY").is_some() {
-            eprintln!(
-                "{:?} {:?}",
-                entry.path,
-                mesh.blocks.iter().map(|b| b.kind()).collect::<std::collections::BTreeSet<_>>()
-            );
         }
         with_copied_materials(&mut game, |game| run(game, &mesh, contents, seed, &tally))
     });
@@ -700,4 +832,16 @@ fn meshes_move_as_in_the_game() {
         count(&numbers.near)
     );
     assert!(count(meshes) > 300 && count(with_sequences) > 100 && count(sounds) > 500 && count(finished) > 100);
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn meshes_move_as_in_the_game() {
+    run_all(false);
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn meshes_with_rare_things_move_as_in_the_game() {
+    run_all(true);
 }

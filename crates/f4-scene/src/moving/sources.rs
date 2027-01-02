@@ -159,7 +159,9 @@ impl Source {
     /// A number.
     pub fn number(&mut self, time: Option<f32>) -> Option<f32> {
         let Self::Number { known, track } = self else { return None };
-        known.at(time, |value| *value = track.as_mut().map(|track| track.at(time)).or(*value))
+        let value = known.at(time, |value| *value = track.as_mut().map(|track| track.at(time)).or(*value));
+        // One file of the game has a key that is no number. It changes nothing.
+        value.filter(|value| !value.is_nan())
     }
 
     /// A color.
