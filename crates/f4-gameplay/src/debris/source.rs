@@ -137,7 +137,7 @@ impl Hit {
         let rest = rest - normal * (2.0 * normal.dot(rest));
         let direction = rest.normalize_or_zero();
         let direction = if f64::from(normal.dot(direction)) < STEEPEST { normal } else { direction };
-        (self.place + way * fraction + rest, direction)
+        (way * fraction + rest, direction)
     }
 }
 
@@ -194,6 +194,7 @@ pub(super) fn any_motion(random: &mut Random) -> (Quat, Vec3) {
     let (high, low) = (share.sqrt(), (1.0 - share).sqrt());
     let [first, second] = [(); 2].map(|()| random.angle());
     let rotation = Quat::from_xyzw(first.sin() * low, first.cos() * low, second.sin() * high, second.cos() * high);
-    let [x, y, z] = [(); 3].map(|()| random.signed_unit() * SPIN);
+    // The last one is chosen first.
+    let [z, y, x] = [(); 3].map(|()| random.signed_unit() * SPIN);
     (rotation, Vec3::new(x, y, z))
 }

@@ -20,7 +20,7 @@ use f4_core::{
 };
 use f4_physics::{
     METER, Pose, Velocity,
-    debris::{Grains, PieceKey, Push, Rules, Solver},
+    debris::{Grains, PieceKey, Push, Rules, Solver, State},
 };
 use glam::{Mat3, Vec3};
 
@@ -259,7 +259,7 @@ impl Debris {
         self.pushes.clear();
     }
 
-    /// Lets a frame pass: what is there moves, some of it goes, and then new pieces come.
+    /// Lets a frame pass: some of what is there goes, the rest moves, and then new pieces come.
     pub fn frame(&mut self, moment: Moment<'_>) {
         /// What is longer counts as this.
         const LONGEST: f32 = 1.0 / 24.0;
@@ -271,8 +271,8 @@ impl Debris {
         if mem::replace(&mut self.time_scale, moment.time_scale) != moment.time_scale {
             self.clock.forget();
         }
-        self.advance(seconds, moment.surroundings);
         self.make_room(seconds, moment.player);
+        self.advance(seconds, moment.surroundings);
         self.add_all(moment);
     }
 
@@ -298,6 +298,21 @@ impl Debris {
         }
         all.retain(|instances| !instances.places.is_empty());
         all
+    }
+
+    /// The pieces as the solver has them, each with its place in [`List::pieces`], the oldest first.
+    pub fn states(&self) -> impl Iterator<Item = (usize, State)> {
+        self.pieces.iter().filter_map(|piece| Some((piece.design, self.solver.state(piece.key)?)))
+    }
+
+    /// What explosions will do to debris in the next step.
+    pub fn pushes(&self) -> &[Push] {
+        &self.pushes
+    }
+
+    /// The pieces that there are.
+    pub fn list(&self) -> &List {
+        &self.list
     }
 
     fn advance(&mut self, seconds: f32, surroundings: &dyn Surroundings) {
