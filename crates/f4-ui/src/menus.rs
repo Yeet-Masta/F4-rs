@@ -3,6 +3,7 @@
 pub mod barter;
 pub mod book;
 pub mod container;
+pub mod cooking;
 pub mod credits;
 pub mod dialogue;
 pub mod favorites;

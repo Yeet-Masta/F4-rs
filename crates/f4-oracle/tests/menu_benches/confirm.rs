@@ -17,7 +17,7 @@ use f4_world::{Message, MessageKind, Payload};
 
 use super::{
     Address, THEIRS,
-    border::{close, pick, set_colors, set_movie},
+    border::{close, pick, set_colors, set_movie, some_colors},
     c_text, call,
     flash::{Raw, Running},
     functions::functions_of,
@@ -232,7 +232,7 @@ impl<'a, 'g> Pair<'a, 'g> {
         write(data, 0x28, data_of(&question, loaded, game));
         write(message, 0x20, data);
 
-        let colors = GameColors::default();
+        let colors = some_colors();
         let mut engine = Engine { forms: &loaded.forms, question, colors, log: Vec::new(), answer: None };
         let kind = confirm::kind::<Engine<'static>>();
         assert_eq!(kind.functions, FUNCTIONS);
@@ -417,7 +417,7 @@ fn questions_look_the_same() {
     for start in (0..rounds(96)).step_by(AT_ONCE as usize) {
         let mut movies = open_pairs(FILE, AT_ONCE);
         with_player(|loaded, game, _| {
-            set_colors(game, &GameColors::default());
+            set_colors(game, &some_colors());
             let kinds = Kinds::of(&loaded.forms);
             for round in start..start + AT_ONCE {
                 let random = &mut Random::new(round + 1);

@@ -109,6 +109,21 @@ pub fn prepare(game: &mut Game) {
     unsafe { *game.global::<Address>(MODEL) = *FLAT_MODEL.get_or_init(|| zeros(0x1000)) };
 }
 
+/// Colors that differ from each other.
+pub fn some_colors() -> GameColors {
+    let color = |number: u8| [f32::from(number) / 16.0, 0.5, 1.0 - f32::from(number) / 16.0];
+    GameColors {
+        hud: color(1),
+        chosen: color(2),
+        power_armor: color(3),
+        warning: color(4),
+        other_warning: color(5),
+        hud_background: color(6),
+        chosen_background: color(7),
+        power_armor_background: color(8),
+    }
+}
+
 /// Gives the game these colors, which tells everything that has one.
 pub fn set_colors(game: &Game, colors: &GameColors) {
     let GameColors { hud, chosen, power_armor, warning, other_warning, .. } = *colors;

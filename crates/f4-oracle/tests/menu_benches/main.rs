@@ -3,6 +3,8 @@
 
 mod border;
 mod confirm;
+mod cooking;
+mod engine;
 #[path = "../scaleform/objects/player.rs"]
 #[expect(dead_code, reason = "other tests need more of it")]
 mod flash;
@@ -11,9 +13,11 @@ mod functions;
 mod loaded;
 #[path = "../menu_people/movies.rs"]
 mod movies;
+mod pair;
 #[path = "../item_cards/player.rs"]
 #[expect(dead_code, reason = "other tests need more of it")]
 mod player;
+mod room;
 #[path = "../menu_people/stand_ins.rs"]
 mod stand_ins;
 
