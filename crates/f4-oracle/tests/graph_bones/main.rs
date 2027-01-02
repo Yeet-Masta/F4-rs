@@ -7,12 +7,14 @@
 //! Nobody owns the graphs here, so the game cannot find out what the character looks at. Stand-ins tell it, see
 //! [`around`]. Whole graphs, with all modifiers together, are in `graph_poses.rs`.
 //!
-//! `F4_BONE_RUNS` says how often each modifier runs, each time with another seed. Without it, it is once.
+//! `F4_BONE_RUNS` says how often each modifier runs, each time with another seed. Without it, it is once. `F4_BONE_FILES`
+//! leaves out all graphs whose path does not contain it.
 
 mod around;
 #[path = "../graph_rules/edited.rs"]
 #[expect(dead_code, reason = "graph_rules uses more of it")]
 mod edited;
+mod exact;
 mod ground;
 mod whole;
 
@@ -25,7 +27,7 @@ use f4_animation::{
     Placement,
     graph::{Around, Feet, Graph, Hands, Passing, Played, Project},
 };
-use f4_core::random::Random;
+use f4_core::{crc::crc32, random::Random};
 use f4_formats::hkx::{Object, Packfile, Value};
 use f4_oracle::{
     game::{Game, game},
@@ -60,8 +62,6 @@ const SPINE: Tolerance = Tolerance { turn: 5e-3, place: 0.07, angle: 0.0 };
 
 /// For bones on springs, whose places add up from step to step and along an arm.
 const SWINGING: Tolerance = Tolerance { turn: 2e-2, place: 1.5e-2, angle: 0.0 };
-/// The bones of these do not swing the same yet in half of all runs. `notes/2-graph-bones.md` says more.
-const SWARM: &str = r"actors\dlc04\swarm\";
 
 /// For legs and arms that bend, by an angle that comes from its cosine.
 const HOLDING: Tolerance = Tolerance { turn: 1e-2, place: 1e-2, angle: 0.0 };
@@ -575,6 +575,11 @@ fn runs() -> u32 {
     env::var("F4_BONE_RUNS").map_or(1, |runs| runs.parse().expect("F4_BONE_RUNS is a number"))
 }
 
+/// A seed that depends only on what runs, and not on which other files there are. So each owner sees the same.
+fn seed_of(path: &str, modifier: usize, round: u32) -> u32 {
+    crc32(0, format!("{path} {modifier} {round}").bytes())
+}
+
 /// Which modifiers run.
 struct Plan<'a> {
     /// What the names of the changed files begin with.
@@ -592,8 +597,6 @@ struct Plan<'a> {
     is_in_world: bool,
     /// What works on the pose after the graph, if that is what is compared.
     limbs: Option<ground::Limbs>,
-    /// One modifier in so many may come to a step in which an error of rounding decides something, as [`runs`] says.
-    rarity: Option<usize>,
 }
 
 impl Default for Plan<'_> {
@@ -609,7 +612,6 @@ impl Default for Plan<'_> {
             tolerance: NEAR,
             is_in_world: false,
             limbs: None,
-            rarity: None,
         }
     }
 }
@@ -621,15 +623,16 @@ fn compare_modifiers(plan: &Plan, mut change: impl FnMut(&mut Edited, &Packfile,
     game.behaviors();
     game.leave_bones_alone();
     around::stand_in(game);
+    exact::unpack_exactly(game);
     let mut happened = Happened::nothing(plan.tolerance);
     let mut problems = Vec::new();
-    let mut seed = 0;
+    let wanted = env::var("F4_BONE_FILES").unwrap_or_default().to_ascii_lowercase();
     let paths = game.behaviors().files();
     for path in paths.into_iter().filter_map(|path| path.strip_prefix(r"meshes\")) {
         if !path.ends_with(".hkx") || path.contains(r"\animations\") || path.starts_with(STRAIGHT_DOWN) {
             continue;
         }
-        if plan.class == "hkbJigglerModifier" && path.starts_with(SWARM) {
+        if !path.contains(&wanted) {
             continue;
         }
         let data = read(game.behaviors(), path).unwrap();
@@ -652,7 +655,7 @@ fn compare_modifiers(plan: &Plan, mut change: impl FnMut(&mut Edited, &Packfile,
         let Some(project) = project_of(game.behaviors(), path) else { continue };
         for (number, modifier) in of_class(plan.class).into_iter().take(plan.most_in_a_file).enumerate() {
             for round in 0..runs() * plan.rounds {
-                seed += 1;
+                let seed = seed_of(path, number, round);
                 let mut random = Random::new(seed);
                 let before = before.as_ref().map(|all| all[(number + round as usize) % all.len()]);
                 let scene = Scene { modifier, before, clip: clips[random.below(clips.len() as u32) as usize] };
@@ -679,8 +682,7 @@ fn compare_modifiers(plan: &Plan, mut change: impl FnMut(&mut Edited, &Packfile,
     println!("{}: {happened:?}", plan.class);
     let count = problems.len();
     problems.truncate(SHOWN);
-    let most = plan.rarity.map_or(0, |rarity| happened.modifiers.div_ceil(rarity));
-    assert!(count <= most, "{count} of {} differ:\n{}", happened.modifiers, problems.join("\n\n"));
+    assert!(count == 0, "{count} of {} differ:\n{}", happened.modifiers, problems.join("\n\n"));
     happened
 }
 
@@ -790,19 +792,17 @@ fn weapons_point_at_the_same_things_as_in_the_game() {
 #[ignore = "needs the game's executable and files"]
 fn loose_bones_swing_as_in_the_game() {
     let class = "hkbJigglerModifier";
-    // In the long arms of robots, an error of rounding can grow from bone to bone until the spring comes to rest.
-    let (tolerance, rarity) = (SWINGING, Some(20));
-    let plan = Plan { name: "zj", class, rounds: 2, tolerance, is_in_world: true, rarity, ..Plan::default() };
+    let plan = Plan { name: "zj", class, rounds: 2, tolerance: SWINGING, is_in_world: true, ..Plan::default() };
     let happened = compare_modifiers(&plan, leave);
     assert!(happened.modifiers > 5 && happened.bent > 100, "{happened:?}");
     let plan = Plan { name: "zoj", rounds: 4, ..plan };
     let happened = compare_modifiers(&plan, |edited, _, jiggle, random| {
-        // Of people, bones swing that are where their parent is. Then there is no direction to turn it to, and the original
-        // gets a rotation that is too short. No file of the game lets these turn.
-        let is_loose_arm = jiggle.get("jiggleCoordinates").and_then(|kind| kind.as_integer()) == Some(1);
-        let flags = ["propagateToChildren", "affectSiblings", "rotateBonesForSkinning"];
         for group in objects(jiggle, "jigglerGroups") {
-            for flag in flags.into_iter().take(if is_loose_arm { 3 } else { 2 }) {
+            // Of people and the swarm, bones swing that are where their parent is. Only rounding would say where to turn it,
+            // and no file of the game lets these turn.
+            let can_turn = matches!(group.get("rotateBonesForSkinning"), Some(Value::Bool(true)));
+            let flags = ["propagateToChildren", "affectSiblings", "rotateBonesForSkinning"];
+            for flag in flags.into_iter().take(if can_turn { 3 } else { 2 }) {
                 edited.put(place(group, flag), &[random.below(2) as u8]);
             }
             for (member, [low, high]) in [("maxElongation", [0.0, 1.0]), ("maxCompression", [0.0, 0.9])] {
@@ -873,7 +873,6 @@ fn feet_stand_on_the_ground_as_in_the_game() {
         steps: 150,
         tolerance: STANDING,
         limbs: Some(ground::Limbs::Feet),
-        rarity: Some(25),
         ..Plan::default()
     };
     let happened = compare_modifiers(&plan, leave);
