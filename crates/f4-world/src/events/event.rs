@@ -670,7 +670,7 @@ events! {
         /// The thing.
         thing: FormId,
     },
-    /// A reference is gone for good whose number was to stay the same, as scripts know it.
+    /// A reference is gone for good. The original tells this of some only, by a flag whose meaning is not known here.
     Deleted {
         /// Its number, which can belong to something else later.
         thing: FormId,
