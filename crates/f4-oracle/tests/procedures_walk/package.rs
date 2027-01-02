@@ -248,8 +248,10 @@ unsafe extern "win64" fn allocate(procedure: Address, _: Address, input: u32, ar
 }
 
 impl Surroundings for People {
-    fn reference(&self, _: FormId) -> Option<ReferenceKey> {
-        None
+    /// The forms have the same numbers as the handles.
+    fn reference(&self, number: FormId) -> Option<ReferenceKey> {
+        let person = self.0.get((number.0 as usize).checked_sub(1)?)?;
+        (!person.is_gone).then(|| key(number.0))
     }
 
     fn id(&self, reference: ReferenceKey) -> Option<FormId> {

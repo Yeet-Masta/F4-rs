@@ -9,6 +9,7 @@ mod patrol;
 mod people;
 mod places;
 mod route;
+mod saves;
 mod wander;
 mod warp;
 mod ways;
@@ -87,6 +88,7 @@ fn made_up_world() -> MutexGuard<'static, Game> {
     static ONCE: Once = Once::new();
     let mut game = game();
     ONCE.call_once(|| {
+        saves::prepare(&game);
         let handles: [(usize, *const c_void); 7] = [
             (0x1_4000_ab60, find as *const c_void),
             (0x1_4000_ac90, find as *const c_void),
@@ -103,6 +105,7 @@ fn made_up_world() -> MutexGuard<'static, Game> {
                 escort::STAND_INS,
                 follow::STAND_INS,
                 route::STAND_INS,
+                saves::STAND_INS,
                 patrol::STAND_INS,
                 people::STAND_INS,
                 places::STAND_INS,

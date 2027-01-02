@@ -21,15 +21,47 @@ pub struct Ahead {
     /// Whether searches go on.
     pub is_searching: bool,
     /// The search for a way from this point to the next, which shows in which direction one comes there.
-    pub arrival: Option<SearchKey>,
+    pub arrival: Option<Sought>,
     /// The search for the way from there to the one after it, which shows in which direction one leaves.
-    pub departure: Option<SearchKey>,
-    /// What is asked for the way to the next point.
-    pub next: Option<Order>,
-    /// The search for that way.
-    pub search: Option<SearchKey>,
+    pub departure: Option<Sought>,
+    /// The search for the way to the next point itself. It begins once both directions are known.
+    pub next: Option<Sought>,
     /// That way, once it was found.
     pub path: Option<Path>,
+}
+
+/// A way that somebody looks for.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Sought {
+    /// What is asked for.
+    pub order: Order,
+    /// The search for it, if it has begun.
+    pub search: Option<SearchKey>,
+}
+
+impl Sought {
+    /// Begins to look for a way.
+    fn new(order: Order, patroller: &mut impl Patroller) -> Self {
+        Self { order, search: Some(patroller.prepare(&order)) }
+    }
+
+    /// Whether an answer is for this.
+    fn is(sought: Option<Self>, search: SearchKey) -> bool {
+        sought.and_then(|sought| sought.search) == Some(search)
+    }
+}
+
+impl Ahead {
+    /// Begins all searches again that went on when the game was saved.
+    pub(super) fn after_loading(&mut self, patroller: &mut impl Patroller) {
+        let sought = [&mut self.next, &mut self.arrival, &mut self.departure];
+        if self.path.is_none() {
+            for sought in sought.into_iter().flatten() {
+                *sought = Sought::new(sought.order, patroller);
+                self.is_searching = true;
+            }
+        }
+    }
 }
 
 impl Patrol {
@@ -53,16 +85,15 @@ impl Patrol {
         {
             let to_two = Order { start: Some(one.place), ..two.order(radius, visit.patroller) };
             self.ahead.is_searching = true;
-            self.ahead.arrival = Some(visit.patroller.prepare(&to_one));
-            self.ahead.departure = Some(visit.patroller.prepare(&to_two));
+            self.ahead.arrival = Some(Sought::new(to_one, visit.patroller));
+            self.ahead.departure = Some(Sought::new(to_two, visit.patroller));
         } else if let Some(way) = way
             && self.passes_by(&current, visit)
         {
             let aim = Some(Aim { at: Facing::Heading(one.heading), tolerance: None });
             let order = Order { aim, starts_moving: way.end_pace > 0.0, ..to_one };
             self.ahead.is_searching = true;
-            self.ahead.search = Some(visit.patroller.prepare(&order));
-            self.ahead.next = Some(order);
+            self.ahead.next = Some(Sought::new(order, visit.patroller));
         }
     }
 
@@ -77,9 +108,8 @@ impl Patrol {
         while self.ahead.is_searching
             && let Some((search, path)) = visit.patroller.answer()
         {
-            let search = Some(search);
-            let is_arrival = search == self.ahead.arrival;
-            if is_arrival || search == self.ahead.departure {
+            let is_arrival = Sought::is(self.ahead.arrival, search);
+            if is_arrival || Sought::is(self.ahead.departure, search) {
                 was_useful = false;
                 let Some(path) = path else { continue };
                 // The way that comes to the point ends there, and the other one begins there.
@@ -88,7 +118,7 @@ impl Patrol {
                 was_useful = match self.ahead.next {
                     None => self.choose_heading(current, heading, repeats, visit),
                     Some(next) => heading.is_some_and(|heading| {
-                        self.blend_headings(next, heading, is_arrival, visit);
+                        self.blend_headings(next.order, heading, is_arrival, visit);
                         true
                     }),
                 };
@@ -97,7 +127,7 @@ impl Patrol {
                 } else {
                     self.ahead.departure = None;
                 }
-            } else if search == self.ahead.search && path.is_some() {
+            } else if Sought::is(self.ahead.next, search) && path.is_some() {
                 (self.ahead.path, self.ahead.is_searching) = (path, false);
                 visit.patroller.cancel_searches();
             }
@@ -115,13 +145,14 @@ impl Patrol {
     ) -> bool {
         let Some((_, one)) = self.later(1, repeats, visit) else { return false };
         let way = self.way.and_then(|way| visit.patroller.order(way));
-        self.ahead.next = Some(Order {
+        let order = Order {
             start: Some(current.place),
             start_heading: way.map(|way| heading_at_end(&way).unwrap_or(current.heading)),
             aim: Some(Aim { at: Facing::Heading(heading.unwrap_or(one.heading)), tolerance: None }),
             end_pace: 1.0,
             ..one.order(self.radius_of_point(visit), visit.patroller)
-        });
+        };
+        self.ahead.next = Some(Sought { order, search: None });
         true
     }
 
@@ -147,8 +178,7 @@ impl Patrol {
             starts_moving: way.is_some_and(|way| way.end_pace > 0.0),
             ..next
         };
-        self.ahead.search = Some(visit.patroller.prepare(&order));
-        self.ahead.next = Some(order);
+        self.ahead.next = Some(Sought::new(order, visit.patroller));
     }
 
     /// Forgets what is known of the way behind the next point.
@@ -166,7 +196,7 @@ impl Patrol {
             return;
         }
         if let Some(next) = self.ahead.next.take() {
-            self.way = Some(visit.patroller.change_to(next, self.ahead.path.take()));
+            self.way = Some(visit.patroller.change_to(next.order, self.ahead.path.take()));
         }
         if let Some((point, post)) = self.current(visit) {
             self.passes = self.passes_by(&post, visit);

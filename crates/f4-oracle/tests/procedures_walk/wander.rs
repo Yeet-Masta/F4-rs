@@ -140,7 +140,7 @@ pub fn any_on_way(random: &mut Random, ways: &Ways) -> OnWay {
 }
 
 /// How far somebody is, from the memory of the game.
-fn read(state: Address, ours: &Wander) -> Wander {
+pub fn read(state: Address, ours: &Wander) -> Wander {
     let request: Address = get(state, 0x20);
     let number = ways::key(ways::number_of_game(request));
     let asked = number.map(|number| match ours.asked {

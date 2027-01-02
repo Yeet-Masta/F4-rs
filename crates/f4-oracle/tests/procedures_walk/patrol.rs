@@ -58,7 +58,7 @@ pub const STAND_INS: &[(usize, *const c_void)] = &[
     (0x1_406f_fdd0, nothing as _),
     (0x1_406f_fe80, nothing as _),
     (0x1_4070_00e0, go_on_sitting_down as _),
-    (0x1_4072_9620, nothing as _),
+    (0x1_4072_9620, set_kind_of_target as _),
     (0x1_4072_96a0, sit_down as _),
     (0x1_4009_3b50, seconds_of_post as _),
     (0x1_406a_2db0, may_set_out as _),
@@ -104,8 +104,8 @@ thread_local! {
 
 /// What is true besides what all tests know.
 #[derive(Clone, Debug)]
-struct State {
-    posts: Vec<Post>,
+pub struct State {
+    pub posts: Vec<Post>,
     can_take_off: bool,
     can_move: bool,
     is_flier: bool,
@@ -208,8 +208,10 @@ unsafe extern "win64" fn factories() -> Address {
             let (list, entries) = (keep(0x1828 / 8), keep(6));
             for (index, name) in NAMES.into_iter().enumerate() {
                 let (factory, functions, state) = (keep(1), keep(3), keep(2));
-                let state_functions = keep(6);
+                let state_functions = keep(8);
                 put(state_functions, 8, leave_marker as *const c_void);
+                put(state_functions, 0x30, crate::saves::save_part as *const c_void);
+                put(state_functions, 0x38, crate::saves::load_part as *const c_void);
                 put(state_functions, 0x28, [name_of_marker as *const c_void, name_of_sitting as _][index]);
                 put(state, 0, state_functions);
                 put(functions, 8, [make_marker as *const c_void, make_sitting as _][index]);
@@ -263,6 +265,11 @@ unsafe extern "win64" fn use_marker(_: Address, _: Address) {
 
 unsafe extern "win64" fn leave_marker(_: Address, _: Address) {
     did("leave marker", []);
+}
+
+/// Stands for `PackageTarget::SetTargType`, which also looks for old targets.
+unsafe extern "win64" fn set_kind_of_target(target: Address, kind: u32) {
+    put(target, 0, kind as u8);
 }
 
 unsafe extern "win64" fn sit_down(_: Address, furniture: Address) {
@@ -395,7 +402,7 @@ pub fn take_answer(message: Address) -> bool {
 }
 
 /// Our side of somebody on patrol.
-struct Ours<'a> {
+pub struct Ours<'a> {
     us: &'a mut Us,
     people: &'a [Person],
     world: &'a State,
@@ -582,6 +589,10 @@ impl Patroller for Ours<'_> {
         did("sit down", [handle(Some(furniture)) as f32]);
     }
 
+    fn sit_down_again(&mut self, furniture: ReferenceKey) {
+        did("sit down again", [handle(Some(furniture)) as f32]);
+    }
+
     fn go_on_sitting_down(&mut self) {
         did("go on sitting down", []);
     }
@@ -738,16 +749,8 @@ fn finish(game: &Game, world: &State, number_of_person: u32) {
     put(process, 0x3c, u32::from(world.package_has_speed) << 13);
     put(idles, 9, u8::from(world.has_idles));
     put(package, 0x48, idles);
-    let names = [object(0x10), object(0x10)];
-    // SAFETY: the game has these there. The names stay the same once the list of factories is made.
-    unsafe {
-        *game.global(X_MARKER) = x_marker;
-        for (place, name) in NAMES.into_iter().zip(names) {
-            if *game.global::<Address>(place) == 0 {
-                *game.global(place) = name;
-            }
-        }
-    }
+    // SAFETY: the game has it there.
+    unsafe { *game.global(X_MARKER) = x_marker };
 }
 
 unsafe extern "win64" fn yes(_: Address) -> bool {
@@ -759,7 +762,7 @@ unsafe extern "win64" fn no(_: Address) -> bool {
 }
 
 /// Compares what both remember.
-fn compare(ours: &Patrol, ours_made: &Made, refused: Option<&Order>, state: Address, context: &str) {
+pub fn compare(ours: &Patrol, ours_made: &Made, refused: Option<&Order>, state: Address, context: &str) {
     let route: Address = get(state, 0x10);
     assert!(events::is_close(ours.radius, get(state, 8)), "{context}: the radius");
     let points: Vec<_> = ours.route.points().iter().map(|&point| handle(Some(point))).collect();
@@ -785,7 +788,7 @@ fn compare(ours: &Patrol, ours_made: &Made, refused: Option<&Order>, state: Addr
     let ahead = &ours.ahead;
     assert_eq!(ahead.next.is_some(), request(0x50) != 0, "{context}: the next way");
     if let Some(next) = &ahead.next {
-        same(next, request(0x50), "the next way");
+        same(&next.order, request(0x50), "the next way");
     }
     let are_there = [ahead.path.is_some(), ahead.arrival.is_some(), ahead.departure.is_some(), ahead.is_searching];
     assert_eq!(are_there, [0x58, 0x60, 0x68, 0x70].map(|at| request(at) != 0), "{context}: what is ahead");
@@ -795,26 +798,26 @@ fn compare(ours: &Patrol, ours_made: &Made, refused: Option<&Order>, state: Addr
 }
 
 /// Somebody on patrol, on both sides.
-struct Pair {
+pub struct Pair {
     seed: u32,
     inputs: Inputs,
     /// The points, and then the person.
-    people: Vec<Person>,
-    world: State,
+    pub people: Vec<Person>,
+    pub world: State,
     stays_near: bool,
     /// The state of the game, and its player.
-    state: Address,
+    pub state: Address,
     player: Address,
-    ours: Patrol,
+    pub ours: Patrol,
     us: Us,
-    made: Made,
+    pub made: Made,
     searches: Vec<SearchKey>,
     last_search: u32,
     refused: Option<Order>,
 }
 
 impl Pair {
-    fn new(game: &Game, seed: u32, random: &mut Random) -> Self {
+    pub fn new(game: &Game, seed: u32, random: &mut Random) -> Self {
         const NEW: usize = 0x1_406f_0150;
         let inputs = any_inputs(random);
         let mut made = route::made_up(random);
@@ -838,12 +841,12 @@ impl Pair {
     }
 
     /// The handle of the person.
-    fn number(&self) -> u32 {
+    pub fn number(&self) -> u32 {
         self.people.len() as u32
     }
 
     /// Our patrol, and who is on it.
-    fn ours(&mut self) -> (&mut Patrol, Ours<'_>) {
+    pub fn ours(&mut self) -> (&mut Patrol, Ours<'_>) {
         let patroller = Ours {
             us: &mut self.us,
             people: &self.people,
@@ -858,7 +861,7 @@ impl Pair {
     }
 
     /// Makes the world of the game for a frame, and its procedure.
-    fn theirs(&mut self, game: &Game, first: Option<ReferenceKey>, random: &mut Random) -> Theirs {
+    pub fn theirs(&mut self, game: &Game, first: Option<ReferenceKey>, random: &mut Random) -> Theirs {
         const BEGIN: usize = 0x1_406e_c010;
         let number = self.number();
         let target = handle(self.ours.route.current());
@@ -954,7 +957,7 @@ impl Pair {
         self.compare(&context);
     }
 
-    fn compare(&self, context: &str) {
+    pub fn compare(&self, context: &str) {
         compare(&self.ours, &self.made, self.refused.as_ref(), self.state, context);
     }
 }

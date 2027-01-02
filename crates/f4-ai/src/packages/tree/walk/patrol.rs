@@ -12,7 +12,10 @@ use f4_core::settings::settings;
 use f4_navigation::Path;
 use f4_world::ReferenceKey;
 
-pub use self::{ahead::Ahead, point::Post};
+pub use self::{
+    ahead::{Ahead, Sought},
+    point::Post,
+};
 use super::{
     follow::SearchKey,
     order::{Order, Walker, WayKey, Where},
@@ -21,7 +24,7 @@ use super::{
 use crate::{
     life::{Flight, Movement},
     packages::{
-        places::{Nearness, Surroundings},
+        places::{Kind, Nearness, Surroundings},
         tree::{Outcome, Turn},
     },
 };
@@ -197,6 +200,9 @@ pub trait Patroller: Walker + Posts {
     /// Begins to use furniture. [`Self::go_on_sitting_down`] has to follow in each frame until they are on it.
     fn sit_down(&mut self, furniture: ReferenceKey);
 
+    /// Goes on to use furniture after loading. What was saved of it is there already.
+    fn sit_down_again(&mut self, furniture: ReferenceKey);
+
     /// Goes on with that for a frame.
     fn go_on_sitting_down(&mut self);
 
@@ -274,13 +280,26 @@ impl Patrol {
         visit.outcome
     }
 
-    /// Ends it, whether it was finished or not.
+    /// Ends it, whether it was finished or not. Their point is still theirs then, until [`Route::give_back`].
     pub fn stop(&mut self, patroller: &mut impl Patroller) {
         let sentry = patroller.sentry();
         if sentry.is_flier && self.takes_off && sentry.has_model {
             self.takes_off = false;
             patroller.take_off();
             self.way = None;
+        }
+    }
+
+    /// Goes on with a patrol from a save, once everything is loaded.
+    pub fn after_loading(&mut self, patroller: &mut impl Patroller) {
+        self.route.after_loading(patroller);
+        self.ahead.after_loading(patroller);
+        if self.sits_down {
+            let post = self.route.current().and_then(|point| Some((point, patroller.post(point)?)));
+            match post.filter(|(_, post)| post.kind == Kind::Furniture) {
+                Some((point, _)) => patroller.sit_down_again(point),
+                None => self.sits_down = false,
+            }
         }
     }
 

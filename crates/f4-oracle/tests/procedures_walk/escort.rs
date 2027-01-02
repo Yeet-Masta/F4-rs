@@ -52,6 +52,8 @@ pub const STAND_INS: &[(usize, *const c_void)] = &[
     (0x1_40d8_1060, be_blocked as _),
     (0x1_40f9_2190, wave as _),
     (0x1_40e3_bae0, usual_movement as _),
+    (0x1_4077_9cf0, new_locks as _),
+    (0x1_4077_9db0, nothing as _),
     (0x1_40d7_1b70, passes as _),
     (0x1_4249_d2e0, length as _),
     (0x1_424a_4540, put_back as _),
@@ -89,7 +91,7 @@ thread_local! {
 
 /// What is true of somebody, besides what all tests know.
 #[derive(Clone, Copy, Debug, Default)]
-struct Traits {
+pub struct Traits {
     /// Whether they have a package, whether the game made it, and whether it is for the one who leads.
     has_package: [bool; 3],
     needs_room: bool,
@@ -187,6 +189,13 @@ unsafe extern "win64" fn passes(_: Address) -> u8 {
     3
 }
 
+/// Stands for the constructor of what says which doors somebody can open. They never open any here.
+unsafe extern "win64" fn new_locks(locks: Address, _: Address, _: bool) -> Address {
+    put(locks, 0, ways::no_functions());
+    put(locks, 8, 0x1000_u32);
+    locks
+}
+
 unsafe extern "win64" fn length(way: Address) -> f32 {
     get(way, LENGTH)
 }
@@ -241,14 +250,14 @@ pub fn take_measured(message: Address) -> bool {
 }
 
 /// Our side of somebody who escorts.
-struct Ours<'a> {
-    us: &'a mut Us,
-    people: &'a [Person],
-    traits: &'a [Traits],
-    guide: Guide,
-    player: Option<u32>,
-    escorts_player: bool,
-    is_complete: bool,
+pub struct Ours<'a> {
+    pub us: &'a mut Us,
+    pub people: &'a [Person],
+    pub traits: &'a [Traits],
+    pub guide: Guide,
+    pub player: Option<u32>,
+    pub escorts_player: bool,
+    pub is_complete: bool,
 }
 
 walks_as_us!(Ours<'_>);
@@ -509,7 +518,7 @@ fn finish_actors(traits: &[Traits], package_speed: Option<u8>, must_run: bool) {
 }
 
 /// Compares what both remember.
-fn compare(ours: &Escort, state: Address, context: &str) {
+pub fn compare(ours: &Escort, state: Address, context: &str) {
     let number = |offset: usize| get::<f32>(state, offset);
     let escorted: Vec<_> = ours.escorted.iter().map(|&person| handle(Some(person))).collect();
     assert_eq!(escorted, handles(state, 0x10), "{context}: those who are escorted");

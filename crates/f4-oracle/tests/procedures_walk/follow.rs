@@ -301,16 +301,16 @@ const LEADER: u32 = 2;
 thread_local! {
     static IS_PLAYER: Cell<bool> = const { Cell::new(false) };
     /// Whether they are told to stop.
-    static IS_STOPPING: Cell<bool> = const { Cell::new(false) };
+    pub static IS_STOPPING: Cell<bool> = const { Cell::new(false) };
 }
 
 /// Our side of somebody who follows.
-struct Ours<'a> {
-    us: &'a mut Us,
-    people: &'a [Person],
-    points: &'a [PathPoint],
-    next: &'a [PathPoint],
-    gait: Movement,
+pub struct Ours<'a> {
+    pub us: &'a mut Us,
+    pub people: &'a [Person],
+    pub points: &'a [PathPoint],
+    pub next: &'a [PathPoint],
+    pub gait: Movement,
 }
 
 walks_as_us!(Ours<'_>);
@@ -649,7 +649,7 @@ impl Kind {
 }
 
 /// Compares what both remember.
-fn compare(ours: &Follow, us: &Us, state: Address, context: &str) {
+pub fn compare(ours: &Follow, us: &Us, state: Address, context: &str) {
     let number = |offset: usize| get::<f32>(state, offset);
     assert_eq!(handle(ours.leader), get::<u32>(state, 8), "{context}: the leader");
     let way: Address = get(state, 0x28);
