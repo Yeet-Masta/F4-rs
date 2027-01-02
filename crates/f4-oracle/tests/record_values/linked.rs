@@ -15,26 +15,29 @@ use f4_core::random::Random;
 use f4_formats::plugin::{self, Fields, GroupKind, Header, Item, Items, Record, Tag};
 use f4_forms::{
     Any, Form, FormId, FormType, Forms, Link,
+    activator::Terminal,
     answer::Answer,
     dialogue::Topic,
     equipment::Armor,
     head::HeadPart,
-    item::{Key, MiscItem},
+    item::{Holotape, Key, MiscItem},
     keyword::{Action, Keyword, LocationRefType},
     leveled::{LeveledItem, LeveledSpell},
     list::FormList,
     load_order::{ADD_ONS, Found, LoadOrder, MAIN, Plugin, Slot},
-    magic::Spell,
+    magic::{Enchantment, Spell},
     music::MusicTrack,
     package::Package,
     part::Part,
     perk::Perk,
     person::Person,
+    projectile::Projectile,
     quest::Quest,
     race::Race,
     scene::Scene,
     sound::{PlacedSound, Sound},
     store::Stored,
+    weather::Weather,
     world::World,
     world_location::WorldLocation,
 };
@@ -366,10 +369,16 @@ impl MadeUp<'_> {
         // Parts that come with others, for men and for women.
         let is_extra = |id: &&FormId| forms.head_parts.get(**id).unwrap().data.flags & HeadPart::IS_EXTRA != 0;
         let extra_parts: Vec<FormId> = by_type[&HeadPart::TAG.0].iter().filter(is_extra).copied().collect();
+        // Projectiles that stay as walls.
+        let is_wall = |id: &&FormId| forms.projectiles.get(**id).unwrap().data.flags & Projectile::BARRIER != 0;
+        let walls: Vec<FormId> = by_type[&Projectile::TAG.0].iter().filter(is_wall).copied().collect();
         let data = changed_links(tag, &original.data, |link| {
             let target = forms.type_of(FormId(link)).filter(|_| link > BUILT_IN)?;
             match random.below(8) {
                 0 => Some(MISSING),
+                // What the game nearly takes, or takes as well.
+                1 if tag == Terminal::TAG && target == Terminal::TAG => any(random, by_type.get(&Holotape::TAG.0)?),
+                1 if tag == Weather::TAG && target == Spell::TAG => any(random, by_type.get(&Enchantment::TAG.0)?),
                 1 => {
                     let any_type = random.below(by_type.len() as u32) as usize;
                     any(random, by_type.values().nth(any_type)?)
@@ -377,6 +386,7 @@ impl MadeUp<'_> {
                 // Sounds in the world stand for what is heard.
                 2 if target == Sound::TAG => any(random, by_type.get(&PlacedSound::TAG.0)?),
                 2 if target == HeadPart::TAG => any(random, &extra_parts),
+                2 if target == Projectile::TAG => any(random, &walls),
                 // For the game, this is a keyword, too.
                 2 if target == Keyword::TAG && random.below(4) == 0 => any(random, by_type.get(&Action::TAG.0)?),
                 2 => any(random, by_type.get(&target.0)?),
