@@ -229,3 +229,22 @@ impl<'a> RawTag<'a> {
 fn text(text: &SwfStr) -> String {
     text.to_str_lossy(UTF_8).into_owned()
 }
+
+#[cfg(test)]
+mod tests {
+    use ruffle_core::swf::Language;
+
+    use super::*;
+
+    #[test]
+    fn fonts_of_old_movies_are_drawn_in_a_smaller_square() {
+        let scale = |version| {
+            let name = SwfStr::from_utf8_str("Overseer");
+            let (language, flags) = (Language::Latin, FontFlag::empty());
+            Letters::new(Font2 { version, id: 1, name, language, layout: None, glyphs: Vec::new(), flags })
+                .metrics
+                .scale
+        };
+        assert_eq!([2, 3].map(scale), [1024.0, 20480.0]);
+    }
+}
