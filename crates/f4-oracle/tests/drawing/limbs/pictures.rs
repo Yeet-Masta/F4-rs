@@ -8,6 +8,7 @@ use f4_core::{
 };
 use f4_formats::{
     material::{Surface, Tiling},
+    nif::shape::{TriShape, VertexPart},
     shader::read_shaders,
 };
 use f4_render::{
@@ -18,6 +19,7 @@ use f4_render::{
     surface::Look,
 };
 use glam::{Mat3, Quat, Vec3};
+use half::f16;
 use wgpu::{CommandEncoderDescriptor, Device, Queue, TextureView};
 
 use super::{
@@ -29,7 +31,8 @@ use super::{
 
 const WHITE: [u8; 4] = [255; 4];
 const RED: [u8; 4] = [255, 0, 0, 255];
-const GREEN: [u8; 4] = [0, 255, 0, 255];
+/// Torn skin that one can see through.
+const HALF_GREEN: [u8; 4] = [0, 255, 0, 160];
 /// A surface that faces where its triangle does.
 const FLAT: [u8; 4] = [128, 128, 255, 255];
 
@@ -175,8 +178,24 @@ fn enclosed(shape: &Shape<'_>, parts: &[(Range<usize>, Side)], blade: &Blade, ce
     triangles.map(area).sum()
 }
 
-/// Compares pictures of a shape that is cut at a bone. Says whether torn skin is seen.
-fn check(painter: &mut Painter<'_>, shape: &Shape<'_>, random: &mut Random) -> Result<bool, String> {
+/// The same triangles, but each corner is moved by four bones. That is rare where limbs are cut.
+fn moved_by_four(old: &TriShape) -> TriShape {
+    /// The fourth bone has the tenth that is left.
+    const PARTS: [f32; 3] = [0.4, 0.3, 0.2];
+    let mut new = old.clone();
+    let layout = new.geometry.layout;
+    let bones = layout.offset(VertexPart::Bones).unwrap();
+    for corner in new.vertices.chunks_exact_mut(layout.size()) {
+        for (bytes, part) in corner[bones..].chunks_exact_mut(2).zip(PARTS) {
+            bytes.copy_from_slice(&f16::from_f32(part).to_le_bytes());
+        }
+    }
+    new
+}
+
+/// Compares pictures of a shape that is cut at a bone, where each bone is up to `bent` units out of its place. Says
+/// whether torn skin is seen, and through it.
+fn check(painter: &mut Painter<'_>, shape: &Shape<'_>, bent: f32, random: &mut Random) -> Result<bool, String> {
     /// At edges and where the flesh of both ends meets the skin, rounding decides.
     const MOST_DIFFERENT: f32 = 0.03;
     let cuts = shape.all_cuts();
@@ -202,13 +221,18 @@ fn check(painter: &mut Painter<'_>, shape: &Shape<'_>, random: &mut Random) -> R
     let (center, along) = (world.point(section.center), -(world.rotation * blade.to_body));
     let across = along.any_orthonormal_vector();
 
-    // Put together again, it looks as before.
+    // Put together again, it looks as before, also if each bone is a little out of its place.
+    let mut moved = bones.clone();
+    for bone in &mut moved {
+        bone.translation += Vec3::from([(); 3].map(|()| random.between(-bent, bent)));
+    }
+    let bent = Place { wound: &wound, bones: &moved };
     let view = looking_at(center, across, along, section.width);
     let before = Scene { meshes: vec![whole], ends: Vec::new(), height: 0, has_cuff: false };
-    let expected = painter.draw(&view, &before, &place);
+    let expected = painter.draw(&view, &before, &bent);
     let together =
         Scene { meshes: vec![body.clone(), limb.clone()], ends: vec![&of_body, &of_limb], height: 0, has_cuff: false };
-    let ours = painter.draw(&view, &together, &place);
+    let ours = painter.draw(&view, &together, &bent);
     let count = expected[0].iter().filter(|pixel| **pixel != [0; 4]).count();
     for (what, ours, expected) in [("colors", &ours[0], &expected[0]), ("directions", &ours[1], &expected[1])] {
         let different = different(ours, expected);
@@ -224,6 +248,9 @@ fn check(painter: &mut Painter<'_>, shape: &Shape<'_>, random: &mut Random) -> R
     // The chest can be in front of an arm, so there is nothing else here.
     let with_flesh = Scene { meshes: Vec::new(), ends: vec![&of_body], height: 1, has_cuff: true };
     let [colors, _] = painter.draw(&view, &with_flesh, &place);
+    // 160 of 255 over black, in the steps that an image with sRGB has.
+    let is_see_through = |[red, green, ..]: &&[u8; 4]| *red < 16 && green.abs_diff(207) < 3;
+    let fades = colors.iter().filter(is_see_through).count() > 3;
     let farthest = |is_it: fn([u8; 4]) -> bool, sign: f32| {
         let found = colors.iter().enumerate().filter(|(_, color)| is_it(**color));
         found.map(|(index, _)| out(index % SIZE) * sign).fold(f32::MIN, f32::max)
@@ -249,7 +276,7 @@ fn check(painter: &mut Painter<'_>, shape: &Shape<'_>, random: &mut Random) -> R
             return Err(format!("{segment} at {bone}, {offset}: one sees no flesh"));
         }
     }
-    Ok(skin > 0.0)
+    Ok(skin > 0.0 && fades)
 }
 
 #[test]
@@ -266,7 +293,7 @@ fn cut_limbs_are_closed_and_fit_together() {
     let colors = Colors {
         surface: set(WHITE),
         flesh: set(RED),
-        cuff: set(GREEN),
+        cuff: set(HALF_GREEN),
         heights: [plain([128; 4], false), plain(WHITE, false)],
     };
     let painter = Painter {
@@ -286,7 +313,10 @@ fn cut_limbs_are_closed_and_fit_together() {
         }
         for shape in worn.shapes().iter().filter(|shape| !shape.all_cuts().is_empty()) {
             let (painter, [all, torn]) = &mut *painter.lock().unwrap_or_else(|error| error.into_inner());
-            let is_torn = check(painter, shape, &mut random)?;
+            let is_torn = check(painter, shape, 1.0, &mut random)?;
+            let triangles = &moved_by_four(shape.triangles);
+            check(painter, &Shape { triangles, ..shape.clone() }, 0.0, &mut random)
+                .map_err(|error| format!("with four bones, {error}"))?;
             *all += 1;
             *torn += usize::from(is_torn);
         }

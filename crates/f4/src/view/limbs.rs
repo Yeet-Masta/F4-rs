@@ -166,7 +166,9 @@ impl Cuttable<'_> {
     /// Which bone of the skin has this name, or is the one that only moves skin there.
     fn bone(&self, name: Name) -> Option<usize> {
         let of_skin = Name::new(&format!("{name}_skin"));
-        let find = |wanted| self.names.iter().position(|bone| *bone == wanted);
+        // A broken mesh can have more names than places.
+        let names = &self.names[..self.names.len().min(self.fitted.bones.len())];
+        let find = |wanted| names.iter().position(|bone| *bone == wanted);
         find(name).or_else(|| find(of_skin))
     }
 }

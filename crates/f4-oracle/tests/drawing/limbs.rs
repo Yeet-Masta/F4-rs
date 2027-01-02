@@ -33,6 +33,7 @@ struct Worn {
 }
 
 /// A shape of such a mesh with segments and a skin.
+#[derive(Clone)]
 struct Shape<'a> {
     triangles: &'a TriShape,
     fitted: &'a SkinBones,

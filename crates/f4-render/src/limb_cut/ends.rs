@@ -126,7 +126,8 @@ fn distances(layout: VertexLayout, corners: &[u8]) -> Vec<f32> {
     corners.chunks_exact(layout.size().max(1)).map(|corner| distance(corner).unwrap_or(0.0)).collect()
 }
 
-/// Divides those triangles of an end that reach the middle of the bone, and leaves out those that are flat there.
+/// Divides those triangles of an end that reach the middle of the bone, and leaves out those that are flat there, and
+/// those that would have no more numbers for their corners.
 fn divided(
     triangles: &[[u16; 3]],
     distances: &[f32],
@@ -135,7 +136,8 @@ fn divided(
 ) -> (Vec<SmallCorner>, Vec<[u16; 3]>) {
     let distance = |corner: u16| end.distance(distances.get(usize::from(corner)).copied().unwrap_or(0.0));
     let in_middle = |corner| f32::from(distance(corner) < -IN_PLANE);
-    let triangles = triangles.iter().map(|&triangle| (triangle.map(u32::from), triangle.map(in_middle)));
+    let fitting = triangles.iter().take(usize::from(u16::MAX) / 3);
+    let triangles = fitting.map(|&triangle| (triangle.map(u32::from), triangle.map(in_middle)));
     // Two corners in the same place make a line.
     let triangles: Vec<_> = triangles.filter(|(_, middle)| middle.iter().sum::<f32>() < 2.0).collect();
     let (whole, flesh): (Vec<_>, Vec<_>) = triangles.into_iter().partition(|(_, middle)| *middle == [0.0; 3]);
