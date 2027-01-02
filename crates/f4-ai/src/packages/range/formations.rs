@@ -2,13 +2,11 @@
 //!
 //! They walk in rows of one or two behind the leader, the lowest group first. Who says nothing for two seconds is out.
 
-use f4_formats::Result;
 use f4_forms::FormId;
-use f4_save::{Reader, Writer};
+use f4_save::people;
 use f4_world::ActorKey;
 
 use super::Moment;
-use crate::packages::places::saves::{load_count, save_count};
 
 /// How long somebody counts after they said that they follow.
 const SECONDS: f32 = 2.0;
@@ -131,50 +129,47 @@ impl Formations {
         });
     }
 
-    /// Writes all formations. `id` gives the number of somebody, or 0 if they are not there any more.
-    pub fn save(&self, now: f32, id: impl Fn(ActorKey) -> FormId, writer: &mut Writer<'_>) {
-        save_count(self.followers.len(), writer);
-        for (key, follower) in &self.followers {
-            writer.form(id(*key));
-            follower.until.save(now, writer);
-            writer.bytes(follower.group.to_le_bytes());
-            for number in [follower.spacing, follower.place.behind, follower.place.side] {
-                writer.bytes(number.to_le_bytes());
-            }
-        }
-        save_count(self.leaders.len(), writer);
-        for (key, leader) in &self.leaders {
-            writer.form(id(*key));
-            leader.until.save(now, writer);
-            save_count(leader.followers.len(), writer);
-            leader.followers.iter().for_each(|&follower| writer.form(id(follower)));
+    /// The formations for a save. `id` gives the number of somebody, or 0 if they are not there any more.
+    pub fn saved(&self, now: f32, id: impl Fn(ActorKey) -> FormId) -> people::Formations {
+        let follower = |&(key, follower): &(ActorKey, Follower)| people::Follower {
+            actor: id(key),
+            expiration: follower.until.saved(now),
+            group: follower.group,
+            relative_spacing: follower.spacing,
+            absolute_spacing: follower.place.behind,
+            side_offset: follower.place.side,
+        };
+        let leader = |(key, leader): &(ActorKey, Leader)| people::Leader {
+            actor: id(*key),
+            expiration: leader.until.saved(now),
+            followers: leader.followers.iter().map(|&follower| id(follower)).collect(),
+        };
+        people::Formations {
+            followers: self.followers.iter().map(follower).collect(),
+            leaders: self.leaders.iter().map(leader).collect(),
         }
     }
 
-    /// Reads all formations. `find` gives somebody by their number. Who is not there is left out.
-    ///
-    /// # Errors
-    ///
-    /// If the data ends too early or names a form that the save does not know.
-    pub fn load(now: f32, find: impl Fn(FormId) -> Option<ActorKey>, reader: &mut Reader<'_>) -> Result<Self> {
-        let mut all = Self::default();
-        for _ in 0..load_count(reader)? {
-            let key = find(reader.form()?);
-            let (until, group) = (Moment::load(now, reader)?, reader.read()?);
-            let [spacing, behind, side] = reader.read()?;
-            let follower = Follower { until, group, spacing, place: Place { behind, side } };
-            all.followers.extend(key.map(|key| (key, follower)));
+    /// The formations of a save. `find` gives somebody by their number. Who is not there is left out.
+    pub fn load(now: f32, find: impl Fn(FormId) -> Option<ActorKey>, saved: &people::Formations) -> Self {
+        let follower = |saved: &people::Follower| {
+            let follower = Follower {
+                until: Moment::from_saved(saved.expiration, now),
+                group: saved.group,
+                spacing: saved.relative_spacing,
+                place: Place { behind: saved.absolute_spacing, side: saved.side_offset },
+            };
+            Some((find(saved.actor)?, follower))
+        };
+        let leader = |saved: &people::Leader| {
+            let until = Moment::from_saved(saved.expiration, now);
+            let followers = saved.followers.iter().filter_map(|&follower| find(follower)).collect();
+            Some((find(saved.actor)?, Leader { until, followers }))
+        };
+        Self {
+            followers: saved.followers.iter().filter_map(follower).collect(),
+            leaders: saved.leaders.iter().filter_map(leader).collect(),
         }
-        for _ in 0..load_count(reader)? {
-            let key = find(reader.form()?);
-            let until = Moment::load(now, reader)?;
-            let mut followers = Vec::new();
-            for _ in 0..load_count(reader)? {
-                followers.extend(find(reader.form()?));
-            }
-            all.leaders.extend(key.map(|key| (key, Leader { until, followers })));
-        }
-        Ok(all)
     }
 }
 

@@ -225,13 +225,13 @@ const EXTRA: ReferenceChanges = ReferenceChanges::OWNER
     .union(ReferenceChanges::ENCOUNTER_ZONE)
     .union(ReferenceChanges::GAME_ONLY);
 
-/// Those of objects.
-pub(crate) const OBJECT_EXTRA: ReferenceChanges = EXTRA.union(ReferenceChanges::from_bits_retain(
+/// The bits of an object that say that there is a list of extra data.
+pub const OBJECT_EXTRA: ReferenceChanges = EXTRA.union(ReferenceChanges::from_bits_retain(
     ObjectChanges::ITEM.union(ObjectChanges::AMMO).union(ObjectChanges::LOCK).union(ObjectChanges::TELEPORT).bits(),
 ));
 
-/// Those of actors.
-pub(crate) const ACTOR_EXTRA: ReferenceChanges = EXTRA.union(ReferenceChanges::from_bits_retain(
+/// The bits of an actor that say that there is a list of extra data.
+pub const ACTOR_EXTRA: ReferenceChanges = EXTRA.union(ReferenceChanges::from_bits_retain(
     ActorChanges::PACKAGE
         .union(ActorChanges::MERCHANT_CONTAINER)
         .union(ActorChanges::LOST_LIMBS)
