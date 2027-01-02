@@ -12044,7 +12044,7 @@ address,status,rust_path,note
 0x140c0c260,ported,f4_ui::pipboy::items::page::ItemPage::sort_next,crates/f4-oracle/tests/pipboy_items/page.rs::the_page_does_the_same
 0x140c0c330,dropped,,only the app on a phone asks for the version
 0x140c0c3d0,ported,f4_ui::pipboy::items::source::Items::update,crates/f4-oracle/tests/pipboy_items/tree.rs::actor_values_make_the_same_cards_outdated
-0x140c0c4a0,ported,f4_ui::pipboy::items::icon::Icons::of,crates/f4-oracle/tests/pipboy_items/tree.rs::all_things_have_the_same_line
+0x140c0c4a0,ported,f4_ui::pipboy::items::icon::Icons::of,crates/f4-oracle/tests/pipboy_items/tree.rs::pictures_follow_from_the_labels
 0x140c0ce10,ported,f4_ui::items::card::Writer::effect_name,crates/f4-oracle/tests/pipboy_items/tree.rs::all_things_have_the_same_line
 0x140c0cf10,ported,f4_ui::pipboy::items::source::Items::take,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
 0x140c0d000,ported,f4_ui::pipboy::items::source::Items::take,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens

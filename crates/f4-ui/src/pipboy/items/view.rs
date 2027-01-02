@@ -188,3 +188,83 @@ fn replace(movie: &mut dyn Movie, list: &Object, items: &[Value]) {
         movie.invoke(list, "splice", &[&place, items].concat(), &mut Nobody);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Line, Object, Value, names, show_card};
+    use crate::{
+        movie::{Calls, Input, Movie},
+        pipboy::data::{Group, New, Tree},
+    };
+
+    /// The number of the list for the card, and of the list for components that is in it.
+    const CARD: u64 = 1;
+    const COMPONENTS: u64 = 2;
+
+    /// A movie whose card can have a list of its own for components. It notes how many items each list gets.
+    struct Screen {
+        has_list: bool,
+        told: Vec<(u64, usize)>,
+    }
+
+    impl Movie for Screen {
+        fn variable(&mut self, _: &str) -> Value {
+            Value::Undefined
+        }
+
+        fn member(&mut self, object: &Object, name: &str) -> Value {
+            let is_list = self.has_list && (object.number(), name) == (CARD, "components");
+            if is_list { Value::Object(Object::new(COMPONENTS)) } else { Value::Undefined }
+        }
+
+        fn set_member(&mut self, _: &Object, _: &str, _: Value) {}
+
+        fn create_object(&mut self, _: Option<&str>) -> Value {
+            Value::Object(Object::new(3))
+        }
+
+        fn create_array(&mut self, _: &[Value]) -> Value {
+            Value::Object(Object::new(3))
+        }
+
+        fn create_function(&mut self, _: &str) -> Value {
+            Value::Undefined
+        }
+
+        fn elements(&mut self, _: &Object) -> Vec<Value> {
+            Vec::new()
+        }
+
+        fn invoke(&mut self, list: &Object, _: &str, arguments: &[Value], _: &mut dyn Calls) -> Value {
+            // The place and how many to remove come first.
+            self.told.push((list.number(), arguments.len() - 2));
+            Value::Undefined
+        }
+
+        fn input(&mut self, _: Input, _: &mut dyn Calls) {}
+
+        fn advance(&mut self, _: f32, _: &mut dyn Calls) {}
+
+        fn resize(&mut self, _: [u32; 2]) {}
+    }
+
+    #[test]
+    fn components_go_into_the_list_that_the_movie_has_for_them() {
+        let mut tree = Tree::default();
+        let group = tree.group(Group::Inventory);
+        let line = tree.insert(group, *names::CARD, New::Object);
+        let parts = tree.insert(line, *names::COMPONENTS, New::List);
+        for _ in 0..2 {
+            tree.push(parts, New::Object);
+        }
+        let rows = tree.insert(line, *names::CARD, New::List);
+        tree.push(rows, New::Object);
+
+        // Without such a list, they are one more row of the card.
+        for (has_list, told) in [(false, vec![(CARD, 2)]), (true, vec![(COMPONENTS, 2), (CARD, 1)])] {
+            let mut movie = Screen { has_list, told: Vec::new() };
+            show_card(Some(Line::new(&tree, line)), &Object::new(CARD), &mut movie);
+            assert_eq!(movie.told, told);
+        }
+    }
+}

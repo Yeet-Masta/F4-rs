@@ -26,7 +26,7 @@ use f4_ui::{
     pipboy::{
         Pipboy,
         arm::{Effect, Gesture, Wearer},
-        data::Source,
+        data::{Source, Value as Entry},
         items::{
             Change, Stock, TABS,
             line::Line,
@@ -533,6 +533,25 @@ impl Step {
         }
     }
 
+    /// The same for a line where it means something else: the key that is a favorite already, and all ammunition but one.
+    fn at_the_edge(self, here: &Here<'_>, forms: &Forms) -> Self {
+        let tree = &here.engine.pipboy.tree;
+        let number = |line: &Line<'_>, name: &str| match tree.value(tree.member(line.entry, Name::new(name))?)? {
+            Entry::Unsigned(number) => Some(*number),
+            Entry::Integer(number) => u32::try_from(*number).ok(),
+            _ => None,
+        };
+        let places = || (0..).zip(Line::all(tree));
+        let other = match self {
+            Self::Key(..) => places().find_map(|(place, line)| Some(Self::Key(place, number(&line, "favorite")?))),
+            Self::Drop(..) => places()
+                .filter(|(_, line)| forms.ammo.get(line.object()).is_some())
+                .find_map(|(place, line)| Some(Self::Drop(place, number(&line, "count")? - 1))),
+            _ => None,
+        };
+        other.unwrap_or(self)
+    }
+
     fn name(self) -> &'static str {
         match self {
             Self::Show => "show",
@@ -873,6 +892,7 @@ fn visit(seed: u32, loaded: &Loaded, game: &Game, player: Address, seen: &mut BT
     let mut steps = vec![Step::Show];
     for _ in 0..STEPS {
         let step = Step::some(random, count, forms);
+        let step = if random.below(2) == 0 { step.at_the_edge(&here, forms) } else { step };
         CAN_USE.store(random.below(4) > 0, Relaxed);
         LEARNS.store(random.below(2) == 0, Relaxed);
         PLAYS_HOLOTAPE.store(random.below(2) == 0, Relaxed);
