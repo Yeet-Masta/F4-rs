@@ -118,6 +118,11 @@ pub struct MiscItem {
     pub component_order: Vec<u8>,
 }
 
+impl MiscItem {
+    /// The flag of a record whose item has the price of its components.
+    pub const IS_WORTH_ITS_COMPONENTS: u32 = 1 << 11;
+}
+
 impl FormType for MiscItem {
     const TAG: Tag = Tag(*b"MISC");
 
@@ -137,7 +142,7 @@ impl FormType for MiscItem {
 
     fn link(&mut self, forms: &Forms) {
         self.item.link(forms);
-        self.components.retain(|&(component, _)| forms.has(component));
+        self.components.retain(|&(component, _)| forms.exists(component));
     }
 }
 

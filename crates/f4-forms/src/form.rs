@@ -15,6 +15,7 @@ use f4_formats::{
 
 use crate::{
     Forms,
+    keyword::KeywordKind,
     record::{Field, Origin},
     script::Scripts,
     sound::SoundTags,
@@ -226,6 +227,9 @@ impl<T: FormType> Form<T> {
     /// Puts right what only shows when all plugins are read.
     pub(crate) fn link(&mut self, forms: &Forms) {
         self.data.link(forms);
+        for template in &mut self.templates {
+            forms.link_labels(&mut template.keywords, KeywordKind::InstantiationFilter);
+        }
     }
 
     fn read_common(&mut self, field: &mut Field<'_>) {

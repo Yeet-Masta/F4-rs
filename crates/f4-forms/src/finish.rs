@@ -4,16 +4,23 @@
 //! that lose what does not exist, links whose type does not say all that the game wants, and values that depend on
 //! other forms.
 
+use std::collections::HashMap;
+
 use f4_formats::plugin::Tag;
 
 use crate::{
     Any, FormId, FormType, Forms, Link,
+    component::Component,
+    head::HeadPart,
+    item::MiscItem,
     keyword::{Keyword, KeywordKind},
+    magic::{Enchantment, Ingestible, Ingredient, Spell},
     sound::Sound,
 };
 
 /// The types of what can be in the world or in an inventory, which the original calls bound objects.
-pub const OBJECTS: [Tag; 38] = [
+pub const OBJECTS: [Tag; 39] = [
+    Tag(*b"BNDS"),
     Tag(*b"TXST"),
     Tag(*b"CMPO"),
     Tag(*b"SOUN"),
@@ -54,7 +61,15 @@ pub const OBJECTS: [Tag; 38] = [
     Tag(*b"EXPL"),
 ];
 
+/// The types of what has effects of magic.
+pub(crate) const MAGIC: [Tag; 5] = [Spell::TAG, Enchantment::TAG, Ingestible::TAG, Ingredient::TAG, Tag(*b"SCRL")];
+
 impl Forms {
+    /// Whether there is a form with this number, whatever its type is.
+    pub(crate) fn exists<T>(&self, link: Link<T>) -> bool {
+        self.type_of(link.id).is_some()
+    }
+
     /// Whether a link leads to a form of its type.
     pub(crate) fn has<T: FormType>(&self, link: Link<T>) -> bool {
         self.type_of(link.id) == Some(T::TAG)
@@ -97,5 +112,67 @@ impl Forms {
     /// The same for each label of a list, which stays as long as it is.
     pub(crate) fn link_labels(&self, labels: &mut [Option<Link<Keyword>>], kind: KeywordKind) {
         labels.iter_mut().for_each(|label| self.link_label(label, kind));
+    }
+}
+
+/// What depends on other forms of the same type.
+impl Forms {
+    pub(crate) fn link_own_types(&mut self) {
+        self.link_extra_parts();
+        self.copy_base_armor();
+        self.price_scrap();
+    }
+
+    /// Leaves out parts that come with parts of heads, but are none of those or are for the other sex.
+    fn link_extra_parts(&mut self) {
+        let flags: HashMap<FormId, u8> = self.head_parts.iter().map(|part| (part.id, part.data.flags)).collect();
+        self.head_parts.change(|part| {
+            let other_sex = match part.data.flags {
+                of if of & HeadPart::FOR_WOMEN != 0 => HeadPart::FOR_MEN,
+                of if of & HeadPart::FOR_MEN != 0 => HeadPart::FOR_WOMEN,
+                _ => 0,
+            };
+            part.data.extra_parts.retain(|extra| {
+                let extra = extra.and_then(|extra| flags.get(&extra.id));
+                extra.is_some_and(|flags| flags & HeadPart::IS_EXTRA != 0 && flags & other_sex == 0)
+            });
+        });
+    }
+
+    /// Gives armor that is made from other armor most of what that has.
+    fn copy_base_armor(&mut self) {
+        let mut left: Vec<FormId> =
+            self.armor.iter().filter(|armor| armor.data.base.is_some()).map(|it| it.id).collect();
+        // Those whose base has one itself wait for it. Armor that is its own base would keep the original busy forever.
+        while !left.is_empty() {
+            let (waiting, ready): (Vec<_>, Vec<_>) = left.iter().partition(|&&id| {
+                self.armor.get(id).and_then(|armor| armor.data.base).is_some_and(|base| left.contains(&base.id))
+            });
+            if ready.is_empty() {
+                return;
+            }
+            for id in ready {
+                let base =
+                    self.armor.get(id).and_then(|armor| armor.data.base).and_then(|base| self.get(base)).cloned();
+                if let (Some(base), Some(armor)) = (base, self.armor.get_mut(id)) {
+                    armor.data.copy(&base.data);
+                    armor.templates = base.templates;
+                }
+            }
+            left = waiting;
+        }
+    }
+
+    /// Gives scrap the price of what it is made of.
+    fn price_scrap(&mut self) {
+        let prices: HashMap<FormId, i32> = self.components.iter().map(|it| (it.id, it.data.value)).collect();
+        self.misc_items.change(|item| {
+            if item.flags & MiscItem::IS_WORTH_ITS_COMPONENTS != 0 {
+                let price = |&(component, count): &(Link<Component>, u32)| {
+                    prices.get(&component.id).map_or(0, |price| price.wrapping_mul(count.cast_signed()))
+                };
+                item.data.item.worth.price = item.data.components.iter().map(price).fold(0, i32::wrapping_add);
+            }
+        });
     }
 }

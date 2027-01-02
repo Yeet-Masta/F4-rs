@@ -13,6 +13,7 @@ use crate::{
     conditions::{conditions, same_conditions},
     each_record, field, found,
     labels::{OTHERS, make_labels, same_keywords},
+    linked,
     models::{same_destructible, same_swapped_model},
     number_at,
     parts::same_object,
@@ -70,7 +71,10 @@ fn same_magic_effect(ours: &Form<MagicEffect>, theirs: &GameForm) {
         assert_eq!(data.counters.iter().map(|link| found(*link)).collect::<Vec<_>>(), counters);
 
         let theirs = GameForm { address: theirs.address + 0x70 };
-        assert_eq!((data.flags, data.base_cost.to_bits()), (theirs.get(0), theirs.get(4)));
+        // The game may take this flag away when all plugins are read. `f4_gameplay::magic` has more about that.
+        let changed = if linked::is_linked() { 1 << 18 } else { 0 };
+        assert_eq!(data.flags & !changed, theirs.get::<u32>(0) & !changed);
+        assert_eq!(data.base_cost.to_bits(), theirs.get::<u32>(4));
         let links = [raw(data.associated), raw(data.skill), raw(data.resistance)];
         assert_eq!(links, theirs.get::<[u64; 3]>(8));
         assert_eq!((raw(data.light), data.taper_weight.to_bits()), (theirs.get(0x28), theirs.get(0x30)));
@@ -79,8 +83,12 @@ fn same_magic_effect(ours: &Form<MagicEffect>, theirs: &GameForm) {
         let numbers = [data.spellmaking_seconds, data.taper_curve, data.taper_seconds, data.second_value_weight];
         assert_eq!(numbers.map(f32::to_bits), theirs.get::<[u32; 4]>(0x50));
         assert_eq!(data.archetype.map(|kind| kind as u32), choice(theirs.get(0x60), 50));
-        let links = [raw(data.value), raw(data.projectile), raw(data.explosion)];
-        assert_eq!(links, theirs.get::<[u64; 3]>(0x68));
+        let [value, projectile, explosion] = theirs.get::<[u64; 3]>(0x68);
+        assert_eq!([raw(data.projectile), raw(data.explosion)], [projectile, explosion]);
+        // For some archetypes the game now chooses a value if there is none, which `f4_gameplay::magic` does.
+        if !linked::is_linked() || data.value.is_some() {
+            assert_eq!(raw(data.value), value);
+        }
         assert_eq!(data.casting.map(|casting| casting as u32), choice(theirs.get(0x80), 3));
         assert_eq!(data.delivery.map(|delivery| delivery as u32), choice(theirs.get(0x84), 5));
         let links = [raw(data.second_value), raw(data.casting_art), raw(data.hit_art), raw(data.impacts)];

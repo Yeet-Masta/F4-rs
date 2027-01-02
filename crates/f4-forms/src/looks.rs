@@ -12,7 +12,6 @@ use crate::{
 
 impl HeadPart {
     /// The flag of a part that only comes with others.
-    const IS_EXTRA: u8 = 1 << 3;
     /// The flags of parts that only men and only women have.
     const FOR_SEX: [u8; 2] = [1 << 1, 1 << 2];
 

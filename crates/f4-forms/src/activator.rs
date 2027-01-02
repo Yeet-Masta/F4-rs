@@ -9,6 +9,7 @@ use crate::{
     destructible::Destructible,
     finish::OBJECTS,
     item::Contents,
+    item::Holotape,
     keyword::KeywordKind,
     keyword::{Keyword, Keywords, LocationRefType},
     model::SwappedModel,
@@ -479,6 +480,11 @@ impl FormType for Terminal {
 
     fn link(&mut self, forms: &Forms) {
         self.furniture.link(forms);
+        for entry in &mut self.entries {
+            if let MenuResult::Open(target) = &mut entry.result {
+                forms.only(target, &[Self::TAG, Holotape::TAG]);
+            }
+        }
     }
 }
 

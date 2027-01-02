@@ -3,8 +3,8 @@
 use f4_formats::plugin::Tag;
 
 use crate::{
-    Any, FormType, Forms, Link, finish::OBJECTS, image::ImageModifier, impact::ImpactSet, light::Light,
-    magic::Enchantment, magic::Spell, model::Model, projectile::Projectile, record::Field, sound::SoundLevel,
+    Any, FormType, Forms, Link, finish::MAGIC, finish::OBJECTS, image::ImageModifier, impact::ImpactSet, light::Light,
+    magic::Enchantment, model::Model, projectile::Projectile, record::Field, sound::SoundLevel,
 };
 
 /// An explosion.
@@ -243,7 +243,7 @@ impl FormType for Hazard {
     fn link(&mut self, forms: &Forms) {
         forms.link_sound(&mut self.sound);
         forms.only(&mut self.light, &[Light::TAG]);
-        forms.only(&mut self.spell, &[Spell::TAG]);
+        forms.only(&mut self.spell, &MAGIC);
         forms.only(&mut self.image_modifier, &[ImageModifier::TAG]);
     }
 }

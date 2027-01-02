@@ -343,7 +343,16 @@ impl Magic {
     /// Puts right what only shows when all plugins are read.
     pub(crate) fn link(&mut self, forms: &Forms) {
         self.keywords.link(forms);
-        self.effects.retain(|effect| forms.has(effect.effect));
+        let mut known: Vec<AppliedEffect> = Vec::new();
+        for effect in self.effects.drain(..) {
+            if forms.has(effect.effect) {
+                known.push(effect);
+            } else if let Some(last) = known.last_mut() {
+                // The original does not leave out the conditions of the effect. They count for the one before it.
+                last.conditions.0.extend(effect.conditions.0);
+            }
+        }
+        self.effects = known;
     }
 
     /// The most effects that the original has room for.

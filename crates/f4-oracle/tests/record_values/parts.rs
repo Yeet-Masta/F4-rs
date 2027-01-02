@@ -15,6 +15,7 @@ use crate::{
     conditions::{conditions, same_conditions},
     each_record, field,
     labels::{ATTACH_POINT, LABELS, make_labels, same_keywords, same_place, same_places},
+    linked::number_of,
     models::{same_destructible, same_model, same_swapped_model},
     raw, read, shown, text,
 };
@@ -121,7 +122,7 @@ pub fn same_sound_tags<T>(ours: &Form<T>, theirs: &GameForm, offset: usize) {
     // SAFETY: the signature is that of the original.
     let tags =
         unsafe { game().function::<unsafe extern "win64" fn(usize) -> u64>(SOUND_TAGS)(theirs.address + offset) };
-    assert_eq!(raw(ours.sound_tags), tags);
+    assert_eq!(raw(ours.sound_tags), number_of(tags));
 }
 
 /// Compares a part.
@@ -149,7 +150,7 @@ fn same_part(ours: &Form<Part>, theirs: &GameForm) {
         assert_eq!(flags, theirs.get::<u8>(0xc6));
 
         let find = |address| game().function::<unsafe extern "win64" fn(usize) -> usize>(address)(theirs.address);
-        assert_eq!(raw(data.loose_item), find(LOOSE_ITEM) as u64);
+        assert_eq!(raw(data.loose_item), number_of(find(LOOSE_ITEM) as u64));
         let associations = find(ASSOCIATIONS);
         if associations == 0 {
             assert!(data.associations.is_empty());
@@ -211,7 +212,7 @@ fn same_recipe(ours: &Form<Recipe>, theirs: &GameForm) {
         assert_eq!([data.count, data.priority], theirs.get::<[u16; 2]>(0x70));
         same_places(&data.categories, 9, theirs, 0x78);
         let art = game().function::<unsafe extern "win64" fn(usize) -> u64>(ART)(theirs.address);
-        assert_eq!(raw(data.art), art);
+        assert_eq!(raw(data.art), number_of(art));
     }
 }
 

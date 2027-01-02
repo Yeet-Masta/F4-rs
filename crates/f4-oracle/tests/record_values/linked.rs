@@ -15,8 +15,10 @@ use f4_core::random::Random;
 use f4_formats::plugin::{self, Fields, GroupKind, Header, Item, Items, Record, Tag};
 use f4_forms::{
     Any, Form, FormId, FormType, Forms, Link,
+    actor_value::ActorValue,
     keyword::Keyword,
     load_order::{ADD_ONS, Found, LoadOrder, MAIN, Plugin, Slot},
+    music::MusicTrack,
     store::Stored,
 };
 use f4_oracle::{
@@ -47,6 +49,9 @@ struct Linked {
 
 /// The number of a form that does not exist.
 const MISSING: u32 = 0xff_fff0;
+
+/// What the game takes for water without an image space.
+const USUAL_IMAGE_SPACE: FormId = FormId(0x167);
 
 /// Forms up to this one have the same number in all plugins.
 const BUILT_IN: u32 = 0x7ff;
@@ -267,8 +272,8 @@ impl Replaced {
         extern "win64" fn form_of_number(number: u32) -> usize {
             GAME_FORMS.with_borrow(|forms| forms.addresses.get(&number).copied()).unwrap_or(0)
         }
-        extern "win64" fn to_running_number(number: &mut u32, _file: usize) {
-            if let Some(plugin) = PLUGIN.get().filter(|_| *number > BUILT_IN) {
+        extern "win64" fn to_running_number(_file: usize, number: &mut u32) {
+            if let Some(plugin) = PLUGIN.get() {
                 *number = plugin.form_id(*number).0;
             }
         }
@@ -312,9 +317,9 @@ impl Replaced {
         }
 
         let functions: [(usize, *const c_void); 14] = [
-            // `TESForm::GetFormByNumericID` and `AddCompileIndex`.
+            // `TESForm::GetFormByNumericID`, and `TESFile::AdjustFormIDFileIndex`, which gets no built-in numbers.
             (0x1_4015_2c90, form_of_number as *const c_void),
-            (0x1_4015_49f0, to_running_number as *const c_void),
+            (0x1_4013_1fa0, to_running_number as *const c_void),
             // `BGSKeyword::GetIndexForTypedKeyword` and `GetTypedKeywordByIndex`.
             (0x1_4056_8ff0, place_of_label as *const c_void),
             (0x1_4056_9070, label_at as *const c_void),
@@ -377,28 +382,40 @@ fn load(game: &Game, id: FormId, tested: Tag) {
     /// Where a form has its number and its flags.
     const NUMBER: usize = 0x14;
     const FLAGS: usize = 0x10;
-    /// The flag of a form of no plugin.
+    /// The flag of a form of no plugin, which the game does not put among all others.
     const IS_TEMPORARY: u32 = 0x4000;
+    /// The place of `Load` in the tables of virtual functions.
+    const LOAD: usize = 9;
 
     let Some((place, tag, raw)) = LINKED.records.get(&id) else { return };
     if GAME_FORMS.with_borrow(|forms| forms.addresses.contains_key(&id.0)) {
         return;
     }
     PLUGIN.set(Some(&LINKED.plugins[*place]));
-    let form = if *tag == tested || READ.contains(tag) {
-        game.load_form_with(*tag, raw.flags, raw.version, &raw.data)
-    } else {
-        game.create_form(*tag).unwrap_or_else(|| panic!("a form {tag}"))
-    };
-    PLUGIN.set(None);
-    // SAFETY: all forms have their number and their flags there.
+    let form = game.create_form(*tag).unwrap_or_else(|| panic!("a form {tag}"));
+    // SAFETY: all forms have their number and their flags there, and the signature is that of the original.
     unsafe {
+        let flags = (form.address + FLAGS) as *mut u32;
         ((form.address + NUMBER) as *mut u32).write(id.0);
-        *((form.address + FLAGS) as *mut u32) &= !IS_TEMPORARY;
+        if *tag == tested || READ.contains(tag) {
+            *flags |= IS_TEMPORARY;
+            let mut record = Record::new(*tag, id.0, raw.version, &raw.data);
+            record.flags = raw.flags;
+            let load: usize = GameForm { address: form.get(0) }.get(LOAD * 8);
+            let load = game.function::<unsafe extern "win64" fn(usize, *mut c_void) -> bool>(load);
+            // For scenes, it says whether there is another field.
+            game.with_record(&record, |plugin| _ = load(form.address, plugin));
+        }
+        *flags &= !IS_TEMPORARY;
     }
+    PLUGIN.set(None);
     GAME_FORMS.with_borrow_mut(|forms| {
         forms.addresses.insert(id.0, form.address);
         forms.ids.insert(form.address, id.0);
+        if *tag == MusicTrack::TAG {
+            // Music links to the part of these that plays.
+            forms.ids.insert(form.address + 0x20, id.0);
+        }
         if let Some(keyword) = LINKED.forms.keywords.get(id) {
             forms.labels.entry(keyword.data.kind as i32).or_default().push(form.address);
         }
@@ -432,6 +449,11 @@ fn numbers_for_links(form: &GameForm) -> Vec<(usize, usize)> {
     old
 }
 
+/// The number of a form for its address, or the same for what is no address of one.
+pub fn number_of(address: u64) -> u64 {
+    GAME_FORMS.with_borrow(|forms| forms.ids.get(&(address as usize)).map_or(address, |&id| id.into()))
+}
+
 /// Compares all forms of a type as they are when all plugins are read.
 pub fn compare<T: Stored>(mut same: impl FnMut(&Form<T>, &GameForm)) {
     /// `TESForm::InitItem`.
@@ -453,7 +475,8 @@ pub fn compare<T: Stored>(mut same: impl FnMut(&Form<T>, &GameForm)) {
     GAME_FORMS.with_borrow_mut(|forms| {
         // Those of the last type are empty where this one needs their contents.
         *forms = GameForms::default();
-        for value in &actor_values {
+        // The test about them reads their records.
+        for value in actor_values.iter().filter(|_| T::TAG != ActorValue::TAG) {
             // SAFETY: all forms have their number there.
             let id = unsafe { value.get(0x14) };
             forms.addresses.insert(id, value.address);
@@ -468,6 +491,9 @@ pub fn compare<T: Stored>(mut same: impl FnMut(&Form<T>, &GameForm)) {
         let numbers = raw.data.windows(4).map(|number| u32::from_le_bytes(number.try_into().unwrap()));
         needed.extend(numbers.map(|number| linked.plugins[*place].form_id(number)));
     }
+    needed.insert(USUAL_IMAGE_SPACE);
+    // The game looks for some while it reads others, so those of the type come last.
+    needed.retain(|id| linked.forms.type_of(*id) != Some(T::TAG));
     needed.iter().chain(&ids).for_each(|id| load(&game, *id, T::TAG));
     let address = |id: &FormId| GAME_FORMS.with_borrow(|forms| forms.addresses[&id.0]);
     for id in &ids {

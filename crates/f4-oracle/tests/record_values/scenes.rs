@@ -8,7 +8,7 @@ use f4_forms::{
 use f4_oracle::{game::game, records::GameForm};
 
 use crate::{
-    Special, compare, compare_one,
+    Special, compare_one, compare_records,
     conditions::{conditions, same_conditions},
     field, in_map,
     labels::{make_labels, same_keywords},
@@ -139,7 +139,7 @@ fn scenes_mean_the_same() {
     make_labels();
     // The game makes room for as many conditions and labels as `CITC` and `KSIZ` say.
     let texts = [b"ANAM", b"CITC", b"CTDA", b"CIS1", b"CIS2", b"KSIZ", b"NAM0", b"NNAM", b"SSPN"];
-    compare::<Scene>(&texts, &[], false, same_scene);
+    compare_records::<Scene>(&texts, &[], false, same_scene);
     // Somebody about whom the record says nothing else.
     compare_one(131, &field(Tag(*b"ALID"), &[3, 0, 0, 0]), same_scene);
 

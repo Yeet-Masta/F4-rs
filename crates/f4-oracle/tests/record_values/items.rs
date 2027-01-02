@@ -48,7 +48,7 @@ fn items_mean_the_same() {
         same_item(&ours.item, theirs, 0xe8);
         let components = GameForm { address: theirs.get(0x158) };
         let components = if components.address == 0 { Vec::new() } else { components.array::<[u64; 2]>(0) };
-        let our_components: Vec<_> = ours.components.iter().map(|&(link, n)| [raw(Some(link)), n.into()]).collect();
+        let our_components: Vec<_> = ours.components.iter().map(|&(link, n)| [u64::from(link.id.0), n.into()]).collect();
         assert_eq!(our_components, components.iter().map(|&[link, n]| [link, n as u32 as u64]).collect::<Vec<_>>());
         let order = GameForm { address: theirs.get(0x160) };
         assert_eq!(ours.component_order.is_empty(), order.address == 0);

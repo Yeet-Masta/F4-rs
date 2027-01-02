@@ -51,9 +51,9 @@ impl FormType for Class {
 pub struct Properties(pub Vec<(Link<ActorValue>, f32)>);
 
 impl Properties {
-    /// Leaves out actor values that do not exist.
+    /// Leaves out what does not exist. The original does not look whether the rest are actor values.
     pub(crate) fn link(&mut self, forms: &Forms) {
-        self.0.retain(|&(value, _)| forms.has(value));
+        self.0.retain(|&(value, _)| forms.exists(value));
     }
 
     /// Reads them up to the end of the field. If a value is there again, the last one counts.

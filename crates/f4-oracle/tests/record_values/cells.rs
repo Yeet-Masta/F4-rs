@@ -13,7 +13,8 @@ use f4_forms::{
 use f4_oracle::{game::game, records::GameForm};
 
 use crate::{
-    Special, compare, compare_one, extra_data, field, found, lights::same_room_light, map_entries, raw, shown, text,
+    Special, compare_one, compare_records, extra_data, field, found, lights::same_room_light, map_entries, raw, shown,
+    text,
 };
 
 pub const SPECIAL: Special = Special::NONE;
@@ -203,5 +204,5 @@ fn cells_mean_the_same() {
         compare_one(version, &data, same_cell);
     }
     let texts = [b"FULL", b"DATA", b"MHDT", b"XCRI", b"XWCN", b"XWCU"];
-    compare::<Cell>(&texts, &[b"XRNK", b"XILL", b"XCIM", b"XGDR"], false, same_cell);
+    compare_records::<Cell>(&texts, &[b"XRNK", b"XILL", b"XCIM", b"XGDR"], false, same_cell);
 }

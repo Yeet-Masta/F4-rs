@@ -17,7 +17,7 @@ use f4_oracle::{game::game, records::GameForm};
 use crate::{
     Special,
     actor_values::same_properties,
-    compare,
+    compare_records,
     conditions::{conditions, same_conditions},
     field, found,
     labels::{ATTACH_POINT, make_labels, same_keywords, same_places},
@@ -518,7 +518,7 @@ fn races_mean_the_same() {
     .as_chunks::<4>()
     .0
     .to_vec();
-    compare(&texts.iter().collect::<Vec<_>>(), &[], false, same_race);
+    compare_records(&texts.iter().collect::<Vec<_>>(), &[], false, same_race);
 
     let mut random = Random::new(1);
     let least = field(Tag(*b"PRPS"), &[0; 8]);

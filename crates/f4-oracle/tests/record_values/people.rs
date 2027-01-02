@@ -11,7 +11,7 @@ use f4_oracle::{game::game, records::GameForm};
 use crate::{
     Special,
     actor_values::same_properties,
-    compare, field,
+    compare_records, field,
     furnishings::same_contents,
     labels::{ATTACH_POINT, make_labels, same_keywords, same_places},
     map_entries,
@@ -315,7 +315,7 @@ fn people_mean_the_same() {
     // Not `ATKW` and `ATKS`: without an attack, the original writes them into the last one of another form.
     let rare: [&[u8; 4]; 10] =
         [b"BCLF", b"GNAM", b"SPOR", b"OCOR", b"GWOR", b"ECOR", b"FCPL", b"HEAD", b"ENAM", b"ATKR"];
-    compare(&texts, &rare, false, same_person);
+    compare_records(&texts, &rare, false, same_person);
     let mut random = Random::new(1);
     let least = field(Tag(*b"PRPS"), &[0; 8]);
     let old = game().load_form(Person::TAG, 131, &least);

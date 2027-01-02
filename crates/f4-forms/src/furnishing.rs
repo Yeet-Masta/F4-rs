@@ -3,7 +3,7 @@
 use f4_formats::plugin::Tag;
 
 use crate::{
-    Any, FormType, Forms, Link,
+    Any, FormId, FormType, Forms, Link,
     activator::Terminal,
     class::Properties,
     destructible::Destructible,
@@ -415,6 +415,18 @@ pub struct Placement {
     pub angles: [f32; 3],
     /// How large it is. 1 is normal.
     pub scale: f32,
+}
+
+impl StaticCollection {
+    /// The file with all objects together, in the folder for meshes. The editor makes it.
+    ///
+    /// `plugin` is the one that the collection was first in. The original does not use the path in the record.
+    pub fn file(plugin: &str, id: FormId) -> String {
+        /// The highest byte of forms in small plugins.
+        const SMALL: u32 = 0xfe;
+        let number = if id.0 >> 24 == SMALL { id.0 & 0xfff } else { id.0 & 0xff_ffff };
+        format!("SCOL\\{plugin}\\CM{number:08X}.NIF")
+    }
 }
 
 impl FormType for StaticCollection {

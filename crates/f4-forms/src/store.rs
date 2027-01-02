@@ -94,7 +94,7 @@ impl<T> Table<T> {
         self.places.get(&id).and_then(|&place| self.forms.get(place))
     }
 
-    fn get_mut(&mut self, id: FormId) -> Option<&mut Form<T>> {
+    pub(crate) fn get_mut(&mut self, id: FormId) -> Option<&mut Form<T>> {
         self.places.get(&id).map(|&place| &mut self.forms[place])
     }
 
@@ -111,6 +111,11 @@ impl<T> Table<T> {
     /// Whether there are no forms.
     pub fn is_empty(&self) -> bool {
         self.forms.is_empty()
+    }
+
+    /// Changes each form.
+    pub(crate) fn change(&mut self, change: impl FnMut(&mut Form<T>)) {
+        self.forms.iter_mut().for_each(change);
     }
 
     /// Adds a form. If there is one with its number, it takes the other's place.
@@ -211,6 +216,7 @@ macro_rules! forms {
                     }
                     self.$table.forms = changed;
                 )*
+                self.link_own_types();
             }
 
             fn read_record(&mut self, record: &Record<'_>, origin: Origin<'_>) -> Result<()> {

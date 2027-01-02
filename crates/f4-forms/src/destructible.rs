@@ -48,7 +48,7 @@ impl Destructible {
 
     /// Leaves out kinds of damage that do not exist, and notes whether it explodes.
     pub(crate) fn link(&mut self, forms: &Forms) {
-        self.resistances.retain(|&(kind, _)| forms.has(kind));
+        self.resistances.retain(|&(kind, _)| forms.exists(kind));
         let hurts = |stage: &DestructionStage| {
             stage.explosion.and_then(|link| forms.get(link)).is_some_and(|explosion| explosion.data.damage > 0.0)
         };
