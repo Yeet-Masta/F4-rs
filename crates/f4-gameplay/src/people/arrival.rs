@@ -258,7 +258,6 @@ impl Engine {
     /// Somebody or something is gone for good, and everything that was kept of it.
     pub fn forget_person(&mut self, key: ReferenceKey) {
         if let Some(present) = self.people.present.remove(key) {
-            self.people.away.remove(&present.id);
             self.take_all_of(key, present);
         }
     }

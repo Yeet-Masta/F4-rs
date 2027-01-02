@@ -133,7 +133,11 @@ fn people_go_into_the_game_and_back() {
             let who = who(&engine, id);
             engine.change_value(who, Layer::Damage, health, -3.0, None).unwrap();
         }
-        let after: Vec<_> = some.iter().map(|&id| engine.value(who(&engine, id), health)).collect();
+        for &id in some.iter().step_by(3) {
+            engine.kill(who(&engine, id), None);
+        }
+        let state = |engine: &Engine, id| (engine.value(who(engine, id), health), engine.life(who(engine, id)));
+        let after: Vec<_> = some.iter().map(|&id| state(&engine, id)).collect();
         let changed = say_again(&engine, &mut world.saved_references, &said);
         hurt += changed.iter().zip(&said).filter(|(now, before)| now.person != before.person).count();
         for Said { id, items, .. } in &changed {
@@ -144,7 +148,7 @@ fn people_go_into_the_game_and_back() {
         (world.references, world.cells) = (mem::take(&mut engine.references), mem::take(&mut engine.cells));
         let (engine, loaded) = load(&mut world, &save);
         assert_eq!(loaded, changed);
-        assert_eq!(some.iter().map(|&id| engine.value(who(&engine, id), health)).collect::<Vec<_>>(), after);
+        assert_eq!(some.iter().map(|&id| state(&engine, id)).collect::<Vec<_>>(), after);
         assert_eq!(u32::from(engine.people.player_level()), save.save.header.level, "the level of the player");
         println!("{} in the world, the player has level {}", said.len(), engine.people.player_level());
     }

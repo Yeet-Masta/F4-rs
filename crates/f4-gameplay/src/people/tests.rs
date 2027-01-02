@@ -12,6 +12,7 @@ use f4_forms::{
     load_order::{Plugin, Slot},
     person::PersonStats,
 };
+use f4_save::actor::Attention;
 use f4_world::{
     Reference, ReferenceKey,
     cells::{Change, Place},
@@ -29,6 +30,10 @@ const JUNK: FormId = FormId(0x806);
 const LOOT: FormId = FormId(0x807);
 const CHEST: FormId = FormId(0x808);
 const SPELL: FormId = FormId(0x809);
+/// Somebody with the level of the player, whose health follows from it, with their race and class.
+const FOLLOWER: FormId = FormId(0x80a);
+const RACE: FormId = FormId(0x80b);
+const CLASS: FormId = FormId(0x80c);
 /// The first number of references.
 const FIRST: u32 = 0x1000;
 
@@ -63,6 +68,19 @@ fn forms() -> Forms {
         record(b"NPC_", MUTANT, &[numbers(0, 9, 0), value(Known::Health, 90.0)]),
         record(b"LVLN", RAIDERS, &[field(b"LVLO", &[1, RAIDER.0, 1]), field(b"LVLO", &[1, MUTANT.0, 1])]),
         record(b"NPC_", ANY_RAIDER, &[numbers(0, 1, all_parts), field(b"TPLT", &[RAIDERS.0])]),
+        record(b"RACE", RACE, &[]),
+        record(b"CLAS", CLASS, &[]),
+        record(
+            b"NPC_",
+            FOLLOWER,
+            &[
+                // A thousandth of what the level of the player is multiplied by stands for the level.
+                numbers(PersonStats::HAS_AUTOMATIC_STATS | PersonStats::DEPENDS_ON_PLAYER, 1000, 0),
+                field(b"RNAM", &[RACE.0]),
+                field(b"CNAM", &[CLASS.0]),
+                value(Known::Health, 30.0),
+            ],
+        ),
         record(b"CONT", CHEST, &[has(LOOT, 2)]),
     ];
     let plugin = Plugin { name: String::new(), header: Header::default(), slot: Slot::Normal(0), masters: Vec::new() };
@@ -142,14 +160,19 @@ fn who_nobody_can_kill_falls_down_and_others_die() {
     let [settler, mutant] = keys.map(|key| engine.references.actor(key).unwrap());
     let health = HEALTH.link();
     assert_eq!([settler, mutant].map(|who| engine.value(who, health)), [Some(40.0), Some(90.0)]);
-    for who in [settler, mutant] {
-        engine.change_value(who, Layer::Damage, health, -100.0, None).unwrap();
-    }
+    engine.change_value(settler, Layer::Damage, health, -100.0, None).unwrap();
+    engine.change_value(mutant, Layer::Damage, health, -89.0, None).unwrap();
+    assert!(!engine.is_dead(mutant));
+    // Nothing at all is left, but it is not less than that either.
+    engine.change_value(mutant, Layer::Damage, health, -1.0, None).unwrap();
     assert_eq!(engine.life(settler), LifeState::EssentialDown);
     assert!(engine.life(mutant).is_dead_for_good());
     assert!(engine.people.levels.mind(mutant).is_some(), "bodies are thought about until they are gone");
 
+    // A new life begins with the things that one had at first.
+    engine.give_items(mutant.into(), JUNK, 4);
     engine.resurrect(mutant);
+    assert_eq!(engine.count_items(mutant.into(), JUNK), Some(0));
     assert_eq!((engine.life(mutant), engine.value(mutant, health)), (LifeState::Alive, Some(90.0)));
 }
 
@@ -248,7 +271,41 @@ fn nothing_is_left_of_a_hundred_people_who_are_gone() {
         let people = &engine.people;
         assert_eq!((people.present.len(), people.away.len()), (1, 0), "only the player is there");
         assert_eq!([people.values.len(), people.lives.len(), people.perks.len()], [1; 3]);
+        assert!(people.levels.lists().members(Attention::Low).is_empty());
         assert_eq!([people.appeared.len(), people.spells.len()], [0; 2]);
     }
     assert!(engine.references.key(PLAYER).is_some());
+}
+
+#[test]
+fn others_follow_the_level_of_the_player() {
+    let mut engine = engine();
+    let key = add(&mut engine, FIRST, FOLLOWER);
+    come(&mut engine, vec![key]);
+    let who = engine.references.actor(key).unwrap();
+    assert_eq!((engine.level(who), engine.value(who, HEALTH.link())), (Some(1), Some(30.0)));
+    // Something fixes the health that was worked out.
+    engine.change_value(who, Layer::Damage, HEALTH.link(), -1.0, None).unwrap();
+    engine.set_player_level(3);
+    // Each level gives 5 points (`fNPCHealthLevelBonus`), and the damage stays.
+    assert_eq!((engine.level(who), engine.value(who, HEALTH.link())), (Some(3), Some(39.0)));
+}
+
+#[test]
+fn everything_moves_and_has_an_owner_if_it_was_taken() {
+    for is_stolen in [false, true] {
+        let mut engine = engine();
+        let keys = [add(&mut engine, FIRST, SETTLER), add(&mut engine, FIRST + 1, CHEST)];
+        come(&mut engine, keys.to_vec());
+        let [settler, chest] = keys;
+        // Two of the settler, and two times three from the list of the chest.
+        assert!(engine.move_all_items(settler, Some(chest), is_stolen));
+        assert_eq!(keys.map(|key| engine.count_items(key, JUNK)), [Some(0), Some(8)]);
+        let inventory = engine.inventories.get(chest).unwrap();
+        let stacks = inventory.get(JUNK).unwrap().stacks();
+        let owned = stacks.iter().filter(|stack| stack.particulars.ownership.owner.is_some());
+        assert_eq!(owned.map(|stack| stack.count).sum::<u32>(), if is_stolen { 2 } else { 0 });
+        assert!(engine.move_all_items(chest, None, false));
+        assert_eq!(engine.count_items(chest, JUNK), Some(0));
+    }
 }
