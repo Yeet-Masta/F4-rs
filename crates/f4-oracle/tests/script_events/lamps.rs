@@ -26,12 +26,12 @@ pub fn files() -> Vec<(String, Vec<u8>)> {
             "Form",
             &["OnActivate(ObjectReference who, int number)", "OnLoad()", "OnText(string text)"],
         ),
-        kind("Actor", "ObjectReference", &["OnDeath(int number)"]),
+        kind("Actor", "ObjectReference", &["OnDeath(int number)", "OnLoad()"]),
         kind("Quest", "Form", &["OnStage(int number)"]),
         kind("Alias", "ScriptObject", &[]),
         kind("ReferenceAlias", "Alias", &["OnActivate(ObjectReference who, int number)"]),
     ];
-    let scripts = [lamp(), heavy(), switch(), constant(), lost(), guard()];
+    let scripts = [lamp(), heavy(), switch(), constant(), lost(), guard(), slow()];
     kinds.into_iter().chain(scripts).chain(deeds::classes()).map(|class| (class.name.into(), class.file())).collect()
 }
 
@@ -254,4 +254,25 @@ fn lost() -> Class {
 fn guard() -> Class {
     let init = function("OnInit()", "CallStatic Game Tell r \"guard\" 1");
     Class { name: "Guard", parent: "ReferenceAlias", states: vec![("", vec![init])], ..Class::default() }
+}
+
+/// Two functions that take time set its properties.
+fn slow() -> Class {
+    let set = || {
+        let code = "CallStatic Game Wait r \"set\" value\nAddInts count count value";
+        Property {
+            name: "First",
+            kind: "int",
+            access: Access::Functions(None, Some(Box::new(function("Set(int value)", code)))),
+        }
+    };
+    let init = function("OnInit()", "CallStatic Game Tell r \"begins\" count");
+    Class {
+        name: "Slow",
+        parent: "ObjectReference",
+        variables: vec![("count", "int", "0")],
+        properties: vec![set(), Property { name: "Second", ..set() }],
+        states: vec![("", vec![init])],
+        ..Class::default()
+    }
 }

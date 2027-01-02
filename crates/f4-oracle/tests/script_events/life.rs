@@ -143,6 +143,71 @@ fn constant_scripts_are_not_taken_for_others() {
 
 #[test]
 #[ignore = "needs the game's executable and scripts"]
+fn all_properties_are_set_before_a_script_begins() {
+    let mut game = game();
+    let mut world = World::new(&mut game, lamps::files());
+    let thing = form(0x1000 | REFERENCE);
+    // The same value, as the original has no fixed order for them.
+    let properties = ["First", "Second"].map(|name| property(name, Change::New, Value::Integer(3)));
+    world.load(thing, vec![script("Slow", Change::New, properties.into())]);
+    world.attach(thing);
+    let mut events = Vec::new();
+    for _ in 0..3 {
+        // Only one ends its wait at a time, so the other one is late.
+        for _ in 0..4 {
+            events.extend(world.both.frame(PLENTY, PLENTY).events);
+        }
+        if let Some(stack) = OURS.with_borrow(|diary| diary.waiting.first().copied()) {
+            world.both.end_wait(stack, Argument::Integer(5));
+        }
+    }
+    world.compare(&[thing], &["Slow"], "the end");
+    let begins: Vec<_> = events.iter().filter(|event| event.contains("begins")).collect();
+    assert!(matches!(begins[..], [one] if one.ends_with("Tell begins 6")), "{events:?}");
+}
+
+#[test]
+#[ignore = "needs the game's executable and scripts"]
+fn a_script_that_waits_for_its_properties_is_not_given_others() {
+    let mut game = game();
+    let mut world = World::new(&mut game, lamps::files());
+    let lamp = form(0x1000 | REFERENCE);
+    world.hold();
+    // What is wrong with a variable that never changes is said each time that somebody looks.
+    let wrong = vec![property("Kind", Change::New, Value::Number(0.5))];
+    world.load(lamp, vec![script("Lamp", Change::New, wrong)]);
+    world.attach(lamp);
+    world.attach(lamp);
+    let (ours, same) = world.both.logs("while it waits");
+    same.unwrap();
+    assert!(ours.is_empty(), "{ours:?}");
+    world.fill();
+    settle(&mut world);
+}
+
+/// Persons have an event that all references have, too. Those who listen have the function for references.
+#[test]
+#[ignore = "needs the game's executable and scripts"]
+fn events_belong_to_the_first_class_that_has_them() {
+    let mut game = game();
+    let mut world = World::new(&mut game, lamps::files());
+    let [lamp, person] = [0x1000 | REFERENCE, 0x1100 | PERSON].map(form);
+    world.load(person, vec![script("Lamp", Change::New, Vec::new())]);
+    world.attach(person);
+    let next = vec![property("Next", Change::New, object(person))];
+    world.load(lamp, vec![script("Lamp", Change::New, next)]);
+    world.attach(lamp);
+    settle(&mut world);
+    let listener = world.script(lamp, "Lamp");
+    world.both.start(1, "Lamp", listener, "Listen", &[Argument::Text("x"), Argument::Integer(0)]);
+    settle(&mut world);
+    world.send(person, "OnLoad", &[], None);
+    let events = settle(&mut world);
+    assert_eq!(events.len(), 1, "{events:?}");
+}
+
+#[test]
+#[ignore = "needs the game's executable and scripts"]
 fn who_listens_to_an_item_listens_to_it_elsewhere() {
     let mut game = game();
     let mut world = World::new(&mut game, lamps::files());
