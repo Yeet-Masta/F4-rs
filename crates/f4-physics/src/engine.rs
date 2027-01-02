@@ -232,6 +232,12 @@ impl Engine {
         }
     }
 
+    /// An empty world whose solver has a single cell, as the original has with one thread. Large groups of bodies come out
+    /// a little different then, as the cells decide in which order they are solved.
+    pub fn with_one_cell(layers: Layers, space: Space) -> Self {
+        Self { cells: Cells::one(), moving: vec![Vec::new()], ..Self::new(layers, space) }
+    }
+
     /// Shapes, materials and places, for questions.
     pub fn world(&self) -> &World {
         &self.world

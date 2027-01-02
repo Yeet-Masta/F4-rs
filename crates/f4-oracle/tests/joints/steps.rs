@@ -29,8 +29,11 @@ fn compare(game: &Game, samples: &[Sample], rounds: usize) -> [Vec<f32>; 3] {
             for body in twins.moving() {
                 twins.set_speed(body, any_vector(&mut random), any_vector(&mut random) * 2.0);
             }
-            for _ in 0..20 {
+            for step in 0..20 {
                 twins.step();
+                let cells = twins.ours.cells().filter(|(_, all)| !all.is_empty()).count();
+                let worst = twins.moving().iter().map(|&b| { let [o, t] = twins.states(b); o.velocity.distance(t.velocity) }).fold(0.0, f32::max);
+                if std::env::var("WORST").is_ok() && worst > 1e-3 { println!("{} {} step {step} cells {cells} joints {} worst {worst}", sample.name, twins.bodies().len(), twins.ours.group(twins.system).unwrap().joints.len()); }
                 for body in twins.moving() {
                     let [ours, theirs] = twins.states(body);
                     all[0].push(ours.velocity.distance(theirs.velocity));

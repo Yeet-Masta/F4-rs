@@ -138,7 +138,7 @@ impl<'a> Twins<'a> {
             body.filter.is_off = true;
         }
         let layers = Layers { collides: [u64::MAX; 64], triggers: 0 };
-        let mut ours = Engine::new(layers, Space { size: 2000.0 * METER, ..Space::EXTERIOR });
+        let mut ours = Engine::with_one_cell(layers, Space { size: 2000.0 * METER, ..Space::EXTERIOR });
         let mut theirs = world(game);
         let place = Transform { rotation: Mat3::from_quat(rotation), translation: Vec3::ZERO, scale: 1.0 };
         let system = ours.add(&system, &place);
