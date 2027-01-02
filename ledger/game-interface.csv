@@ -7324,29 +7324,29 @@ address,status,rust_path,note
 0x140af9740,dropped,,nothing in the executable refers to it
 0x140af9790,dropped,,nothing in the executable refers to it
 0x140af97f0,dropped,,nothing in the executable refers to it
-0x140af9820,todo,,
-0x140af9a80,todo,,
+0x140af9820,ported,f4_ui::menus::barter::basket::add,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140af9a80,ported,f4_ui::menus::barter::basket::remove,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
 0x140af9b70,todo,,
 0x140af9d50,todo,,
 0x140af9e70,todo,,
-0x140af9fc0,todo,,
-0x140afa220,todo,,
-0x140afa6e0,todo,,
-0x140afa980,todo,,
-0x140afae80,todo,,
-0x140afb270,todo,,
-0x140afb3f0,todo,,
-0x140afbb80,todo,,
-0x140afbb90,todo,,
-0x140afbc70,todo,,
-0x140afbd00,todo,,
+0x140af9fc0,ported,f4_ui::menus::barter::menu::BarterMenu::take_back,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140afa220,ported,f4_ui::menus::barter::menu::BarterMenu::agree,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140afa6e0,ported,f4_ui::menus::barter::menu::BarterMenu::invest,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140afa980,ported,f4_ui::menus::barter::menu::BarterMenu::receive,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140afae80,ported,f4_ui::menus::barter::menu::BarterMenu::press,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140afb270,ported,f4_ui::menus::barter::menu::BarterMenu::ask_to_invest,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140afb3f0,ported,f4_ui::menus::barter::menu::BarterMenu::choose,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140afbb80,dropped,,"only says that this menu shows prices, which it always does here"
+0x140afbb90,ported,f4_ui::menus::barter::menu::BarterMenu::entry,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140afbc70,ported,f4_ui::menus::barter::menu::BarterMenu::call,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140afbd00,ported,f4_ui::menus::barter::menu::BarterMenu::open,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
 0x140afbe90,todo,,
-0x140afbed0,todo,,
-0x140afc050,todo,,
-0x140afc3c0,todo,,
-0x140afc450,todo,,
+0x140afbed0,ported,f4_ui::menus::barter::menu::BarterMenu::show_purse,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140afc050,ported,f4_ui::menus::barter::menu::BarterMenu::refresh,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140afc3c0,ported,f4_ui::menus::barter::basket::Basket::owed,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140afc450,ported,f4_ui::menus::barter::host::Investment::possible,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
 0x140afc610,dropped,,nothing in the executable refers to it
-0x140afc6a0,todo,,
+0x140afc6a0,ported,f4_ui::menus::barter::menu::BarterMenu::show_counts,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
 0x140afccf0,dropped,,nothing in the executable refers to it
 0x140afce20,dropped,,nothing in the executable refers to it
 0x140afce50,dropped,,nothing in the executable refers to it
@@ -7354,11 +7354,11 @@ address,status,rust_path,note
 0x140afcf40,dropped,,nothing in the executable refers to it
 0x140afcfd0,dropped,,nothing in the executable refers to it
 0x140afd0e0,dropped,,nothing in the executable refers to it
-0x140afd210,todo,,
+0x140afd210,ported,f4_ui::menus::barter::basket::Basket::change,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
 0x140afd650,dropped,,nothing in the executable refers to it
-0x140afd690,todo,,
+0x140afd690,ported,f4_ui::menus::barter::basket::add,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
 0x140afd7b0,todo,,
-0x140afd800,todo,,
+0x140afd800,ported,f4_ui::menus::barter::basket::Basket::deeds,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
 0x140afdb80,dropped,,nothing in the executable refers to it
 0x140afdbf0,dropped,,nothing that the game calls leads to it
 0x140afdcf0,todo,,
@@ -7366,11 +7366,11 @@ address,status,rust_path,note
 0x140afe3c0,dropped,,nothing in the executable refers to it
 0x140afe490,todo,,
 0x140afe570,dropped,,nothing in the executable refers to it
-0x140afe630,todo,,
-0x140afe940,todo,,
+0x140afe630,ported,f4_ui::menus::barter::menu::BarterMenu::insert,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140afe940,ported,f4_ui::menus::barter::menu::BarterMenu::insert,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
 0x140afec40,dropped,,nothing in the executable refers to it
-0x140afec80,todo,,
-0x140afed40,todo,,
+0x140afec80,ported,f4_ui::menus::barter::basket::Basket::count,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140afed40,ported,f4_ui::menus::barter::basket::Basket::count,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
 0x140afee20,merged,,0x1409f8a10
 0x140afeea0,dropped,,nothing in the executable refers to it
 0x140afef20,dropped,,nothing in the executable refers to it
@@ -7399,17 +7399,17 @@ address,status,rust_path,note
 0x140affad0,dropped,,nothing in the executable refers to it
 0x140affaf0,dropped,,nothing in the executable refers to it
 0x140affb60,dropped,,nothing in the executable refers to it
-0x140affd20,todo,,
-0x140affe20,todo,,
+0x140affd20,generated,,
+0x140affe20,generated,,
 0x140afff80,dropped,,nothing in the executable refers to it
-0x140b00000,todo,,
+0x140b00000,generated,,
 0x140b000a0,merged,,0x140a98030
 0x140b00150,merged,,0x140a980e0
 0x140b00210,dropped,,nothing in the executable refers to it
 0x140b002a0,dropped,,nothing in the executable refers to it
 0x140b00320,dropped,,nothing in the executable refers to it
 0x140b00390,dropped,,nothing in the executable refers to it
-0x140b00420,todo,,
+0x140b00420,generated,,
 0x140b004b0,todo,,
 0x140b00540,todo,,
 0x140b006a0,dropped,,nothing in the executable refers to it
@@ -7423,10 +7423,10 @@ address,status,rust_path,note
 0x140b00a50,dropped,,nothing that the game calls leads to it
 0x140b00af0,dropped,,nothing that the game calls leads to it
 0x140b00b90,merged,,0x140b00a50
-0x140b00c30,todo,,
+0x140b00c30,generated,,
 0x140b00d40,dropped,,nothing that the game calls leads to it
 0x140b00de0,merged,,0x140b00af0
-0x140b00e80,todo,,
+0x140b00e80,generated,,
 0x140b00f00,dropped,,nothing that the game calls leads to it
 0x140b00f80,dropped,,nothing in the executable refers to it
 0x140b01010,dropped,,nothing in the executable refers to it
@@ -7440,17 +7440,17 @@ address,status,rust_path,note
 0x140b015c0,dropped,,nothing in the executable refers to it
 0x140b016c0,dropped,,nothing in the executable refers to it
 0x140b01730,dropped,,nothing in the executable refers to it
-0x140b01750,todo,,
+0x140b01750,generated,,
 0x140b017f0,merged,,0x1409f0ee0
 0x140b018b0,dropped,,nothing in the executable refers to it
 0x140b01970,generated,,
-0x140b01a70,todo,,
+0x140b01a70,generated,,
 0x140b01be0,generated,,
 0x140b01d50,dropped,,nothing in the executable refers to it
 0x140b01de0,dropped,,nothing in the executable refers to it
 0x140b01e70,dropped,,nothing that the game calls leads to it
 0x140b01f10,dropped,,nothing in the executable refers to it
-0x140b01f50,todo,,
+0x140b01f50,generated,,
 0x140b01ff0,dropped,,nothing in the executable refers to it
 0x140b02070,generated,,
 0x140b02140,generated,,
@@ -7458,17 +7458,17 @@ address,status,rust_path,note
 0x140b023c0,dropped,,nothing in the executable refers to it
 0x140b02480,dropped,,nothing in the executable refers to it
 0x140b02550,dropped,,nothing in the executable refers to it
-0x140b02650,todo,,
-0x140b02780,todo,,
+0x140b02650,generated,,
+0x140b02780,generated,,
 0x140b02850,merged,,0x1409f2c20
 0x140b029d0,dropped,,nothing in the executable refers to it
 0x140b02c40,dropped,,nothing in the executable refers to it
-0x140b02ce0,todo,,
-0x140b02d10,todo,,
-0x140b02d40,todo,,
-0x140b02d80,todo,,
-0x140b02dd0,todo,,
-0x140b02f70,todo,,
+0x140b02ce0,ported,f4_ui::menus::barter::menu::BarterMenu::take_answer,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140b02d10,ported,f4_ui::menus::barter::menu::BarterMenu::take_answer,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140b02d40,ported,f4_ui::menus::barter::menu::BarterMenu::take_answer,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140b02d80,ported,f4_ui::menus::barter::menu::BarterMenu::take_answer,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140b02dd0,ported,f4_ui::menus::barter::view::View::can_be_traded,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140b02f70,ported,f4_ui::menus::barter::menu::BarterMenu::take_answer,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
 0x140b02fd0,dropped,,nothing in the executable refers to it
 0x140b03030,dropped,,nothing in the executable refers to it
 0x140b03080,generated,,
@@ -7489,7 +7489,7 @@ address,status,rust_path,note
 0x140b03740,dropped,,nothing in the executable refers to it
 0x140b037f0,generated,,
 0x140b03880,generated,,
-0x140b03920,todo,,
+0x140b03920,ported,f4_ui::menus::barter::basket::Basket::deeds,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
 0x140b03990,dropped,,nothing in the executable refers to it
 0x140b039a0,dropped,,nothing in the executable refers to it
 0x140b039b0,generated,,
@@ -7506,14 +7506,14 @@ address,status,rust_path,note
 0x140b03d40,dropped,,nothing in the executable refers to it
 0x140b03d80,merged,,0x1409f5800
 0x140b03d90,merged,,0x1409f5800
-0x140b03da0,todo,,
+0x140b03da0,dropped,,does nothing
 0x140b03db0,dropped,,nothing in the executable refers to it
-0x140b03dc0,todo,,
-0x140b03e80,todo,,
-0x140b03ef0,todo,,
-0x140b03f50,todo,,
-0x140b04080,todo,,
-0x140b040e0,todo,,
+0x140b03dc0,ported,f4_ui::menus::barter::menu::BarterMenu::press,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140b03e80,ported,f4_ui::menus::barter::menu::BarterMenu::press,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140b03ef0,ported,f4_ui::menus::barter::menu::BarterMenu::press,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140b03f50,ported,f4_ui::menus::barter::menu::BarterMenu::press,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140b04080,ported,f4_ui::menus::barter::menu::BarterMenu::press,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140b040e0,ported,f4_ui::menus::barter::menu::BarterMenu::press,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
 0x140b04140,generated,,
 0x140b04250,generated,,
 0x140b04360,generated,,
@@ -7521,7 +7521,7 @@ address,status,rust_path,note
 0x140b04440,dropped,,nothing in the executable refers to it
 0x140b04470,dropped,,nothing in the executable refers to it
 0x140b044d0,dropped,,nothing in the executable refers to it
-0x140b045c0,todo,,
+0x140b045c0,ported,f4_ui::menus::barter::basket::remove,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
 0x140b046b0,generated,,
 0x140b04800,generated,,
 0x140b04990,generated,,
@@ -13720,19 +13720,19 @@ address,status,rust_path,note
 0x14126aff0,generated,,
 0x14126b0e0,dropped,,nothing in the executable refers to it
 0x14126b130,dropped,,nothing in the executable refers to it
-0x14126b180,todo,,
-0x14126b350,todo,,
-0x14126b510,todo,,
-0x14126b780,todo,,
-0x14126b7c0,todo,,
-0x14126b8c0,todo,,
-0x14126ba80,todo,,
-0x14126bad0,todo,,
-0x14126bc80,todo,,
-0x14126bd10,todo,,
-0x14126be00,todo,,
-0x14126bf00,todo,,
-0x14126bf80,todo,,
+0x14126b180,ported,f4_ui::menus::dialogue::menu::DialogueMenu::open,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x14126b350,ported,f4_ui::menus::dialogue::menu::DialogueMenu::close,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x14126b510,ported,f4_ui::menus::dialogue::menu::DialogueMenu::receive,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x14126b780,ported,f4_ui::menus::dialogue::menu::DialogueMenu::point,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x14126b7c0,ported,f4_ui::menus::dialogue::menu::DialogueMenu::act,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x14126b8c0,ported,f4_ui::menus::dialogue::host::Looking::speed,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x14126ba80,ported,f4_ui::menus::dialogue::menu::kind,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x14126bad0,ported,f4_ui::menus::dialogue::menu::DialogueMenu::call,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x14126bc80,ported,f4_ui::menus::dialogue::menu::DialogueMenu::look,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x14126bd10,ported,f4_ui::menus::dialogue::menu::DialogueMenu::show_answer,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x14126be00,ported,f4_ui::menus::dialogue::menu::DialogueMenu::choose_keys,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x14126bf00,ported,f4_ui::menus::dialogue::menu::DialogueMenu::call,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x14126bf80,ported,f4_ui::menus::dialogue::menu::DialogueMenu::update,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
 0x14126c100,dropped,,nothing in the executable refers to it
 0x14126c180,dropped,,nothing in the executable refers to it
 0x14126c210,dropped,,nothing in the executable refers to it
@@ -13752,10 +13752,10 @@ address,status,rust_path,note
 0x14126c860,generated,,
 0x14126c8e0,merged,,0x1409e6910
 0x14126cbe0,merged,,0x140a46210
-0x14126cc80,todo,,
-0x14126cce0,todo,,
-0x14126cd40,todo,,
-0x14126cda0,todo,,
+0x14126cc80,ported,f4_ui::menus::dialogue::menu::DialogueMenu::choice_of,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x14126cce0,ported,f4_ui::menus::dialogue::menu::DialogueMenu::choice_of,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x14126cd40,ported,f4_ui::menus::dialogue::menu::DialogueMenu::choice_of,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x14126cda0,ported,f4_ui::menus::dialogue::menu::DialogueMenu::choice_of,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
 0x14126ce00,merged,,0x140a02a40
 0x14126cfb0,dropped,,nothing in the executable refers to it
 0x14126d030,merged,,0x140a01280
@@ -15383,11 +15383,11 @@ address,status,rust_path,note
 0x1412b9b70,todo,,
 0x1412b9ca0,todo,,
 0x1412b9d30,todo,,
-0x1412b9da0,todo,,
-0x1412b9ec0,todo,,
-0x1412b9fe0,todo,,
-0x1412ba0f0,todo,,
-0x1412ba200,todo,,
+0x1412b9da0,ported,f4_ui::menus::dialogue::menu::look_at_speaker,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x1412b9ec0,ported,f4_ui::menus::dialogue::menu::camera_changed,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x1412b9fe0,ported,f4_ui::menus::dialogue::menu::answer_changed,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x1412ba0f0,ported,f4_ui::menus::dialogue::menu::show_answers,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x1412ba200,ported,f4_ui::menus::dialogue::menu::show_answers,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
 0x1412ba310,todo,,
 0x1412ba3d0,dropped,,nothing in the executable refers to it
 0x1412ba450,dropped,,nothing in the executable refers to it
