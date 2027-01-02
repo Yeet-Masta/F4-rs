@@ -10,8 +10,8 @@ pub struct Clock {
     frames: Vec<f32>,
     /// Which of them is the oldest.
     oldest: usize,
-    /// How much time was shown since the last step, if frames are shorter than steps.
-    shown: f32,
+    /// How much of the last step was shown, if frames are shorter than steps.
+    shown: Option<f32>,
 }
 
 /// What to do in a frame.
@@ -41,15 +41,14 @@ impl Clock {
         }
         let frame = self.frames.iter().sum::<f32>() / self.frames.len() as f32;
         if frame >= Self::SHORTEST {
-            self.shown = 0.0;
+            self.shown = None;
             return Tick { step: Some(frame), part: None };
         }
-        let is_between = self.shown != 0.0 && self.shown + frame < Self::SHORTEST;
-        self.shown += frame;
-        if self.shown > Self::SHORTEST {
-            self.shown -= Self::SHORTEST;
-        }
-        Tick { step: (!is_between).then_some(Self::SHORTEST), part: Some(self.shown / Self::SHORTEST) }
+        let shown = self.shown.unwrap_or(Self::SHORTEST) + frame;
+        let has_ended = shown >= Self::SHORTEST;
+        let shown = if has_ended { shown - Self::SHORTEST } else { shown };
+        self.shown = Some(shown);
+        Tick { step: has_ended.then_some(Self::SHORTEST), part: Some(shown / Self::SHORTEST) }
     }
 
     /// Forgets how long frames were, as when time begins to go slower.

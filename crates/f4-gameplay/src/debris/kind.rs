@@ -91,10 +91,7 @@ impl Kind {
     /// The model of the impact's effect says most of it, such as `Effects\ImpactBallisticMetal01.nif`. Then the name of
     /// the material counts, and for glass also that of the thing.
     pub fn of_hit(effect: &str, material: &str, thing: &str) -> Option<Self> {
-        const BALLISTIC: &str = r"effects\impactballistic";
-
-        let [effect, material, thing] = [effect, material, thing].map(str::to_ascii_lowercase);
-        let effect = effect.strip_prefix(BALLISTIC)?;
+        let [effect, material, thing] = [without_ballistic(effect)?, material, thing].map(str::to_ascii_lowercase);
         let is = |name: &str| effect.starts_with(name);
         if is("dirt") {
             Some(Self::Dirt)
@@ -118,6 +115,21 @@ impl Kind {
             is("wood").then_some(Self::Wood)
         }
     }
+
+    /// The name of the file for a picture of a hit that [`of_hit`](Self::of_hit) may know nothing for, with the same
+    /// arguments. The makers of the game looked for such hits with it. `seconds` tells pictures of the same thing apart.
+    pub fn picture_name(effect: &str, material: &str, thing: &str, seconds: u64) -> Option<String> {
+        let effect = without_ballistic(effect)?;
+        let effect = effect.get(..effect.len().checked_sub(".nif".len())?)?;
+        Some(format!("FlexScreenShot\\{effect}_{material}_{thing}_{:6}.png", seconds % 1_000_000))
+    }
+}
+
+/// What tells the model of a bullet's effect from those of other bullets.
+fn without_ballistic(effect: &str) -> Option<&str> {
+    const BALLISTIC: &str = r"Effects\ImpactBallistic";
+    let (start, rest) = effect.split_at_checked(BALLISTIC.len())?;
+    start.eq_ignore_ascii_case(BALLISTIC).then_some(rest)
 }
 
 #[cfg(test)]

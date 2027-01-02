@@ -2,7 +2,7 @@
 
 use std::{
     collections::HashMap,
-    ffi::{CString, c_char, c_int, c_void},
+    ffi::{CStr, CString, c_char, c_int, c_void},
     mem, ptr, slice,
     sync::{Mutex, MutexGuard, Once, PoisonError},
 };
@@ -47,6 +47,8 @@ pub struct Library {
     /// The corners and triangles of the shapes of a mesh, and which of them the game takes next.
     pub shapes: Vec<(Vec<u8>, Vec<[u16; 3]>)>,
     pub next_shape: usize,
+    /// The name of the last picture.
+    pub picture: Option<String>,
     /// The projectile of a shot, and where it begins and points to.
     pub projectile: usize,
     pub aim: (Vec3, [f32; 2]),
@@ -415,6 +417,11 @@ unsafe extern "win64" fn is_trigger(_: usize) -> bool {
     true
 }
 /// Stands for the constructor of `bhkPickData`.
+unsafe extern "win64" fn take_picture(file: *const c_char, _: u32, _: u32) {
+    // SAFETY: the game gives a text that ends with a zero.
+    library().picture = Some(unsafe { CStr::from_ptr(file) }.to_str().unwrap().to_owned());
+}
+
 unsafe extern "win64" fn start_ray(pick: *mut u8, filter: u32, from: *const [f32; 3], to: *const [f32; 3]) -> *mut u8 {
     const SIZE: usize = 0xe0;
     // SAFETY: the object has this size, and the points are there.
@@ -558,7 +565,7 @@ fn prepare(game: &mut Game) {
         // SAFETY: the table of imports has the address of a function there, and the stand-in takes its arguments.
         unsafe { *game.global(slot) = function };
     }
-    let replaced: [(usize, *const c_void); 15] = [
+    let replaced: [(usize, *const c_void); 16] = [
         (0x1_41d2_c2a0, mesh_data as _),
         (0x1_41d0_dec0, nothing as _),
         (0x1_40d7_53c0, class_of as _),
@@ -570,7 +577,8 @@ fn prepare(game: &mut Game) {
         (0x1_41d8_0870, is_trigger as _),
         (0x1_4027_4b10, world as _),
         (0x1_4025_f660, load_debris as _),
-        (0x1_4026_8b90, nothing as _), // `TestScreenShot`, which tells the makers of the game what has no debris yet
+        (0x1_40d5_6710, take_picture as _),
+        (0x1_40ae_1e90, nothing as _), // the message that there is one
         (0x1_4010_5f20, start_ray as _),
         (0x1_41d7_0640, cast_ray as _),
         (0x1_41d7_2ff0, fraction as _),
@@ -680,6 +688,20 @@ impl<'a> Original<'a> {
     }
 
     /// A `BSFixedString`, which is never freed.
+    /// The name of the picture that `TestScreenShot` takes of a hit, if it does.
+    pub fn picture_of_hit(&self, [effect, material, thing]: [&str; 3]) -> Option<String> {
+        let [effect, thing] = [effect, thing].map(|text| CString::new(text).unwrap());
+        let material = self.name(material);
+        library().picture = None;
+        // SAFETY: its signature.
+        unsafe {
+            let test: unsafe extern "win64" fn(*const c_char, *const usize, *const c_char, bool) =
+                self.game.function(0x1_4026_8b90);
+            test(effect.as_ptr(), &raw const material, thing.as_ptr(), true);
+        }
+        library().picture.take()
+    }
+
     fn name(&self, name: &str) -> usize {
         let name = CString::new(name).unwrap();
         let mut place = 0;
@@ -894,6 +916,81 @@ impl<'a> Original<'a> {
             make(root, scale, spacing, c"".as_ptr());
         }
         library().form.take()
+    }
+
+    /// Lets the game turn ground into triangles, by `convertCompressedHeightFieldShape`. Each row of `heights` has `width`
+    /// numbers, which become `height * steps[1]`. `steps` is how far apart neighbors are, in meters.
+    pub fn ground(&mut self, width: usize, heights: &mut [u16], steps: [f32; 3]) -> Vec<[Vec3; 3]> {
+        unsafe extern "win64" fn bounds(_: usize, _: usize, bounds: *mut [Vec4; 2]) {
+            // SAFETY: a place for a box.
+            unsafe { *bounds = [Vec4::ZERO; 2] };
+        }
+        const BOUNDS: usize = 6;
+        const STEPS: usize = 0x90;
+        const SIZE: usize = 0xa0;
+        const HEIGHTS: usize = 0xf0;
+        const SCALE: usize = 0x118;
+        const CACHE: usize = 0x580;
+        /// The lists of the cache in the order in which the function takes them, by their places.
+        const LISTS: [usize; 9] = [0xd8, 0x120, 0x138, 0x150, 0x168, 0x180, 0x198, 0x108, 0xf0];
+
+        let mut functions = [nothing as *const () as usize; 32];
+        functions[BOUNDS] = bounds as *const () as usize;
+        let mut shape = Memory::new();
+        shape.set(0, functions.as_ptr());
+        shape.set(STEPS, Vec4::new(steps[0], steps[1], steps[2], 0.0));
+        shape.set(SIZE, [(heights.len() / width - 1) as i32, (width - 1) as i32]);
+        shape.set(HEIGHTS, heights.as_mut_ptr());
+        shape.set(SCALE, 1.0_f32);
+        let place = [Vec4::X, Vec4::Y, Vec4::Z, Vec4::W];
+        let mut known = [0_u32; 8];
+        let cache = self.simulation.address() + CACHE;
+        let lists = LISTS.map(|list| cache + list);
+        library().meshes.clear();
+        // SAFETY: its signature. All lists are empty, as nothing was collected yet.
+        unsafe {
+            type Convert = unsafe extern "win64" fn(
+                usize,
+                *const Memory,
+                *const [Vec4; 4],
+                f32,
+                f32,
+                bool,
+                *mut [u32; 8],
+                usize,
+                usize,
+                usize,
+                usize,
+                usize,
+                usize,
+                usize,
+                usize,
+                usize,
+            );
+            let convert: Convert = self.game.function(0x1_4027_4b50);
+            let [a, b, c, d, e, f, g, h, i] = lists;
+            convert(
+                cache,
+                &raw const *shape,
+                &raw const place,
+                1.0,
+                3.5,
+                false,
+                &raw mut known,
+                a,
+                b,
+                c,
+                d,
+                e,
+                f,
+                g,
+                h,
+                i,
+            );
+        }
+        // The cache keeps the shape by its address.
+        Box::leak(shape);
+        library().meshes.values().next().cloned().unwrap_or_default()
     }
 
     /// Random numbers that are the same as the game's next ones.

@@ -90,8 +90,10 @@ impl Hit {
     ) -> Option<Self> {
         let kind = Kind::of_hit(effect, material, thing)?;
         let direction = if is_from_behind { -direction } else { direction };
-        // The force can be anything that a mod says, and there is always one.
-        Some(Self { kind, count: (force as u32).max(1), mark, place, direction })
+        // The force can be anything that a mod says. There is always one piece, and no more if it is out of range.
+        const TOO_MUCH: f32 = 2_147_483_648.0;
+        let count = if (1.0..TOO_MUCH).contains(&force) { force as u32 } else { 1 };
+        Some(Self { kind, count, mark, place, direction })
     }
 
     /// A blow with a weapon. `weapon` is the word for what it is, such as `WEAP`.
@@ -226,6 +228,16 @@ mod tests {
         assert!(velocity.x > 20.0, "{velocity}");
         let (place, _) = start(Some(Obstruction { fraction: 0.9, normal: Vec3::X }));
         assert!(place.x > 480.0 && place.x < 500.0, "{place}");
+    }
+
+    #[test]
+    fn a_force_says_how_many_pieces_there_are() {
+        let count = |force| {
+            let words = ["Effects\\ImpactBallisticStone01.nif", "", ""];
+            Hit::by_projectile(words, force, 0.0, Vec3::ZERO, Vec3::Z, false).unwrap().count
+        };
+        assert_eq!([0.0, 1.9, 7.5, 2e9].map(count), [1, 1, 7, 2_000_000_000]);
+        assert_eq!([-3.0, 3e9, f32::NAN, f32::INFINITY].map(count), [1; 4]);
     }
 
     #[test]

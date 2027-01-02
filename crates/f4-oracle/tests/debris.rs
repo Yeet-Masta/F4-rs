@@ -29,9 +29,10 @@ use f4_oracle::{
 use f4_physics::{
     Bounds, Filter, METER, Polyhedron, Shape,
     debris::{Form, Obstacle, PieceKey, State},
+    shape::{Heights, Part},
 };
 use f4_scene::collision;
-use glam::{Mat3, Quat, Vec3};
+use glam::{Mat3, Quat, Vec2, Vec3};
 
 use original::{Given, Original, Solid, library};
 use world::{Bodies, Originals};
@@ -169,6 +170,9 @@ fn kinds_match() {
                     let ours = Kind::of_hit(names[0], names[1], names[2]);
                     assert_eq!(ours, numbers.get(&original.kind_of_hit(names)).copied(), "{names:?}");
                     found += u32::from(ours.is_some());
+                    // The clock of the tests stands still.
+                    let picture = Kind::picture_name(names[0], names[1], names[2], 0);
+                    assert_eq!(picture, original.picture_of_hit(names));
                 }
             }
         }
@@ -496,7 +500,7 @@ fn steps_come_when_they_do_in_the_game() {
             }
             between += u32::from(tick.part.is_some());
             last = shown.iter().map(|(place, _)| *place).collect();
-            // What one sees is where the next step begins.
+            // The game goes on from where it shows pieces, and ours from where they are.
             original.update(0.0, &shown);
         }
     }
@@ -589,12 +593,46 @@ fn models_have_the_same_triangles() {
     assert!(models >= 15);
 }
 
+#[test]
+#[ignore = "needs the game"]
+fn ground_has_the_same_triangles() {
+    /// How far apart neighbors are in the world.
+    const SPACING: Vec2 = Vec2::new(128.0, 96.0);
+    let mut game = game();
+    let mut original = Original::new(&mut game);
+    let mut chance = Random::new(2);
+    let (width, rows) = (7, 5);
+    let mut raw: Vec<u16> = (0..width * rows).map(|_| chance.below(900) as u16).collect();
+    let height = 8.0;
+    // In the shape, the ground stands upright: the first axis is from west to east, the second up, and the third north.
+    let steps = [SPACING.y / METER, height / METER, SPACING.x / METER];
+    let theirs = original.ground(width, &mut raw, steps);
+    let heights = Heights {
+        width: width as u32,
+        spacing: SPACING,
+        heights: raw.iter().map(|&raw| f32::from(raw) * height).collect(),
+    };
+    let solids = f4_gameplay::debris::solids(&Shape::Heights(heights), 1.0);
+    let [solid] = &solids[..] else { panic!("one surface") };
+    let Form::Surface { surface, .. } = &solid.form else { panic!("a surface") };
+    assert_eq!(surface.triangles().len(), theirs.len());
+    assert_eq!(theirs.len(), (width - 1) * (rows - 1) * 2);
+    let upright = |corner: Vec3| Vec3::new(corner.x, corner.z, corner.y);
+    for ours in surface.triangles() {
+        let is_same = |theirs: &[Vec3; 3]| {
+            ours.iter().all(|own| theirs.iter().any(|corner| upright(*corner).distance(*own) < 0.01))
+        };
+        assert!(theirs.iter().any(is_same), "{ours:?}");
+    }
+}
+
 /// How many solids of each form were the same.
 #[derive(Debug, Default)]
 struct Found {
     balls: u32,
     balls_elsewhere: u32,
     capsules: u32,
+    boxes: u32,
     solids: u32,
     solids_of_triangles: u32,
     blurred: u32,
@@ -628,8 +666,11 @@ impl Found {
                 // Of a part that is stretched along one axis, the game takes that of x for all.
                 let exact = if has_sized_parts(shape) { 0.05 } else { 1e-3 };
                 let is_same = |ours: f32, theirs: f32| (ours - theirs).abs() <= 1e-3 + theirs * exact;
+                // Havok takes a hundredth off the radius of a capsule when it makes one, as it does for those in meshes.
+                // Those with a shape of their own are stored without it.
+                let of_mesh = if matches!(shape, Shape::Mesh(_)) { 0.99 } else { 1.0 };
                 assert!(
-                    is_same(*radius, *their_radius) && is_same(*half_length, *their_half),
+                    is_same(*radius * of_mesh, *their_radius) && is_same(*half_length, *their_half),
                     "{ours:?} and {theirs:?}"
                 );
                 assert_close(ours.pose.position, theirs.position, NEAR, "capsule");
@@ -649,32 +690,51 @@ impl Found {
                 }
                 self.solids += 1;
             }
+            (Form::Capsule { half_length, radius }, Solid::Planes(their_sides)) => {
+                // Of a capsule that is stretched, the game takes the box around it.
+                assert!(matches!(shape, Shape::Capsule { .. }));
+                for end in [-half_length, *half_length] {
+                    let end = ours.pose.position + ours.pose.rotation * Vec3::X * end;
+                    let end = rotation.inverse() * (end - theirs.position);
+                    let depth = their_sides.iter().map(|side| -side.distance_to(end)).fold(f32::INFINITY, f32::min);
+                    assert!((depth - radius).abs() < radius * 0.02 + NEAR, "{depth} and {radius}");
+                }
+                self.boxes += 1;
+            }
             (Form::Surface { surface, scale }, Solid::Mesh(mesh, their_scale)) => {
                 assert_eq!(scale, their_scale);
                 assert_close(ours.pose.position, theirs.position, NEAR, "mesh");
                 // Of two triangles that the file has as one piece, the game mostly takes the second one twice.
+                let center = ours.pose.position;
+                let bits = |corners: &[Vec3; 3]| corners.map(|corner| corner.to_array().map(f32::to_bits));
                 let mut seen = HashSet::new();
                 let theirs: Vec<_> = library().meshes[mesh]
                     .iter()
-                    .filter(|corners| seen.insert(corners.map(|corner| corner.to_array().map(f32::to_bits))))
+                    .filter(|corners| seen.insert(bits(corners)))
                     .map(|corners| corners.map(|corner| theirs.position + turn(corner * their_scale)))
                     .collect();
+                let mut seen = HashSet::new();
                 let ours: Vec<_> = surface
                     .triangles()
+                    .filter(|corners| seen.insert(bits(corners)))
                     .map(|corners| corners.map(|corner| ours.pose.position + ours.pose.rotation * corner * *scale))
                     .collect();
-                self.compare_triangles(&ours, &theirs, matches!(shape, Shape::Mesh(_) | Shape::Compound(_)));
+                self.compare_triangles(&ours, &theirs, matches!(shape, Shape::Mesh(_) | Shape::Compound(_)), center);
             }
             (Form::Solid(sides), Solid::Mesh(mesh, their_scale)) => {
                 // A solid with a size of its own becomes triangles in the game, but it takes the first side for each of them.
                 assert!(has_sized_parts(shape));
                 assert_close(ours.pose.position, theirs.position, NEAR, "solid of triangles");
                 let triangles = library().meshes[mesh].clone();
-                let is_on = |side: &Plane, corners: &[Vec3; 3]| {
-                    corners.iter().all(|corner| side.distance_to(*corner * *their_scale).abs() < NEAR)
-                };
-                for corners in &triangles {
-                    assert!(sides.iter().any(|side| is_on(side, corners)), "{corners:?} are on none of {sides:?}");
+                // They are on a side of ours, or below it by the radius, which the game does not add everywhere.
+                let radius = widest_radius(shape);
+                for corner in triangles.iter().flatten() {
+                    let out = sides.iter().map(|side| side.distance_to(*corner * *their_scale));
+                    let out = out.fold(f32::NEG_INFINITY, f32::max);
+                    assert!(
+                        out < NEAR && out > -radius - NEAR,
+                        "{corner} is {out} outside of {sides:?}, radius {radius}"
+                    );
                 }
                 self.solids_of_triangles += 1;
             }
@@ -682,13 +742,16 @@ impl Found {
         }
     }
 
-    fn compare_triangles(&mut self, ours: &[[Vec3; 3]], theirs: &[[Vec3; 3]], is_mesh: bool) {
+    fn compare_triangles(&mut self, ours: &[[Vec3; 3]], theirs: &[[Vec3; 3]], is_mesh: bool, center: Vec3) {
         let area = |triangles: &[[Vec3; 3]]| -> Vec3 {
             triangles.iter().map(|[a, b, c]| (*b - *a).cross(*c - *a).abs() * 0.5).sum()
         };
         let (own_area, their_area) = (area(ours), area(theirs));
         assert!(own_area.distance(their_area) < 1e-3 * their_area.length() + 0.1, "{own_area} and {their_area}");
         let middle = |[a, b, c]: &[Vec3; 3]| (*a + *b + *c) / 3.0;
+        // The game makes the rotation from a matrix with a root that is only known to 12 bits. Measured, that turns a mesh by
+        // up to 0.0007 more or less, which moves what is far from its center.
+        let near = |place: Vec3| 0.05 + place.distance(center) * 7.5e-4;
         if is_mesh {
             let wide = |[a, b, c]: &&[Vec3; 3]| (*b - *a).cross(*c - *a).length() > 1e-2;
             let (ours, theirs): (Vec<_>, Vec<_>) =
@@ -697,7 +760,7 @@ impl Found {
             assert!(ours.len().abs_diff(theirs.len()) <= 2 + ours.len() / 100, "{} and {}", ours.len(), theirs.len());
             if ours.len() == theirs.len() {
                 for (ours, theirs) in ours.iter().zip(&theirs) {
-                    assert_close(middle(ours), middle(theirs), 0.2, "triangle");
+                    assert_close(middle(ours), middle(theirs), near(middle(ours)), "triangle");
                 }
                 self.triangles += ours.len() as u32;
             }
@@ -720,11 +783,17 @@ impl Found {
 fn has_thin_parts(shape: &Shape) -> bool {
     /// How many times longer than thick a shape is that the game takes for flat.
     const THIN: f32 = 42.0;
+    /// What is not thicker than this is flat, too, however it is turned.
+    const FLAT: f32 = 0.2;
     match shape {
         Shape::Convex { points, sides, .. } if sides.is_empty() => {
             let size = Bounds::around(points.iter().copied());
             let size = size.max - size.min;
-            size.max_element() >= size.min_element() * THIN || Polyhedron::around(points).is_none()
+            let thickness = Polyhedron::around(points).map_or(0.0, |hull| {
+                let low = |side: &Plane| points.iter().map(|&point| side.distance_to(point)).fold(0.0, f32::min);
+                hull.sides().map(|side| -low(&side)).fold(f32::INFINITY, f32::min)
+            });
+            size.max_element() >= size.min_element() * THIN || thickness < FLAT
         }
         Shape::Mesh(mesh) => mesh.solids.iter().any(|part| has_thin_parts(&part.shape)),
         Shape::Compound(parts) => parts.iter().any(|part| has_thin_parts(&part.shape)),
@@ -732,8 +801,10 @@ fn has_thin_parts(shape: &Shape) -> bool {
     }
 }
 
-/// Checks that everything that the game hands over is also there in ours, and the other way around for solids.
-fn assert_around(ours: &[Obstacle], theirs: &[Given]) {
+/// Checks that everything that the game hands over is also there in ours. Returns how many solids are not, which can happen
+/// if they are so thin that one of both loses a side.
+fn assert_around(ours: &[Obstacle], theirs: &[Given]) -> u32 {
+    let mut blurred = 0;
     const NEAR: f32 = 0.1;
     let distance = |point: Vec3| -> f32 {
         let to = |own: &Obstacle| {
@@ -753,12 +824,18 @@ fn assert_around(ours: &[Obstacle], theirs: &[Given]) {
                     .fold(f32::INFINITY, f32::min),
             }
         };
-        ours.iter().map(to).fold(f32::INFINITY, f32::min)
+        let here = Bounds::around([point]).grown(NEAR);
+        ours.iter().filter(|own| own.bounds.touches(&here)).map(to).fold(f32::INFINITY, f32::min)
     };
     for given in theirs {
         let place = |point: Vec3| given.position + given.rotation * point;
         match &given.form {
-            Solid::Ball(_) => assert!(distance(place(Vec3::ZERO)) < NEAR),
+            // The game leaves out where the center of a ball is, so that only its size can be found again.
+            Solid::Ball(their_radius) => {
+                let is_same =
+                    |own: &Obstacle| matches!(own.form, Form::Ball { radius } if (radius - their_radius).abs() < 1e-3);
+                assert!(ours.iter().any(is_same), "no ball is as large as {given:?}");
+            }
             Solid::Capsule(radius, half) => {
                 for end in [-half, *half] {
                     assert!(distance(place(Vec3::X * end)) < NEAR - radius, "a capsule stands out: {given:?}");
@@ -769,7 +846,7 @@ fn assert_around(ours: &[Obstacle], theirs: &[Given]) {
                     let Form::Solid(own_sides) = &own.form else { return false };
                     own.pose.position.distance(given.position) < NEAR && is_same_solid(own_sides, sides)
                 };
-                assert!(ours.iter().any(|own| is_same(&own)), "no solid here is like {given:?}");
+                blurred += u32::from(!ours.iter().any(|own| is_same(&own)));
             }
             Solid::Mesh(mesh, scale) => {
                 let triangles = library().meshes[mesh].clone();
@@ -780,6 +857,17 @@ fn assert_around(ours: &[Obstacle], theirs: &[Given]) {
             }
         }
     }
+    blurred
+}
+
+/// The largest radius that solids of a compound have around their points.
+fn widest_radius(shape: &Shape) -> f32 {
+    let Shape::Compound(parts) = shape else { return 0.0 };
+    let radius = |part: &Part| match &*part.shape {
+        Shape::Convex { radius, .. } => radius * part.place.scale,
+        _ => 0.0,
+    };
+    parts.iter().map(radius).fold(0.0, f32::max)
 }
 
 /// Whether a shape is made of parts with a size of their own.
@@ -837,9 +925,12 @@ fn each_collision(every: usize, skipped: usize, mut each: impl FnMut(&str, &[u8]
 fn debris_gets_the_same_solids() {
     /// How many meshes are in one world.
     const TOGETHER: usize = 8;
-    let every = if std::env::var_os("F4_ALL_DEBRIS").is_some() { 1 } else { 197 };
+    // The game never frees what it reads, so that all meshes are too many for one process. With a number from 0 to 47, this
+    // takes one of 48 parts of them.
+    let part = std::env::var("F4_ALL_DEBRIS").ok().map(|part| part.parse().expect("a number from 0 to 47"));
+    let (every, skipped) = part.map_or((197, 5), |part: usize| (48, part));
     let mut files = Vec::new();
-    each_collision(every, 5, |_, data| files.push(data.to_vec()));
+    each_collision(every, skipped, |_, data| files.push(data.to_vec()));
 
     let mut game = game();
     let mut chance = Random::new(4);
@@ -901,7 +992,7 @@ fn debris_gets_the_same_solids() {
             taken += 1;
             let shape = ours.shape(index);
             if has_thin_parts(shape) {
-                assert_around(own, theirs);
+                found.blurred += assert_around(own, theirs);
                 found.thin += 1;
                 continue;
             }

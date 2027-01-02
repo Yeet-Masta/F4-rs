@@ -11,6 +11,8 @@ mod list;
 mod model;
 mod shapes;
 mod source;
+#[cfg(test)]
+mod tests;
 
 use std::{mem, sync::Arc};
 
@@ -113,7 +115,7 @@ struct Piece {
     design: usize,
     balls: usize,
     seconds_left: f32,
-    /// Where one saw it before the last step.
+    /// Where it was before the last step.
     before: Pose,
     /// Where it is after it.
     now: Pose,
@@ -323,9 +325,7 @@ impl Debris {
             let obstacles = self.shapes.obstacles(surroundings, &self.solver.surroundings(step));
             self.solver.step(step, &obstacles, &mem::take(&mut self.pushes));
             for piece in &mut self.pieces {
-                // It goes on from where it is seen, so that it does not jump if steps begin to be longer than frames.
-                piece.before = piece.shown;
-                piece.now = pose(&self.solver, piece.key);
+                piece.before = mem::replace(&mut piece.now, pose(&self.solver, piece.key));
             }
         }
         for piece in &mut self.pieces {
@@ -385,10 +385,9 @@ impl Debris {
         let Causes { hits, explosions, shots } = mem::take(&mut self.causes);
         for hit in hits {
             for _ in 0..hit.count {
-                // What has no place among the pieces has none later in this frame.
-                if let Some(start) = hit.start(&self.list, random, look)
-                    && !self.add(start, player, random)
-                {
+                // If there is no piece of its kind or no place for one, there is none later in this frame either.
+                let start = hit.start(&self.list, random, look);
+                if !start.is_some_and(|start| self.add(start, player, random)) {
                     break;
                 }
             }
@@ -399,9 +398,8 @@ impl Debris {
         for shot in shots {
             let Some(shower) = shot.shower(&self.list).cloned() else { continue };
             for _ in 0..random.integer_between(shower.count[0], shower.count[1]) {
-                if let Some(start) = shot.start(&shower, &self.list, random)
-                    && !self.add(start, player, random)
-                {
+                let start = shot.start(&shower, &self.list, random);
+                if !start.is_some_and(|start| self.add(start, player, random)) {
                     break;
                 }
             }
