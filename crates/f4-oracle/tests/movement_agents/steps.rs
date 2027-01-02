@@ -435,14 +435,11 @@ fn people_sprint_in_the_same_way() {
         }
         put(agent, 0x30, registry(&parts));
 
-        let sprint = Sprint {
-            is_wanted: !choices.one_in(3),
-            is_crippled: choices.one_in(6),
-            unknown_state: u32::from(choices.one_in(20)),
-        };
+        let sprint =
+            Sprint { is_wanted: !choices.one_in(3), is_crippled: choices.one_in(6), is_off: choices.one_in(20) };
         call!(game, 0x1_40f3_9db0, (Address, bool), part(agent, 0x20), sprint.is_wanted);
         call!(game, 0x1_40f3_9dc0, (Address, bool), part(agent, 0x20), sprint.is_crippled);
-        put(agent, 0x38, sprint.unknown_state);
+        put(agent, 0x38, u32::from(sprint.is_off));
         assert_eq!(sprint.is_possible(), call!(game, 0x1_40f3_a740, (Address) -> bool, part(agent, 0x20)));
         assert_eq!(!sprint.is_crippled, call!(game, 0x1_40f3_9df0, (Address) -> bool, part(agent, 0x20)));
 

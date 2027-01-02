@@ -78,8 +78,8 @@ pub struct Sprint {
     pub is_wanted: bool,
     /// Whether they cannot, as the AI knows it. This only stops those who sprint already.
     pub is_crippled: bool,
-    /// Something that saves have. Unless it is 0, nobody begins or stops. Nothing of the game was found that sets it.
-    pub unknown_state: u32,
+    /// Whether this does nothing. Who runs the controls of somebody decides that, if something else lets them sprint.
+    pub is_off: bool,
 }
 
 impl Sprint {
@@ -91,7 +91,7 @@ impl Sprint {
     /// Decides in a frame whether somebody begins or stops, and lets those who sprint turn as they can then.
     pub fn next(&self, plan: &mut Plan, runner: &Runner<'_>, settings: &SprintSettings) -> Option<Change> {
         let body = runner.body;
-        if self.unknown_state != 0 || !(body.is_sprinting || self.is_wanted) {
+        if self.is_off || !(body.is_sprinting || self.is_wanted) {
             return None;
         }
         if !body.is_sprinting {
@@ -136,7 +136,9 @@ impl Saved for Sprint {
     fn visit(&mut self, archive: &mut impl Archive) {
         /// Older saves have another flag, which nothing needs any more.
         const WITHOUT_OLD_FLAG: u32 = 36;
-        archive.whole(&mut self.unknown_state);
+        let mut number = u32::from(self.is_off);
+        archive.whole(&mut number);
+        self.is_off = number != 0;
         archive.flag(&mut self.is_wanted);
         if archive.version() < WITHOUT_OLD_FLAG {
             archive.flag(&mut false);

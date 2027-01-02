@@ -47,7 +47,10 @@ impl Priority {
 
 /// What the original makes of a height or radius.
 fn whole(size: f32) -> u32 {
-    size as i64 as u32
+    /// What a processor gives for everything from here on.
+    const TOO_LARGE: f32 = 9_223_372_036_854_775_808.0;
+    let whole = if size.abs() < TOO_LARGE { size as i64 } else { i64::MIN };
+    whole as u32
 }
 
 /// How somebody behaves toward others who walk.

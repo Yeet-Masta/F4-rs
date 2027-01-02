@@ -468,17 +468,17 @@ fn sprinting_is_saved_in_the_same_way() {
         begin();
         let choices = &mut Choices::new(seed);
         let mut sprint =
-            Sprint { is_wanted: choices.one_in(2), is_crippled: choices.one_in(2), unknown_state: choices.0.below(3) };
+            Sprint { is_wanted: choices.one_in(2), is_crippled: choices.one_in(2), is_off: choices.one_in(2) };
         let agent = memory(0x40);
         call!(game, 0x1_40f3_9610, (Address) -> Address, agent);
-        put(agent, 0x38, sprint.unknown_state);
+        put(agent, 0x38, u32::from(sprint.is_off));
         put(agent, 0x3c, [sprint.is_wanted, sprint.is_crippled]);
         let saving = Saving::new(&game);
         call!(game, 0x1_40f3_9e00, (Address, Address), agent, saving.stream);
         assert_eq!(write(|output| sprint.visit(output)), saving.written());
 
         let version = choices.one_of(&[1, 35, 36, 68]);
-        let mut bytes = vec![choices.0.below(3) as u8, 0, 0, 0];
+        let mut bytes = vec![choices.0.below(2) as u8, 0, 0, 0];
         let flags = if version < 36 { 3 } else { 2 };
         bytes.extend((0..flags).map(|_| choices.0.below(2) as u8));
         let loading = Loading::new(&game, &bytes, version);
@@ -486,7 +486,7 @@ fn sprinting_is_saved_in_the_same_way() {
         read(&bytes, version, |input| sprint.visit(input));
         assert_eq!(loading.place(), bytes.len());
         assert_eq!(
-            (sprint.unknown_state, [sprint.is_wanted, sprint.is_crippled]),
+            (u32::from(sprint.is_off), [sprint.is_wanted, sprint.is_crippled]),
             (get(agent, 0x38), get(agent, 0x3c))
         );
     }
