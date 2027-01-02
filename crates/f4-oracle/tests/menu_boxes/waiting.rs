@@ -21,8 +21,8 @@ use super::{
     engine::Engine,
     pair::{FRAME, Keys, Original, Pair},
     stage::{
-        Address, Replacement, any_menu, begin_anew, call, change, facts, heard, is_open, name_at, nothing, read, say,
-        with_menus, write, zeros,
+        Address, Replacement, any_menu, begin_anew, call, change, facts, heard, is_open, name, name_at, nothing, read,
+        say, with_menus, write, zeros,
     },
 };
 
@@ -382,6 +382,12 @@ fn sitting_offers_to_wait_at_the_same_places() {
     assert!(offers.get().iter().all(|count| *count > 200), "{offers:?}");
 }
 
+/// Tells the game's `SitWaitMenu` that other menus are open now, and that it is on top or below others as before.
+fn tell_change(menu: Address) {
+    const IS_ON_TOP: usize = 0x60;
+    call!(0x1_412a_ff90, fn(Address, Address, bool), menu, name("SitWaitMenu"), read(menu, IS_ON_TOP));
+}
+
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn the_offer_to_wait_gives_way_to_the_same_menus() {
@@ -407,7 +413,7 @@ fn the_offer_to_wait_gives_way_to_the_same_menus() {
                             1 => facts.open.push(menu),
                             _ => (facts.open, facts.opening) = Default::default(),
                         });
-                        pair.theirs.run(|menu| call!(0x1_412a_ff90, fn(Address), menu));
+                        pair.theirs.run(tell_change);
                     }
                     2 => {
                         let is_busy = random.below(3) == 0;
@@ -415,7 +421,7 @@ fn the_offer_to_wait_gives_way_to_the_same_menus() {
                         pair.engine.is_pipboy_opening = read(pipboy, OPENS);
                         pair.engine.is_pipboy_closing = read(pipboy, CLOSES);
                         // The game looks when the menus change, and ours in each frame.
-                        pair.theirs.run(|menu| call!(0x1_412a_ff90, fn(Address), menu));
+                        pair.theirs.run(tell_change);
                     }
                     _ => {
                         change(|facts| facts.can_rest = random.below(3) > 0);
