@@ -97,8 +97,9 @@ fn live(scene: &mut Scene<'_>, kind: Archetype, effect: (FormId, usize), random:
             }
             3..9 => scene.update(who, pick(random, &[1.0 / 60.0, 0.25, 1.0, 1.5, 7.0, 100.0])),
             9 | 10 => {
-                let signal = pick(random, &signals::ALL);
-                signals::send(scene, signal, who);
+                if let signals @ [_, ..] = signals::of_kind(kind) {
+                    signals::send(scene, pick(random, signals), who);
+                }
             }
             11 => scene.save_and_load(who),
             12 => {

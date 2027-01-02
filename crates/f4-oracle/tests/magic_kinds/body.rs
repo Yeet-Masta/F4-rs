@@ -45,6 +45,7 @@ pub struct Body {
     pub has_process_near: bool,
     pub can_be_moved: bool,
     pub facing: f32,
+    pub jumps: bool,
     /// How long they count as having fallen, and from where.
     pub fall: (f32, f32),
     pub lock: Option<Lock>,
@@ -79,6 +80,7 @@ impl Default for Body {
             has_process_near: true,
             can_be_moved: true,
             facing: 0.0,
+            jumps: false,
             fall: (1.0, 1.0),
             lock: None,
         }

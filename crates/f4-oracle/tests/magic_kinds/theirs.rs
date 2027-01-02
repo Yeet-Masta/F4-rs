@@ -889,6 +889,10 @@ extern "win64" fn motion_state(context: usize) -> i32 {
     with(|it| state_number(it.stage.people[who].body.motion.expect("a body").state))
 }
 
+extern "win64" fn jumps(actor: usize) -> bool {
+    ask(actor, |body| body.jumps)
+}
+
 extern "win64" fn is_falling(actor: usize) -> bool {
     ask(actor, |body| body.motion.is_some_and(|motion| motion.is_falling))
 }
@@ -1257,8 +1261,7 @@ pub fn prepare(game: &mut Game) {
         (0x1_4047_ffe0, unlock as *const c_void),
         (0x1_40c7_f760, find_explosion as *const c_void),
         (0x1_40c5_8140, join_command as *const c_void),
-        // Whether the player jumps, which is asked before whether they fall.
-        (0x1_40d7_2930, nothing as *const c_void),
+        (0x1_40d7_2930, jumps as *const c_void),
         (0x1_40e7_9ae0, nothing as *const c_void),
         (0x1_40da_9650, nothing as *const c_void),
     ];
@@ -1288,9 +1291,11 @@ const SINGLETONS: [usize; 9] = [
     EXPLOSIONS,
 ];
 
+/// How many lights from magic there are, which the game counts itself.
+pub const LIGHT_COUNT: usize = 0x1_45a6_a490;
+
 /// Gives people what their effects look at.
 pub fn begin(game: &Game, people: &[usize], stage: &Stage) {
-    const LIGHT_COUNT: usize = 0x1_45a6_a490;
     const SPEED: usize = 0x1_4384_57d0;
     const PROCESSES: usize = 0x1_458c_ee98;
     let parts = Parts {

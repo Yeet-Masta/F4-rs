@@ -30,24 +30,25 @@ pub enum Signal {
     WeaponWasPutAway,
 }
 
-pub const ALL: [Signal; 9] = [
-    Signal::Button(true),
-    Signal::Button(false),
-    Signal::Menu,
-    Signal::Aim(true),
-    Signal::Aim(false),
-    Signal::WardWasHit,
-    Signal::Arrival,
-    Signal::WeaponWasChanged,
-    Signal::WeaponWasPutAway,
-];
+/// What effects of a kind hear of, if they hear of anything.
+pub fn of_kind(kind: Archetype) -> &'static [Signal] {
+    match kind {
+        Archetype::Jetpack => &[Signal::Button(true), Signal::Button(true), Signal::Button(false), Signal::Menu],
+        Archetype::SlowTime => &[Signal::Aim(true), Signal::Aim(false)],
+        Archetype::AccumulatingMagnitude => &[Signal::WardWasHit],
+        Archetype::SummonCreature => &[Signal::Arrival],
+        Archetype::EnhanceWeapon => &[Signal::WeaponWasChanged, Signal::WeaponWasPutAway],
+        _ => &[],
+    }
+}
 
 /// Tells the effects of somebody in both, as far as the game would.
 pub fn send(scene: &mut Scene<'_>, signal: Signal, who: usize) {
-    let falls = scene.stage.people[who].body.motion.is_some_and(|motion| motion.is_falling);
+    let body = &scene.stage.people[who].body;
+    let is_in_air = body.jumps || body.motion.is_some_and(|motion| motion.is_falling);
     let is_for_player = matches!(signal, Signal::Button(_) | Signal::Menu | Signal::Aim(_));
     // A button only counts in the air.
-    if is_for_player && scene.stage.player != Some(who) || signal == Signal::Button(true) && !falls {
+    if is_for_player && scene.stage.player != Some(who) || signal == Signal::Button(true) && !is_in_air {
         return;
     }
     let arriving: Vec<EffectKey> = scene.effects[who]

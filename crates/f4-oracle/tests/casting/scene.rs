@@ -626,6 +626,9 @@ impl Theatre {
 
 /// The settings of a scene, which the game gets as well.
 pub fn tuning(game: &Game, seed: u32) -> Tuning {
+    // With less than no places along a way, the game would go round for hours.
+    let limits = (seed..).step_by(1_000_003).map(|seed| game.settings::<effects::Limits>(seed));
+    let limits = limits.into_iter().find(|limits| limits.waypoints >= 0).expect("one in three");
     Tuning {
         costs: Costs::default(),
         resistances: game.settings(seed),
@@ -634,11 +637,11 @@ pub fn tuning(game: &Game, seed: u32) -> Tuning {
         dual_casting: game.settings(seed),
         ingredients: game.settings(seed),
         effects: effects::Tuning {
-            limits: game.settings(0),
+            limits,
             growth: game.settings(seed),
-            locks: game.settings(0),
-            flight: game.settings(0),
-            telekinesis: game.settings(0),
+            locks: game.settings(seed),
+            flight: game.settings(seed),
+            telekinesis: game.settings(seed),
         },
         limits: game.settings(0),
     }
@@ -923,6 +926,7 @@ fn change_body(scene: &mut Scene<'_>, who: usize, random: &mut Random) {
         climb: pick(random, &[0.0, -10.0, 4.0]) * TO_GAME,
         fallen: pick(random, &[0.0, 30.0]),
     });
+    let jumps = one_in(random, 3);
     let sight = pick(random, &[Some(false), Some(false), Some(true), None]);
     let (marker, goal, creature, looked_at) = (person(random), person(random), person(random), person(random));
     let arrival = pick(random, &[Arrival::Loading, Arrival::Shows, Arrival::Shows, Arrival::Over]);
@@ -938,7 +942,7 @@ fn change_body(scene: &mut Scene<'_>, who: usize, random: &mut Random) {
         (person.has_weapon_out, person.has_power_armor, person.is_whole) = (!out, armor, !whole);
         (person.is_ridden, person.is_removed, person.has_process_near) = (ridden, removed, !far);
         (person.can_be_disarmed, person.can_fall, person.can_be_moved) = (!far, !removed, !free);
-        (person.is_human, person.enemy, person.facing) = (!undead, enemy, facing);
+        (person.is_human, person.enemy, person.facing, person.jumps) = (!undead, enemy, facing, jumps);
         (person.weapons, person.motion, person.commander) = (weapons.clone(), motion, commander);
         let around = &mut stage.around;
         (around.marker, around.goal, around.creature, around.looked_at) = (marker, goal, creature, looked_at);

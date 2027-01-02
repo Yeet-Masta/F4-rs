@@ -1168,8 +1168,9 @@ pub fn load(game: &Game, who: usize, saved: &[u8]) {
     let before = with(|it| (it.stage.people.clone(), it.stage.around.clone()));
     // A disguise ends the one before as soon as the game has read it. When everything is loaded there is none.
     with(|it| it.stage.around.disguise = None);
-    // SAFETY: the signatures of the functions of `ActiveEffectList`, and a flag of what holds the forms.
+    // SAFETY: the signatures of the functions of `ActiveEffectList`, a flag of what holds the forms, and a number.
     unsafe {
+        let lights = *game.global::<i32>(theirs::LIGHT_COUNT);
         let is_clearing = *game.global::<usize>(at::FORMS) + IS_CLEARING;
         write(is_clearing, true);
         game.function::<unsafe extern "win64" fn(usize, &mut Loading<'_>)>(LOAD)(list, &mut loading);
@@ -1182,6 +1183,7 @@ pub fn load(game: &Game, who: usize, saved: &[u8]) {
             (it.stage.people, it.stage.around) = before;
             it.set_states();
         });
+        *game.global::<i32>(theirs::LIGHT_COUNT) = lights;
         assert_eq!(loading.position as usize, saved.len());
         theirs::blame_again(list);
         game.function::<unsafe extern "win64" fn(usize, &mut Loading<'_>)>(FINISH)(list, &mut loading);
