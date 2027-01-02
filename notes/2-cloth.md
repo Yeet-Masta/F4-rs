@@ -87,9 +87,11 @@ Bones may be 0.01 units apart, and 0.1 after jumps (0.25 when a bone is followed
 
 After a step, particles may be 0.1 units apart, and more in 3 of 100 frames. Here the game does the work on both sides, and the difference is only what it makes of the rounding of bones.
 
-All of these need the owner's files, so CI does not run them. CI_TESTS
+All of these need the owner's files, so CI does not run them. 18 tests in `f4-physics` and `f4-scene` need nothing, and check made-up cloth with numbers by hand.
 
-PLANTED
+The game's tests (13 in `crates/f4-oracle/tests/cloth/`) take 45 seconds in debug and 18 in release, for all files.
+
+**Planted errors:** 33, one after the other, in the reader, the bones, the modes and the teleport. The tests against the game found 32. The last one, colliders whose speed does not turn when somebody is teleported, is found by `a_teleport_keeps_the_speed` in `f4-physics`. In the game the next step works out their speeds anew, so it changes nothing there.
 
 **Not tested**
 
@@ -114,7 +116,7 @@ There are no rows for `CHANGES.md`.
 
 ## Ledger
 
-Done with `cargo xtask mark -`: MARKS. Still open of the original files of this slice is only `hclClothInstance::addAction` (`0x141ddc850`), for the wind.
+Done with `cargo xtask mark -`: 42 functions are ported and 123 dropped. The rows say how. Still open of the original files of this slice is only `hclClothInstance::addAction` (`0x141ddc850`), for the wind.
 
 ## Slices that should follow
 
