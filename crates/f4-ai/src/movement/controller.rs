@@ -435,3 +435,6 @@ impl<A: Copy> Controller<A> {
         (self.waiting, self.correction) = (None, None);
     }
 }
+
+#[cfg(test)]
+mod tests;
