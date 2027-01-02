@@ -6,12 +6,13 @@ use std::{
     env, fs,
     fs::File,
     path::{Path, PathBuf},
-    sync::{Arc, Mutex, OnceLock},
+    sync::{Arc, Mutex, MutexGuard, OnceLock},
     time::SystemTime,
 };
 
+use f4_core::random::Random;
 use f4_formats::{
-    plugin::{self, Header},
+    plugin::{self, Header, Record, Tag},
     save::{Kind, Save},
 };
 use f4_forms::{
@@ -22,12 +23,21 @@ use f4_gameplay::{
     saved::{Globals, SavedInventory},
     statistics::Statistics,
 };
-use f4_oracle::data;
+use f4_oracle::{
+    data,
+    game::{Game, game},
+    shading::Memory,
+};
 use f4_save::{
-    ChangedForm, FormNumbers, Part, PartContents, Reader, ReferenceChanges, SavedPlugins, Writer,
-    cell::{CellChanges, SkyCell},
+    ChangedActor, ChangedForm, ChangedObject, ChangedReference, Extra, FormNumbers, ObjectChanges, Part, PartContents,
+    Reader, ReferenceChanges, SavedPlugins, Text, Writer,
+    actor::{LastThought, OnlyActor},
+    cell::{CellChanges, CellFlags, ChangedCell, SkyCell},
+    extra::{ChangedName, Essential, Lock, NameSource, Override},
     location::EncounterZoneChanges,
     quest::GlobalValue,
+    reference::{ACTOR_EXTRA, ChangedPlace, FormFlags, Place},
+    sky::{Sky, Weather},
 };
 use f4_world::{
     Reference, References,
@@ -278,7 +288,7 @@ impl World {
                 ChangedForm::Actor(actor) => actor.place.place,
                 other => panic!("{other:?} is no reference"),
             };
-            let Some(f4_save::reference::Place::Near(position)) = place else { continue };
+            let Some(Place::Near(position)) = place else { continue };
             if self.saved_references.is_waiting(id) {
                 let square = square_at(Vec3::from(position.position).truncate());
                 *places.entry((position.location, square)).or_insert(0) += 1;
@@ -538,5 +548,403 @@ fn inventories_go_into_the_game_and_back() {
         }
         println!("{stacks} stacks with these kinds of extra data: {kinds:x?}");
         assert!(stacks > 500);
+    }
+}
+
+/// The game, with an object for the save that it loads.
+struct Original {
+    game: MutexGuard<'static, Game>,
+    /// The `BGSSaveLoadGame` and the `BGSSaveLoadManager`, which functions ask about the state of loading.
+    _objects: [Box<Memory>; 2],
+}
+
+/// The version of the layout that the last versions of the game write.
+const LAYOUT: u8 = 68;
+
+impl Original {
+    fn new() -> Self {
+        /// `pSaveLoadGame` and `pSaveLoadManager`.
+        const SAVE: usize = 0x1_45a7_3360;
+        const MANAGER: usize = 0x1_45a7_35c8;
+        /// Where a `BGSSaveLoadGame` has the version of the layout.
+        const LAYOUT_OF_SAVE: usize = 0x364;
+
+        let game = game();
+        let (mut save, manager) = (Memory::new(), Memory::new());
+        // SAFETY: the constructor fills an object that is large enough. Both stay as long as the game is used.
+        unsafe {
+            game.function::<unsafe extern "win64" fn(*const Memory)>(0x1_40cd_b990)(&raw const *save);
+            game.global::<*const Memory>(SAVE).write(&raw const *save);
+            game.global::<*const Memory>(MANAGER).write(&raw const *manager);
+        }
+        save.set(LAYOUT_OF_SAVE, LAYOUT);
+        Self { game, _objects: [save, manager] }
+    }
+
+    /// Lets a `LoadGame` of the game read these bytes for an object that is at an address. All of them have to be read.
+    fn load(&self, function: usize, object: usize, changes: u32, data: &[u8]) {
+        /// Where a `BGSLoadFormBuffer` has its position, and the bits of the form.
+        const POSITION: usize = 0x24;
+        const CHANGES: usize = 0x40;
+        const LAYOUT_OF_FORM: usize = 0x4b;
+        let mut buffer = Memory::new();
+        // SAFETY: the constructor fills an object that is large enough, and the signature is that of each `LoadGame`.
+        // The buffer has the data and its length.
+        unsafe {
+            self.game.function::<unsafe extern "win64" fn(*mut Memory)>(0x1_4012_3f00)(&raw mut *buffer);
+            buffer.set(0x08, data.as_ptr());
+            buffer.set(0x20, data.len() as u32);
+            buffer.set(CHANGES, changes);
+            buffer.set(LAYOUT_OF_FORM, LAYOUT);
+            self.game.function::<unsafe extern "win64" fn(usize, *mut Memory)>(function)(object, &raw mut *buffer);
+        }
+        assert_eq!(buffer.get::<u32>(POSITION) as usize, data.len(), "the game read another number of bytes");
+    }
+
+    /// The bytes that a `SaveGame` of the game writes about an object.
+    fn save(&self, function: usize, object: usize, changes: u32) -> Vec<u8> {
+        /// Where a `BGSSaveFormBuffer` has the bits of the form.
+        const CHANGES: usize = 0x1b;
+        let bytes = vec![0_u8; 0x1000];
+        let mut buffer = Memory::new();
+        // SAFETY: as above. The buffer has more room than is needed, so the game does not look for more.
+        unsafe {
+            self.game.function::<unsafe extern "win64" fn(*mut Memory)>(0x1_40d0_9300)(&raw mut *buffer);
+            buffer.set(0x08, bytes.as_ptr());
+            buffer.set(0x10, bytes.len() as u32);
+            buffer.set(0x14, 0_u32);
+            buffer.set(CHANGES, changes);
+            self.game.function::<unsafe extern "win64" fn(usize, *mut Memory)>(function)(object, &raw mut *buffer);
+            let length = buffer.get::<u32>(0x14) as usize;
+            std::slice::from_raw_parts(buffer.get::<*const u8>(0x08), length).to_vec()
+        }
+    }
+
+    /// Makes a list of extra data that is empty.
+    fn extra_data(&self) -> usize {
+        let list = Box::leak(Memory::new()).address();
+        // SAFETY: the constructor of `ExtraDataList`, which fills an object that is large enough.
+        unsafe { self.game.function::<unsafe extern "win64" fn(usize)>(0x1_4008_0750)(list) };
+        list
+    }
+}
+
+/// `ExtraDataList::LoadGame` and `SaveGame`.
+const LOAD_EXTRA: usize = 0x1_4009_d540;
+const SAVE_EXTRA: usize = 0x1_4009_bfa0;
+
+/// Somebody of a plugin with these changes, of whom nothing is said but this extra data.
+fn somebody(id: FormId, changes: ReferenceChanges, extra: Option<Vec<Extra>>) -> SavedReference {
+    let last = LastThought { hour: -1.0, day: 0 };
+    let actor = ChangedActor {
+        place: ChangedPlace { place: None, physics: None },
+        attention: None,
+        flags: 0,
+        reference: ChangedReference { extra, ..ChangedReference::default() },
+        actor: Some(OnlyActor::Thinking { last, unread: Vec::new() }),
+    };
+    SavedReference { id, changes, contents: ChangedForm::Actor(Box::new(actor)) }
+}
+
+/// A list of extra data as a save has it.
+fn list_bytes(extra: Vec<Extra>) -> Vec<u8> {
+    let mut numbers = FormNumbers::default();
+    let mut writer = Writer::new(&mut numbers);
+    let reference = ChangedReference { extra: Some(extra), ..ChangedReference::default() };
+    let place = ChangedPlace { place: None, physics: None };
+    ChangedForm::Object(Box::new(ChangedObject { place, reference })).write(&mut writer);
+    writer.finish()
+}
+
+fn read_list(data: &[u8]) -> Vec<Extra> {
+    let numbers = FormNumbers::default();
+    let reader = Reader::new(data, &numbers, LAYOUT);
+    ChangedObject::read(FormId(0x0100_0800), ReferenceChanges::GAME_ONLY, reader).unwrap().reference.extra.unwrap()
+}
+
+/// Extra data without forms, as the game finds none in this test. Each kind is there once at most.
+fn some_extra(name_flags: u16, random: &mut Random) -> Vec<Extra> {
+    let mut number = || random.between(0.01, 0.99);
+    let [health, charge, time] = [number(), number(), number() * 100.0];
+    let mut word = || random.below(1000);
+    let [count, rounds, rank, tries, list, outfit, level] = [(); 7].map(|()| word());
+    let answers = [None, Some(true), Some(false)];
+    let [essential, protected] = [(); 2].map(|()| Override(answers[random.below(3) as usize]));
+    let name = ["Lucky", "Old Faithful", "x"][random.below(3) as usize];
+    let all = [
+        Extra::Count(2 + count as u16),
+        Extra::Health(health),
+        Extra::Charge(charge),
+        Extra::TimeLeft(time),
+        Extra::Ammo(rounds),
+        Extra::LeveledItem(1 + list),
+        Extra::Outfit(FormId(1 + outfit)),
+        Extra::Favorite(random.below(12) as i8 - 1),
+        Extra::NotWearable(()),
+        Extra::OwnerRank(rank as i32 - 500),
+        Extra::Lock(Lock { level: level as u8, flags: random.below(8) as u8, key: FormId(0), tries }),
+        Extra::Ghost(true),
+        Extra::Name(ChangedName {
+            source: NameSource::Given(Text(name.as_bytes().into())),
+            flags: name_flags,
+            replacements: Vec::new(),
+        }),
+    ];
+    let mut chosen: Vec<_> = all.into_iter().filter(|_| random.below(2) == 0).collect();
+    if (essential, protected) != (Override(None), Override(None)) {
+        chosen.push(Extra::Essential(Essential { is_essential: essential, is_protected: protected }));
+    }
+    // In any order.
+    for place in (1..chosen.len()).rev() {
+        chosen.swap(place, random.below(place as u32 + 1) as usize);
+    }
+    chosen
+}
+
+/// Two saves are loaded one after the other, and then somebody saves: the game and the world have the same extra data
+/// each time. What the second save could say and does not is gone in both.
+#[test]
+#[ignore = "needs the game's executable"]
+fn extra_data_changes_as_in_the_game() {
+    const SOMEBODY: FormId = FormId(0x0000_0900);
+    let original = Original::new();
+    let order = LoadOrder::new(vec![found("Fallout4.esm")], &[], "").unwrap();
+    let plugins = SavedPlugins::new(&[b"Fallout4.esm"], &[], &order);
+    let forms = Forms::default();
+    let mut random = Random::new(7);
+    let (mut saved_kinds, mut gone, mut stayed) = (BTreeMap::<u8, usize>::new(), 0, 0);
+    for _ in 0..3000 {
+        let list = original.extra_data();
+        let (mut cells, mut references) = (Cells::default(), References::default());
+        let key = references.add(Reference::actor(SOMEBODY)).unwrap();
+        let mut before = Vec::new();
+        // The game adds the bits of a name to those that were there. It takes the name away before it loads another save.
+        let name_flags = random.below(2) as u16;
+        for _ in 0..3 {
+            let changes = ReferenceChanges::from_bits_retain(random.below(u32::MAX) & random.below(u32::MAX));
+            // Inventories and blocks would need their part.
+            let changes = changes & WITH_EXTRA | ReferenceChanges::GAME_ONLY;
+            // A save only has what its changes ask for.
+            let mut extra = some_extra(name_flags, &mut random);
+            extra.retain(|extra| extra.changes() & changes.bits() != 0);
+            original.load(LOAD_EXTRA, list, changes.bits(), &list_bytes(extra.clone()));
+
+            let clock = Clock { hours: 1, is_cleared: &|_| false, factors: None };
+            let game = &mut cells::Game { references: &mut references, forms: &forms, clock };
+            let mut loading = Loading { cells: &mut cells, game, sky: &[], plugins: &plugins };
+            let (saved, changed) = SavedReferences::load([somebody(SOMEBODY, changes, Some(extra))], &mut loading);
+            assert_eq!(changed, [key]);
+
+            // All that there is, and then only what these changes ask for.
+            for changes in [ReferenceChanges::all(), changes] {
+                let mut theirs = read_list(&original.save(SAVE_EXTRA, list, changes.bits()));
+                references.get_mut(key).unwrap().changes = changes - NEEDS_MORE;
+                let ours = saved.saved(&cells, &references, |_| None).references.remove(0);
+                let ChangedForm::Actor(ours) = ours.contents else { panic!("no actor") };
+                let mut ours = ours.reference.extra.unwrap();
+                ours.sort_by_key(Extra::number);
+                theirs.sort_by_key(Extra::number);
+                assert_eq!(ours, theirs, "{changes:?}");
+                theirs.iter().for_each(|extra| *saved_kinds.entry(extra.number()).or_default() += 1);
+                if changes == ReferenceChanges::all() {
+                    let kinds: Vec<_> = theirs.iter().map(Extra::number).collect();
+                    gone += before.iter().filter(|kind| !kinds.contains(kind)).count();
+                    stayed += before.iter().filter(|kind| kinds.contains(kind)).count();
+                    before = kinds;
+                }
+            }
+            references.get_mut(key).unwrap().changes = changes;
+        }
+    }
+    println!("{gone} things were gone and {stayed} stayed; saved: {saved_kinds:x?}");
+    assert!(gone > 1000 && stayed > 1000);
+    assert!(saved_kinds.len() > 13 && saved_kinds.values().all(|&count| count > 100), "{saved_kinds:x?}");
+}
+
+/// The changes that say something about extra data. What items have is saved for people too, as the same bit says whether
+/// they live.
+const WITH_EXTRA: ReferenceChanges = ACTOR_EXTRA.union(ReferenceChanges::from_bits_retain(ObjectChanges::ITEM.bits()));
+
+/// Changes that need something that nobody has here.
+const NEEDS_MORE: ReferenceChanges = ReferenceChanges::INVENTORY
+    .union(ReferenceChanges::LEVELED_INVENTORY)
+    .union(ReferenceChanges::MOVED)
+    .union(ReferenceChanges::MOVED_BY_PHYSICS)
+    .union(ReferenceChanges::ANIMATION)
+    .union(ReferenceChanges::CELL)
+    .union(ReferenceChanges::PROMOTED);
+
+/// A plugin that is only known by its name.
+fn found(name: &str) -> Found {
+    Found {
+        name: name.to_owned(),
+        written: SystemTime::UNIX_EPOCH,
+        header: Header { version: 1.0, ..Header::default() },
+    }
+}
+
+/// What a script says about who can be killed is in the next save, also if it is a no.
+#[test]
+#[ignore = "needs the game's executable"]
+fn a_no_is_not_a_yes() {
+    /// `ExtraDataList::OverrideEssential` and `OverrideProtected`.
+    const OVERRIDES: [usize; 2] = [0x1_4009_b980, 0x1_4009_ba30];
+    let original = Original::new();
+    for (essential, protected) in [(None, Some(false)), (Some(false), None), (Some(true), Some(false))] {
+        let list = original.extra_data();
+        for (function, answer) in OVERRIDES.into_iter().zip([essential, protected]) {
+            if let Some(answer) = answer {
+                // SAFETY: the signature of both.
+                unsafe { original.game.function::<unsafe extern "win64" fn(usize, bool)>(function)(list, answer) };
+            }
+        }
+        let data = original.save(SAVE_EXTRA, list, ReferenceChanges::GAME_ONLY.bits());
+        let expected = Essential { is_essential: Override(essential), is_protected: Override(protected) };
+        assert_eq!(read_list(&data), [Extra::Essential(expected.clone())]);
+        assert_eq!(list_bytes(vec![Extra::Essential(expected)]), data);
+    }
+}
+
+/// Which flags of a form a save changes, for references and for cells.
+#[test]
+#[ignore = "needs the game's executable"]
+fn the_same_flags_change() {
+    /// `TESForm::LoadGame`, and that of cells and their `SaveGame`.
+    const LOAD_FORM: usize = 0x1_4015_2a90;
+    const LOAD_CELL: usize = 0x1_403c_0ae0;
+    const SAVE_CELL: usize = 0x1_403c_0a00;
+    /// Where a form has the flags of its record, and a cell its own.
+    const FLAGS: usize = 0x10;
+    const CELL_FLAGS: usize = 0x40;
+
+    let original = Original::new();
+    let plugins = SavedPlugins::default();
+    let mut random = Random::new(3);
+    let object = original.game.create_form(Tag(*b"REFR")).unwrap();
+    let cell = original.game.create_form(Tag(*b"CELL")).unwrap();
+    for _ in 0..2000 {
+        // What is deleted leaves the world, and what is always there is not a matter of the save alone.
+        let [old, saved] = [(); 2].map(|()| random.below(u32::MAX) & !Record::DELETED);
+        let changes = ReferenceChanges::FORM_FLAGS;
+        // SAFETY: the flags of a form are there.
+        unsafe { ((object.address + FLAGS) as *mut u32).write(old) };
+        original.load(LOAD_FORM, object.address, changes.bits(), &[&saved.to_le_bytes()[..], &[0; 2]].concat());
+
+        let (mut cells, mut references) = (Cells::default(), References::default());
+        let mut reference = Reference::object(FormId(0x900));
+        reference.flags = old;
+        let key = references.add(reference).unwrap();
+        let clock = Clock { hours: 1, is_cleared: &|_| false, factors: None };
+        let game = &mut cells::Game { references: &mut references, forms: &Forms::default(), clock };
+        let form_flags = Some(FormFlags { record: saved, game: 0 });
+        let place = ChangedPlace { place: None, physics: None };
+        let reference = ChangedReference { form_flags, ..ChangedReference::default() };
+        let contents = ChangedForm::Object(Box::new(ChangedObject { place, reference }));
+        let saved = SavedReference { id: FormId(0x900), changes, contents };
+        SavedReferences::load([saved], &mut Loading { cells: &mut cells, game, sky: &[], plugins: &plugins });
+        // SAFETY: as above.
+        assert_eq!(references.get(key).unwrap().flags, unsafe { object.get::<u32>(FLAGS) });
+
+        // A cell, whose flags are in two places of the game.
+        let [old, saved] = [(); 2].map(|()| random.below(u32::MAX) as u16);
+        let forms = forms_with_cell(FormId(0x901), old);
+        let old = forms.cells.get(FormId(0x901)).unwrap().data.flags;
+        // SAFETY: the flags of a cell are there.
+        unsafe { ((cell.address + CELL_FLAGS) as *mut u16).write(old) };
+        original.load(LOAD_CELL, cell.address, CellChanges::FLAGS.bits(), &saved.to_le_bytes());
+        let mut cells = Cells::default();
+        let contents = ChangedCell { flags: Some(CellFlags::from_bits_retain(saved)), ..ChangedCell::default() };
+        let saved = SavedCell { id: FormId(0x901), changes: CellChanges::FLAGS, contents };
+        let mut saved_cells = SavedCells::default();
+        saved_cells.load([saved], &mut cells.states, &forms);
+        let ours = cells.states.get(Link::new(FormId(0x901))).unwrap().flags;
+        // SAFETY: as above.
+        assert_eq!(ours, unsafe { cell.get::<u16>(CELL_FLAGS) });
+        let theirs = original.save(SAVE_CELL, cell.address, CellChanges::FLAGS.bits());
+        let ours = saved_cells.saved(&cells, &forms, &mut Vec::new());
+        assert_eq!(ours[0].contents.flags.unwrap().bits().to_le_bytes(), *theirs);
+    }
+}
+
+/// A plugin with a cell that has these flags.
+fn forms_with_cell(id: FormId, flags: u16) -> Forms {
+    let record = |tag: &[u8; 4], id: u32, data: &[u8]| {
+        let size = (data.len() as u32).to_le_bytes();
+        [&tag[..], &size, &[0; 4], &id.to_le_bytes(), &[0; 4], &131_u16.to_le_bytes(), &[0; 2], data].concat()
+    };
+    let field = |tag: &[u8; 4], data: &[u8]| [&tag[..], &(data.len() as u16).to_le_bytes(), data].concat();
+    let cell = record(b"CELL", id.0, &field(b"DATA", &flags.to_le_bytes()));
+    let header = field(b"HEDR", &[&1.0_f32.to_le_bytes()[..], &[0; 8]].concat());
+    let size = (cell.len() as u32 + 24).to_le_bytes();
+    let group = [b"GRUP", &size[..], b"CELL", &[0; 12], &cell].concat();
+    let data = [record(b"TES4", 0, &header), group].concat();
+    let order = LoadOrder::new(vec![found("Fallout4.esm")], &[], "").unwrap();
+    let mut forms = Forms::default();
+    forms.load(&order.plugins()[0], &data, None).unwrap();
+    forms
+}
+
+/// The numbers of the weather mean the same in the game's `Sky`, and it writes the same bytes.
+#[test]
+#[ignore = "needs the game's executable"]
+fn the_sky_is_loaded_and_saved_alike() {
+    /// `Sky::LoadGame` and `SaveGame`.
+    const LOAD: usize = 0x1_4065_4d70;
+    const SAVE: usize = 0x1_4065_4a90;
+    /// Fields of a `Sky`, as `tests/sky` uses them too.
+    const HOUR: usize = 0x358;
+    const BEGAN: usize = 0x35c;
+    const PROGRESS: usize = 0x360;
+    const HURRIED_FROM: usize = 0x390;
+    const FLAGS: usize = 0x394;
+    /// Flags: something new, set from outside, hurried, at once, and to choose again.
+    const MEANINGS: [u32; 5] = [1, 1 << 1, 1 << 3, 1 << 4, 1 << 21];
+    /// Two weathers are there. Here there is none, as the game finds no forms.
+    const IS_CHANGING: u32 = 1 << 22;
+
+    let original = Original::new();
+    let mut random = Random::new(5);
+    for _ in 0..500 {
+        let flags = random.below(u32::MAX) & !IS_CHANGING;
+        let mut number = || random.between(0.0, 24.0);
+        let hurried_from = if flags & MEANINGS[2] == 0 { 0.0 } else { number() };
+        let sky = Sky {
+            climate: FormId(0),
+            weather: FormId(0),
+            last_weather: FormId(0),
+            default_weather: FormId(0),
+            forced_weather: FormId(0),
+            region: FormId(0),
+            hour: number(),
+            last_update: number(),
+            transition: number(),
+            flags,
+            acceleration_start: hurried_from,
+            water_fog: [(); 3].map(|()| number()),
+            fog_height: number(),
+            fog_power: number(),
+            mode: 3,
+        };
+        let mut numbers = FormNumbers::default();
+        let mut writer = Writer::new(&mut numbers);
+        let saved = Weather { sky, effect: None, last_effect: None };
+        PartContents::Weather(Box::new(saved.clone())).write(&mut writer);
+        let data = writer.finish();
+
+        let theirs = Memory::new();
+        original.load(LOAD, theirs.address(), 0, &data);
+        let (ours, rest) = SkyRest::load(saved);
+        let their_flags: u32 = theirs.get(FLAGS);
+        let meanings =
+            [ours.is_new, ours.was_set, ours.hurried_from.is_some(), ours.changes_at_once, ours.chooses_again];
+        assert_eq!(meanings, MEANINGS.map(|bit| their_flags & bit != 0));
+        let numbers = [ours.began, ours.progress, ours.hurried_from.unwrap_or(0.0)];
+        assert_eq!(numbers, [BEGAN, PROGRESS, HURRIED_FROM].map(|field| theirs.get::<f32>(field)));
+
+        let mut numbers = FormNumbers::default();
+        let mut writer = Writer::new(&mut numbers);
+        PartContents::Weather(Box::new(rest.saved(&ours, theirs.get(HOUR)))).write(&mut writer);
+        assert_eq!(writer.finish(), data);
+        assert_eq!(original.save(SAVE, theirs.address(), 0), data);
     }
 }

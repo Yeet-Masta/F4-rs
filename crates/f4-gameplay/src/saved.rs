@@ -8,5 +8,7 @@
 
 mod globals;
 mod inventory;
+#[cfg(test)]
+mod tests;
 
 pub use self::{globals::Globals, inventory::SavedInventory};

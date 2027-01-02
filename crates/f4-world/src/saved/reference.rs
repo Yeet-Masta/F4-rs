@@ -22,9 +22,12 @@ use crate::{
     cells::{CellRecords, Place, reset::is_created},
 };
 
-/// The flags of a record that a save changes for something without a model: whether it is deleted or disabled, and two
-/// whose meaning is not known.
-const CHANGING_FLAGS: u32 = Record::DELETED | 1 << 6 | Reference::DISABLED | 1 << 16;
+/// The flags of a record that a save changes, if it has any: among others whether something is deleted or disabled. What
+/// most of them mean is not known.
+const CHANGING_FLAGS: u32 = Record::DELETED | Reference::DISABLED | ONLY_COMES | 0x0091_2040;
+
+/// The one of them that only comes and never goes. What it means is not known.
+const ONLY_COMES: u32 = 1 << 22;
 
 /// Where a save has its references: those that are somewhere else than their records say, or that the game made.
 const ELSEWHERE: ReferenceChanges = ReferenceChanges::CELL.union(ReferenceChanges::PROMOTED);
@@ -133,7 +136,7 @@ impl References {
         if let Some(reference) = self.get_mut(key) {
             reference.changes = changes;
             if let Some(flags) = &form_flags {
-                reference.flags = reference.flags & !CHANGING_FLAGS | flags.record & CHANGING_FLAGS;
+                reference.flags = reference.flags & (!CHANGING_FLAGS | ONLY_COMES) | flags.record & CHANGING_FLAGS;
             }
             if let Some(place) = &place.place {
                 let (position, flags) = position(place);
