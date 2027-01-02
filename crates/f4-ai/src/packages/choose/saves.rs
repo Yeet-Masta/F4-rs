@@ -47,8 +47,8 @@ mod parts {
 impl<S> Errand<S> {
     /// Writes a package that somebody has, or that they have none.
     ///
-    /// Saves have more for somebody who escorts, patrols, guards or shoots for a package of an older kind. That is not
-    /// kept here yet, and the save says that there is none.
+    /// The game keeps more for [some](Kind::keeps_more) packages that it makes. That is not here yet, so the save says
+    /// that they have none, and they look for another one after loading.
     pub fn save<K: Keeper<State = S>>(
         errand: Option<&Self>,
         forms: &Forms,
@@ -56,15 +56,19 @@ impl<S> Errand<S> {
         world: &impl Surroundings,
         writer: &mut Writer<'_>,
     ) {
-        let Some(errand) = errand else { return writer.form(FormId(0)) };
+        let keeps_more = |errand: &&Self| made_kind(errand).is_some_and(Kind::keeps_more);
+        let Some(errand) = errand.filter(|errand| !keeps_more(errand)) else { return writer.form(FormId(0)) };
         writer.form(errand.package.id());
         if let Chosen::Made(made) = &errand.package {
             writer.bytes(made.package.kind.to_le_bytes());
             made.save(writer);
         }
-        let kind = if errand.doing.is_some() { Kind::Custom.number() } else { NONE };
+        // What was kept of another package does not belong there. The original would crash.
+        let has_steps = !matches!(&errand.package, Chosen::Made(made) if matches!(made.content, Content::Older(_)));
+        let doing = errand.doing.as_ref().filter(|_| has_steps);
+        let kind = if doing.is_some() { Kind::Custom.number() } else { NONE };
         writer.bytes(kind.to_le_bytes());
-        if let Some(doing) = &errand.doing {
+        if let Some(doing) = doing {
             let record = errand.package.package(forms);
             writer.bytes(record.map_or(0, |package| u32::from(package.version)).to_le_bytes());
             let original = match &errand.package {
@@ -91,7 +95,7 @@ impl<S> Errand<S> {
     ///
     /// # Errors
     ///
-    /// If the data is broken, or has more for a package of an older kind, which is not read yet.
+    /// If the data is broken, or has a package of a kind that [keeps more](Kind::keeps_more).
     pub fn load<K: Keeper<State = S>>(
         forms: &Forms,
         keeper: &K,
@@ -130,6 +134,31 @@ impl<S> Errand<S> {
         let step = step.min(last_step_of(&package));
         let is_there = package.package(forms).is_some();
         Ok(is_there.then_some(Self { package, manner, doing, step, since, target }))
+    }
+}
+
+/// The kind of a package that the game made.
+fn made_kind<S>(errand: &Errand<S>) -> Option<Kind> {
+    if let Chosen::Made(made) = &errand.package { Kind::from_number(made.package.kind) } else { None }
+}
+
+impl Kind {
+    /// Whether the game keeps more in saves for somebody who does a package of this kind that it made, such as whom they
+    /// run away from. Nothing here has it.
+    pub const fn keeps_more(self) -> bool {
+        matches!(
+            self,
+            Self::Alarm
+                | Self::Dialogue
+                | Self::Escort
+                | Self::Flee
+                | Self::Guard
+                | Self::InGameDialogue
+                | Self::Patrol
+                | Self::Spectator
+                | Self::Trespass
+                | Self::UseWeapon
+        )
     }
 }
 
@@ -217,6 +246,9 @@ impl MadePackage {
 
         let has: u8 = reader.read()?;
         let kind = Kind::from_number(kind).ok_or_else(|| invalid(format!("there is no kind {kind} of packages")))?;
+        if kind.keeps_more() {
+            return Err(invalid(format!("what the game keeps for a package of the kind {kind:?}")));
+        }
         // One with steps has nothing but these.
         let mut older = if kind == Kind::Custom { None } else { Older::new(kind) };
         let mut place = None;

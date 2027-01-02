@@ -190,8 +190,8 @@ impl<S> Errands<S> {
         }
         self.set_target(before.target, world.closeness());
         self.marks = self.marks & Marks::HAS_PLAYED | before.marks;
-        // As in the original, this can be of another package, if `before` itself had no steps. Then it does no harm, and
-        // is stopped with this one.
+        // As in the original, this can be of another package, if `before` itself had no steps. It is stopped
+        // with this one.
         if let Some(doing) = self.before_doing.take()
             && let Some(errand) = &mut self.current
         {

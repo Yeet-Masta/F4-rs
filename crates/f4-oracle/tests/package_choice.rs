@@ -24,7 +24,10 @@ use f4_ai::packages::{
         kind::{Action, Kind, Parts},
         schedule::{self, Weekday},
     },
-    tree::{Progress, saves},
+    tree::{
+        Progress,
+        saves::{Keeper, Remembered},
+    },
 };
 use f4_core::random::Random;
 use f4_formats::plugin::{self, Fields, GroupKind, Item, Items, Tag};
@@ -289,6 +292,10 @@ mod stand_ins {
     pub extern "win64" fn number_at_place(_: Object, place: u32) -> u32 {
         if place == 0 { 0 } else { SAVED.with_borrow(|saved| saved[place as usize - 1]) }
     }
+    /// A number for a form that the game makes while it loads.
+    pub extern "win64" fn new_number(_: Object) -> u32 {
+        0xff10_0000
+    }
     pub extern "win64" fn add_change(_: Object, _: u32) -> bool {
         true
     }
@@ -385,6 +392,7 @@ fn made_up_game() -> MutexGuard<'static, Game> {
         (0x1_40cd_b160, it::place_of_number as *const c_void),
         (0x1_40cd_b310, it::number_at_place as *const c_void),
         (0x1_4015_2950, it::add_change as *const c_void),
+        (0x1_4011_5740, it::new_number as *const c_void),
         // What does nothing here, or finds nothing.
         (0x1_4015_29b0, it::nothing as *const c_void),
         (0x1_4048_1000, it::nothing as *const c_void),
@@ -403,6 +411,8 @@ fn made_up_game() -> MutexGuard<'static, Game> {
         (0x1_40e6_fbc0, it::nothing as *const c_void),
         (0x1_4058_d890, it::nothing as *const c_void),
         (0x1_4089_e260, it::nothing as *const c_void),
+        (0x1_40cd_9da0, it::nothing as *const c_void),
+        (0x1_40cd_e190, it::nothing as *const c_void),
     ];
     let mut game = game();
     static ONCE: Once = Once::new();
@@ -619,6 +629,158 @@ const ACTION: usize = 0xc0;
 /// Where a person has the lists for special moments.
 const OVERRIDES: usize = 0x1c0;
 
+/// The numbers of references, which is all that a save wants to know of the world here.
+struct Numbers<'a>(&'a References);
+
+impl places::Surroundings for Numbers<'_> {
+    fn reference(&self, id: FormId) -> Option<ReferenceKey> {
+        self.0.key(id)
+    }
+    fn id(&self, reference: ReferenceKey) -> Option<FormId> {
+        self.0.get(reference).map(Reference::id)
+    }
+    fn presence(&self, _: ReferenceKey) -> Option<Presence> {
+        None
+    }
+    fn linked(&self, _: ReferenceKey, _: Option<Link<Keyword>>) -> Option<ReferenceKey> {
+        unreachable!()
+    }
+    fn origin(&self, _: ReferenceKey) -> Option<Spot> {
+        unreachable!()
+    }
+    fn package_start(&self, _: ReferenceKey) -> Spot {
+        unreachable!()
+    }
+    fn alias(&self, _: Link<Quest>, _: u32) -> Option<ReferenceKey> {
+        unreachable!()
+    }
+    fn alias_member(&self, _: Link<Quest>, _: u32, _: u32) -> Option<ReferenceKey> {
+        unreachable!()
+    }
+    fn alias_marker(&self, _: Link<Quest>, _: u32) -> Option<ReferenceKey> {
+        unreachable!()
+    }
+    fn space(&self, _: Link<Cell>) -> Option<Space> {
+        unreachable!()
+    }
+    fn entrance(&self, _: Link<Cell>) -> Vec3 {
+        unreachable!()
+    }
+    fn land(&self, _: Link<World>) -> Link<World> {
+        unreachable!()
+    }
+    fn ground(&self, _: ReferenceKey, _: Vec3, _: f32, _: f32) -> Option<Vec3> {
+        unreachable!()
+    }
+    fn is_in_trigger(&self, _: ReferenceKey, _: ReferenceKey) -> Option<bool> {
+        unreachable!()
+    }
+}
+
+/// What is kept of steps here is only a number, which has no place in saves: how steps are saved has tests of its own.
+struct NoSteps;
+
+impl Keeper for NoSteps {
+    type State = u32;
+
+    fn kind(&self, _: &u32) -> Remembered {
+        unreachable!()
+    }
+    fn save(&self, _: &u32, _: &mut Writer<'_>) {
+        unreachable!()
+    }
+    fn load(&self, _: Remembered, _: &mut Reader<'_>) -> f4_formats::Result<u32> {
+        unreachable!()
+    }
+}
+
+/// Lets the game write something into a save. Before, the list of numbers is empty.
+fn written(action: impl FnOnce(Object)) -> Vec<u8> {
+    const SIZE: usize = 0x1_0000;
+    extern "win64" fn form(buffer: Object) -> Object {
+        read(buffer, 0x28)
+    }
+    thread_local!(static CLASS: Object = {
+        let class = room(0x10);
+        write(class, 8, (form as *const c_void).expose_provenance());
+        write(class, 0x18, (stand_ins::nothing as *const c_void).expose_provenance());
+        class
+    });
+    SAVED.take();
+    let (mut data, buffer) = (vec![0_u8; SIZE], [0_u64; 10]);
+    let buffer = (&raw const buffer).expose_provenance();
+    write(buffer, 0, CLASS.with(|&class| class));
+    write(buffer, 8, data.as_mut_ptr().expose_provenance());
+    write(buffer, 0x10, SIZE as u32);
+    action(buffer);
+    data.truncate(read::<u32>(buffer, 0x14) as usize);
+    data
+}
+
+impl Both<'_> {
+    /// Checks that the packages that somebody has are the same in a save, and that both read them again. Returns how
+    /// many these were.
+    fn save(&self) -> u32 {
+        const SAVE: usize = 0x1_40e2_1c20;
+        const LOAD: usize = 0x1_40e2_1e90;
+        const MAKE_ERRAND: usize = 0x1_40e2_1720;
+        const POSITION: usize = 0x24;
+
+        let world = Numbers(&self.references);
+        let forms = &self.theirs.records.forms;
+        let pairs = [
+            (&self.errands.current, self.process + field::CURRENT),
+            (&self.errands.interruption, self.near + field::INTERRUPTION),
+        ];
+        let mut count = 0;
+        for (ours, theirs) in pairs {
+            let has_begun = |errand: &Errand<u32>| errand.doing.as_ref().is_some_and(|doing| doing.progress.is_some());
+            // Whom people run away from and the like is not here yet. And the game crashes if an older package has what was
+            // kept of another one.
+            let keeps_more = |errand: &Errand<u32>| {
+                let kind = Kind::from_number(errand.package.package(forms).unwrap().kind).unwrap();
+                kind.keeps_more() || kind != Kind::Custom && errand.doing.is_some()
+            };
+            if ours.as_ref().is_some_and(|errand| has_begun(errand) || keeps_more(errand)) {
+                continue;
+            }
+            let bytes = written(|buffer| call!(self.game, SAVE, fn(Object, Object), theirs, buffer));
+            let their_numbers: Vec<_> = SAVED.with_borrow(|saved| saved.iter().copied().map(FormId).collect());
+            let save = |errand: Option<&Errand<u32>>| {
+                let mut numbers = FormNumbers::default();
+                let mut writer = Writer::new(&mut numbers);
+                Errand::save(errand, forms, &NoSteps, &world, &mut writer);
+                (writer.finish(), numbers)
+            };
+            let (our_bytes, numbers) = save(ours.as_ref());
+            assert_eq!(our_bytes, bytes, "{ours:?}");
+            assert_eq!(numbers.numbers(), their_numbers);
+
+            let mut reader = Reader::new(&bytes, &numbers, 68);
+            let again = Errand::load(forms, &NoSteps, &world, &mut reader).unwrap();
+            reader.finish().unwrap();
+            assert_eq!(again.is_some(), ours.is_some());
+            assert_eq!(save(again.as_ref()).0, bytes, "{ours:?}");
+
+            let (loaded, buffer) = (room(6), [0_u64; 10]);
+            call!(self.game, MAKE_ERRAND, fn(Object) -> Object, loaded);
+            let buffer = (&raw const buffer).expose_provenance();
+            write(buffer, 8, bytes.as_ptr().expose_provenance());
+            write(buffer, 0x20, bytes.len() as u32);
+            call!(self.game, LOAD, fn(Object, Object), loaded, buffer);
+            assert_eq!(read::<u32>(buffer, POSITION) as usize, bytes.len(), "the game reads another length");
+            if let Some(ours) = ours {
+                // One that the game makes again has another number.
+                write(read(loaded, 8), 0x14, ours.package.id().0);
+                count += 1;
+            }
+            let their_bytes = written(|buffer| call!(self.game, SAVE, fn(Object, Object), loaded, buffer));
+            assert_eq!(their_bytes, bytes, "{ours:?}");
+        }
+        count
+    }
+}
+
 /// Somebody in both worlds, and how far they are.
 struct Both<'g> {
     game: &'g Game,
@@ -787,9 +949,6 @@ impl<'g> Both<'g> {
         ours(&mut errands, &mut world);
         let lines = plain(std::mem::take(&mut world.lines));
         self.errands = errands;
-        if std::env::var_os("TRACE").is_some() {
-            eprintln!("{what} {lines:?} {:?}\n  {:?}", self.our_state(), self.errands.before.is_some());
-        }
         assert_eq!(lines, their_lines, "{what}: {:?}", facts());
         assert_eq!(self.our_state(), self.their_state(), "{what}: {:?}", facts());
     }
@@ -1502,11 +1661,14 @@ fn giving_aliases() -> Vec<&'static AliasGifts> {
 #[test]
 #[ignore = "needs private/kit and private/data"]
 fn people_have_the_same_packages() {
+    /// How often something happens to each of them, about once an hour.
+    const DAYS_AND_NIGHTS: usize = 100;
     let game = made_up_game();
-    let people: Vec<_> = records().forms.people.iter().filter(|person| person.data.packages.len() > 1).collect();
+    let people: Vec<_> = records().forms.people.iter().filter(|person| !person.data.packages.is_empty()).collect();
     let gifts = giving_aliases();
-    let count = if std::env::var_os("F4_ALL_PEOPLE").is_some() { people.len() } else { 200 };
+    let count = if std::env::var_os("F4_ALL_PEOPLE").is_some() { people.len() } else { 300 };
     let mut happened = BTreeMap::<&str, u32>::new();
+    let mut saved = 0;
     for number in 0..count {
         let random = &mut Random::new(number as u32 + 1);
         let person = people[number * people.len() / count];
@@ -1516,7 +1678,7 @@ fn people_have_the_same_packages() {
         KNOWN.with_borrow_mut(|known| known.retain(|&id, _| id < 0xff00_0000 && !THINGS.contains(&id)));
         let mut both = Both::new(&game, &person.data, aliases, closeness);
         let (mut hour, mut day) = (random.between(0.0, 24.0), 3);
-        for _ in 0..60 {
+        for _ in 0..DAYS_AND_NIGHTS {
             hour += random.between(0.0, 2.5);
             if hour >= 24.0 {
                 (hour, day) = (hour - 24.0, day + 1);
@@ -1530,7 +1692,10 @@ fn people_have_the_same_packages() {
                 both.begin_steps();
             }
             *happened.entry(both.act(random)).or_default() += 1;
+            if random.below(3) == 0 {
+                saved += both.save();
+            }
         }
     }
-    assert!(happened.values().all(|&count| count > 100), "{happened:?}");
+    assert!(saved > 1000 && happened.values().all(|&count| count > 100), "{saved} {happened:?}");
 }
