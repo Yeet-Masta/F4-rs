@@ -35,7 +35,7 @@ pub struct WaterThing<'a> {
 
 impl<'a> WaterThing<'a> {
     /// All water in a mesh file.
-    pub fn all(library: &mut Library<'_>, path: &str, place: &Transform, water: Option<&'a Water>) -> Vec<Self> {
+    pub fn all(library: &Library<'_>, path: &str, place: &Transform, water: Option<&'a Water>) -> Vec<Self> {
         let Some(model) = library.model(path).filter(|model| !model.waters.is_empty()) else { return Vec::new() };
         let Some(water) = water else {
             library.note("water that no record describes".to_owned());
@@ -53,7 +53,7 @@ impl<'a> WaterThing<'a> {
     }
 
     /// The textures of the waves of a sort of water.
-    pub fn waves(library: &mut Library<'_>, water: &Water) -> [TextureView; 3] {
+    pub fn waves(library: &Library<'_>, water: &Water) -> [TextureView; 3] {
         let names = water.textures.each_ref().map(|name| name.as_deref().unwrap_or_default());
         names.map(|name| library.effect_texture(effect_pass::Slot::Normal, name))
     }

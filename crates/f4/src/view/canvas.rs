@@ -1,6 +1,6 @@
 //! Draws what was collected, with the game's shaders.
 
-use std::mem::replace;
+use std::{collections::HashSet, mem::replace};
 
 use anyhow::Result;
 use f4_core::maths::Transform;
@@ -13,23 +13,25 @@ use f4_render::{
     effect_pass::{self, EffectPass, Prepared, Squares},
     finish_pass::FinishPass,
     forward_pass::{self, ForwardPass},
-    geometry_pass::{self, GeometryPass, Object, Targets},
+    geometry_pass::{self, GeometryPass, Kept, Object, Targets},
     is_seen,
     light::{LightPass, LightTargets, Lights},
-    shadow_pass::Caster,
+    shadow_pass::{Caster, ShadowPass},
     sky_pass::{SkyPass, glare_size},
     water_pass::{Water, WaterPass},
 };
-use f4_scene::image;
+use f4_scene::{distant::LoadedCells, image};
 use wgpu::{CommandEncoder, CommandEncoderDescriptor, Device, Queue, Texture, TextureView};
 
 use super::{
     card::{Card, Picture},
-    clouds::{Cloud, Clouds},
+    cells::Scenery,
+    clouds::Cloud,
     draw::{ClearLook, EffectLook, Land, SurfaceLook, Thing, Things},
     far::{Count, Far},
     library::Library,
     scene::Moment,
+    sky::SkyParts,
 };
 
 /// The passes of the game with the images that they draw into.
@@ -50,11 +52,54 @@ pub struct Canvas<'a> {
     lit: LightTargets,
 }
 
+/// Makes things ready that stay where they are, beside the picture.
+pub struct Preparer<'a> {
+    geometry: GeometryPass<'a>,
+    shadows: ShadowPass<'a>,
+}
+
+impl Preparer<'_> {
+    /// Prepares what is solid and does not turn to the camera, and what throws shadows. This can be drawn from anywhere.
+    pub fn prepare(&mut self, library: &Library<'_>, things: &Things<'_>) -> (Vec<Kept>, Vec<Caster>) {
+        let Self { geometry, shadows } = self;
+        let mut ready = Ready::default();
+        for thing in things.solid.iter().filter(|thing| !thing.place.turns()) {
+            ready.add_solid((geometry, shadows), library, thing, &thing.place.in_world());
+        }
+        for Land { mesh, place, look, technique, textures } in &things.lands {
+            let textures = &textures.iter().map(|(slot, texture)| (*slot, texture)).collect::<Vec<_>>();
+            let tiling = Tiling { u: true, v: true };
+            let material = geometry_pass::Material { technique: *technique, look, textures, tiling, two_sided: false };
+            ready.objects.extend(library.drawn(geometry.prepare(mesh, &material, [place.into(); 2])));
+        }
+        (ready.objects.into_iter().map(Kept::from).collect(), ready.casters)
+    }
+}
+
 /// Things that are ready to be drawn.
 #[derive(Default)]
-pub struct Ready<'a> {
+struct Ready<'a> {
     objects: Vec<Object<'a>>,
     casters: Vec<Caster>,
+}
+
+impl<'a> Ready<'a> {
+    fn add_solid(
+        &mut self,
+        (geometry, shadows): (&mut GeometryPass<'_>, &mut ShadowPass<'_>),
+        library: &Library<'_>,
+        thing: &'a Thing<Surface, SurfaceLook>,
+        place: &Transform,
+    ) {
+        let SurfaceLook { technique, look, textures } = &thing.look;
+        let Common { tiling, two_sided, alpha_test, .. } = thing.material.common;
+        let textures = &textures.each_ref().map(|(slot, texture)| (*slot, texture));
+        let material = geometry_pass::Material { technique: *technique, look, textures, tiling, two_sided };
+        let pose = thing.pose(place);
+        self.objects.extend(library.drawn(geometry.prepare(&thing.mesh, &material, [pose; 2])));
+        let caster = shadows.prepare(&thing.mesh, &material, alpha_test, pose);
+        self.casters.extend(library.drawn(caster).flatten());
+    }
 }
 
 /// Adds an effect to those that are drawn over the picture or to what is drawn before the light.
@@ -75,8 +120,8 @@ pub struct Shot<'a> {
     pub seconds: f32,
     /// The time since the last picture, in which the eye gets used to another light.
     pub passed: f32,
-    /// The particles at this moment.
-    pub clouds: &'a Clouds,
+    /// What there is in the sky.
+    pub sky: Option<&'a SkyParts>,
     /// What moves with bones.
     pub mover: Option<&'a Things<'a>>,
     /// The colors that the picture gets in place of its own.
@@ -113,42 +158,16 @@ impl<'a> Canvas<'a> {
         self.water.resize(&self.lit.image);
     }
 
-    /// Prepares what does not turn to the camera. This can be drawn from anywhere.
-    pub fn prepare<'t>(&mut self, library: &mut Library<'_>, things: &'t Things<'_>) -> Ready<'t> {
-        let mut ready = Ready::default();
-        for thing in things.solid.iter().filter(|thing| !thing.place.turns()) {
-            self.add_solid(library, thing, &thing.place.in_world(), &mut ready);
-        }
-        for Land { mesh, place, look, technique, textures } in &things.lands {
-            let textures = &textures.iter().map(|(slot, texture)| (*slot, texture)).collect::<Vec<_>>();
-            let tiling = Tiling { u: true, v: true };
-            let material = geometry_pass::Material { technique: *technique, look, textures, tiling, two_sided: false };
-            ready.objects.extend(library.drawn(self.geometry.prepare(mesh, &material, [place.into(); 2])));
-        }
-        ready
-    }
-
-    fn add_solid<'t>(
-        &mut self,
-        library: &mut Library<'_>,
-        thing: &'t Thing<Surface, SurfaceLook>,
-        place: &Transform,
-        ready: &mut Ready<'t>,
-    ) {
-        let SurfaceLook { technique, look, textures } = &thing.look;
-        let Common { tiling, two_sided, alpha_test, .. } = thing.material.common;
-        let textures = &textures.each_ref().map(|(slot, texture)| (*slot, texture));
-        let material = geometry_pass::Material { technique: *technique, look, textures, tiling, two_sided };
-        let pose = thing.pose(place);
-        ready.objects.extend(library.drawn(self.geometry.prepare(&thing.mesh, &material, [pose; 2])));
-        let caster = self.light.shadows.prepare(&thing.mesh, &material, alpha_test, pose);
-        ready.casters.extend(library.drawn(caster).flatten());
+    /// Somebody who makes things ready for this canvas beside it. `groups` are those that it was made with.
+    pub fn preparer(&self, groups: &'a [ShaderGroup<'a>]) -> Result<Preparer<'a>> {
+        let geometry = GeometryPass::new(&self.device, &self.queue, groups, &self.frame)?;
+        Ok(Preparer { geometry, shadows: self.light.shadows.clone() })
     }
 
     /// Prepares what is clear or an effect, if the camera sees it.
     fn prepare_layers<'t>(
         &mut self,
-        library: &mut Library<'_>,
+        library: &Library<'_>,
         things: &'t Things<'_>,
         seen: (&View, &Lights),
         ready: &mut Ready<'t>,
@@ -184,7 +203,7 @@ impl<'a> Canvas<'a> {
     /// Prepares particles.
     fn prepare_particles<'s>(
         &mut self,
-        library: &mut Library<'_>,
+        library: &Library<'_>,
         squares: &'s [(&Cloud, Squares)],
         seen: (&View, &Lights),
         (layers, ready): (&mut Vec<Layer<'s>>, &mut Ready<'s>),
@@ -198,34 +217,46 @@ impl<'a> Canvas<'a> {
         }
     }
 
+    /// Makes room in what is far away for the real land and things of other cells.
+    pub fn make_room(
+        &mut self,
+        library: &Library<'_>,
+        far: &mut Far<'a>,
+        view: &View,
+        cells: (LoadedCells, HashSet<[i32; 2]>),
+    ) {
+        far.make_room(&mut self.geometry, library, view, cells);
+    }
+
     /// Lets what is far away go on by a picture that took so many seconds. Without a number, this waits until all is there.
-    pub fn go_on(&mut self, library: &mut Library<'_>, far: &mut Far<'a>, view: &View, passed: Option<f32>) {
+    pub fn go_on(&mut self, library: &Library<'_>, far: &mut Far<'a>, view: &View, passed: Option<f32>) {
         match passed {
             Some(passed) => far.go_on(&mut self.geometry, library, view, passed),
             None => far.settle(&mut self.geometry, library, view),
         }
     }
 
-    /// Draws a picture. `ready` is what [`prepare`](Self::prepare) has made of the same things.
+    /// Draws a picture of all that there is to see.
     pub fn draw(
         &mut self,
-        library: &mut Library<'_>,
-        things: &Things<'_>,
-        ready: &Ready<'_>,
+        library: &Library<'_>,
+        scenery: &[&Scenery<'_>],
         far: Option<&mut Far<'a>>,
         shot: &Shot<'_>,
     ) -> Result<(CommandEncoder, Texture)> {
-        let &Shot { view, lights, moment, seconds, passed, clouds, mover, colors } = shot;
+        let &Shot { view, lights, moment, seconds, passed, mover, colors, .. } = shot;
         self.frame.set(&self.queue, &Frame::still(view, moment.fog));
         let mut turning = Ready::default();
-        let moving = mover.iter().flat_map(|mover| &mover.solid);
-        for thing in things.solid.iter().filter(|thing| thing.place.turns()).chain(moving) {
-            self.add_solid(library, thing, &thing.place.seen_from(view), &mut turning);
+        let solid = scenery.iter().flat_map(|scenery| &scenery.things.solid).filter(|thing| thing.place.turns());
+        for thing in solid.chain(mover.iter().flat_map(|mover| &mover.solid)) {
+            let passes = (&mut self.geometry, &mut self.light.shadows);
+            turning.add_solid(passes, library, thing, &thing.place.seen_from(view));
         }
-        let squares = clouds.seen_from(view, &self.device);
-        let mut layers = self.prepare_layers(library, things, (view, lights), &mut turning);
-        if let Some(mover) = mover {
-            layers.extend(self.prepare_layers(library, mover, (view, lights), &mut turning));
+        let squares = scenery.iter().flat_map(|scenery| scenery.clouds.seen_from(view, &self.device));
+        let squares: Vec<_> = squares.collect();
+        let mut layers = Vec::new();
+        for things in scenery.iter().map(|scenery| &scenery.things).chain(mover) {
+            layers.extend(self.prepare_layers(library, things, (view, lights), &mut turning));
         }
         self.prepare_particles(library, &squares, (view, lights), (&mut layers, &mut turning));
         let outside = (moment.outside.as_ref(), seconds);
@@ -236,25 +267,24 @@ impl<'a> Canvas<'a> {
             let far = far.objects(&mut self.geometry, library, view, wind);
             (far_objects, far_waters, self.count) = far;
         }
-        let waters = things.waters.iter().chain(far_waters).filter_map(|water| {
+        let waters = scenery.iter().flat_map(|scenery| &scenery.things.waters).chain(far_waters);
+        let waters = waters.filter_map(|water| {
             library.drawn(water.prepare(&mut self.water, (view, lights), outside, &self.targets)).flatten()
         });
         let waters: Vec<Water<'_>> = waters.collect();
+        let solid: Vec<_> =
+            scenery.iter().flat_map(|scenery| &scenery.solid).filter_map(|object| object.seen_from(view)).collect();
 
         let mut commands = self.device.create_command_encoder(&CommandEncoderDescriptor::default());
         let (targets, lit) = (&self.targets, &self.lit);
-        self.geometry.draw(
-            &mut commands,
-            targets,
-            view,
-            ready.objects.iter().chain(&turning.objects).chain(&far_objects),
-        );
-        let casters = ready.casters.iter().chain(&turning.casters);
+        let objects = solid.iter().chain(&turning.objects).chain(&far_objects);
+        self.geometry.draw(&mut commands, targets, view, objects);
+        let casters = scenery.iter().flat_map(|scenery| &scenery.casters).chain(&turning.casters);
         self.light.draw(&mut commands, targets, lit, view, lights, casters)?;
-        let (clear, solid): (Vec<_>, Vec<_>) = layers.into_iter().partition(Layer::is_see_through);
+        let (clear, covering): (Vec<_>, Vec<_>) = layers.into_iter().partition(Layer::is_see_through);
         self.water.draw_below(&mut commands, &lit.image, targets, &waters);
-        draw_layers(&mut commands, &lit.image, &targets.depth, &solid);
-        commands = self.draw_sky(commands, things, shot)?;
+        draw_layers(&mut commands, &lit.image, &targets.depth, &covering);
+        commands = self.draw_sky(commands, shot)?;
         let (targets, lit) = (&self.targets, &self.lit);
         self.water.draw_surface(&mut commands, &lit.image, &targets.depth, &waters);
         draw_layers(&mut commands, &lit.image, &targets.depth, &clear);
@@ -264,13 +294,8 @@ impl<'a> Canvas<'a> {
     }
 
     /// Draws the sky behind everything else, and the glare of the sun as far as one sees the sun.
-    fn draw_sky(
-        &mut self,
-        mut commands: CommandEncoder,
-        things: &Things<'_>,
-        shot: &Shot<'_>,
-    ) -> Result<CommandEncoder> {
-        let Some((parts, sky)) = things.sky.as_ref().zip(shot.moment.sky) else { return Ok(commands) };
+    fn draw_sky(&mut self, mut commands: CommandEncoder, shot: &Shot<'_>) -> Result<CommandEncoder> {
+        let Some((parts, sky)) = shot.sky.zip(shot.moment.sky) else { return Ok(commands) };
         let (view, depth) = (shot.view, &self.targets.depth);
         let strength = shot.moment.image_space.light.sky_scale;
         let (mut layers, glare) = parts.prepare(&mut self.sky, view, &sky, (shot.seconds, strength))?;

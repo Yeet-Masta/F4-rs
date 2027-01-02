@@ -9,7 +9,8 @@ use f4_core::{
     name::Name,
 };
 use f4_formats::hkx::Packfile;
-use f4_forms::{Forms, Link, form::FormId, inheritance, placed::PlacedObject};
+use f4_forms::{Link, form::FormId, inheritance::People, placed::PlacedObject};
+use f4_game::Viewpoint;
 use f4_platform::files::{Files, in_folder};
 use f4_render::mesh::Mesh;
 use f4_scene::{
@@ -24,9 +25,9 @@ use super::{
     card::Card,
     draw::{Painter, Placed, Thing, Things},
     find,
-    library::Model,
+    library::{Library, Model},
     load::Game,
-    viewpoint::Viewpoint,
+    people,
 };
 
 /// Somebody or something with all that one sees of it, while an animation plays.
@@ -36,6 +37,8 @@ pub struct Mover<'a> {
     actor: Actor,
     skeleton: Skeleton,
     animation: Animation,
+    /// How long it has played.
+    seconds: f32,
     holds: Holds,
 }
 
@@ -67,7 +70,7 @@ impl<'a> Mover<'a> {
         guest: &Guest<'_>,
         viewpoint: &Viewpoint,
     ) -> Result<Self> {
-        let mut painter = Painter::new(&game.installed.files, card);
+        let mut painter = Painter::new(Library::new(&game.installed.files, card));
         let looks = looks(game, &mut painter, guest.who)?;
         let read = |path: &str| game.installed.files.read(&in_folder(path, r"Meshes\"));
         let project = Project::load(&looks.behavior, read)?;
@@ -88,7 +91,8 @@ impl<'a> Mover<'a> {
             painter.add(look, &Transform::IDENTITY);
         }
         actor.move_to(before(viewpoint, &actor));
-        let (library, mut things, _) = painter.finish();
+        let library = painter.library.clone();
+        let (mut things, _) = painter.finish();
         // What hangs on nothing is not seen in the original either.
         things.solid.retain(|thing| holds.contains_key(&Arc::as_ptr(&thing.mesh)));
         things.clear.retain(|thing| holds.contains_key(&Arc::as_ptr(&thing.mesh)));
@@ -96,19 +100,20 @@ impl<'a> Mover<'a> {
         let parts = things.solid.len() + things.clear.len() + things.effects.len();
         writeln!(out, "{} has {parts} parts, and {} takes {} s", guest.who, guest.animation, animation.duration())?;
         library.report(out)?;
-        let mut mover = Self { things, actor, skeleton, animation, holds };
-        mover.go_to(guest.seconds);
+        let mut mover = Self { things, actor, skeleton, animation, seconds: 0.0, holds };
+        mover.go_on(guest.seconds);
         Ok(mover)
     }
 
-    /// Moves everything to where it is after the animation has played for some seconds, again and again.
+    /// Lets the animation play for some more seconds, again and again, and moves everything to where it is then.
     ///
     /// The actor stays in place, also if the animation leads away from there.
-    pub fn go_to(&mut self, seconds: f32) {
-        let Self { things, actor, skeleton, animation, holds } = self;
+    pub fn go_on(&mut self, passed: f32) {
+        self.seconds += passed;
+        let Self { things, actor, skeleton, animation, seconds, holds } = self;
         let duration = animation.duration();
         // Whoever asks for the end gets it, and not the start again.
-        let time = if seconds > duration && duration > 0.0 { seconds % duration } else { seconds };
+        let time = if *seconds > duration && duration > 0.0 { *seconds % duration } else { *seconds };
         let moved = animation.pose(time, skeleton);
         let mut pose = skeleton.rest_pose();
         pose.apply(&moved, animation.layer(), 1.0);
@@ -138,7 +143,7 @@ fn hang<M, L>(thing: &mut Thing<M, L>, actor: &Actor, holds: &Holds) {
 fn looks<'a>(game: &'a Game, painter: &mut Painter<'a>, who: &str) -> Result<Looks<'a>> {
     let forms = &game.forms;
     let id = find(game, who).with_context(|| format!("there is nobody and nothing called {who}"))?;
-    if let Some(body) = body(forms, id) {
+    if let Some(body) = body(game, id) {
         let bones = painter.library.model(body.skeleton);
         return Ok(Looks {
             bones: bones.with_context(|| format!("cannot read the skeleton {}", body.skeleton))?,
@@ -165,12 +170,13 @@ fn looks<'a>(game: &'a Game, painter: &mut Painter<'a>, who: &str) -> Result<Loo
 }
 
 /// The body of a person or a race.
-fn body(forms: &Forms, id: FormId) -> Option<Body<'_>> {
+fn body(game: &Game, id: FormId) -> Option<Body<'_>> {
+    let forms = &game.forms;
     if let Some(race) = forms.races.get(id) {
         return Body::of_race(race, forms);
     }
     forms.people.get(id)?;
-    Body::of_person(&inheritance::People::new(forms).get(id)?.data, forms)
+    Body::of_person(&people(game).get(id)?.data, forms)
 }
 
 /// Reads a Havok file below `Meshes`.

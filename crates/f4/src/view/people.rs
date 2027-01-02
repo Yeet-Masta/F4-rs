@@ -1,6 +1,6 @@
 //! The heads of people where they stand, in the pose of their skeletons.
 
-use std::{collections::HashMap, sync::Arc};
+use std::sync::Arc;
 
 use anyhow::{Context, Result};
 use f4_core::maths::Transform;
@@ -12,7 +12,6 @@ use f4_forms::{
     race::RaceNumbers,
 };
 use f4_scene::{
-    cell,
     head::{FinishedHead, HeadMaker, HeadSettings, PieceLook, Source, bones_in_skeleton, face_owner, finished, parts},
     mesh,
 };
@@ -22,47 +21,55 @@ use super::{
     draw::{Changes, EffectSource, Painter},
     library::Model,
     load::Game,
-    scene::Scene,
 };
 
-/// Adds the heads of all people who are there when a game starts, and says how many.
-///
-/// Who is chosen from a list when they appear has no head yet.
-pub fn add_heads(game: &Game, scene: &Scene<'_>, painter: &mut Painter<'_>) -> Result<usize> {
-    let things: HashMap<FormId, _> = scene.things.iter().map(|thing| (thing.id, thing)).collect();
-    let people = People::new(&game.forms);
-    let mut maker = HeadMaker::new(&game.forms, |path| game.installed.files.read(path).ok());
-    let mut count = 0;
-    for placed in scene.people.iter().filter(|placed| cell::is_there(placed, &things)) {
-        let Some(person) = placed.data.base.and_then(|base| people.get(base.id)) else { continue };
-        let owner = face_owner(person, &people);
-        let Some(skeleton) = skeleton(game, &owner.data, painter) else { continue };
-        let mut body = Body { place: cell::place(&placed.data), skeleton, painter: &mut *painter };
+/// Puts heads on people.
+pub struct Heads<'a> {
+    game: &'a Game,
+    people: &'a People<'a>,
+    maker: HeadMaker<'a>,
+}
+
+impl<'a> Heads<'a> {
+    /// Begins without any files.
+    pub fn new(game: &'a Game, people: &'a People<'a>) -> Self {
+        let maker = HeadMaker::new(&game.forms, |path| game.installed.files.read(path).ok());
+        Self { game, people, maker }
+    }
+
+    /// Adds the head of somebody who stands at a place, and says whether they have one.
+    ///
+    /// Who is chosen from a list when they appear has no head yet.
+    pub fn add(&mut self, painter: &mut Painter<'_>, base: FormId, place: &Transform) -> Result<bool> {
+        let game = self.game;
+        let Some(person) = self.people.get(base) else { return Ok(false) };
+        let owner = face_owner(person, self.people);
+        let Some(skeleton) = skeleton(game, &owner.data, painter) else { return Ok(false) };
+        let mut body = Body { place: *place, skeleton, painter };
         if let Some(head) = finished_head(game, owner)? {
             if !game.installed.files.exists(&head.mesh) {
-                painter.library.note("person without a finished head, such as one from a list".to_owned());
-                continue;
+                body.painter.library.note("person without a finished head, such as one from a list".to_owned());
+                return Ok(false);
             }
             body.add_finished(game, &owner.data, &head)?;
         } else {
-            for piece in maker.make(&owner.data)? {
+            for piece in self.maker.make(&owner.data)? {
                 for part in mesh::parts(&piece.mesh) {
                     body.add_part(&piece.mesh, part, None, |surface| changes(&piece.look, None, surface));
                 }
             }
-            painter.library.note("face whose tints are not painted yet".to_owned());
+            body.painter.library.note("face whose tints are not painted yet".to_owned());
         }
-        count += 1;
+        Ok(true)
     }
-    Ok(count)
 }
 
 /// The skeleton of somebody whose race has faces.
-fn skeleton(game: &Game, person: &Person, painter: &mut Painter<'_>) -> Option<Arc<Nif>> {
+fn skeleton(game: &Game, person: &Person, painter: &Painter<'_>) -> Option<Arc<Nif>> {
     let race = &game.forms.get(person.race?)?.data;
     let sex = usize::from(person.stats.flags & PersonStats::IS_FEMALE != 0);
     let path = race.skeletons[sex].as_deref().filter(|_| race.numbers.flags & RaceNumbers::HAS_FACE_SKELETON != 0);
-    painter.mesh(path?)
+    painter.library.model(path?).map(|model| model.file)
 }
 
 /// The files of somebody's finished head, if the game takes one. All plugins here are the game's own, so it does not matter

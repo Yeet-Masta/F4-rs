@@ -1,11 +1,9 @@
 //! Reads what is far away, and lets grass grow, while the picture goes on.
 
 use std::{
-    collections::HashMap,
-    hash::Hash,
     ptr,
     sync::{
-        Arc, Mutex, OnceLock, PoisonError,
+        Arc, Mutex, PoisonError,
         mpsc::{self, Receiver, Sender},
     },
     thread::Scope,
@@ -42,7 +40,7 @@ use f4_scene::{
 use glam::Vec2;
 use wgpu::{Device, Queue, TextureView};
 
-use super::super::{card::Card, library::MATERIALS, load::Game, scene};
+use super::super::{card::Card, library::MATERIALS, load::Game, scene, shelf::Shelf};
 
 /// What someone else does in the meantime.
 enum Job {
@@ -55,8 +53,8 @@ enum Job {
 pub enum Done {
     /// A block and what it shows, or why it cannot be shown.
     Block(Block, Result<Vec<Part>>),
-    /// The grass of a cell.
-    Grass(Result<Vec<Grown>>),
+    /// The grass of the cell at a place.
+    Grass([i16; 2], Result<Vec<Grown>>),
 }
 
 /// How something looks, with its textures.
@@ -116,7 +114,7 @@ struct Workshop<'a> {
     shine: Shine,
     /// Textures that many things have, with whether they have colors.
     textures: Shelf<(String, bool), TextureView>,
-    models: Cache<FormId, KnownModel>,
+    models: Shelf<FormId, KnownModel>,
 }
 
 /// Others who read files while the picture goes on.
@@ -190,7 +188,7 @@ impl Workshop<'_> {
     fn work(&self, job: Job) -> Done {
         match job {
             Job::Block(block) => Done::Block(block, self.block(block)),
-            Job::Grass(cell) => Done::Grass(self.grass(cell)),
+            Job::Grass(cell) => Done::Grass(cell, self.grass(cell)),
         }
     }
 
@@ -255,10 +253,10 @@ impl Workshop<'_> {
     /// A texture that others need too.
     fn texture(&self, slot: Slot, name: &str) -> TextureView {
         let name = in_folder(name, TEXTURES).to_ascii_lowercase();
-        let make = || Some(self.read_texture(slot, &name));
+        let make = || self.read_texture(slot, &name);
         // Without a file, each slot has another substitute.
         let key = if self.game.installed.files.exists(&name) { name.clone() } else { format!("{slot:?}") };
-        self.textures.get((key, slot.has_colors()), make).unwrap_or_else(|| self.read_texture(slot, ""))
+        self.textures.get((key, slot.has_colors()), 0, make)
     }
 
     fn read_texture(&self, slot: Slot, name: &str) -> TextureView {
@@ -284,15 +282,15 @@ impl Workshop<'_> {
         let [x, y] = [x, y].map(|place| u32::from(place.cast_unsigned()));
         let growths = grass::grow(&site, &self.planting, sorts, &mut Random::new(x << 16 | y));
         let origin = grass::origin(site.cell);
-        let grown = growths.into_iter().filter_map(|growth| {
+        let grown = growths.into_iter().map(|growth| {
             let sort = growth.grass;
-            let model = self.models.get(sort.id, || Some(self.grass_model(sort).map(Arc::new).map_err(Arc::new)))?;
+            let model = self.models.get(sort.id, 0, || self.grass_model(sort).map(Arc::new).map_err(Arc::new));
             let patches = growth.patches.iter().map(|patch| {
                 let plants: Vec<_> = patch.plants.iter().map(Plant::numbers).collect();
                 Patch::new(&self.device, &plants, patch.middle, patch.half_size)
             });
             let patches = patches.collect();
-            Some(Grown { id: sort.id, origin, wave_period: sort.data.wave_period, model, patches })
+            Grown { id: sort.id, origin, wave_period: sort.data.wave_period, model, patches }
         });
         Ok(grown.collect())
     }

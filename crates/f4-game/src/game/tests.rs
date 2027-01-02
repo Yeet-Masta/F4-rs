@@ -123,10 +123,7 @@ fn plugin() -> Vec<u8> {
         top_group(b"DOOR", &[record(b"DOOR", DOOR, &[])]),
         top_group(b"MISC", &[record(b"MISC", CRATE, &[])]),
         top_group(b"CELL", &[group(0, 2, &[group(0, 3, &[room])])]),
-        top_group(
-            b"WRLD",
-            &[record(b"WRLD", WORLD, &[field(b"DATA", &[0])]), group(WORLD, 1, &[persistent, blocks])],
-        ),
+        top_group(b"WRLD", &[record(b"WRLD", WORLD, &[field(b"DATA", &[0])]), group(WORLD, 1, &[persistent, blocks])]),
     ]
     .concat()
 }
@@ -262,7 +259,8 @@ impl Play {
     fn around(&self) -> BTreeSet<u32> {
         let cells = &self.game.engine.cells;
         let references = self.game.engine.references.iter();
-        let seen = references.filter(|(key, _)| cells.place(*key).is_some_and(|place| cells.nearby().is_attached(place)));
+        let seen =
+            references.filter(|(key, _)| cells.place(*key).is_some_and(|place| cells.nearby().is_attached(place)));
         seen.map(|(_, reference)| reference.id().0).collect()
     }
 }

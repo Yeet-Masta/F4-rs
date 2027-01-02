@@ -10,7 +10,7 @@ use f4_render::{
     sky_pass::{Look, SkyPass, square},
 };
 use f4_scene::{facing::Facing, sky::Sky};
-use wgpu::{Device, TextureView};
+use wgpu::TextureView;
 
 use super::library::Library;
 
@@ -42,7 +42,7 @@ pub struct Glare<'a> {
 
 impl SkyParts {
     /// Gets everything from the files.
-    pub fn new(library: &mut Library<'_>, device: &Device, sky: &Sky<'_>) -> Self {
+    pub fn new(library: &Library<'_>, sky: &Sky<'_>) -> Self {
         /// Half of the sides of the squares for them.
         const SUN: f32 = 425.0;
         const GLARE: f32 = 600.0;
@@ -55,7 +55,11 @@ impl SkyParts {
         }
         let mut square = |half, texture: &Option<String>| {
             let texture = library.sky_texture(texture.as_deref()?)?;
-            Some(SkyPart { mesh: Arc::new(square(device, half)), place: Transform::IDENTITY, texture: Some(texture) })
+            Some(SkyPart {
+                mesh: Arc::new(square(library.device(), half)),
+                place: Transform::IDENTITY,
+                texture: Some(texture),
+            })
         };
         let sun = square(SUN, &sky.climate.sun);
         let glare = square(GLARE, &sky.climate.sun_glare);

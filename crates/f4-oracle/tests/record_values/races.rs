@@ -1,8 +1,9 @@
 //! Races.
 
 use std::{
+    cell::RefCell,
     ffi::{CStr, c_char, c_void},
-    sync::{Mutex, OnceLock},
+    sync::OnceLock,
 };
 
 use f4_core::random::Random;
@@ -61,11 +62,13 @@ struct GameAnimations {
     keywords: Vec<Vec<u64>>,
 }
 
-static ANIMATIONS: Mutex<GameAnimations> =
-    Mutex::new(GameAnimations { shared: Vec::new(), sets: Vec::new(), keywords: Vec::new() });
+thread_local! {
+    /// What the game said in this thread, so that tests beside each other have their own.
+    static ANIMATIONS: RefCell<GameAnimations> = RefCell::default();
+}
 
 /// Makes the game tell the test about animations. It has no list of them, and no labels to look for.
-fn watch_animations() {
+pub fn watch_animations() {
     /// Pointers to texts, 32 of them and then where the next ones are.
     const PAGE: usize = 32;
     /// Gives the text of a `BSFixedString`. While the game runs, the test has the lock for it, so it calls this itself.
@@ -83,14 +86,13 @@ fn watch_animations() {
             let first = GameForm { address: ids.get(8) };
             (0..ids.get::<u32>(0x18) as usize).map(|place| first.get(place * 8)).collect()
         };
-        ANIMATIONS.lock().unwrap().keywords.push(ids);
+        ANIMATIONS.with_borrow_mut(|animations| animations.keywords.push(ids));
     }
     extern "win64" fn clear(_: usize, _: u32) {
-        let mut animations = ANIMATIONS.lock().unwrap();
-        *animations = GameAnimations::default();
+        ANIMATIONS.take();
     }
     extern "win64" fn share(_: usize, race: u32, other: u32) -> bool {
-        ANIMATIONS.lock().unwrap().shared.push([race, other]);
+        ANIMATIONS.with_borrow_mut(|animations| animations.shared.push([race, other]));
         true
     }
     extern "win64" fn add(
@@ -116,14 +118,14 @@ fn watch_animations() {
             });
             (raw_text(behavior), names.collect())
         };
-        let mut animations = ANIMATIONS.lock().unwrap();
-        let mut keywords = std::mem::take(&mut animations.keywords).into_iter().map(|ids| {
-            let ids = ids.into_iter().map(|id| FormId(id as u32).link());
-            ids.collect()
-        });
+        let mut keywords =
+            ANIMATIONS.with_borrow_mut(|animations| std::mem::take(&mut animations.keywords)).into_iter().map(|ids| {
+                let ids = ids.into_iter().map(|id| FormId(id as u32).link());
+                ids.collect()
+            });
         let (keywords, target_keywords) = (keywords.next().unwrap(), keywords.next().unwrap());
         let set = AnimationSet { behavior, role: *role as u16, is_first_person, keywords, target_keywords, folders };
-        animations.sets.push(([race, by], set));
+        ANIMATIONS.with_borrow_mut(|animations| animations.sets.push(([race, by], set)));
         true
     }
 
@@ -222,7 +224,7 @@ fn same_head(ours: &Head, address: usize) {
 fn same_animations(ours: &Animations, theirs: &GameForm) {
     // SAFETY: all forms have their number there.
     let id: u32 = unsafe { theirs.get(0x14) };
-    let mut game = std::mem::take(&mut *ANIMATIONS.lock().unwrap());
+    let mut game = ANIMATIONS.take();
     // Nothing to share with is nothing.
     game.shared.retain(|[_, other]| *other != 0);
     // The game reads this as a number of the first plugin.

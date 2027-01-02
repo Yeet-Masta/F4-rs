@@ -1,8 +1,11 @@
 //! `f4 view` and `f4 walk`: draw a cell.
 
+mod camera;
 mod canvas;
 mod card;
+mod cells;
 mod clouds;
+mod costs;
 mod draw;
 mod far;
 mod hands;
@@ -11,44 +14,39 @@ mod load;
 mod mover;
 mod people;
 mod scene;
+mod script;
+mod shelf;
 mod sky;
-mod viewpoint;
+mod viewer;
 mod waters;
 mod window;
 
-use std::{collections::HashMap, f32::consts::PI, fs, io::Write, path::Path, thread};
+use std::{fs, io::Write, path::Path, sync::Arc, thread};
 
 use anyhow::{Context, Result};
 use f4_core::name::Name;
 use f4_formats::shader::read_shaders;
 use f4_forms::{
+    Link,
     cell::Cell,
     form::{Form, FormId},
+    inheritance::People,
 };
-use f4_gameplay::controls::fastest_turn;
-use f4_platform::input::hardware::Devices;
-use f4_render::{
-    View,
-    light::{Lamp, Lights},
-};
-use f4_scene::{cell, light, mesh, model::Appearance, water};
+use f4_game::{Game as Running, Viewpoint};
+use f4_platform::{input::hardware::Devices, settings::current::CurrentSettings};
+use f4_scene::cell;
+use f4_world::cells::{Place, PlacedThing, square_at};
 use glam::Vec2;
 use wgpu::InstanceDescriptor;
 use winit::event_loop::EventLoop;
 
 use self::{
-    canvas::{Canvas, Shot},
     card::Card,
-    clouds::Clouds,
-    draw::{Painter, Things},
-    far::Far,
-    hands::Hands,
-    library::Library,
     load::{Game, WindowSettings},
     mover::Mover,
-    scene::{Moment, Scene},
-    viewpoint::Viewpoint,
-    window::{Clock, Start, Walk},
+    script::{Haste, Hidden, Keys},
+    viewer::{Tools, Viewer},
+    window::Walk,
 };
 
 pub use self::load::Options;
@@ -94,107 +92,128 @@ impl Wish<'_> {
             .with_context(|| format!("there is no cell {}", self.cell))
     }
 
-    fn viewpoint(&self, scene: &Scene<'_>) -> Result<Viewpoint> {
-        /// How far the eyes of a person are above the ground, about.
-        const HEIGHT: f32 = 120.0;
-        if let Some([x, y, z, heading, pitch]) = self.from {
-            return Ok(Viewpoint { place: [x, y, z].into(), heading: heading.to_radians(), pitch: pitch.to_radians() });
-        }
-        let (mut place, angle) = scene.start.context("the cell is empty")?;
-        place.z += HEIGHT;
-        Ok(Viewpoint { place, heading: angle.z, pitch: 0.0 })
+    /// Begins a game in which the player is at this place. Writes what is missing for it.
+    fn begin(&self, out: &mut impl Write, game: &Game) -> Result<Running> {
+        let cell = self.cell(game)?;
+        let middle = cell.data.position().map_or(Vec2::ZERO, |at| (at.map(|at| at as f32 + 0.5)).into()) * Cell::SIZE;
+        let place = match cell.data.world {
+            Some(world) if !cell.data.is_room() => Place::Square(world, square_at(middle)),
+            _ => Place::Room(Link::new(cell.id)),
+        };
+        let settings = CurrentSettings::new(game.installed.settings.clone());
+        let controls = hands::controls(out, &game.installed)?;
+        let mut running = Running::new(Arc::clone(&game.forms), Arc::new(game.records()?), settings, controls);
+        running.calendar.hour = self.hour.unwrap_or(NOON);
+        let viewpoint = match self.from {
+            Some([x, y, z, heading, pitch]) => {
+                Viewpoint { place: [x, y, z].into(), heading: heading.to_radians(), pitch: pitch.to_radians() }
+            }
+            None => {
+                running.go_to(place, Viewpoint { place: middle.extend(0.0), ..Viewpoint::default() });
+                start(&running, place).context("the cell is empty")?
+            }
+        };
+        running.go_to(place, viewpoint);
+        writeln!(out, "seen from {viewpoint}")?;
+        Ok(running)
     }
 }
 
-/// Draws a cell into a `.bmp` file.
-pub fn picture(out: &mut impl Write, wish: &Wish<'_>, file: &Path) -> Result<()> {
-    const SIZE: [u32; 2] = [1280, 720];
-    let game = load(out, &wish.options)?;
-    let scene = Scene::new(&game, wish.cell(&game)?)?;
-    let viewpoint = wish.viewpoint(&scene)?;
-    writeln!(out, "seen from {viewpoint}")?;
-    let view = viewpoint.camera(SIZE);
-    let card = Card::new(InstanceDescriptor::new_without_display_handle())?;
-    let moment = scene.moment(wish.hour.unwrap_or(NOON))?;
-    let (mut library, things, mut clouds, mut lights) = collect(out, &game, &scene, &card, &view)?;
-    clouds.settle(view.position, moment.wind);
-    (lights.sun, lights.ambient) = (moment.sun, moment.ambient);
-    let guest = wish.guest.as_ref();
-    let mover = guest.map(|guest| Mover::new(out, &game, &card, guest, &viewpoint)).transpose()?;
-
-    let package = shaders(&library)?;
-    let groups = read_shaders(&package)?;
-    let mut canvas = Canvas::new(&card, &groups, SIZE)?;
-    let ready = canvas.prepare(&mut library, &things);
-    let colors = library.color_table(moment.image_space.colors.as_deref());
-    let (seconds, passed) = (0.0, 0.0);
-    let shot = Shot {
-        view: &view,
-        lights: &lights,
-        moment: &moment,
-        seconds,
-        passed,
-        clouds: &clouds,
-        mover: mover.as_ref().map(|mover| &mover.things),
-        colors: &colors,
-    };
-    let (commands, drawn) = thread::scope(|scope| {
-        let mut far = scene.outside.as_ref().map(|outside| Far::new(scope, &game, outside, &card, &mut library));
-        if let Some(far) = &mut far {
-            canvas.go_on(&mut library, far, &view, None);
-        }
-        canvas.draw(&mut library, &things, &ready, far.as_mut(), &shot)
-    })?;
-    let drawn = card::Picture::read(&card.device, &card.queue, commands, &drawn)?;
-    writeln!(out, "far away and grass: {:?}", canvas.count)?;
-    library.report(out)?;
-    fs::write(file, drawn.bitmap()).with_context(|| format!("cannot write {}", file.display()))
+/// Where visitors of a cell stand that is loaded.
+fn start(running: &Running, place: Place) -> Option<Viewpoint> {
+    let cells = &running.engine.cells;
+    let things = cells.contents(place).iter().filter_map(|&key| match &**cells.record(key)? {
+        PlacedThing::Object(form) => Some((**form).clone()),
+        _ => None,
+    });
+    let (place, angle) = cell::start(&things.collect::<Vec<_>>())?;
+    Some(Viewpoint::standing(place, angle))
 }
 
-/// Opens a window in which one moves through a cell, while time goes on.
+/// How large pictures are that nobody sees in a window.
+const SIZE: [u32; 2] = [1280, 720];
+
+/// Draws a cell into a `.bmp` file.
+pub fn picture(out: &mut impl Write, wish: &Wish<'_>, file: &Path) -> Result<()> {
+    hidden(out, wish, |out, _, screen| {
+        screen.write(file)?;
+        screen.viewer.report(out)
+    })
+}
+
+/// A walk without a window: what to do, and where pictures of it go.
+pub struct Script<'a> {
+    /// The file with the list of keys.
+    pub keys: &'a Path,
+    /// The folder for pictures.
+    pub pictures: &'a Path,
+}
+
+/// Walks through cells by a list of keys, without a window, and says how long the pictures took.
+pub fn follow(out: &mut impl Write, wish: &Wish<'_>, script: &Script<'_>) -> Result<()> {
+    let list = fs::read_to_string(script.keys).with_context(|| script.keys.display().to_string())?;
+    let steps = script::read(&list)?;
+    hidden(out, wish, |out, running, screen| {
+        let costs = script::follow(&steps, running, screen, (script.pictures, Haste::Usual))?;
+        writeln!(out, "{costs}")?;
+        screen.viewer.report(out)?;
+        writeln!(out, "left at {} at {:.1} hours", running.viewpoint, running.calendar.hour)?;
+        Ok(())
+    })
+}
+
+/// Begins a game without a window, draws its first picture, and does something with both.
+fn hidden<W: Write, R>(
+    out: &mut W,
+    wish: &Wish<'_>,
+    action: impl FnOnce(&mut W, &mut Running, &mut Hidden<'_, '_, '_, '_>) -> Result<R>,
+) -> Result<R> {
+    let game = load(out, &wish.options)?;
+    let mut running = wish.begin(out, &game)?;
+    let card = Card::new(InstanceDescriptor::new_without_display_handle())?;
+    let guest = wish.guest.as_ref();
+    let guest = guest.map(|guest| Mover::new(out, &game, &card, guest, &running.viewpoint)).transpose()?;
+    let (people, package) = (people(&game), shaders(&game)?);
+    let groups = read_shaders(&package)?;
+    thread::scope(|scope| {
+        let tools = Tools { game: &game, people: &people, card: &card, groups: &groups, guest };
+        let mut viewer = Viewer::new(scope, tools, SIZE)?;
+        let mut screen = Hidden::new(&mut viewer, &card);
+        running.frame(0.0, &mut Keys::default(), &mut screen)?;
+        action(out, &mut running, &mut screen)
+    })
+}
+
+/// Opens a window in which one plays.
 pub fn walk(out: &mut impl Write, wish: &Wish<'_>) -> Result<()> {
     let game = load(out, &wish.options)?;
-    let scene = Scene::new(&game, wish.cell(&game)?)?;
-    let viewpoint = wish.viewpoint(&scene)?;
+    let running = wish.begin(out, &game)?;
     let events = EventLoop::new()?;
     let card = Card::new(InstanceDescriptor::new_with_display_handle(Box::new(events.owned_display_handle())))?;
-    let (mut library, things, mut clouds, lights) = collect(out, &game, &scene, &card, &viewpoint.camera([1; 2]))?;
     let guest = wish.guest.as_ref();
-    let mover = guest.map(|guest| Mover::new(out, &game, &card, guest, &viewpoint)).transpose()?;
-    let package = shaders(&library)?;
+    let guest = guest.map(|guest| Mover::new(out, &game, &card, guest, &running.viewpoint)).transpose()?;
+    let (people, package) = (people(&game), shaders(&game)?);
     let groups = read_shaders(&package)?;
-    let mut canvas = Canvas::new(&card, &groups, [1; 2])?;
-    let ready = canvas.prepare(&mut library, &things);
-    library.report(out)?;
-    let hands = Hands::load(out, &game.installed, fastest(&game))?;
     let (devices, problem) = Devices::with_gamepads();
     if let Some(problem) = problem {
         writeln!(out, "{problem}")?;
     }
     out.flush()?;
-    let clock = Clock { hour: wish.hour.unwrap_or(NOON), scale: time_scale(&game), seconds: 0.0 };
-    clouds.settle(viewpoint.place, scene.moment(clock.hour)?.wind);
     let window = game.installed.settings.group::<WindowSettings>();
     thread::scope(|scope| {
-        let far = scene.outside.as_ref().map(|outside| Far::new(scope, &game, outside, &card, &mut library));
-        let start = Start { scene: &scene, clouds, mover, lights, viewpoint, clock, window, devices, hands };
-        let mut walk = Walk::new(&card, canvas, &mut library, (&things, &ready), far, start);
+        let tools = Tools { game: &game, people: &people, card: &card, groups: &groups, guest };
+        // The window says how large it is when it opens.
+        let viewer = Viewer::new(scope, tools, [1; 2])?;
+        let mut walk = Walk::new(&card, running, viewer, (window, devices));
         events.run_app(&mut walk)?;
         walk.finish(out)
     })
 }
 
-/// The fastest that people can turn who stand, to the right and up, in radians per second.
-fn fastest(game: &Game) -> Vec2 {
-    /// What a way to move has that says nothing else.
-    const USUAL: Vec2 = Vec2::splat(PI);
-    let race = game.forms.named(Name::new("HumanRace")).and_then(|id| game.forms.races.get(id));
-    let speeds = race.and_then(|race| {
-        let walking = race.data.movements[0]?;
-        let own = race.data.speeds.iter().find(|(movement, _)| *movement == Some(walking));
-        Some(own.map_or(&game.forms.get(walking)?.data.speeds, |(_, speeds)| speeds))
-    });
-    speeds.map_or(USUAL, |speeds| fastest_turn(speeds, 0.0, false))
+/// All people as they are when a game starts.
+fn people(game: &Game) -> People<'_> {
+    const FIRST_LEVEL: u16 = 1;
+    People::new(&game.forms, FIRST_LEVEL, game.installed.settings.group())
 }
 
 /// Loads the game, and writes what was left out.
@@ -204,86 +223,7 @@ fn load(out: &mut impl Write, options: &Options) -> Result<Game> {
     Ok(game)
 }
 
-/// How many times faster days go by in a new game.
-fn time_scale(game: &Game) -> f32 {
-    /// As the game has it.
-    const USUAL: f32 = 20.0;
-    let global = game.forms.named(Name::new("TimeScale")).and_then(|id| game.forms.globals.get(id));
-    global.map_or(USUAL, |global| global.data.value)
-}
-
 /// The shaders of the game.
-fn shaders(library: &Library<'_>) -> Result<Vec<u8>> {
-    library.files.read(r"ShadersFX\Shaders011.fxp").context("cannot read the shaders")
-}
-
-/// Everything that there is in a cell, and its lamps. They face the camera if they turn to one.
-fn collect<'a>(
-    out: &mut impl Write,
-    game: &'a Game,
-    scene: &Scene<'a>,
-    card: &Card,
-    camera: &View,
-) -> Result<(Library<'a>, Things<'a>, Clouds, Lights)> {
-    let mut painter = Painter::new(&game.installed.files, card);
-    let Moment { sun, ambient, sky, .. } = scene.moment(NOON)?;
-    let mut lights = Lights { sun, ambient, lamps: Vec::new(), masks: Vec::new() };
-    let count = add_things(game, scene, camera, &mut painter, &mut lights);
-    let heads = people::add_heads(game, scene, &mut painter)?;
-    for (place, water) in &scene.waters {
-        painter.add_water(water::SQUARE, place, Some(water));
-    }
-    for land in &scene.lands {
-        for ground in &land.grounds {
-            painter.add_land(&game.forms, ground, &land.place);
-        }
-    }
-    if let Some(sky) = sky {
-        painter.add_sky(&sky);
-    }
-    let (library, things, clouds) = painter.finish();
-    writeln!(
-        out,
-        "{count} things, {heads} heads of people, {} lamps and {} particle systems",
-        lights.lamps.len(),
-        clouds.count()
-    )?;
-    Ok((library, things, clouds, lights))
-}
-
-/// Adds things with their lamps, and says how many of them there are to see.
-fn add_things<'a>(
-    game: &'a Game,
-    scene: &Scene<'_>,
-    camera: &View,
-    painter: &mut Painter<'a>,
-    lights: &mut Lights,
-) -> usize {
-    let things = &scene.things;
-    let others: HashMap<FormId, &Form<_>> = things.iter().map(|thing| (thing.id, thing)).collect();
-    let mut count = 0;
-    for thing in things.iter().filter(|thing| cell::is_there(thing, &others)) {
-        let place = cell::place(&thing.data);
-        let look = Appearance::of(&thing.data, &game.forms);
-        if let Some(look) = &look {
-            painter.add(look, &place);
-            let water = thing.data.base.and_then(|base| game.forms.activators.get(base.id)?.data.water);
-            let water = water.and_then(|water| game.forms.get(water)).map(|water| &water.data);
-            painter.add_water(look.path, &place, water);
-            count += 1;
-        }
-        if let Some(lamp) = thing.data.base.and_then(|base| game.forms.lights.get(base.id)) {
-            let mesh = look.and_then(|look| painter.mesh(look.path));
-            let source = mesh.map_or(place, |mesh| mesh::lamp_place(&mesh).in_world(&place, camera));
-            let area = light::lamp_box(&thing.data, &game.forms, &others);
-            let Some(found) = light::lamp(&lamp.data, &thing.data, thing.flags, &source, area) else { continue };
-            let mask = lamp.data.gobo.as_deref().and_then(|name| painter.mask(name));
-            let mask = mask.map(|mask| {
-                lights.masks.push(mask);
-                lights.masks.len() - 1
-            });
-            lights.lamps.push(Lamp { mask, ..found });
-        }
-    }
-    count
+fn shaders(game: &Game) -> Result<Vec<u8>> {
+    game.installed.files.read(r"ShadersFX\Shaders011.fxp").context("cannot read the shaders")
 }

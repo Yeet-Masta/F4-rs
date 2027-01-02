@@ -1,0 +1,401 @@
+//! What one sees of the cells around the player. It comes and goes with them.
+//!
+//! Others read the files of a cell and make it ready, while the picture goes on. So a cell appears a moment after it is
+//! there, as a whole.
+
+use std::{
+    collections::{BTreeMap, HashMap},
+    sync::{
+        Arc, Mutex, PoisonError, Weak,
+        mpsc::{self, Receiver, Sender},
+    },
+    thread::{self, Scope},
+};
+
+use anyhow::Result;
+use f4_core::maths::{AngleOrder, Transform, rotation};
+use f4_forms::{Form, FormId, Link, inheritance::People, placed::PlacedObject, world::FromParent, world::World};
+use f4_gameplay::Engine;
+use f4_render::{View, geometry_pass::Kept, light::Lamp, shadow_pass::Caster};
+use f4_scene::{light, mesh, model::Appearance, water};
+use f4_world::{
+    Reference, ReferenceKey,
+    cells::{Change, Place, PlacedThing},
+};
+use glam::Vec3;
+use wgpu::TextureView;
+
+use super::{
+    canvas::Preparer,
+    clouds::Clouds,
+    draw::{Painter, Things},
+    library::Library,
+    load::Game,
+    people::Heads,
+    scene,
+};
+
+/// Everything that one sees in a cell.
+pub struct Scenery<'a> {
+    pub things: Things<'a>,
+    /// Of these, what is solid and does not turn to the camera.
+    pub solid: Vec<Kept>,
+    pub casters: Vec<Caster>,
+    pub clouds: Clouds,
+    lamps: Vec<Lamp>,
+    /// The pictures in front of the lamps.
+    masks: Vec<TextureView>,
+    /// How many things and how many heads of people it has.
+    counts: [usize; 2],
+}
+
+/// Something in a cell as it is now.
+struct Placed {
+    thing: Arc<PlacedThing>,
+    place: Transform,
+    flags: u32,
+}
+
+impl Placed {
+    fn new(reference: &Reference, thing: &Arc<PlacedThing>) -> Self {
+        let &Reference { position, angle, scale, flags, .. } = reference;
+        let place = Transform {
+            rotation: rotation::from_angles(AngleOrder::Xyz, angle),
+            translation: position,
+            scale: scale.factor(),
+        };
+        Self { thing: thing.clone(), place, flags }
+    }
+}
+
+/// A cell that somebody makes ready.
+struct Job {
+    place: Place,
+    visit: u64,
+    /// Nobody needs it any more once this is gone.
+    is_wanted: Weak<()>,
+    things: Vec<Placed>,
+    /// Things of any cell that lamps do not shine out of.
+    boxes: Vec<Arc<PlacedThing>>,
+    /// Where the player is meanwhile, and how far the wind blows in a second.
+    view: View,
+    wind: Vec3,
+}
+
+/// What others do while the picture goes on.
+enum Task<'a> {
+    Build(Job),
+    /// Takes a cell from the graphics card that is gone, and then forgets what no visit since this one needs.
+    PutAway(Option<Box<Scenery<'a>>>, u64),
+}
+
+/// A cell that was made ready.
+struct Done<'a> {
+    place: Place,
+    visit: u64,
+    scenery: Box<Scenery<'a>>,
+}
+
+/// A cell that is there.
+struct Visited<'a> {
+    visit: u64,
+    /// Whoever makes it ready looks whether this is still there.
+    wanted: Arc<()>,
+    /// Whether the player can see it.
+    is_attached: bool,
+    /// What one sees there, once it is ready.
+    scenery: Option<Box<Scenery<'a>>>,
+}
+
+/// What one sees of all cells that are there.
+pub struct Around<'a> {
+    tasks: Sender<Task<'a>>,
+    done: Receiver<Done<'a>>,
+    cells: BTreeMap<Place, Visited<'a>>,
+    last_visit: u64,
+    lamps: Vec<Lamp>,
+    masks: Vec<TextureView>,
+}
+
+impl<'a> Around<'a> {
+    /// Lets others begin to wait for cells. They go away with this.
+    pub fn new<'scope>(
+        scope: &'scope Scope<'scope, '_>,
+        game: &'a Game,
+        people: &'a People<'a>,
+        library: &Library<'a>,
+        preparer: Preparer<'a>,
+    ) -> Self
+    where
+        'a: 'scope,
+    {
+        /// More do not help, as they wait for each other at the graphics card.
+        const MOST: usize = 8;
+        let workers = thread::available_parallelism().map_or(1, usize::from).div_ceil(4).min(MOST);
+        let (tasks, to_do) = mpsc::channel();
+        let (results, done) = mpsc::channel();
+        let workshop = Arc::new(Workshop { game, people, library: library.clone(), preparer: Mutex::new(preparer) });
+        let to_do = Arc::new(Mutex::new(to_do));
+        for _ in 0..workers {
+            let (to_do, results, workshop) = (Arc::clone(&to_do), results.clone(), Arc::clone(&workshop));
+            scope.spawn(move || workshop.work(&to_do, &results));
+        }
+        Self { tasks, done, cells: BTreeMap::new(), last_visit: 0, lamps: Vec::new(), masks: Vec::new() }
+    }
+
+    /// Follows what happened to cells. What came is there as soon as somebody has made it ready.
+    pub fn follow(&mut self, changes: &[Change], engine: &Engine, view: &View, wind: Vec3) {
+        for change in changes {
+            match change {
+                Change::Loaded { place, .. } => {
+                    self.last_visit += 1;
+                    let (visit, wanted) = (self.last_visit, Arc::default());
+                    let job = Job { is_wanted: Arc::downgrade(&wanted), ..Job::new(*place, visit, engine, view, wind) };
+                    self.cells.insert(*place, Visited { visit, wanted, is_attached: false, scenery: None });
+                    // Without anybody left to do it, it just never comes.
+                    _ = self.tasks.send(Task::Build(job));
+                }
+                Change::Attached(place) => self.show(*place, true),
+                Change::Detached(place) => self.show(*place, false),
+                Change::Unloaded { place, .. } => {
+                    let gone = self.cells.remove(place).and_then(|cell| cell.scenery);
+                    let oldest = self.cells.values().map(|cell| cell.visit).min().unwrap_or(self.last_visit + 1);
+                    _ = self.tasks.send(Task::PutAway(gone, oldest));
+                }
+            }
+        }
+        while let Ok(done) = self.done.try_recv() {
+            self.keep(done);
+        }
+        if !changes.is_empty() {
+            self.collect_lamps();
+        }
+    }
+
+    fn show(&mut self, place: Place, is_attached: bool) {
+        if let Some(cell) = self.cells.get_mut(&place) {
+            cell.is_attached = is_attached;
+        }
+    }
+
+    /// Keeps what is ready, if it is still wanted.
+    fn keep(&mut self, Done { place, visit, scenery }: Done<'a>) {
+        match self.cells.get_mut(&place).filter(|cell| cell.visit == visit) {
+            Some(cell) => {
+                cell.scenery = Some(scenery);
+                self.collect_lamps();
+            }
+            None => _ = self.tasks.send(Task::PutAway(Some(scenery), 0)),
+        }
+    }
+
+    /// Waits until everything is ready that the player can see.
+    pub fn wait(&mut self) {
+        while !self.is_complete()
+            && let Ok(done) = self.done.recv()
+        {
+            self.keep(done);
+        }
+    }
+
+    /// Whether everything is ready that the player can see.
+    pub fn is_complete(&self) -> bool {
+        self.cells.values().all(|cell| !cell.is_attached || cell.scenery.is_some())
+    }
+
+    /// Lets what changes by itself go on for some seconds, such as smoke.
+    pub fn go_on(&mut self, seconds: f32, camera: Vec3, wind: Vec3) {
+        for cell in self.cells.values_mut().filter(|cell| cell.is_attached) {
+            if let Some(scenery) = &mut cell.scenery {
+                scenery.clouds.go_on(seconds, camera, wind);
+            }
+        }
+    }
+
+    /// What the player can see and what is ready, with the cells.
+    pub fn seen(&self) -> impl Iterator<Item = (Place, &Scenery<'a>)> {
+        let attached = self.cells.iter().filter(|(_, cell)| cell.is_attached);
+        attached.filter_map(|(&place, cell)| Some((place, cell.scenery.as_deref()?)))
+    }
+
+    /// The lamps of all of that, and the pictures in front of them.
+    pub fn lamps(&self) -> (&[Lamp], &[TextureView]) {
+        (&self.lamps, &self.masks)
+    }
+
+    fn collect_lamps(&mut self) {
+        let (mut lamps, mut masks) = (Vec::new(), Vec::new());
+        for (_, scenery) in self.seen() {
+            let before = masks.len();
+            let of_all = |lamp: &Lamp| Lamp { mask: lamp.mask.map(|mask| mask + before), ..*lamp };
+            lamps.extend(scenery.lamps.iter().map(of_all));
+            masks.extend_from_slice(&scenery.masks);
+        }
+        (self.lamps, self.masks) = (lamps, masks);
+    }
+
+    /// What there is to see, in words.
+    pub fn summary(&self) -> String {
+        let [things, heads] =
+            self.seen().fold([0; 2], |all, (_, scenery)| [0, 1].map(|which| all[which] + scenery.counts[which]));
+        let systems: usize = self.seen().map(|(_, scenery)| scenery.clouds.count()).sum();
+        let lamps = self.lamps.len();
+        format!("{things} things, {heads} heads of people, {lamps} lamps and {systems} particle systems")
+    }
+}
+
+impl Job {
+    /// Everything that is in a cell now. What is not there for now is left out.
+    fn new(place: Place, visit: u64, engine: &Engine, view: &View, wind: Vec3) -> Self {
+        let (references, cells) = (&engine.references, &engine.cells);
+        let (mut things, mut boxes) = (Vec::new(), Vec::new());
+        let record = |key: ReferenceKey| cells.record(key);
+        for &key in cells.contents(place) {
+            let Some(reference) = references.get(key).filter(|reference| !reference.is_disabled()) else { continue };
+            let Some(thing) = record(key) else { continue };
+            if reference.base.is_some_and(|base| engine.forms.lights.get(base.id).is_some()) {
+                let linked = references.extra.links.of(key).iter().filter_map(|link| references.key(link.object?.id));
+                boxes.extend(linked.filter_map(record).cloned());
+            }
+            things.push(Placed::new(reference, thing));
+        }
+        Self { place, visit, is_wanted: Weak::new(), things, boxes, view: *view, wind }
+    }
+}
+
+/// Everything that somebody needs to make cells ready.
+struct Workshop<'a> {
+    game: &'a Game,
+    people: &'a People<'a>,
+    library: Library<'a>,
+    /// One for all, as it keeps what the graphics card needs a long time for.
+    preparer: Mutex<Preparer<'a>>,
+}
+
+impl<'a> Workshop<'a> {
+    /// Does what there is to do until nobody can ask for more.
+    fn work(&self, to_do: &Mutex<Receiver<Task<'a>>>, results: &Sender<Done<'a>>) {
+        let mut heads = Heads::new(self.game, self.people);
+        let next = || to_do.lock().unwrap_or_else(PoisonError::into_inner).recv();
+        while let Ok(task) = next() {
+            match task {
+                Task::Build(job) if job.is_wanted.strong_count() > 0 => {
+                    let (place, visit) = (job.place, job.visit);
+                    let scenery = Box::new(self.build(job, &mut heads));
+                    // Nobody wants the result any more once the window is closed.
+                    if results.send(Done { place, visit, scenery }).is_err() {
+                        break;
+                    }
+                }
+                Task::Build(_) => {}
+                Task::PutAway(scenery, oldest) => {
+                    drop(scenery);
+                    self.library.forget_before(oldest);
+                }
+            }
+        }
+    }
+
+    fn build(&self, job: Job, heads: &mut Heads<'a>) -> Scenery<'a> {
+        let Job { place, visit, things, boxes, view, wind, .. } = job;
+        let mut builder = Builder {
+            game: self.game,
+            painter: Painter::new(self.library.for_visit(visit)),
+            lamps: Vec::new(),
+            masks: Vec::new(),
+        };
+        let boxes = boxes.iter().filter_map(|thing| match &**thing {
+            PlacedThing::Object(form) => Some((form.id, &**form)),
+            _ => None,
+        });
+        let boxes = boxes.collect();
+        let mut counts = [0; 2];
+        for placed in &things {
+            match &*placed.thing {
+                PlacedThing::Object(form) => {
+                    counts[0] += usize::from(builder.add(placed, form, &boxes, &view));
+                }
+                PlacedThing::Person(person) => {
+                    let base = person.data.base.map(|base| base.id);
+                    let head = base.map_or(Ok(false), |base| heads.add(&mut builder.painter, base, &placed.place));
+                    counts[1] += usize::from(builder.painter.library.noted("a head", head) == Some(true));
+                }
+                // These only fly, or hurt, and have no look yet.
+                PlacedThing::Grenade(_)
+                | PlacedThing::Missile(_)
+                | PlacedThing::Arrow(_)
+                | PlacedThing::Beam(_)
+                | PlacedThing::Flame(_)
+                | PlacedThing::Cone(_)
+                | PlacedThing::Barrier(_)
+                | PlacedThing::Hazard(_) => {}
+            }
+        }
+        if let Place::Square(world, at) = place {
+            let ground = builder.add_ground(world, at);
+            builder.painter.library.noted("land", ground);
+        }
+        let Builder { painter, lamps, masks, .. } = builder;
+        let library = painter.library.clone();
+        let (things, mut clouds) = painter.finish();
+        clouds.settle(view.position, wind);
+        let (solid, casters) = self.preparer.lock().unwrap_or_else(PoisonError::into_inner).prepare(&library, &things);
+        Scenery { things, solid, casters, clouds, lamps, masks, counts }
+    }
+}
+
+/// Collects what there is in a cell.
+struct Builder<'a> {
+    game: &'a Game,
+    painter: Painter<'a>,
+    lamps: Vec<Lamp>,
+    masks: Vec<TextureView>,
+}
+
+impl Builder<'_> {
+    /// Adds a thing with its lamp and water, and says whether one sees it. It faces the camera if it turns to one.
+    fn add(
+        &mut self,
+        &Placed { place, flags, .. }: &Placed,
+        form: &Form<PlacedObject>,
+        boxes: &HashMap<FormId, &Form<PlacedObject>>,
+        view: &View,
+    ) -> bool {
+        let (forms, thing) = (&self.game.forms, &form.data);
+        let look = Appearance::of(thing, forms);
+        if let Some(look) = &look {
+            self.painter.add(look, &place);
+            let water = thing.base.and_then(|base| forms.activators.get(base.id)?.data.water);
+            let water = water.and_then(|water| forms.get(water)).map(|water| &water.data);
+            self.painter.add_water(look.path, &place, water);
+        }
+        if let Some(lamp) = thing.base.and_then(|base| forms.lights.get(base.id)) {
+            let mesh = look.as_ref().and_then(|look| self.painter.library.model(look.path));
+            let source = mesh.map_or(place, |mesh| mesh::lamp_place(&mesh.file).in_world(&place, view));
+            let area = light::lamp_box(thing, forms, boxes);
+            if let Some(found) = light::lamp(&lamp.data, thing, flags, &source, area) {
+                let mask = lamp.data.gobo.as_deref().and_then(|name| self.painter.library.mask(name));
+                self.lamps.push(Lamp { mask: mask.is_some().then_some(self.masks.len()), ..found });
+                self.masks.extend(mask);
+            }
+        }
+        look.is_some()
+    }
+
+    /// Adds the land of a square of a world and the water on it, if a plugin has any for it.
+    fn add_ground(&mut self, world: Link<World>, at: [i16; 2]) -> Result<()> {
+        let (game, forms) = (self.game, &self.game.forms);
+        let Some(world) = forms.get(world) else { return Ok(()) };
+        let Some(cell) = world.data.cells.get(&at).and_then(|&cell| forms.get(cell)) else { return Ok(()) };
+        let Some(land) = scene::land_of(game, world, cell)? else { return Ok(()) };
+        for ground in &land.grounds {
+            self.painter.add_land(forms, ground, &land.place);
+        }
+        let usual_height = scene::from(game, world, FromParent::Land).data.water_height;
+        if let Some(place) = water::place(&cell.data, land.lowest, usual_height) {
+            let own = cell.data.water.and_then(|water| forms.get(water)).map(|form| &form.data);
+            self.painter.add_water(water::SQUARE, &place, own.or_else(|| scene::usual_water(game, world)));
+        }
+        Ok(())
+    }
+}

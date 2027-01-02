@@ -89,6 +89,7 @@ fn depends_on_player(person: &Form<Person>, forms: &Forms) -> bool {
 #[cfg(test)]
 mod tests {
     use f4_formats::plugin::Header;
+    use f4_forms::vitals::VitalSettings;
 
     use super::*;
     use crate::testing::{forms, record};
@@ -166,7 +167,7 @@ mod tests {
             face_of(5, 6),
             face_of(6, 5),
         ]);
-        let people = People::new(&forms);
+        let people = People::new(&forms, 1, VitalSettings::default());
         let owner = |id| face_owner(people.get(FormId(id)).unwrap(), &people).id.0;
         assert_eq!([1, 3, 4].map(owner), [4; 3]);
         // Which of these it is does not matter.

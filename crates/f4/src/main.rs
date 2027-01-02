@@ -4,6 +4,7 @@
 #![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
 mod inspect;
+mod play;
 mod view;
 
 use std::{
@@ -13,7 +14,10 @@ use std::{
 
 use anyhow::{Context, Result, bail, ensure};
 
-use self::view::{Guest, Options, Wish};
+use self::{
+    play::Way,
+    view::{Guest, Options, Script, Wish},
+};
 
 const USAGE: &str = "\
 usage: f4 inspect <file> [<path in it>]
@@ -21,6 +25,11 @@ usage: f4 inspect <file> [<path in it>]
   Shows what is in an archive, plugin, mesh, script, material, texture, string table, voice file or
   save, and in smaller files that belong to them.
   With an archive and a path, shows that file of the archive.
+
+       f4 play <file> [<path in it>] [around|away|echo|radio]
+
+  Plays a sound or a spoken line, on disk or in an archive: as it is, or so that it goes around the
+  listener, goes far away and comes back, is in a large hall, or comes from an old radio.
 
        f4 view [<Data folder>] <cell> <picture.bmp> [<x> <y> <z> <heading> <pitch> [<hour>]]
                [with <who> <animation> [<seconds>]] [<options>]
@@ -38,7 +47,13 @@ usage: f4 inspect <file> [<path in it>]
   Opens a window in the same place. Keys, mouse and gamepad do what they do in the game, with the
   player's own controls and settings: one moves with W, A, S and D, up with Space, down with the
   left Ctrl, and faster with the left Shift. A click on the window lets the mouse turn the view,
-  until Escape. T makes time go faster, and one more Escape ends the program.
+  until Escape. E goes through the door before one. T makes time go faster, and one more Escape
+  ends the program.
+
+       f4 walk ... by <list of keys> <folder for pictures>
+
+  Does the same without a window, as a file says, and tells how long the pictures took. Its lines
+  are such as `hold 2.5 W Shift`, `look 90 0`, `mouse 100 -20` and `picture street`.
 
   Without a Data folder, the game is the one in the current folder, beside this program, or in
   Steam. Both load what the player has chosen: settings, plugins, archives and loose files of
@@ -54,15 +69,24 @@ fn main() -> Result<()> {
     let result = match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
         ["inspect", file] => inspect::file(&mut out, file.as_ref()),
         ["inspect", archive, path] => inspect::archived(&mut out, archive.as_ref(), path),
+        ["play", file, ref way @ ..] if let Some((path, way)) = played(way) => match path {
+            Some(path) => play::archived(&mut out, file.as_ref(), path, way),
+            None => play::file(&mut out, file.as_ref(), way),
+        },
         ["view", ref rest @ ..] => {
             let (options, rest) = take_options(rest)?;
             let [cell, picture, ref rest @ ..] = rest[..] else { bail!("{USAGE}") };
             view::picture(&mut out, &wish(options, cell, rest)?, picture.as_ref())
         }
         ["walk", ref rest @ ..] => {
-            let (options, rest) = take_options(rest)?;
+            let (script, rest) = take_script(rest)?;
+            let (options, rest) = take_options(&rest)?;
             let [cell, ref rest @ ..] = rest[..] else { bail!("{USAGE}") };
-            view::walk(&mut out, &wish(options, cell, rest)?)
+            let wish = wish(options, cell, rest)?;
+            match script {
+                Some(script) => view::follow(&mut out, &wish, &script),
+                None => view::walk(&mut out, &wish),
+            }
         }
         _ => bail!("{USAGE}"),
     };
@@ -71,6 +95,23 @@ fn main() -> Result<()> {
         Err(error) if error.downcast_ref::<io::Error>().is_some_and(|e| e.kind() == ErrorKind::BrokenPipe) => Ok(()),
         result => result,
     }
+}
+
+/// The path in an archive, if there is one, and how to play it.
+fn played<'a>(words: &[&'a str]) -> Option<(Option<&'a str>, Way)> {
+    match *words {
+        [] => Some((None, Way::Plain)),
+        [word] => Some(Way::named(word).map_or((Some(word), Way::Plain), |way| (None, way))),
+        [path, way] => Some((Some(path), Way::named(way)?)),
+        _ => None,
+    }
+}
+
+/// Takes the list of keys and the folder for pictures from the end of the arguments, if the word `by` is before them.
+fn take_script<'a>(args: &[&'a str]) -> Result<(Option<Script<'a>>, Vec<&'a str>)> {
+    let [ref rest @ .., "by", keys, pictures] = *args else { return Ok((None, args.to_vec())) };
+    folder(pictures)?;
+    Ok((Some(Script { keys: keys.as_ref(), pictures: pictures.as_ref() }), rest.to_vec()))
 }
 
 /// Takes the options out of the arguments, and the `Data` folder if the first of the others is a folder.

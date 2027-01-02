@@ -65,7 +65,10 @@ mod tests {
             })
         };
         thread::scope(|scope| (0..8).for_each(|_| drop(scope.spawn(|| assert_eq!(get("wall", 1), Some(4))))));
-        assert_eq!([get("broken", 1), get("broken", 2), get("floor", 2), get("wall", 3)], [None, None, Some(5), Some(4)]);
+        assert_eq!(
+            [get("broken", 1), get("broken", 2), get("floor", 2), get("wall", 3)],
+            [None, None, Some(5), Some(4)]
+        );
         // An earlier visit that is late does not count against a later one.
         get("wall", 1);
         shelf.forget_before(3);
