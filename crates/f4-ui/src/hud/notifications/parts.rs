@@ -53,7 +53,7 @@ impl<E: Host> Widget<E> for QuestBoy {
                 });
             }
         }
-        if self.is_leaving && self.panel.has_gone(&scene.now) {
+        if self.is_leaving && self.panel.has_gone() {
             self.is_leaving = false;
             scene.with_movie(|movie, game| movie.invoke(self.panel.clip().object(), "SWFUnload", &[], game));
         }
@@ -115,7 +115,7 @@ impl<E: Host> Widget<E> for Objectives {
                 self.add(objective, scene);
             }
         }
-        if self.is_leaving && self.panel.has_gone(&scene.now) {
+        if self.is_leaving && self.panel.has_gone() {
             self.is_leaving = false;
             scene.with_movie(|movie, game| movie.invoke(self.panel.clip().object(), "ClearObjectives", &[], game));
         }

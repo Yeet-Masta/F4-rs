@@ -139,9 +139,9 @@ impl Panel {
         self.is_wanted(now) && self.fits_mode && !now.player_is_dead
     }
 
-    /// Whether nobody wants it to be seen any more, and it has faded out.
-    pub fn has_gone(&self, now: &Moment) -> bool {
-        self.fade == Fade::Hidden && !self.is_wanted(now)
+    /// Whether it has faded out.
+    pub fn has_gone(&self) -> bool {
+        self.fade == Fade::Hidden
     }
 
     /// The player does something else, of which the last mode counts. What does not go with that is gone at once.

@@ -457,6 +457,8 @@ pub fn chosen_steps() -> Vec<Vec<super::movie::Step>> {
             subtitles("Hello."),
             mode(f4_ui::hud::modes::Mode::ActivateType, false),
         ],
+        // That the player is tired makes room as well.
+        vec![meters(Step::Tire), Any::Wait(4, 33), subtitles(WIDE_TEXT.as_str()), Any::Look(1)],
         // One hears that there are too few action points, although a subtitle is in front of the meter.
         vec![meters(Step::Vitals(vitals)), subtitles(WIDE_TEXT.as_str()), flash()],
         // Pictures of effects get the new color of the HUD, and keep those that are of their own.

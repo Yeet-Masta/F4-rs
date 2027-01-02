@@ -141,7 +141,14 @@ fn as_much_health_comes_back() {
             ],
         )
     };
-    let health = prop::sample::select(vec![(100.0, 0.0), (35.5, -64.5), (-10.0, -130.0), (0.0, 0.0), (80.0, 80.0)]);
+    let health = prop::sample::select(vec![
+        (100.0, 0.0),
+        (35.5, -64.5),
+        (-10.0, -130.0),
+        (0.0, 0.0),
+        (80.0, 80.0),
+        (-50.0, -20.0),
+    ]);
     let values = (health, prop::collection::vec(any_effect(), 0..8));
     run(5000, &values, |((value, damage), effects)| {
         let world = World::new(Given::default());

@@ -129,7 +129,7 @@ impl<E: Host> Widget<E> for PerkBoy {
             self.panel.show();
             scene.reach.engine.told().perks.is_movie_shown = true;
         }
-        if self.is_leaving && self.panel.has_gone(&scene.now) {
+        if self.is_leaving && self.panel.has_gone() {
             self.is_leaving = false;
             scene.with_movie(|movie, game| movie.invoke(self.panel.clip().object(), "SWFUnload", &[], game));
             scene.reach.engine.told().perks.is_movie_shown = false;
