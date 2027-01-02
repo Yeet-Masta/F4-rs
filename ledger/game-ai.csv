@@ -9695,7 +9695,7 @@ address,status,rust_path,note
 0x140df7870,ported,f4_ai::values::actor::ActorValues::is_crippled,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140df78f0,ported,f4_ai::values::reactions::ActorValues::carry_weight_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140df79a0,ported,f4_ai::values::reactions::ActorValues::known_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
-0x140df79c0,ported,f4_ai::values::reactions::ActorValues::known_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df79c0,ported,f4_ai::values::reactions::ActorValues::known_changed,crates/f4-oracle/tests/actor_values/changes.rs::reload_speed_and_confidence
 0x140df7ac0,ported,f4_ai::values::reactions::ActorValues::health_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140df7c40,ported,f4_ai::values::reactions::ActorValues::known_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140df7cb0,ported,f4_ai::values::reactions::ActorValues::known_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
@@ -9704,14 +9704,14 @@ address,status,rust_path,note
 0x140df7e70,ported,f4_ai::values::reactions::ActorValues::rads_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140df7fc0,ported,f4_ai::values::reactions::ActorValues::known_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140df8010,ported,f4_ai::values::reactions::ActorValues::ward_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
-0x140df8180,ported,f4_ai::values::reactions::ActorValues::switched,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
-0x140df81e0,ported,f4_ai::values::reactions::ActorValues::switched,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
-0x140df8220,ported,f4_ai::values::reactions::ActorValues::known_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df8180,ported,f4_ai::values::reactions::ActorValues::switched,crates/f4-oracle/tests/actor_values/changes.rs::switches
+0x140df81e0,ported,f4_ai::values::reactions::ActorValues::switched,crates/f4-oracle/tests/actor_values/changes.rs::switches
+0x140df8220,ported,f4_ai::values::reactions::ActorValues::known_changed,crates/f4-oracle/tests/actor_values/changes.rs::reload_speed_and_confidence
 0x140df8260,ported,f4_ai::values::reactions::ActorValues::known_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140df82b0,ported,f4_ai::values::reactions::ActorValues::known_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140df82e0,ported,f4_ai::values::reactions::ActorValues::known_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140df8330,dropped,,"the event about dragon souls comes from an older game, and nobody listens to it"
-0x140df8360,ported,f4_ai::values::reactions::ActorValues::known_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df8360,ported,f4_ai::values::reactions::ActorValues::known_changed,crates/f4-oracle/tests/actor_values/changes.rs::switches
 0x140df83a0,ported,f4_ai::values::reactions::ActorValues::condition_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140df8900,ported,f4_ai::values::reactions::ActorValues::attribute_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140df8a30,ported,f4_ai::values::reactions::ActorValues::tell,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
