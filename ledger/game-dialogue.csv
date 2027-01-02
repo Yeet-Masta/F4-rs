@@ -77,8 +77,8 @@ address,status,rust_path,note
 0x140ca3ed0,todo,,
 0x140ca3f50,todo,,
 0x140ca41c0,todo,,
-0x140ca4270,todo,,
-0x140ca4510,todo,,
+0x140ca4270,ported,f4_save::player::Conversation,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
+0x140ca4510,ported,f4_save::player::Conversation,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_parts
 0x140ca4630,todo,,
 0x140ca46e0,todo,,
 0x140ca47a0,todo,,

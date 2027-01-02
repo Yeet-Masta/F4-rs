@@ -14,9 +14,13 @@
 #![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
 pub mod animation;
+pub mod feet;
 pub mod library;
+pub mod mapping;
+pub mod mirror;
 pub mod motion;
 pub mod pose;
+pub mod reach;
 pub mod skeleton;
 pub mod speeds;
 
@@ -26,8 +30,11 @@ use f4_formats::{Result, hkx::Packfile};
 
 pub use self::{
     animation::{Animation, Layer},
+    mapping::{Distances, Mapping},
+    mirror::{Mirror, Mirrored},
     motion::{Cut, Motion},
     pose::{Placement, Pose},
+    reach::MovingPose,
     skeleton::{Bone, Skeleton, Slot},
 };
 use crate::members::Members;
