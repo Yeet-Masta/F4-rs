@@ -405,6 +405,7 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Files, pictures, fonts and words for movies** (`2-flash-files`): menus get all that they ask for from the owner's files and mods, with the fonts and the language of the game.
 - **How magic looks** (`2-magic-looks`): glows, models, rain and other effects on people and things begin, change and end as in the original, and are saved. They say what has to be drawn; drawing it comes next.
 - **Rules of building in settlements** (`2-build-rules`): the building menu with its rows, storing, scrapping, repairing, wires and power, doors with terminals, and what belongs to a settlement. It says what has to be done, and the world that does it comes next.
+- **Doing something with an object** (`2-procedures-use`): people use, lock, find and take things, play idles, cast, shoot and look at something, as their packages say, with their parts of saves.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting
