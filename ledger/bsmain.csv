@@ -388,7 +388,7 @@ address,status,rust_path,note
 0x141c93980,todo,,
 0x141c93ad0,todo,,
 0x141c93b60,todo,,
-0x141c93da0,todo,,
+0x141c93da0,ported,f4_scene::decals::facing,crates/f4-oracle/tests/impacts/choice.rs::effects_of_all_impacts_match
 0x141c93fd0,dropped,,nothing in the executable refers to it
 0x141c94030,dropped,,nothing in the executable refers to it
 0x141c94100,dropped,,nothing in the executable refers to it

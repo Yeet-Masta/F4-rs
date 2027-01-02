@@ -512,39 +512,39 @@ address,status,rust_path,note
 0x1401805f0,dropped,,nothing in the executable refers to it
 0x140180650,dropped,,nothing in the executable refers to it
 0x140180690,todo,,
-0x1401807a0,todo,,
-0x140180860,todo,,
+0x1401807a0,generated,,
+0x140180860,ported,f4_scene::decals::marks::Marks::add,crates/f4-oracle/tests/impacts/marks.rs::old_decals_give_way_as_in_the_game
 0x140180a10,todo,,
-0x140180a80,todo,,
+0x140180a80,ported,f4_scene::decals::marks::Marks::add,crates/f4-oracle/tests/impacts/marks.rs::old_decals_give_way_as_in_the_game
 0x1401817b0,todo,,
 0x140181900,todo,,
 0x1401819f0,todo,,
 0x140181a30,todo,,
 0x140181b10,todo,,
-0x140181c00,todo,,
+0x140181c00,ported,f4_scene::decals::marks::Marks::remove,untested: read only
 0x140181c20,todo,,
 0x140181ca0,todo,,
 0x140181e20,todo,,
-0x140181ee0,todo,,
-0x140181f60,todo,,
+0x140181ee0,ported,f4_scene::decals::marks::Marks::remove_from_cell,untested: read only
+0x140181f60,ported,f4_scene::decals::skin::SkinMarks::add,crates/f4-oracle/tests/impacts/skin.rs::old_decals_on_skin_give_way_as_in_the_game
 0x140182000,todo,,
 0x140182210,todo,,
 0x140182510,todo,,
 0x140182560,todo,,
-0x140182570,todo,,
+0x140182570,ported,f4_scene::decals::marks::Marks::remove,untested: read only
 0x1401825f0,todo,,
 0x140182760,todo,,
 0x140182880,todo,,
 0x1401829a0,dropped,,nothing in the executable refers to it
-0x140182a40,todo,,
-0x140182b50,todo,,
+0x140182a40,ported,f4_scene::decals::marks::Marks::remove,crates/f4-oracle/tests/impacts/marks.rs::old_decals_give_way_as_in_the_game
+0x140182b50,ported,f4_scene::decals::marks::Marks::remove,untested: read only
 0x140182c10,todo,,
-0x140182d90,todo,,
+0x140182d90,ported,f4_scene::decals::spray::Spray::new,untested: read only
 0x140182dc0,dropped,,nothing in the executable refers to it
-0x140182e10,todo,,
+0x140182e10,ported,f4_scene::decals::spray::Spray::throw,crates/f4-oracle/tests/impacts/spray.rs::drops_match
 0x140183860,todo,,
-0x1401838d0,todo,,
-0x1401838e0,todo,,
+0x1401838d0,dropped,,empty in the game
+0x1401838e0,dropped,,empty in the game
 0x1401838f0,dropped,,nothing in the executable refers to it
 0x140183950,todo,,
 0x1401839e0,dropped,,nothing in the executable refers to it
@@ -560,7 +560,7 @@ address,status,rust_path,note
 0x140184090,todo,,
 0x140184110,dropped,,nothing in the executable refers to it
 0x140184130,todo,,
-0x140184160,todo,,
+0x140184160,generated,,
 0x1401841d0,dropped,,nothing in the executable refers to it
 0x140184240,dropped,,nothing in the executable refers to it
 0x140184280,todo,,
@@ -579,32 +579,32 @@ address,status,rust_path,note
 0x140185210,dropped,,nothing in the executable refers to it
 0x140185230,dropped,,nothing in the executable refers to it
 0x140185310,dropped,,nothing in the executable refers to it
-0x1401853b0,todo,,
+0x1401853b0,generated,,
 0x140185500,dropped,,nothing in the executable refers to it
-0x140185520,todo,,
+0x140185520,generated,,
 0x140185710,dropped,,nothing in the executable refers to it
 0x140185760,dropped,,nothing in the executable refers to it
 0x1401857e0,dropped,,nothing in the executable refers to it
 0x140185860,todo,,
 0x1401858c0,todo,,
-0x140185950,todo,,
+0x140185950,generated,,
 0x1401859f0,dropped,,nothing in the executable refers to it
-0x140185a20,todo,,
+0x140185a20,generated,,
 0x140185c10,dropped,,nothing in the executable refers to it
 0x140185c40,dropped,,nothing in the executable refers to it
-0x140185c50,todo,,
+0x140185c50,generated,,
 0x140185c70,dropped,,nothing in the executable refers to it
 0x140185cb0,dropped,,nothing in the executable refers to it
 0x140185cc0,dropped,,nothing in the executable refers to it
 0x140185cd0,dropped,,nothing in the executable refers to it
 0x140185d00,dropped,,nothing in the executable refers to it
 0x140185d10,dropped,,nothing in the executable refers to it
-0x140185d50,todo,,
-0x140185dc0,todo,,
+0x140185d50,generated,,
+0x140185dc0,generated,,
 0x140185ef0,dropped,,nothing in the executable refers to it
 0x140185fe0,dropped,,nothing in the executable refers to it
 0x1401860a0,dropped,,nothing in the executable refers to it
-0x140186120,todo,,
+0x140186120,generated,,
 0x140186140,dropped,,nothing in the executable refers to it
 0x140186190,dropped,,nothing in the executable refers to it
 0x1401861e0,dropped,,nothing in the executable refers to it
@@ -613,40 +613,40 @@ address,status,rust_path,note
 0x1401862d0,dropped,,nothing in the executable refers to it
 0x140186310,dropped,,nothing in the executable refers to it
 0x140186350,dropped,,nothing in the executable refers to it
-0x140186390,todo,,
-0x1401863e0,todo,,
+0x140186390,generated,,
+0x1401863e0,generated,,
 0x1401863f0,todo,,
 0x140186630,dropped,,nothing in the executable refers to it
-0x140186690,todo,,
+0x140186690,generated,,
 0x1401866a0,todo,,
-0x140186730,todo,,
+0x140186730,ported,f4_scene::decals::skin::can_have_decals,untested: read only
 0x1401868d0,todo,,
-0x140186990,todo,,
-0x1401869f0,todo,,
-0x140186a40,todo,,
+0x140186990,generated,,
+0x1401869f0,generated,,
+0x140186a40,generated,,
 0x140186ab0,dropped,,nothing in the executable refers to it
 0x140186b20,dropped,,nothing in the executable refers to it
-0x140186b90,todo,,
+0x140186b90,generated,,
 0x140186c20,todo,,
 0x140186c80,todo,,
-0x140186ce0,todo,,
-0x140186d70,todo,,
+0x140186ce0,generated,,
+0x140186d70,generated,,
 0x140186dc0,dropped,,nothing in the executable refers to it
 0x140186eb0,dropped,,nothing in the executable refers to it
 0x140186f10,dropped,,nothing in the executable refers to it
-0x140186f80,todo,,
+0x140186f80,generated,,
 0x140187030,todo,,
 0x140187090,dropped,,nothing in the executable refers to it
 0x1401870d0,dropped,,nothing in the executable refers to it
 0x140187110,dropped,,nothing in the executable refers to it
 0x140187160,todo,,
 0x140187170,dropped,,nothing in the executable refers to it
-0x1401871a0,todo,,
-0x140187220,todo,,
+0x1401871a0,generated,,
+0x140187220,generated,,
 0x1401872a0,dropped,,nothing in the executable refers to it
 0x140187310,todo,,
-0x140187390,todo,,
-0x1401873e0,todo,,
+0x140187390,generated,,
+0x1401873e0,generated,,
 0x140187430,todo,,
 0x140187440,dropped,,nothing in the executable refers to it
 0x140187450,dropped,,nothing in the executable refers to it
@@ -689,9 +689,9 @@ address,status,rust_path,note
 0x140187720,dropped,,nothing in the executable refers to it
 0x140187730,todo,,
 0x140187740,todo,,
-0x140187750,todo,,
+0x140187750,generated,,
 0x140187760,dropped,,nothing in the executable refers to it
-0x140187770,todo,,
+0x140187770,generated,,
 0x140187780,dropped,,nothing in the executable refers to it
 0x140187790,dropped,,nothing in the executable refers to it
 0x1401877a0,dropped,,nothing in the executable refers to it
@@ -716,8 +716,8 @@ address,status,rust_path,note
 0x140187910,todo,,
 0x140187920,todo,,
 0x140187930,todo,,
-0x140187940,todo,,
-0x140187950,todo,,
+0x140187940,generated,,
+0x140187950,generated,,
 0x140187960,todo,,
 0x140187970,todo,,
 0x140187980,todo,,
@@ -733,10 +733,10 @@ address,status,rust_path,note
 0x140187fe0,dropped,,nothing in the executable refers to it
 0x140188010,dropped,,nothing in the executable refers to it
 0x140188040,dropped,,nothing in the executable refers to it
-0x140188070,todo,,
-0x140188120,todo,,
+0x140188070,generated,,
+0x140188120,generated,,
 0x140188130,dropped,,nothing in the executable refers to it
-0x140188140,todo,,
+0x140188140,generated,,
 0x140188150,dropped,,nothing in the executable refers to it
 0x140188160,dropped,,nothing in the executable refers to it
 0x140188170,dropped,,nothing in the executable refers to it
@@ -773,28 +773,28 @@ address,status,rust_path,note
 0x1401883d0,dropped,,nothing in the executable refers to it
 0x1401883f0,dropped,,nothing in the executable refers to it
 0x140188410,dropped,,nothing in the executable refers to it
-0x140188470,todo,,
-0x140188550,todo,,
+0x140188470,generated,,
+0x140188550,generated,,
 0x140188630,todo,,
 0x1401886a0,todo,,
 0x140188710,dropped,,nothing in the executable refers to it
 0x1401887b0,dropped,,nothing in the executable refers to it
-0x140188820,todo,,
+0x140188820,generated,,
 0x140188890,dropped,,nothing in the executable refers to it
 0x140188920,dropped,,nothing in the executable refers to it
 0x140188980,dropped,,nothing in the executable refers to it
-0x140188a40,todo,,
+0x140188a40,generated,,
 0x140188ae0,dropped,,nothing in the executable refers to it
-0x140188ba0,todo,,
+0x140188ba0,generated,,
 0x140188c40,todo,,
 0x140189170,dropped,,nothing in the executable refers to it
 0x140189240,todo,,
 0x140189250,dropped,,nothing in the executable refers to it
 0x140189260,dropped,,nothing in the executable refers to it
 0x140189270,dropped,,nothing in the executable refers to it
-0x140189280,todo,,
-0x140189330,todo,,
-0x1401893d0,todo,,
+0x140189280,generated,,
+0x140189330,generated,,
+0x1401893d0,ported,f4_scene::decals::marks::Marks::update,crates/f4-oracle/tests/impacts/marks.rs::old_decals_give_way_as_in_the_game
 0x1401894b0,todo,,
 0x140189920,dropped,,nothing in the executable refers to it
 0x140189a20,todo,,
@@ -828,11 +828,11 @@ address,status,rust_path,note
 0x14018a5a0,dropped,,nothing in the executable refers to it
 0x14018a5b0,dropped,,nothing in the executable refers to it
 0x14018a5c0,dropped,,nothing in the executable refers to it
-0x14018a5d0,todo,,
+0x14018a5d0,generated,,
 0x14018a5f0,dropped,,nothing in the executable refers to it
 0x14018a600,dropped,,nothing in the executable refers to it
 0x14018a690,todo,,
-0x14018a790,todo,,
+0x14018a790,generated,,
 0x14018a8e0,dropped,,nothing in the executable refers to it
 0x14018a920,todo,,
 0x14018a960,todo,,
@@ -840,23 +840,23 @@ address,status,rust_path,note
 0x14018aa50,dropped,,nothing in the executable refers to it
 0x14018ab00,todo,,
 0x14018aba0,todo,,
-0x14018abb0,todo,,
-0x14018acc0,todo,,
-0x14018ada0,todo,,
+0x14018abb0,ported,f4_scene::decals::skin::SkinMarks::add,crates/f4-oracle/tests/impacts/skin.rs::old_decals_on_skin_give_way_as_in_the_game
+0x14018acc0,ported,f4_scene::decals::skin::SkinMarks::add,crates/f4-oracle/tests/impacts/skin.rs::old_decals_on_skin_give_way_as_in_the_game
+0x14018ada0,ported,f4_scene::decals::skin::SkinMarks::add,crates/f4-oracle/tests/impacts/skin.rs::old_decals_on_skin_give_way_as_in_the_game
 0x14018ae10,todo,,
 0x14018af70,todo,,
-0x14018b0d0,todo,,
-0x14018b190,todo,,
+0x14018b0d0,generated,,
+0x14018b190,generated,,
 0x14018b230,dropped,,nothing in the executable refers to it
-0x14018b2a0,todo,,
+0x14018b2a0,generated,,
 0x14018b300,dropped,,nothing in the executable refers to it
-0x14018b370,todo,,
+0x14018b370,generated,,
 0x14018b380,dropped,,nothing in the executable refers to it
-0x14018b390,todo,,
-0x14018b3a0,todo,,
+0x14018b390,generated,,
+0x14018b3a0,generated,,
 0x14018b3b0,dropped,,nothing in the executable refers to it
 0x14018b3c0,dropped,,nothing in the executable refers to it
-0x14018b460,todo,,
+0x14018b460,generated,,
 0x14018b4c0,ported,f4_forms::light::LightingTemplate,
 0x14018b4f0,ported,f4_forms::light::AmbientLight::read,
 0x14018b510,dropped,,nothing in the executable refers to it
@@ -5039,7 +5039,7 @@ address,status,rust_path,note
 0x1429add60,todo,,
 0x1429add80,generated,,
 0x1429adda0,generated,,
-0x1429addc0,todo,,
+0x1429addc0,generated,,
 0x1429addf0,generated,,
 0x1429ade00,generated,,
 0x1429ade20,generated,f4_core::settings::Settings,
@@ -5049,7 +5049,7 @@ address,status,rust_path,note
 0x1429adef0,generated,f4_core::settings::Settings,
 0x1429adf60,generated,f4_core::settings::Settings,
 0x1429adfd0,generated,f4_core::settings::Settings,
-0x1429ae030,todo,,
+0x1429ae030,generated,,
 0x1429ae060,generated,,
 0x1429ae090,generated,,
 0x1429ae0c0,todo,,
@@ -6068,12 +6068,12 @@ address,status,rust_path,note
 0x142b58bf0,generated,f4_core::settings::Settings,
 0x142b58c30,generated,f4_core::settings::Settings,
 0x142b58c70,generated,f4_core::settings::Settings,
-0x142b58cb0,todo,,
+0x142b58cb0,generated,,
 0x142b58cc0,generated,f4_core::settings::Settings,
 0x142b58d00,generated,f4_core::settings::Settings,
 0x142b58d40,generated,f4_core::settings::Settings,
 0x142b58d80,generated,f4_core::settings::Settings,
-0x142b58dc0,todo,,
+0x142b58dc0,generated,,
 0x142b58df0,dropped,,nothing in the executable refers to it
 0x142b58e50,dropped,,nothing in the executable refers to it
 0x142b58e60,dropped,,nothing in the executable refers to it

@@ -2626,14 +2626,14 @@ address,status,rust_path,note
 0x1403116d0,todo,,
 0x140311af0,todo,,
 0x140311cc0,todo,,
-0x140311dd0,todo,,
+0x140311dd0,ported,f4_scene::temporary::glow::Glow::update,crates/f4-oracle/tests/impacts/temporary.rs::glows_match
 0x140312270,dropped,,nothing in the executable refers to it
 0x1403122e0,dropped,,nothing in the executable refers to it
-0x140312360,todo,,
+0x140312360,ported,f4_scene::temporary::glow::Glow::update,crates/f4-oracle/tests/impacts/temporary.rs::glows_match
 0x140312450,dropped,,nothing in the executable refers to it
 0x140312490,dropped,,nothing in the executable refers to it
-0x1403124c0,todo,,
-0x140312500,todo,,
+0x1403124c0,ported,f4_scene::temporary::glow::Glow::update,crates/f4-oracle/tests/impacts/temporary.rs::glows_match
+0x140312500,ported,f4_scene::temporary::glow::Glow::update,crates/f4-oracle/tests/impacts/temporary.rs::glows_match
 0x140312530,dropped,,nothing in the executable refers to it
 0x1403125c0,dropped,,nothing in the executable refers to it
 0x1403126d0,dropped,,nothing in the executable refers to it
@@ -11942,7 +11942,7 @@ address,status,rust_path,note
 0x1404aa6b0,todo,,
 0x1404aa6c0,dropped,,nothing in the executable refers to it
 0x1404aa6d0,ported,f4_forms::footstep::FootstepSet,
-0x1404aa740,todo,,
+0x1404aa740,ported,f4_gameplay::impact::step::impacts,crates/f4-oracle/tests/impacts/steps.rs::steps_match
 0x1404aa7a0,ported,f4_forms::footstep::FootstepSet,
 0x1404aa850,ported,f4_forms::footstep::FootstepSet,
 0x1404aac10,todo,,
@@ -11980,23 +11980,23 @@ address,status,rust_path,note
 0x1404aba30,ported,f4_forms::impact::Impact,
 0x1404abee0,todo,,
 0x1404ac130,todo,,
-0x1404ac150,todo,,
-0x1404ac180,todo,,
+0x1404ac150,ported,f4_gameplay::impact::step::StepEffects::most_distance_of,crates/f4-oracle/tests/impacts/steps.rs::distances_of_steps_match
+0x1404ac180,ported,f4_gameplay::impact::Contact::effect_direction,crates/f4-oracle/tests/impacts/choice.rs::directions_of_effects_match
 0x1404ac2d0,todo,,
 0x1404ac350,dropped,,nothing in the executable refers to it
 0x1404ac380,dropped,,nothing in the executable refers to it
 0x1404ac3c0,dropped,,nothing in the executable refers to it
 0x1404ac3f0,dropped,,nothing in the executable refers to it
 0x1404ac420,dropped,,nothing in the executable refers to it
-0x1404ac460,todo,,
-0x1404ac4d0,todo,,
-0x1404ac540,todo,,
-0x1404ac5e0,todo,,
-0x1404ac640,todo,,
-0x1404ac650,todo,,
-0x1404ac660,todo,,
-0x1404ac670,todo,,
-0x1404ac680,todo,,
+0x1404ac460,generated,,
+0x1404ac4d0,generated,,
+0x1404ac540,generated,,
+0x1404ac5e0,generated,,
+0x1404ac640,generated,,
+0x1404ac650,generated,,
+0x1404ac660,generated,,
+0x1404ac670,generated,,
+0x1404ac680,generated,,
 0x1404ac690,dropped,,nothing in the executable refers to it
 0x1404ac6a0,dropped,,nothing in the executable refers to it
 0x1404ac6b0,dropped,,nothing in the executable refers to it
@@ -12012,9 +12012,9 @@ address,status,rust_path,note
 0x1404ac860,todo,,
 0x1404ac980,todo,,
 0x1404aca30,ported,f4_forms::impact::ImpactSet::read,
-0x1404acd20,todo,,
-0x1404acde0,todo,,
-0x1404ace70,todo,,
+0x1404acd20,ported,f4_gameplay::impact::impact_on,untested: read only
+0x1404acde0,ported,f4_gameplay::impact::impact_on,crates/f4-oracle/tests/impacts/choice.rs::impacts_of_all_materials_match
+0x1404ace70,ported,f4_gameplay::impact::impact_on,untested: read only
 0x1404acea0,todo,,
 0x1404acf70,todo,,
 0x1404ad1c0,dropped,,nothing in the executable refers to it
@@ -12025,60 +12025,60 @@ address,status,rust_path,note
 0x1404ad3c0,todo,,
 0x1404ad3f0,dropped,,nothing in the executable refers to it
 0x1404ad450,dropped,,nothing in the executable refers to it
-0x1404ad4b0,todo,,
-0x1404ad590,todo,,
+0x1404ad4b0,generated,,
+0x1404ad590,generated,,
 0x1404ad670,todo,,
 0x1404ad6e0,dropped,,nothing in the executable refers to it
-0x1404ad750,todo,,
-0x1404ada30,todo,,
+0x1404ad750,generated,,
+0x1404ada30,generated,,
 0x1404add10,dropped,,nothing in the executable refers to it
-0x1404addf0,todo,,
+0x1404addf0,generated,,
 0x1404aded0,dropped,,nothing in the executable refers to it
-0x1404adf70,todo,,
-0x1404ae010,todo,,
-0x1404ae0d0,todo,,
+0x1404adf70,generated,,
+0x1404ae010,generated,,
+0x1404ae0d0,generated,,
 0x1404ae240,dropped,,nothing in the executable refers to it
-0x1404ae260,todo,,
+0x1404ae260,generated,,
 0x1404ae280,dropped,,nothing in the executable refers to it
 0x1404ae310,dropped,,nothing in the executable refers to it
 0x1404ae360,dropped,,nothing in the executable refers to it
 0x1404ae3b0,dropped,,nothing in the executable refers to it
-0x1404ae400,todo,,
+0x1404ae400,generated,,
 0x1404ae490,dropped,,nothing in the executable refers to it
 0x1404ae4e0,dropped,,nothing in the executable refers to it
 0x1404ae600,dropped,,nothing in the executable refers to it
 0x1404ae650,dropped,,nothing in the executable refers to it
 0x1404ae6a0,dropped,,nothing in the executable refers to it
 0x1404ae6d0,dropped,,nothing in the executable refers to it
-0x1404ae7e0,todo,,
-0x1404ae8a0,todo,,
-0x1404ae9c0,todo,,
+0x1404ae7e0,generated,,
+0x1404ae8a0,generated,,
+0x1404ae9c0,generated,,
 0x1404aead0,dropped,,nothing in the executable refers to it
 0x1404aeb00,dropped,,nothing in the executable refers to it
-0x1404aec70,todo,,
-0x1404aef10,todo,,
-0x1404aef60,todo,,
-0x1404aefd0,todo,,
-0x1404af040,todo,,
+0x1404aec70,ported,f4_gameplay::impact::impact_on,crates/f4-oracle/tests/impacts/choice.rs::impacts_of_all_materials_match
+0x1404aef10,generated,,
+0x1404aef60,generated,,
+0x1404aefd0,generated,,
+0x1404af040,generated,,
 0x1404af0d0,dropped,,nothing in the executable refers to it
-0x1404af120,todo,,
-0x1404af190,todo,,
-0x1404af1e0,todo,,
+0x1404af120,generated,,
+0x1404af190,generated,,
+0x1404af1e0,generated,,
 0x1404af230,dropped,,nothing in the executable refers to it
 0x1404af320,dropped,,nothing in the executable refers to it
 0x1404af380,dropped,,nothing in the executable refers to it
-0x1404af410,todo,,
+0x1404af410,generated,,
 0x1404af4a0,dropped,,nothing in the executable refers to it
 0x1404af4e0,dropped,,nothing in the executable refers to it
-0x1404af520,todo,,
+0x1404af520,generated,,
 0x1404af5e0,dropped,,nothing in the executable refers to it
-0x1404af640,todo,,
-0x1404af6e0,todo,,
-0x1404af6f0,todo,,
-0x1404af700,todo,,
-0x1404af760,todo,,
-0x1404af770,todo,,
-0x1404af780,todo,,
+0x1404af640,generated,,
+0x1404af6e0,generated,,
+0x1404af6f0,generated,,
+0x1404af700,generated,,
+0x1404af760,generated,,
+0x1404af770,generated,,
+0x1404af780,generated,,
 0x1404af790,dropped,,nothing in the executable refers to it
 0x1404af7b0,dropped,,nothing in the executable refers to it
 0x1404af7d0,dropped,,nothing in the executable refers to it
@@ -12086,12 +12086,12 @@ address,status,rust_path,note
 0x1404af810,dropped,,nothing in the executable refers to it
 0x1404af830,dropped,,nothing in the executable refers to it
 0x1404af840,dropped,,nothing in the executable refers to it
-0x1404af860,todo,,
-0x1404af8e0,todo,,
-0x1404af960,todo,,
-0x1404af9b0,todo,,
-0x1404afa00,todo,,
-0x1404afa10,todo,,
+0x1404af860,generated,,
+0x1404af8e0,generated,,
+0x1404af960,generated,,
+0x1404af9b0,generated,,
+0x1404afa00,generated,,
+0x1404afa10,generated,,
 0x1404afa20,dropped,,nothing in the executable refers to it
 0x1404afa30,dropped,,nothing in the executable refers to it
 0x1404afa40,dropped,,nothing in the executable refers to it
@@ -12104,13 +12104,13 @@ address,status,rust_path,note
 0x1404afab0,dropped,,nothing in the executable refers to it
 0x1404afac0,dropped,,nothing in the executable refers to it
 0x1404afad0,dropped,,nothing in the executable refers to it
-0x1404afae0,todo,,
-0x1404afc20,todo,,
-0x1404afd90,todo,,
-0x1404afeb0,todo,,
-0x1404affd0,todo,,
-0x1404b0130,todo,,
-0x1404b01a0,todo,,
+0x1404afae0,generated,,
+0x1404afc20,generated,,
+0x1404afd90,generated,,
+0x1404afeb0,generated,,
+0x1404affd0,generated,,
+0x1404b0130,generated,,
+0x1404b01a0,generated,,
 0x1404b0210,todo,,
 0x1404b0270,todo,,
 0x1404b02d0,todo,,
@@ -22471,9 +22471,9 @@ address,status,rust_path,note
 0x1429cfc70,generated,f4_core::settings::Settings,
 0x1429cfcd0,todo,,
 0x1429cfd00,generated,f4_core::settings::Settings,
-0x1429cfd70,todo,,
+0x1429cfd70,generated,,
 0x1429cfdd0,generated,,
-0x1429cfde0,todo,,
+0x1429cfde0,generated,,
 0x1429cfe10,todo,,
 0x1429cfe50,todo,,
 0x1429cfe80,todo,,
@@ -24151,8 +24151,8 @@ address,status,rust_path,note
 0x142b6b9c0,generated,f4_core::settings::Settings,
 0x142b6ba00,todo,,
 0x142b6ba30,generated,f4_core::settings::Settings,
-0x142b6ba70,todo,,
-0x142b6bad0,todo,,
+0x142b6ba70,generated,,
+0x142b6bad0,generated,,
 0x142b6bb00,todo,,
 0x142b6bb40,todo,,
 0x142b6bb70,todo,,
