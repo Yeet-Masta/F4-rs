@@ -102,7 +102,6 @@ impl Odds {
     /// aggressor can cast a spell on the victim (entry point 136), which is left to who calls this.
     pub fn broken_limbs<'a>(&self, victim: &'a impl Victim, hit: &Hit<'_>, random: &mut Random) -> Vec<Broken<'a>> {
         let find = |limb| victim.parts().iter().find(|part| limb_of(part) == limb);
-        let can_break = |part| !victim.has_breakable_armor() || Ability::ComeOffWhole.is_of(part);
 
         if hit.is_explosion && hit.is_bloody_mess && hit.limb == Some(Limb::TORSO) && !victim.is_lost(Limb::TORSO) {
             return find(Limb::TORSO).map_or_else(Vec::new, |torso| self.burst_body(victim, torso, hit, random));
@@ -112,7 +111,7 @@ impl Odds {
             |part, how: Breaking| (how != Breaking::default()).then_some(Broken { part, how, without_body: false });
         if let Some(reached) = hit.reached {
             let parts = reached.iter().filter_map(|&limb| find(limb));
-            let parts = parts.filter(|part| limb_of(part) != Limb::TORSO && can_break(part));
+            let parts = parts.filter(|part| limb_of(part) != Limb::TORSO && can_break(victim, part));
             return parts
                 .filter(|part| !victim.is_coming_off(limb_of(part)))
                 .filter_map(|part| {
@@ -125,7 +124,7 @@ impl Odds {
         // The trunk is harder to break. For other limbs, the original does not ask whether armor is in the way.
         let breaks = limb_of(part) != Limb::TORSO
             || how.bursts && Ability::AlwaysBurst.is_of(part)
-            || how.severs && can_break(part);
+            || how.severs && can_break(victim, part);
         broken(part, how).filter(|_| breaks && !victim.is_coming_off(limb_of(part))).into_iter().collect()
     }
 
@@ -145,15 +144,15 @@ impl Odds {
         if !how.bursts {
             return Vec::new();
         }
-        let can_break = |part: &&BodyPart| {
-            (!victim.has_breakable_armor() || Ability::ComeOffWhole.is_of(part)) && !victim.is_coming_off(limb_of(part))
-        };
         let others = victim.parts().iter().filter(|part| limb_of(part) != Limb::TORSO);
-        let others = others.filter(|part| part.numbers.actor_value.is_some()).filter(can_break);
+        let others = others.filter(|part| part.numbers.actor_value.is_some());
+        let others = others.filter(|part| can_break(victim, part) && !victim.is_coming_off(limb_of(part)));
         let wanted = Breaking { severs: true, bursts: false };
         let others = others.map(|part| (part, self.breaking(victim, part, hit, wanted, random)));
         let mut broken: Vec<_> = others.filter(|&(_, how)| how != Breaking::default()).collect();
-        broken.extend(Some((torso, how)).filter(|(torso, _)| can_break(torso)));
+        if can_break(victim, torso) && !is_coming_off {
+            broken.push((torso, how));
+        }
         broken.into_iter().map(|(part, how)| Broken { part, how, without_body: true }).collect()
     }
 
@@ -217,6 +216,11 @@ impl BloodyMess {
             (false, _) => self.sound_limb_bursts,
         })
     }
+}
+
+/// Whether no armor is in the way of a part. It only matters for parts that are cut.
+fn can_break(victim: &impl Victim, part: &BodyPart) -> bool {
+    !victim.has_breakable_armor() || Ability::ComeOffWhole.is_of(part)
 }
 
 /// Whether something with this chance in percent happens. A chance below 0 counts as a very large one.
