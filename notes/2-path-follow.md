@@ -36,7 +36,7 @@ Somebody has a `Task` (where to, how fast, what to do with animations) and a `Co
 
 ## Proof (C1)
 
-`crates/f4-oracle/tests/path_follow/`, run as `--test path_follow`: 11 tests, 24 s in debug for the longest. Profiles `exe` and `plugins`; the executable and `Fallout4.esm` are read.
+`crates/f4-oracle/tests/path_follow/`, run as `--test path_follow`: 11 tests, 30 s in debug on 8 threads. Profiles `exe` and `plugins`; the executable and `Fallout4.esm` are read.
 
 The game's own agents, states, curves and formulas run. Stand-ins are the body, the world around it, which animations there are, and the streams of saves. In **each frame** these are the same: everything that a save keeps of the agent (stage, place on the path, next action and its speed, turns, glides, shortcut and so on), the wish, the drift, the events, what animations were asked for and told, and more than 25 answers to others.
 
