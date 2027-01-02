@@ -9,6 +9,9 @@ use super::{Cloth, call, field, list, put};
 use crate::havok::{Place, Vector};
 
 impl Cloth<'_> {
+    /// Where the data of the simulated part has its rules.
+    const RULES: usize = 0xb8;
+
     /// An operator by its number.
     fn operator(&self, number: usize) -> usize {
         const OPERATORS: usize = 0x48;
@@ -16,15 +19,20 @@ impl Cloth<'_> {
         unsafe { list::<usize>(field(self.address, 0x10), OPERATORS)[number] }
     }
 
+    /// Says whether a `hclBendStiffnessConstraintSet` was bent at rest. All in the game's files were.
+    pub fn set_rest(&mut self, rule: usize, has_rest: bool) {
+        // SAFETY: the data of the simulated part has a list of rules, and those of this kind have a flag here.
+        unsafe { put(list::<usize>(field(self.simulated(), 0x10), Self::RULES)[rule], 0x30, has_rest) };
+    }
+
     /// Applies a rule once, with the function `apply` of its `hclConstraintSet`.
     pub fn apply_rule(&mut self, rule: usize, stiffness: f32, keeps_speed: bool) {
-        const RULES: usize = 0xb8;
         const APPLY: usize = 9;
         let simulated = self.simulated();
         // SAFETY: the data of the simulated part has a list of rules. Each has a table of functions, and this is the
         // signature of the tenth.
         unsafe {
-            let set = list::<usize>(field(simulated, 0x10), RULES)[rule];
+            let set = list::<usize>(field(simulated, 0x10), Self::RULES)[rule];
             let apply: usize = field(field::<usize>(set, 0), APPLY * 8);
             let apply: unsafe extern "win64" fn(usize, usize, usize, i32, f32, bool) = self.havok.game.function(apply);
             apply(set, simulated, self.address, i32::try_from(rule).expect("few rules"), stiffness, keeps_speed);
