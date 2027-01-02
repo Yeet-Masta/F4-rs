@@ -331,6 +331,7 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Saves as the player sees them** (`2-save-manager`): names, slots, quicksaves and autosaves, whose saves they are, what is in the way of saving, and the order of all steps of saving and loading. The running game does not call it yet.
 - **All 479 functions of conditions** are there now: `2-conditions-world` has the 229 about quests, places, scripts, items, time and weather. Who builds the world has to answer what they ask.
 - **Scripts and things** (`2-script-things`): the 52 functions with which scripts ask and change references: locks, doors, links, keywords, items, values.
+- **The console** (`2-console`): takes lines apart and runs them, with the table of all 1,339 commands from the owner's executable, macros, loops and batch files. What the commands do to the world is not there yet.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting

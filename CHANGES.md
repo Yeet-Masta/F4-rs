@@ -246,6 +246,20 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | `GetNthLinkedRef` with a high number, and links in a circle | Takes that many steps, for seconds | The same answer at once | Nobody, but for the time | `circles_come_to_an_end`, as above |
 | `SetLinkedRef` on something that an alias links to something else for the same keyword | What its own link led to goes on counting it as linked. What the alias links it to may forget it | The own link is forgotten, and no other | `GetLinkedRefChildren` and its relatives, for things in such aliases | `the_game_forgets_the_wrong_link` and `the_own_link_is_forgotten_although_an_alias_has_one` in `crates/f4-oracle/tests/script_things/main.rs` |
 | The Pip-Boy on a phone (`bPipboyCompanionEnabled`) | A phone in the same network shows the Pip-Boy, if the setting is on | Is not there | Who uses the app | None |
+| `GetConcussed`, `IsInScene`, `IsCloserToAThanB`, `GetMovementSpeed`, `GetPathingTargetSpeed`, `GetPathingCurrentSpeed`, `GetStolenItemValue` and `GetStolenItemValueNoCrime` in the console | Always fail, as they ask only if their arguments are wrong, or want arguments that they do not have | Answer | Whoever types them. Conditions always worked | `questions_reach_the_function_for_conditions` in `crates/f4-oracle/tests/console.rs`, which names them |
+| `IsWeaponSkillType`, `IsCurrentSpell`, `IsWarningAbout`, `HasValidRumorTopic`, `IsSeatOccupied` and `GetWithinDistance` in the console | Lose what was typed: half of the place of the form, all of it, or what is behind the point | Ask with it | Whoever types them | `questions_reach_the_function_for_conditions`, as above |
+| What the console says about an answer | Has its own format for each command, such as `>> 1` or `>> 1.00` | Always two decimals | Whoever reads it | None |
+| Words with `%` in messages, and lines with `%` that were typed | Are taken for formats, so that something else is printed, or the game crashes | Are printed. In a few messages, `%` still is `0` | Whoever types macros | None, as the original prints what is left in memory |
+| Words of more than about 200 letters, if there is a message about them | Writes behind the end of its memory | Prints them | Nobody | None |
+| Lines that become more than 512 bytes, and expressions with more than 32 values that wait or arguments of more than about 50 bytes | Writes behind the end of its memory | Are an error, or work | Nobody | None |
+| A variable of a script at the place in memory where one with the same number was before | Can have the value of the old one | Is zero | Whoever uses variables in the console | None: the test makes the game forget |
+| The lowest whole number, divided by -1 in an expression | Crashes | Is the lowest number | Nobody | None |
+| `EssentialDeathReload` | Reads the message as if it were a text, and then does nothing | Gets the message, its numbers and its buttons | Nobody | None |
+| The value of a command that has none, such as `show`, in an expression | Is whatever the expression was working on | Is 0 | Nobody | None |
+| A letter right behind a closing quote in an expression | Is taken for the start of a number of a variable | The same, but never reads behind the end | Nobody | None |
+| Macros that grow because they have each other in their texts | End the game if there are more than 1,023 letters | Are cut off there | Nobody | None |
+| Batch files that run themselves | Never end | End after 1,000 files | Whoever writes one | None |
+| Commands with arguments that no command can read | Say `Param type '55' (referenced object) unimplemented in Script::ParseParameters.` | Say nothing | Nobody | None |
 
 ## Found, and not changed yet
 
@@ -314,6 +328,8 @@ Mistakes that mods may rely on:
 - Those who wait for a stage of a quest with two parts of the same number wait for ever.
 - Quick loading does not ask about plugins that are missing.
 - A character with mods or in survival gets a new identity when the player confirms the same name again.
+- In scripts of the console, a declared reference within an `if` that is not true leaves out one line too many, and a sum of `&&` and `||` binds `||` stronger.
+- Commands for sounds want the markers of older games, and so never work with the sounds that one can type.
 - If `PlayerMoveToAndWait` gets the name of a place that does not exist, the script waits until the player comes into another cell for some other reason.
 - A world takes the height of its water from where its land comes from, and the kind of water from elsewhere. What the worlds of the game look like follows from it.
 - If a repeater of a radio station is found before its source, scripts are told that the source is not heard (`OnPipboyRadioDetection`).
