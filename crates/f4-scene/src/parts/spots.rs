@@ -3,7 +3,10 @@
 use f4_core::{maths::Transform, name::Name};
 use f4_formats::nif::Nif;
 
-use super::{connect::{PlaceName, place_of}, tree::Tree};
+use super::{
+    connect::{PlaceName, place_of},
+    tree::Tree,
+};
 use crate::mesh::{extra, places};
 
 /// The node from which projectiles fly, on a weapon with all its parts. Its flash is there too.

@@ -19,8 +19,14 @@ const CHILDREN: usize = 0x128;
 const PLACES: usize = 0x132;
 
 /// Goes through both trees, and gives each pair of objects that are at the same place, from top to bottom.
-fn pairs<'a>(mesh: &Nif, ours: usize, theirs: SceneObject<'a>, found: &mut Vec<(usize, SceneObject<'a>)>) -> Result<(), String> {
-    let about = || format!("{:?} {} {}", mesh.blocks[ours].placed().map(|placed| placed.object.name), ours, theirs.name());
+fn pairs<'a>(
+    mesh: &Nif,
+    ours: usize,
+    theirs: SceneObject<'a>,
+    found: &mut Vec<(usize, SceneObject<'a>)>,
+) -> Result<(), String> {
+    let about =
+        || format!("{:?} {} {}", mesh.blocks[ours].placed().map(|placed| placed.object.name), ours, theirs.name());
     if !mesh.blocks[ours].placed().unwrap().object.name.eq_ignore_ascii_case(&theirs.name()) {
         return Err(format!("names: {}", about()));
     }
@@ -32,12 +38,15 @@ fn pairs<'a>(mesh: &Nif, ours: usize, theirs: SceneObject<'a>, found: &mut Vec<(
     let children: Address = read(theirs.address(), CHILDREN);
     let addresses: Vec<Address> = (0..places).map(|place| read(children, place * 8)).collect();
     let is_there = |child: &Option<usize>| child.is_some_and(|child| is_seen(&mesh.blocks[child]));
-    let mine: Vec<Option<usize>> = node.children.iter().map(|child| child.0.filter(|&child| is_there(&Some(child)))).collect();
+    let mine: Vec<Option<usize>> =
+        node.children.iter().map(|child| child.0.filter(|&child| is_there(&Some(child)))).collect();
     let trimmed = |list: Vec<bool>| list.iter().rposition(|&is_there| is_there).map_or(0, |last| last + 1);
     let count = trimmed(mine.iter().map(Option::is_some).collect());
     if count != trimmed(addresses.iter().map(|&address| address != 0).collect()) {
         let names = |mine: &[Option<usize>]| {
-            mine.iter().map(|child| child.map(|child| mesh.blocks[child].placed().unwrap().object.name)).collect::<Vec<_>>()
+            mine.iter()
+                .map(|child| child.map(|child| mesh.blocks[child].placed().unwrap().object.name))
+                .collect::<Vec<_>>()
         };
         return Err(format!("children of {}: {:?}, and {} in the game", about(), names(&mine), addresses.len()));
     }
@@ -66,7 +75,7 @@ unsafe fn theirs_at(other: SceneObject<'_>, address: Address) -> SceneObject<'_>
 }
 
 /// Where the game has an object, relative to what it hangs on.
-fn place(object: SceneObject<'_>) -> Transform {
+pub fn place(object: SceneObject<'_>) -> Transform {
     let rows: [[f32; 4]; 3] = read(object.address(), 0x30);
     let [x, y, z, scale] = read::<[f32; 4]>(object.address(), 0x60);
     let rotation = glam::Mat3::from_cols_array_2d(&rows.map(|[x, y, z, _]| [x, y, z]));
@@ -80,18 +89,29 @@ pub fn is_same_place(ours: &Transform, theirs: &Transform) -> bool {
         && (ours.scale - theirs.scale).abs() < 1e-6
 }
 
+/// What was compared.
+pub struct Found<'a> {
+    /// The blocks, each with its object in the game.
+    pub pairs: Vec<(usize, SceneObject<'a>)>,
+    /// How many shapes have bones, another material, and another color.
+    pub shapes: [usize; 3],
+}
+
 /// Compares a thing with that of the game, and says what differs first.
-pub fn compare(ours: &Whole, theirs: SceneObject<'_>) -> Result<usize, String> {
+pub fn compare<'a>(ours: &Whole, theirs: SceneObject<'a>) -> Result<Found<'a>, String> {
     /// Fields of a shape and of its skin.
     const SKIN: usize = 0x140;
     const BONES: usize = 0x10;
     const BONE_COUNT: usize = 0x20;
     const SKELETON: usize = 0x48;
     let mesh = &ours.mesh;
+    let mut shapes = [0; 3];
     let mut found = Vec::new();
     pairs(mesh, mesh.roots[0].0.unwrap(), theirs, &mut found)?;
     let address_of = |block: Option<usize>| {
-        block.map_or(Some(0), |block| found.iter().find(|(other, _)| *other == block).map(|(_, object)| object.address()))
+        block.map_or(Some(0), |block| {
+            found.iter().find(|(other, _)| *other == block).map(|(_, object)| object.address())
+        })
     };
     for &(block, object) in &found {
         let placed = mesh.blocks[block].placed().unwrap();
@@ -115,6 +135,7 @@ pub fn compare(ours: &Whole, theirs: SceneObject<'_>) -> Result<usize, String> {
             if address_of(own.skeleton.0) != Some(read(skin, SKELETON)) {
                 return Err(format!("the skeleton of {name}"));
             }
+            shapes[0] += 1;
         } else if skin != 0 {
             return Err(format!("{name} has bones in the game"));
         }
@@ -124,6 +145,8 @@ pub fn compare(ours: &Whole, theirs: SceneObject<'_>) -> Result<usize, String> {
             _ => continue,
         };
         let (new, color) = original::look(object);
+        shapes[1] += usize::from(new.is_some());
+        shapes[2] += usize::from(color.is_some());
         if let Some(new) = new
             && !material.to_ascii_lowercase().ends_with(&new)
         {
@@ -133,7 +156,7 @@ pub fn compare(ours: &Whole, theirs: SceneObject<'_>) -> Result<usize, String> {
             return Err(format!("color of {name}: {:?} {color:?}", ours.colors.get(&block)));
         }
     }
-    Ok(found.len())
+    Ok(Found { pairs: found, shapes })
 }
 
 /// A thing of the owner to put together.
@@ -148,9 +171,9 @@ struct Case {
 
 impl Case {
     /// Puts it together in both, and compares. Gives how many parts have found their place.
-    fn check(&self, game: &Game, additions: Option<&Additions<'_>>) -> Result<usize, String> {
+    fn check(&self, game: &Game, additions: Option<&Additions<'_>>) -> Result<[usize; 4], String> {
         let Self { id, path, paint, assembly, viewer, order } = self;
-        let Some(contents) = contents(path) else { return Ok(0) };
+        let Some(contents) = contents(path) else { return Ok([0; 4]) };
         let base = Owned.mesh(path).unwrap();
         let thing = Thing { assembly, paint: *paint, additions, viewer: *viewer, order: *order };
         let ours = put_together(base, &thing, &FORMS, &Owned).unwrap();
@@ -158,36 +181,49 @@ impl Case {
         let calls = labels.filter_map(|&label| f4_forms::keyword::call::ModelCall::of(FORMS.get(label)?));
         let moved: Vec<(Name, Name)> =
             calls.map(|f4_forms::keyword::call::ModelCall::MoveNode { node, to }| (node, to)).collect();
-        let theirs = original::put_together(game, &contents, &thing, &moved);
+        let (theirs, attached) = original::put_together(game, &contents, &thing, &moved);
         let parts = || {
             let names = assembly.parts.iter().filter_map(|part| FORMS.get(part.part)?.data.model.model.path.clone());
             names.collect::<Vec<_>>()
         };
-        compare(&ours, theirs).map_err(|problem| format!("{id} {path} {viewer:?} {:?}: {problem}", parts()))?;
-        Ok(ours.pieces.iter().filter(|piece| piece.is_attached).count())
+        let Found { shapes: [bones, materials, colors], .. } =
+            compare(&ours, theirs).map_err(|problem| format!("{id} {path} {viewer:?} {:?}: {problem}", parts()))?;
+        let found = ours.pieces.iter().filter(|piece| piece.is_attached).count();
+        if found != attached as usize {
+            return Err(format!("{id} {path}: {found} and {attached} parts have found a place"));
+        }
+        Ok([found, bones, materials, colors])
     }
 }
 
 /// Lets each of these things be put together, with its usual parts and with random ones.
-fn check_all(all: Vec<FormId>, mut models: impl FnMut(FormId, &Assembly, &mut Random) -> Vec<(Case, Option<Additions<'static>>)>) -> usize {
+fn check_all(
+    all: Vec<FormId>,
+    rounds: usize,
+    mut models: impl FnMut(FormId, &Assembly, &mut Random) -> Vec<(Case, Option<Additions<'static>>)>,
+) -> [usize; 4] {
     let game = original::ready();
     let mut random = Random::new(7);
-    let (mut count, mut attached, mut wrong) = (0, 0, Vec::new());
+    let (mut count, mut attached, mut wrong) = (0, [0; 4], Vec::new());
     for id in all {
         let Some(usual) = usual_parts(id, &mut random) else { continue };
-        let mut other = usual.clone();
-        change_parts(id, &mut other, &mut random);
-        for assembly in [usual, other] {
+        let mut all = vec![usual];
+        for _ in 0..rounds {
+            let mut other = all[0].clone();
+            change_parts(id, &mut other, &mut random);
+            all.push(other);
+        }
+        for assembly in all {
             for (case, additions) in models(id, &assembly, &mut random) {
                 count += 1;
                 match case.check(&game, additions.as_ref()) {
-                    Ok(parts) => attached += parts,
+                    Ok(counts) => attached.iter_mut().zip(counts).for_each(|(all, count)| *all += count),
                     Err(problem) => wrong.push(problem),
                 }
             }
         }
     }
-    println!("{count} things with {attached} parts at their places");
+    println!("{count} things: parts at their places, shapes with bones, other materials, other colors: {attached:?}");
     assert!(wrong.is_empty(), "{} of {count}: {:#?}", wrong.len(), &wrong[..wrong.len().min(5)]);
     attached
 }
@@ -196,7 +232,7 @@ fn check_all(all: Vec<FormId>, mut models: impl FnMut(FormId, &Assembly, &mut Ra
 #[ignore = "needs the game's executable and files"]
 fn weapons_are_the_same() {
     let all = FORMS.weapons.iter().map(|form| form.id).collect();
-    let attached = check_all(sample(all, 3), |id, assembly, _| {
+    let attached = check_all(sample(all, 1), 5, |id, assembly, _| {
         let form = FORMS.weapons.get(id).unwrap();
         let made = MadeWeapon::new(form, assembly, &FORMS);
         let far = Some(&form.data.model).zip(Some(Viewer::Anybody));
@@ -208,14 +244,14 @@ fn weapons_are_the_same() {
         });
         cases.collect()
     });
-    assert!(attached > 500, "{attached}");
+    assert!(attached[0] > 500, "{attached:?}");
 }
 
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn armor_is_the_same() {
     let all = FORMS.armor.iter().map(|form| form.id).collect();
-    let attached = check_all(sample(all, 2), |id, assembly, random| {
+    let attached = check_all(sample(all, 2), 3, |id, assembly, random| {
         let form = FORMS.armor.get(id).unwrap();
         let made = MadeArmor::new(form, assembly, &FORMS);
         let cases = form.data.models.iter().filter_map(|model| {
@@ -225,16 +261,28 @@ fn armor_is_the_same() {
             let case = Case { id, path, paint: model.into(), assembly: assembly.clone(), viewer, order };
             Some((case, Some(made.additions.clone())))
         });
-        cases.collect()
+        let mut cases: Vec<_> = cases.collect();
+        // What one sees on somebody has parts too.
+        let worn = form.data.worn.iter().filter_map(|worn| FORMS.get(worn.model?));
+        let worn = worn.flat_map(|worn| &worn.data.models).filter_map(|model| {
+            let path = model.model.path.clone().filter(|path| !path.is_empty())?;
+            let (paint, order, viewer) = (model.into(), Order::PartsLast, Viewer::Anybody);
+            Some((Case { id, path, paint, assembly: assembly.clone(), viewer, order }, Some(made.additions.clone())))
+        });
+        cases.extend(worn);
+        cases
     });
-    assert!(attached > 50, "{attached}");
+    assert!(attached[0] > 50, "{attached:?}");
 }
 
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn robots_are_the_same() {
-    let robots = FORMS.people.iter().filter(|form| Buildable::find(&FORMS, form.id).is_some_and(|form| !form.templates.is_empty()));
-    let attached = check_all(sample(robots.map(|form| form.id).collect(), 1), |id, assembly, _| {
+    let robots = FORMS
+        .people
+        .iter()
+        .filter(|form| Buildable::find(&FORMS, form.id).is_some_and(|form| !form.templates.is_empty()));
+    let attached = check_all(sample(robots.map(|form| form.id).collect(), 1), 1, |id, assembly, _| {
         let skeleton = FORMS.people.get(id).and_then(|form| FORMS.get(form.data.race?));
         let path = skeleton.and_then(|race| race.data.skeletons[0].clone()).filter(|path| !path.is_empty());
         let case = path.map(|path| Case {
@@ -247,14 +295,14 @@ fn robots_are_the_same() {
         });
         case.into_iter().map(|case| (case, None)).collect()
     });
-    assert!(attached > 50, "{attached}");
+    assert!(attached[0] > 50, "{attached:?}");
 }
 
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn frames_of_power_armor_are_the_same() {
     let all = FORMS.furniture.iter().map(|form| form.id).collect();
-    let attached = check_all(all, |id, assembly, _| {
+    let attached = check_all(all, 3, |id, assembly, _| {
         let model = &FORMS.furniture.get(id).unwrap().data.activator.model;
         let path = model.model.path.clone().filter(|path| !path.is_empty());
         let case = path.map(|path| Case {
@@ -267,5 +315,5 @@ fn frames_of_power_armor_are_the_same() {
         });
         case.into_iter().map(|case| (case, None)).collect()
     });
-    assert!(attached > 10, "{attached}");
+    assert!(attached[0] > 10, "{attached:?}");
 }

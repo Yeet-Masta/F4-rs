@@ -25,13 +25,13 @@ use f4_forms::{
     part::Part,
 };
 
-use self::{paint::Painter, tree::Tree};
 pub use self::{
     bodies::{Joined, joined_bodies},
     paint::Paint,
     piston::{Piston, Stroke},
     spots::{casing_exit, grip, muzzle},
 };
+use self::{paint::Painter, tree::Tree};
 
 /// The files that parts need.
 pub trait Files {
@@ -133,9 +133,9 @@ pub fn put_together(base: Nif, thing: &Thing<'_>, forms: &Forms, files: &impl Fi
         let others = others.filter_map(|other| Some(loaded[other].as_ref()?.root));
         let targets: Vec<usize> = [root].into_iter().chain(others).collect();
         // Nothing hangs on itself.
-        let has_place = targets.into_iter().any(|target| {
-            !tree.is_below(target, part) && tree.connect(target, part, number.as_deref(), &mut pistons)
-        });
+        let has_place = targets
+            .into_iter()
+            .any(|target| !tree.is_below(target, part) && tree.connect(target, part, number.as_deref(), &mut pistons));
         if let Some(part) = &mut loaded[current] {
             part.piece.is_attached = has_place;
         }
@@ -160,14 +160,10 @@ struct LoadedPart {
     piece: Piece,
 }
 
-/// Takes in the meshes of all parts that have one, or nothing in the place of those that cannot be read. None is there
-/// if all parts are turned off.
+/// Takes in the meshes of all parts that have one, or nothing in the place of those that cannot be read. Parts that are
+/// turned off change no numbers, but one sees them.
 fn load(tree: &mut Tree, thing: &Thing<'_>, forms: &Forms, files: &impl Files) -> Vec<Option<LoadedPart>> {
-    let parts = &thing.assembly.parts;
-    if parts.iter().all(|part| part.is_disabled) {
-        return Vec::new();
-    }
-    let loaded = parts.iter().filter_map(|attached| {
+    let loaded = thing.assembly.parts.iter().filter_map(|attached| {
         let model = &forms.get(attached.part)?.data.model;
         let path = model.model.path.as_deref().filter(|path| !path.is_empty())?;
         let start = tree.mesh.blocks.len();

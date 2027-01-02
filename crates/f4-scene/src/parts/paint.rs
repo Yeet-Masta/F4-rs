@@ -132,7 +132,8 @@ fn shader_of(mesh: &Nif, object: usize) -> Option<usize> {
 fn without_folder(name: &str) -> &str {
     const FOLDER: &str = r"materials\";
     let lower = name.to_ascii_lowercase();
-    let start = lower.find(&format!(r"data\{FOLDER}")).map(|start| start + r"data\".len()).or_else(|| lower.find(FOLDER));
+    let start =
+        lower.find(&format!(r"data\{FOLDER}")).map(|start| start + r"data\".len()).or_else(|| lower.find(FOLDER));
     start.map_or(name, |start| &name[start + FOLDER.len()..])
 }
 

@@ -120,7 +120,7 @@ extern "win64" fn no() -> bool {
 /// The game, ready to put things together.
 pub fn ready() -> MutexGuard<'static, Game> {
     let mut game = game();
-    let replaced: [(usize, *const c_void); 12] = [
+    let replaced: [(usize, *const c_void); 13] = [
         // `TESForm::GetFormByNumericID`.
         (0x1_4015_2c90, form_of_number as *const c_void),
         // `TESModelDB::ExistsIn`.
@@ -132,6 +132,8 @@ pub fn ready() -> MutexGuard<'static, Game> {
         (0x1_41b6_e100, no as *const c_void),
         (0x1_41c9_cfd0, demand_material as *const c_void),
         (0x1_427c_4550, apply_material as *const c_void),
+        // `BSStringPool::Entry::Release`: the copies of materials below have texts of their own.
+        (0x1_41b4_2fd0, nothing as *const c_void),
         (0x1_427b_c560, copy_material as *const c_void),
         // `BSEffectShaderMaterial::LoadTextures` and `BSShaderManager::GetTexture`.
         (0x1_4288_4cc0, nothing as *const c_void),
@@ -241,16 +243,11 @@ fn make_parts(game: &Game, assembly: &Assembly) -> Address {
     let extra = call!(game, 0x1_4004_2480, fn(Address) -> Address, zeros(0x28));
     for part in &assembly.parts {
         let form = loaded(game, part.part.id);
-        call!(
-            game,
-            0x1_4003_bf70,
-            fn(Address, Address, u8, u8, bool),
-            extra,
-            form,
-            part.index,
-            part.rank,
-            part.is_disabled
-        );
+        call!(game, 0x1_4003_bf70, fn(Address, Address, u8, u8, bool), extra, form, part.index, part.rank, false);
+    }
+    // Each part has eight bytes, with this behind its form, its place and its rank.
+    for (place, _) in assembly.parts.iter().enumerate().filter(|(_, part)| part.is_disabled) {
+        write(read(read(extra, 0x18), 0), place * 8 + 6, true);
     }
     extra
 }
@@ -260,25 +257,16 @@ fn swap_materials(game: &Game, root: Address, thing: &Thing<'_>, instance: Addre
     let own = zeros(0x40);
     write(own, 0x30, thing.paint.swap.map_or(0, |swap| loaded(game, swap.id)));
     write(own, 0x38, thing.paint.color.unwrap_or(f32::MAX));
-    call!(
-        game,
-        0x1_4005_3080,
-        fn(Address, Address, Address, Address, Address),
-        root,
-        own,
-        0,
-        instance,
-        0
-    );
+    call!(game, 0x1_4005_3080, fn(Address, Address, Address, Address, Address), root, own, 0, instance, 0);
 }
 
-/// Lets the game put a thing together, and gives its root.
+/// Lets the game put a thing together, and gives its root and how many parts have found their place.
 pub fn put_together<'a>(
     game: &'a Game,
     base: &[u8],
     thing: &Thing<'_>,
     moved: &[(f4_core::name::Name, f4_core::name::Name)],
-) -> SceneObject<'a> {
+) -> (SceneObject<'a>, u32) {
     use f4_scene::parts::Order;
     /// The one player.
     const PLAYER: usize = 0x1_459d_6fd0;
@@ -294,7 +282,7 @@ pub fn put_together<'a>(
     // Nobody owns the thing, and is not the player either.
     write(PLAYER, 0, 1_usize);
     let [is_first_person, is_fine] = [thing.viewer == Viewer::PlayersEyes, thing.viewer != Viewer::Anybody];
-    call!(
+    let attached = call!(
         game,
         0x1_4003_bc90,
         fn(Address, Address, Address, Address, Address, bool, Address, bool) -> u32,
@@ -320,7 +308,7 @@ pub fn put_together<'a>(
     if thing.order == Order::ThingLast {
         swap_materials(game, root.address(), thing, instance);
     }
-    root
+    (root, attached)
 }
 
 /// The material that a shape has got, if it has another one than its own, and its color, if it has one.

@@ -35,10 +35,11 @@ impl<'a> PlaceName<'a> {
         Self { kind, number }
     }
 
-    /// Whether both can be the same place.
+    /// Whether both can be the same place. The original tells capitals from small letters in `kind`, but only if nothing
+    /// before had the same name in the other way, so they are the same here.
     fn fits(self, other: Self) -> bool {
         let is_any = self.number.is_empty() || other.number.is_empty();
-        self.kind == other.kind && (is_any || self.number.eq_ignore_ascii_case(other.number))
+        self.kind.eq_ignore_ascii_case(other.kind) && (is_any || self.number.eq_ignore_ascii_case(other.number))
     }
 }
 
@@ -52,11 +53,7 @@ pub(super) fn numbered(name: &str, number: Option<&str>) -> Option<String> {
 /// Where the other object is for who stands at a place.
 pub(super) fn place_of(point: &ConnectPoint) -> Transform {
     // A part keeps the size that the point names, also if that is 0.
-    Transform {
-        rotation: glam::Mat3::from_quat(point.rotation),
-        translation: point.translation,
-        scale: point.scale,
-    }
+    Transform { rotation: glam::Mat3::from_quat(point.rotation), translation: point.translation, scale: point.scale }
 }
 
 impl Tree {
@@ -76,13 +73,7 @@ impl Tree {
     ///
     /// A part that does not say where it belongs hangs on the object itself, and has found no place. `number` is that of
     /// its place, if there are several of the same kind.
-    pub fn connect(
-        &mut self,
-        target: usize,
-        part: usize,
-        number: Option<&str>,
-        pistons: &mut Vec<Piston>,
-    ) -> bool {
+    pub fn connect(&mut self, target: usize, part: usize, number: Option<&str>, pistons: &mut Vec<Piston>) -> bool {
         if self.belongs_to(part).is_none() {
             self.attach(target, part);
             return false;
@@ -94,13 +85,7 @@ impl Tree {
     }
 
     /// Hangs a part on an object that has a place for it.
-    fn connect_here(
-        &mut self,
-        target: usize,
-        part: usize,
-        number: Option<&str>,
-        pistons: &mut Vec<Piston>,
-    ) -> bool {
+    fn connect_here(&mut self, target: usize, part: usize, number: Option<&str>, pistons: &mut Vec<Piston>) -> bool {
         let Some(names) = self.belongs_to(part) else { return false };
         let moves_with_bones = names.skinned;
         let fitting = names.points.iter().find_map(|name| {

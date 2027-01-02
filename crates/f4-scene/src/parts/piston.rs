@@ -54,11 +54,10 @@ impl Piston {
         let place = |block: usize| *places.get(block)?;
         let (Some(mount), Some(target)) = (mount.and_then(place), place(self.target)) else { return };
         let Stroke { rotation, slides } = self.stroke(&mount, &target);
-        let placed = self.nodes.map(|node| mesh.blocks.get(node).and_then(Block::placed).map(|placed| placed.transform));
+        let placed =
+            self.nodes.map(|node| mesh.blocks.get(node).and_then(Block::placed).map(|placed| placed.transform));
         let [Some(turned), Some(shaft), Some(sleeve)] = placed else { return };
-        let slid = |place: Transform, slide| {
-            Transform { translation: Vec3 { x: slide, ..place.translation }, ..place }
-        };
+        let slid = |place: Transform, slide| Transform { translation: Vec3 { x: slide, ..place.translation }, ..place };
         let places = [Transform { rotation, ..turned }, slid(shaft, slides[0]), slid(sleeve, slides[1])];
         for (node, place) in self.nodes.into_iter().zip(places) {
             if let Some(placed) = mesh.blocks[node].placed_mut() {
@@ -85,6 +84,7 @@ impl Tree {
         let kind = format!("{}Target", name.kind);
         let end = self.point(owner, PlaceName { kind: &kind, number: number.unwrap_or(name.number) })?.clone();
         let target = self.node_of(&end.parent, owner, number, None);
+        self.mesh.blocks[part].node_mut()?.children.retain(|child| child.0.is_some());
         let turning = *self.children(part).first()?;
         self.node(turning)?;
         // What the first node had as its place becomes that of the part.

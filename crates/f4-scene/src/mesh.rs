@@ -78,7 +78,7 @@ pub fn parts(mesh: &Nif) -> Vec<Part<'_>> {
 }
 
 /// The places of all blocks that are placed, even of those that are hidden, if the mesh is at this one.
-pub(crate) fn places(mesh: &Nif, place: &Transform) -> Vec<Option<Transform>> {
+pub fn places(mesh: &Nif, place: &Transform) -> Vec<Option<Transform>> {
     let mut places = vec![None; mesh.blocks.len()];
     let mut left: Vec<_> = mesh.roots.iter().map(|&root| (root, *place)).collect();
     while let Some((link, parent)) = left.pop() {

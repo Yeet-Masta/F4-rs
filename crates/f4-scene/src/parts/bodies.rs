@@ -75,9 +75,7 @@ fn has_part_with_body(mesh: &Nif, blueprint: &Blueprint) -> bool {
         let extra = placed.into_iter().flat_map(|placed| &placed.object.extra_data);
         { extra }.any(|&link| matches!(mesh.get(link), Some(Block::BSConnectPointChildren(_))))
     };
-    (0..nodes.len()).any(|node| {
-        nodes[node].tie.is_some() && (is_part(node) || above(nodes, node).any(is_part))
-    })
+    (0..nodes.len()).any(|node| nodes[node].tie.is_some() && (is_part(node) || above(nodes, node).any(is_part)))
 }
 
 /// Whether a joint of its own mesh holds a body to another one.

@@ -4,6 +4,7 @@
 //! The game loads the meshes itself. Its resources, such as the lists of models and materials, are stand-ins, which
 //! write down what they are asked.
 
+mod made_up;
 mod original;
 mod things;
 mod whole;

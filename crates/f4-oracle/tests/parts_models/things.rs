@@ -6,6 +6,7 @@ use std::{
     sync::{LazyLock, Mutex},
 };
 
+use f4_core::random::Random;
 use f4_formats::{
     nif::{Block, Link as Child, Nif},
     plugin::{self, Fields, Header, Item, Items, Record, Tag},
@@ -20,12 +21,11 @@ use f4_forms::{
 };
 use f4_oracle::data::{archives, files, path_of};
 use f4_scene::parts::Files;
-use f4_core::random::Random;
 
 use super::{is_loaded, locked};
 
-const WANTED: [&[u8; 4]; 10] =
-    [b"KYWD", b"GLOB", b"MSWP", b"OMOD", b"MISC", b"WEAP", b"ARMO", b"FURN", b"NPC_", b"RACE"];
+const WANTED: [&[u8; 4]; 11] =
+    [b"ARMA", b"KYWD", b"GLOB", b"MSWP", b"OMOD", b"MISC", b"WEAP", b"ARMO", b"FURN", b"NPC_", b"RACE"];
 
 /// A record of a plugin, without what scripts and translators need.
 pub struct Raw {
@@ -100,7 +100,8 @@ pub static FORMS: LazyLock<Forms> = LazyLock::new(|| {
 /// The last record of each form of a type.
 pub fn last_records(tag: &[u8; 4]) -> BTreeMap<FormId, (&'static Plugin, &'static Raw)> {
     let all = RECORDS.iter().flat_map(|(plugin, records)| records.iter().map(move |record| (plugin, record)));
-    { all }.filter(|(_, record)| record.tag == Tag(*tag))
+    { all }
+        .filter(|(_, record)| record.tag == Tag(*tag))
         .map(|(plugin, record)| (plugin.form_id(record.id), (plugin, record)))
         .collect()
 }
@@ -145,6 +146,9 @@ static PLACES: LazyLock<HashMap<String, (usize, usize)>> = LazyLock::new(|| {
 });
 
 fn read(path: &str) -> Option<Read> {
+    if let Some(made_up) = locked(&MADE_UP).get(&plain(path)) {
+        return Some(made_up.clone());
+    }
     let path = format!(r"meshes\{}", plain(path));
     if let Some(known) = locked(&MESHES).get(&path) {
         return known.clone();
@@ -158,6 +162,19 @@ fn read(path: &str) -> Option<Read> {
     });
     locked(&MESHES).insert(path, read.clone());
     read
+}
+
+/// Lets a file have other contents from now on, for who asks by this path.
+pub fn make_up(path: &str, contents: Vec<u8>) {
+    let mesh = Nif::read(&contents).unwrap();
+    locked(&MADE_UP).insert(plain(path), Read { contents, mesh });
+}
+
+static MADE_UP: Mutex<BTreeMap<String, Read>> = Mutex::new(BTreeMap::new());
+
+/// Forgets what was made up.
+pub fn forget_made_up() {
+    locked(&MADE_UP).clear();
 }
 
 /// The bytes of a mesh.
