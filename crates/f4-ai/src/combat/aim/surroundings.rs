@@ -8,7 +8,7 @@ use glam::{Vec2, Vec3};
 use super::{AimSettings, GroupTraces};
 use crate::{
     combat::{controller::Fighter, state::TargetSight},
-    detection::{Awareness, BodyPart, Priority},
+    detection::{Awareness, BodyPart},
 };
 
 /// The fighter who aims, as far as their aims look at them.
@@ -85,10 +85,11 @@ pub trait Surroundings {
     /// Whether somebody fights the fighter, or the fighter them.
     fn is_opponent(&self, person: ActorKey) -> bool;
 
-    /// Whether nothing is between the fighter and somebody, wherever they look.
-    fn is_unobstructed(&mut self, person: ActorKey, priority: Priority) -> bool;
-    /// What the fighter noticed of somebody. Asking for it lets them look again soon.
-    fn look(&mut self, person: ActorKey, priority: Priority) -> Option<Awareness>;
+    /// Whether nothing is between the fighter and somebody, wherever they look. Asking for it lets them look again soon,
+    /// with [`Priority::High`](crate::detection::Priority::High).
+    fn is_unobstructed(&mut self, person: ActorKey) -> bool;
+    /// What the fighter noticed of somebody, with the same priority.
+    fn look(&mut self, person: ActorKey) -> Option<Awareness>;
     /// The same without another look.
     fn noticed(&self, person: ActorKey) -> Option<Awareness>;
     /// Where the fighter's group had somebody last. Nothing if they are not a target of the group.
@@ -105,6 +106,8 @@ pub trait Surroundings {
     fn eye_level(&self, person: ActorKey) -> f32;
     /// Where somebody aims: their compass heading and how far down, in radians.
     fn direction(&self, person: ActorKey) -> Vec2;
+    /// The compass heading of the fighter's body, in radians.
+    fn heading(&self) -> f32;
     /// What somebody looks at, if it is something in particular.
     fn looks_at(&self, person: ActorKey) -> Option<Vec3>;
     /// Where somebody else looks who looks at them: their face, mostly.

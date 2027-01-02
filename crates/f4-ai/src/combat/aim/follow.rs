@@ -48,10 +48,8 @@ impl Aim {
             return None;
         }
         // Who cannot walk there, such as a turret, looks to where they noticed anything.
-        /// For so many seconds they remember it.
-        const MEMORY: f32 = 10.0;
         let noticed = person.and_then(|person| moment.world.noticed(person));
-        let noticed = noticed.filter(|known| known.noticed_at.elapsed(moment.clock) < MEMORY);
+        let noticed = noticed.filter(|known| known.noticed_at.elapsed(moment.clock) < moment.settings.known);
         noticed.map(|known| known.noticed_place).or_else(|| self.hint_place(moment))
     }
 

@@ -54,7 +54,7 @@ settings! {
         seen: f32 = Game("fCombatAimLastSeenLocationTimeLimit", 10.0),
         /// For so many seconds it matters from where a target attacked last.
         attacked: f32 = Game("fCombatAimLastAttackLocationTimeLimit", 10.0),
-        /// For so many seconds it matters where the group knew a target to be.
+        /// For so many seconds it matters where somebody knew a target to be, or noticed anything of it.
         known: f32 = Game("fCombatAimLastKnownLocationTimeLimit", 10.0),
 
         /// Seconds between two updates of who only follows a target.
@@ -78,8 +78,8 @@ settings! {
         long_range: f32 = Game("fCombatRangedDistance", 1024.0),
         /// How many units a foot has, in which areas of spells are.
         foot: f32 = Game("fMagicUnitsPerFoot", 22.0),
-        /// How often a better guess is made of where a target will be when it is hit. Negative is as good as endless.
-        guesses: i32 = Game("iCombatAimMaxIterations", 1),
+        /// How often a better guess is made of where a target will be when it is hit. Negative is as often as possible.
+        guesses: i32 = Game("iCombatAimMaxIterations", 10),
         /// The guess is good enough if it changes by less than so many seconds.
         guess_tolerance: f32 = Game("fCombatAimDeltaThreshold", 0.033),
         /// Who has something in the way for so many seconds counts as blocked.

@@ -162,6 +162,10 @@ impl Shooting {
         wait: f32,
         moment: &Moment<'_, W>,
     ) -> Vec3 {
+        /// The original makes some billion of them if the setting is negative, and the game stands still if the guesses do
+        /// not get better.
+        const MOST_GUESSES: u32 = 1000;
+
         let settings = moment.settings;
         self.target_place += self.target_offset;
         let wait = self.fire_time + self.delay + wait;
@@ -170,7 +174,7 @@ impl Shooting {
         let angle = if anticipates && (self.takes_time() || wait > settings.guess_tolerance) {
             // How long it takes depends on where the target will be by then, and the other way around.
             let (mut angle, mut previous) = (None, 0.0);
-            for _ in 0..settings.guesses.cast_unsigned() {
+            for _ in 0..settings.guesses.cast_unsigned().min(MOST_GUESSES) {
                 let (next_angle, seconds) = self.fly(way, fall);
                 angle = next_angle;
                 let seconds = seconds + wait;
@@ -293,13 +297,15 @@ impl Aim {
 
     /// Gives up hope that whatever is in the way goes away, after a while.
     fn note_blocked(&mut self, moment: &mut Moment<'_, impl Surroundings>) {
-        const ALL_AROUND: f32 = 360.0;
+        /// The original means a full turn here, and has it in radians where degrees belong. So whoever aims elsewhere is
+        /// blocked too.
+        const ARC: f32 = std::f32::consts::TAU;
 
         let Manner::Shoot(shooting) = &self.manner else { return };
         if !self.flags.intersects(AimFlags::BLOCKED | AimFlags::ONLY_COVERING_FIRE)
             && shooting.is_blocked()
             && shooting.blocked_at.elapsed(moment.clock) >= moment.settings.blocked_time
-            && !self.can_hit(ALL_AROUND, moment)
+            && !self.can_hit(ARC, moment)
         {
             self.flags.insert(AimFlags::BLOCKED);
         }

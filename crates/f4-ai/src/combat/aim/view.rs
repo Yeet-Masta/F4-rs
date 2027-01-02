@@ -25,6 +25,10 @@ settings! {
         keep_cone: f32 = Game("fCombatViewAngleThresholdMax", 180.0),
         /// They look into the face of a target that is not farther away than this.
         face_distance: f32 = Game("fCombatViewDistanceThreshold", 384.0),
+        /// The least number of seconds of a short look at something.
+        min_glance: f32 = Game("fCombatViewGlanceTimeMin", 0.25),
+        /// The greatest number of seconds of a short look at something.
+        max_glance: f32 = Game("fCombatViewGlanceTimeMax", 0.4),
         /// The least number of seconds until they look at their way again.
         min_way_pause: f32 = Game("fCombatViewPathWaitTimeMin", 2.5),
         /// The greatest number of seconds until they look at their way again.
@@ -101,11 +105,11 @@ pub enum Gaze {
     },
 }
 
-/// For how many seconds somebody has a short look at something, at least and at most.
-const GLANCE: [f32; 2] = [0.25, 0.4];
-
-fn glance_seconds(random: &mut Random) -> f32 {
-    random.between(GLANCE[0], GLANCE[1])
+impl ViewSettings {
+    /// For how many seconds somebody has a short look at something.
+    fn glance(&self, random: &mut Random) -> f32 {
+        random.between(self.min_glance, self.max_glance)
+    }
 }
 
 impl View {
@@ -125,10 +129,11 @@ impl View {
         delay: f32,
         seconds: Option<f32>,
         rank: ViewRank,
+        settings: &ViewSettings,
         random: &mut Random,
         clock: Clock,
     ) -> Self {
-        let seconds = seconds.filter(|&seconds| seconds > 0.0).unwrap_or_else(|| glance_seconds(random));
+        let seconds = seconds.filter(|&seconds| seconds > 0.0).unwrap_or_else(|| settings.glance(random));
         // Before the look, the timer is over when it begins. After that it runs for as long as the look takes.
         let timer = Timer::from_saved([delay - seconds, seconds], clock);
         Self { gaze: Gaze::Glance { at: Some(at), timer }, ..Self::of_target(rank) }
@@ -199,7 +204,7 @@ impl View {
         } else {
             let distances = [settings.min_way_distance, settings.max_way_distance];
             self.show(moment.world.place_ahead(distances, settings.way_seconds));
-            if self.flags.contains(ViewFlags::ACTIVE) { glance_seconds(moment.random) } else { settings.way_interval }
+            if self.flags.contains(ViewFlags::ACTIVE) { settings.glance(moment.random) } else { settings.way_interval }
         };
         self.gaze = Gaze::Way { timer: Timer::start(seconds, moment.clock) };
     }
@@ -253,12 +258,11 @@ fn target_view<W: Surroundings>(
     }
     let visible_now = |part| target.and_then(|target| Some(world.place(target)? + world.spot(target, part)));
     let place = sight.last_visible_place(visible_now, visibility, moment.clock)?;
-    let actor = moment.aimer.actor;
-    let own_place = world.place(actor.into())?;
+    let own_place = world.place(moment.aimer.actor.into())?;
     if (own_place - place).length_squared() <= near {
         return None;
     }
     let cone = if was_active { settings.keep_cone } else { settings.begin_cone };
-    let turn = cones::turn_to(own_place, world.direction(actor).x, place);
+    let turn = cones::turn_to(own_place, world.heading(), place);
     cones::is_within(turn, cone.to_radians()).then_some(place)
 }

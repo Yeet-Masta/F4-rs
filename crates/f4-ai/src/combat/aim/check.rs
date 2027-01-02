@@ -107,10 +107,7 @@ impl Aim {
             Manner::Strike(..) => {
                 let world = &*moment.world;
                 let to = match goal {
-                    Goal::Target => {
-                        let target = self.target(moment).filter(|&target| world.person(target).is_some());
-                        target.and_then(|target| world.place(target))
-                    }
+                    Goal::Target => self.target(moment).and_then(|target| world.place(target)),
                     Goal::Reference(reference) => world.place(reference),
                     Goal::TargetAt(place) | Goal::Place { place, .. } => Some(place),
                 };

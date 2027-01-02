@@ -12,7 +12,7 @@ use glam::Vec3;
 use super::{Aim, Moment, Surroundings};
 use crate::{
     combat::state::{Trace, Traces},
-    detection::{Awareness, Priority},
+    detection::Awareness,
 };
 
 /// Where the group of a fighter had somebody, and when.
@@ -64,7 +64,7 @@ impl Aim {
     pub(super) fn is_unobstructed(&self, moment: &mut Moment<'_, impl Surroundings>) -> bool {
         match self.other(moment) {
             None => moment.aimer.sight.is_unobstructed,
-            Some(other) => is_in_view(other, Priority::High, moment),
+            Some(other) => is_in_view(other, moment),
         }
     }
 
@@ -80,7 +80,7 @@ impl Aim {
             Some(Some(Other { person: None, .. })) => true,
             Some(Some(Other { person: Some(person), .. })) => moment
                 .world
-                .look(person, Priority::High)
+                .look(person)
                 .is_some_and(|known| known.unobstructed || known.unobstructed_at.elapsed(clock) <= seconds),
         }
     }
@@ -89,7 +89,7 @@ impl Aim {
     pub(super) fn is_obstructed(&self, moment: &mut Moment<'_, impl Surroundings>) -> bool {
         match self.other(moment) {
             None => moment.aimer.sight.is_obstructed,
-            Some(other) => !is_in_view(other, Priority::Normal, moment),
+            Some(other) => !is_in_view(other, moment),
         }
     }
 
@@ -118,7 +118,7 @@ impl Aim {
             (None, Some(target)) if moment.world.place(target.into()).is_some() => {
                 !moment.aimer.sight.report.is_investigated && by_group(moment, target)
             }
-            (other, _) => is_in_view(other.flatten(), Priority::High, moment),
+            (other, _) => is_in_view(other.flatten(), moment),
         }
     }
 
@@ -128,7 +128,7 @@ impl Aim {
         match self.other(moment) {
             None => moment.aimer.sight.seen_at.elapsed(clock) < limit,
             Some(Some(Other { person: Some(person), .. })) => {
-                moment.world.look(person, Priority::High).is_some_and(|it| it.unobstructed_at.elapsed(clock) < limit)
+                moment.world.look(person).is_some_and(|it| it.unobstructed_at.elapsed(clock) < limit)
             }
             // Things are always there.
             Some(_) => true,
@@ -161,7 +161,7 @@ impl Aim {
             Some(other) => {
                 let Other { place, person } = other?;
                 let Some(person) = person else { return Some(place) };
-                let known = moment.world.look(person, Priority::High)?;
+                let known = moment.world.look(person)?;
                 is_recent(known.unobstructed_at).then(|| of_other(&known))
             }
         }
@@ -174,8 +174,7 @@ impl Aim {
 
     /// Where the group noticed something that had to do with the target, if that is not too long ago.
     pub(super) fn hint_place<W: Surroundings>(&self, moment: &Moment<'_, W>) -> Option<Vec3> {
-        const LIMIT: f32 = 10.0;
-        self.group_place(moment, |group| recent(group.hint, LIMIT, moment.clock))
+        self.group_place(moment, |group| recent(group.hint, moment.settings.known, moment.clock))
     }
 
     /// Where the group had the target last. Of anybody but the target of the fighter, they forget it after a while.
@@ -224,8 +223,8 @@ struct Other {
 }
 
 /// Whether nothing is between the fighter and somebody. Things and those who are gone are always in view.
-fn is_in_view(other: Option<Other>, priority: Priority, moment: &mut Moment<'_, impl Surroundings>) -> bool {
-    other.and_then(|other| other.person).is_none_or(|person| moment.world.is_unobstructed(person, priority))
+fn is_in_view(other: Option<Other>, moment: &mut Moment<'_, impl Surroundings>) -> bool {
+    other.and_then(|other| other.person).is_none_or(|person| moment.world.is_unobstructed(person))
 }
 
 /// The target of the fighter and where it is.
