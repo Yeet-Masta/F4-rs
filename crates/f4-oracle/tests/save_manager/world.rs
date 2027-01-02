@@ -8,7 +8,7 @@ use std::{
     time::Duration,
 };
 
-use f4_game::load::{Action, Notice, Obstacles};
+use f4_game::load::{Action, Fate, Made, Notice, Obstacles};
 use f4_oracle::{
     game::{self, Game, game},
     shading::Memory,
@@ -71,6 +71,11 @@ pub struct World {
     pub actions: Vec<Action>,
     /// What is in the way, for the questions that a function answers.
     pub obstacles: Obstacles,
+    /// What counts about a reference that the game made, and what became of it.
+    pub made: Made,
+    pub fate: Option<Fate>,
+    /// The container that it lies in.
+    pub container: usize,
     manager: usize,
     main: usize,
 }
@@ -667,6 +672,12 @@ impl Loader {
             self.originals.push((address, self.game.global::<[u8; 12]>(address).read()));
             self.game.replace(address, function);
         }
+    }
+
+    /// Lets a global of the game point to an object of ours, which has to live as long as the game uses it.
+    pub fn point(&self, global: usize, object: usize) {
+        // SAFETY: the test names globals that hold a pointer.
+        unsafe { self.game.global::<usize>(global).write(object) };
     }
 
     /// Gives a function back that was replaced.

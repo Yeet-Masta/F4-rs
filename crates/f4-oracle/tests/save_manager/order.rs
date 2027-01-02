@@ -146,12 +146,6 @@ fn steps<T: Copy + PartialEq>(
     steps
 }
 
-/// Gives an address of a global of the game to an object of ours.
-fn put(loader: &Loader, global: usize, object: usize) {
-    // SAFETY: globals of the game that hold a pointer. The objects stay for good, as nothing takes them back.
-    unsafe { loader.game.global::<usize>(global).write(object) };
-}
-
 /// An object that stays for good, with pointers at some places.
 fn object(pointers: &[(usize, usize)]) -> usize {
     let mut memory = Memory::new();
@@ -171,7 +165,7 @@ fn make_save(loader: &Loader) -> usize {
     let save = object(&[]);
     // SAFETY: the constructor needs less room than the object has.
     unsafe { loader.game.function::<unsafe extern "win64" fn(usize)>(0x1_40cd_b990)(save) };
-    put(loader, SAVE, save);
+    loader.point(SAVE, save);
     save
 }
 
@@ -342,18 +336,18 @@ fn load(request: u32) -> Vec<LoadStep> {
     // An inner cell, and a player in it.
     let cell = object(&[(0x40, 1)]);
     let grid = object(&[]);
-    put(&loader, WORLD, object(&[(0x58, cell), (0x18, grid)]));
-    put(&loader, 0x1_45aa_4388, object(&[(0xb8, cell)]));
-    put(&loader, VATS, object(&[(0x40, 1)]));
+    loader.point(WORLD, object(&[(0x58, cell), (0x18, grid)]));
+    loader.point(0x1_45aa_4388, object(&[(0xb8, cell)]));
+    loader.point(VATS, object(&[(0x40, 1)]));
     // The camera, the effects of the picture, and the quests that the story teller knows.
-    put(&loader, 0x1_45aa_4358, object(&[(0x140, object(&[]))]));
-    put(&loader, 0x1_4672_20e8, object(&[(0x18, object(&[]))]));
-    put(&loader, 0x1_458d_0778, object(&[]));
+    loader.point(0x1_45aa_4358, object(&[(0x140, object(&[]))]));
+    loader.point(0x1_4672_20e8, object(&[(0x18, object(&[]))]));
+    loader.point(0x1_458d_0778, object(&[]));
     // `TESDataHandler`.
-    put(&loader, 0x1_458c_f080, object(&[]));
+    loader.point(0x1_458c_f080, object(&[]));
     let limbs = Box::leak(vec![0usize; 0x2000].into_boxed_slice());
     limbs[LIMBS[1] / 8] = 1;
-    put(&loader, 0x1_458d_4bd0, limbs.as_ptr() as usize);
+    loader.point(0x1_458d_4bd0, limbs.as_ptr() as usize);
 
     let stand_ins = load_stand_ins();
     let passed = stand_ins.iter().find(|stand_in| stand_in.address == PASSED).unwrap().answers[0];
@@ -395,7 +389,7 @@ fn a_game_is_saved_in_the_same_order() {
         loader.restore(address);
     }
     make_save(&loader);
-    put(&loader, WORLD, object(&[]));
+    loader.point(WORLD, object(&[]));
     let stand_ins = [
         of(0x1_40d9_6fc0, &[ShowPlayer]),
         of(0x1_401d_38e0, &[FinishCells]),

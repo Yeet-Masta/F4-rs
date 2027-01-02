@@ -67,7 +67,8 @@ pub enum LoadStep {
     HideLoadingScreen,
     /// Who is close to the player is looked up.
     FindActorsNearby,
-    /// Physics makes one step, so that everything lies where it should.
+    /// Physics makes one step of 1/30 s, so that everything lies where it should. Before that, triggers forget who is
+    /// in them, and so notice it again.
     SettlePhysics,
     /// Paths can be searched again, with the obstacles of the loaded cells.
     ResumePaths,
@@ -81,7 +82,7 @@ pub enum LoadStep {
     StartQuests,
     /// Scripts and controls go on.
     ResumeScripts,
-    /// References that the game made, and that nobody needs any more, are deleted.
+    /// References that the game made, and that nobody needs any more, are deleted, see [`Made`](super::Made).
     DeleteUnused,
     /// Scripts hear that a save was loaded, with the event `OnPlayerLoadGame`.
     TellScripts,

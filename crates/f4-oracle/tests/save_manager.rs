@@ -3,6 +3,8 @@
 //! The game gets a made-up folder in memory: only functions of Windows are replaced, and those that would need a
 //! running game. Names in these tests are made up. The owner's saves are only counted and compared.
 
+#[path = "save_manager/leftovers.rs"]
+mod leftovers;
 #[path = "save_manager/order.rs"]
 mod order;
 #[path = "save_manager/world.rs"]

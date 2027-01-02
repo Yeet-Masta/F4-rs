@@ -2,8 +2,9 @@
 //!
 //! [`Requests`] has what was asked for, until the frame in which it can be done. [`Obstacles`] say when one may not
 //! save. [`question`] says what the player is asked before a save is loaded, and [`LoadStep`] and [`SaveStep`] what
-//! happens then, one step after another. The files themselves are in [`f4_save::files`].
+//! happens then, one step after another. [`Made`] says what is deleted in one of them. The files themselves are in [`f4_save::files`].
 
+pub mod leftover;
 pub mod question;
 pub mod requests;
 pub mod step;
@@ -11,6 +12,7 @@ pub mod step;
 use bitflags::bitflags;
 
 pub use self::{
+    leftover::{Fate, Made},
     question::Question,
     requests::{Action, Notice, Request, Requests},
     step::{LoadStep, SaveStep},
