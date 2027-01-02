@@ -60,7 +60,7 @@ fn distance_of(depth: f32) -> f32 {
 }
 
 @fragment fn main(@builtin(position) position: vec4<f32>) {
-    let ours = distance_of(position.z);
+    let ours = 1.0 / position.w;
     let seen = distance_of(textureLoad(depth, vec2<i32>(position.xy), 0).x);
     if abs(ours - seen) > 0.1 + ours * 0.001 { discard; }
 }";
