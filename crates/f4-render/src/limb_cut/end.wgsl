@@ -34,12 +34,20 @@ struct Corner {
     color: vec4<f32>,
 }
 
-/// From the shape to the world, relative to the camera.
-fn bone_place(bones: ptr<uniform, array<vec4<f32>, 768>>, numbers: vec4<u32>, parts: vec4<f32>) -> mat3x4<f32> {
+/// One row of the place of a bone, now or in the last frame.
+fn bone_row(number: u32, is_before: bool) -> vec4<f32> {
+    if is_before {
+        return bones_before[number];
+    }
+    return bones_now[number];
+}
+
+/// From the shape to the world for a corner that several bones move.
+fn bone_place(numbers: vec4<u32>, parts: vec4<f32>, is_before: bool) -> mat3x4<f32> {
     var rows: mat3x4<f32>;
     for (var row = 0u; row < 3u; row++) {
-        rows[row] = (*bones)[numbers.x + row] * parts.x + (*bones)[numbers.y + row] * parts.y
-            + (*bones)[numbers.z + row] * parts.z + (*bones)[numbers.w + row] * parts.w;
+        rows[row] = bone_row(numbers.x + row, is_before) * parts.x + bone_row(numbers.y + row, is_before) * parts.y
+            + bone_row(numbers.z + row, is_before) * parts.z + bone_row(numbers.w + row, is_before) * parts.w;
     }
     return rows;
 }
@@ -58,10 +66,10 @@ fn read_corner(number: u32) -> Corner {
     // The last bone has what the others leave.
     let parts = vec4<f32>(most, 1.0 - saturate(most.x + most.y + most.z));
     let numbers = vec4<u32>(unpack4x8unorm(corners[skin + 2u]) * 765.01);
-    let now = bone_place(&bones_now, numbers, parts);
+    let now = bone_place(numbers, parts, false);
     var corner: Corner;
     corner.position = vec4<f32>(first.xyz, 1.0) * now - frame[35].xyz;
-    corner.before = vec4<f32>(first.xyz, 1.0) * bone_place(&bones_before, numbers, parts) - frame[36].xyz;
+    corner.before = vec4<f32>(first.xyz, 1.0) * bone_place(numbers, parts, true) - frame[36].xyz;
     corner.bitangent = direction(vec3<f32>(first.w, normal.w, tangent.w), now);
     corner.tangent = direction(tangent.xyz, now);
     corner.normal = direction(normal.xyz, now);

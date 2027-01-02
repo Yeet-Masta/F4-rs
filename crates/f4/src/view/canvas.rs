@@ -15,6 +15,7 @@ use f4_render::{
     forward_pass::{self, ForwardPass},
     geometry_pass::{self, GeometryPass, Object, Targets},
     is_seen,
+    limb_cut::Ends,
     light::{LightPass, LightTargets, Lights},
     shadow_pass::Caster,
     sky_pass::{SkyPass, glare_size},
@@ -40,6 +41,7 @@ pub struct Canvas<'a> {
     /// How much of what is far away and of grass was in the last picture.
     pub count: Count,
     geometry: GeometryPass<'a>,
+    ends: Ends<'a>,
     light: LightPass<'a>,
     effect: EffectPass<'a>,
     forward: ForwardPass<'a>,
@@ -91,6 +93,7 @@ impl<'a> Canvas<'a> {
         let lit = LightTargets::new(device, width, height);
         Ok(Self {
             geometry: GeometryPass::new(device, queue, groups, frame)?,
+            ends: Ends::new(device, groups, frame)?,
             light: LightPass::new(device, groups, frame)?,
             effect: EffectPass::new(device, groups, frame)?,
             forward: ForwardPass::new(device, groups, frame)?,
@@ -221,6 +224,9 @@ impl<'a> Canvas<'a> {
         let moving = mover.iter().flat_map(|mover| &mover.solid);
         for thing in things.solid.iter().filter(|thing| thing.place.turns()).chain(moving) {
             self.add_solid(library, thing, &thing.place.seen_from(view), &mut turning);
+        }
+        for end in mover.iter().flat_map(|mover| &mover.ends) {
+            turning.objects.extend(library.drawn(end.prepare(&mut self.ends, view)).into_iter().flatten());
         }
         let squares = clouds.seen_from(view, &self.device);
         let mut layers = self.prepare_layers(library, things, (view, lights), &mut turning);

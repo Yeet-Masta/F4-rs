@@ -16,7 +16,7 @@ use anyhow::{Context, Result, bail, ensure};
 
 use self::{
     play::Way,
-    view::{Guest, Options, Wish},
+    view::{Guest, Lost, Options, Wish},
 };
 
 const USAGE: &str = "\
@@ -32,17 +32,18 @@ usage: f4 inspect <file> [<path in it>]
   listener, goes far away and comes back, is in a large hall, or comes from an old radio.
 
        f4 view [<Data folder>] <cell> <picture.bmp> [<x> <y> <z> <heading> <pitch> [<hour>]]
-               [with <who> <animation> [<seconds>]] [<options>]
+               [with <who> <animation> [<seconds>] [without <bone> [<distance>]]] [<options>]
 
   Draws a cell of the game, by its name or number. The camera stands where visitors do, or at a
   place and looks in a direction in degrees: clockwise from north, and down. Outside, it is noon
   or another hour.
   With somebody, a person, a race or a thing that moves, by name or number, stands before the
   camera. The animation is a name without its folders, such as WalkForward, and the seconds say
-  how long it has played.
+  how long it has played. They can have lost a limb, which is shown beside them: it is cut at a
+  bone such as LArm_ForeArm1, where the body allows it next to a distance along that bone.
 
        f4 walk [<Data folder>] <cell> [<x> <y> <z> <heading> <pitch> [<hour>]]
-               [with <who> <animation>] [<options>]
+               [with <who> <animation> [without <bone> [<distance>]]] [<options>]
 
   Opens a window in the same place. Keys, mouse and gamepad do what they do in the game, with the
   player's own controls and settings: one moves with W, A, S and D, up with Space, down with the
@@ -133,10 +134,18 @@ fn wish<'a>(options: Options, cell: &'a str, rest: &[&'a str]) -> Result<Wish<'a
     let with = rest.iter().position(|&word| word == "with");
     let (from, guest) = rest.split_at(with.unwrap_or(rest.len()));
     let from = from.iter().map(|word| number(word)).collect::<Result<Vec<_>>>()?;
+    let without = guest.iter().position(|&word| word == "without");
+    let (guest, lost) = guest.split_at(without.unwrap_or(guest.len()));
+    let lost = match *lost {
+        [] => None,
+        [_, bone] => Some(Lost { bone, offset: 0.0 }),
+        [_, bone, offset] => Some(Lost { bone, offset: number(offset)? }),
+        _ => bail!("{USAGE}"),
+    };
     let guest = match *guest {
         [] => None,
-        [_, who, animation] => Some(Guest { who, animation, seconds: 0.0 }),
-        [_, who, animation, seconds] => Some(Guest { who, animation, seconds: number(seconds)? }),
+        [_, who, animation] => Some(Guest { who, animation, seconds: 0.0, lost }),
+        [_, who, animation, seconds] => Some(Guest { who, animation, seconds: number(seconds)?, lost }),
         _ => bail!("{USAGE}"),
     };
     ensure!(matches!(from.len(), 0 | 5 | 6), "{USAGE}");
@@ -177,7 +186,7 @@ mod tests {
             let Wish { from, hour, guest, .. } = wish(Options::default(), "cell", rest).ok()?;
             Some((from, hour, guest))
         };
-        let dog = |seconds| Some(Guest { who: "Dogmeat", animation: "Idle", seconds });
+        let dog = |seconds| Some(Guest { who: "Dogmeat", animation: "Idle", seconds, lost: None });
         let place = Some([1.0, 2.0, 3.0, 4.0, 5.0]);
         assert_eq!(wish(&[]), Some((None, None, None)));
         assert_eq!(wish(&["with", "Dogmeat", "Idle"]), Some((None, None, dog(0.0))));

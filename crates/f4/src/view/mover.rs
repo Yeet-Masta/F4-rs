@@ -25,6 +25,7 @@ use super::{
     draw::{Painter, Placed, Thing, Things},
     find,
     library::Model,
+    limbs::{Limb, Shape, Victim},
     load::Game,
     people,
     viewpoint::Viewpoint,
@@ -38,10 +39,11 @@ pub struct Mover<'a> {
     skeleton: Skeleton,
     animation: Animation,
     holds: Holds,
+    limb: Limb,
 }
 
 /// How each mesh hangs on the bones.
-type Holds = HashMap<*const Mesh, Hold>;
+pub type Holds = HashMap<*const Mesh, Hold>;
 
 /// What a guest consists of.
 struct Looks<'a> {
@@ -78,26 +80,36 @@ impl<'a> Mover<'a> {
 
         let actor = Actor::new(&looks.bones.file, &skeleton, looks.root);
         let mut actor = actor.with_context(|| format!("{} has no bones", guest.who))?;
-        let mut holds = Holds::new();
+        let rest = actor.bones().collect();
+        let (mut holds, mut shapes) = (Holds::new(), Vec::new());
         for look in &looks.shown {
             let Some(model) = painter.library.model(look.path) else { continue };
             let worn = if looks.is_one_mesh { actor.own(&model.file) } else { actor.wear(&model.file) };
             for Worn { block, hold } in worn {
                 let part = model.parts.iter().find(|part| part.block == block);
-                holds.extend(part.map(|part| (Rc::as_ptr(&part.mesh), hold)));
+                let Some(part) = part else { continue };
+                holds.insert(Rc::as_ptr(&part.mesh), hold);
+                shapes.push(Shape { mesh: part.mesh.clone(), file: model.file.clone(), block });
             }
             painter.add(look, &Transform::IDENTITY);
         }
         actor.move_to(before(viewpoint, &actor));
-        let (library, mut things, _) = painter.finish();
+        let (mut library, mut things, _) = painter.finish();
         // What hangs on nothing is not seen in the original either.
         things.solid.retain(|thing| holds.contains_key(&Rc::as_ptr(&thing.mesh)));
         things.clear.retain(|thing| holds.contains_key(&Rc::as_ptr(&thing.mesh)));
         things.effects.retain(|thing| holds.contains_key(&Rc::as_ptr(&thing.mesh)));
         let parts = things.solid.len() + things.clear.len() + things.effects.len();
         writeln!(out, "{} has {parts} parts, and {} takes {} s", guest.who, guest.animation, animation.duration())?;
+        let limb = match guest.lost {
+            Some(lost) => {
+                let victim = Victim { game, card, who: guest.who, rest, shapes: &shapes };
+                victim.lose(out, lost, &mut library, &mut things, &mut holds)?
+            }
+            None => Limb::default(),
+        };
         library.report(out)?;
-        let mut mover = Self { things, actor, skeleton, animation, holds };
+        let mut mover = Self { things, actor, skeleton, animation, holds, limb };
         mover.go_to(guest.seconds);
         Ok(mover)
     }
@@ -106,7 +118,7 @@ impl<'a> Mover<'a> {
     ///
     /// The actor stays in place, also if the animation leads away from there.
     pub fn go_to(&mut self, seconds: f32) {
-        let Self { things, actor, skeleton, animation, holds } = self;
+        let Self { things, actor, skeleton, animation, holds, limb } = self;
         let duration = animation.duration();
         // Whoever asks for the end gets it, and not the start again.
         let time = if seconds > duration && duration > 0.0 { seconds % duration } else { seconds };
@@ -117,6 +129,7 @@ impl<'a> Mover<'a> {
         things.solid.iter_mut().for_each(|thing| hang(thing, actor, holds));
         things.clear.iter_mut().for_each(|thing| hang(thing, actor, holds));
         things.effects.iter_mut().for_each(|thing| hang(thing, actor, holds));
+        limb.follow(actor, things);
     }
 }
 

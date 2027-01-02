@@ -38,6 +38,7 @@ use super::{
     card::Card,
     clouds::{self, Cloud, Clouds},
     library::{Library, MATERIALS, Model, Part},
+    limbs::EndThing,
     sky::SkyParts,
     waters::WaterThing,
 };
@@ -69,6 +70,8 @@ pub struct Things<'a> {
     pub lands: Vec<Land>,
     pub sky: Option<SkyParts>,
     pub waters: Vec<WaterThing<'a>>,
+    /// The ends of limbs that were cut.
+    pub ends: Vec<EndThing>,
 }
 
 /// The land of a quarter of a cell.
@@ -250,6 +253,21 @@ impl<M, L> Thing<M, L> {
     /// The pose with the place where it is for a camera.
     pub fn pose<'a>(&'a self, place: &'a Transform) -> Pose<'a> {
         Pose { place, bones: &self.bones }
+    }
+}
+
+impl Thing<Surface, SurfaceLook> {
+    /// The same thing once more.
+    pub fn copy(&self) -> Self {
+        let SurfaceLook { technique, look, textures } = &self.look;
+        let Placed { mesh, part } = &self.place;
+        Self {
+            mesh: self.mesh.clone(),
+            place: Placed { mesh: *mesh, part: part.clone() },
+            bones: self.bones.clone(),
+            material: self.material.clone(),
+            look: SurfaceLook { technique: *technique, look: look.clone(), textures: textures.clone() },
+        }
     }
 }
 
