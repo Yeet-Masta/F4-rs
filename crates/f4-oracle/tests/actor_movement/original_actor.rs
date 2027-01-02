@@ -29,6 +29,7 @@ pub mod field {
 mod slot {
     pub const POSITION: usize = 0x198;
     pub const VELOCITY: usize = 0x1c8;
+    pub const CHECK: usize = 0x1d8;
 }
 
 /// What somebody is like in the game, as `FillCharacterControllerCInfo` says it.
@@ -343,6 +344,34 @@ impl<'a> Actor<'a> {
             let steer: unsafe extern "win64" fn(*mut c_void, *mut MoveData) -> i32 = self.game.function(STEER);
             steer(self.controller(), &raw mut data);
         }
+    }
+
+    /// `CheckPenetration`: whether they are in something solid.
+    pub fn is_stuck(&self) -> bool {
+        // SAFETY: the signature of `CheckPenetrationImpl`.
+        unsafe {
+            let check: unsafe extern "win64" fn(*const c_void) -> bool = self.method(slot::CHECK);
+            check(self.address())
+        }
+    }
+
+    /// `CheckGoodPos`: whether there is room for them elsewhere. `hindrances` are dangers, actors, ground and buildings.
+    pub fn has_room(&self, feet: Vec3, hindrances: [bool; 4]) -> bool {
+        const CHECK: usize = 0x1_41d9_8730;
+        let [dangers, actors, ground, buildings] = hindrances;
+        let hindrances = [dangers, actors, ground, buildings, false];
+        let feet = (feet * METER).to_array();
+        // SAFETY: its signature, with a place in units of the game.
+        unsafe {
+            let check: unsafe extern "win64" fn(*const c_void, *const [f32; 3], *const [bool; 5], bool) -> bool =
+                self.game.function(CHECK);
+            check(self.address(), &raw const feet, &raw const hindrances, false)
+        }
+    }
+
+    fn address(&self) -> *const c_void {
+        // SAFETY: the object is larger than that.
+        unsafe { (&raw const *self.memory).byte_add(Self::offset(self.kind)).cast() }
     }
 
     /// `BeforeWholePhysicsUpdate`, in which a shape walks.

@@ -125,7 +125,12 @@ impl Engine {
         self.crowd.actors.get(character)
     }
 
-    /// The same, to change what they do at once.
+    /// Everybody who walks.
+    pub fn actors(&self) -> impl Iterator<Item = &Actor> {
+        self.crowd.actors.values()
+    }
+
+    /// The same as [`actor`](Self::actor), to change what they do at once.
     pub fn actor_mut(&mut self, character: CharacterKey) -> Option<&mut Actor> {
         self.crowd.actors.get_mut(character)
     }

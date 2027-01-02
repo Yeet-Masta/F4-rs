@@ -293,6 +293,25 @@ impl Actor {
         }
     }
 
+    /// What a real body touched in the last step. A shape has [touches](Self::touches) instead.
+    pub fn footfalls(&self) -> &[Footfall] {
+        match &self.mover {
+            Mover::Shape { .. } => &[],
+            Mover::Body { walker, .. } => &walker.footfalls,
+        }
+    }
+
+    /// What they collide with.
+    pub(super) fn filter(&self) -> Filter {
+        self.filter
+    }
+
+    /// Where their shape is, in units of the game.
+    pub(super) fn place_of(&self, engine: &Engine) -> Pose {
+        let (position, rotation) = self.place(engine);
+        Pose { position: position * METER, rotation }
+    }
+
     /// How they treat others.
     pub(super) fn temper(&self) -> Temper {
         self.character.temper

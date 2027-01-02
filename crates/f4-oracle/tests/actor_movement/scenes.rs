@@ -5,12 +5,13 @@ use f4_oracle::game::Game;
 use f4_physics::{
     Change, Layers, METER, Motion, Physics, Pose, World,
     character::{Extent, Kind, Leaning},
+    engine::walker::room::Hindrances,
 };
 use glam::{Quat, Vec3};
 
 use crate::{
     both::{Both, Kind as Body, Sample, number, samples},
-    measure::part,
+    measure::{above, part},
     pairs::{People, State, Traits, Wish, animals, extents, with_controllers},
     worlds,
 };
@@ -249,6 +250,52 @@ fn moving_ground_takes_people_along() {
             }
             let (steps, place) = if kind == Kind::Shape { (500, 2e-4) } else { (50, 0.05) };
             apart.check(&format!("{kind:?} on moving ground"), steps, [place, 0.001]);
+        }
+    });
+}
+
+#[test]
+#[ignore = "needs the game's executable and its archives"]
+fn room_for_people_is_found_in_the_same_way() {
+    const PLACES: usize = 24;
+    with_controllers(|game| {
+        let meshes = samples(game, 87, Body::Mesh);
+        let mut random = Random::new(9);
+        for kind in KINDS {
+            // For each answer of the game, whether ours is the same.
+            let (mut room, mut stuck) = ([[0; 2]; 2], [[0; 2]; 2]);
+            for sample in &meshes {
+                let mut both = worlds::both(game);
+                both.add(sample, Pose::default());
+                let mut people = People::new(&mut both);
+                people.add(&mut both, &Traits::new(kind, Extent::PERSON), above(sample, Quat::IDENTITY, &mut random));
+                for _ in 0..PLACES {
+                    people.step(&mut both, &[Wish::default()]);
+                    let pair = &people.pairs[0];
+                    // Of a real body, the game asks its list of all shapes, which these tests do not have.
+                    if kind == Kind::Shape {
+                        let theirs = pair.theirs.is_stuck();
+                        stuck[usize::from(theirs)][usize::from(both.ours.is_stuck(pair.ours) != theirs)] += 1;
+                    }
+                    people.follow(&mut both);
+
+                    let up = Vec3::Z * (random.unit() - 1.2);
+                    let feet = above(sample, Quat::IDENTITY, &mut random) + up;
+                    let [dangers, actors, ground, buildings] = std::array::from_fn(|_| random.below(4) > 0);
+                    let pair = &people.pairs[0];
+                    let theirs = pair.theirs.has_room(feet, [dangers, actors, ground, buildings]);
+                    let hindrances = Hindrances { dangers, actors, ground, buildings };
+                    let ours = both.ours.has_room(pair.ours, feet * METER, hindrances);
+                    room[usize::from(theirs)][usize::from(ours != theirs)] += 1;
+                }
+            }
+            println!("{kind:?}: room {room:?}, stuck {stuck:?}");
+            for [same, others] in room {
+                assert!(same > 300 && others * 200 < same, "{kind:?}");
+            }
+            for [same, others] in stuck.into_iter().filter(|_| kind == Kind::Shape) {
+                assert!(same > 300 && others * 200 < same, "{kind:?}");
+            }
         }
     });
 }

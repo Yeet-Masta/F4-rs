@@ -9,7 +9,8 @@ use crate::{
     Body, CharacterKey, Engine, Event, Filter, Layers, METER, Physics, Pose, Shape, System,
     body::{Damping, Mass, Motion, TopSpeed},
     character::{Character, Extent, Form, Kind, Leaning, Nudge, Skills, Stance, Steering, Temper, Water},
-    engine::Space,
+    engine::{Space, walker::room::Hindrances},
+    query::{Ray, Sought},
     shape::{Material, Mesh, Triangle},
 };
 
@@ -338,4 +339,47 @@ fn somebody_can_be_put_elsewhere_and_become_larger() {
         assert!(engine.character(who).is_none());
         engine.step(SECONDS, &mut Vec::new());
     }
+}
+
+#[test]
+fn only_what_is_in_the_way_hinders() {
+    for kind in KINDS {
+        let mut engine = world();
+        floor(&mut engine);
+        block(&mut engine, Vec3::new(1.0, 1.0, 2.0), Vec3::new(5.0, 0.0, 2.0));
+        let who = put(&mut engine, &person(kind), Vec3::Z * 0.01);
+        put(&mut engine, &person(Kind::Body), Vec3::new(0.0, 6.0, 0.01));
+        walk(&mut engine, who, &Steering::default(), 30);
+        let buildings = Hindrances { buildings: true, ..Hindrances::default() };
+        let actors = Hindrances { actors: true, ..Hindrances::default() };
+        let has_room = |x, y, hindrances| engine.has_room(who, Vec3::new(x, y, 0.01) * METER, hindrances);
+        assert!(has_room(-3.0, 0.0, buildings) && !has_room(5.0, 0.0, buildings), "{kind:?}");
+        assert!(!has_room(0.0, 6.0, actors) && has_room(0.0, 6.0, buildings), "{kind:?}");
+        // Where they are themselves, nobody is in their way.
+        assert!(has_room(0.0, 0.0, actors) && !engine.is_stuck(who) || kind == Kind::Body);
+        engine.replace_character(
+            who,
+            &person(kind),
+            Pose { position: Vec3::new(4.2, 0.0, 0.05) * METER, rotation: Quat::IDENTITY },
+        );
+        engine.step(SECONDS, &mut Vec::new());
+        assert!(engine.is_stuck(who), "{kind:?}");
+    }
+}
+
+#[test]
+fn nobody_collides_with_the_body_of_a_shape() {
+    // Otherwise the solver would push things twice as hard as whoever walks into them.
+    let mut engine = world();
+    floor(&mut engine);
+    let who = put(&mut engine, &person(Kind::Shape), Vec3::Z * 0.01);
+    add(&mut engine, Shape::block(Vec3::splat(0.2) * METER), Vec3::new(0.0, 1.0, 0.2), Quat::IDENTITY, 20.0);
+    walk(&mut engine, who, &north(2.0), 60);
+    let own = engine.actor(who).unwrap().body();
+    assert!(engine.contacts().pairs().all(|pair| !pair.contains(&own)));
+    // Questions find them all the same.
+    let middle = feet(&engine, who) + Vec3::Z;
+    let [from, to] = [-3.0, 3.0].map(|x| (middle + Vec3::X * x) * METER);
+    let ray = Ray { from, to, sought: Sought { filter: Filter::default(), layers: None } };
+    assert_eq!(engine.ray(&ray).map(|hit| hit.body), Some(own));
 }

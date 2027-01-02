@@ -22,6 +22,7 @@ pub mod course;
 pub mod footing;
 pub mod frame;
 pub mod lean;
+pub mod room;
 mod shape;
 pub mod stairs;
 pub mod steering;
