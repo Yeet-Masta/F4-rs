@@ -27,6 +27,10 @@ struct Counts {
     same: usize,
     /// Those with the same points in another order.
     other_order: usize,
+    /// Contacts that stay on the same sides, and those of them with the same normal to the last digit but one. The game
+    /// packs such normals, which changes them by up to 0.00003.
+    staying: usize,
+    same_normal: usize,
     /// How many of them have four points.
     with_four: usize,
 }
@@ -117,6 +121,10 @@ impl Counts {
             let points: Vec<_> = own.found.contact.points().iter().map(|point| point.position).collect();
             let is_near = |own: &Vec3, wanted: &Vec3| own.distance(*wanted) < 1e-3;
             self.contacts += 1;
+            if !wanted.is_new_side {
+                self.staying += 1;
+                self.same_normal += usize::from(own.found.contact.normal.abs_diff_eq(wanted.normal, 2e-7));
+            }
             self.with_four += usize::from(wanted.positions.len() == 4);
             if points.len() == wanted.positions.len() {
                 let is_same = points.iter().zip(&wanted.positions).all(|(own, wanted)| is_near(own, wanted));
@@ -141,6 +149,7 @@ fn check(way: Way) {
     println!("{way:?}: {counts:?}");
     assert!(counts.contacts > 1000 && counts.with_four * 3 > counts.contacts * 2, "{counts:?}");
     assert!(counts.same * 100 > counts.contacts * 90, "{counts:?}");
+    assert!(counts.same_normal * 100 > counts.staying * 90, "{counts:?}");
     assert!((counts.same + counts.other_order) * 100 > counts.contacts * 96, "{counts:?}");
 }
 

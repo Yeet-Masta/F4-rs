@@ -544,6 +544,22 @@ mod tests {
         assert!(matches!(found(f32::NAN, 1.0), Nearest::Apart { .. }));
     }
 
+    #[test]
+    fn what_is_hardly_nearer_does_not_count() {
+        // The second corner is nearer along the way to the first one, by a little.
+        let normal = |nearer: f32| {
+            let second = [Vec3::Z, Vec3::new(1.0, 0.0, 1.0 - nearer)];
+            match search([&[Vec3::ZERO], &second], &at(Vec3::ZERO), 2.0, &mut Start::default()) {
+                Nearest::Apart { normal, .. } => normal,
+                other => panic!("{other:?}"),
+            }
+        };
+        // In the first round, 0.000014 meters are the limit.
+        assert_eq!(normal(1.3e-5), Vec3::NEG_Z);
+        let found = normal(1.6e-5);
+        assert!(found != Vec3::NEG_Z && found.abs_diff_eq(Vec3::NEG_Z, 2e-5), "{found}");
+    }
+
     /// Against the search with 64 bits.
     #[test]
     fn it_finds_what_a_more_exact_search_does() {

@@ -71,7 +71,28 @@ Limits in all of them are closer now.
 
 None: all of it comes nearer to the original.
 
-PLANTED
+## Errors that were planted
+
+Each alone, against the tests of `f4-physics` and `contacts`, `joints` and `solver` beside the game.
+
+| Error | Tests of the crate that failed | Beside the game |
+|---|---|---|
+| Nearest and farthest point: the last of equal ones | 2 | 3 |
+| Points to the sides: the first of equal ones | **missed at first**, 1 added | 0 |
+| The sides the other way round | 1 | 8 and more |
+| What lies on a border does not begin there | 8 and more | not looked at |
+| Distances of the second side in the first body | 0 | 3 |
+| Normals that stay are not packed | 0 | **missed at first**, 3 since the test compares them |
+| Places of bodies by `glam` | 0 | 3 |
+| An exact root when bodies are put somewhere | 1 | 1 |
+| Packed axes worked out from the motion again | **missed at first**, 1 added | 0 |
+| A search to 1e-7 meters | **missed at first**, 1 added | 0 |
+| Farthest corner: the first of equal ones | 1 | 0 |
+| Each search begins anew | 0 | 1 |
+| Lengths times `1 / METER` | **missed at first**, 1 added | 0 |
+| Motors that files switch on do nothing | 1 | 1 |
+| Such joints do not rub | 0 | 1 |
+| A broken joint is counted among those that are there | 1 | 0 |
 
 CHECKS
 

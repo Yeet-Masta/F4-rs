@@ -732,3 +732,44 @@ fn weight(body: &description::Body, scale: f32) -> Weight {
     };
     weight.scaled(scale)
 }
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use glam::Quat;
+
+    use super::*;
+    use crate::{
+        Filter, Layers, Physics, Shape,
+        body::{Damping, TopSpeed},
+        engine::Space,
+    };
+
+    /// The least that is off to one side is cut off to a whole step to that side, so the last digits have to stay.
+    #[test]
+    fn axes_are_packed_as_they_are_described() {
+        let axes = Quat::from_xyzw(-1e-9, 1e-9, -1e-9, 1.0);
+        let mut engine = Engine::new(Layers { collides: [0; 64], triggers: 0 }, Space::EXTERIOR);
+        for turn in 0..50 {
+            let rotation = Quat::from_scaled_axis(Vec3::new(0.3, 0.7, -0.2) * turn as f32);
+            let body = description::Body {
+                pose: Pose { rotation, ..Pose::default() },
+                shape: Arc::new(Shape::block(Vec3::ONE * METER)),
+                materials: Vec::new(),
+                motion: Mover::Dynamic,
+                mass: Mass { kilograms: 1.0, center: Vec3::ZERO, inertia: Some(Vec3::ONE), axes },
+                shape_mass: None,
+                damping: Damping::default(),
+                top_speed: TopSpeed::default(),
+                filter: Filter::default(),
+                is_trigger: false,
+                reports_hits: false,
+                starts_held: false,
+            };
+            let system = engine.add(&System { bodies: vec![body], joints: Vec::new() }, &Transform::IDENTITY);
+            let body = Physics::bodies(&engine, system)[0];
+            assert_eq!(engine.bodies[body].axes, PackedRotation::new(axes), "{rotation}");
+        }
+    }
+}

@@ -564,6 +564,17 @@ mod tests {
     }
 
     #[test]
+    fn most_lengths_keep_their_last_digit() {
+        let lengths = (1..=1000).map(|step| step as f32 * 0.001_37);
+        let comes_back = |&length: &f32| {
+            let block = Solid::new(&Shape::block(Vec3::splat(length * METER)), 1.0).expect("it is solid");
+            block.points[0] == Vec3::splat(-length) || block.points[7] == Vec3::splat(length)
+        };
+        // Times 1 / METER, it would be 8 of 10.
+        assert!(lengths.filter(comes_back).count() > 900);
+    }
+
+    #[test]
     fn known_corners_count_if_they_can_be_right() {
         // The side to the east has the corners with an odd number.
         let found = Solid::new(&Shape::block(Vec3::ONE * METER), 1.0).expect("it is solid");

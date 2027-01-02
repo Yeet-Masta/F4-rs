@@ -428,7 +428,8 @@ impl Surface {
     /// Works out the contact from two sides that lie over each other. There is none if they do not, or if other sides may
     /// be nearer.
     ///
-    /// `normals` points from the second to the first, in the world and in the first one. `looked_for` is the nearest point and its distance, if the sides were looked for in this step.
+    /// `normals` points from the second to the first, in the world and in the first one. `looked_for` is the nearest point
+    /// and its distance, if the sides were looked for in this step.
     fn overlap(
         &mut self,
         first: &Piece,
