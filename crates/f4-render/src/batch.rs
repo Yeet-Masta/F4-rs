@@ -13,7 +13,7 @@ use crate::mesh::Mesh;
 
 /// A copy of a shape.
 #[derive(Clone, Copy, Debug)]
-pub struct Copy<'a> {
+pub struct ShapeCopy<'a> {
     /// The corners of the shape.
     pub corners: &'a [u8],
     /// Its triangles.
@@ -54,19 +54,16 @@ const NARROW: usize = 8;
 ///
 /// Gives nothing if the corners do not fit the layout, or the triangles do not fit the corners. Corners that bones move
 /// cannot be joined either.
-pub fn join(layout: VertexLayout, copies: &[Copy<'_>]) -> Option<Vec<Joined>> {
+pub fn join(layout: VertexLayout, copies: &[ShapeCopy<'_>]) -> Option<Vec<Joined>> {
     let size = layout.size();
-    let is_whole = |copy: &Copy<'_>| {
+    let is_whole = |copy: &ShapeCopy<'_>| {
         let count = copy.corners.len().checked_div(size).unwrap_or(0);
         let highest = copy.triangles.as_flattened().iter().max();
         copy.corners.len() == count * size
             && count <= MOST_CORNERS
             && highest.is_none_or(|&highest| usize::from(highest) < count)
     };
-    if layout.offset(VertexPart::Position) != Some(0)
-        || layout.offset(VertexPart::Bones).is_some()
-        || !copies.iter().all(is_whole)
-    {
+    if !is_complete(layout) || layout.offset(VertexPart::Bones).is_some() || !copies.iter().all(is_whole) {
         return None;
     }
     let has_palette = copies.iter().any(|copy| copy.palette_line.is_some());
@@ -89,7 +86,7 @@ pub fn join(layout: VertexLayout, copies: &[Copy<'_>]) -> Option<Vec<Joined>> {
 /// Joins what was joined before. Gives nothing if it does not all have the same layout.
 pub fn join_again(pieces: &[Joined]) -> Option<Vec<Joined>> {
     let Some(&Joined { layout, .. }) = pieces.first() else { return Some(Vec::new()) };
-    let copies = pieces.iter().map(|piece| Copy {
+    let copies = pieces.iter().map(|piece| ShapeCopy {
         corners: &piece.corners,
         triangles: &piece.triangles,
         place: piece.place(),
@@ -126,7 +123,7 @@ impl Format {
         Some(Self { from, to: if needs_color { with_color(to)? } else { to } })
     }
 
-    fn join(&self, copies: &[Copy<'_>]) -> Joined {
+    fn join(&self, copies: &[ShapeCopy<'_>]) -> Joined {
         let bound = copies.iter().map(|copy| copy.bound).reduce(Sphere::merge).unwrap_or_default();
         let size = self.from.size();
         let count: usize = copies.iter().map(|copy| copy.corners.len() / size).sum();
@@ -144,7 +141,7 @@ impl Format {
     }
 
     /// Adds a corner of a copy, whose place counts from `middle`.
-    fn add(&self, corners: &mut Vec<u8>, corner: &[u8], copy: &Copy<'_>, middle: Vec3) {
+    fn add(&self, corners: &mut Vec<u8>, corner: &[u8], copy: &ShapeCopy<'_>, middle: Vec3) {
         let start = corners.len();
         let is_wide = self.from.has_full_precision();
         let rest = if is_wide { WIDE } else { NARROW };
@@ -215,6 +212,16 @@ mod bits {
     pub const PARTS: u32 = 10;
     pub const FIRST_PART: u32 = 44;
     pub const HAS_FULL_PRECISION: u64 = 1 << 54;
+}
+
+/// Whether corners begin with their place, and are large enough for all parts that they have.
+fn is_complete(layout: VertexLayout) -> bool {
+    let size = (layout.bits & bits::SIZE) as usize;
+    let place = if layout.has_full_precision() { WIDE } else { NARROW };
+    let mut parts = (1..bits::PARTS).filter(|part| layout.bits >> (bits::FIRST_PART + part) & 1 != 0);
+    layout.offset(VertexPart::Position) == Some(0)
+        && size * 4 >= place
+        && parts.all(|part| (layout.bits >> (bits::WIDTH * (part + 1)) & bits::SIZE) < size as u64)
 }
 
 /// The layout with larger places at the start of a corner.

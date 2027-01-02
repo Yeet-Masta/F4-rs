@@ -242,7 +242,7 @@ fn shape(has_colors: bool) -> impl Strategy<Value = Shape> {
 
 fn joined(layout: VertexLayout, shapes: &[&Shape], has_palette: bool) -> Joined {
     let copies = shapes.iter().flat_map(|shape| {
-        shape.copies.iter().map(|&(place, bound, line)| batch::Copy {
+        shape.copies.iter().map(|&(place, bound, line)| batch::ShapeCopy {
             corners: &shape.corners,
             triangles: &shape.triangles,
             place,

@@ -13,10 +13,10 @@ fn corner(x: f32, color: &[u8]) -> Vec<u8> {
     [place.as_flattened(), &[1, 2, 3, 4], &[128, 128, 255, 255], &[255, 128, 128, 128], color].concat()
 }
 
-fn copy<'a>(corners: &'a [u8], triangles: &'a [[u16; 3]], x: f32) -> Copy<'a> {
+fn copy<'a>(corners: &'a [u8], triangles: &'a [[u16; 3]], x: f32) -> ShapeCopy<'a> {
     let translation = Vec3::new(x, 0.0, 0.0);
     let place = Transform { rotation: Mat3::from_rotation_z(std::f32::consts::FRAC_PI_2), translation, scale: 2.0 };
-    Copy { corners, triangles, place, bound: Sphere { center: translation, radius: 1.0 }, palette_line: None }
+    ShapeCopy { corners, triangles, place, bound: Sphere { center: translation, radius: 1.0 }, palette_line: None }
 }
 
 #[test]
@@ -35,13 +35,13 @@ fn copies_are_at_their_places() {
     assert_eq!(parts.map(|part| layout.offset(part)), [Some(0), Some(16), Some(20), Some(24), None]);
     assert!(layout.has_full_precision() && layout.size() == 28);
     let corners: Vec<_> = joined.corners.as_chunks::<28>().0.iter().collect();
-    let places = corners.iter().map(|corner| wide_place(corner).truncate());
+    let places = corners.iter().map(|corner| wide_place(corner.as_slice()).truncate());
     for (place, [x, y]) in places.zip([[-2.0, 0.0], [-2.0, 2.0], [-2.0, 4.0], [2.0, 0.0], [2.0, 2.0], [2.0, 4.0]]) {
         assert!(place.abs_diff_eq(Vec3::new(x, y, 0.0), 1e-5), "{place}");
     }
     assert_eq!(corners[0][16..20], [1, 2, 3, 4]);
     // Most directions have no byte that is exact. What is not turned keeps the same one.
-    let still = Copy { place: Transform::IDENTITY, ..copies[0] };
+    let still = ShapeCopy { place: Transform::IDENTITY, ..copies[0] };
     let corners_again = join(PLAIN, &[still]).unwrap().remove(0).corners;
     assert_eq!(corners_again[20..28], [128, 128, 255, 255, 255, 128, 128, 128]);
     // What was to the right is to the north now, and up is up.
@@ -58,7 +58,7 @@ fn colors_get_the_lines_of_palettes() {
     };
     let triangles = [[0, 0, 0]];
     let corners = corner(0.0, &[255, 100, 0, 77]);
-    let with_line = |corners, line| Copy { palette_line: Some(line), ..copy(corners, &triangles, 0.0) };
+    let with_line = |corners, line| ShapeCopy { palette_line: Some(line), ..copy(corners, &triangles, 0.0) };
     let joined = join(COLORED, &[with_line(&corners, 0.5), with_line(&corners, 1.0)]).unwrap();
     assert_eq!([color(&joined, 0), color(&joined, 1)], [[128, 50, 0, 77], [255, 100, 0, 77]]);
     // Without a line, colors stay as they are, and corners without any get none.
@@ -89,7 +89,9 @@ fn what_is_broken_is_not_joined() {
     // Without places, with bones, and so large that there is no room for more.
     let [no_place, bones] = [PLAIN.bits & !(1 << 44), PLAIN.bits | 1 << 50];
     let large = PLAIN.bits | 0xf;
-    for bits in [no_place, bones, large] {
+    // With a tangent behind the end of a corner, and with corners that are too small for places.
+    let [behind, small] = [PLAIN.bits | 0xf << 20, 1 << 44 | 1];
+    for bits in [no_place, bones, large, behind, small] {
         assert_eq!(join(VertexLayout { bits }, &[]).map(|joined| joined.len()), None, "{bits:x}");
     }
 }
@@ -120,7 +122,7 @@ fn places_that_have_32_bits_stay_as_they_are() {
     let corners = corner(3.0, &[]);
     let once = join(PLAIN, &[copy(&corners, &[[0; 3]], 50.0)]).unwrap().remove(0);
     let back = copy(&[], &[], 50.0).place.inverse();
-    let again = Copy { corners: &once.corners, place: back * once.place(), ..copy(&corners, &[[0; 3]], 0.0) };
+    let again = ShapeCopy { corners: &once.corners, place: back * once.place(), ..copy(&corners, &[[0; 3]], 0.0) };
     let twice = join(once.layout, &[again]).unwrap().remove(0);
     assert_eq!(twice.layout, once.layout);
     assert!(wide_place(&twice.corners).truncate().abs_diff_eq(Vec3::X * 3.0, 1e-4));

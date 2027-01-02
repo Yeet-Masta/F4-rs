@@ -141,3 +141,7 @@ fn add_mesh(
     }
     Ok(())
 }
+
+// The test makes links to the game's files.
+#[cfg(all(test, unix))]
+mod tests;

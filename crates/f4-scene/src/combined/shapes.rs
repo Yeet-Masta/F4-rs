@@ -109,7 +109,7 @@ fn join(combined: &CombinedShapes, shared: &SharedFiles, has_palette: bool) -> R
         return Ok(None);
     }
     let copies = shapes.iter().flat_map(|(corners, indices, copies)| {
-        copies.copies.iter().map(|copy| batch::Copy {
+        copies.copies.iter().map(|copy| batch::ShapeCopy {
             corners,
             triangles: indices.as_chunks().0,
             place: copy.transform,

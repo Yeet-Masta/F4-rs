@@ -1,6 +1,6 @@
 //! Whether the joined meshes of a cell still count after all plugins that change it.
 
-use std::collections::HashSet;
+use std::{collections::HashSet, mem::take};
 
 use f4_formats::{
     Result,
@@ -61,6 +61,13 @@ impl Standing {
     }
 }
 
+/// What can be newer than joined meshes.
+#[derive(Clone, Copy)]
+enum Touched {
+    Land,
+    Thing(FormId),
+}
+
 /// Something that a plugin has in a cell, or the cell itself.
 struct Written<'r, 'a> {
     record: &'r Record<'a>,
@@ -78,8 +85,8 @@ struct History {
     is_maker: bool,
     is_out_of_date: bool,
     changed: HashSet<FormId>,
-    /// What the original reads only when somebody comes to a room, after all plugins: its days and numbers.
-    late: Vec<(u16, Option<FormId>)>,
+    /// What the original reads only when somebody comes to a room, after all plugins, with its days.
+    late: Vec<(u16, Touched)>,
 }
 
 impl History {
@@ -88,15 +95,15 @@ impl History {
         if record.tag == Cell::TAG {
             return self.add_cell(record, plugin);
         }
-        let Some(thing) = thing(record, plugin) else { return Ok(()) };
+        let Some(touched) = touched(record, plugin) else { return Ok(()) };
         let is_room = self.form.as_ref().is_some_and(|form| form.data.is_room());
         if is_room && is_temporary && is_master(plugin) {
-            self.late.push((date, thing));
+            self.late.push((date, touched));
         } else {
-            self.compare(date, thing);
+            self.compare(date, touched);
         }
-        if !self.is_maker {
-            self.changed.extend(thing);
+        if let (false, Touched::Thing(thing)) = (self.is_maker, touched) {
+            self.changed.insert(thing);
         }
         Ok(())
     }
@@ -130,22 +137,26 @@ impl History {
         Ok(())
     }
 
-    /// Looks whether something is newer than the meshes. Land has no number here.
-    fn compare(&mut self, date: u16, thing: Option<FormId>) {
+    /// Looks whether something is newer than the meshes and matters for them.
+    fn compare(&mut self, date: u16, touched: Touched) {
         /// The digits that say which plugin a form is from.
         const PLUGIN: u32 = 0xff00_0000;
         let Some(form) = &self.form else { return };
         let combined = &form.data.combined;
         let is_newer = combined.date != 0 && (date == 0 || combined.date < date);
-        let is_in_mesh = |id: FormId| {
-            (id.0 ^ self.cell.0) & PLUGIN == 0 && id.link().is_some_and(|link| combined.references.contains_key(&link))
+        let matters = match touched {
+            Touched::Land => true,
+            Touched::Thing(id) => {
+                let is_known = id.link().is_some_and(|link| combined.references.contains_key(&link));
+                is_known && (id.0 ^ self.cell.0) & PLUGIN == 0
+            }
         };
-        self.is_out_of_date |= is_newer && thing.is_none_or(is_in_mesh);
+        self.is_out_of_date |= is_newer && matters;
     }
 
     fn end(mut self, is_last_master: bool) -> Standing {
-        for (date, thing) in std::mem::take(&mut self.late) {
-            self.compare(date, thing);
+        for (date, touched) in take(&mut self.late) {
+            self.compare(date, touched);
         }
         let has_no_date = self.form.as_ref().is_none_or(|form| form.data.combined.date == 0);
         if self.is_out_of_date || (!is_last_master && has_no_date) {
@@ -155,13 +166,14 @@ impl History {
     }
 }
 
-/// The number of a thing, or nothing for land. What is neither does not matter for joined meshes, such as where people can
-/// walk.
-fn thing(record: &Record<'_>, plugin: &Plugin) -> Option<Option<FormId>> {
+/// What a record is about, if that matters for joined meshes. Where people can walk does not.
+fn touched(record: &Record<'_>, plugin: &Plugin) -> Option<Touched> {
     const PLACED: [&[u8; 4]; 10] =
         [b"REFR", b"ACHR", b"PMIS", b"PARW", b"PGRE", b"PBEA", b"PFLA", b"PCON", b"PBAR", b"PHZD"];
-    let is_placed = |Tag(tag): Tag| PLACED.contains(&&tag);
-    if record.tag == Land::TAG { Some(None) } else { is_placed(record.tag).then(|| Some(plugin.form_id(record.id))) }
+    if record.tag == Land::TAG {
+        return Some(Touched::Land);
+    }
+    PLACED.contains(&&record.tag.0).then(|| Touched::Thing(plugin.form_id(record.id)))
 }
 
 /// Gives the record of a cell in a plugin to `see`, and then those of what is in it. Says whether there is one.
