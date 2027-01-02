@@ -25,7 +25,7 @@ use super::{
     movies::{FRAME, compare, connect, shown},
     ours::Engine,
     theirs::{self, Answers, CELEBRATED, FUNCTIONS, Theirs},
-    world::{set_world, world},
+    world::{World, set_world, world},
     write,
 };
 
@@ -74,11 +74,11 @@ pub struct Pair<'g> {
 }
 
 impl<'g> Pair<'g> {
-    pub fn new(game: &'g Game, round: u32, random: &mut Random, movies: [Running; 2]) -> Self {
+    pub fn new(game: &'g Game, round: u32, random: &mut Random, new: World, movies: [Running; 2]) -> Self {
         let [mut our_movie, their_movie] = movies;
         let mut their_movie = Box::new(their_movie);
-        set_world(super::world::World::new(random));
-        world(|world| super::perks::set(world.perks));
+        super::perks::set(new.perks);
+        set_world(new);
 
         let mut color = || std::array::from_fn(|_| random.below(256) as f32 / 255.0);
         let colors = GameColors { hud: color(), warning: color(), hud_background: color(), ..GameColors::default() };
@@ -281,7 +281,8 @@ impl<'g> Pair<'g> {
         assert_eq!(self.ours.cursor.position() != mouse, theirs.len() != count, "{about}: the place of the mouse");
         self.ours.cursor.move_to(mouse);
         let ours = same_twice(self.ours.engine.take_log());
-        assert_eq!(self.ours.engine.chance.take(), theirs::take_chance(), "{about}: the chance");
+        let chances = [self.ours.engine.chance.take(), theirs::take_chance()].map(|chance| chance.unwrap_or(-1.0));
+        assert!(f4_oracle::numbers::same(chances[0], chances[1]), "{about}: the chances {chances:?}");
         assert_eq!(ours, theirs, "{about}");
         assert_eq!(self.ours.engine.has_burst, theirs::take_burst(), "{about}: the glow");
         self.ours.engine.has_burst = false;

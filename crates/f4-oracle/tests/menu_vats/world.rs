@@ -2,15 +2,20 @@
 
 use std::cell::RefCell;
 
-use f4_ai::values::Action;
+use f4_ai::{
+    combat::weapons::rating::AttackRates,
+    perks::Place,
+    values::{Action, ActionCosts, Setting},
+};
 use f4_core::random::Random;
 use f4_forms::{
     actor_value::ActorValueKind,
     body::BodyParts,
     equipment::{Weapon, WeaponKind},
+    instance::{Assembly, MadeWeapon},
 };
 use f4_gameplay::vats::{
-    chance::strikes,
+    chance::{self, ChanceSettings, Mark, Marksman, WeaponAccuracy, strikes},
     command::{Command, Deed, State},
     plan::{Arm, Arsenal, places},
     targets::View,
@@ -18,7 +23,7 @@ use f4_gameplay::vats::{
 use f4_oracle::game::Game;
 use f4_ui::menus::vats::Celebration;
 use f4_world::ReferenceKey;
-use glam::{EulerRot, Mat3, Vec3};
+use glam::{EulerRot, Mat3, Vec3, Vec3Swizzles};
 use slotmap::{Key, KeyData};
 
 use super::{owned::owned, perks::Perks};
@@ -86,6 +91,10 @@ pub struct World {
     pub player: Vec3,
     pub heading: f32,
     pub weapon: Option<Arm>,
+    /// The weapon is one of the owner's, by its place in [`weapons`], and the game's own functions say what it costs and how
+    /// well it hits.
+    pub owned: Option<usize>,
+    pub perception: f32,
     pub has_ammo: bool,
     pub bullets: u32,
     pub loaded: u32,
@@ -175,6 +184,8 @@ impl World {
             player: vector(random, 300.0),
             heading: random.unit() * 6.0,
             weapon,
+            owned: None,
+            perception: 1.0 + random.below(15) as f32,
             has_ammo,
             bullets: if has_ammo { bullets } else { 0 },
             loaded: random.below(12).min(bullets),
@@ -202,11 +213,27 @@ impl World {
             has_critical: false,
             celebration: None,
         };
-        for who in 0..PEOPLE {
-            world.people[who] = Somebody::new(random);
-        }
+        world.people.iter_mut().for_each(|somebody| *somebody = Somebody::new(random));
         world.look(random);
         world.find(random);
+        world
+    }
+
+    /// The same with a weapon of the owner.
+    pub fn with_owned_weapon(random: &mut Random) -> Self {
+        let mut world = Self::new(random);
+        let place = random.below(weapons().len() as u32) as usize;
+        let stats = &weapons()[place].stats;
+        world.owned = Some(place);
+        world.weapon =
+            Some(Arm { flags: stats.flags, kind: stats.kind, capacity: stats.capacity, has_long_bursts: false });
+        world.has_ammo = !strikes(stats.kind) && random.below(8) != 0;
+        world.bullets = if world.has_ammo { random.below(200) } else { 0 };
+        world.loaded = random.below(u32::from(stats.capacity) + 1).min(world.bullets);
+        let setting = Setting::Vats { reload_factor: world.perks.change(Place::RELOAD_COST_IN_VATS, 1.0) };
+        let costs = ActionCosts::default();
+        world.cost = costs.of_attack(Some(stats), setting, false);
+        world.reload_cost = costs.of(Action::Reload, setting, false);
         world
     }
 
@@ -263,6 +290,24 @@ impl World {
         Vec3::new(x, 1.0 - y, 1.0).normalize()
     }
 
+    /// How likely an attack with a weapon of the owner hits a part.
+    pub fn owned_chance(&self, who: usize, kind: Option<u8>) -> Option<f32> {
+        let made = &weapons()[self.owned?];
+        let change = |place, number| self.perks.change(place, number);
+        let accuracy = WeaponAccuracy::default().of(made, &AttackRates::default(), change(chance::places::CONE, 1.0));
+        let somebody = &self.people[who];
+        let limb = kind.and_then(|kind| Some((bodies()[somebody.body].part(kind)?.numbers.hit_chance, kind)));
+        let mark = Mark {
+            // The original adds up the squares in this order.
+            distance: (self.player - somebody.position).xzy().length(),
+            limb,
+            visible: self.sight(who, kind).0,
+            cannot_be_struck: false,
+        };
+        let player = Marksman { perception: self.perception, crippled_arms: 0 };
+        Some(ChanceSettings::default().of(player, &mark, &chance::Arm::new(made, accuracy), change))
+    }
+
     /// How much one sees of a part, and how likely a shot hits it.
     pub fn sight(&self, who: usize, kind: Option<u8>) -> (f32, f32) {
         let number = kind.map_or(77, u32::from);
@@ -306,6 +351,19 @@ impl Somebody {
             way: has_way.then(|| random.unit() * 900.0),
         }
     }
+}
+
+/// The weapons of the plugins that one can have in the hand, without any parts that were added.
+pub fn weapons() -> &'static [MadeWeapon<'static>] {
+    static WEAPONS: std::sync::OnceLock<Vec<MadeWeapon<'static>>> = std::sync::OnceLock::new();
+    WEAPONS.get_or_init(|| {
+        let forms = &owned().forms;
+        let made = forms.weapons.iter().map(|form| MadeWeapon::new(form, &Assembly::default(), forms));
+        let in_hand = |made: &MadeWeapon<'_>| {
+            !matches!(made.stats.kind, None | Some(WeaponKind::Staff | WeaponKind::Grenade | WeaponKind::Mine))
+        };
+        made.filter(in_hand).collect()
+    })
 }
 
 pub fn bodies() -> &'static [&'static BodyParts] {

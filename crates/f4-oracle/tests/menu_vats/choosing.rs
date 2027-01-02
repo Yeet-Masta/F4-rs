@@ -2,8 +2,12 @@
 
 use std::collections::BTreeMap;
 
-use f4_ai::values::Action;
+use f4_ai::{
+    combat::weapons::rating::AttackRates,
+    values::{Action, ActionCosts},
+};
 use f4_core::random::Random;
+use f4_gameplay::vats::chance::{ChanceSettings, WeaponAccuracy};
 use f4_oracle::game::{Game, game};
 use f4_ui::menus::vats::{Celebration, Stick, Use};
 
@@ -15,7 +19,7 @@ use super::{
     rounds,
     stand_ins::with_stand_ins,
     theirs::{self, SHOWING, STAND_INS},
-    world::{PEOPLE, Waiting, world},
+    world::{PEOPLE, Waiting, World, world},
 };
 
 /// The state in which the player chooses a part, in the numbers of the game.
@@ -238,33 +242,44 @@ fn one_step(pair: &mut Pair<'_>, random: &mut Random) -> String {
     }
 }
 
-#[test]
-#[ignore = "needs the game's executable, files and plugins"]
-fn the_same_keys_do_the_same() {
+/// Plays rounds, each with another world from `make`, and counts what was done and called. Of the stand-ins, the game does
+/// without those for `own` functions.
+fn play(usual: u32, own: &[usize], make: fn(&mut Random) -> World) -> BTreeMap<String, u32> {
     /// Scaleform has no room for many more movies at a time.
     const AT_ONCE: u32 = 8;
-    /// States by the numbers of the game.
-    const ALL_STATES: std::ops::RangeInclusive<u32> = 0..=8;
 
     super::owned::owned();
+    let stand_ins: Vec<_> = STAND_INS.iter().filter(|(address, _)| !own.contains(address)).copied().collect();
+    if !own.is_empty() {
+        theirs::read_weapons(&game());
+    }
     let mut seen: BTreeMap<String, u32> = BTreeMap::new();
     let first = std::env::var("F4_FROM").map_or(0, |from| from.parse().unwrap());
-    for start in (first..first + rounds(96)).step_by(AT_ONCE as usize) {
+    for start in (first..first + rounds(usual)).step_by(AT_ONCE as usize) {
         let mut movies = open_pairs(AT_ONCE);
-        with_stand_ins(&mut game(), STAND_INS, |game| {
+        with_stand_ins(&mut game(), &stand_ins, |game| {
             // What hands out news about colors.
             call!(game, 0x1_41b1_b4f0, fn());
             theirs::prepare(game);
+            if !own.is_empty() {
+                (game.settings::<ChanceSettings>(0), game.settings::<WeaponAccuracy>(0));
+                (game.settings::<AttackRates>(0), game.settings::<ActionCosts>(0));
+            }
             for round in start..start + AT_ONCE {
-                one_round(game, round, movies.pop().unwrap(), &mut seen);
+                one_round(game, round, make, movies.pop().unwrap(), &mut seen);
             }
         });
     }
     println!("{seen:?}");
-    for state in ALL_STATES {
-        assert!(seen.contains_key(&format!("state {state}")), "state {state} never came");
-    }
-    for call in [
+    seen
+}
+
+#[test]
+#[ignore = "needs the game's executable, files and plugins"]
+fn the_same_keys_do_the_same() {
+    /// States by the numbers of the game.
+    const ALL_STATES: std::ops::RangeInclusive<u32> = 0..=8;
+    const CALLS: [&str; 24] = [
         "plan",
         "aim",
         "quit",
@@ -288,17 +303,40 @@ fn the_same_keys_do_the_same() {
         "end",
         "picture",
         "time",
-    ] {
+        "use",
+    ];
+
+    let seen = play(192, &[], World::new);
+    for state in ALL_STATES {
+        assert!(seen.contains_key(&format!("state {state}")), "state {state} never came");
+    }
+    for call in CALLS {
         assert!(seen.contains_key(&format!("calls {call}")), "nobody called {call}");
     }
 }
 
-fn one_round(game: &Game, round: u32, movies: [Running; 2], seen: &mut BTreeMap<String, u32>) {
+#[test]
+#[ignore = "needs the game's executable, files and plugins"]
+fn the_weapons_of_the_owner_do_the_same() {
+    let seen = play(96, &theirs::RULES, World::with_owned_weapon);
+    for what in ["calls plan", "calls aim", "calls tell"] {
+        assert!(seen.get(what).is_some_and(|&count| count > 10), "{what} is too rare");
+    }
+}
+
+fn one_round(
+    game: &Game,
+    round: u32,
+    make: fn(&mut Random) -> World,
+    movies: [Running; 2],
+    seen: &mut BTreeMap<String, u32>,
+) {
     const STEPS: u32 = 60;
 
     let mut random = Random::new(round + 1);
     theirs::take_log();
-    let mut pair = Pair::new(game, round, &mut random, movies);
+    let world = make(&mut random);
+    let mut pair = Pair::new(game, round, &mut random, world, movies);
     let mut count = |what: String| *seen.entry(what).or_default() += 1;
     pair.show(random.below(5) == 0);
     for line in pair.compare(&format!("{round}: open")) {

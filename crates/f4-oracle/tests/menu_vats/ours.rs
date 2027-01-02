@@ -517,6 +517,7 @@ impl Host for Engine {
         let (Some(who), kind) = (self.who(), self.limbs[part].kind) else { return Aim::default() };
         let (somebody, perks, strikes) = world(|world| (world.people[who].clone(), world.perks, world.strikes()));
         let ((visible, chance), is_free) = world(|world| (world.sight(who, kind), world.is_free(who, kind)));
+        let chance = world(|world| world.owned_chance(who, kind)).unwrap_or(chance);
         let is_measured = visible >= 0.0;
         let is_near = !strikes
             || somebody.is_attached

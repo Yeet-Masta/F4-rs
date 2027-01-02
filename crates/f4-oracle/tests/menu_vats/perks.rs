@@ -3,7 +3,7 @@
 use std::{cell::Cell, ffi::c_void};
 
 use f4_ai::perks::Place;
-use f4_gameplay::vats::plan::places;
+use f4_gameplay::vats::{chance, plan::places};
 
 /// `BGSEntryPoint::HandleEntryPoint`, and what stands for it.
 pub const ASK_PERKS: (usize, *const c_void) = (0x1_4056_0d00, answer as *const c_void);
@@ -38,7 +38,7 @@ unsafe extern "win64" fn answer(place: u32, _: usize, first: *mut f32, second: *
     // The game gives the number last, after the weapon and the target if they matter.
     let number = match place {
         places::COST | places::CHANCE_FOR_SAME_LIMB | places::CHANCE_FOR_HELD => third,
-        places::DAMAGE_FOR_SAME_LIMB => first,
+        places::DAMAGE_FOR_SAME_LIMB | chance::places::CHANCE | Place::RELOAD_COST_IN_VATS => first,
         _ => second,
     };
     // SAFETY: as above.

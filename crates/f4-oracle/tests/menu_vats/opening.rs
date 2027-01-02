@@ -285,7 +285,7 @@ fn other_menus_keep_it_closed() {
         for case in 0..7_usize {
             let mut random = Random::new(case as u32 + 1);
             stand_ins::OPEN.set("");
-            let mut pair = Pair::new(game, 0, &mut random, movies.pop().unwrap());
+            let mut pair = Pair::new(game, 0, &mut random, World::new(&mut Random::new(1)), movies.pop().unwrap());
             theirs::take_log();
             let pipboy: Address = read(PIPBOY, 0);
             if let Some(other) = OTHERS.get(case) {

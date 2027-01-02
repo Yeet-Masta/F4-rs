@@ -13,8 +13,10 @@ use glam::Vec3;
 use super::{
     Address, call,
     flash::{Raw, Running},
-    kept, read,
-    world::{PEOPLE, RESISTANCES, THING, bodies_of_game, planned_line, world},
+    kept,
+    owned::GameWeapon,
+    read,
+    world::{PEOPLE, RESISTANCES, THING, bodies_of_game, planned_line, weapons, world},
     write, zeros,
 };
 
@@ -59,6 +61,8 @@ mod player {
 thread_local! {
     /// What the game did, in its order.
     static LOG: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+    /// The weapons of the owner.
+    static WEAPONS: RefCell<Vec<Address>> = const { RefCell::new(Vec::new()) };
     static OBJECTS: RefCell<Option<Objects>> = const { RefCell::new(None) };
     /// The movie of the game's menu and the menu in it.
     static MOVIE: Cell<[Address; 2]> = const { Cell::new([0; 2]) };
@@ -358,6 +362,10 @@ mod stand_ins {
         world(|world| world.people[whose(person)].is_hostile)
     }
     pub extern "win64" fn body(person: Address) -> Address {
+        if objects(|objects| objects.player.address()) == person {
+            thread_local!(static OWN: Address = zeros(0x1000));
+            return OWN.with(|own| *own);
+        }
         let body = world(|world| world.people[whose(person)].body);
         objects(|objects| objects.bodies[body])
     }
@@ -417,8 +425,13 @@ mod stand_ins {
     }
 
     // The player.
-    pub extern "win64" fn points() -> f32 {
-        world(|world| world.action_points[0])
+    /// A value of the player: their perception, the condition of their arms, or action points.
+    pub extern "win64" fn points(_: Address, value: Address) -> f32 {
+        match value.checked_sub(VALUES_OF_PLAYER) {
+            Some(PERCEPTION) => world(|world| world.perception),
+            Some(_) => 0.0,
+            None => world(|world| world.action_points[0]),
+        }
     }
     pub extern "win64" fn most_points() -> f32 {
         world(|world| world.action_points[1])
@@ -433,8 +446,12 @@ mod stand_ins {
         log(format!("pay {}", -change));
     }
     pub extern "win64" fn actor_values() -> Address {
-        static VALUES: [usize; 0x200] = [0; 0x200];
-        VALUES.as_ptr().expose_provenance()
+        thread_local!(static VALUES: Address = {
+            let values = zeros(0x1000);
+            (0..0x200).for_each(|place| write(values, place * 8, VALUES_OF_PLAYER + place * 8));
+            values
+        });
+        VALUES.with(|values| *values)
     }
     pub extern "win64" fn place_of_player(player: Address) -> Address {
         player + player::POSITION
@@ -442,8 +459,13 @@ mod stand_ins {
 
     // What the player attacks with.
     pub extern "win64" fn weapon(_: Address, out: &mut [usize; 2]) -> *const [usize; 2] {
-        let has_weapon = world(|world| world.weapon.is_some());
-        *out = [if has_weapon { objects(|objects| objects.weapon.address()) } else { 0 }, 0];
+        let (has_weapon, owned) = world(|world| (world.weapon.is_some(), world.owned));
+        let form = objects(|objects| match owned {
+            Some(place) => WEAPONS.with_borrow(|weapons| weapons[place]),
+            None if has_weapon => objects.weapon.address(),
+            None => 0,
+        });
+        *out = [form, 0];
         out
     }
     pub extern "win64" fn instance(out: &mut [usize; 2], form: Address) -> *const [usize; 2] {
@@ -457,16 +479,17 @@ mod stand_ins {
     pub extern "win64" fn ammo() -> Address {
         if world(|world| world.has_ammo) { objects(|objects| objects.ammo.address()) } else { 0 }
     }
+    /// The game asks for this when an attack is planned.
     pub extern "win64" fn bullets() -> u32 {
+        let menu = MENU.get();
+        let part = read::<u32>(menu, object::PART) as usize;
+        CHANCE.set(Some(read(menu, object::PARTS + part * object::SIZE_OF_PART + 0x2c)));
         world(|world| world.bullets)
     }
     pub extern "win64" fn loaded() -> u32 {
         world(|world| world.loaded)
     }
     pub extern "win64" fn cost() -> f32 {
-        let menu = MENU.get();
-        let part = read::<u32>(menu, object::PART) as usize;
-        CHANCE.set(Some(read(menu, object::PARTS + part * object::SIZE_OF_PART + 0x2c)));
         world(|world| world.cost)
     }
     pub extern "win64" fn reload_cost() -> f32 {
@@ -474,6 +497,11 @@ mod stand_ins {
     }
     pub unsafe extern "win64" fn has_long_bursts() -> bool {
         world(|world| world.weapon.is_some_and(|weapon| weapon.has_long_bursts))
+    }
+
+    /// Whether somebody uses a piece of furniture.
+    pub extern "win64" fn uses_something() -> bool {
+        false
     }
 
     // How well they can hit.
@@ -629,6 +657,9 @@ mod stand_ins {
 const INSIGHT: Address = 0x30_0000;
 const IMMUNITIES: Address = 0x31_0000;
 const VALUES_OF_RESISTANCES: Address = 0x32_0000;
+const VALUES_OF_PLAYER: Address = 0x33_0000;
+/// Where the game's list of actor values has perception.
+const PERCEPTION: usize = 0x170;
 /// Where somebody has the parts for keywords and for values.
 const KEYWORDS: usize = 0x50;
 const VALUES: usize = 0x58;
@@ -747,6 +778,7 @@ pub const STAND_INS: &[(usize, *const c_void)] = &[
     (0x1_4034_c870, stand_ins::nothing as *const c_void),
     (0x1_40be_7790, stand_ins::look_at_part as *const c_void),
     (0x1_4066_0e70, stand_ins::chance as *const c_void),
+    (0x1_4002_3f90, stand_ins::uses_something as *const c_void),
     (0x1_4081_1690, stand_ins::nothing as *const c_void),
     (0x1_40fe_03a0, stand_ins::yes as *const c_void),
     (0x1_4076_8570, stand_ins::same as *const c_void),
@@ -968,6 +1000,17 @@ pub fn prepare(game: &Game) {
         write(TABLE_OF_RESISTANCES, kind * 0x18, [VALUES_OF_RESISTANCES + kind, perk]);
     }
 }
+
+/// Lets the game read the weapons of the owner. That needs its own functions.
+pub fn read_weapons(game: &Game) {
+    if WEAPONS.with_borrow(Vec::is_empty) {
+        WEAPONS.set(weapons().iter().map(|made| GameWeapon::read(game, made.form).form).collect());
+    }
+}
+
+/// What the game's own functions take the place of, in a test with the weapons of the owner: what an attack and loading
+/// cost, and the chance to hit.
+pub const RULES: [Address; 3] = [0x1_4069_92c0, 0x1_4069_9290, 0x1_4066_0e70];
 
 /// Where a weapon has the part that knows its keywords.
 const KEYWORDS_OF_WEAPON: usize = 0x158;
