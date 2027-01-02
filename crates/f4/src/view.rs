@@ -24,6 +24,7 @@ use f4_formats::shader::read_shaders;
 use f4_forms::{
     cell::Cell,
     form::{Form, FormId},
+    inheritance::People,
 };
 use f4_gameplay::controls::fastest_turn;
 use f4_platform::input::hardware::Devices;
@@ -195,6 +196,12 @@ fn fastest(game: &Game) -> Vec2 {
         Some(own.map_or(&game.forms.get(walking)?.data.speeds, |(_, speeds)| speeds))
     });
     speeds.map_or(USUAL, |speeds| fastest_turn(speeds, 0.0, false))
+}
+
+/// All people as they are when a game starts.
+fn people(game: &Game) -> People<'_> {
+    const FIRST_LEVEL: u16 = 1;
+    People::new(&game.forms, FIRST_LEVEL, game.installed.settings.group())
 }
 
 /// Loads the game, and writes what was left out.

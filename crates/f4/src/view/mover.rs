@@ -9,7 +9,7 @@ use f4_core::{
     name::Name,
 };
 use f4_formats::hkx::Packfile;
-use f4_forms::{Forms, Link, form::FormId, inheritance, placed::PlacedObject};
+use f4_forms::{Link, form::FormId, placed::PlacedObject};
 use f4_platform::files::{Files, in_folder};
 use f4_render::mesh::Mesh;
 use f4_scene::{
@@ -26,6 +26,7 @@ use super::{
     find,
     library::Model,
     load::Game,
+    people,
     viewpoint::Viewpoint,
 };
 
@@ -67,13 +68,13 @@ impl<'a> Mover<'a> {
         guest: &Guest<'_>,
         viewpoint: &Viewpoint,
     ) -> Result<Self> {
-        let mut painter = Painter::new(&game.files, card);
+        let mut painter = Painter::new(&game.installed.files, card);
         let looks = looks(game, &mut painter, guest.who)?;
-        let read = |path: &str| game.files.read(&in_folder(path, r"Meshes\"));
+        let read = |path: &str| game.installed.files.read(&in_folder(path, r"Meshes\"));
         let project = Project::load(&looks.behavior, read)?;
-        let skeleton = contents(&game.files, &project.skeleton)?.skeletons.into_iter().next();
+        let skeleton = contents(&game.installed.files, &project.skeleton)?.skeletons.into_iter().next();
         let skeleton = skeleton.with_context(|| format!("there is no skeleton in {}", project.skeleton))?;
-        let animation = animation(&game.files, &project, &looks.animations, guest.animation)?;
+        let animation = animation(&game.installed.files, &project, &looks.animations, guest.animation)?;
 
         let actor = Actor::new(&looks.bones.file, &skeleton, looks.root);
         let mut actor = actor.with_context(|| format!("{} has no bones", guest.who))?;
@@ -138,7 +139,7 @@ fn hang<M, L>(thing: &mut Thing<M, L>, actor: &Actor, holds: &Holds) {
 fn looks<'a>(game: &'a Game, painter: &mut Painter<'a>, who: &str) -> Result<Looks<'a>> {
     let forms = &game.forms;
     let id = find(game, who).with_context(|| format!("there is nobody and nothing called {who}"))?;
-    if let Some(body) = body(forms, id) {
+    if let Some(body) = body(game, id) {
         let bones = painter.library.model(body.skeleton);
         return Ok(Looks {
             bones: bones.with_context(|| format!("cannot read the skeleton {}", body.skeleton))?,
@@ -165,12 +166,13 @@ fn looks<'a>(game: &'a Game, painter: &mut Painter<'a>, who: &str) -> Result<Loo
 }
 
 /// The body of a person or a race.
-fn body(forms: &Forms, id: FormId) -> Option<Body<'_>> {
+fn body(game: &Game, id: FormId) -> Option<Body<'_>> {
+    let forms = &game.forms;
     if let Some(race) = forms.races.get(id) {
         return Body::of_race(race, forms);
     }
     forms.people.get(id)?;
-    Body::of_person(&inheritance::People::new(forms).get(id)?.data, forms)
+    Body::of_person(&people(game).get(id)?.data, forms)
 }
 
 /// Reads a Havok file below `Meshes`.

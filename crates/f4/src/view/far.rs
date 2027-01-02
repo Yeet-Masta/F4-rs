@@ -119,7 +119,7 @@ impl<'a> Far<'a> {
         let &scene::Surroundings { world, loaded, ref missing } = surroundings;
         let far_world = scene::from(game, world, FromParent::FarView);
         let name = far_world.name.as_deref().unwrap_or_default();
-        let terrain = game.files.read(&format!(r"LODSettings\{name}.LOD"));
+        let terrain = game.installed.files.read(&format!(r"LODSettings\{name}.LOD"));
         let terrain = terrain.ok().and_then(|data| DistantTerrain::read(&data).ok());
         let distant = terrain.and_then(|terrain| Distant::new(&terrain, Distances::default(), Crossfade::default()));
         let real: HashSet<_> = world
@@ -262,7 +262,7 @@ impl<'a> Far<'a> {
     /// Chooses the blocks for a camera, and asks for the files of those that will be needed.
     fn choose(&mut self, view: &View, passed: f32) {
         let Some(distant) = &mut self.distant else { return };
-        let (files, name) = (&self.game.files, self.far_world.name.as_deref().unwrap_or_default());
+        let (files, name) = (&self.game.installed.files, self.far_world.name.as_deref().unwrap_or_default());
         let blocks = &self.blocks;
         let state = |block: Block| match blocks.get(&block) {
             Some(State::Ready(_)) => FileState::Ready,

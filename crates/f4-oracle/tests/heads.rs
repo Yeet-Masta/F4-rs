@@ -29,6 +29,7 @@ use f4_forms::{
     load_order::{ADD_ONS, Found, LoadOrder},
     person::{BoneShape, Person, PersonStats, Tint, TintLook},
     race::{RaceNumbers, TintColor, TintFiles},
+    vitals::VitalSettings,
 };
 use f4_oracle::{data, game::game, numbers::many_cases, shading::Memory};
 use f4_platform::files::{Files, Settings};
@@ -78,7 +79,7 @@ fn owned() -> &'static Owned {
 
 fn people() -> &'static People<'static> {
     static PEOPLE: OnceLock<People<'static>> = OnceLock::new();
-    PEOPLE.get_or_init(|| People::new(&owned().forms))
+    PEOPLE.get_or_init(|| People::new(&owned().forms, 1, VitalSettings::default()))
 }
 
 /// The finished head of somebody, if the game would take one. All plugins here are the game's own.

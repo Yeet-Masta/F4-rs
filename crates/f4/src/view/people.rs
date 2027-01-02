@@ -7,7 +7,6 @@ use f4_core::maths::Transform;
 use f4_formats::{material::Surface, nif::Nif};
 use f4_forms::{
     Form, FormId,
-    inheritance::People,
     person::{Person, PersonStats},
     race::RaceNumbers,
 };
@@ -30,8 +29,8 @@ use super::{
 /// Who is chosen from a list when they appear has no head yet.
 pub fn add_heads(game: &Game, scene: &Scene<'_>, painter: &mut Painter<'_>) -> Result<usize> {
     let things: HashMap<FormId, _> = scene.things.iter().map(|thing| (thing.id, thing)).collect();
-    let people = People::new(&game.forms);
-    let mut maker = HeadMaker::new(&game.forms, |path| game.files.read(path).ok());
+    let people = super::people(game);
+    let mut maker = HeadMaker::new(&game.forms, |path| game.installed.files.read(path).ok());
     let mut count = 0;
     for placed in scene.people.iter().filter(|placed| cell::is_there(placed, &things)) {
         let Some(person) = placed.data.base.and_then(|base| people.get(base.id)) else { continue };
@@ -39,7 +38,7 @@ pub fn add_heads(game: &Game, scene: &Scene<'_>, painter: &mut Painter<'_>) -> R
         let Some(skeleton) = skeleton(game, &owner.data, painter) else { continue };
         let mut body = Body { place: cell::place(&placed.data), skeleton, painter: &mut *painter };
         if let Some(head) = finished_head(game, owner)? {
-            if !game.files.exists(&head.mesh) {
+            if !game.installed.files.exists(&head.mesh) {
                 painter.library.note("person without a finished head, such as one from a list".to_owned());
                 continue;
             }
@@ -85,7 +84,7 @@ struct Body<'p, 'a> {
 impl Body<'_, '_> {
     /// Adds a finished head. Its file has the shapes, and the meshes of the parts have the names of the materials.
     fn add_finished(&mut self, game: &Game, person: &Person, head: &FinishedHead) -> Result<()> {
-        let file = Nif::read(&game.files.read(&head.mesh)?).with_context(|| head.mesh.clone())?;
+        let file = Nif::read(&game.installed.files.read(&head.mesh)?).with_context(|| head.mesh.clone())?;
         let parts = parts(person, &game.forms);
         for shape in mesh::parts(&file) {
             let name = shape.shape.geometry.placed.object.name;
