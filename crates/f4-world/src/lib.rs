@@ -8,6 +8,7 @@ pub mod cell;
 pub mod cells;
 pub mod door;
 pub mod enabling;
+pub mod events;
 pub mod extra;
 pub mod item;
 pub mod links;
