@@ -6,7 +6,7 @@
 use std::{cell::RefCell, ffi::c_void, ptr};
 
 use f4_ai::{life::Flight, movement::body::Nature};
-use f4_forms::{Link, navmesh::Place};
+use f4_forms::{Form, Link, navmesh::Place, race::Race};
 use f4_oracle::game::Game;
 use glam::Vec3;
 
@@ -69,6 +69,8 @@ pub struct Actor {
     pub movement_heading: f32,
     /// Whether there is an animation for what they do.
     pub plays: bool,
+    /// The game's race, by address, and both words of its flags, if it is not made up.
+    pub race: Option<(usize, [u32; 2])>,
 }
 
 /// What the original does to others.
@@ -185,11 +187,33 @@ impl Actor {
             seconds,
             movement_heading: choices.between(-3.1, 3.1),
             plays: !choices.one_in(3),
+            race: None,
+        }
+    }
+
+    /// Anybody of one of the owner's races.
+    pub fn of_race(race: &Form<Race>, address: usize, choices: &mut Choices) -> Self {
+        let numbers = &race.data.numbers;
+        let [flags, more] = [numbers.flags, numbers.more_flags];
+        let nature = Nature::from(numbers);
+        Self {
+            nature,
+            float_height: if nature.floats { choices.between(0.0, 200.0) } else { 0.0 },
+            is_large: more >> 11 & 1 != 0,
+            opens_doors: flags >> 20 & 1 == 0,
+            flight_radius: numbers.flight_radius,
+            angle_tolerance: numbers.turn_tolerance,
+            seconds: [numbers.acceleration, numbers.deceleration, numbers.turn_acceleration],
+            race: Some((address, [flags, more])),
+            ..Self::any(choices)
         }
     }
 
     /// The game's race for it.
     fn race(&self) -> Address {
+        if let Some((address, _)) = self.race {
+            return ptr::with_exposed_provenance_mut(address);
+        }
         let race = memory(0x800);
         let bit = |is_set: bool, place: u32| u32::from(is_set) << place;
         let Nature { flies, walks, is_fixed, avoids_roads, floats, .. } = self.nature;

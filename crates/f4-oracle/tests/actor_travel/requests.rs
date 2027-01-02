@@ -19,6 +19,7 @@ use f4_oracle::game::{Game, game};
 use glam::Vec3;
 
 use super::{
+    loaded::loaded,
     original::{Address, Choices, MANY_USERS, answer, begin, bits, call, get, is_complete, memory, object, part, put},
     stage::{
         self, Actor, Did, KNOWS_PATH, ME, PLAYER, PLAYER_FORM, PLAYER_HANDLE, Restored, SETS_GOAL, any_place, cell,
@@ -210,29 +211,29 @@ pub fn theirs(errand: &Errand, maneuver: Option<&Maneuver>, keys: Option<Keys>) 
 
 /// What else the original asks for a request.
 #[derive(Clone, Debug, Default)]
-struct Company {
-    rider: Rider,
-    is_ridden: bool,
-    follows_player: bool,
-    avoids_player: bool,
-    has_furniture: bool,
-    interacting: Interacting,
-    attention: u8,
+pub struct Company {
+    pub rider: Rider,
+    pub is_ridden: bool,
+    pub follows_player: bool,
+    pub avoids_player: bool,
+    pub has_furniture: bool,
+    pub interacting: Interacting,
+    pub attention: u8,
     /// What they are on already, and whether they still go it. Whether it has failed and whether it is done.
-    now: Address,
-    is_on_way: bool,
-    has_failed: bool,
-    is_done: bool,
-    wants_to_move: bool,
-    accepts: bool,
+    pub now: Address,
+    pub is_on_way: bool,
+    pub has_failed: bool,
+    pub is_done: bool,
+    pub wants_to_move: bool,
+    pub accepts: bool,
 }
 
 // SAFETY: the address is only used by the thread that has made the object.
 thread_local! {
-    static COMPANY: RefCell<Option<Company>> = const { RefCell::new(None) };
+    pub static COMPANY: RefCell<Option<Company>> = const { RefCell::new(None) };
 }
 
-fn company<R>(ask: impl FnOnce(&Company) -> R) -> R {
+pub fn company<R>(ask: impl FnOnce(&Company) -> R) -> R {
     COMPANY.with_borrow(|company| ask(company.as_ref().unwrap_or_else(|| std::process::abort())))
 }
 
@@ -331,10 +332,10 @@ const LISTENER: u32 = 99;
 
 thread_local! {
     /// The requests that the game has handed over.
-    static REQUESTS: RefCell<Vec<Address>> = const { RefCell::new(Vec::new()) };
+    pub static REQUESTS: RefCell<Vec<Address>> = const { RefCell::new(Vec::new()) };
 }
 
-fn prepare(game: &mut Game) -> [Restored; 2] {
+pub fn prepare(game: &mut Game) -> [Restored; 2] {
     let body = stage::prepare(game);
     let company = stand_in! { *game,
         0x1_40e0_f3d0 => answers::rider,
@@ -359,7 +360,7 @@ fn prepare(game: &mut Game) -> [Restored; 2] {
 }
 
 /// The game's controller of somebody, which only takes requests and says how far they are.
-fn parts() -> [(usize, Address); 2] {
+pub fn parts() -> [(usize, Address); 2] {
     let goals = object(&[(1, answers::set_goal as *const c_void)]);
     let paths = object(&[
         (1, answers::current as *const c_void),
@@ -371,7 +372,7 @@ fn parts() -> [(usize, Address); 2] {
 }
 
 /// Who goes, as the port wants to have them.
-fn ours(actor: &Actor, company: &Company) -> Goer {
+pub fn ours(actor: &Actor, company: &Company) -> Goer {
     let nature = actor.nature;
     let [acceleration, deceleration, turn_acceleration] = actor.seconds;
     let race = RaceNumbers { acceleration, deceleration, turn_acceleration, ..RaceNumbers::default() };
@@ -408,9 +409,13 @@ struct Both<'g> {
 
 impl<'g> Both<'g> {
     fn any(game: &'g Game, choices: &mut Choices) -> Self {
+        let actor = Actor::any(choices);
+        Self::new(game, actor, choices)
+    }
+
+    fn new(game: &'g Game, actor: Actor, choices: &mut Choices) -> Self {
         begin();
         REQUESTS.take();
-        let actor = Actor::any(choices);
         let mut flag = |one_in| choices.one_in(one_in);
         let [is_ridden, follows_player, ignores_player, has_furniture, is_on_way, has_failed, is_done, wants_to_move] =
             [3, 3, 3, 2, 2, 3, 2, 2].map(&mut flag);
@@ -486,7 +491,7 @@ impl<'g> Both<'g> {
     }
 }
 
-fn any_goal(choices: &mut Choices) -> Goal {
+pub fn any_goal(choices: &mut Choices) -> Goal {
     let heading = choices.one_in(2).then(|| choices.between(-7.0, 7.0));
     Goal {
         position: choices.vector(9000.0),
@@ -533,6 +538,30 @@ fn people_ask_for_the_same_ways() {
         }
         both.check(&journey.errand, journey.maneuver.as_ref());
     }
+}
+
+#[test]
+#[ignore = "needs the game"]
+fn people_of_all_races_ask_for_the_same_ways() {
+    let (loaded, mut game) = (loaded(), game());
+    let _restored = prepare(&mut game);
+    let mut choices = Choices::new(7);
+    let mut count = 0;
+    for race in loaded.forms.races.iter() {
+        for _ in 0..40 {
+            let actor = Actor::of_race(race, loaded.address(race.id), &mut choices);
+            let both = Both::new(&game, actor, &mut choices);
+            let goal = any_goal(&mut choices);
+            both.go(&goal);
+            let mut journey = Journey::to(&both.goer, &goal);
+            if goal.heading.is_some() {
+                journey.maneuver = None;
+            }
+            both.check(&journey.errand, journey.maneuver.as_ref());
+        }
+        count += 1;
+    }
+    assert!(count > 100, "only {count} races");
 }
 
 #[test]

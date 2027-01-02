@@ -38,15 +38,15 @@ const SEAT: u32 = 51;
 
 /// What the game asks about who flies.
 #[derive(Clone, Default)]
-struct Scene {
-    flying: Flying,
+pub struct Scene {
+    pub flying: Flying,
     /// The request that they have, for the game.
-    request: Option<usize>,
+    pub request: Option<usize>,
     conditions_hold: bool,
 }
 
 thread_local! {
-    static SCENE: RefCell<Scene> = RefCell::default();
+    pub static SCENE: RefCell<Scene> = RefCell::default();
 }
 
 fn scene<R>(ask: impl FnOnce(&Scene) -> R) -> R {
@@ -65,7 +65,7 @@ fn someone(form: u32) -> Address {
     someone
 }
 
-mod answers {
+pub mod answers {
     use super::*;
 
     /// A world, which is only a number.
@@ -232,7 +232,7 @@ mod answers {
     }
 }
 
-fn prepare(game: &mut Game) -> [Restored; 3] {
+pub fn prepare(game: &mut Game) -> [Restored; 3] {
     let body = stage::prepare(game);
     let strings = strings::prepare(game);
     let others = stand_in! { *game,
@@ -284,7 +284,7 @@ fn ours(name: &CStr) -> Text {
 }
 
 /// Any maneuver, and the game's request for it. What only the port does not need says so in the C++.
-fn any_maneuver(game: &Game, choices: &mut Choices) -> (Option<Maneuver>, Address) {
+pub fn any_maneuver(game: &Game, choices: &mut Choices) -> (Option<Maneuver>, Address) {
     let request = memory(0x200);
     let make = |address: usize| {
         // SAFETY: the constructors take the memory, which is large enough.
@@ -338,7 +338,7 @@ fn any_maneuver(game: &Game, choices: &mut Choices) -> (Option<Maneuver>, Addres
     (Some(maneuver), request)
 }
 
-fn any_flying(choices: &mut Choices, actor: &Actor) -> Flying {
+pub fn any_flying(choices: &mut Choices, actor: &Actor) -> Flying {
     let mut flag = |one_in| choices.one_in(one_in);
     let [is_in_world, is_in_sky, dies_on_ground, cuts_ground, is_obstacle, has_furniture, carries_player] =
         [2, 2, 2, 2, 2, 2, 3].map(&mut flag);
@@ -367,7 +367,7 @@ fn any_flying(choices: &mut Choices, actor: &Actor) -> Flying {
 }
 
 /// What the game would do for these deeds.
-fn translate(deeds: &[Deed], flying: &mut Flying, plays: bool) -> Vec<Did> {
+pub fn translate(deeds: &[Deed], flying: &mut Flying, plays: bool) -> Vec<Did> {
     let mut done = Vec::new();
     for deed in deeds {
         let mut did = |name, numbers: &[u32]| done.push(Did::Other(name, numbers.to_vec()));
@@ -417,7 +417,7 @@ fn translate(deeds: &[Deed], flying: &mut Flying, plays: bool) -> Vec<Did> {
 }
 
 /// Whether both did the same. The heading over a target has an arc tangent, for which the original has another function.
-fn is_same(ours: &[Did], theirs: &[Did]) -> bool {
+pub fn is_same(ours: &[Did], theirs: &[Did]) -> bool {
     const CLOSE: f32 = 5e-7;
     let is_same = |(ours, theirs): (&Did, &Did)| match (ours, theirs) {
         (Did::Other("end with", ours), Did::Other("end with", theirs)) => {
