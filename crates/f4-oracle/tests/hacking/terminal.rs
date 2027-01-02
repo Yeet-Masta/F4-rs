@@ -1428,7 +1428,7 @@ fn terminals_answer_the_same() {
         for seed in 1..2000 {
             let mut choices = Random::new(seed * 77);
             let any = |choices: &mut Random| FIRST + choices.below(count);
-            let attached =
+            let mut attached: [_; 4] =
                 std::array::from_fn(|_| (choices.below(3) == 0).then(|| (any(&mut choices), choices.below(4) == 0)));
             let world = World {
                 place: [Place::World, Place::World, Place::World, Place::Pipboy, Place::Tape]
