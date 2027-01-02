@@ -305,8 +305,13 @@ impl Feet {
         }
         let up = turned(place.rotation, self.info.axes.up).normalize_or_zero();
         let wanted = self.info.slope(&self.legs, place);
-        if !wanted.abs_diff_eq(up, 1e-3) {
-            self.stand.turn = part_of(shortest(up, wanted), gain);
+        if wanted.abs_diff_eq(up, 1e-3) {
+            return;
+        }
+        let turn = shortest(up, wanted);
+        // The original keeps what the last step said if this one turns nothing.
+        if axis_and_angle(turn).1 > 0.0 {
+            self.stand.turn = part_of(turn, gain);
             place.rotation = self.stand.turn * place.rotation;
         }
     }
@@ -504,6 +509,24 @@ mod tests {
         // After a rest, the last shift stays, and nobody stands.
         let shift = step(&mut feet, &gains, 0.0, |_| 1.0).1;
         assert_eq!((shift.shift.z, shift.is_grounded), (heights[1], false));
+    }
+
+    /// As in the original, [`Stand::turn`] then says what it did before, though nothing turns.
+    #[test]
+    fn a_body_keeps_its_last_turn_on_ground_that_is_nearly_even() {
+        let mut feet = feet();
+        feet.legs = feet.info.stand(1.0);
+        let mut turn = |normal: Vec3| {
+            feet.legs.iter_mut().for_each(|leg| leg.normal = normal.normalize());
+            let mut place = Placement::IDENTITY;
+            feet.follow_slope(&mut place, 1.0);
+            (feet.stand.turn, place.rotation)
+        };
+        let (steep, place) = turn(Vec3::new(0.0, -0.5, 1.0));
+        assert!(steep.abs_diff_eq(Quat::from_rotation_x(0.5_f32.atan()), 1e-5) && steep == place, "{steep}");
+        // By 0.003, which is more than the 0.001 that counts as even, and less than the least turn.
+        assert_eq!(turn(Vec3::new(0.0, -0.003, 1.0)), (steep, Quat::IDENTITY));
+        assert_eq!(turn(Vec3::Z), (steep, Quat::IDENTITY));
     }
 
     #[test]
