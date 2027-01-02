@@ -43,7 +43,7 @@ use f4_oracle::{
 use f4_save::ReferenceChanges;
 use f4_world::{
     ActorKey, Reference, ReferenceKey, References,
-    cell::Cells,
+    cell::CellStates,
     extra::{MapMarker, Role},
     ownership::Who,
     places::{
@@ -873,7 +873,7 @@ struct Placing<'g> {
     base: Object,
     references: References,
     /// The cells that something is in.
-    states: Cells,
+    states: CellStates,
 }
 
 impl<'g> Placing<'g> {
@@ -881,7 +881,7 @@ impl<'g> Placing<'g> {
         let cells = owned.forms.cells.iter().filter(|cell| cell.flags & Cell::IS_PERSISTENT == 0).collect();
         let worlds = owned.forms.worlds.iter().filter(|world| world.data.persistent_cell.is_some()).collect();
         let base = game.create_form(Tag(*b"MISC")).unwrap().address;
-        Self { game, owned, cells, worlds, base, references: References::default(), states: Cells::default() }
+        Self { game, owned, cells, worlds, base, references: References::default(), states: CellStates::default() }
     }
 
     /// Makes another one, and says where it was at first.
@@ -1207,7 +1207,7 @@ struct Playing<'g> {
     game: &'g Game,
     owned: Owned,
     places: Places,
-    cells: Cells,
+    cells: CellStates,
     references: References,
     respawn: RespawnSettings,
     factors: Option<RespawnFactors>,
@@ -1295,7 +1295,7 @@ impl<'g> Playing<'g> {
             call!(game, 0x1_4038_1330, fn(Object, Object, Object), one, other, keyword);
         }
         lock(&NOTED).clear();
-        let (places, cells) = (Places::default(), Cells::default());
+        let (places, cells) = (Places::default(), CellStates::default());
         Self {
             game,
             owned,

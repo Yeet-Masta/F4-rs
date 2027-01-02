@@ -25,7 +25,7 @@ use f4_forms::{
 };
 use glam::Vec2;
 
-use crate::{Reference, ReferenceKey, References, cell::Cells, ownership::Around};
+use crate::{Reference, ReferenceKey, References, cell::CellStates, ownership::Around};
 
 pub mod fates;
 pub mod linked;
@@ -85,7 +85,13 @@ impl Places {
 
     /// Makes everything in a location come back when the player comes again, as a script wants it: in its areas with
     /// enemies, and in the rooms that the player was in.
-    pub fn reset_location(&mut self, location: Link<WorldLocation>, atlas: &Atlas, cells: &mut Cells, forms: &Forms) {
+    pub fn reset_location(
+        &mut self,
+        location: Link<WorldLocation>,
+        atlas: &Atlas,
+        cells: &mut CellStates,
+        forms: &Forms,
+    ) {
         for zone in &forms.encounter_zones {
             if location_of_record(&zone.data, forms) == Some(location) {
                 self.zones.get_or_add(Link::new(zone.id)).left_at = ZoneState::WAS_RESET;
@@ -283,7 +289,7 @@ impl Atlas {
         &self,
         key: ReferenceKey,
         references: &References,
-        cells: &'a Cells,
+        cells: &'a CellStates,
         forms: &'a Forms,
     ) -> Around<'a> {
         let record = |zone: Option<Link<EncounterZone>>| Some(&forms.get(zone?)?.data);
