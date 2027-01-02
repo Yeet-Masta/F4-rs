@@ -565,9 +565,12 @@ impl World {
         self.path_start = place(random);
         self.path_direction = place(random) * 0.001;
         self.path_length = random.between(0.0, 800.0);
-        let longest = if self.lives_in_scenes { 1.5 } else { 0.4 };
-        self.world_seconds = if chance(random, 5) { 0.0 } else { random.between(0.0, longest) };
-        self.seconds = if chance(random, 80) { self.world_seconds } else { random.between(0.0, longest) };
+        // Half seconds in scenes, so that they end exactly at the numbers of the game's settings now and then.
+        let in_scenes = self.lives_in_scenes;
+        let mut time = || if in_scenes { random.below(4) as f32 * 0.5 } else { random.between(0.0, 0.4) };
+        let [own, world] = [time(), time()];
+        self.world_seconds = if chance(random, 5) { 0.0 } else { world };
+        self.seconds = if chance(random, 80) { self.world_seconds } else { own };
         let best = random.below(THINGS as u32) as usize;
         self.best = (chance(random, 70) && !self.things[best].is_missing).then_some(best);
         self.head = Mat3::from_euler(EulerRot::XYZ, random.angle(), random.angle(), random.angle());
@@ -1150,11 +1153,11 @@ impl<'a> Both<'a> {
                     let function: unsafe extern "win64" fn(usize, &u32) = theirs.game.function(0x140e46320);
                     function(theirs.process.address(), &handle);
                 }
-                ours.body_target = Some(key);
+                ours.set_body_target(Some(key));
             }
             _ => {
                 // Mostly the right one, as it would stay otherwise.
-                let (key, handle) = match ours.body_target.filter(|_| chance(random, 80)) {
+                let (key, handle) = match ours.body_target().filter(|_| chance(random, 80)) {
                     Some(key) => (key, world.index(key) as u32 + 1),
                     None => (key, handle),
                 };
@@ -1248,7 +1251,7 @@ impl<'a> Both<'a> {
         prop_assert_eq!(ours.attention().followed(), key(theirs.nearer.get(Original::FOLLOWED)));
         prop_assert_eq!(ours.place(), theirs.place());
         prop_assert_eq!(ours.until_choice, theirs.things.get::<f32>(Original::UNTIL_CHOICE));
-        prop_assert_eq!(ours.body_target, key(theirs.body_target()));
+        prop_assert_eq!(ours.body_target(), key(theirs.body_target()));
         let offset: Vec2 = theirs.material.get(0xc);
         prop_assert_eq!(ours.eyes.as_ref().map(Eyes::offset), Some(offset));
         let shown: Expressions = theirs.face.get(0x18);
@@ -1314,4 +1317,44 @@ fn heads_have_all_kinds_of_lives() {
     });
     println!("places, meets, faces, stops, turns, eyes: {all:?}");
     assert!(all.iter().all(|&count| count >= 50), "{all:?}");
+}
+
+/// With nothing in between, in frames that end exactly when a turn does.
+#[test]
+#[ignore = "needs the game's executable"]
+fn scenes_and_other_targets_take_turns() {
+    const OTHER: usize = 1;
+    const WANTED: usize = 2;
+
+    let mut game = game();
+    replace(&mut game);
+    let mut random = Random::new(1);
+    let mut both = Both::new(&game, 0, &mut random);
+    let Both { world, theirs, ours, look, .. } = &mut both;
+    world.player = 3;
+    (world.race_looks, world.observer.is_player) = (true, false);
+    (world.seconds, world.world_seconds) = (0.5, 0.5);
+    for thing in &mut world.things {
+        thing.in_scene = true;
+    }
+    theirs.race.set(0x1a0, 1u32 << 15);
+    theirs.set_world(world);
+    let thing = |index: usize| theirs.things.address() + index * SIZE;
+    theirs.call(0x140e452b0, thing(WANTED));
+    ours.look_only_at(world.keys[0], world.keys[WANTED], Viewer::Anybody, look);
+    theirs.call(0x140e451f0, thing(OTHER));
+    ours.attend(look, |attention| attention.look_at(Reason::Default, world.keys[OTHER], Viewer::Anybody));
+
+    let mut changes = 0;
+    let mut last = None;
+    for _ in 0..200 {
+        both.track(false).unwrap();
+        both.move_face();
+        both.compare().unwrap();
+        let place = both.ours.place();
+        changes += u32::from(std::mem::replace(&mut last, place) != place);
+    }
+    set_global(&game, Original::EYE_COUNT, 0u32);
+    // The first look, and then away and back every 23.5 seconds.
+    assert_eq!(changes, 9);
 }

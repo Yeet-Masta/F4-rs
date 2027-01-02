@@ -200,14 +200,14 @@ pub trait Surroundings: Path {
 pub struct Tracking {
     /// Whether the head turns at all. Scripts can change it; see also [`turn_off`](Self::turn_off).
     pub is_on: bool,
-    /// Whom the whole body is turned to because a script wants it. Until this ends, nothing else turns the body.
-    pub body_target: Option<ReferenceKey>,
     /// Seconds until they may look for another default target. Saves have it.
     pub until_choice: f32,
     /// The eyes, if they have any that move.
     pub eyes: Option<Eyes>,
     attention: Attention,
     head: HeadDelay,
+    /// Whom the whole body is turned to because a script wants it.
+    body_target: Option<ReferenceKey>,
     /// What the eyes look at.
     seen: Option<ReferenceKey>,
     /// Seconds for which they still look where a scene wants. Below zero, they look away.
@@ -221,11 +221,11 @@ impl Tracking {
     pub fn new(eyes: Option<Eyes>, settings: &TrackingSettings) -> Self {
         Self {
             is_on: true,
-            body_target: None,
             until_choice: 0.0,
             eyes,
             attention: Attention::default(),
             head: HeadDelay::default(),
+            body_target: None,
             seen: None,
             scene_left: settings.scene_time,
             is_facing: false,
@@ -293,6 +293,18 @@ impl Tracking {
         self.head.stop();
         let was_facing = mem::take(&mut self.is_facing);
         (was_facing && !in_combat).then_some(Request::StopFacing)
+    }
+
+    /// Whom the whole body is turned to because a script wants it.
+    pub fn body_target(&self) -> Option<ReferenceKey> {
+        self.body_target
+    }
+
+    /// Says whom the whole body is turned to because a script wants it. Until this ends, the head does not turn the body.
+    ///
+    /// The turning itself is the caller's work.
+    pub fn set_body_target(&mut self, target: Option<ReferenceKey>) {
+        self.body_target = target;
     }
 
     /// Ends [`body_target`](Self::body_target) if it is `target`, which will not be there any more.
@@ -672,7 +684,7 @@ mod tests {
         assert_eq!(track(&mut tracking, &at_end, &mut street), [Request::Face(Street::FRIEND_FACE)]);
         assert_eq!(track(&mut tracking, &moment, &mut street), [Request::StopFacing]);
         // A script turns the body already.
-        tracking.body_target = Some(friend);
+        tracking.set_body_target(Some(friend));
         assert_eq!(track(&mut tracking, &at_end, &mut street), []);
     }
 
