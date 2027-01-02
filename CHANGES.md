@@ -459,6 +459,14 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Smaller levels of a texture below one pixel | Reads beyond the picture | Ends | Plugins of the script extender | `levels_are_made_from_the_one_before` in `crates/f4-formats/src/texture/extra.rs` |
 | Nodes of a mesh in a circle | Never ends | Each is looked at once | Plugins of the script extender | `nodes_in_circles_end` in `crates/f4-scene/src/mesh/extra.rs` |
 | Signs, posters and all else that hangs close before a wall, seen from afar | Fight with the wall: the no smoking sign of a Red Rocket station has stripes of it from 1,300 units on, and is gone beyond 2,100. Depths have steps that grow with the square of the distance | Are whole as far as one sees them. Depths are 1 near the camera and 0 far away, with steps that are a fixed part of the distance | Everybody, outside | `signs_are_before_their_walls` in `crates/f4-oracle/tests/drawing/fine_depth.rs` |
+| When a bolt of lightning appears | A frame after the mesh says so | At once | Nobody | `bolts_change_when_the_mesh_says_so` |
+| A branch of a bolt that grows from one without points between its ends | Begins at a random place in memory | Begins where that one begins | Those who make such a mesh: none of the owner's has one | None |
+| Bolts and ropes with more than 65,535 corners | Numbers of corners start again, and triangles go across | No such bolt, and a rope that goes straight to its end | Nobody, as far as known | None |
+| How far a straight rope swings | 0 divided by 0 | Not at all | Those whose graphics card shows it | `special_ropes_are_the_same` |
+| Repetition of pictures on a rope of extreme length | Goes on forever | Stops | Nobody | None |
+| Places of corners of ropes | 16-bit floats | 32-bit floats | Those who look at long cables from near by | `ropes_are_packed_the_same` |
+| Normals of ropes, and the wind in trees | From a table, and by an approximation of sines | Exact | Nobody | `ropes_have_the_same_corners`, `wind_has_the_same_waves` |
+| How fast groups of triangles fade on plants with leaves | Twice as fast | As on all else | Those who compare plants side by side | None |
 
 ## Found, and not changed yet
 
