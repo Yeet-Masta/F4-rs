@@ -45,14 +45,17 @@ Two test files, C1 throughout. In `scaleform/objects.rs`, two movies of the same
 | `made_up_files_are_translated_the_same` | 300 sets of files of mods: missing translations, empty lines, zeros, odd sizes, several files |
 | `the_file_of_fonts_says_the_same`, `made_up_files_of_fonts_say_the_same` | The owner's file and 300 others |
 | `the_first_font_of_a_name_counts`, `the_same_names_are_allowed` | The rest about fonts |
-| `things_change_as_in_the_game` | 60 series of up to 40 changes of 20 kinds in the HUD. 800 series were run once |
+| `things_change_as_in_the_game` | 60 series of up to 40 changes of 21 kinds in the HUD. 800 series were run once |
 | `the_same_areas_are_colored` | 60 trees of up to 11 colored things, on four screens, with bars or not, before and after the colors change. 500 were run once |
 | `values_of_objects_are_read_the_same`, `…set…`, `text_from_bytes_is_shown_the_same`, `paths_lead_…`, `lists_are_…`, `new_things_…` | Each of the small functions |
 | `movies_are_opened_the_same`, `movies_are_on_the_same_part_of_the_screen` | `LoadMovie` for four movies, and 1,200 screens with four sets of settings |
 | `the_bar_shows_the_same_buttons` | The game's own `ButtonBarMenu` with the bar of `ContainerMenu`, 40 series of up to 24 steps: buttons, changes, clicks, messages about saving, the workshop, colors. 500 were run once |
 | `one_button_is_changed_the_same`, `the_bar_takes_the_same_messages`, `the_bar_is_the_same_kind_of_menu` | The rest about the bar |
 
-PLANTED
+**Planted errors:** 42, one after the other, in all parts. 36 were caught at once: separators and pieces of files, white space, the first or last text that counts, styles of fonts, text in bytes, numbers out of range, black bars, shapes of screens, rounding, edges, labels that are missing, colors, backdrops, parts that are not seen, icons, clicks, who hides the bar, the workshop.
+Five were missed, and the tests are stricter now and catch them: exactly half a turn, a brighter color that the movie had set, its filters, transparency of what a thing is in, and functions that the bar does not give back. A sixth, a color of its own that is set again when the others change, made no difference, and the condition for it is gone.
+
+**The same each time:** run together 12 times, the tests failed now and then at first. They compare these with a tolerance now, each with its reason beside it: a 20th of a pixel for the place of text and of what is aligned, two of them for width and height, 2e-7 for transparency. 36 runs after that had no failure.
 
 ## What reading alone had wrong
 
@@ -80,7 +83,7 @@ Rows for CHANGES.md:
 | What | The original | Here | Who could notice | Test |
 |---|---|---|---|---|
 | Aligning something in a movie that is not shown in anything, and the area of a movie's root | Calculates with memory that nobody wrote, and can crash | Takes its own place | Nobody | None: the original has no answer |
-| Text that the game places in a movie | Can be a 20th of a pixel beside its place | Is at its place | Nobody | `take_rounding` in `crates/f4-oracle/tests/scaleform/objects.rs` |
+| Text that the game places in a movie | Can be a 20th of a pixel beside its place, and two pixels if it was turned before | Is at its place | Nobody. No use of turned text is known | `take_rounding` in `crates/f4-oracle/tests/scaleform/objects.rs` |
 | Texts that begin with `$$` and have letters beyond Latin-1 | Looks for white space beyond the end of a table | Such letters are no white space | Nobody, as far as known | `two_dollars_keep_what_follows` in `crates/f4-ui/src/translate.rs` has the rule |
 | Text in bytes that are no real UTF-8, but that Scaleform takes for it (halves of letters, five and six bytes) | Passes it on | Each byte is a letter of Latin-1 | Nobody | `text_from_bytes_is_shown_the_same` leaves it out |
 | Files with translations that belong to plugins | Only with the script extender | Always | Users of mods without the extender see texts in place of `$Name` | `plugins_add_texts_and_change_none` in `crates/f4-ui/src/translate.rs` |
@@ -90,6 +93,7 @@ Too small for a row: a bar whose menu gave it no color keeps the one before, whe
 ## What was not tested
 
 - No picture was compared. Areas and colors are numbers.
+- A transparency that is no number: the original shows such a thing fully or not at all, by what it was before. Here it is not shown.
 - A movie that has the variable `BackgroundAlpha`: the game's menus that were tried have none.
 - Files of plugins were not compared with F4SE itself, only with its source.
 - Movies of mods. FallUI's HUD and workshop have the same names for bars and buttons as the game's (`bRedirectToButtonBarMenu`, `onAcquiredByNativeCode`, `SetButtonHintData`, `onAnnounceDataChange`, `bUseShadedBackground`), which was looked up in the files and not run.
@@ -98,7 +102,15 @@ Too small for a row: a bar whose menu gave it no color keeps the one before, whe
 
 ## Ledger
 
-MARKS
+All 180 rows of the slice: 122 `ported`, 33 `generated`, 25 `dropped`. They were marked with one list, `cargo xtask mark -`, whose lines have this form:
+
+```text
+ported	f4_ui::translate::Translations::translate crates/f4-oracle/tests/translations.rs::every_text_of_the_game_is_translated_the_same	0x1422e74f0 0x142418d90
+generated	f4_ui::objects::hook::Hook	0x1420f05c0 0x140a01820 0x140a01ca0 0x140b06610 0x140b06710
+dropped	Scaleform's memory; the Flash player behind f4_ui::Movie has its own	0x1421120c0 …
+```
+
+The constructor of `BSScaleformManager` (0x142110430) is `ported` to `translate::path`, the one thing in it that is not done by functions with rows of their own or by the player.
 
 ## Slices that should follow
 
