@@ -30,8 +30,8 @@ pub trait Doorkeeper: User {
     fn guest(&self, who: ReferenceKey) -> Option<Guest>;
     /// How well the person notices somebody. Nothing if that is not worked out yet, which is then asked for.
     fn notice(&mut self, who: ReferenceKey) -> Option<Notice>;
-    /// Whether the person would attack somebody who stays.
-    fn would_attack(&self, who: ReferenceKey) -> bool;
+    /// Whether the person would fight somebody who attacks them. Those who would not do not mind if they stay.
+    fn would_fight_back(&self, who: ReferenceKey) -> bool;
 
     /// Locks or unlocks all doors in the room of an area that the person may use.
     fn turn_locks(&mut self, area: &Area, locks: bool);
@@ -53,7 +53,7 @@ pub struct Room {
 /// Somebody who is in the same room.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Guest {
-    /// Whether they are dead, dying, out cold or under water, so that nobody can send them away.
+    /// Whether they are dead, dying, out cold or paralyzed, so that nobody can send them away.
     pub is_helpless: bool,
     /// Whether the room is theirs.
     pub owns_room: bool,
@@ -190,7 +190,7 @@ fn last_guest(settings: &LastLook, person: &mut impl Doorkeeper) -> LastGuest {
         let was_noticed = guest.is_sleeping_player
             || notice.is_noticed
             || notice.seconds_ago.partial_cmp(&settings.remembered).is_none_or(std::cmp::Ordering::is_lt);
-        if was_noticed && person.would_attack(who) {
+        if was_noticed && person.would_fight_back(who) {
             return LastGuest::Found(who);
         }
     }

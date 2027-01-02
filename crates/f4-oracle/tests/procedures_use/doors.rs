@@ -35,7 +35,6 @@ pub fn replaced() -> Vec<(usize, *const c_void)> {
         (0x1_40d8_9d90, is_out_cold as _),
         (0x1_403a_f7b0, owns_room as _),
         (0x1_40e9_9520, does_player_sleep as _),
-        (0x1_40d9_06e0, would_attack as _),
         (0x1_403b_55f0, warn_all as _),
         (0x1_40d8_1840, warn_to_leave as _),
     ]
@@ -87,10 +86,6 @@ unsafe extern "win64" fn does_player_sleep(_: usize) -> bool {
     theirs(|stage| stage.player_sleeps)
 }
 
-unsafe extern "win64" fn would_attack(_: usize, who: usize, _: i8) -> bool {
-    theirs(|stage| stage.things[&number_of(who)].is_enemy)
-}
-
 /// Notes what the game does with each door of a room, by the function that it calls for it.
 pub fn for_each_door(middle: usize, action: usize) {
     let did = Did::TurnLocks { area: area_of(middle) as u32, locks: action == LOCK_DOOR };
@@ -127,7 +122,7 @@ impl Doorkeeper for Ours {
     }
     fn guest(&self, who: ReferenceKey) -> Option<Guest> {
         let thing = self.stage.things[&number(who)];
-        let is_helpless = thing.is_dead || thing.is_out_cold || thing.is_under_water || matches!(thing.life, 1 | 3);
+        let is_helpless = thing.is_dead || thing.is_out_cold || thing.is_paralyzed || matches!(thing.life, 1 | 3);
         (thing.is_in_room == self.stage.things[&ME].is_in_room).then_some(Guest {
             is_helpless,
             owns_room: thing.owns_room,
@@ -139,8 +134,8 @@ impl Doorkeeper for Ours {
         let is_noticed = could_be_seen || levels.iter().any(|&level| level > 0);
         Some(Notice { is_noticed, seconds_ago: self.stage.now - at })
     }
-    fn would_attack(&self, who: ReferenceKey) -> bool {
-        self.stage.things[&number(who)].is_enemy
+    fn would_fight_back(&self, who: ReferenceKey) -> bool {
+        self.stage.things[&number(who)].fights_back
     }
     fn turn_locks(&mut self, area: &Area, locks: bool) {
         self.did(Did::TurnLocks { area: area_number(area), locks });
@@ -190,7 +185,7 @@ fn doors_are_locked_alike() {
                 let thing = Thing {
                     is_dead: random.one_in(9),
                     is_out_cold: random.one_in(9),
-                    is_under_water: random.one_in(9),
+                    is_paralyzed: random.one_in(9),
                     life: if random.one_in(3) { random.below(9) } else { 0 },
                     is_in_room: number == ME || !random.one_in(4),
                     owns_room: random.one_in(5),
@@ -199,6 +194,7 @@ fn doors_are_locked_alike() {
                         (levels, random.one_in(6), stage.now - random.between(0.0, 12.0))
                     }),
                     is_enemy: random.one_in(3),
+                    fights_back: random.one_in(3),
                     ..Thing::default()
                 };
                 stage.things.insert(number, thing);

@@ -40,7 +40,7 @@ const FACTIONS: u32 = 0x300;
 
 /// What is known of a reference in this test only.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Found1 {
+pub struct Seen {
     is_deleted: bool,
     is_disabled: bool,
     is_temporary: bool,
@@ -67,7 +67,7 @@ pub struct Found1 {
 /// The facts of this test.
 #[derive(Clone, Debug, Default)]
 pub struct Facts {
-    things: Vec<(u32, Found1)>,
+    things: Vec<(u32, Seen)>,
     is_child: bool,
     is_busy: bool,
     may_search: bool,
@@ -77,7 +77,7 @@ pub struct Facts {
 }
 
 impl Facts {
-    fn of(&self, number: u32) -> &Found1 {
+    fn of(&self, number: u32) -> &Seen {
         &self.things.iter().find(|(other, _)| *other == number).unwrap().1
     }
 }
@@ -109,23 +109,22 @@ pub fn replaced() -> Vec<(usize, *const c_void)> {
         (0x1_4040_f620, distance as _),
         (0x1_4040_11f0, container as _),
         (0x1_403f_b480, count_items as _),
-        (0x1_4047_ed80, faction as _),
-        (0x1_4047_c9a0, no as _),
         (0x1_4072_93f0, target as _),
         (0x1_406d_33f0, for_each_in_record as _),
         (0x1_401a_5f80, nothing as _),
     ]
 }
 
-fn fact<T>(who: usize, read: impl FnOnce(&Found1) -> T) -> T {
+/// Whether a reference has the keyword that is looked for.
+pub fn has_wanted_keyword(what: u32) -> bool {
+    theirs(|stage| stage.search.of(what).has_keyword)
+}
+
+fn fact<T>(who: usize, read: impl FnOnce(&Seen) -> T) -> T {
     theirs(|stage| read(stage.search.of(number_of(who))))
 }
 
 unsafe extern "win64" fn nothing() {}
-
-unsafe extern "win64" fn no(_: usize) -> bool {
-    false
-}
 
 unsafe extern "win64" fn may_search(_: usize) -> bool {
     theirs(|stage| stage.search.may_search)
@@ -213,14 +212,15 @@ unsafe extern "win64" fn container(what: usize) -> usize {
 }
 
 unsafe extern "win64" fn count_items(what: usize, item: usize) -> i32 {
-    inside(number_of(what), number_of(item))
+    // There is never any of nothing.
+    if item == 0 { 0 } else { inside(number_of(what), number_of(item)) }
 }
 
-fn inside(holder: u32, item: u32) -> i32 {
+pub fn inside(holder: u32, item: u32) -> i32 {
     (holder * 7 + item) as i32 % 50
 }
 
-unsafe extern "win64" fn faction(what: usize) -> usize {
+pub unsafe extern "win64" fn faction(what: usize) -> usize {
     if fact(what, |found| found.shares_faction).is_some() { form(FACTIONS) } else { 0 }
 }
 
@@ -262,7 +262,7 @@ fn list_of_items(items: &[(u32, bool)]) -> Vec<usize> {
 }
 
 /// Whether somebody is in a faction: that of an owner, or the one that is looked for.
-unsafe extern "win64" fn is_in_faction(who: usize, faction: usize) -> bool {
+pub unsafe extern "win64" fn is_in_faction(who: usize, faction: usize) -> bool {
     if number_of(faction) == FACTIONS && number_of(who) == ME {
         // The owner was the last that the game asked about, and only one reference at a time has such a faction.
         return theirs(|stage| stage.search.things.iter().any(|(_, found)| found.shares_faction == Some(true)));
@@ -270,37 +270,16 @@ unsafe extern "win64" fn is_in_faction(who: usize, faction: usize) -> bool {
     fact(who, |found| found.is_member)
 }
 
-unsafe extern "win64" fn is_child(_: usize) -> bool {
+pub unsafe extern "win64" fn is_child(_: usize) -> bool {
     theirs(|stage| stage.search.is_child)
 }
 
-unsafe extern "win64" fn has_keyword(part_of: usize, _: usize, _: usize) -> bool {
-    fact(part_of - 0x50, |found| found.has_keyword)
-}
-
-unsafe extern "win64" fn is_dead(who: usize, _: bool) -> bool {
-    theirs(|stage| stage.things[&number_of(who)].is_dead)
-}
-
 /// Puts the facts into the objects of the game.
-fn show(facts: &Facts) {
-    thread_local! {
-        static CLASSES: (usize, usize) = (
-            class(&[
-                (0x3f0, is_child as _),
-                (0x600, is_dead as _),
-                (0x850, is_in_faction as _),
-            ]),
-            class(&[(0x8, has_keyword as _)]),
-        );
-    }
+pub fn show(facts: &Facts) {
     for &(number, ref found) in &facts.things {
         let (object, base) = (object(number), form(found.base.1));
-        let (own_class, keywords) = CLASSES.with(|&classes| classes);
         // SAFETY: the objects have these places.
         unsafe {
-            write(object, 0, own_class);
-            write(object, 0x50, keywords);
             let flags = u32::from(found.is_deleted) << 5
                 | u32::from(found.is_disabled) << 11
                 | u32::from(found.is_temporary) << 14;
@@ -408,8 +387,8 @@ fn base(random: &mut Random) -> (u8, u32) {
     (types[place as usize], 0x100 + place)
 }
 
-fn made_up(number: u32, random: &mut Random, can_share: bool) -> Found1 {
-    Found1 {
+fn made_up(number: u32, random: &mut Random, can_share: bool) -> Seen {
+    Seen {
         is_deleted: random.one_in(12),
         is_disabled: random.one_in(12),
         is_temporary: random.one_in(12),
@@ -553,7 +532,6 @@ fn the_same_objects_are_found() {
                 access: Access::Free,
             }];
             let seconds = random.between(0.0, 2.0);
-            show(&stage.search);
             // SAFETY: the game has both there, and the state its switch.
             unsafe {
                 *game.global::<u32>(IS_BUSY) = stage.search.is_busy.into();

@@ -100,15 +100,15 @@ unsafe extern "win64" fn act(_: usize, action: usize, _: bool) -> bool {
     // SAFETY: the game passes an action, which has its form there, and room for an idle.
     unsafe {
         let form: usize = read(action, 0x18);
-        let idle = theirs(|stage| stage.act(read(form, 0x14)));
+        let idle = theirs(|stage| stage.play(read(form, 0x14)));
         write(action, CHOSEN_IDLE, idle.unwrap_or(0) as usize);
         idle.is_some()
     }
 }
 
 impl Player for Ours {
-    fn is_under_water(&self) -> bool {
-        self.stage.things[&ME].is_under_water
+    fn is_paralyzed(&self) -> bool {
+        self.stage.things[&ME].is_paralyzed
     }
     fn turns_to(&self) -> Option<Vec3> {
         const SCRIPT: u32 = 4;
@@ -123,7 +123,7 @@ impl Player for Ours {
         self.stage.idle
     }
     fn act(&mut self, action: Link<Action>) -> Result<Option<Link<Idle>>, CannotAct> {
-        self.stage.act(action.id.0).map(link).ok_or(CannotAct)
+        self.stage.play(action.id.0).map(link).ok_or(CannotAct)
     }
     fn stop_idle(&mut self) {
         self.stage.stop_idle();
@@ -164,7 +164,7 @@ fn idles_are_played_alike() {
         theirs.set_package_target(0, target);
         for frame in 0..12 {
             let stage = &mut ours.stage;
-            stage.things = [(ME, Thing { is_under_water: random.one_in(20), ..Thing::default() })].into();
+            stage.things = [(ME, Thing { is_paralyzed: random.one_in(20), ..Thing::default() })].into();
             for number in 2..=LAST {
                 if !random.one_in(6) {
                     stage.things.insert(number, Thing { position: random.position(100.0), ..Thing::default() });

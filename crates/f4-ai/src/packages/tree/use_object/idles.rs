@@ -15,8 +15,8 @@ use crate::packages::{
 
 /// Somebody who can play idles.
 pub trait Player: User {
-    /// Whether they are under water, where nobody plays idles.
-    fn is_under_water(&self) -> bool;
+    /// Whether they are paralyzed.
+    fn is_paralyzed(&self) -> bool;
     /// What a script or a scene wants them to look at, if their body follows their head.
     fn turns_to(&self) -> Option<Vec3>;
     /// Where their head is, and its heading. Nothing if they have no model.
@@ -56,7 +56,7 @@ impl Performance {
         if self.count > 0 {
             return Outcome::Succeeded;
         }
-        if person.is_under_water() {
+        if person.is_paralyzed() {
             return Outcome::Failed;
         }
         if is_turning(settings, person) || self.idle.is_some() {

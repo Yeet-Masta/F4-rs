@@ -5,10 +5,12 @@
 //! Each has a type for what is remembered of it, and a function `go_on` for a frame. What all of them have to know, and
 //! what they want done, goes through [`User`]. Each adds a small trait for the rest.
 
+pub mod activation;
 pub mod attention;
 pub mod doors;
 pub mod idles;
 pub mod search;
+pub mod taking;
 
 use std::f32::consts::{PI, TAU};
 
@@ -34,6 +36,8 @@ pub trait User: Person + Surroundings {
     fn me(&self) -> ReferenceKey;
     /// How closely the game looks at the person. Nothing if it does not think for them at all.
     fn closeness(&self) -> Option<Closeness>;
+    /// Whether they would attack somebody.
+    fn would_attack(&self, who: ReferenceKey) -> bool;
     /// Decides what comes by chance.
     fn random(&mut self) -> &mut Random;
 
@@ -41,6 +45,8 @@ pub trait User: Person + Surroundings {
     fn area(&self, input: usize) -> Option<Area>;
     /// Who or what an input stands for now: the first of several objects. Nothing if that is gone.
     fn target(&self, input: usize) -> Option<Target>;
+    /// How many there are of what an input stands for. That is known also if the reference is gone, as after it was taken.
+    fn count(&self, input: usize) -> i32;
     /// Whether an input stands for this reference. Any one of several objects counts.
     fn is_target(&self, input: usize, reference: ReferenceKey) -> bool;
     /// Whether an input is a list of objects that is not used up yet. What it stands for now counts, so that it can stand

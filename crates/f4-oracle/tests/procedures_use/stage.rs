@@ -16,7 +16,10 @@ use f4_ai::packages::{
     tree::{
         Outcome,
         behavior::{Person, Request},
-        use_object::{Given, Target, User},
+        use_object::{
+            Given, Target, User,
+            activation::{Deed, Walk},
+        },
     },
 };
 use f4_core::random::Random;
@@ -55,6 +58,7 @@ pub mod part {
     pub const CELL: usize = 0xb8;
     pub const POSITION: usize = 0xd0;
     /// From here on, only an `Actor` has them.
+    pub const STATE_PART: usize = 0x128;
     pub const STATE: usize = 0x130;
     pub const SWITCHES: usize = 0x2d0;
     pub const PROCESS: usize = 0x300;
@@ -68,10 +72,33 @@ pub enum Did {
     TurnTo(Vec3, f32),
     Act(u32),
     StopIdle,
-    TurnLocks { area: u32, locks: bool },
-    WarnToLeave { who: u32, area: u32 },
+    TurnLocks {
+        area: u32,
+        locks: bool,
+    },
+    WarnToLeave {
+        who: u32,
+        area: u32,
+    },
     NextTarget,
     SetTarget(u32),
+    /// Something without an answer, while they use an object.
+    Deed(Deed),
+    PlayUse(u32),
+    Activate {
+        target: u32,
+        object: u32,
+        count: i32,
+    },
+    ChoosePlace {
+        standing: bool,
+    },
+    TakeFreePlace(u32),
+    TakeLateWay,
+    Attack(u32),
+    GoFar(u32),
+    /// With the number of the way that changes, or 0 for a new one.
+    Go(Walk, u32),
 }
 
 /// What is known of somebody or something.
@@ -80,13 +107,15 @@ pub struct Thing {
     pub position: Vec3,
     pub is_dead: bool,
     pub is_out_cold: bool,
-    pub is_under_water: bool,
+    pub is_paralyzed: bool,
     pub life: u32,
     pub is_in_room: bool,
     pub owns_room: bool,
     /// How well the person notices them: what was seen and heard, whether they could be seen, and when.
     pub notice: Option<([i16; 2], bool, f32)>,
+    /// Whether the person would attack them, and whether they would if they were attacked.
     pub is_enemy: bool,
+    pub fights_back: bool,
 }
 
 /// The facts on one side, and what was done there.
@@ -118,6 +147,10 @@ pub struct Stage {
     pub room: (u16, u8),
     /// Only for searches.
     pub search: super::search::Facts,
+    /// Only for using objects.
+    pub activation: super::activation::Facts,
+    /// Only for taking objects.
+    pub taking: super::taking::Facts,
 }
 
 /// One thing that an input stands for.
@@ -152,7 +185,7 @@ impl Stage {
         self.is_list && !self.targets.is_empty()
     }
 
-    pub fn act(&mut self, action: u32) -> Option<u32> {
+    pub fn play(&mut self, action: u32) -> Option<u32> {
         self.did.push(Did::Act(action));
         let idle = self.possible.get(&action).copied();
         self.idle |= idle.is_some();
@@ -201,11 +234,12 @@ pub struct Ours {
     pub random: Random,
     /// What they found.
     pub found: Option<FoundObjects>,
+    pub manner: Manner,
 }
 
 impl Ours {
     pub fn new(random: Random) -> Self {
-        Self { stage: Stage::default(), random, found: None }
+        Self { stage: Stage::default(), random, found: None, manner: Manner::from(&Package::default()) }
     }
 
     pub fn did(&mut self, what: Did) {
@@ -215,7 +249,7 @@ impl Ours {
 
 impl Person for Ours {
     fn manner(&mut self) -> &mut Manner {
-        unimplemented!()
+        &mut self.manner
     }
     fn reconsider_combat(&mut self) {}
     fn is_fighting(&mut self) -> bool {
@@ -241,6 +275,9 @@ impl Surroundings for Ours {
     }
     fn presence(&self, reference: ReferenceKey) -> Option<Presence> {
         let thing = self.stage.things.get(&number(reference))?;
+        if let Some(presence) = self.stage.activation.presence(number(reference), thing.position) {
+            return Some(presence);
+        }
         Some(Presence {
             position: thing.position,
             angle: Vec3::ZERO,
@@ -304,6 +341,9 @@ impl User for Ours {
     fn random(&mut self) -> &mut Random {
         &mut self.random
     }
+    fn would_attack(&self, who: ReferenceKey) -> bool {
+        self.stage.things[&number(who)].is_enemy
+    }
     fn area(&self, input: usize) -> Option<Area> {
         assert_eq!(input, 0);
         self.stage.area.map(our_area)
@@ -312,6 +352,9 @@ impl User for Ours {
         let target = self.stage.target().filter(|target| self.stage.things.contains_key(&target.number))?;
         let TestTarget { number, object, count, access } = target;
         Some(Target { reference: key(number), object: link::<Any>(object), count, access })
+    }
+    fn count(&self, _: usize) -> i32 {
+        self.stage.target().map_or(0, |target| target.count)
     }
     fn is_target(&self, _: usize, reference: ReferenceKey) -> bool {
         self.stage.targets.iter().any(|target| key(target.number) == reference)
@@ -404,15 +447,30 @@ const HIGHEST_AREA: usize = 64;
 
 impl Objects {
     fn new() -> Self {
-        let person_class = class(&[(0x600, is_dead as _), (0x638, heading as _)]);
+        let person_class = class(&[
+            (0x3f0, super::search::is_child as _),
+            (0x460, super::activation::model as _),
+            (0x488, super::activation::race as _),
+            (0x600, is_dead as _),
+            (0x638, heading as _),
+            (0x668, super::activation::use_at_once as _),
+            (0x7c8, super::activation::stand_up as _),
+            (0x7f0, super::activation::is_flying as _),
+            (0x850, super::search::is_in_faction as _),
+        ]);
+        let keywords = class(&[(0x8, has_keyword as _)]);
+        let state_class = class(&[(0x118, super::activation::set_rest as _), (0x120, super::activation::rest as _)]);
         let holder_class = class(&[]);
         let references = (0..=LAST)
             .map(|number| {
-                let reference = room(0x490);
+                let reference = room(0x1000);
                 // SAFETY: there is so much room, and these are the places of an actor.
                 unsafe {
                     write(reference, 0, person_class);
                     write(reference, 0x20, holder_class);
+                    write(reference, 0x50, keywords);
+                    write(reference, 0x100, reference);
+                    write(reference, part::STATE_PART, state_class);
                     write(reference, part::NUMBER, number);
                     write(reference, part::TYPE, 0x41_u8);
                     write(reference, part::HOLDERS, 0x100_u32);
@@ -488,8 +546,20 @@ unsafe extern "win64" fn same(this: usize) -> usize {
 }
 
 unsafe extern "win64" fn is_dead(who: usize, _: bool) -> bool {
-    theirs(|stage| stage.things[&number_of(who)].is_dead)
+    theirs(|stage| stage.things.get(&number_of(who)).is_some_and(|thing| thing.is_dead))
 }
+
+/// Whether a reference has a keyword, which is asked of a part of it.
+unsafe extern "win64" fn has_keyword(part_of: usize, keyword: usize, _: usize) -> bool {
+    let what = number_of(part_of - 0x50);
+    match number_of(keyword) {
+        WANTED_KEYWORD => super::search::has_wanted_keyword(what),
+        keyword => super::activation::has_keyword(what, keyword),
+    }
+}
+
+/// The keyword that searches are for.
+pub const WANTED_KEYWORD: u32 = 0x400;
 
 unsafe extern "win64" fn heading(_: usize) -> f32 {
     theirs(|stage| stage.heading)
@@ -533,11 +603,13 @@ unsafe extern "win64" fn target_of_input(_: usize, found: *mut u32, _: usize) ->
 }
 
 unsafe extern "win64" fn object_of_input(_: usize) -> usize {
-    theirs(|stage| stage.target()).map_or(0, |target| target.object as usize)
+    // What is gone is nothing, also if it was something.
+    let object = theirs(|stage| stage.target().filter(|target| stage.things.contains_key(&target.number)));
+    object.map_or(0, |target| form(target.object))
 }
 
 unsafe extern "win64" fn access_of_input(_: usize) -> u32 {
-    theirs(|stage| stage.target()).map_or(0, |target| target.access as u32)
+    theirs(|stage| stage.target()).map_or(u32::MAX, |target| target.access as u32)
 }
 
 unsafe extern "win64" fn is_target_of_input(_: usize, _: usize, who: usize) -> bool {
@@ -591,6 +663,15 @@ unsafe extern "win64" fn no_name(_: usize) -> *const usize {
     &0
 }
 
+unsafe extern "win64" fn would_attack(_: usize, who: usize, was_attacked: i8) -> bool {
+    let thing = theirs(|stage| stage.things[&number_of(who)]);
+    match was_attacked {
+        -1 => thing.is_enemy,
+        1 => thing.fights_back,
+        _ => panic!("{was_attacked}"),
+    }
+}
+
 unsafe extern "win64" fn is_walking(_: usize) -> bool {
     theirs(|stage| stage.is_walking)
 }
@@ -605,12 +686,17 @@ unsafe extern "win64" fn look_at(_: usize, _: usize, target: usize) {
 
 unsafe extern "win64" fn set_target(_: usize, _: usize, target: *const u32) {
     // SAFETY: the game passes a handle.
-    theirs(|stage| stage.did.push(Did::SetTarget(unsafe { *target })));
+    let target = unsafe { *target };
+    // A handle of what is gone means nobody to all who look it up.
+    theirs(|stage| {
+        let target = if stage.things.contains_key(&target) { target } else { 0 };
+        stage.did.push(Did::SetTarget(target));
+    });
 }
 
 /// Loads the game and makes it ask the stage.
 pub fn game_with_stage() -> MutexGuard<'static, Game> {
-    let replaced: [(usize, *const c_void); 10] = [
+    let replaced: [(usize, *const c_void); 11] = [
         (0x1_4000_ab60, find as _),
         (0x1_4000_ac90, find as _),
         (0x1_4002_3870, find as _),
@@ -618,6 +704,7 @@ pub fn game_with_stage() -> MutexGuard<'static, Game> {
         (0x1_4041_1410, handle_of as _),
         (0x1_4000_a8a0, new_handle as _),
         (0x1_40da_f800, is_walking as _),
+        (0x1_40d9_06e0, would_attack as _),
         (0x1_40d7_04e0, position as _),
         (0x1_40e4_53e0, look_at as _),
         (0x1_40e2_a2a0, set_target as _),
@@ -643,9 +730,14 @@ pub fn game_with_stage() -> MutexGuard<'static, Game> {
         // SAFETY: the game has a pointer to the player there.
         unsafe { *game.global::<usize>(address) = object(2) };
     }
-    for function in
-        [super::attention::replaced(), super::doors::replaced(), super::idles::replaced(), super::search::replaced()]
-    {
+    for function in [
+        super::attention::replaced(),
+        super::doors::replaced(),
+        super::idles::replaced(),
+        super::search::replaced(),
+        super::activation::replaced(),
+        super::taking::replaced(),
+    ] {
         for (address, function) in function {
             // SAFETY: as above.
             unsafe { game.replace(address, function) };
@@ -738,7 +830,7 @@ impl Theirs {
 }
 
 /// Puts the facts into the objects of the game, for what it reads without asking anybody.
-fn show(game: &Game, stage: &Stage) {
+pub fn show(game: &Game, stage: &Stage) {
     let rooms = OBJECTS.with(|objects| objects.rooms);
     // SAFETY: the objects have these places, and the clock is there.
     unsafe {
@@ -748,14 +840,20 @@ fn show(game: &Game, stage: &Stage) {
         *game.global::<f32>(AI_CLOCK) = stage.now;
         for (&number, thing) in &stage.things {
             let object = object(number);
+            write(object, 0x10, 0_u32);
+            write(object, part::TYPE, 0x41_u8);
+            write(object, part::PROCESS, process());
             write(object, part::POSITION, thing.position.extend(0.0).to_array());
             write(object, part::CELL, rooms[usize::from(!thing.is_in_room)]);
             write(object, part::STATE, thing.life << 17);
-            write(object, part::SWITCHES, u32::from(thing.is_under_water) << 31);
+            write(object, part::SWITCHES, u32::from(thing.is_paralyzed) << 31);
         }
         let switches: u32 = read(object(ME), part::SWITCHES);
         write(object(ME), part::SWITCHES, switches | u32::from(stage.follows_head) << 22);
     }
+    super::search::show(&stage.search);
+    super::activation::show(stage);
+    super::taking::show(&stage.taking);
     theirs(|theirs| *theirs = Stage { did: Vec::new(), ..stage.clone() });
 }
 

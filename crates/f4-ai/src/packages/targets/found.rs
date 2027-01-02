@@ -49,7 +49,7 @@ pub enum Access {
 }
 
 impl Access {
-    fn from_number(number: u32) -> Self {
+    pub(crate) fn from_number(number: u32) -> Self {
         [Self::Own, Self::Free, Self::FreeInside, Self::Theft, Self::TheftInside, Self::TheftWorn]
             .into_iter()
             .find(|&access| access as u32 == number)
