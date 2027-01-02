@@ -2555,10 +2555,10 @@ address,status,rust_path,note
 0x141cf5ea0,ported,f4_scene::moving::changes::LightningNumber::name,crates/f4-oracle/tests/swaying/bolts.rs::meshes_have_the_same_lightning
 0x141cf5ed0,generated,,
 0x141cf5ef0,generated,,
-0x141cf5f30,todo,,
-0x141cf5f40,todo,,
+0x141cf5f30,dropped,,does nothing
+0x141cf5f40,dropped,,does nothing
 0x141cf5f50,todo,,
-0x141cf6000,todo,,
+0x141cf6000,dropped,,does nothing
 0x141cf6010,generated,,
 0x141cf6180,generated,,
 0x141cf6190,dropped,,"bolts are made at once, so no thread has to be started, stopped or waited for"
