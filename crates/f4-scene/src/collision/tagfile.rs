@@ -63,7 +63,7 @@ struct Class {
 ///
 /// If it is no such file.
 pub fn read(data: &[u8]) -> Result<Vec<Object>> {
-    File { reader: Reader::new(data), texts: Vec::new(), classes: Vec::new() }.read()
+    File { reader: Reader::new(data), texts: Vec::new(), classes: Vec::new(), room: data.len() }.read()
 }
 
 impl Object {
@@ -115,6 +115,8 @@ struct File<'a> {
     /// The texts so far. Later ones refer to them.
     texts: Vec<String>,
     classes: Vec<Class>,
+    /// How many objects can still be in lists. Those without members take no data, so a broken file could have any number.
+    room: usize,
 }
 
 impl File<'_> {
@@ -320,6 +322,8 @@ impl File<'_> {
         if depth > Self::DEEPEST {
             return Err(self.reader.invalid("lists are in each other without an end"));
         }
+        let room = self.room.checked_sub(count);
+        self.room = room.ok_or_else(|| self.reader.invalid("there are more objects than there is data"))?;
         let Class { name, members } = self.class_at(self.number_of(class)? - 1)?.clone();
         let present = self.present(members.len())?;
         let mut objects = vec![Object { class: name, members: Vec::new() }; count];
