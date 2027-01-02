@@ -70,7 +70,7 @@ impl Scenery<'_> {
 pub struct Placed {
     pub thing: Arc<PlacedThing>,
     pub place: Transform,
-    flags: u32,
+    pub flags: u32,
 }
 
 impl Placed {

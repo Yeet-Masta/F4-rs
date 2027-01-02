@@ -35,7 +35,7 @@ The viewer then joins once more what looks the same in a cell. Things that one s
 | `the_same_changes_make_joined_meshes_useless` | The game's own comparison of days, with a cell that it has read, for 300 random changes |
 | `joined_meshes_show_the_things_that_are_in_them` | The things themselves. One in 30 is taken away, and no mesh is used that has it. Each copy in the others has to be a part of a thing in it: the same triangles, and each corner at the same place, up to 0.1 |
 
-With `F4_ALL_CELLS`, the last one looks at all 4,600 cells of `Fallout4.esm` that have joined meshes, in 160 s in release: **900,195 parts of things are the same. 6 have no copy, and 6 copies have no thing**, as a few models were changed later. 3,060 have another material in the mesh than the thing has by its record. Why was not looked at.
+With `F4_ALL_CELLS`, the last one looks at all 4,600 cells of `Fallout4.esm` that have joined meshes, in 160 s in release: **900,195 parts of things are the same. 6 have no copy, and 6 copies have no thing**, as a few models were changed later. 3,060 have another material in the mesh than the thing has by its record. Why was not looked at. Colors are compared in the sample only, where all are the same, 184 of them with a line of a palette.
 
 In the viewer, `a_room_looks_the_same_with_joined_meshes` draws a room with the game's `.csg` files and without them. Pictures of 1280 by 720, with and without joined meshes:
 
@@ -45,7 +45,7 @@ In the viewer, `a_room_looks_the_same_with_joined_meshes` draws a room with the 
 | Vault 111, where the cryo pods are | 4,011 | 2 |
 | Sanctuary | 28,858 | 137 |
 
-They were drawn before things were joined once more by their look. `a_room_looks_the_same_with_joined_meshes` has that in it.
+These were drawn before things were joined once more by their look. The test has that in it: in its room, fewer than one byte in 2,000 differs by more than 8 steps.
 
 Four facts about the files came out of this:
 
@@ -84,7 +84,12 @@ So this is worth a slice of its own: see the end.
 
 ## Planted errors
 
-PLANTS
+34, one after the other, in `batch`, `combined`, `history`, `shapes` and the viewer's `joined`. 31 were found, two of them only after the test over the files looked at the lines of palettes too. One showed that a filter did nothing, which is gone now.
+
+Missed are two in `joined.rs` of the viewer:
+
+- **The line of a palette is used twice**, once in the corners and once by the material. Without textures, palettes have a single color, so no picture shows it here. On a PC with the textures, `a_room_looks_the_same_with_joined_meshes` may.
+- **Things that one sees through are joined once more too.** No such things are behind each other in the room of the test.
 
 ## Not tested, not known
 

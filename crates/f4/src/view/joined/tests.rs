@@ -1,8 +1,18 @@
-//! Draws a room of the owner's game with its joined meshes and without.
+//! Which things may be drawn as joined meshes, and a room of the owner's game with them and without.
 
-use std::{env, fs, os, path::PathBuf, process};
+#[cfg(unix)]
+use std::os::unix::fs::symlink as link;
+#[cfg(windows)]
+use std::os::windows::fs::symlink_file as link;
+use std::{env, fs, path::PathBuf, process, sync::Arc};
 
-use crate::view::{Options, Wish, without_window};
+use f4_forms::{Form, FormId, placed::PlacedObject};
+use f4_scene::cell;
+use f4_world::cells::PlacedThing;
+use glam::Vec3;
+
+use super::as_recorded;
+use crate::view::{Options, Wish, cells::Placed, without_window};
 
 /// A folder for a test, which is deleted at the end.
 struct Folder(PathBuf);
@@ -31,6 +41,19 @@ fn picture(folder: &Folder, data: PathBuf) -> (Vec<u8>, usize) {
 }
 
 #[test]
+fn what_was_moved_is_not_as_recorded() {
+    let mut form = Form { id: FormId(0x810), ..Form::<PlacedObject>::default() };
+    (form.data.position, form.data.angle) = (Vec3::new(1.0, 2.0, 3.0), Vec3::new(0.0, 0.0, 0.5));
+    let recorded = cell::place(&form.data);
+    let thing = Arc::new(PlacedThing::Object(Box::new(form)));
+    let at = |place| as_recorded(&Placed { thing: Arc::clone(&thing), place, flags: 0 });
+    assert_eq!(at(recorded), Some(FormId(0x810)));
+    let mut moved = recorded;
+    moved.translation.z += 0.5;
+    assert_eq!(at(moved), None);
+}
+
+#[test]
 #[ignore = "needs the owner's game files and a graphics card with Vulkan"]
 fn a_room_looks_the_same_with_joined_meshes() {
     /// Steps of a color that one does not notice. Corners are in other places by less than a thousandth of a unit.
@@ -43,7 +66,7 @@ fn a_room_looks_the_same_with_joined_meshes() {
     for entry in fs::read_dir(&data).unwrap() {
         let path = entry.unwrap().path();
         if path.extension().is_none_or(|extension| extension != "csg") {
-            os::unix::fs::symlink(path.canonicalize().unwrap(), without.join(path.file_name().unwrap())).unwrap();
+            link(path.canonicalize().unwrap(), without.join(path.file_name().unwrap())).unwrap();
         }
     }
 
