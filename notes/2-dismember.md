@@ -36,7 +36,7 @@ All of it is in `f4_scene::limbs`, as plain data without a renderer, physics or 
 | `the_same_effects_appear` | All 110 races, each with 6 kinds of bodies: 20,961 events, textures, and what blood counts as |
 | `effects_are_in_the_same_place` | 5,000 random bones. Tolerance 1e-5 of the largest number, as the game computes sines and roots in another way |
 
-23 tests in `f4-scene` show the same without the game, with values worked out by hand.
+22 tests in `f4-scene` show the same without the game, with values worked out by hand.
 
 **Planted errors:** 49, each on its own. 47 were caught at once. The other two were: the end of the body shown on a limb, as all gore was shown at the start; and a model inside a model, as there was none. The tests now have both, and catch them.
 
@@ -99,7 +99,7 @@ All of it is in `f4_scene::limbs`, as plain data without a renderer, physics or 
 
 ## Ledger
 
-72 rows with the list below through `cargo xtask mark -`, and 4 for the bones. `0x140dca3e0` was marked by mistake and is `dropped` again, as it was.
+71 rows with the list below through `cargo xtask mark -`, and 4 for the bones. `0x140dca3e0` was marked by mistake and is `dropped` again, as it was.
 
 ```text
 ported	f4_scene::limbs::segments::ShownSegments::show_all crates/f4-oracle/tests/limbs/worn.rs::the_same_is_covered	0x141b9cd00
