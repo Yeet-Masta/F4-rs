@@ -9294,13 +9294,13 @@ address,status,rust_path,note
 0x140deb110,dropped,,nothing in the executable refers to it
 0x140deb120,dropped,,nothing in the executable refers to it
 0x140deb130,dropped,,nothing in the executable refers to it
-0x140deb140,todo,,
+0x140deb140,ported,f4_ai::packages::rules::flags::Manner,crates/f4-oracle/tests/package_rules.rs::flags_have_the_bits_of_the_game
 0x140deb150,dropped,,nothing in the executable refers to it
 0x140deb160,dropped,,nothing in the executable refers to it
 0x140deb170,dropped,,nothing in the executable refers to it
 0x140deb180,dropped,,nothing in the executable refers to it
 0x140deb190,dropped,,nothing in the executable refers to it
-0x140deb1a0,todo,,
+0x140deb1a0,ported,f4_ai::packages::rules::flags::Manner,crates/f4-oracle/tests/package_rules.rs::flags_have_the_bits_of_the_game
 0x140deb1b0,dropped,,nothing in the executable refers to it
 0x140deb1c0,dropped,,nothing in the executable refers to it
 0x140deb1d0,dropped,,nothing in the executable refers to it
@@ -9334,7 +9334,7 @@ address,status,rust_path,note
 0x140deb890,todo,,
 0x140deb8a0,todo,,
 0x140deb8b0,ported,f4_forms::faction::Faction,
-0x140deb8c0,todo,,
+0x140deb8c0,ported,f4_ai::packages::rules::flags::Manner,crates/f4-oracle/tests/package_rules.rs::flags_have_the_bits_of_the_game
 0x140deb8d0,todo,,
 0x140deb8e0,dropped,,nothing in the executable refers to it
 0x140deb900,dropped,,nothing in the executable refers to it
@@ -10556,8 +10556,8 @@ address,status,rust_path,note
 0x140e22180,todo,,
 0x140e222a0,todo,,
 0x140e223b0,todo,,
-0x140e223c0,todo,,
-0x140e223f0,todo,,
+0x140e223c0,ported,f4_ai::packages::rules::flags::Manner::from,crates/f4-oracle/tests/package_rules.rs::steps_and_other_packages_change_the_same_flags
+0x140e223f0,ported,f4_ai::packages::rules::flags::Manner::change,crates/f4-oracle/tests/package_rules.rs::steps_and_other_packages_change_the_same_flags
 0x140e22430,dropped,,nothing in the executable refers to it
 0x140e22470,todo,,
 0x140e22530,todo,,
