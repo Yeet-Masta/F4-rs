@@ -200,6 +200,8 @@ pub struct Stage {
     pub muzzle: Option<(Vec3, [f32; 2])>,
     /// Whether it is a grenade, for which others call the same functions.
     pub has_grenade: bool,
+    /// Whether the things that were hit have a model, and so something to stick in.
+    pub holds_on: bool,
     /// The projectile, if it has a model.
     pub with_model: usize,
 }
@@ -258,13 +260,17 @@ fn vector(address: usize) -> Vec3 {
     Vec3::from_array(get(address, 0))
 }
 
-fn note(seen: Seen) {
+pub fn note(seen: Seen) {
     STAGE.with_borrow_mut(|stage| stage.seen.push(seen));
 }
 
 /// Which reference of the table this is.
 pub fn index_of(reference: usize) -> Option<usize> {
-    STAGE.with_borrow(|stage| stage.references.iter().position(|&address| address == reference))
+    STAGE.with_borrow(|stage| index_in(stage, reference))
+}
+
+fn index_in(stage: &Stage, reference: usize) -> Option<usize> {
+    stage.references.iter().position(|&address| address == reference)
 }
 
 extern "win64" fn nothing() -> usize {
@@ -594,7 +600,11 @@ extern "win64" fn reference_of_node(node: usize) -> usize {
 }
 
 extern "win64" fn model(reference: usize) -> usize {
-    if STAGE.with_borrow(|stage| stage.with_model == reference) { model_node() } else { 0 }
+    STAGE.with_borrow(|stage| match index_in(stage, reference) {
+        _ if stage.with_model == reference => model_node(),
+        Some(_) if stage.holds_on => model_node(),
+        _ => 0,
+    })
 }
 
 extern "win64" fn zero() -> f32 {
@@ -912,7 +922,7 @@ const ANSWERED: [(usize, *const c_void); 92] = [
 ];
 
 /// The model of the projectile, if it has one.
-fn model_node() -> usize {
+pub fn model_node() -> usize {
     thread_local!(static MODEL: usize = node(0));
     MODEL.with(|&model| model)
 }
@@ -923,11 +933,11 @@ pub fn turn_model(turned: &Mat3) {
     put(model_node(), ROTATION, turned.to_cols_array_2d().map(|[x, y, z]| [x, y, z, 0.0]));
 }
 
-extern "win64" fn throw(_model: usize, velocity: usize) {
+pub extern "win64" fn throw(_model: usize, velocity: usize) {
     note(Seen::Thrown { velocity: vector(velocity) });
 }
 
-extern "win64" fn twist(_model: usize, spin: usize) {
+pub extern "win64" fn twist(_model: usize, spin: usize) {
     note(Seen::Spun { spin: vector(spin) });
 }
 
@@ -1088,6 +1098,7 @@ pub fn set(game: &Game, walls: Vec<Wall>, references: Vec<usize>, has_lost_limb:
                 let flags = if wall.is_movable { IS_MOVABLE } else { IS_FIXED };
                 let body = bodies_of_world + index * SIZE_OF_BODY;
                 put(body, FLAGS, flags);
+                put(object, BODY_OF_OBJECT + FLAGS, flags);
                 put(body, OBJECT, object);
                 put(object, NODE, node(index as u32));
             }

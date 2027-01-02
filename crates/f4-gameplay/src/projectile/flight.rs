@@ -255,8 +255,10 @@ impl Projectile {
         let place = impact.contact.point + self.direction * moment.rules.flight.stick_depth;
         match impact.contact.struck {
             // The model goes on as a part of theirs.
-            Struck::Person(_) if impact.contact.body.is_some() => {
-                moment.events.push(Event::Stuck { impact, place });
+            Struck::Person(person) if impact.contact.body.is_some() => {
+                if person.holds_shots {
+                    moment.events.push(Event::Stuck { impact, place });
+                }
                 self.end(moment.events);
             }
             struck if impact.contact.body.is_none() => {
@@ -272,6 +274,7 @@ impl Projectile {
                 if impact.contact.is_movable
                     && let Some(holder) = moment.surroundings.holder(&impact)
                 {
+                    self.turn_like(&own.rotation);
                     self.state |= State::FOLLOWS;
                     self.hold = holder.inverse() * own;
                 }
@@ -311,9 +314,16 @@ impl Projectile {
         }));
     }
 
-    /// How it is turned.
+    /// How its model is turned. What flies points where it goes, and not where it would for its angles: those pitch
+    /// down a little more with all that falls.
     pub fn rotation(&self) -> Mat3 {
-        rotation::from_angles(AngleOrder::Zxy, Vec3::new(self.pitch, 0.0, self.heading))
+        let is_flying = match self.kind {
+            Kind::Missile(_) | Kind::Arrow(_) => !self.state.contains(State::FOLLOWS),
+            Kind::Cone(_) => self.design.gravity > 0.0 && !self.design.is(Record::HITS_AT_ONCE),
+            Kind::Grenade { .. } | Kind::Beam(_) | Kind::Flames(_) | Kind::Barrier { .. } => false,
+        };
+        let pitch = if is_flying && self.age > 0.0 { -self.direction.z.clamp(-1.0, 1.0).asin() } else { self.pitch };
+        rotation::from_angles(AngleOrder::Zxy, Vec3::new(pitch, 0.0, self.heading))
     }
 
     /// Points where something turned like this does.

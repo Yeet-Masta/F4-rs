@@ -2,6 +2,8 @@
 
 #[path = "projectiles/crowd.rs"]
 mod crowd;
+#[path = "projectiles/hits.rs"]
+mod hits;
 #[path = "projectiles/ours.rs"]
 mod ours;
 #[path = "projectiles/stage.rs"]

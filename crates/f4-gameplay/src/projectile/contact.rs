@@ -110,6 +110,8 @@ pub struct Person {
     pub key: ReferenceKey,
     /// Whether they are dead.
     pub is_dead: bool,
+    /// Whether what hits them stays in them. In children, and in those who cannot die, it does not.
+    pub holds_shots: bool,
     /// Whether nothing can hit them, as the console and scripts can say.
     pub is_ghost: bool,
     /// Whether the shooter rides on them.
@@ -133,6 +135,7 @@ impl From<Target> for Struck {
         Self::Person(Person {
             key,
             is_dead: false,
+            holds_shots: true,
             is_ghost: false,
             carries_shooter: false,
             is_weapon: false,

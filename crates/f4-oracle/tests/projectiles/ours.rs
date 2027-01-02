@@ -49,6 +49,8 @@ pub struct Around {
     pub player_chance: f32,
     pub traits: Vec<Traits>,
     pub is_outside: bool,
+    /// Where the things are that can be hit. What has no place counts as gone.
+    pub holder: Option<Transform>,
     /// Whether somebody fired, and not a trap or nobody.
     pub has_person_as_shooter: bool,
     references: Vec<usize>,
@@ -74,6 +76,7 @@ impl Around {
             ground: None,
             traits: vec![Traits::default(); references.len()],
             is_outside: false,
+            holder: None,
             keys: references.iter().map(|_| keys.insert(())).collect(),
             has_person_as_shooter: false,
             references,
@@ -168,6 +171,7 @@ impl Around {
             Owner::Person(index) => Struck::Person(Person {
                 key: self.keys[index],
                 is_dead: self.traits[index].is_dead,
+                holds_shots: !self.traits[index].is_child,
                 is_ghost: self.traits[index].is_ghost,
                 carries_shooter: self.traits[index].carries_shooter,
                 is_weapon: wall.is_weapon,
@@ -253,9 +257,8 @@ impl Surroundings for Around {
         self.has_lost_limb
     }
 
-    /// Nothing in the test has a model, and what has none counts as gone.
     fn holder(&self, _impact: &Impact) -> Option<Transform> {
-        None
+        self.holder
     }
 
     fn is_outside(&self) -> bool {
