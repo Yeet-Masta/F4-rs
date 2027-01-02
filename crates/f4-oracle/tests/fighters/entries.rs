@@ -804,9 +804,9 @@ fn crowd(random: &mut Random) -> (Crowd, Vec<Facts>) {
         someone.person.territory.is_ignored_by_package &= facts.newcomer.package.is_some();
     }
     crowd.fill_game();
-    for who in 1..facts.len() {
-        facts[who].newcomer.faction_hates_player =
-            crowd.crime_faction(who).is_some_and(|faction| is_enemy_of_player(faction));
+    for (who, facts) in facts.iter_mut().enumerate().skip(1) {
+        facts.newcomer.faction_hates_player =
+            crowd.crime_faction(who).is_some_and(is_enemy_of_player);
     }
     fill_game(&crowd, &facts);
     let group = |who: usize| {

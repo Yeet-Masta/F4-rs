@@ -24,7 +24,7 @@ use super::{
 };
 use crate::{
     combat::{
-        aim::{Aim, Aimer, Goal, Shot, motion::Act},
+        aim::{self, Aim, Aimer, Goal, Shot, motion::Act},
         attacks::{self, AttackState, Combatant, CoverCall, EquipIndex, GunState, Shuffle, StrikeClip},
         board::{Board, SuppressionKey},
         controller::{AimKey, Group, KeptKey, Line, Parts, PathKey, PlaceChecks, Stance, StraightPath},
@@ -34,7 +34,7 @@ use crate::{
             guns::{Gun, Shooter},
             melee::{Attacker, BashTarget, Guard, MeleeTarget, Striker},
         },
-        group::Squad,
+        group::{Scene, Squad},
         magic::{self, KnownMagic, Mage, Moment, Progress, Source, Turn, With},
         state::{State, ThreatId},
         tree::NodeId,
@@ -110,7 +110,7 @@ impl<W: World, S: Steps<Self>> Combatant for Acting<W, S> {
         self.squad().map_or(0, |squad| squad.known_targets().len())
     }
     fn targets(&self) -> Vec<ActorKey> {
-        let is_there = |&target: &ActorKey| crate::combat::group::Scene::is_there(&self.tools.lent.world, target);
+        let is_there = |&target: &ActorKey| Scene::is_there(&self.tools.lent.world, target);
         self.squad().map(|squad| squad.targets().filter(is_there).collect()).unwrap_or_default()
     }
     fn knows(&self, target: ActorKey) -> bool {
@@ -212,7 +212,7 @@ impl<W: World, S: Steps<Self>> Acting<W, S> {
         &mut self,
         aim: AimKey,
         random: &mut Random,
-        check: impl FnOnce(&mut Aim, &mut crate::combat::aim::Moment<'_, W>) -> R,
+        check: impl FnOnce(&mut Aim, &mut aim::Moment<'_, W>) -> R,
     ) -> Option<R> {
         std::mem::swap(random, &mut self.tools.lent.random);
         let result = self.tools.with_aim(aim, Aimer::from(&self.fighter), check);
@@ -311,7 +311,7 @@ impl<W: World> Tools<W> {
     fn check_magic_aim<R>(
         &mut self,
         aim: AimKey,
-        check: impl FnOnce(&mut Aim, &mut crate::combat::aim::Moment<'_, W>) -> R,
+        check: impl FnOnce(&mut Aim, &mut aim::Moment<'_, W>) -> R,
     ) -> Option<R> {
         let (actor, target, sight) = self.aimer?;
         self.with_aim(aim, Aimer { actor, target, sight: &sight }, check)

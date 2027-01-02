@@ -48,10 +48,10 @@ use super::{
     area::{Area, AreaSettings, Areas, Grounds, PlaceKeeper, Places, PlacesSettings, Way},
     attacks,
     controller::{
-        Entry, FightSettings, Fighter, Fights, Group, GroupId, KeptKey, Line, Loaded, Saved, Stance, StyleTraits,
-        Thing, Things, Tick, ViewKey,
+        AimKey, Entry, FightSettings, Fighter, Fights, Group, GroupId, KeptKey, Line, Loaded, Saved, Stance,
+        StyleTraits, Thing, Things, Tick, ViewKey,
     },
-    events::{Event, EventKind, Listener},
+    events::{Event, EventKind, Listener, PathState},
     group::{Clusters, Scene, Squad, SquadSettings},
     magic::{self, Plans},
     state::{Place, TargetSight},
@@ -209,7 +209,7 @@ pub trait World: Body + Sorcery + Senses + Wielder + Surroundings + Opponents + 
     /// How much room the fighter needs.
     fn radius(&self) -> f32;
     /// What is known of the way that the fighter takes, and which has just changed.
-    fn way(&self, from: super::events::PathState, to: super::events::PathState) -> Way;
+    fn way(&self, from: PathState, to: PathState) -> Way;
 
     /// The square of the distance from the fighter to who listens, and how far voices usually carry.
     fn hearing(&self) -> [f32; 2];
@@ -306,20 +306,26 @@ impl<W: World, S: Steps<Self>> fmt::Debug for Acting<W, S> {
     }
 }
 
-/// What the trees can tell their tasks. Whatever else listens to the same hears it first.
-const TOLD_TO_TREES: [EventKind; 12] = [
+/// What the trees tell their tasks, which is everything. Whatever else listens to the same hears it first.
+const TOLD_TO_TREES: [EventKind; 18] = [
     EventKind::Hit,
     EventKind::Killed,
     EventKind::Animation,
     EventKind::AreaChanged,
+    EventKind::GroupMerged,
+    EventKind::HoldAreaInvalidated,
     EventKind::MeleeAttack,
     EventKind::MotionChanged,
+    EventKind::Moved,
     EventKind::MovementRequested,
     EventKind::NewThreat,
     EventKind::Bumped,
+    EventKind::PathStarted,
     EventKind::PathChanged,
+    EventKind::PathTeleported,
     EventKind::ProjectileFired,
     EventKind::SuppressiveFireRequested,
+    EventKind::UnreachableTarget,
 ];
 
 impl<W: World, S: Steps<Self>> Acting<W, S> {
@@ -492,7 +498,7 @@ impl<W: World, S: Steps<Self>> Acting<W, S> {
     }
 
     /// Notes that the fighter came near to the player, or went away. That is not for fighters who just come out of a
-    /// save. Says where the fighter has to turn at once, if the target is near: how far it is from them.
+    /// save. The world has to [say so](World::presence) already. Says where the fighter has to turn at once, if the target is near: how far it is from them.
     pub fn change_distance(&mut self, was_near: bool, is_near: bool) -> Option<Vec3> {
         let world = &self.tools.lent.world;
         let place = |who| Scene::place(world, who).position;
@@ -556,7 +562,7 @@ impl<W: World> Tools<W> {
     /// Does something with an aim, if it is still there.
     fn with_aim<R>(
         &mut self,
-        aim: super::controller::AimKey,
+        aim: AimKey,
         aimer: Aimer<'_>,
         act: impl FnOnce(&mut aim::Aim, &mut aim::Moment<'_, W>) -> R,
     ) -> Option<R> {
