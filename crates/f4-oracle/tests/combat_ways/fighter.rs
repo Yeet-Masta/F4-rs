@@ -7,14 +7,14 @@ use std::{
 
 use f4_ai::combat::{
     shapes::Solid,
-    ways::{Area, Request},
+    ways::{Area, Digging, Request},
 };
 use f4_navigation::{ClosedDoors, Facing, HazardKind, Preference, Start, Walker};
 use f4_oracle::{game::Game, records::GameForm};
 use glam::Vec3;
 
 use crate::{
-    ground::Ground,
+    ground::{Ground, LOADED},
     room,
     world::{GameSpot, locks, spot},
 };
@@ -128,6 +128,21 @@ unsafe extern "win64" fn meshes_near(_: usize, spot: *const GameSpot, distance: 
     }
 }
 
+/// Stands in for `Pathing::GetAllLoadedNavmeshes`.
+unsafe extern "win64" fn all_meshes(_: usize, arena: usize) -> bool {
+    /// `BSTObjectArena::Reserve`, which gives room for one more.
+    const RESERVE: usize = 0x1_4077_5990;
+    for &mesh in LOADED.lock().unwrap_or_else(PoisonError::into_inner).iter() {
+        // SAFETY: the signature is that of the original. A mesh counts its users at 8.
+        unsafe {
+            let reserve: unsafe extern "win64" fn(usize) -> *mut usize = std::mem::transmute(RESERVE);
+            reserve(arena).write(mesh);
+            *std::ptr::with_exposed_provenance_mut::<u32>(mesh + 8) += 1;
+        }
+    }
+    true
+}
+
 /// Replaces what asks the world around the meshes, and gives the game the things that it makes when it starts.
 pub fn prepare(game: &mut Game) {
     /// Where the game has its only `Pathing`, `BSPathingCellManager` and `StaticAvoidNodeManager`.
@@ -138,6 +153,8 @@ pub fn prepare(game: &mut Game) {
     const CELLS_OF_PATHING: usize = 7;
     /// The place of `FindPotentialNavmeshesForLocation` among the functions of `Pathing`.
     const NEAR: usize = 10;
+    /// The same for `GetAllLoadedNavmeshes`.
+    const ALL: usize = 5;
     /// Where the game has its tables for pairs of shapes.
     const SHAPES: usize = 0x1_45a5_cf50;
     static IS_DONE: Once = Once::new();
@@ -154,6 +171,7 @@ pub fn prepare(game: &mut Game) {
     });
     let mut functions = vec![0_usize; 32];
     functions[NEAR] = meshes_near as *const () as usize;
+    functions[ALL] = all_meshes as *const () as usize;
     let mut pathing = vec![0_usize; 32];
     pathing[0] = functions.leak().as_ptr().expose_provenance();
     // SAFETY: the game has pointers to its only objects there, and each begins with its functions.
@@ -237,6 +255,13 @@ fn areas_in_game(game: &Game, areas: &[Area]) -> usize {
     Box::leak(area_list).as_ptr().expose_provenance()
 }
 
+/// Says to a request that is filled that it has no goal of its own.
+pub unsafe fn forget_goal(place: *mut u8) {
+    const IS_NOWHERE: u8 = 2;
+    // SAFETY: the caller has such an object, and this is where its goal has its flags.
+    unsafe { *place.add(0x82) |= IS_NOWHERE };
+}
+
 /// Fills the part of a request that all kinds have. The object is there already, and this is where its functions are.
 pub unsafe fn fill(game: &Game, place: *mut u8, request: &Request, walker: &Walker) {
     /// The place of `FinishedSearch` among the functions of a request, and how many it has.
@@ -263,7 +288,13 @@ pub unsafe fn fill(game: &Game, place: *mut u8, request: &Request, walker: &Walk
     let count = starts.len();
     let flags = u32::from(request.never_straight) << 17
         | u32::from(request.keeps_to_triangles) << 18
-        | u32::from(request.looks_at_goal) << 20;
+        | u32::from(request.looks_at_goal) << 20
+        | match request.digging {
+            Digging::Never => 0,
+            Digging::Gladly => 1 << 30,
+            Digging::Again => 2 << 30,
+            Digging::InTheGround => 3 << 30,
+        };
     // SAFETY: the caller has such an object. The places are those of the original's class.
     unsafe {
         let table: usize = place.cast::<usize>().read();

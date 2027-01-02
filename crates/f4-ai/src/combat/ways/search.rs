@@ -45,14 +45,25 @@ pub struct Step {
     pub before: Option<usize>,
 }
 
+/// How one gets from one place of a way to the next.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Link {
+    /// Over this edge, seen from the triangle before.
+    Edge(EdgeAt),
+    /// To the middle of the same triangle, to dig in there.
+    Aside,
+    /// Under the ground.
+    Tunnel,
+}
+
 /// The triangles of a way.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Found {
     /// The places, beginning with the start. There is one on each triangle.
     pub spots: Vec<Spot>,
-    /// The edges between them. Where a tunnel is, there is none.
-    pub edges: Vec<Option<EdgeAt>>,
-    /// Places that the way has to go through, whatever is in between: where somebody digs in, and comes out again.
+    /// What is between them.
+    pub links: Vec<Link>,
+    /// Places that the way has to go through exactly, such as those where somebody digs in.
     pub stations: Vec<Spot>,
 }
 
@@ -60,10 +71,29 @@ impl Found {
     /// Makes the way lead from its end to its start.
     pub(super) fn turn_around(&mut self, meshes: &Meshes) {
         self.spots.reverse();
-        self.edges.reverse();
-        for edge in self.edges.iter_mut().flatten() {
-            *edge = meshes.other_side(*edge).unwrap_or(*edge);
+        self.links.reverse();
+        for link in &mut self.links {
+            if let Link::Edge(edge) = link {
+                *edge = meshes.other_side(*edge).unwrap_or(*edge);
+            }
         }
+    }
+
+    /// Lets the way go through the middle of the triangle in which a tunnel begins. Whoever stands on it goes there
+    /// first.
+    pub(super) fn dig_in_the_middle(&mut self, meshes: &Meshes) {
+        let Some(mut number) = self.links.iter().position(|&link| link == Link::Tunnel) else { return };
+        let middle = meshes.center(self.spots[number].place.at);
+        if number == 0 && self.spots[0].place.position != middle {
+            let start = self.spots[0];
+            self.spots.insert(0, start);
+            self.links.insert(0, Link::Aside);
+            self.stations.push(start);
+            number = 1;
+        }
+        let spot = &mut self.spots[number];
+        spot.place.position = middle;
+        self.stations.push(*spot);
     }
 }
 
@@ -99,8 +129,10 @@ pub struct Search<'a> {
     /// A step that will do if nothing better comes.
     second_best: Option<usize>,
     stations: Vec<Spot>,
-    /// What a tunnel costs.
-    tunnel_cost: f32,
+    /// What a tunnel costs, if the fighter digs.
+    tunnel_cost: Option<f32>,
+    /// Whether it has looked for tunnels already.
+    pub(super) has_dug: bool,
 }
 
 /// A triangle beside the current one.
@@ -111,9 +143,10 @@ struct Neighbor {
 }
 
 impl<'a> Search<'a> {
-    /// A search that has no start yet.
+    /// A search that has no start yet. The goal is there if it is known.
     pub(super) fn new(
         request: &'a Request,
+        goal: Option<Vec3>,
         ground: PathBuilder<'a>,
         settings: &'a SearchSettings,
         narrow: &'a [EdgeAt],
@@ -132,7 +165,8 @@ impl<'a> Search<'a> {
             best: None,
             second_best: None,
             stations: Vec::new(),
-            tunnel_cost: f32::MAX,
+            tunnel_cost: settings.tunnel_cost(request, goal),
+            has_dug: false,
         }
     }
 
@@ -173,9 +207,13 @@ impl<'a> Search<'a> {
 
     fn add_start_spot(&mut self, spot: Spot, cost: f32, purpose: &dyn Purpose) -> Option<usize> {
         let rest = purpose.rest(&spot);
+        let known = self.steps.len();
         let added = self.add(Step { spot, cost, rest, edge: None, before: None });
-        if let Some(number) = added {
-            self.queue.push(number, rest + cost);
+        match added {
+            Some(number) if number == known => self.queue.push(number, rest + cost),
+            // The original loses the first of two starts on one triangle if the second one costs less, and that one, too.
+            Some(number) => self.queue.remove(number),
+            None => {}
         }
         self.first = self.first.or(added);
         added
@@ -374,7 +412,7 @@ impl<'a> Search<'a> {
         let spot = Spot { walked, ..self.spot(place) };
         let cost = match edge {
             Some(_) => self.price(&from.spot, &spot, length, manner),
-            None => self.tunnel_cost,
+            None => self.tunnel_cost.unwrap_or(f32::MAX),
         };
         if cost >= f32::MAX {
             return None;
@@ -394,9 +432,20 @@ impl<'a> Search<'a> {
         manner.price(&leg, usual)
     }
 
-    /// The triangles in which somebody can come out who digs in here.
-    fn tunnels(&mut self, _here: Location) -> Vec<Neighbor> {
-        Vec::new()
+    /// The triangles in which somebody can come out who digs in here. Only the first place where that is possible
+    /// counts, as all others are behind it.
+    fn tunnels(&mut self, here: Location) -> Vec<Neighbor> {
+        let PathBuilder { meshes, walker, .. } = self.ground;
+        if self.has_dug || self.tunnel_cost.is_none() || !meshes.is_soft(here.at) {
+            return Vec::new();
+        }
+        self.has_dug = true;
+        let all = meshes.all().flat_map(|(mesh, _)| meshes.triangles(mesh));
+        let is_way_out =
+            |&at: &TriangleAt| at != here.at && meshes.is_soft(at) && walker.moves.can_be_on(meshes.surface(at));
+        let places = all.filter(is_way_out).map(|at| Location { at, position: meshes.center(at) });
+        let is_allowed = |place: &Location| self.request.areas.allow(place.position, walker.radius);
+        places.filter(is_allowed).map(|place| Neighbor { place, edge: None }).collect()
     }
 
     /// Looks for the goal. Gives the way there, or if there is none the one that gets closest, and how it ended.
@@ -436,7 +485,7 @@ impl<'a> Search<'a> {
         if let [first, last] = found.spots[..]
             && first.place.at == last.place.at
         {
-            found.edges.clear();
+            found.links.clear();
         }
         let Some(end) = end else { return true };
         if let [only] = found.spots[..] {
@@ -457,12 +506,12 @@ impl<'a> Search<'a> {
         let mut found = Found { stations: self.stations.clone(), ..Found::default() };
         while let Some(before) = step.before {
             found.spots.push(step.spot);
-            found.edges.push(step.edge);
+            found.links.push(step.edge.map_or(Link::Tunnel, Link::Edge));
             step = &self.steps[before];
         }
         found.spots.push(step.spot);
         found.spots.reverse();
-        found.edges.reverse();
+        found.links.reverse();
         found
     }
 }

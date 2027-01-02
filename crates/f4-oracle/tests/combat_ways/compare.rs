@@ -51,7 +51,8 @@ fn compare_steps(ground: &Ground, ours: &[Step], theirs: &GameSteps) -> Result<(
     if ours.len() == theirs.len() { Ok(()) } else { Err(format!("{} steps and not {}", ours.len(), theirs.len())) }
 }
 
-fn is_same_point(ground: &Ground, ours: &PathPoint, theirs: &GamePoint) -> bool {
+fn is_same_point(ground: &Ground, ours: &PathPoint, theirs: &GamePoint, [is_station, digs]: [bool; 2]) -> bool {
+    const IS_STATION: u8 = 8;
     const IN_WATER: u8 = 0x10;
     let (mesh, triangle) = match ours.footing {
         Footing::Triangle(at) => (ground.number(at.mesh()), at.triangle()),
@@ -65,7 +66,8 @@ fn is_same_point(ground: &Ground, ours: &PathPoint, theirs: &GamePoint) -> bool 
         && bits(ours.position) == bits(theirs.position)
         && bits(ours.tangent) == bits(theirs.tangent)
         && ours.is_in_water == (theirs.flags[1] & IN_WATER != 0)
-        && ours.action.is_some() == (theirs.action != 0)
+        && is_station == (theirs.flags[1] & IS_STATION != 0)
+        && (ours.action.is_some() || digs) == (theirs.action != 0)
 }
 
 /// Says what is different between two ways.
@@ -85,9 +87,10 @@ pub fn compare(ground: &Ground, ours: &Way, theirs: &GameWay, is_goal_known: boo
     if ours.path.points.len() != theirs.points.len() {
         return Err(format!("{:#?} and not {:#?}", ours.path.points, theirs.points));
     }
-    for (number, (ours, theirs)) in ours.path.points.iter().zip(&theirs.points).enumerate() {
-        if !is_same_point(ground, ours, theirs) {
-            return Err(format!("point {number}: {ours:?} and not {theirs:?}"));
+    for (number, (point, theirs)) in ours.path.points.iter().zip(&theirs.points).enumerate() {
+        let is_special = [ours.stations.contains(&number), ours.digs_in == Some(number)];
+        if !is_same_point(ground, point, theirs, is_special) {
+            return Err(format!("point {number} {is_special:?}: {point:?} and not {theirs:?}"));
         }
     }
     if ours.path.stops.len() != theirs.stops.len() {

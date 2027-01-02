@@ -19,6 +19,9 @@ mod search;
 
 use f4_core::settings::settings;
 use f4_navigation::{Destination, Path};
+use glam::Vec3;
+
+use super::formulas::stretch;
 
 pub use self::{
     areas::{Area, Areas},
@@ -26,7 +29,7 @@ pub use self::{
     finder::{OffMeshes, PossibleGoal, WayFinder},
     goals::{GoTo, Judged, Manner, Purpose, Usual, Verdict},
     kinds::{Danger, DrawBack, EscapeSettings, Flee, GetBehind, KeepAway, KeepHeading, Known, LeaveDanger},
-    search::{Found, Search, Spot, Step},
+    search::{Found, Link, Search, Spot, Step},
 };
 
 settings! {
@@ -48,7 +51,52 @@ settings! {
         start_beside_meshes: f32 = Game("fCombatPathingStartRayCastPathDistance", 512.0),
         /// The same for a goal beside the meshes.
         goal_beside_meshes: f32 = Game("fCombatPathingGoalRayCastPathDistance", 512.0),
+        /// What a tunnel to a far goal costs.
+        tunnel_far: f32 = Game("fCombatPathingTunnelSearchCostMin", 384.0),
+        /// What a tunnel to a close goal costs.
+        tunnel_near: f32 = Game("fCombatPathingTunnelSearchCostMax", 1024.0),
+        /// Up to this distance a goal is close.
+        near: f32 = Game("fCombatPathingTunnelSearchCostDistanceMin", 256.0),
+        /// From this distance on it is far.
+        far: f32 = Game("fCombatPathingTunnelSearchCostDistanceMax", 768.0),
+        /// What a tunnel costs for somebody who has dug one a short while ago.
+        tunnel_again: f32 = Game("fCombatPathingTunnelRestrictedSearchCost", 1536.0),
+        /// What it costs for somebody who is in the ground to come out somewhere.
+        leaving_tunnel: f32 = Game("fCombatPathingTunnelExitSearchCost", 0.0),
+        /// How high the points of a way in a tunnel are above its ends.
+        tunnel_height: f32 = Game("fCombatPathingTeleportNodeHeightOffset", -1024.0),
     }
+}
+
+impl SearchSettings {
+    /// What a tunnel costs on the way to a goal, if the fighter digs. A goal that is not known counts as far away.
+    fn tunnel_cost(&self, request: &Request, goal: Option<Vec3>) -> Option<f32> {
+        Some(match request.digging {
+            Digging::Never => return None,
+            Digging::Gladly => {
+                let start = request.path.start.position;
+                let distance_squared = goal.map_or(f32::MAX, |goal| costs::distance_squared(start, goal));
+                let distances = [self.near * self.near, self.far * self.far];
+                stretch(distance_squared, distances, [self.tunnel_near, self.tunnel_far])
+            }
+            Digging::Again => self.tunnel_again,
+            Digging::InTheGround => self.leaving_tunnel,
+        })
+    }
+}
+
+/// Whether a fighter gets to places under the ground, as molerats do.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Digging {
+    /// They never do.
+    #[default]
+    Never,
+    /// They do if it is far enough.
+    Gladly,
+    /// They have just done it, and would rather not do it again.
+    Again,
+    /// They are in the ground, and come out again at the best place.
+    InTheGround,
 }
 
 /// What a fighter asks for.
@@ -74,6 +122,8 @@ pub struct Request {
     /// Whether the way goes from triangle to triangle, and is not straightened. Then nobody goes through what is
     /// [blocked](f4_navigation::HazardKind::Blocked).
     pub keeps_to_triangles: bool,
+    /// Whether the fighter digs.
+    pub digging: Digging,
 }
 
 impl Request {
@@ -88,6 +138,7 @@ impl Request {
             never_straight: false,
             looks_at_goal: false,
             keeps_to_triangles: false,
+            digging: Digging::Never,
         }
     }
 }
@@ -101,6 +152,11 @@ pub struct Way {
     pub goal: Destination,
     /// Which of the [other starts](f4_navigation::Request::other_starts) it begins at, if it is one of these.
     pub other_start: Option<usize>,
+    /// The number of the point where the fighter digs in. The next two are under the ground, and at the one after them
+    /// they come out.
+    pub digs_in: Option<usize>,
+    /// The numbers of points that the way goes through exactly.
+    pub stations: Vec<usize>,
     /// The steps of each try, if [`WayFinder::keeps_steps`] asks for them.
     pub tries: Vec<Vec<Step>>,
 }

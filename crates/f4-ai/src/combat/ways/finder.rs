@@ -1,20 +1,20 @@
 //! From a request to a path: tries the simple things first, then searches, and straightens what was found.
 
-use std::{collections::HashSet, fmt::Debug};
+use std::{collections::HashSet, fmt::Debug, ops::RangeInclusive};
 
 use f4_core::maths;
 use f4_forms::{Link, navigation::Navigation, navmesh::Place};
 use f4_navigation::{
-    Action, Allowance, EdgeAt, EdgeKind, Facing, Footing, Goal, Hazard, Location, MapSearch, MeshKey,
+    Action, Allowance, Destination, EdgeAt, EdgeKind, Facing, Footing, Goal, Hazard, Location, MapSearch, MeshKey,
     Outcome as Reached, Path, PathBuilder, PathPoint, Presence, Reach, Route, Start, Stop, Surface, place_around,
 };
 use glam::Vec3;
 
 use super::{
-    Request, SearchSettings, Way,
+    self as ways, Digging, Request, SearchSettings, Way,
     costs::distance_squared,
     goals::{GoTo, Manner, Purpose, Usual},
-    search::{Found, Outcome, Search, can_be_on},
+    search::{Found, Outcome, Search, Spot, can_be_on, is_blocked},
 };
 use crate::combat::{
     questions::distances::{HeightSettings, Standing},
@@ -73,6 +73,8 @@ struct Job<'a> {
     request: &'a Request,
     start: Stop,
     goal: Stop,
+    /// The goal of the way. Without one, it is wherever the way ends.
+    aim: Option<Destination>,
     /// Where the way has to end, as far as that is known, and how close it has to get.
     target: Vec3,
     target_radius: f32,
@@ -86,7 +88,10 @@ struct Job<'a> {
     narrow: Vec<EdgeAt>,
     /// How often the search can begin anew.
     tries_left: u16,
-    tries: Vec<Vec<super::Step>>,
+    /// Where the fighter digs in, and the points that the way goes through exactly.
+    digs_in: Option<usize>,
+    stations: Vec<usize>,
+    tries: Vec<Vec<ways::Step>>,
 }
 
 impl WayFinder<'_> {
@@ -95,20 +100,26 @@ impl WayFinder<'_> {
         let mut job = Job::new(*self, request);
         let goal = request.path.goal;
         job.goal = job.stop_at(goal.position, goal.place);
+        job.aim = Some(goal);
         (job.target_radius, job.target_height) = (goal.radius, request.target_height);
         job.drop_goal_below();
         let found = job.go();
-        job.finish(found, true)
+        if let (Ok(_), Some(last)) = (found, job.path.points.last()) {
+            let radius = job.radius_on_level(last.position);
+            job.aim = Some(Destination { radius, ..goal });
+        }
+        job.finish(found)
     }
 
     /// Looks for a place, and the way there.
     pub fn look_for(&self, request: &Request, purpose: &mut dyn Purpose, manner: &dyn Manner) -> Way {
         let mut job = Job::new(*self, request);
         if purpose.is_goal_of_request() {
+            job.aim = Some(request.path.goal);
             (job.target_radius, job.target_height) = (request.path.goal.radius, request.target_height);
         }
         let found = job.look(|job| job.search(purpose, manner));
-        job.finish(found, false)
+        job.finish(found)
     }
 
     /// Looks for the cheapest way to one of several goals. Also gives the number of the one that it leads to.
@@ -123,11 +134,11 @@ impl WayFinder<'_> {
             chosen = goal;
             result
         });
-        let mut way = job.finish(found, false);
-        if let Some(goal) = chosen.map(|number| &goals[number]).filter(|_| found.is_ok()) {
-            (way.goal.position, way.goal.place, way.goal.radius) = (goal.position, goal.place, goal.radius);
-        }
-        (way, chosen)
+        job.aim = chosen.and_then(|number| goals.get(number)).map(|goal| {
+            let PossibleGoal { position, place, radius, .. } = *goal;
+            Destination { position, place, radius, ..request.path.goal }
+        });
+        (job.finish(found), chosen)
     }
 }
 
@@ -140,6 +151,7 @@ impl<'a> Job<'a> {
             request,
             start: nowhere,
             goal: nowhere,
+            aim: None,
             target: request.path.goal.position,
             target_radius: CLOSE,
             target_height: CLOSE,
@@ -148,6 +160,8 @@ impl<'a> Job<'a> {
             path: Path::default(),
             narrow: Vec::new(),
             tries_left: request.path.tries.saturating_sub(1),
+            digs_in: None,
+            stations: Vec::new(),
             tries: Vec::new(),
         };
         job.start = job.stop_at(position, place);
@@ -230,6 +244,10 @@ impl<'a> Job<'a> {
     /// Finds the way over whole meshes. Says whether the start is where people move.
     fn find_stops(&mut self) -> Result<bool, NoWay> {
         let (Some(from), Some(to)) = (self.start.mesh, self.goal.mesh) else { return Err(NoWay) };
+        if self.request.digging != Digging::Never {
+            // Under the ground, nobody has to go over whole meshes.
+            return Ok(true);
+        }
         if from == to {
             self.path.stops = self.end_stops().to_vec();
         } else if !self.route_to(self.goal.position, to) {
@@ -481,7 +499,7 @@ impl<'a> Job<'a> {
             if last.is_some_and(|last| {
                 self.is_close_enough(last)
                     && self.request.areas.allow(last, self.finder.ground.walker.radius)
-                    && !super::search::is_blocked(&self.finder.ground, last, self.target_radius)
+                    && !is_blocked(&self.finder.ground, last, self.target_radius)
             }) {
                 self.stay_there();
                 return Ok(Reached::Incomplete);
@@ -517,11 +535,15 @@ impl<'a> Job<'a> {
     }
 
     fn search(&mut self, purpose: &mut dyn Purpose, manner: &dyn Manner) -> (Outcome, Found) {
-        let mut search = Search::new(self.request, self.finder.ground, self.finder.settings, &self.narrow);
+        let goal = self.aim.map(|goal| goal.position);
+        let mut search = Search::new(self.request, goal, self.finder.ground, self.finder.settings, &self.narrow);
         for start in self.starts() {
             search.add_start(start, 0.0, purpose);
         }
-        let result = search.find(purpose, manner, self.target_radius);
+        let mut result = search.find(purpose, manner, self.target_radius);
+        if search.has_dug {
+            result.1.dig_in_the_middle(self.finder.ground.meshes);
+        }
         let steps = self.finder.keeps_steps.then(|| search.steps().to_vec());
         self.tries.extend(steps);
         result
@@ -532,7 +554,7 @@ impl<'a> Job<'a> {
         let Some(&start) = self.starts().first() else { return ((Outcome::Failed, Found::default()), None) };
         let mut purpose = GoTo::new(start);
         let places: Vec<_> = goals.iter().map(|goal| self.place_of_goal(goal)).collect();
-        let mut search = Search::new(self.request, self.finder.ground, self.finder.settings, &self.narrow);
+        let mut search = Search::new(self.request, None, self.finder.ground, self.finder.settings, &self.narrow);
         search.is_backward = true;
         for (place, goal) in places.iter().zip(goals) {
             if let Some(place) = place {
@@ -541,10 +563,14 @@ impl<'a> Job<'a> {
         }
         // However large something in the way is, the fighter is at the start already.
         let (outcome, mut found) = search.find(&mut purpose, &Usual, f32::MAX);
+        let has_dug = search.has_dug;
         let steps = self.finder.keeps_steps.then(|| search.steps().to_vec());
         self.tries.extend(steps);
         found.turn_around(self.finder.ground.meshes);
         let chosen = found.spots.last().and_then(|last| places.iter().position(|place| *place == Some(last.place)));
+        if has_dug {
+            found.dig_in_the_middle(self.finder.ground.meshes);
+        }
         ((outcome, found), chosen)
     }
 
@@ -576,6 +602,7 @@ impl<'a> Job<'a> {
         if is_possible {
             self.tries_left -= 1;
             self.path.points.clear();
+            self.stations.clear();
         }
         is_possible
     }
@@ -593,19 +620,55 @@ impl<'a> Job<'a> {
         }
     }
 
-    /// Makes points of triangles. Says whether the fighter fits through all of it.
+    /// Makes points of what was found. Says whether the fighter fits through all of it.
     fn straighten(&mut self, found: &Found) -> bool {
+        let mut start = 0;
+        for station in &found.stations {
+            let Some(end) = found.spots.iter().position(|spot| spot.place == station.place) else { return false };
+            if !self.straighten_part(found, start..=end) {
+                return false;
+            }
+            start = match found.links.get(end) {
+                Some(ways::Link::Tunnel) => {
+                    self.dig([&found.spots[end], &found.spots[end + 1]]);
+                    end + 1
+                }
+                Some(ways::Link::Aside) => end + 1,
+                Some(ways::Link::Edge(_)) | None => end,
+            };
+            self.stations.extend(self.path.points.len().checked_sub(1));
+        }
+        self.straighten_part(found, start..=found.spots.len().saturating_sub(1))
+    }
+
+    /// Goes under the ground from the last point to another one.
+    fn dig(&mut self, ends: [&Spot; 2]) {
+        self.digs_in = self.path.points.len().checked_sub(1);
+        let down = Vec3::Z * self.finder.settings.tunnel_height;
+        let [from, to] = ends.map(|spot| {
+            let mesh = Link::new(self.finder.ground.meshes.id(spot.place.at.mesh()));
+            point(Footing::Mesh(mesh), spot.place.position)
+        });
+        let below = |end: PathPoint| PathPoint { position: end.position + down, ..end };
+        self.path.points.extend([below(from), below(to), to]);
+    }
+
+    /// Makes points of some triangles between which there are only edges. Says whether the fighter fits through.
+    fn straighten_part(&mut self, found: &Found, part: RangeInclusive<usize>) -> bool {
+        let edges = found.links.get(*part.start()..*part.end()).unwrap_or_default();
+        let Some(spots) = found.spots.get(part).filter(|spots| !spots.is_empty()) else { return false };
         if self.request.keeps_to_triangles || !self.finder.settings.straightens {
-            let point = |spot: &super::Spot| point(Footing::Triangle(spot.place.at), spot.place.position);
-            self.path.points.extend(found.spots.iter().map(point));
+            let point = |spot: &Spot| point(Footing::Triangle(spot.place.at), spot.place.position);
+            self.path.points.extend(spots.iter().map(point));
             return true;
         }
+        let edge = |link: &ways::Link| if let ways::Link::Edge(edge) = link { Some(*edge) } else { None };
         let route = Route {
-            triangles: found.spots.iter().map(|spot| spot.place).collect(),
-            edges: found.edges.iter().flatten().copied().collect(),
+            triangles: spots.iter().map(|spot| spot.place).collect(),
+            edges: edges.iter().filter_map(edge).collect(),
             is_complete: true,
         };
-        let (Some(&first), Some(&last)) = (route.triangles.first(), route.triangles.last()) else { return false };
+        let [first, last] = [spots[0].place, spots[spots.len() - 1].place];
         let f4_navigation::Request { goal, preference, area, ref hazards, .. } = self.request.path;
         let PathBuilder { meshes, settings, walker, surroundings, .. } = self.finder.ground;
         let search = f4_navigation::Search {
@@ -619,7 +682,8 @@ impl<'a> Job<'a> {
             hazards,
             surroundings: Some(surroundings),
         };
-        let line = search.line(&route, first.position, Goal { place: last, height_difference: goal.height_difference });
+        let goal = Goal { place: last, height_difference: goal.height_difference };
+        let line = search.line(&route, first.position, goal);
         self.path.points.extend(line.points);
         self.narrow.extend(line.narrow);
         if !line.is_complete && self.narrow.is_empty() {
@@ -628,18 +692,14 @@ impl<'a> Job<'a> {
         line.is_complete
     }
 
-    fn finish(mut self, found: Result<Reached, NoWay>, is_goal_known: bool) -> Way {
+    fn finish(mut self, found: Result<Reached, NoWay>) -> Way {
         let mut request = self.request.path.clone();
         let mut other_start = None;
         self.path.outcome = found.unwrap_or(Reached::Nowhere);
         if found.is_err() {
             self.path.points.clear();
         } else if let (Some(&first), Some(&last)) = (self.path.points.first(), self.path.points.last()) {
-            if is_goal_known {
-                request.goal.radius = self.radius_on_level(last.position);
-            } else {
-                request.goal.position = last.position;
-            }
+            request.goal = self.aim.unwrap_or(Destination { position: last.position, ..request.goal });
             if self.request.looks_at_goal {
                 request.goal.facing = Some(Facing::Toward(request.goal.position));
             }
@@ -651,7 +711,8 @@ impl<'a> Job<'a> {
             self.finder.ground.make_round(&request, &mut self.path);
             other_start = request.other_starts.iter().position(|start| is_same_place(start.position, first.position));
         }
-        Way { path: self.path, goal: request.goal, other_start, tries: self.tries }
+        let Self { path, digs_in, stations, tries, .. } = self;
+        Way { path, goal: request.goal, other_start, digs_in, stations, tries }
     }
 
     /// How close one has to get to the goal as on a map, if it is far above the end of the way or below it.

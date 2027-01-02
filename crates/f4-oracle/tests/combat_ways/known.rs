@@ -3,7 +3,7 @@
 use f4_ai::combat::{
     questions::distances::HeightSettings,
     shapes::{Member, Solid},
-    ways::{Area, Areas, PossibleGoal, Request, SearchSettings, Way, WayFinder},
+    ways::{Area, Areas, Digging, PossibleGoal, Request, SearchSettings, Way, WayFinder},
 };
 use f4_core::{maths::Sphere, random::Random};
 use f4_forms::{Link, form::FormId};
@@ -17,7 +17,7 @@ use glam::Vec3;
 use crate::{
     beside::Beside,
     compare::compare,
-    fighter::{GameWay, build, fill, prepare},
+    fighter::{GameWay, build, fill, forget_goal, prepare},
     ground::{Ground, records},
     room,
     world::{GameSpot, Maps, place_at, spot},
@@ -109,6 +109,8 @@ pub fn any_request(ground: &Ground, random: &mut Random) -> (Request, Walker) {
         never_straight: random.below(3) == 0,
         keeps_to_triangles: random.below(5) == 0,
         looks_at_goal: random.below(5) == 0,
+        digging: [Digging::Gladly, Digging::Again, Digging::InTheGround, Digging::Never]
+            [random.below(12).min(3) as usize],
         ..Request::new(path)
     };
     (request, walker)
@@ -267,6 +269,7 @@ fn ways_to_one_of_several_goals_are_the_same() {
                 let place = memory.as_mut_ptr().cast::<u8>();
                 case.ground.game.function::<unsafe extern "win64" fn(*mut u8)>(CREATE)(place);
                 fill(&case.ground.game, place, &request, &walker);
+                forget_goal(place);
                 let count = in_game.len();
                 place.add(GOALS).cast::<[usize; 3]>().write([
                     in_game.leak().as_ptr().expose_provenance(),

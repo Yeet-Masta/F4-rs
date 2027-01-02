@@ -3,7 +3,7 @@
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
     fs,
-    sync::{Arc, LazyLock, MutexGuard},
+    sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError},
 };
 
 use f4_core::random::Random;
@@ -47,6 +47,9 @@ pub fn records() -> &'static BTreeMap<u32, Record<'static>> {
     &RECORDS
 }
 
+/// Where the game has all meshes that are loaded, in the order of the port.
+pub static LOADED: Mutex<Vec<usize>> = Mutex::new(Vec::new());
+
 /// Reads a mesh, if it has not been deleted.
 fn read(record: &Record<'_>) -> Option<Arc<NavMesh>> {
     let plugin =
@@ -87,7 +90,9 @@ impl Ground {
         if ground.places.is_empty() {
             return None;
         }
-        show_meshes(ground.places.iter().map(|&(_, place)| place).collect());
+        let all: Vec<_> = ground.places.iter().map(|&(_, place)| place).collect();
+        LOADED.lock().unwrap_or_else(PoisonError::into_inner).clone_from(&all);
+        show_meshes(all);
         let presence: HashMap<_, _> = (ground.places.iter())
             .filter_map(|&(key, _)| {
                 let place = ground.maps.map.info(Link::new(FormId(ground.number(key))))?.place?;
@@ -103,9 +108,13 @@ impl Ground {
     fn add(&mut self, record: &Record<'_>, number: u32, mut mesh: Arc<NavMesh>) {
         /// How many triangles there are for each with a door.
         const DOORS: usize = 40;
-        /// Where a mesh has the address of its triangles, their size, and where each has its surface.
+        /// How many there are for each in which one can dig, and how that is marked. In the files no one is.
+        const SOFT: usize = 17;
+        const IS_SOFT: u32 = 1 << 6;
+        /// Where a mesh has the address of its triangles, their size, and where each has its flags and its surface.
         const TRIANGLES: usize = 0x28;
         const TRIANGLE_SIZE: usize = 0x18;
+        const FLAGS: usize = 0x10;
         const SURFACE: usize = 0x14;
         /// Where it has the list of closed doors, each with its triangle, and where it counts its users.
         const CLOSED_DOORS: usize = 0x70;
@@ -114,6 +123,10 @@ impl Ground {
         let doors: Vec<_> = (0..triangles.len()).skip(DOORS / 2).step_by(DOORS).collect();
         for &door in &doors {
             triangles[door].traversal |= Surface::CLOSED_DOOR.bits();
+        }
+        let soft: Vec<_> = (0..triangles.len()).skip(number as usize % SOFT).step_by(SOFT).collect();
+        for &triangle in &soft {
+            triangles[triangle].flags |= IS_SOFT;
         }
         let key = self.meshes.insert(Link::new(FormId(number)), mesh).unwrap();
         let mut list = Vec::new();
@@ -140,6 +153,9 @@ impl Ground {
             let triangles = *self.game.global::<usize>(place + TRIANGLES);
             for door in doors {
                 *self.game.global::<u8>(triangles + door * TRIANGLE_SIZE + SURFACE) |= Surface::CLOSED_DOOR.bits();
+            }
+            for triangle in soft {
+                *self.game.global::<u32>(triangles + triangle * TRIANGLE_SIZE + FLAGS) |= IS_SOFT;
             }
         }
         self.places.push((key, place));

@@ -158,6 +158,12 @@ impl Meshes {
         (usize::from(triangle) < triangles.len()).then_some(TriangleAt { mesh, triangle })
     }
 
+    /// All triangles of a mesh. There are none if it is no longer loaded.
+    pub fn triangles(&self, mesh: MeshKey) -> impl Iterator<Item = TriangleAt> + use<> {
+        let count = self.get(mesh).map_or(0, |mesh| mesh.triangles.len());
+        (0..=u16::MAX).take(count).map(move |triangle| TriangleAt { mesh, triangle })
+    }
+
     /// The middle of a triangle.
     ///
     /// # Panics
@@ -192,6 +198,16 @@ impl Meshes {
     pub fn surface(&self, at: TriangleAt) -> Surface {
         let surface = surface(self.triangle(at));
         if self.doors_on(at).is_empty() { surface } else { surface | Surface::CLOSED_DOOR }
+    }
+
+    /// Whether those who can dig get into the ground on a triangle, and out of it.
+    ///
+    /// # Panics
+    ///
+    /// If its mesh is no longer loaded.
+    pub fn is_soft(&self, at: TriangleAt) -> bool {
+        const SOFT: u32 = 1 << 6;
+        self.triangle(at).flags & SOFT != 0
     }
 
     /// The doors that are closed on a triangle.

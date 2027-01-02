@@ -15,7 +15,7 @@ use f4_oracle::game::Game;
 use glam::Vec3;
 
 use crate::{
-    fighter::{build, fill},
+    fighter::{build, fill, forget_goal},
     known::{Case, Counts, any_request, on_meshes},
 };
 
@@ -80,6 +80,7 @@ fn game_way(
     words: &[(usize, u32)],
     request: &Request,
     walker: &Walker,
+    has_goal: bool,
 ) -> crate::fighter::GameWay {
     /// Where a request has what it looks for.
     const GOAL: usize = 0x168;
@@ -89,6 +90,9 @@ fn game_way(
     unsafe {
         let place = game.function::<unsafe extern "win64" fn(usize) -> *mut u8>(create)(0);
         fill(game, place, request, walker);
+        if !has_goal {
+            forget_goal(place);
+        }
         for &(offset, word) in words {
             place.add(GOAL + offset).cast::<u32>().write(word);
         }
@@ -127,7 +131,7 @@ fn compare_one(
     words: &[(usize, u32)],
 ) {
     let ours = case.finder(walker).look_for(request, purpose, manner);
-    let theirs = game_way(case, create, words, request, walker);
+    let theirs = game_way(case, create, words, request, walker, purpose.is_goal_of_request());
     case.check(counts, request, &ours, &theirs, false);
 }
 

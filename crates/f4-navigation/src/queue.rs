@@ -74,6 +74,13 @@ impl Queue {
         self.add(node, estimate, false);
     }
 
+    /// Takes a node out, if it is there.
+    pub fn remove(&mut self, node: usize) {
+        if let Some(entry) = self.current.get_mut(node) {
+            *entry = None;
+        }
+    }
+
     /// Adds a node that comes after all that are not late.
     pub fn push_late(&mut self, node: usize, estimate: f32) {
         self.add(node, estimate, true);
@@ -113,6 +120,8 @@ mod tests {
         queue.push(4, 2.5);
         queue.push_late(5, 0.1);
         queue.push_late(6, 0.0);
+        queue.push(7, 0.1);
+        queue.remove(7);
         let order: Vec<_> = std::iter::from_fn(|| queue.pop()).collect();
         assert_eq!(order, [3, 1, 2, 4, 0, 6, 5]);
     }
