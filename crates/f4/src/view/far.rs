@@ -14,7 +14,7 @@ use std::{
 use f4_core::maths::Transform;
 use f4_formats::{nif::shape::SegmentedTriShape, terrain::DistantTerrain};
 use f4_forms::{
-    cell::{Cell, CellKind, LandCell},
+    cell::{Cell, CellHeights, CellKind, LandCell},
     form::{Form, FormId},
     water::Water,
     world::{FromParent, World},
@@ -265,7 +265,13 @@ impl<'a> Far<'a> {
             None if !files.exists(&block.path(name)) => FileState::Missing,
             Some(State::Waiting) | None => FileState::Waiting,
         };
-        let (sight, distance_change) = sight(self.game, self.world, view.position);
+        let (game, world) = (self.game, self.world);
+        let sight = sight(view.position, |place| match cell_at(game, world, place)?.kind.as_ref()? {
+            CellKind::Land(land) => Some(land),
+            CellKind::Room(_) => None,
+        });
+        let here = cell_at(game, world, cell_of(view.position));
+        let distance_change = here.map_or(1.0, |cell| distance_change(game, cell));
         let from = distant::View {
             position: view.position.truncate(),
             loaded: Some(self.loaded),
@@ -363,38 +369,70 @@ fn far_water<'a>(game: &'a Game, world: &'a World, library: &mut Library<'_>) ->
     Some((water, WaterThing::waves(library, water)))
 }
 
-/// Which blocks can be seen from a place, and how much farther buildings are simple there than usual.
-fn sight<'a>(game: &'a Game, world: &'a Form<World>, camera: Vec3) -> (Sight<'a>, f32) {
-    /// `fCameraAboveMaxHeightThreshold`: this far above everything in its cell, one sees all.
-    const ABOVE: f32 = 2048.0;
-    let here = (camera.truncate() / Cell::SIZE).floor().to_array().map(|place| place as i32);
-    let cell = |place: [i32; 2]| {
-        let place = place.map(i16::try_from);
-        let [Ok(x), Ok(y)] = place else { return None };
-        game.forms.get(*world.data.cells.get(&[x, y])?).map(|cell| &cell.data)
-    };
-    let land = |place| match cell(place)?.kind.as_ref() {
-        Some(CellKind::Land(land)) => Some(land),
-        _ => None,
-    };
-    let regions = cell(here).into_iter().flat_map(|cell| &cell.regions);
-    let change =
-        regions.filter_map(|&region| game.forms.get(region)).map(|region| region.data.distance_change).product();
-    let is_above = |land: &LandCell| highest(land).is_some_and(|height| camera.z > height + ABOVE);
-    if land(here).is_some_and(is_above) {
-        return (Sight::Everything, change);
-    }
-    let seen = |place| land(place).and_then(|land| land.visible_land.as_deref());
-    let around = array::from_fn(|number| {
-        let [x, y] = here;
-        seen([x + number as i32 % 3 - 1, y + number as i32 / 3 - 1])
-    });
-    (Sight::FromCells { here: seen(here), around }, change)
+/// The cell at a place, in cells to the east and to the north.
+fn cell_at<'a>(game: &'a Game, world: &'a Form<World>, place: [i32; 2]) -> Option<&'a Cell> {
+    let [Ok(x), Ok(y)] = place.map(i16::try_from) else { return None };
+    game.forms.get(*world.data.cells.get(&[x, y])?).map(|cell| &cell.data)
 }
 
-/// How high the highest thing in a cell is, if it is known. The original looks only at what is below the camera.
-fn highest(land: &LandCell) -> Option<f32> {
-    const STEP: f32 = 128.0;
-    let heights = land.heights.as_ref()?;
-    Some(heights.lowest + f32::from(*heights.steps.iter().max()?) * STEP)
+/// Which cell a place is in.
+fn cell_of(place: Vec3) -> [i32; 2] {
+    (place.truncate() / Cell::SIZE).floor().to_array().map(|place| place as i32)
+}
+
+/// How much farther away things are simple in the regions of a cell than usual.
+fn distance_change(game: &Game, cell: &Cell) -> f32 {
+    cell.regions.iter().filter_map(|&region| game.forms.get(region)).map(|region| region.data.distance_change).product()
+}
+
+/// Which blocks can be seen from a place.
+fn sight<'a>(camera: Vec3, land: impl Fn([i32; 2]) -> Option<&'a LandCell>) -> Sight<'a> {
+    /// `fCameraAboveMaxHeightThreshold`: this far above everything in its cell, one sees all.
+    const ABOVE: f32 = 2048.0;
+    let [x, y] = cell_of(camera);
+    // The original looks only at how high things below the camera are.
+    let highest = land([x, y]).and_then(|land| land.heights.as_ref()).map(CellHeights::highest);
+    if highest.is_some_and(|highest| camera.z > highest + ABOVE) {
+        return Sight::Everything;
+    }
+    let seen = |place| land(place).and_then(|land| land.visible_land.as_deref());
+    let around = array::from_fn(|number| seen([x + number as i32 % 3 - 1, y + number as i32 / 3 - 1]));
+    Sight::FromCells { here: seen([x, y]), around }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A cell two to the west and three to the north, whose highest thing is at 1000 + 5 * 128.
+    fn land() -> [LandCell; 2] {
+        let heights = Some(CellHeights { lowest: 1000.0, steps: vec![0, 5, 2] });
+        let here = LandCell { position: [-2, 3], heights, visible_land: Some(vec![1]), ..LandCell::default() };
+        let east = LandCell { position: [-1, 3], visible_land: Some(vec![2]), ..LandCell::default() };
+        [here, east]
+    }
+
+    fn sight_from(land: &[LandCell], height: f32) -> Sight<'_> {
+        let camera = Vec3::new(-1.5 * Cell::SIZE, 3.5 * Cell::SIZE, height);
+        sight(camera, |place| land.iter().find(|land| land.position == place))
+    }
+
+    #[test]
+    fn cells_know_what_can_be_seen_from_them() {
+        let land = land();
+        let Sight::FromCells { here, around } = sight_from(&land, 3687.0) else { panic!("one is not that high") };
+        assert_eq!(here, Some(&[1][..]));
+        // From the south west to the north east.
+        let [_, _, _, _, middle, east, ..] = around;
+        assert_eq!((middle, east), (Some(&[1][..]), Some(&[2][..])));
+        assert_eq!(around.iter().flatten().count(), 2);
+    }
+
+    #[test]
+    fn all_can_be_seen_from_high_above() {
+        let mut land = land();
+        assert!(matches!(sight_from(&land, 3689.0), Sight::Everything));
+        land[0].heights = None;
+        assert!(matches!(sight_from(&land, 3689.0), Sight::FromCells { .. }));
+    }
 }
