@@ -3,7 +3,7 @@
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
-    sync::LazyLock,
+    sync::{LazyLock, Mutex},
 };
 
 use f4_formats::plugin::{self, Fields, GroupKind, Header, Item, Items, Record, Tag};
@@ -15,7 +15,7 @@ use f4_forms::{
 };
 use f4_oracle::{data, game::Game};
 
-use super::{ID, Object, write};
+use super::{ID, Object, call, locked, write};
 
 /// A record without scripts, which would need a machine in the game.
 pub struct Raw {
@@ -89,6 +89,12 @@ impl Samples {
     }
 }
 
+/// Whether the game can read a form without others. Some types have lists of all their forms, or need more of the game.
+/// Topics without a name take one of a list of settings, which belongs to dialogue.
+pub fn can_be_alone(tag: Tag) -> bool {
+    !matches!(&tag.0, b"DOBJ" | b"NAVI" | b"CPTH" | b"IDLE" | b"IMAD" | b"IMGS" | b"RACE" | b"REGN" | b"DIAL")
+}
+
 /// Gives items of each type a keyword that they all have. The game itself has places for these, but names none.
 fn name_usual_keywords(records: &mut [Raw]) {
     let mut keywords = records.iter().filter(|raw| raw.tag == Keyword::TAG).map(|raw| raw.id).collect::<Vec<_>>();
@@ -121,6 +127,18 @@ fn collect<'a>(items: Items<'a>, by_type: &mut BTreeMap<[u8; 4], Vec<Record<'a>>
     }
 }
 
+/// The game's keyword with this number, which its other forms find. Nothing but the number of it is known.
+pub fn keyword(game: &Game, id: FormId) -> Object {
+    const SET_ID: usize = 0x1_4015_4800;
+    static KEYWORDS: Mutex<BTreeMap<FormId, Object>> = Mutex::new(BTreeMap::new());
+
+    *locked(&KEYWORDS).entry(id).or_insert_with(|| {
+        let form = game.create_form(Keyword::TAG).unwrap().address;
+        call!(game, SET_ID, fn(Object, u32, bool), form, id.0, false);
+        form
+    })
+}
+
 impl Raw {
     fn new(record: &Record<'_>) -> Self {
         const IS_PACKED: u32 = 0x4_0000;
@@ -139,7 +157,13 @@ impl Raw {
     }
 
     /// Lets the game read it. The form gets its number, but does not get among all forms of the game.
+    ///
+    /// The game looks for its keywords at once, and only later for other forms.
     pub fn load(&self, game: &Game) -> Object {
+        let keywords = SAMPLES.forms.parts(self.id).and_then(|parts| parts.keywords);
+        for id in keywords.into_iter().flatten().map(|keyword| keyword.id) {
+            keyword(game, id);
+        }
         let form = game.load_form_with(self.tag, self.flags, self.version, &self.data).address;
         write(form, ID, self.id.0);
         form

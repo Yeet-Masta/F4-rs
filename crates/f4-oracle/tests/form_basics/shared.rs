@@ -5,21 +5,25 @@ use std::{
     ffi::{CStr, c_char},
 };
 
-use f4_formats::plugin::Tag;
-use f4_forms::{FormId, Link, sound::Sound};
+use f4_forms::{FormId, FormType, Link, activator::Activator, part::Recipe, sound::Sound};
 
-use super::{Object, alone, call, read, samples::SAMPLES, write};
+use super::{
+    ID, Object, alone, call, read,
+    samples::{SAMPLES, can_be_alone},
+    write,
+};
 
-/// A text that the game gives.
+/// A text that the game gives, which is empty if there is none.
 pub fn text(text: *const c_char) -> String {
-    // SAFETY: the game's functions give text that ends with a zero.
-    let bytes = unsafe { CStr::from_ptr(text) }.to_bytes();
-    f4_formats::reader::text(bytes).into_owned()
+    f4_formats::reader::text(bytes(text)).into_owned()
 }
 
-/// Types that the game can only read together with others.
-fn is_alone(tag: Tag) -> bool {
-    !matches!(&tag.0, b"DOBJ" | b"NAVI")
+fn bytes<'a>(text: *const c_char) -> &'a [u8] {
+    if text.is_null() {
+        return &[];
+    }
+    // SAFETY: the game's functions give text that ends with a zero, and no test frees it.
+    unsafe { CStr::from_ptr(text) }.to_bytes()
 }
 
 /// The number that the game has in the place of a pointer as long as it has not looked for the form.
@@ -51,27 +55,38 @@ fn forms_have_the_same_parts() {
     const LIST: usize = 0x10;
     const COUNT: usize = 0x18;
 
+    /// Where activators have the kind of water that they are.
+    const WATER: usize = 0x138;
+
     let samples = &*SAMPLES;
     let game = alone();
+    let mut waters = 0;
     let mut found: BTreeMap<&str, usize> = BTreeMap::new();
-    for raw in samples.of(is_alone) {
+    for raw in samples.of(can_be_alone) {
         let theirs = raw.load(&game);
         let Some(ours) = samples.forms.parts(raw.id) else { panic!("{} {} is missing", raw.tag, raw.id) };
         let who = format!("{} {}", raw.tag, raw.id);
         let ask = |address: usize| call!(game, address, fn(Object) -> Object, theirs);
 
+        if raw.tag == Activator::TAG {
+            waters += usize::from(read::<Object>(theirs, WATER) != 0);
+            // It is a number so far.
+            let water = samples.forms.activators.get(raw.id).unwrap().data.water;
+            let kind = water.and_then(|water| samples.records.iter().find(|raw| raw.id == water.id));
+            write(theirs, WATER, kind.map_or(0, |kind| kind.load(&game)));
+        }
         let title = text(ask(TITLE) as *const c_char);
-        assert_eq!(ours.title.unwrap_or_default(), title, "{who}");
-        // The game counts bytes, which are those of another code page.
+        assert_eq!(samples.forms.title(raw.id).unwrap_or_default(), title, "{who}");
+        // The game counts bytes, which can be more than the letters.
         let length = call!(game, TITLE_LENGTH, fn(Object) -> u32, theirs) as usize;
-        assert_eq!(length, title.chars().count(), "{who}");
+        assert_eq!(length, bytes(ask(TITLE) as *const c_char).len(), "{who}");
 
         let keywords = ask(KEYWORDS);
         assert_eq!(keywords, ask(KEYWORDS_TOO));
         let keywords = (keywords != 0).then(|| {
-            let ids =
-                (0..read::<u32>(keywords, COUNT) as usize).map(|place| read::<u64>(read(keywords, LIST), place * 8));
-            ids.map(|id| Link::new(FormId(id as u32))).collect::<Vec<_>>()
+            let list = (0..read::<u32>(keywords, COUNT) as usize).map(|place| place * 8);
+            let forms = list.map(|place| read::<Object>(read(keywords, LIST), place));
+            forms.map(|form| Link::new(FormId(read(form, ID)))).collect::<Vec<_>>()
         });
         assert_eq!(ours.keywords.map(<[_]>::to_vec), keywords, "{who}");
 
@@ -82,13 +97,16 @@ fn forms_have_the_same_parts() {
             assert_eq!(model.len(), call!(game, MODEL_LENGTH, fn(Object) -> u32, theirs) as usize, "{who}");
         }
 
+        // For recipes, the game takes another number for the address of what breaks. They are nowhere in the world.
+        let is_recipe = raw.tag == Recipe::TAG;
         let health = match ask(DESTRUCTIBLE) {
+            _ if is_recipe => None,
             0 => None,
             part => Some(read::<Object>(part, 8)).filter(|&data| data != 0).map(|data| read::<u32>(data, 0)),
         };
         assert_eq!(ours.destructible.map(|thing| thing.health), health, "{who}");
         let can_break = ours.destructible.is_some_and(|thing| !thing.stages.is_empty());
-        assert_eq!(can_break, call!(game, CAN_BREAK, fn(Object) -> bool, theirs), "{who}");
+        assert_eq!(can_break, !is_recipe && call!(game, CAN_BREAK, fn(Object) -> bool, theirs), "{who}");
 
         let slot = ours.slot.map(|slot| slot.id);
         assert_eq!(slot, link(ask(SLOT)), "{who}");
@@ -121,7 +139,8 @@ fn forms_have_the_same_parts() {
             *found.entry(name).or_default() += usize::from(is_there);
         }
     }
-    println!("{} forms: {found:?}", samples.records.len());
+    println!("{} forms: {found:?}, {waters} are water", samples.records.len());
+    assert!(waters > 0);
     assert!(found.values().all(|&count| count >= 5), "{found:?}");
 }
 
@@ -153,7 +172,7 @@ fn forms_sound_the_same_when_taken() {
         write(objects, offset, u64::from(sound.id.0));
     }
     let mut usual = 0;
-    for raw in samples.of(is_alone) {
+    for raw in samples.of(can_be_alone) {
         let theirs = raw.load(&game);
         let ask = |address: usize| call!(game, address, fn(Object, bool) -> u64, theirs, true);
         let ours = [samples.forms.pick_up_sound(raw.id), samples.forms.put_down_sound(raw.id)];

@@ -9,6 +9,7 @@ mod marker;
 pub mod parts;
 mod sounds;
 pub mod sources;
+mod title;
 
 use std::{
     cmp::Ordering,

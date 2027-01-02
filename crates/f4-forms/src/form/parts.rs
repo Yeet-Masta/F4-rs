@@ -4,6 +4,8 @@ use crate::{
     FormId, FormType, Forms, Link,
     activator::{Activator, Flora, Furniture, TalkingActivator, Terminal},
     actor_value::ActorValue,
+    body::BodyParts,
+    camera::CameraShot,
     cell::Cell,
     class::Class,
     color::ColorForm,
@@ -26,12 +28,13 @@ use crate::{
     magic::{Enchantment, Ingestible, Ingredient, Magic, MagicEffect, Spell},
     message::Message,
     model::Model,
-    part::Part,
+    part::{Part, Recipe},
     perk::Perk,
     person::Person,
     projectile::Projectile,
     quest::Quest,
     race::Race,
+    shader::EffectShader,
     sound::{Sound, SoundCategory},
     water::Water,
     world::World,
@@ -105,7 +108,9 @@ parts! {
     animation_objects: AnimationObject => |form| shaped(&form.model.model);
     armor: Armor => |form| Parts { model: Some(&form.models[0].model), ..equipment(&form.equipment) };
     art_objects: ArtObject => |form| Parts { keywords: Some(&form.keywords.0), ..shaped(&form.model.model) };
+    body_parts: BodyParts => |form| shaped(&form.skeleton);
     books: Book => |form| Parts { menu_object: form.menu_model.map(|object| object.id), ..item(&form.item) };
+    camera_shots: CameraShot => |form| shaped(&form.model);
     cells: Cell => |form| titled(&form.title);
     classes: Class => |form| titled(&form.title);
     colors: ColorForm => |form| titled(&form.title);
@@ -127,6 +132,7 @@ parts! {
         destructible: form.destructible.as_ref(),
         ..Parts::default()
     };
+    effect_shaders: EffectShader => |form| shaped(&form.model);
     enchantments: Enchantment => |form| magic(&form.magic);
     explosions: Explosion => |form| Parts { model: Some(&form.model), ..titled(&form.title) };
     factions: Faction => |form| titled(&form.title);
@@ -201,6 +207,7 @@ parts! {
     };
     quests: Quest => |form| titled(&form.title);
     races: Race => |form| Parts { keywords: Some(&form.keywords.0), ..titled(&form.title) };
+    recipes: Recipe => |form| Parts { sounds: Some(form.sounds), ..Parts::default() };
     sound_categories: SoundCategory => |form| titled(&form.title);
     spells: Spell => |form| Parts {
         slot: form.slot,

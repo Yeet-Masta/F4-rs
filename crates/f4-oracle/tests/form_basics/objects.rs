@@ -18,7 +18,8 @@ use glam::Vec3;
 
 use super::{Object, alone, call, locked, memory, read, samples::SAMPLES, shared, write};
 
-pub const STAND_INS: [(usize, *const c_void); 3] = [
+pub const STAND_INS: [(usize, *const c_void); 4] = [
+    (0x1_41c9_6fb0, has_no_texture as *const c_void),
     (0x1_4013_7540, file_exists as *const c_void),
     (0x1_4032_3890, model_of_reference as *const c_void),
     (0x1_403f_8540, scale_of_reference as *const c_void),
@@ -32,6 +33,11 @@ static SCALE: AtomicU32 = AtomicU32::new(0);
 
 extern "win64" fn file_exists(path: *const c_char) -> bool {
     *locked(&WANTED) = shared::text(path);
+    false
+}
+
+/// Stands in for what asks the archives for a texture.
+extern "win64" fn has_no_texture(_: Object, _: Object) -> bool {
     false
 }
 

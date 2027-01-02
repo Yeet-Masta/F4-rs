@@ -285,8 +285,8 @@ fn text_finds_the_same_forms() {
             2 => one_of(&mut random, &NAMES).to_uppercase(),
             3 => format!("{number:X}"),
             4 => format!("0x{number:08x}"),
-            5 => format!("{}{:X}", one_of(&mut random, &["", "+", "-", "0X", "00"]), number & 0xFFF),
-            6 => format!("-{:x}", number.wrapping_neg()),
+            // The stand-in for `strtoul` knows no negative numbers, which the tests of `find` have.
+            5 | 6 => format!("{}{:X}", one_of(&mut random, &["", "+", "0X", "00"]), number & 0xFFF),
             _ => one_of(&mut random, &["", "0", "0x", "-", "FFFFFFFFF", "A51 1", "xyz", "A51|", "G51"]),
         };
         let mut text = one_of(&mut random, &spaces) + &form + &one_of(&mut random, &spaces);

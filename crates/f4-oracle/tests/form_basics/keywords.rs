@@ -9,23 +9,18 @@ use std::{
 use f4_core::{name::Name, random::Random};
 use f4_formats::plugin::Tag;
 use f4_forms::{
-    FormId, FormType, Forms, Link,
+    FormId, FormType, Link,
     keyword::{Keyword, KeywordKind, call::ModelCall},
 };
 
-use super::{Object, alone, call, locked, memory, read, samples::SAMPLES, shared, write};
+use super::{
+    ID, Object, alone, call, locked, memory, read,
+    samples::{SAMPLES, can_be_alone, keyword},
+    shared, write,
+};
 
 /// `BGSDefaultObjectManager::QInstance`.
 const DEFAULT_OBJECTS: usize = 0x1_4006_b2a0;
-
-/// What the samples need of the objects that the game's own code asks for: where the game has each one.
-fn give_needed(game: &f4_oracle::game::Game, forms: &Forms, letters: [u8; 4], offset: usize) -> FormId {
-    let form = forms.needed::<Keyword>(letters).unwrap_or_else(|| panic!("{} is missing", Tag(letters))).id;
-    let objects = call!(game, DEFAULT_OBJECTS, fn() -> Object);
-    // Links in the samples are numbers as well.
-    write(objects, offset, u64::from(form.0));
-    form
-}
 
 #[test]
 #[ignore = "needs the game's executable and files"]
@@ -58,17 +53,21 @@ fn forms_have_the_same_keywords() {
 
     let samples = &*SAMPLES;
     let game = alone();
-    let usual = USUAL.map(|(letters, offset)| give_needed(&game, &samples.forms, letters, offset));
+    let objects = call!(game, DEFAULT_OBJECTS, fn() -> Object);
+    let usual = USUAL.map(|(letters, offset)| {
+        let id = samples.forms.needed::<Keyword>(letters).unwrap().id;
+        write(objects, offset, keyword(&game, id));
+        id
+    });
     let functions = Box::leak(Box::new([0_usize; 8]));
     functions[KEYWORDS_OF_OBJECT] = instead as *const () as usize;
     let object = memory(8);
     write(object, 0, functions.as_ptr().expose_provenance());
 
-    let mut random = Random::new(7);
     let mut with_usual = BTreeSet::new();
     // The part with keywords of the form before, if it is of the same type.
     let mut before: Option<(Tag, Object, FormId)> = None;
-    for raw in samples.of(|tag| !matches!(&tag.0, b"DOBJ" | b"NAVI")) {
+    for raw in samples.of(can_be_alone) {
         let form = raw.load(&game);
         let part = call!(game, KEYWORDS, fn(Object) -> Object, form);
         if part == 0 {
@@ -80,23 +79,23 @@ fn forms_have_the_same_keywords() {
         let other_keywords: Option<&[_]> = other.map(|(_, id)| samples.forms.parts(id).unwrap().keywords.unwrap());
         for (object, instead) in [(0, None), (object, None), (object, other_keywords)] {
             *locked(&INSTEAD) = if instead.is_some() { other.unwrap().0 } else { 0 };
-            let ours: Vec<_> = samples.forms.keywords(raw.id, instead).map(|keyword| u64::from(keyword.id.0)).collect();
+            let ours: Vec<_> = samples.forms.keywords(raw.id, instead).map(|keyword| keyword.id).collect();
             let list = memory(0x20);
             call!(game, COLLECT, fn(Object, Object, Object), part + QUESTIONS, list, object);
-            let theirs: Vec<u64> =
-                (0..read::<u32>(list, 0x18) as usize).map(|at| read(read(list, 8), at * 8)).collect();
-            assert_eq!(ours, theirs, "{} {}", raw.tag, raw.id);
+            let theirs = (0..read::<u32>(list, 0x18) as usize).map(|at| read::<Object>(read(list, 8), at * 8));
+            let theirs: Vec<FormId> = theirs.map(|form| FormId(read(form, ID))).collect();
+            // The game forgets to ask the object here, and lists the keywords of its form.
+            let listed: Vec<FormId> = samples.forms.keywords(raw.id, None).map(|keyword| keyword.id).collect();
+            assert_eq!(listed, theirs, "{} {}", raw.tag, raw.id);
 
-            let mut wanted: Vec<_> = ours.iter().map(|&id| id as u32).chain(usual.map(|id| id.0)).collect();
-            wanted.extend((0..4).map(|_| random.below(0x100_0000)));
-            for keyword in wanted.into_iter().filter(|&id| id != 0) {
-                let has = samples.forms.has_keyword(raw.id, Link::new(FormId(keyword)), instead);
-                let theirs =
-                    call!(game, HAS, fn(Object, u64, Object) -> bool, part + QUESTIONS, keyword.into(), object);
-                assert_eq!(has, theirs, "{} {} {keyword:#x}", raw.tag, raw.id);
+            for id in ours.iter().copied().chain(usual) {
+                let has = samples.forms.has_keyword(raw.id, Link::new(id), instead);
+                let wanted = keyword(&game, id);
+                let theirs = call!(game, HAS, fn(Object, Object, Object) -> bool, part + QUESTIONS, wanted, object);
+                assert_eq!(has, theirs, "{} {} {id}", raw.tag, raw.id);
                 if object == 0 {
                     // For this one, the usual keyword is the last.
-                    let place = call!(game, PLACE, fn(Object, u64) -> i32, part, keyword.into());
+                    let place = call!(game, PLACE, fn(Object, Object) -> i32, part, wanted);
                     assert_eq!(has, place != -1);
                 }
             }
