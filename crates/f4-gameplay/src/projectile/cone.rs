@@ -103,8 +103,9 @@ impl Projectile {
         }
         if let Some(key) = contact.struck.key()
             && (is_pushed || moment.surroundings.is_clear(self, way, Some(key)))
+            && self.is_spell
         {
-            self.cast_at(contact, moment.events);
+            moment.events.push(Event::Cast { at: *contact, shows: false });
         }
     }
 

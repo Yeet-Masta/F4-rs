@@ -622,10 +622,10 @@ pub enum Event {
     Pushed(Push),
     /// Its spell reaches something.
     Cast {
-        /// Who or what is reached.
-        on: Option<ReferenceKey>,
-        /// Where.
-        place: Vec3,
+        /// What it reaches, and where.
+        at: Contact,
+        /// Whether that leaves marks and sounds, as a hit does.
+        shows: bool,
     },
     /// It stops, and will be taken away.
     Ended,

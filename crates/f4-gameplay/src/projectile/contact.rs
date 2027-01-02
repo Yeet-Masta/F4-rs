@@ -265,7 +265,7 @@ impl Projectile {
     /// Lets the spell that it carries reach what it met. Gives whether it carries one.
     pub(super) fn cast_at(&self, contact: &Contact, events: &mut Vec<Event>) -> bool {
         if self.is_spell {
-            events.push(Event::Cast { on: contact.struck.key(), place: contact.point });
+            events.push(Event::Cast { at: *contact, shows: !is_zone(contact.layer) });
         }
         self.is_spell
     }
@@ -509,10 +509,15 @@ impl Projectile {
     }
 }
 
+/// Whether a layer is one of places that one goes through.
+fn is_zone(layer: u32) -> bool {
+    matches!(layer, layer::TRIGGER | layer::PROJECTILE_ZONE | layer::GAS)
+}
+
 /// Lets a place that notices things notice that something goes through.
 pub(super) fn trigger(contact: &Contact, key: ReferenceKey, events: &mut Vec<Event>) -> bool {
     let is_trigger = matches!(contact.struck, Struck::Projectile { is_trigger: true, .. })
-        || matches!(contact.layer, layer::TRIGGER | layer::PROJECTILE_ZONE | layer::GAS);
+        || is_zone(contact.layer);
     if is_trigger {
         events.push(Event::Triggered(key));
     }

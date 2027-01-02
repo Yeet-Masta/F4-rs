@@ -266,12 +266,13 @@ impl Projectile {
             }
             _ => {
                 moment.events.push(Event::Stuck { impact, place });
+                // What moves with something goes back to where it hit, without the depth, as the original does it.
+                let own = Transform { rotation: self.rotation(), translation: self.position, scale: 1.0 };
                 self.position = place;
                 if impact.contact.is_movable
                     && let Some(holder) = moment.surroundings.holder(&impact)
                 {
                     self.state |= State::FOLLOWS;
-                    let own = Transform { rotation: self.rotation(), translation: place, scale: 1.0 };
                     self.hold = holder.inverse() * own;
                 }
             }
