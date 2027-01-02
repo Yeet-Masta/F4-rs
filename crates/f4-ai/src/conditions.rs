@@ -3,15 +3,18 @@
 //! [`Scope::holds`] works out whom a condition is about and what its function is asked, and compares the answer.
 //! What the functions know stands elsewhere: whoever has the world implements [`Surroundings`].
 
+use std::borrow::Cow;
+
 use f4_forms::{
     Any, FormId, Forms, Link,
     condition::{Condition, Conditions, Parameter, ParametersAre, Subject, Value},
     global::Global,
     keyword::Keyword,
-    package::{Input, InputValue},
     quest::Quest,
 };
 use f4_world::{ActorKey, ReferenceKey};
+
+use crate::packages::inputs::{self, Inputs};
 
 /// What a parameter of a function is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -72,8 +75,9 @@ pub struct Scope<'a> {
     pub target: Option<ReferenceKey>,
     /// The quest that they belong to, whose aliases they can name.
     pub quest: Option<Link<Quest>>,
-    /// The inputs of the package that they belong to.
-    pub inputs: Option<&'a [Input]>,
+    /// The inputs of the package that they belong to. Those of somebody who does it can be others than its record has,
+    /// such as what they found.
+    pub inputs: Option<Cow<'a, Inputs>>,
     /// The person who does the package, if that is not the subject.
     pub actor: Option<ActorKey>,
     /// Other forms that an entry of a perk is about.
@@ -130,10 +134,12 @@ pub trait Surroundings {
     /// A part of the event for which the quest starts or has started, such as who was killed.
     fn event_member(&self, scope: &Scope<'_>, member: u32) -> Option<ReferenceKey>;
 
-    /// What an input of a package means now: a reference, or the one of a list of objects that is its turn.
+    /// What the input of a package with a number [means now](Inputs::target): a reference, or the one of a list of
+    /// objects that is its turn.
     fn target_of_input(
         &self,
-        input: &Input,
+        inputs: &Inputs,
+        number: u8,
         person: Option<ReferenceKey>,
         quest: Option<Link<Quest>>,
     ) -> Option<ReferenceKey>;
@@ -153,7 +159,8 @@ pub trait Surroundings {
 impl<'a> Scope<'a> {
     /// The scope for conditions of a form, without whom they are about.
     ///
-    /// Answers, quests, packages and scenes belong to a quest. Others have no scope of their own.
+    /// Answers, quests, packages and scenes belong to a quest. Others have no scope of their own. For packages, the
+    /// inputs are those of the record, as for somebody who thinks about whether to begin with it.
     pub fn of(forms: &'a Forms, form: FormId) -> Self {
         let quest = match forms.type_of(form).map(|tag| tag.0).as_ref() {
             Some(b"INFO") => forms
@@ -166,7 +173,7 @@ impl<'a> Scope<'a> {
             Some(b"SCEN") => forms.scenes.get(form).and_then(|scene| scene.data.quest),
             _ => None,
         };
-        let inputs = forms.packages.get(form).map(|package| &*package.data.inputs);
+        let inputs = forms.packages.get(form).map(|package| Cow::Owned(Inputs::from(&package.data)));
         Self { quest, inputs, ..Self::default() }
     }
 
@@ -269,7 +276,7 @@ impl<'a> Scope<'a> {
                 reference(self.target_of_input(parameter.number as u8, self.subject, world))
             }
             (ParametersAre::PackageData, ParameterKind::Number) => {
-                Argument::Number(self.input(parameter.number as u8).map_or(0, |input| number_of(&input.value)))
+                Argument::Number(self.input(parameter.number as u8).map_or(0, number_of))
             }
             // A package has neither text nor forms for functions.
             (ParametersAre::PackageData, ParameterKind::Form | ParameterKind::Text) => Argument::Nothing,
@@ -280,8 +287,8 @@ impl<'a> Scope<'a> {
     }
 
     /// The input of the package with this number.
-    fn input(&self, number: u8) -> Option<&'a Input> {
-        self.inputs?.iter().find(|input| input.number == number)
+    fn input(&self, number: u8) -> Option<&inputs::Value> {
+        self.inputs.as_ref()?.get(number)
     }
 
     /// What the input with this number means for a person, if it is for something that is in the world.
@@ -291,33 +298,36 @@ impl<'a> Scope<'a> {
         person: Option<ReferenceKey>,
         world: &impl Surroundings,
     ) -> Option<ReferenceKey> {
-        let input = self.input(number)?;
-        match input.value {
-            InputValue::Reference(_) | InputValue::Objects(_) => world.target_of_input(input, person, self.quest),
+        match self.input(number)? {
+            inputs::Value::Reference(_) | inputs::Value::Objects(_) => {
+                world.target_of_input(self.inputs.as_ref()?, number, person, self.quest)
+            }
             // Only procedures look for these. The original would take their bytes for something else.
-            InputValue::Target(_)
-            | InputValue::Bool(_)
-            | InputValue::Int(_)
-            | InputValue::Float(_)
-            | InputValue::Place(_)
-            | InputValue::Topic(_) => None,
+            inputs::Value::Target(_)
+            | inputs::Value::Bool(_)
+            | inputs::Value::Int(_)
+            | inputs::Value::Float(_)
+            | inputs::Value::Place(_)
+            | inputs::Value::Area(_)
+            | inputs::Value::Topic(_) => None,
         }
     }
 }
 
 /// The bits of the whole number that a function gets for an input of a package. Only inputs with one number have one.
-fn number_of(input: &InputValue) -> u32 {
+fn number_of(input: &inputs::Value) -> u32 {
     match *input {
-        InputValue::Bool(value) => value.into(),
-        InputValue::Int(value) => value as u32,
+        inputs::Value::Bool(value) => value.into(),
+        inputs::Value::Int(value) => value as u32,
         // What does not fit becomes the lowest number, as in the original.
-        InputValue::Float(value) if value.abs() < 2_147_483_648.0 => value as i32 as u32,
-        InputValue::Float(_) => i32::MIN as u32,
-        InputValue::Place(_)
-        | InputValue::Reference(_)
-        | InputValue::Target(_)
-        | InputValue::Topic(_)
-        | InputValue::Objects(_) => 0,
+        inputs::Value::Float(value) if value.abs() < 2_147_483_648.0 => value as i32 as u32,
+        inputs::Value::Float(_) => i32::MIN as u32,
+        inputs::Value::Place(_)
+        | inputs::Value::Area(_)
+        | inputs::Value::Reference(_)
+        | inputs::Value::Target(_)
+        | inputs::Value::Topic(_)
+        | inputs::Value::Objects(_) => 0,
     }
 }
 
@@ -328,17 +338,19 @@ pub fn halves(number: u32) -> [u16; 2] {
 
 #[cfg(test)]
 mod tests {
+    use std::borrow::Cow;
+
     use f4_forms::{
         FormId, Link,
         condition::{Comparison, Condition, Conditions, Parameter, ParametersAre, Subject, Value},
         global::Global,
         keyword::Keyword,
-        package::{Input, InputValue},
         quest::Quest,
     };
     use f4_world::{ActorKey, Reference, ReferenceKey, References};
 
     use super::{Argument, OtherForms, ParameterKind, Question, Scope, Signature, Surroundings, halves};
+    use crate::packages::inputs::{self, Inputs};
 
     /// The function that says which of the world's references it is asked about, from 1, or 0 for none.
     const WHO: u16 = 1;
@@ -404,7 +416,8 @@ mod tests {
 
         fn target_of_input(
             &self,
-            _: &Input,
+            _: &Inputs,
+            _: u8,
             person: Option<ReferenceKey>,
             _: Option<Link<Quest>>,
         ) -> Option<ReferenceKey> {
@@ -481,14 +494,12 @@ mod tests {
 
     #[test]
     fn inputs_of_a_package_become_whole_numbers() {
-        let input = |number, value| Input { number, value };
-        let inputs = [
-            input(3, InputValue::Int(-4)),
-            input(5, InputValue::Float(-7.9)),
-            input(6, InputValue::Float(1e10)),
-            input(7, InputValue::Bool(true)),
-        ];
-        let scope = Scope { inputs: Some(&inputs), ..Scope::default() };
+        let mut inputs = Inputs::default();
+        inputs.set(3, inputs::Value::Int(-4));
+        inputs.set(5, inputs::Value::Float(-7.9));
+        inputs.set(6, inputs::Value::Float(1e10));
+        inputs.set(7, inputs::Value::Bool(true));
+        let scope = Scope { inputs: Some(Cow::Borrowed(&inputs)), ..Scope::default() };
         for (number, expected) in [(3, -4.0), (5, -7.0), (6, -2_147_483_648.0), (7, 1.0), (8, 0.0), (0x105, -7.0)] {
             let parameter = Parameter { number, ..Parameter::default() };
             let condition = Condition {
