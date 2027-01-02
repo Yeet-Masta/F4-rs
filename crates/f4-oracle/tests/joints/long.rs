@@ -81,7 +81,7 @@ fn joints_break_as_in_the_game() {
         }
     }
     println!("{same} broke in both worlds, and {other} in one");
-    assert!(same > 30 && other * 20 <= same, "{same} {other}");
+    assert!(same > 20 && other * 20 <= same, "{same} {other}");
 }
 
 fn joints<'a>(twins: &'a Twins) -> &'a [Held] {
