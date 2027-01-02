@@ -63,14 +63,15 @@ fn value() -> impl Strategy<Value = Link<ActorValue>> {
         4 => select(pools.map(Known::link).to_vec()),
         2 => select(limbs),
         5 => select(special),
-        1 => Just(Known::CarryWeight.link()),
+        2 => Just(Known::CarryWeight.link()),
+        1 => Just(Known::PerceptionCondition.link()),
         1 => select(all),
     ]
 }
 
 fn act() -> impl Strategy<Value = Act> {
     // Whole numbers meet limits exactly, and the tiny ones are about as small as what the game ignores.
-    let whole = || (-20i8..20).prop_map(|tens| f32::from(tens) * 10.0);
+    let whole = || (-20i8..20, select(vec![1.0, 10.0])).prop_map(|(number, step)| f32::from(number) * step);
     let tiny = || select(vec![0.0001f32, 0.00005, -0.00005, 1.0, -1.0]);
     let amount = || prop_oneof![4 => -200.0f32..200.0, 4 => whole(), 1 => tiny(), 2 => number(), 1 => Just(0.0f32)];
     let layer = select(vec![Layer::Permanent, Layer::Temporary, Layer::Damage, Layer::Damage]);
@@ -128,7 +129,7 @@ fn state() -> impl Strategy<Value = State> {
 
 fn surroundings() -> impl Strategy<Value = World> {
     let perks = prop_oneof![Just((1.0f32, 0.0f32)), (-1.0f32..2.0, -5.0f32..5.0)];
-    let recorded = prop_oneof![2 => Just(0.0f32), 1 => 0.0f32..50.0];
+    let recorded = prop_oneof![1 => Just(0.0f32), 1 => (1u8..6).prop_map(f32::from), 1 => 0.0f32..50.0];
     (state(), recorded, 0.0f32..3.0, 0.0f32..300.0, perks, proptest::option::weighted(0.2, value())).prop_map(
         |(state, recorded, of_race, armor_rating, (factor, bonus), gone)| World {
             state,
@@ -159,10 +160,6 @@ impl Infos {
 
     pub fn by_number(&self, number: usize) -> Option<usize> {
         self.0.iter().find(|(link, _)| link.id.0 as usize == number).map(|(_, address)| *address)
-    }
-
-    pub fn has(&self, value: Link<ActorValue>) -> bool {
-        self.by_number(value.id.0 as usize).is_some()
     }
 
     pub fn all(&self) -> impl Iterator<Item = Link<ActorValue>> {
@@ -419,13 +416,19 @@ fn the_same_changes_give_the_same_values() {
 
     let seen = RefCell::new(BTreeSet::new());
     let config = ProptestConfig::default();
-    let cases = if std::env::var_os("PROPTEST_CASES").is_some() { config.cases } else { 4_000 };
+    let cases = if std::env::var_os("PROPTEST_CASES").is_some() { config.cases } else { 6_000 };
     let mut runner = TestRunner::new(ProptestConfig { cases, source_file: Some(file!()), ..config });
     let seed = prop_oneof![Just(0u32), any::<u32>()];
     // Who cannot die falls down if they are hit when they have no health left, which hardly happens by chance.
     let blow = (-2000.0f32..-500.0).prop_map(|by| Act::Change(Layer::Damage, Known::Health.link(), by, false));
+    // Limits are met exactly if only whole numbers add up.
+    let limited = select(vec![Known::Health, Known::ActionPoints, Known::Endurance, Known::Strength]);
+    let layer = select(vec![Layer::Permanent, Layer::Damage, Layer::Damage, Layer::Damage]);
+    let whole = (layer, limited, -13i8..8, select(vec![1.0, 10.0]))
+        .prop_map(|(layer, known, by, step)| Act::Change(layer, known.link(), f32::from(by) * step, false));
     let acts = prop_oneof![
-        5 => proptest::collection::vec((act(), value()), 1..25),
+        4 => proptest::collection::vec((act(), value()), 1..25),
+        2 => proptest::collection::vec((whole, value()), 1..25),
         1 => proptest::collection::vec((blow, value()), 2..4),
     ];
     let result = runner.run(&(seed, surroundings(), acts), |(seed, surroundings, acts)| {

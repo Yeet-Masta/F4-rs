@@ -9,8 +9,8 @@ use f4_ai::{
 use f4_core::random::Random;
 use f4_formats::plugin::Tag;
 use f4_forms::{
-    FormId, Link,
-    perk::{Operand, Perk, PerkChange, PerkEffect, PerkOperation},
+    FormId, Forms, Link,
+    perk::{Operand, Perk, PerkChange, PerkEffect, PerkEntry, PerkOperation},
 };
 use f4_oracle::{
     game::{Game, game},
@@ -330,17 +330,59 @@ proptest! {
             prop_assert_eq!(few.map(|perk| loaded.rank(perk)), few.map(|perk| perks.rank(perk)));
         }
     }
+}
 
+/// What can be done with an operand. Few entries of the plugins do the rarer things.
+fn operations(operand: Option<&Operand>) -> &'static [PerkOperation] {
+    match operand {
+        Some(Operand::Number(_)) => &[PerkOperation::Set, PerkOperation::Add, PerkOperation::Multiply],
+        Some(Operand::Range(..)) => &[PerkOperation::AddRange],
+        Some(Operand::ActorValue(..)) => &[
+            PerkOperation::AddActorValueTimes,
+            PerkOperation::SetToActorValueTimes,
+            PerkOperation::MultiplyByActorValueTimes,
+            PerkOperation::MultiplyByOnePlusActorValueTimes,
+        ],
+        None => &[PerkOperation::MakePositive, PerkOperation::MakeNegative],
+        Some(_) => &[],
+    }
+}
+
+/// Lets the game change a number by an entry, or by nothing that it needs for that.
+fn change_number_there(game: &Game, actor: usize, operation: PerkOperation, entry: Option<usize>, start: f32) -> f32 {
+    const FUNCTION_DATA: usize = 0x18;
+    const ARGUMENTS: u8 = 1;
+    type Execute = unsafe extern "win64" fn(u32, usize, u32, u8, &[*mut f32; 1], usize);
+
+    let mut number = start;
+    // SAFETY: the signature of `BGSEntryPointFunction::ExecuteFunction`, and the place of its data in an entry.
+    unsafe {
+        let data = entry.map_or(0, |entry| *((entry + FUNCTION_DATA) as *const usize));
+        let execute: Execute = game.function(0x1_4056_13f0);
+        execute(operation as u32, actor, 0, ARGUMENTS, &[&raw mut number], data);
+    }
+    number
+}
+
+/// The entries that the game has of a perk.
+fn entries_there(perk: usize, count: usize) -> Vec<usize> {
+    const ENTRIES: usize = 0x68;
+    // SAFETY: a `BGSPerk` has a list of pointers there, whose length is known from the record.
+    (0..count).map(|index| unsafe { *(*((perk + ENTRIES) as *const *const usize)).add(index) }).collect()
+}
+
+/// Lets an entry of the game look at this value.
+fn set_value(entry: usize, value: usize) {
+    const FUNCTION_DATA: usize = 0x18;
+    const ACTOR_VALUE: usize = 0x18;
+    // SAFETY: the data of an entry that looks at a value has a pointer to it there. Before, it is still a number.
+    unsafe { *((*((entry + FUNCTION_DATA) as *const usize) + ACTOR_VALUE) as *mut usize) = value };
+}
+
+proptest! {
     #[test]
     #[ignore = "needs the game's executable and plugins"]
     fn entries_change_numbers(seed: u32, recorded in 0.0f32..50.0, start in number()) {
-        const FUNCTION_DATA: usize = 0x18;
-        const OPERATION: usize = 0x11;
-        const ACTOR_VALUE: usize = 0x18;
-        const ARGUMENTS: u8 = 1;
-        const EXECUTE: usize = 0x1_4056_13f0;
-        type Execute = unsafe extern "win64" fn(u32, usize, u32, u8, &[*mut f32; 1], usize);
-
         let mut game = game();
         actor::prepare(&mut game);
         prepare(&mut game);
@@ -348,65 +390,47 @@ proptest! {
         world().recorded = recorded;
         let world: World = world().clone();
         let infos = Infos::new(&game);
-        let rules = Rules::new(&PLUGINS.forms, tuning(&game, 1));
+        // The values are those that the game itself defines, as it has no others here.
+        let forms = Forms::default();
+        let rules = Rules::new(&forms, tuning(&game, 1));
         let (mut values, mut consequences) = (Values::default(), Vec::new());
         let mut values = rules.values(&mut values, &world, &mut consequences);
-        let all = plugins::links(&PLUGINS.forms.perks);
-        let mut random = Random::new(seed);
-        let perk: Link<Perk> = all[random.below(all.len() as u32) as usize];
-        let address = plugins::form(&game, Tag(*b"PERK"), perk.id).unwrap();
-        for operation in [PerkOperation::MakePositive, PerkOperation::MakeNegative] {
-            let change =
-                PerkChange { place: 0, operation: Some(operation), conditions: Vec::new(), operand: None, id: 0 };
-            let mut original = start;
-            // SAFETY: the signature of `ExecuteFunction`. These two look at no data.
-            unsafe { game.function::<Execute>(EXECUTE)(operation as u32, made.actor, 0, ARGUMENTS, &[&raw mut original], 0) };
-            prop_assert!(same(change_number(&change, start, |_| 0.0, &mut Random::new(seed)), original));
-        }
-        // SAFETY: a `BGSPerk` has pointers to its entries there.
-        let entries = unsafe { *((address + 0x68) as *const *const usize) };
-        for (index, entry) in PLUGINS.forms.get(perk).unwrap().data.entries.iter().enumerate() {
-            let PerkEffect::Change(change) = &entry.effect else { continue };
-            let is_number = matches!(change.operand, None | Some(Operand::Number(_) | Operand::Range(..)));
-            let value = match change.operand {
-                Some(Operand::ActorValue(Some(value), _)) if infos.has(value) => Some(value),
-                _ => None,
-            };
-            if !is_number && value.is_none() {
-                continue;
-            }
-            // Few entries of the plugins do the rarer things, so each does all that its operand fits.
-            let operations: &[PerkOperation] = match change.operand {
-                Some(Operand::Number(_)) => &[PerkOperation::Set, PerkOperation::Add, PerkOperation::Multiply],
-                Some(Operand::ActorValue(..)) => &[
-                    PerkOperation::AddActorValueTimes,
-                    PerkOperation::SetToActorValueTimes,
-                    PerkOperation::MultiplyByActorValueTimes,
-                    PerkOperation::MultiplyByOnePlusActorValueTimes,
-                ],
-                _ => change.operation.as_slice(),
-            };
-            for &operation in operations {
-            // SAFETY: the signature of `BGSEntryPointFunction::ExecuteFunction`, and the places of its data in the
-            // entry. The link to the value is still a number.
-            let original = unsafe {
-                let entry = *entries.add(index);
-                let data = *((entry + FUNCTION_DATA) as *const usize);
-                if let Some(value) = value {
-                    *((data + ACTOR_VALUE) as *mut usize) = infos.of(value);
-                }
-                prop_assert_eq!(change.operation.map(|operation| operation as u8), Some(*((entry + OPERATION) as *const u8)));
-                let mut number = start;
+        let mut compare = |change: &PerkChange, entry| {
+            for &operation in operations(change.operand.as_ref()) {
+                let change = PerkChange { operation: Some(operation), ..change.clone() };
+                let ours = change_number(&change, start, |value| values.now(value), &mut Random::new(seed));
                 game.random(seed);
-                type Execute = unsafe extern "win64" fn(u32, usize, u32, u8, &[*mut f32; 1], usize);
-                let execute: Execute = game.function(0x1405613f0);
-                execute(operation as u32, made.actor, 0, ARGUMENTS, &[&raw mut number], data);
-                number
-            };
-            let change = PerkChange { operation: Some(operation), ..change.clone() };
-            let ours = change_number(&change, start, |value| values.now(value), &mut Random::new(seed));
-            prop_assert!(same(ours, original), "{change:?}: {ours} here, {original} in the game");
+                let original = change_number_there(&game, made.actor, operation, entry, start);
+                prop_assert!(same(ours, original), "{change:?}: {ours} here, {original} in the game");
             }
+            Ok(())
+        };
+        compare(&PerkChange { place: 0, operation: None, conditions: Vec::new(), operand: None, id: 0 }, None)?;
+
+        // Few perks look at actor values, so half of the time it is one of those.
+        let looks = |entry: &PerkEntry| {
+            matches!(&entry.effect, PerkEffect::Change(PerkChange { operand: Some(Operand::ActorValue(..)), .. }))
+        };
+        let entries_of = |perk: Link<Perk>| &PLUGINS.forms.get(perk).unwrap().data.entries;
+        let (looking, others): (Vec<_>, Vec<_>) =
+            plugins::links(&PLUGINS.forms.perks).into_iter().partition(|&perk| entries_of(perk).iter().any(looks));
+        prop_assert!(!looking.is_empty());
+        let all = if seed.is_multiple_of(2) { looking } else { others };
+        let mut random = Random::new(seed);
+        let perk = all[random.below(all.len() as u32) as usize];
+        // All of them look at values of plugins. One of the game stands for those.
+        let known: Vec<_> = infos.all().collect();
+        let value = known[random.below(known.len() as u32) as usize];
+
+        let there = entries_there(plugins::form(&game, Tag(*b"PERK"), perk.id).unwrap(), entries_of(perk).len());
+        for (entry, there) in entries_of(perk).iter().zip(there) {
+            let PerkEffect::Change(change) = &entry.effect else { continue };
+            let mut change = change.clone();
+            if let Some(Operand::ActorValue(link, _)) = &mut change.operand {
+                *link = Some(value);
+                set_value(there, infos.of(value));
+            }
+            compare(&change, Some(there))?;
         }
     }
 }
