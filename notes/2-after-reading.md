@@ -88,7 +88,7 @@ On four cores, the whole suite took 3 min 53 s before, and takes 2 min 29 s now 
 
 ## The ledger
 
-455 rows: 387 `ported`, 68 `dropped`. Of the 557 of the slice, 46 were closed by others, and 56 stay open:
+455 rows: 387 `ported`, 68 `dropped`. Of the 557 of the slice, 47 were closed by others, and 55 stay open:
 
 | Open | How many | For |
 |---|---|---|
@@ -98,7 +98,7 @@ On four cores, the whole suite took 3 min 53 s before, and takes 2 min 29 s now 
 | Soul gems, shouts, words, eyes, menu icons, old scripts | 13 | Nobody: none of the seven plugins has such a record |
 | Tints of races and `TESRace::InitItemImpl` | 9 | `looks` and races |
 | Locations, default objects | 3 | `2-places` and `2-form-basics`. They need references and all types |
-| The rest: `OLD_PART_DATA` (old bodies), textures from materials, lists of weathers, loaders of cells, callbacks of scenes and quests, a link of terminals that `main` has opened again | 7 | The slices of their files |
+| The rest: `OLD_PART_DATA` (old bodies), textures from materials, lists of weathers, loaders of cells, callbacks of scenes and quests | 6 | The slices of their files |
 
 `cargo xtask mark -` with these lines (tabs between the three parts). `V` is `crates/f4-oracle/tests/record_values`.
 
