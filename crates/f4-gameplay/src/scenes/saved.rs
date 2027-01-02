@@ -95,7 +95,7 @@ impl Performance {
         let kind = match &self.plan.actions[place].kind {
             ActionKind::Speech(_) => scene::ActionKind::Dialogue(scene::Dialogue {
                 loop_timer: state.pause,
-                input_layer: Some(place).filter(|_| state.deed.forbids_fighting).and_then(input_layer).unwrap_or(NONE),
+                input_layer: state.deed.forbids_fighting.then(|| input_layer(place)).flatten().unwrap_or(NONE),
             }),
             ActionKind::Packages(_) => scene::ActionKind::Packages(u32::try_from(state.deed.package).unwrap_or(NONE)),
             ActionKind::Timer(_) => scene::ActionKind::Timer(scene::Timer {

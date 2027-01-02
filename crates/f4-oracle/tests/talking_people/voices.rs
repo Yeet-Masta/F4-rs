@@ -153,6 +153,54 @@ fn do_theirs(stage: &Stage, person: &Person, deed: Deed) -> bool {
     true
 }
 
+/// Does something to our speaker, and gives whether that was possible.
+fn do_ours(ours: &mut Speaker, on: &mut Around2<'_, Backstage>, deed: Deed) -> bool {
+    match deed {
+        Deed::Nothing | Deed::ComeBack => true,
+        Deed::Say { answer, is_order } => {
+            let reason = if is_order { Reason::Order } else { Reason::Topic };
+            ours.say(on, answer, None, reason)
+        }
+        Deed::SaySoon { what, answer } => {
+            on.performer.chosen = Some(answer);
+            ours.say_soon(on, Waiting { what, speaker: None, listener: None });
+            true
+        }
+        Deed::Stop { is_forced } => {
+            ours.stop(on, is_forced);
+            true
+        }
+        Deed::Fade => {
+            ours.fade(on);
+            true
+        }
+        Deed::StartVoice => {
+            ours.start_voice(on);
+            true
+        }
+        Deed::TalkWithPlayer(is_with_player) => {
+            ours.set_with_player(is_with_player);
+            true
+        }
+        Deed::MakeSmallTalk => {
+            ours.make_small_talk();
+            true
+        }
+        Deed::SkipRest => {
+            ours.skip_rest();
+            true
+        }
+        Deed::Settle => {
+            ours.settle();
+            true
+        }
+        Deed::MoveAway => {
+            ours.move_away(on);
+            true
+        }
+    }
+}
+
 /// Lets a frame go by, as `Actor::Process` and `Actor::UpdateAnimation` do.
 fn update_theirs(game: &Game, person: &Person) {
     const NEAR: usize = 0x10;
@@ -234,56 +282,12 @@ fn live(
 
         let performer = &mut backstage;
         let mut on = Around2 { forms, memory: &mut *memory, settings, around, body, performer };
-        let can = match deed {
-            Deed::Nothing => true,
-            Deed::Say { answer, is_order } => {
-                let reason = if is_order { Reason::Order } else { Reason::Topic };
-                ours.say(&mut on, answer, None, reason)
-            }
-            Deed::SaySoon { what, answer } => {
-                on.performer.chosen = Some(answer);
-                ours.say_soon(&mut on, Waiting { what, speaker: None, listener: None });
-                true
-            }
-            Deed::Stop { is_forced } => {
-                ours.stop(&mut on, is_forced);
-                true
-            }
-            Deed::Fade => {
-                ours.fade(&mut on);
-                true
-            }
-            Deed::StartVoice => {
-                ours.start_voice(&mut on);
-                true
-            }
-            Deed::TalkWithPlayer(is_with_player) => {
-                ours.set_with_player(is_with_player);
-                true
-            }
-            Deed::MakeSmallTalk => {
-                ours.make_small_talk();
-                true
-            }
-            Deed::SkipRest => {
-                ours.skip_rest();
-                true
-            }
-            Deed::Settle => {
-                ours.settle();
-                true
-            }
-            Deed::MoveAway => {
-                ours.move_away(&mut on);
-                true
-            }
-            Deed::ComeBack => {
-                *on.performer = Backstage::new(life ^ frame << 12);
-                on.performer.begin_frame(frame, seconds);
-                on.performer.is_in_earshot = in_earshot;
-                true
-            }
-        };
+        if let Deed::ComeBack = deed {
+            *on.performer = Backstage::new(life ^ frame << 12);
+            on.performer.begin_frame(frame, seconds);
+            on.performer.is_in_earshot = in_earshot;
+        }
+        let can = do_ours(&mut ours, &mut on, deed);
         if let Deed::ComeBack = deed {
             person.come_back(&stage.game, on.performer.clone(), body, around);
         }
@@ -318,6 +322,7 @@ fn live(
 }
 
 /// Both sides must have done the same, and be in the same state.
+#[expect(clippy::too_many_arguments, reason = "half of them only say where a difference is")]
 #[track_caller]
 fn compare(
     game: &Game,

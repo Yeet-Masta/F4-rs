@@ -252,7 +252,7 @@ mod stand_ins {
         true
     }
 
-    pub extern "win64" fn play_sound<'a>(_: usize, handle: &'a mut u32, sound: usize, _: bool) -> &'a mut u32 {
+    pub extern "win64" fn play_sound(_: usize, handle: &mut u32, sound: usize, _: bool) -> &mut u32 {
         *handle = new_sound();
         cue(Cue::PlaySound(link_of(sound).unwrap()));
         handle

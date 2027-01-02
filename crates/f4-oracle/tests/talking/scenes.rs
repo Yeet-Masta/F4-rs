@@ -572,6 +572,12 @@ impl Both {
         let form = load_scene(stage, plugins, scene);
         // SAFETY: the signature is that of `BGSScene::CopyInheritedPhasesAndActions`.
         unsafe { stage.game.function::<OnScene>(0x1_4058_ca40)(form.address) };
+        if plan.is_small_talk {
+            // The game does this when it links quests for small talk.
+            const IS_SMALL_TALK: u32 = 1 << 5;
+            // SAFETY: the place and type are those of the flags of a scene.
+            unsafe { put(&form, SCENE_STATE, form.get::<u32>(SCENE_STATE) | IS_SMALL_TALK) };
+        }
         world.number(&plan.conditions, form.address + CONDITIONS);
         // SAFETY: as in `actions`.
         let phases = unsafe { form.array::<usize>(PHASES) };
@@ -795,7 +801,11 @@ fn interfere(both: &mut Both, stage: &Stage, plugins: &Plugins) {
                 stage,
                 plugins,
                 |ours, director| {
-                    if is_over { ours.calm(director, actor, by) } else { ours.disturb(actor, by) }
+                    if is_over {
+                        ours.calm(director, actor, by);
+                    } else {
+                        ours.disturb(actor, by);
+                    }
                 },
                 // SAFETY: those of `GetSceneProgressionType` and `EvaluateProgressionFlag`.
                 |game, form| unsafe {

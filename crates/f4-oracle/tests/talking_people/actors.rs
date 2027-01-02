@@ -1135,6 +1135,7 @@ pub const LAYER: u32 = 77;
 const DONE_STEP: u32 = 1;
 
 /// All functions of the game that have a stand-in. Those in the tables of references are in [`table`].
+#[expect(clippy::too_many_lines, reason = "one line for each function")]
 pub fn stand_ins() -> Vec<(usize, *const c_void)> {
     vec![
         (0x1_405d_cf60, stand_ins::member as *const c_void),

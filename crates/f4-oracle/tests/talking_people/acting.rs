@@ -325,7 +325,7 @@ impl Both<'_> {
             let form = &self.others.iter().find(|(other, _)| *other == scene).unwrap().1;
             // SAFETY: the places and types are those of `BGSScene`.
             unsafe {
-                assert_eq!((form.get::<u32>(NEXT_PHASE), form.get::<u32>(SCENE_STATE) & 1), (u32::from(phase), 1))
+                assert_eq!((form.get::<u32>(NEXT_PHASE), form.get::<u32>(SCENE_STATE) & 1), (u32::from(phase), 1));
             };
             if let Some(other) = self.scenes.get_mut(&scene) {
                 other.start_in(usize::from(phase));
@@ -362,7 +362,7 @@ impl Both<'_> {
         for (&answer, &result) in &results {
             assert_eq!(self.persuading.result(Link::new(FormId(answer))), Some(result == 1), "{id}, frame {frame}");
         }
-        let reward = Some(Link::new(FormId(tried))).filter(|_| has_reward && results.get(&tried) == Some(&1));
+        let reward = (has_reward && results.get(&tried) == Some(&1)).then(|| Link::new(FormId(tried)));
         assert_eq!(self.persuading.clone().take_reward(), reward, "{id}, frame {frame}");
     }
 }
@@ -682,7 +682,7 @@ fn interfere(both: &mut Both<'_>, stage: &Stage, seed: u32, frame: u32) {
                 |ours, director| ours.restart_actor(director, number, seconds),
                 // SAFETY: the signature is that of `BGSScene::RestartActiveActionForAlias`.
                 |game, form| unsafe {
-                    game.function::<unsafe extern "win64" fn(usize, u32)>(RESTART)(form.address, number)
+                    game.function::<unsafe extern "win64" fn(usize, u32)>(RESTART)(form.address, number);
                 },
             );
         }

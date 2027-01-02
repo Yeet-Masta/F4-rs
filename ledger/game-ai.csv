@@ -7383,7 +7383,7 @@ address,status,rust_path,note
 0x140d73bf0,todo,,
 0x140d73c00,todo,,
 0x140d73d30,todo,,
-0x140d73d50,todo,,
+0x140d73d50,ported,f4_gameplay::talking::speaker::Speaker::is_talking,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140d73d80,todo,,
 0x140d73dd0,todo,,
 0x140d73df0,todo,,
@@ -7466,7 +7466,7 @@ address,status,rust_path,note
 0x140d7a290,ported,f4_ai::values::actor::ActorValues::part_left,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140d7a310,ported,f4_ai::values::actor::ActorValues::part_of_health,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140d7a370,todo,,
-0x140d7a4e0,todo,,
+0x140d7a4e0,ported,f4_gameplay::talking::speaker::Speaker::percent_done,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140d7a520,todo,,
 0x140d7a550,dropped,,nothing in the executable refers to it
 0x140d7a580,todo,,
@@ -7697,12 +7697,12 @@ address,status,rust_path,note
 0x140d911d0,todo,,
 0x140d91210,todo,,
 0x140d91410,todo,,
-0x140d92090,todo,,
+0x140d92090,ported,f4_gameplay::talking::speaker::Speaker::speak,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140d928f0,todo,,
-0x140d92c60,todo,,
+0x140d92c60,ported,f4_gameplay::talking::speaker::Speaker::take_step,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140d93b00,todo,,
 0x140d93bf0,todo,,
-0x140d93cd0,todo,,
+0x140d93cd0,ported,f4_gameplay::talking::speaker::Speaker::move_with,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140d94090,todo,,
 0x140d94180,todo,,
 0x140d94650,todo,,
@@ -7900,8 +7900,8 @@ address,status,rust_path,note
 0x140da8ba0,todo,,
 0x140da8e60,todo,,
 0x140da8e80,todo,,
-0x140da8ed0,todo,,
-0x140da9400,todo,,
+0x140da8ed0,ported,f4_gameplay::talking::speaker::Speaker::stop,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
+0x140da9400,ported,f4_gameplay::talking::speaker::Speaker::fade,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140da9580,todo,,
 0x140da95e0,todo,,
 0x140da9640,todo,,
@@ -7912,7 +7912,7 @@ address,status,rust_path,note
 0x140da9970,todo,,
 0x140da99e0,todo,,
 0x140da9ab0,todo,,
-0x140da9af0,todo,,
+0x140da9af0,ported,f4_gameplay::talking::speaker::Speaker::let_time_pass,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140daa180,todo,,
 0x140daa230,todo,,
 0x140daa2c0,ported,f4_ai::detection::knowledge::Detection::find,untested: one field of what it finds
@@ -9320,7 +9320,7 @@ address,status,rust_path,note
 0x140deb790,dropped,,nothing in the executable refers to it
 0x140deb7a0,dropped,,nothing in the executable refers to it
 0x140deb7b0,todo,,
-0x140deb7c0,todo,,
+0x140deb7c0,dropped,,"a field of talking::Speaker, Performer or Body"
 0x140deb7d0,dropped,,nothing in the executable refers to it
 0x140deb7f0,dropped,,nothing in the executable refers to it
 0x140deb800,dropped,,nothing in the executable refers to it
@@ -9436,7 +9436,7 @@ address,status,rust_path,note
 0x140df0180,dropped,,nothing in the executable refers to it
 0x140df01a0,dropped,,nothing in the executable refers to it
 0x140df01c0,dropped,,nothing in the executable refers to it
-0x140df0260,todo,,
+0x140df0260,dropped,,"a field of talking::Speaker, Performer or Body"
 0x140df0270,dropped,,nothing in the executable refers to it
 0x140df0280,dropped,,nothing in the executable refers to it
 0x140df0290,todo,,
@@ -10761,7 +10761,7 @@ address,status,rust_path,note
 0x140e2a9e0,todo,,
 0x140e2aa10,todo,,
 0x140e2aa30,todo,,
-0x140e2aaa0,todo,,
+0x140e2aaa0,ported,f4_gameplay::talking::speaker::Speaker::say,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140e2ad80,todo,,
 0x140e2adb0,todo,,
 0x140e2add0,todo,,
@@ -10771,8 +10771,8 @@ address,status,rust_path,note
 0x140e2aff0,todo,,
 0x140e2b010,todo,,
 0x140e2b400,todo,,
-0x140e2b7b0,todo,,
-0x140e2b7d0,todo,,
+0x140e2b7b0,dropped,,"a field of talking::Speaker, Performer or Body"
+0x140e2b7d0,dropped,,"a field of talking::Speaker, Performer or Body"
 0x140e2b7f0,todo,,
 0x140e2b830,todo,,
 0x140e2b850,todo,,
@@ -10935,15 +10935,15 @@ address,status,rust_path,note
 0x140e35eb0,ported,f4_ai::faces::Face::return_in,crates/f4-oracle/tests/faces_move/faces.rs::emotions_of_the_moment_end
 0x140e35ed0,dropped,,nothing in the executable refers to it
 0x140e35ef0,ported,f4_ai::faces::Face::returns_now,crates/f4-oracle/tests/faces_move/faces.rs::emotions_of_the_moment_end
-0x140e35f60,todo,,
-0x140e35f80,todo,,
-0x140e35fb0,todo,,
-0x140e35fd0,todo,,
+0x140e35f60,dropped,,"a field of talking::Speaker, Performer or Body"
+0x140e35f80,dropped,,"a field of talking::Speaker, Performer or Body"
+0x140e35fb0,dropped,,"a field of talking::Speaker, Performer or Body"
+0x140e35fd0,dropped,,"a field of talking::Speaker, Performer or Body"
 0x140e35ff0,todo,,
 0x140e36080,todo,,
 0x140e360b0,todo,,
 0x140e360d0,todo,,
-0x140e368f0,todo,,
+0x140e368f0,dropped,,"a field of talking::Speaker, Performer or Body"
 0x140e36910,todo,,
 0x140e374c0,todo,,
 0x140e37560,todo,,
@@ -10990,12 +10990,12 @@ address,status,rust_path,note
 0x140e39050,todo,,
 0x140e39070,todo,,
 0x140e39090,todo,,
-0x140e390b0,todo,,
-0x140e390d0,todo,,
-0x140e390f0,todo,,
-0x140e39110,todo,,
-0x140e39130,todo,,
-0x140e39150,todo,,
+0x140e390b0,dropped,,"a field of talking::Speaker, Performer or Body"
+0x140e390d0,dropped,,"a field of talking::Speaker, Performer or Body"
+0x140e390f0,dropped,,"a field of talking::Speaker, Performer or Body"
+0x140e39110,dropped,,"a field of talking::Speaker, Performer or Body"
+0x140e39130,dropped,,"a field of talking::Speaker, Performer or Body"
+0x140e39150,dropped,,"a field of talking::Speaker, Performer or Body"
 0x140e39170,todo,,
 0x140e39250,todo,,
 0x140e39280,todo,,
@@ -11008,8 +11008,8 @@ address,status,rust_path,note
 0x140e398e0,todo,,
 0x140e39910,todo,,
 0x140e39930,dropped,,nothing in the executable refers to it
-0x140e39950,todo,,
-0x140e39980,todo,,
+0x140e39950,dropped,,"a field of talking::Speaker, Performer or Body"
+0x140e39980,dropped,,"a field of talking::Speaker, Performer or Body"
 0x140e399a0,todo,,
 0x140e39b30,todo,,
 0x140e39bb0,todo,,
@@ -11031,17 +11031,17 @@ address,status,rust_path,note
 0x140e3a470,todo,,
 0x140e3a490,todo,,
 0x140e3a4b0,dropped,,nothing in the executable refers to it
-0x140e3a4d0,todo,,
-0x140e3a690,todo,,
+0x140e3a4d0,ported,f4_gameplay::talking::speaker::Speaker::say_waiting,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
+0x140e3a690,ported,f4_gameplay::talking::speaker::Speaker::finish_line,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140e3a750,todo,,
 0x140e3a7b0,todo,,
-0x140e3a7d0,todo,,
-0x140e3a9c0,todo,,
+0x140e3a7d0,ported,f4_gameplay::talking::speaker::Speaker::say_soon,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
+0x140e3a9c0,ported,f4_gameplay::talking::speaker::Speaker::say_what_waits,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140e3aaf0,todo,,
 0x140e3ab10,todo,,
-0x140e3ab30,todo,,
-0x140e3ab70,todo,,
-0x140e3aba0,todo,,
+0x140e3ab30,dropped,,"a field of talking::Speaker, Performer or Body"
+0x140e3ab70,ported,f4_gameplay::talking::speaker::Speaker::skip_rest,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
+0x140e3aba0,dropped,,"a field of talking::Speaker, Performer or Body"
 0x140e3abd0,todo,,
 0x140e3af60,todo,,
 0x140e3b010,todo,,
@@ -11059,7 +11059,7 @@ address,status,rust_path,note
 0x140e3b2b0,todo,,
 0x140e3b2d0,todo,,
 0x140e3b300,todo,,
-0x140e3b320,todo,,
+0x140e3b320,dropped,,"a field of talking::Speaker, Performer or Body"
 0x140e3b340,todo,,
 0x140e3b360,todo,,
 0x140e3b380,todo,,
@@ -11084,8 +11084,8 @@ address,status,rust_path,note
 0x140e3c120,todo,,
 0x140e3c160,todo,,
 0x140e3c1c0,todo,,
-0x140e3c200,todo,,
-0x140e3c250,todo,,
+0x140e3c200,dropped,,"a field of talking::Speaker, Performer or Body"
+0x140e3c250,dropped,,"a field of talking::Speaker, Performer or Body"
 0x140e3c270,todo,,
 0x140e3c2b0,todo,,
 0x140e3c400,todo,,
@@ -11338,7 +11338,7 @@ address,status,rust_path,note
 0x140e49450,dropped,,nothing in the executable refers to it
 0x140e494a0,todo,,
 0x140e49510,dropped,,"who has eyes is known by who has a value of Eyes, and there is no service to sign up at"
-0x140e495d0,todo,,
+0x140e495d0,ported,f4_gameplay::talking::speaker::Speaker::speak,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140e49790,todo,,
 0x140e49f10,todo,,
 0x140e49fc0,todo,,
@@ -11360,8 +11360,8 @@ address,status,rust_path,note
 0x140e4ea40,todo,,
 0x140e50090,todo,,
 0x140e503b0,todo,,
-0x140e51c30,todo,,
-0x140e51fc0,todo,,
+0x140e51c30,ported,f4_gameplay::talking::speaker::Speaker::say,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
+0x140e51fc0,ported,f4_gameplay::talking::speaker::Speaker::perform,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140e52110,todo,,
 0x140e54780,todo,,
 0x140e54a30,todo,,
@@ -11438,7 +11438,7 @@ address,status,rust_path,note
 0x140e63150,todo,,
 0x140e63190,dropped,,nothing in the executable refers to it
 0x140e631c0,todo,,
-0x140e63220,todo,,
+0x140e63220,ported,f4_gameplay::talking::speaker::Speaker::play_sound,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140e634a0,todo,,
 0x140e63520,todo,,
 0x140e63620,todo,,
@@ -12915,8 +12915,8 @@ address,status,rust_path,note
 0x140eb8090,todo,,
 0x140eb81b0,ported,f4_gameplay::dialogue::memory::Memory::is_resting,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_given
 0x140eb82a0,ported,f4_gameplay::dialogue::memory::Memory::wake,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_given
-0x140eb8600,todo,,
-0x140eb86d0,todo,,
+0x140eb8600,ported,f4_gameplay::scenes::persuading::Persuading::set_result,crates/f4-oracle/tests/talking_people/remembered.rs::the_same_lines_are_remembered
+0x140eb86d0,ported,f4_gameplay::scenes::persuading::Persuading::wake,crates/f4-oracle/tests/talking_people/remembered.rs::the_same_lines_are_remembered
 0x140eb89a0,ported,f4_gameplay::dialogue::memory::Memory::add_rumor,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_found_on_occasions
 0x140eb8a10,ported,f4_gameplay::dialogue::memory::Memory::forget_rumors,crates/f4-oracle/tests/talking/lines.rs::the_same_lines_are_chosen_in_scenes
 0x140eb8a30,ported,f4_gameplay::dialogue::memory::Memory::is_rumor,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_found_on_occasions
@@ -12925,8 +12925,8 @@ address,status,rust_path,note
 0x140eb8ac0,todo,,
 0x140eb8b40,todo,,
 0x140eb8ba0,ported,f4_gameplay::progress::level::Progress::set_perk_points,crates/f4-oracle/tests/progress.rs::deeds_and_choices_lead_to_the_same_player
-0x140eb8c00,todo,,
-0x140eb8c20,todo,,
+0x140eb8c00,dropped,,a field of scenes::Persuading
+0x140eb8c20,dropped,,a field of scenes::Persuading
 0x140eb8c50,todo,,
 0x140eb8df0,todo,,
 0x140eb8e40,todo,,
@@ -16995,7 +16995,7 @@ address,status,rust_path,note
 0x140f6f5f0,todo,,
 0x140f6f770,todo,,
 0x140f6f870,todo,,
-0x140f6f980,todo,,
+0x140f6f980,ported,f4_gameplay::talking::speaker::Speaker::start_voice,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140f6fa70,todo,,
 0x140f6fb70,todo,,
 0x140f6fba0,todo,,

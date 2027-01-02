@@ -192,7 +192,7 @@ impl Troupe {
                 Fact::NoProcess | Fact::Dead | Fact::Disabled | Fact::BeingDisabled | Fact::Deleted | Fact::Reanimated
             );
         let is_never = is_never || matches!(fact, Fact::NoProcess) && self.has_talk;
-        !is_never && self.changing(who, fact, frames) % one_of == 0
+        !is_never && self.changing(who, fact, frames).is_multiple_of(one_of)
     }
 
     /// Goes to the next frame, in which some are done with talking.
@@ -234,7 +234,7 @@ impl Troupe {
 
     pub fn seat(&self, who: usize) -> Option<Seat> {
         let dice = self.changing(who, Fact::Seat, 7) / 16;
-        self.is(who, Fact::Seat).then(|| Seat {
+        self.is(who, Fact::Seat).then_some(Seat {
             must_be_left: dice % 2 == 0,
             is_taken: dice / 2 % 4 != 0,
             is_being_entered: dice / 8 % 3 == 0,
@@ -362,7 +362,7 @@ impl Troupe {
     pub fn condition_of_answer(&mut self, condition: &Condition, talk: Talk) -> bool {
         let [speaker, listener] = [talk.speaker, talk.listener].map(|who| who.map(|who| self.places[&who]));
         self.notes.push(Note::Asked(condition.function, speaker, listener));
-        chance(self.seed ^ self.frame / 9 << 12, u32::from(condition.function)) % 6 != 0
+        chance(self.seed ^ (self.frame / 9) << 12, u32::from(condition.function)) % 6 != 0
     }
 
     pub fn can_say(&self, who: usize) -> bool {
@@ -373,7 +373,7 @@ impl Troupe {
 impl Circumstances for Troupe {
     fn is_true(&mut self, condition: &Condition, talk: Talk, _: Option<Link<Quest>>) -> bool {
         match &mut self.world {
-            Some(world) if world.knows(condition) => world.ask(condition),
+            Some(world) if world.numbers.contains_key(&std::ptr::from_ref(condition)) => world.ask(condition),
             _ => self.condition_of_answer(condition, talk),
         }
     }
@@ -559,7 +559,7 @@ impl People for Troupe {
 
 impl Troupe {
     pub fn can_follow_at(&self, who: usize, package: Link<Package>) -> bool {
-        chance(self.seed ^ self.frame / 3 << 8, package.id.0 ^ who as u32) % 3 != 0
+        chance(self.seed ^ (self.frame / 3) << 8, package.id.0 ^ who as u32) % 3 != 0
     }
 }
 

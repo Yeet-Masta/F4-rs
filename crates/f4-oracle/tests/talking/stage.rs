@@ -292,7 +292,8 @@ pub struct World {
     pub talk: Talk,
     /// Whether the speaker is an actor.
     pub speaker_is_actor: bool,
-    numbers: HashMap<*const Condition, u32>,
+    /// The numbers of the conditions that the game has, too.
+    pub numbers: HashMap<*const Condition, u32>,
     pub asked: Vec<u32>,
 }
 
@@ -343,11 +344,6 @@ impl World {
 }
 
 impl World {
-    /// Whether the game has a condition, too.
-    pub fn knows(&self, condition: &Condition) -> bool {
-        self.numbers.contains_key(&ptr::from_ref(condition))
-    }
-
     /// Notes that a condition was asked for, and answers it.
     pub fn ask(&mut self, condition: &Condition) -> bool {
         let number = self.numbers[&ptr::from_ref(condition)];
