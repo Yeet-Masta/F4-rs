@@ -41,11 +41,12 @@ In the viewer, `a_room_looks_the_same_with_joined_meshes` draws a room with the 
 
 | Place | Pixels that differ | By more than 8 steps of 255 |
 |---|---:|---:|
-| The museum of Concord | 51,987 | 150 |
-| Vault 111, where the cryo pods are | 4,011 | 2 |
-| Sanctuary | 28,858 | 137 |
+| The museum of Concord | 59,739 | 36 |
+| Vault 111, where the cryo pods are | 3,139 | 1 |
+| Sanctuary | 90,066 | 287 |
+| The room of the test, `3C0F0` | 37,247 | 416 |
 
-These were drawn before things were joined once more by their look. The test has that in it: in its room, fewer than one byte in 2,000 differs by more than 8 steps.
+These have the textures of the game, which were fetched for them, and are drawn as the program is now. The test wants fewer than one byte in 2,000 to differ by more than 8 steps.
 
 Four facts about the files came out of this:
 
@@ -88,15 +89,15 @@ So this is worth a slice of its own: see the end.
 
 Missed are two in `joined.rs` of the viewer:
 
-- **The line of a palette is used twice**, once in the corners and once by the material. Without textures, palettes have a single color, so no picture shows it here. On a PC with the textures, `a_room_looks_the_same_with_joined_meshes` may.
+- **The line of a palette is used twice**, once in the corners and once by the material. Nothing in the picture of the test has a line of its own. The test over the files looks at the lines in the corners, but not at what the viewer does with them.
 - **Things that one sees through are joined once more too.** No such things are behind each other in the room of the test.
 
 ## Not tested, not known
 
 - **Nothing ran on a graphics card**, and `f4 walk` opened no window.
-- **Textures were missing**, so much was purple. What a palette does to colors was compared as numbers, and not in a picture.
+- **The times under "Measured" are without textures**, which were fetched later. Nobody looked for a picture in which a thing has its own line of a palette.
 - No mod was loaded. Changes by plugins were tested with small ones that were made by hand, and against the game's function. The order in which the original goes through several plugins (points 3 and 4) was read in the C++ and not run.
-- Cells of the add-ons were not compared, as their meshes are in another profile. Their `.csg` files open.
+- Cells of the add-ons were not compared with their things. That each of their joined meshes finds its shapes, `combined_meshes_find_their_shapes` tests.
 - What a joined mesh has for physics (`_Physics.NIF`) is not used. Things keep their own collision.
 - A plugin or loose file that gives a thing **another model or material** is not noticed, as in the original: the joined mesh has the old one.
 - For small plugins (`.esl`), the original puts their place in the load order into the name of the file. We do the same. Whether the editor writes such files was not found out.
