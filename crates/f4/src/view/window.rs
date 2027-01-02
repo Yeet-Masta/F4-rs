@@ -22,7 +22,7 @@ use super::{
 };
 
 /// The game in a window.
-pub struct Walk<'scope, 'env, 'a> {
+pub struct Walk<'scope, 'env, 'a: 'scope> {
     card: &'a Card,
     game: Game,
     viewer: Viewer<'scope, 'env, 'a>,
@@ -103,7 +103,7 @@ impl Pane {
 }
 
 /// A window that gets the next picture of the game.
-struct Front<'f, 'scope, 'env, 'a> {
+struct Front<'f, 'scope, 'env, 'a: 'scope> {
     viewer: &'f mut Viewer<'scope, 'env, 'a>,
     card: &'a Card,
     pane: &'f Pane,

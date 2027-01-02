@@ -8,6 +8,7 @@ use f4_forms::{Link, cell::Cell, inheritance::People, world::World};
 use f4_game::Picture;
 use f4_gameplay::Engine;
 use f4_render::light::Lights;
+#[cfg(test)]
 use f4_world::cells::Place;
 use wgpu::{CommandEncoder, Texture};
 
@@ -16,7 +17,6 @@ use super::{
     canvas::{Canvas, Shot},
     card::Card,
     cells::Around,
-    draw::Things,
     far::Far,
     library::Library,
     load::Game,
@@ -26,7 +26,7 @@ use super::{
 };
 
 /// Everything that is needed to show the game, and what is shown at the moment.
-pub struct Viewer<'scope, 'env, 'a> {
+pub struct Viewer<'scope, 'env, 'a: 'scope> {
     scope: &'scope Scope<'scope, 'env>,
     game: &'a Game,
     card: &'a Card,
@@ -168,9 +168,16 @@ impl<'scope, 'env, 'a: 'scope> Viewer<'scope, 'env, 'a> {
         Ok(())
     }
 
-    /// The cells that one sees now, for tests and measurements.
-    pub fn seen(&self) -> Vec<Place> {
-        self.around.seen().map(|(place, _)| place).collect()
+    /// Waits until everything is ready that the player can see.
+    #[cfg(test)]
+    pub fn wait(&mut self) {
+        self.around.wait();
+    }
+
+    /// How much there is to draw in each cell that one sees.
+    #[cfg(test)]
+    pub fn census(&self) -> Vec<(Place, [usize; 9])> {
+        self.around.seen().map(|(place, scenery)| (place, scenery.census())).collect()
     }
 
     /// What there is to see, in words, and what could not be drawn as it should be.

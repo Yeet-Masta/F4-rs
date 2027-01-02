@@ -395,7 +395,7 @@ impl<'a> Far<'a> {
         pass.set_surroundings(&self.queue, &Surroundings { loaded, camera, shine: Shine::default() });
         let (mut objects, mut count) = (Vec::new(), Count::default());
         for (ShownBlock { amount, is_appearing, .. }, ready) in self.shown() {
-            for Solid { mesh, place, dress, whole } in ready.solid.iter().filter(|solid| !solid.mesh.is_empty()) {
+            for Solid { mesh, place, dress, whole, .. } in ready.solid.iter().filter(|solid| !solid.mesh.is_empty()) {
                 if !f4_render::is_seen(view, mesh, place.into()) {
                     continue;
                 }

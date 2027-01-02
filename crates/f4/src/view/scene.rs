@@ -1,16 +1,15 @@
 //! What there is in a cell, and the light there.
 
-use std::{collections::HashSet, f32::consts::TAU};
+use std::f32::consts::TAU;
 
 use anyhow::{Context, Result};
 use f4_core::maths::Transform;
 use f4_forms::{
     Forms,
     cell::{Cell, CellKind},
-    form::{Form, FormId, Link},
+    form::{Form, Link},
     image::ImageSpace,
     landscape::GroundTexture,
-    placed::{PlacedObject, PlacedPerson},
     sky::Climate,
     water::Water,
     weather::{Weather, WeatherNumbers},
@@ -23,7 +22,6 @@ use f4_render::{
 };
 use f4_scene::{
     cell,
-    distant::LoadedCells,
     grass::Gusts,
     image,
     land::{self, Ground},

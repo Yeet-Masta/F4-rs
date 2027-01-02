@@ -17,6 +17,8 @@ mod scene;
 mod script;
 mod shelf;
 mod sky;
+#[cfg(test)]
+mod tests;
 mod viewer;
 mod waters;
 mod window;
@@ -35,7 +37,7 @@ use f4_forms::{
 use f4_game::{Game as Running, Viewpoint};
 use f4_platform::{input::hardware::Devices, settings::current::CurrentSettings};
 use f4_scene::cell;
-use f4_world::cells::{Place, PlacedThing, square_at};
+use f4_world::cells::{CellRecords, Place, PlacedThing, square_at};
 use glam::Vec2;
 use wgpu::InstanceDescriptor;
 use winit::event_loop::EventLoop;
@@ -44,7 +46,7 @@ use self::{
     card::Card,
     load::{Game, WindowSettings},
     mover::Mover,
-    script::{Haste, Hidden, Keys},
+    script::{Hidden, Keys},
     viewer::{Tools, Viewer},
     window::Walk,
 };
@@ -122,8 +124,11 @@ impl Wish<'_> {
 /// Where visitors of a cell stand that is loaded.
 fn start(running: &Running, place: Place) -> Option<Viewpoint> {
     let cells = &running.engine.cells;
+    // What is always there outside belongs to the world as a whole and not to this cell.
+    let is_own =
+        |thing: &PlacedThing| matches!(place, Place::Room(_)) || thing.flags() & CellRecords::IS_ALWAYS_THERE == 0;
     let things = cells.contents(place).iter().filter_map(|&key| match &**cells.record(key)? {
-        PlacedThing::Object(form) => Some((**form).clone()),
+        thing @ PlacedThing::Object(form) if is_own(thing) => Some((**form).clone()),
         _ => None,
     });
     let (place, angle) = cell::start(&things.collect::<Vec<_>>())?;
@@ -154,7 +159,7 @@ pub fn follow(out: &mut impl Write, wish: &Wish<'_>, script: &Script<'_>) -> Res
     let list = fs::read_to_string(script.keys).with_context(|| script.keys.display().to_string())?;
     let steps = script::read(&list)?;
     hidden(out, wish, |out, running, screen| {
-        let costs = script::follow(&steps, running, screen, (script.pictures, Haste::Usual))?;
+        let costs = script::follow(&steps, running, screen, script.pictures)?;
         writeln!(out, "{costs}")?;
         screen.viewer.report(out)?;
         writeln!(out, "left at {} at {:.1} hours", running.viewpoint, running.calendar.hour)?;

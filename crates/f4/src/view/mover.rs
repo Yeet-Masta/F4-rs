@@ -9,7 +9,7 @@ use f4_core::{
     name::Name,
 };
 use f4_formats::hkx::Packfile;
-use f4_forms::{Link, form::FormId, inheritance::People, placed::PlacedObject};
+use f4_forms::{Link, form::FormId, placed::PlacedObject};
 use f4_game::Viewpoint;
 use f4_platform::files::{Files, in_folder};
 use f4_render::mesh::Mesh;

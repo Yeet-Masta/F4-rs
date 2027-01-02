@@ -10,6 +10,7 @@ use glam::{Vec2, Vec3};
 /// A place and the direction in which one looks from there.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Viewpoint {
+    /// Where the eyes are.
     pub place: Vec3,
     /// The angle from north, clockwise.
     pub heading: f32,

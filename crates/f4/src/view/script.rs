@@ -94,7 +94,7 @@ impl Hardware for Keys {
 }
 
 /// Draws pictures that nobody sees, unless they are asked for.
-pub struct Hidden<'v, 'scope, 'env, 'a> {
+pub struct Hidden<'v, 'scope, 'env, 'a: 'scope> {
     pub viewer: &'v mut Viewer<'scope, 'env, 'a>,
     pub card: &'a Card,
     /// The last picture.
@@ -105,7 +105,7 @@ pub struct Hidden<'v, 'scope, 'env, 'a> {
     frame: Measured,
 }
 
-impl<'v, 'scope, 'env, 'a> Hidden<'v, 'scope, 'env, 'a> {
+impl<'v, 'scope, 'env, 'a: 'scope> Hidden<'v, 'scope, 'env, 'a> {
     /// Nothing is drawn yet.
     pub fn new(viewer: &'v mut Viewer<'scope, 'env, 'a>, card: &'a Card) -> Self {
         let (processor, frame) = (Duration::ZERO, Measured::begin());
@@ -134,23 +134,9 @@ impl Screen for Hidden<'_, '_, '_, '_> {
     }
 }
 
-/// How fast a list is done.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Haste {
-    /// As fast as somebody would play.
-    Usual,
-    /// Without waiting between pictures.
-    Most,
-}
-
-/// Does what a list says, with a fixed number of frames for each second, and says how long they took. Pictures go into
-/// a folder.
-pub fn follow(
-    steps: &[Step],
-    game: &mut Game,
-    screen: &mut Hidden<'_, '_, '_, '_>,
-    (pictures, haste): (&Path, Haste),
-) -> Result<Costs> {
+/// Does what a list says, with a fixed number of frames for each second and as fast as somebody would play. Says how
+/// long they took. Pictures go into a folder.
+pub fn follow(steps: &[Step], game: &mut Game, screen: &mut Hidden<'_, '_, '_, '_>, pictures: &Path) -> Result<Costs> {
     const FRAMES: f32 = 60.0;
     let (mut keys, mut costs) = (Keys::default(), Costs::default());
     for step in steps {
@@ -162,9 +148,7 @@ pub fn follow(
                     game.frame(1.0 / FRAMES, &mut keys, screen)?;
                     let whole = screen.frame.so_far();
                     costs.add(screen.processor, whole, screen.has_arrived);
-                    if haste == Haste::Usual {
-                        thread::sleep(Duration::from_secs_f32(1.0 / FRAMES).saturating_sub(whole));
-                    }
+                    thread::sleep(Duration::from_secs_f32(1.0 / FRAMES).saturating_sub(whole));
                 }
             }
             Step::Look([heading, pitch]) => {

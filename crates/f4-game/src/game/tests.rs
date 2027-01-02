@@ -13,8 +13,8 @@ use f4_forms::{
     load_order::{Plugin, Slot},
 };
 use f4_physics::{
-    Body, BodyKey, BodyState, Bounds, Change as PhysicsChange, Character, CharacterKey, CharacterState, Drive, Event,
-    Hit, Near, Physics, Pose, Ray, Sought, Steering, Sweep, System, SystemKey,
+    BodyKey, BodyState, Bounds, Change as PhysicsChange, Character, CharacterKey, CharacterState, Drive, Event, Hit,
+    Near, Physics, Pose, Ray, Sought, Steering, Sweep, System, SystemKey,
 };
 use f4_platform::{
     input::{
@@ -308,10 +308,13 @@ fn a_menu_stops_time_and_the_player_but_not_the_keys() {
 
 #[test]
 fn cells_come_in_the_frame_after_the_player_moved() {
-    // The grid around the square 0 moves as soon as one is 4,096 from its middle, at 2,048.
-    let mut play = Play::at(6143.0);
+    let mut play = Play::at(2000.0);
     play.frame(&[]);
     assert_eq!((loaded(&play.seen.changes).len(), play.seen.has_arrived), (25, true));
+    // The grid around the square 0 moves as soon as one is 4,096 from its middle, at 2,048.
+    play.game.viewpoint.place.x = 6143.0;
+    play.frame(&[]);
+    assert_eq!(loaded(&play.seen.changes), [[0; 2]; 0]);
     play.frame(&[W, LEFT_SHIFT]);
     assert!(play.seen.viewpoint.place.x > 6144.0);
     assert_eq!((loaded(&play.seen.changes), play.seen.has_arrived), (Vec::new(), false));
@@ -351,7 +354,8 @@ fn a_door_leads_into_a_room_and_out_again() {
 #[test]
 fn who_walks_far_has_the_same_around_them_as_who_begins_there() {
     let mut play = Play::at(2000.0);
-    while play.game.viewpoint.place.x < 26_000.0 {
+    // Beyond the middle of the square 6. Before that, the cells would still be those around the square 5.
+    while play.game.viewpoint.place.x < 26_700.0 {
         play.frame(&[W, LEFT_SHIFT]);
     }
     // One cell comes and one goes in each frame, and there may be some left.

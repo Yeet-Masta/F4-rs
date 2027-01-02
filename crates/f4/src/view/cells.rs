@@ -49,6 +49,17 @@ pub struct Scenery<'a> {
     counts: [usize; 2],
 }
 
+impl Scenery<'_> {
+    /// How much there is to draw of each kind.
+    #[cfg(test)]
+    pub fn census(&self) -> [usize; 9] {
+        let Self { things: Things { solid, clear, effects, lands, waters }, casters, clouds, lamps, masks, .. } = self;
+        let solid = [solid.len(), clear.len(), effects.len(), lands.len(), waters.len()];
+        let [surfaces, panes, effects, lands, waters] = solid;
+        [surfaces, panes, effects, lands, waters, casters.len(), clouds.count(), lamps.len(), masks.len()]
+    }
+}
+
 /// Something in a cell as it is now.
 struct Placed {
     thing: Arc<PlacedThing>,
@@ -84,7 +95,7 @@ struct Job {
 
 /// What others do while the picture goes on.
 enum Task<'a> {
-    Build(Job),
+    Build(Box<Job>),
     /// Takes a cell from the graphics card that is gone, and then forgets what no visit since this one needs.
     PutAway(Option<Box<Scenery<'a>>>, u64),
 }
@@ -149,9 +160,11 @@ impl<'a> Around<'a> {
             match change {
                 Change::Loaded { place, .. } => {
                     self.last_visit += 1;
-                    let (visit, wanted) = (self.last_visit, Arc::default());
-                    let job = Job { is_wanted: Arc::downgrade(&wanted), ..Job::new(*place, visit, engine, view, wind) };
-                    self.cells.insert(*place, Visited { visit, wanted, is_attached: false, scenery: None });
+                    let visit = self.last_visit;
+                    let cell = Visited { visit, wanted: Arc::default(), is_attached: false, scenery: None };
+                    let mut job = Box::new(Job::new(*place, visit, engine, view, wind));
+                    job.is_wanted = Arc::downgrade(&cell.wanted);
+                    self.cells.insert(*place, cell);
                     // Without anybody left to do it, it just never comes.
                     _ = self.tasks.send(Task::Build(job));
                 }
@@ -281,7 +294,7 @@ impl<'a> Workshop<'a> {
             match task {
                 Task::Build(job) if job.is_wanted.strong_count() > 0 => {
                     let (place, visit) = (job.place, job.visit);
-                    let scenery = Box::new(self.build(job, &mut heads));
+                    let scenery = Box::new(self.build(*job, &mut heads));
                     // Nobody wants the result any more once the window is closed.
                     if results.send(Done { place, visit, scenery }).is_err() {
                         break;

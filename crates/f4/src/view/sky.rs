@@ -53,7 +53,7 @@ impl SkyParts {
             let Some(texture) = library.sky_texture(&texture) else { continue };
             stars.push(SkyPart { mesh, place, texture: Some(texture) });
         }
-        let mut square = |half, texture: &Option<String>| {
+        let square = |half, texture: &Option<String>| {
             let texture = library.sky_texture(texture.as_deref()?)?;
             Some(SkyPart {
                 mesh: Arc::new(square(library.device(), half)),
