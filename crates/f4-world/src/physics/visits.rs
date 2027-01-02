@@ -21,7 +21,7 @@ pub trait Visitors {
     /// What a body belongs to, unless that is gone or its model is.
     fn thing_of(&self, body: BodyKey) -> Option<ReferenceKey>;
 
-    /// All bodies of a thing that are in the world, those of its limbs among them.
+    /// The bodies of the model of a thing: of somebody, those of the limbs, and not what they stand with.
     fn bodies_of(&self, thing: ReferenceKey) -> Vec<BodyKey>;
 
     /// Who or what comes in.

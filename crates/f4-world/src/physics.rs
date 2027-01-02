@@ -18,6 +18,8 @@
 mod belts;
 mod center;
 mod commands;
+#[cfg(test)]
+mod device_tests;
 pub mod edge;
 mod flight;
 pub mod impacts;

@@ -23,25 +23,25 @@ use crate::{
     weather::Gusts,
 };
 
-const FRAME: f32 = 1.0 / 60.0;
+pub(super) const FRAME: f32 = 1.0 / 60.0;
 
-fn outside() -> CellPhysics {
+pub(super) fn outside() -> CellPhysics {
     CellPhysics::outside(Layers { collides: [u64::MAX; 64], triggers: 0 }, Vec3::ZERO)
 }
 
 /// Adds a ball of 10 kilograms and half a meter.
-fn ball(physics: &mut CellPhysics, place: Vec3) -> BodyKey {
+pub(super) fn ball(physics: &mut CellPhysics, place: Vec3) -> BodyKey {
     let system = add(physics, place, Motion::Dynamic);
     physics.engine.bodies(system)[0]
 }
 
 /// Adds such a ball, or something flat and a meter thick that never moves.
-fn add(physics: &mut CellPhysics, place: Vec3, motion: Motion) -> SystemKey {
+pub(super) fn add(physics: &mut CellPhysics, place: Vec3, motion: Motion) -> SystemKey {
     let place = Transform { translation: place, ..Transform::IDENTITY };
     physics.engine.add(&System { bodies: vec![body(motion)], joints: Vec::new() }, &place)
 }
 
-fn body(motion: Motion) -> Body {
+pub(super) fn body(motion: Motion) -> Body {
     let shape = match motion {
         Motion::Fixed => Shape::block(Vec3::new(5.0, 5.0, 0.5) * METER),
         _ => Shape::Sphere { center: Vec3::ZERO, radius: 0.5 * METER },
@@ -63,7 +63,7 @@ fn body(motion: Motion) -> Body {
 }
 
 /// One frame of 1/60 second at the usual speed of time, which has a step sooner or later.
-fn go_on(physics: &mut CellPhysics, pace: &mut Pace) -> Steps {
+pub(super) fn go_on(physics: &mut CellPhysics, pace: &mut Pace) -> Steps {
     let steps = pace.begin_frame(FRAME, 1.0);
     physics.update(pace, &steps, &mut [], &mut Vec::new());
     steps
