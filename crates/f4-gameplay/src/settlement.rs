@@ -2,6 +2,7 @@
 
 pub mod building;
 pub mod placement;
+pub mod placing;
 pub mod power;
 pub mod resources;
 pub mod snapping;
