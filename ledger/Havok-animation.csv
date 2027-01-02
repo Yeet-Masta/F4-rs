@@ -59,20 +59,20 @@ address,status,rust_path,note
 0x1418852e0,dropped,,nothing in the executable refers to it
 0x141885310,dropped,,nothing in the executable refers to it
 0x141885380,todo,,
-0x1418853a0,todo,,
+0x1418853a0,ported,f4_animation::pose::Pose::in_model,crates/f4-oracle/tests/animations.rs::bones_are_at_the_same_places_in_the_model
 0x1418853d0,todo,,
 0x141885550,todo,,
 0x141885580,todo,,
 0x141885710,todo,,
 0x141885920,todo,,
 0x141885aa0,todo,,
-0x141885e10,todo,,
-0x141885f30,todo,,
-0x141886090,todo,,
+0x141885e10,ported,f4_animation::pose::Pose::apply,crates/f4-oracle/tests/animations.rs::poses_are_mixed_the_same_way
+0x141885f30,ported,f4_animation::pose::Pose::apply_to_bones,crates/f4-oracle/tests/animations.rs::poses_are_mixed_the_same_way
+0x141886090,ported,f4_animation::pose::Pose::apply,crates/f4-oracle/tests/animations.rs::poses_are_mixed_the_same_way
 0x1418861f0,todo,,
 0x1418863a0,todo,,
 0x141886510,todo,,
-0x141886610,todo,,
+0x141886610,ported,f4_animation::skeleton::Skeleton::find,crates/f4-oracle/tests/animations.rs::bones_have_the_same_names
 0x141886730,todo,,
 0x1418869b0,todo,,
 0x141886ce0,todo,,
@@ -117,7 +117,7 @@ address,status,rust_path,note
 0x141888df0,dropped,,nothing in the executable refers to it
 0x141888e80,dropped,,nothing in the executable refers to it
 0x141888f20,todo,,
-0x141889350,todo,,
+0x141889350,ported,f4_animation::pose::Pose::apply,crates/f4-oracle/tests/animations.rs::poses_are_mixed_the_same_way
 0x141889910,dropped,,nothing in the executable refers to it
 0x141889ac0,todo,,
 0x141889b20,todo,,
@@ -364,7 +364,7 @@ address,status,rust_path,note
 0x14198a550,todo,,
 0x14198a5d0,todo,,
 0x14198a6a0,todo,,
-0x14198a850,todo,,
+0x14198a850,ported,f4_animation::animation::Layer::apply,crates/f4-oracle/tests/animations.rs::poses_are_mixed_the_same_way
 0x14198aa10,dropped,,nothing in the executable refers to it
 0x14198ab10,todo,,
 0x14198ac10,dropped,,nothing in the executable refers to it
@@ -791,48 +791,48 @@ address,status,rust_path,note
 0x141ec4010,todo,,
 0x141ec4070,todo,,
 0x141ec40a0,dropped,,nothing in the executable refers to it
-0x141ec4120,todo,,
-0x141ec4150,todo,,
+0x141ec4120,ported,f4_animation::animation::Animation::tracks,crates/f4-oracle/tests/animations.rs::every_animation_gives_the_same_poses
+0x141ec4150,ported,f4_animation::animation::spline::Spline::transforms,crates/f4-oracle/tests/animations.rs::every_animation_gives_the_same_poses
 0x141ec4740,todo,,
 0x141ec4c20,todo,,
-0x141ec4eb0,todo,,
+0x141ec4eb0,ported,f4_animation::animation::Animation::read,crates/f4-oracle/tests/animations.rs::every_animation_gives_the_same_poses
 0x141ec4ec0,todo,,
 0x141ec4ed0,todo,,
 0x141ec4f60,todo,,
 0x141ec4fb0,dropped,,nothing in the executable refers to it
 0x141ec5450,todo,,
 0x141ec5480,todo,,
-0x141ec55f0,todo,,
-0x141ec5780,todo,,
-0x141ec5930,todo,,
-0x141ec59a0,todo,,
-0x141ec5ad0,todo,,
-0x141ec5e60,todo,,
-0x141ec6250,todo,,
-0x141ec6620,todo,,
-0x141ec6790,todo,,
-0x141ec6900,todo,,
-0x141ec6a70,todo,,
-0x141ec6be0,todo,,
-0x141ec6d50,todo,,
-0x141ec6ec0,todo,,
-0x141ec6f50,todo,,
-0x141ec6ff0,todo,,
-0x141ec7080,todo,,
-0x141ec7120,todo,,
-0x141ec71c0,todo,,
-0x141ec7260,todo,,
-0x141ec72f0,todo,,
-0x141ec7380,todo,,
-0x141ec73d0,todo,,
-0x141ec7420,todo,,
-0x141ec7470,todo,,
-0x141ec74c0,todo,,
-0x141ec7510,todo,,
-0x141ec7560,todo,,
-0x141ec75c0,todo,,
-0x141ec7620,todo,,
-0x141ec7690,todo,,
+0x141ec55f0,ported,f4_animation::animation::spline::Knots::read,crates/f4-oracle/tests/animations.rs::curves_of_all_kinds_give_the_same_poses
+0x141ec5780,ported,f4_animation::animation::spline::Curve::weights,"untested: sampling calls the copies for degree 1, 2 and 3 instead, which are tested"
+0x141ec5930,ported,f4_animation::animation::spline::Curve::weights,crates/f4-oracle/tests/animations.rs::curves_of_all_kinds_give_the_same_poses
+0x141ec59a0,ported,f4_animation::animation::spline::Curve::weights,crates/f4-oracle/tests/animations.rs::curves_of_all_kinds_give_the_same_poses
+0x141ec5ad0,ported,f4_animation::animation::spline::Curve::weights,crates/f4-oracle/tests/animations.rs::curves_of_all_kinds_give_the_same_poses
+0x141ec5e60,ported,f4_animation::animation::spline::VectorTrack::at,crates/f4-oracle/tests/animations.rs::curves_of_all_kinds_give_the_same_poses
+0x141ec6250,ported,f4_animation::animation::spline::VectorTrack::at,crates/f4-oracle/tests/animations.rs::curves_of_all_kinds_give_the_same_poses
+0x141ec6620,ported,f4_animation::animation::spline::RotationTrack::at,crates/f4-oracle/tests/animations.rs::curves_of_all_kinds_give_the_same_poses
+0x141ec6790,ported,f4_animation::animation::spline::RotationTrack::at,crates/f4-oracle/tests/animations.rs::curves_of_all_kinds_give_the_same_poses
+0x141ec6900,ported,f4_animation::animation::spline::RotationTrack::at,crates/f4-oracle/tests/animations.rs::curves_of_all_kinds_give_the_same_poses
+0x141ec6a70,ported,f4_animation::animation::spline::RotationTrack::at,crates/f4-oracle/tests/animations.rs::curves_of_all_kinds_give_the_same_poses
+0x141ec6be0,ported,f4_animation::animation::spline::RotationTrack::at,crates/f4-oracle/tests/animations.rs::curves_of_all_kinds_give_the_same_poses
+0x141ec6d50,ported,f4_animation::animation::spline::RotationTrack::at,crates/f4-oracle/tests/animations.rs::curves_of_all_kinds_give_the_same_poses
+0x141ec6ec0,ported,f4_animation::animation::spline::RotationTrack::at,crates/f4-oracle/tests/animations.rs::curves_of_all_kinds_give_the_same_poses
+0x141ec6f50,ported,f4_animation::animation::spline::RotationTrack::at,crates/f4-oracle/tests/animations.rs::curves_of_all_kinds_give_the_same_poses
+0x141ec6ff0,ported,f4_animation::animation::spline::RotationTrack::at,crates/f4-oracle/tests/animations.rs::curves_of_all_kinds_give_the_same_poses
+0x141ec7080,ported,f4_animation::animation::spline::RotationTrack::at,crates/f4-oracle/tests/animations.rs::curves_of_all_kinds_give_the_same_poses
+0x141ec7120,ported,f4_animation::animation::spline::RotationTrack::at,crates/f4-oracle/tests/animations.rs::curves_of_all_kinds_give_the_same_poses
+0x141ec71c0,ported,f4_animation::animation::spline::RotationTrack::at,crates/f4-oracle/tests/animations.rs::curves_of_all_kinds_give_the_same_poses
+0x141ec7260,ported,f4_animation::animation::spline::Spline::numbers,crates/f4-oracle/tests/animations.rs::every_animation_gives_the_same_poses
+0x141ec72f0,ported,f4_animation::animation::spline::Spline::numbers,crates/f4-oracle/tests/animations.rs::every_animation_gives_the_same_poses
+0x141ec7380,ported,f4_animation::animation::spline::RotationTrack::at,crates/f4-oracle/tests/animations.rs::curves_of_all_kinds_give_the_same_poses
+0x141ec73d0,ported,f4_animation::animation::spline::RotationTrack::at,crates/f4-oracle/tests/animations.rs::curves_of_all_kinds_give_the_same_poses
+0x141ec7420,ported,f4_animation::animation::spline::RotationTrack::at,crates/f4-oracle/tests/animations.rs::curves_of_all_kinds_give_the_same_poses
+0x141ec7470,ported,f4_animation::animation::spline::RotationTrack::at,crates/f4-oracle/tests/animations.rs::curves_of_all_kinds_give_the_same_poses
+0x141ec74c0,ported,f4_animation::animation::spline::RotationTrack::at,crates/f4-oracle/tests/animations.rs::curves_of_all_kinds_give_the_same_poses
+0x141ec7510,ported,f4_animation::animation::spline::RotationTrack::at,crates/f4-oracle/tests/animations.rs::curves_of_all_kinds_give_the_same_poses
+0x141ec7560,ported,f4_animation::animation::spline::VectorTrack::at,crates/f4-oracle/tests/animations.rs::curves_of_all_kinds_give_the_same_poses
+0x141ec75c0,ported,f4_animation::animation::spline::VectorTrack::at,crates/f4-oracle/tests/animations.rs::curves_of_all_kinds_give_the_same_poses
+0x141ec7620,ported,f4_animation::animation::spline::VectorTrack::at,crates/f4-oracle/tests/animations.rs::curves_of_all_kinds_give_the_same_poses
+0x141ec7690,ported,f4_animation::animation::spline::VectorTrack::at,crates/f4-oracle/tests/animations.rs::curves_of_all_kinds_give_the_same_poses
 0x141ec78e0,dropped,,nothing in the executable refers to it
 0x141ec7b80,dropped,,nothing in the executable refers to it
 0x141ec7bc0,dropped,,nothing in the executable refers to it
@@ -896,9 +896,9 @@ address,status,rust_path,note
 0x141f9e460,todo,,
 0x141f9e4d0,dropped,,nothing in the executable refers to it
 0x141f9e5d0,todo,,
-0x141f9ea30,todo,,
-0x141f9eb50,todo,,
-0x141f9f2b0,todo,,
+0x141f9ea30,ported,f4_animation::motion::Motion::at,crates/f4-oracle/tests/animations.rs::actors_move_the_same_way
+0x141f9eb50,ported,f4_animation::motion::Motion::between,crates/f4-oracle/tests/animations.rs::actors_move_the_same_way
+0x141f9f2b0,ported,f4_animation::motion::Motion::duration,crates/f4-oracle/tests/animations.rs::actors_move_the_same_way
 0x141f9f2c0,todo,,
 0x141f9f480,todo,,
 0x141f9f660,dropped,,nothing in the executable refers to it
@@ -934,20 +934,20 @@ address,status,rust_path,note
 0x141fa1d60,todo,,
 0x141fa1d90,todo,,
 0x141fa2110,todo,,
-0x141fa2aa0,todo,,
-0x141fa2ad0,todo,,
+0x141fa2aa0,ported,f4_animation::animation::Animation::tracks,crates/f4-oracle/tests/animations.rs::every_animation_gives_the_same_poses
+0x141fa2ad0,ported,f4_animation::animation::lossless::Lossless::transforms,crates/f4-oracle/tests/animations.rs::every_animation_gives_the_same_poses
 0x141fa2ef0,todo,,
 0x141fa3170,todo,,
 0x141fa3480,todo,,
-0x141fa34d0,todo,,
-0x141fa34e0,todo,,
+0x141fa34d0,ported,f4_animation::animation::Animation::read,crates/f4-oracle/tests/animations.rs::every_animation_gives_the_same_poses
+0x141fa34e0,ported,f4_animation::animation::lossless::Lossless::stored,crates/f4-oracle/tests/animations.rs::every_animation_gives_the_same_poses
 0x141fa36f0,todo,,
 0x141fa3790,todo,,
 0x141fa37e0,dropped,,nothing in the executable refers to it
-0x141fa3810,todo,,
-0x141fa3830,todo,,
-0x141fa3850,todo,,
-0x141fa3870,todo,,
+0x141fa3810,ported,f4_animation::animation::lossless::Frames::source,crates/f4-oracle/tests/animations.rs::every_animation_gives_the_same_poses
+0x141fa3830,ported,f4_animation::animation::lossless::Frames::source,crates/f4-oracle/tests/animations.rs::every_animation_gives_the_same_poses
+0x141fa3850,ported,f4_animation::animation::lossless::Frames::source,crates/f4-oracle/tests/animations.rs::every_animation_gives_the_same_poses
+0x141fa3870,ported,f4_animation::animation::lossless::Frames::source,crates/f4-oracle/tests/animations.rs::every_animation_gives_the_same_poses
 0x141fa3890,todo,,
 0x141fa38d0,todo,,
 0x141fa3910,todo,,
@@ -1109,19 +1109,19 @@ address,status,rust_path,note
 0x141fbe820,dropped,,nothing in the executable refers to it
 0x141fbe920,dropped,,nothing in the executable refers to it
 0x141fbea40,dropped,,nothing in the executable refers to it
-0x141fbeb60,todo,,
+0x141fbeb60,ported,f4_animation::animation::spline::Block::read,crates/f4-oracle/tests/animations.rs::every_animation_gives_the_same_poses
 0x141fbebe0,todo,,
 0x141fbec60,todo,,
 0x141fbeda0,todo,,
 0x141fbf210,todo,,
 0x141fbf380,todo,,
 0x141fbf4d0,todo,,
-0x141fbf4e0,todo,,
-0x141fbf580,todo,,
-0x141fbf6d0,todo,,
-0x141fbfa10,todo,,
-0x141fbfc40,todo,,
-0x141fbfda0,todo,,
+0x141fbf4e0,ported,f4_animation::animation::packed::Packing::unpack,crates/f4-oracle/tests/animations.rs::packed_rotations_are_the_same
+0x141fbf580,ported,f4_animation::animation::packed::Packing::unpack,crates/f4-oracle/tests/animations.rs::packed_rotations_are_the_same
+0x141fbf6d0,ported,f4_animation::animation::packed::Packing::unpack,crates/f4-oracle/tests/animations.rs::packed_rotations_are_the_same
+0x141fbfa10,ported,f4_animation::animation::packed::Packing::unpack,crates/f4-oracle/tests/animations.rs::packed_rotations_are_the_same
+0x141fbfc40,ported,f4_animation::animation::packed::Packing::unpack,crates/f4-oracle/tests/animations.rs::packed_rotations_are_the_same
+0x141fbfda0,ported,f4_animation::animation::packed::Packing::unpack,crates/f4-oracle/tests/animations.rs::packed_rotations_are_the_same
 0x141fbfdb0,todo,,
 0x141fbfdc0,todo,,
 0x141fbfdd0,todo,,

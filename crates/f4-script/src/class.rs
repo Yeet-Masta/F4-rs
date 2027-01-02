@@ -198,8 +198,12 @@ pub(crate) struct Code {
 impl Function {
     /// The name of one of its variables, parameters first.
     pub fn variable_name(&self, index: usize) -> Option<Name> {
-        let locals = if let Body::Script(code) = &self.body { &code.locals[..] } else { &[] };
-        self.parameters.iter().chain(locals).nth(index).map(|&(name, _)| name)
+        self.parameters.iter().chain(self.locals()).nth(index).map(|&(name, _)| name)
+    }
+
+    /// The variables that are no parameters. Only functions in scripts have some.
+    pub fn locals(&self) -> &[(Name, Type)] {
+        if let Body::Script(code) = &self.body { &code.locals } else { &[] }
     }
 
     /// Whether others that call the one can call the other.
