@@ -64,7 +64,7 @@ Two shaders of the original cannot draw at all: `ISMap` and `ISNoise...`. Their 
 
 ## Tests
 
-`crates/f4-oracle/tests/corners/`, 26 tests. With the executable: constants, sizes, groups of threads and the order of steps; places of up to 24 lights over up to 8 pictures; constants of a flare; all constants of screens; rectangles of glass; mixing looks. With the shaders on `llvmpipe`: each pixel of dark corners against a computation from the published method, over three pictures; each pixel of a flare that goes behind a wall and comes back; the color of pixels under each thing that lies over a picture.
+`crates/f4-oracle/tests/corners/`, 26 tests. With the executable: constants, sizes, groups of threads and the order of steps; places of up to 20 lights over up to 7 pictures; constants of a flare; all constants of screens; rectangles of glass; mixing looks. With the shaders on `llvmpipe`: each pixel of dark corners against a computation from the published method, over three pictures; each pixel of a flare that goes behind a wall and comes back; the color of pixels under each thing that lies over a picture.
 
 ### Time
 
