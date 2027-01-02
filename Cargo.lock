@@ -654,6 +654,7 @@ dependencies = [
  "f4-core",
  "f4-formats",
  "glam",
+ "half",
 ]
 
 [[package]]
