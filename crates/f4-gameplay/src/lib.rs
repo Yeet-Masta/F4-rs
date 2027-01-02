@@ -9,5 +9,8 @@
 pub mod crime;
 pub mod engine;
 pub mod factions;
+pub mod hacking;
+pub mod magic;
+pub mod scripts;
 
 pub use engine::Engine;
