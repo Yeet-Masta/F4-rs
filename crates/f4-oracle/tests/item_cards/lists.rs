@@ -175,7 +175,7 @@ pub fn with_references(action: impl FnOnce(&'static Loaded, &Game, Address, Addr
     });
 }
 
-/// The functions that only these tests replace, also those of [`super::held`]. Other tests use the same player without them.
+/// The functions that only these tests replace, also those of [`super::held`] and [`super::quick`]. Other tests use the same player without them.
 pub fn replacements() -> impl Iterator<Item = (usize, *const c_void)> {
     let of_lists = [
         // `AIProcess::GetPlantedExplosive`.
@@ -186,7 +186,7 @@ pub fn replacements() -> impl Iterator<Item = (usize, *const c_void)> {
         // `TESObjectREFR::GetOwner`, for a container.
         (0x1_4047_ed20, nothing as *const c_void),
     ];
-    of_lists.into_iter().chain(super::held::replacements())
+    of_lists.into_iter().chain(super::held::replacements()).chain(super::quick::replacements())
 }
 
 /// An `InventoryUserUIInterface` for the things of somebody.

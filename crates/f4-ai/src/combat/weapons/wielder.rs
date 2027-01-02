@@ -15,7 +15,7 @@ use super::{
     rating::SpellReach,
     slots::Slots,
 };
-use crate::combat::{controller::KeptKey, formulas::Range};
+use crate::combat::{controller::KeptKey, formulas::Range, magic::Arms};
 
 /// How the body of somebody is, as far as weapons mind it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -179,8 +179,8 @@ pub trait Wielder {
     fn knows_enough(&self, spell: Link<Any>) -> bool;
     /// Whether magic has no end, as when somebody rises from the dead for good.
     fn lasts_for_good(&self, object: Object, magic: &Magic) -> bool;
-    /// Whether it is time for magic now.
-    fn should_cast(&self, item: &Item) -> bool;
+    /// Whether it is time for magic now. See [`View::calls_for`](crate::combat::magic::View::calls_for).
+    fn should_cast(&self, item: &Item, arms: &Arms) -> bool;
     /// What a use of magic takes, and from what. Nothing if it is free.
     fn price(&self, item: &Item) -> Option<Price>;
     /// How much they have of an actor value.

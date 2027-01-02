@@ -41,7 +41,8 @@ pub struct Modifications {
 pub struct Attachment {
     /// The part.
     pub part: Option<Link<Part>>,
-    /// Which of the places for such a part it is at.
+    /// Which of several places with the same label it is at. For parts that a collection chooses from, it is their least
+    /// level instead.
     pub index: u8,
     /// Whether the object can also be without it.
     pub is_optional: bool,

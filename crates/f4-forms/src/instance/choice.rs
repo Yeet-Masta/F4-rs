@@ -95,11 +95,8 @@ impl Assembler<'_> {
 
     /// Whether a label forbids what has it, since it has to be named and is not.
     fn is_ruled_out(&self, label: Link<Keyword>, conditions: &Conditions) -> bool {
-        /// The flag of the record of a keyword that counts only if something names it.
-        const IS_RESTRICTED: u32 = 1 << 15;
-
         let Draw { forms, settings, .. } = self.draw;
-        forms.get(label).is_some_and(|label| label.flags & IS_RESTRICTED != 0)
+        forms.get(label).is_some_and(|label| label.flags & Keyword::IS_RESTRICTED != 0)
             && conditions.chance_of(label, forms, settings) == 0
     }
 
@@ -139,6 +136,11 @@ impl Assembler<'_> {
         collecting.remove_loose();
         let found = collecting.found;
         Assembly { template: Some(template), parts: self.ranked(&found, &conditions, tiers, random) }
+    }
+
+    /// How good a part is that is there as a loose item, from 1. `level` is that of the place or of a leveled list.
+    pub fn loose_rank(&self, part: &Form<Part>, level: u32, random: &mut Random) -> u8 {
+        self.rank(part, level, Tiers::default(), false, random)
     }
 
     /// Gives the parts their ranks and their places.
@@ -201,7 +203,7 @@ fn levels(object: Buildable<'_>, template: u16) -> [u8; 2] {
 }
 
 /// At which levels parts are better.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Default)]
 struct Tiers {
     /// The level at which better parts begin.
     start: u8,
@@ -357,8 +359,8 @@ impl<'a> Collecting<'_, 'a> {
     fn chance(&self, part: &Part, collection: &Part) -> Option<u32> {
         let forms = self.assembler.draw.forms;
         let has =
-            |part: &Part, label| labels(&part.fits, KeywordKind::InstantiationFilter, forms).any(|own| own == label);
-        let mut own = labels(&part.fits, KeywordKind::InstantiationFilter, forms);
+            |part: &Part, label| labels(&part.labels, KeywordKind::InstantiationFilter, forms).any(|own| own == label);
+        let mut own = labels(&part.labels, KeywordKind::InstantiationFilter, forms);
         if own.any(|label| self.assembler.is_ruled_out(label, self.conditions)) {
             return Some(0);
         }

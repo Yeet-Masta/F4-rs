@@ -9,7 +9,11 @@ use f4_forms::{
     part::Part,
     quest::Quest,
 };
-use f4_world::{Scale, item::Item, ownership::Ownership};
+use f4_world::{
+    Scale,
+    item::{GivenName, Item, NameSource},
+    ownership::Ownership,
+};
 
 /// Things of one kind that are alike in all that counts.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -175,7 +179,7 @@ impl Particulars {
             && ours.poison == theirs.poison
             && ours.enchantment == theirs.enchantment
             && ours.is_not_to_wear == theirs.is_not_to_wear
-            && ours.name == theirs.name
+            && has_same_name(ours.name.as_ref(), theirs.name.as_ref())
             && self.part_rank == other.part_rank
             && match (&self.assembly, &other.assembly) {
                 (Some(ours), Some(theirs)) => has_same_parts(ours, theirs, comparison, forms),
@@ -184,10 +188,19 @@ impl Particulars {
     }
 }
 
+/// Whether things are called the same. It does not matter whether somebody wrote the name or it comes from their parts.
+fn has_same_name(ours: Option<&GivenName>, theirs: Option<&GivenName>) -> bool {
+    use NameSource::{OfParts, Written};
+    match (ours.map(|name| &name.source), theirs.map(|name| &name.source)) {
+        (Some(Written(ours) | OfParts(ours)), Some(Written(theirs) | OfParts(theirs))) => ours == theirs,
+        _ => ours == theirs,
+    }
+}
+
 /// Whether things are put together in the same way, in whatever order.
 ///
-/// The template does not count in menus. As in the original, a part that is off for now counts as one, but not as the
-/// same one.
+/// The template does not count in menus, but something without any parts and template is never like something with them.
+/// As in the original, a part that is off for now counts as one, but not as the same one.
 fn has_same_parts(ours: &Assembly, theirs: &Assembly, comparison: Comparison, forms: &Forms) -> bool {
     /// The flag of the record of a part that only stands for others.
     const IS_COLLECTION: u32 = 1 << 7;
@@ -199,7 +212,9 @@ fn has_same_parts(ours: &Assembly, theirs: &Assembly, comparison: Comparison, fo
         let mut others = others.parts.iter().filter(is_real).filter(|part| !part.is_disabled);
         others.all(|part| some.parts.contains(part))
     };
+    let is_plain = |assembly: &Assembly| assembly.template.is_none() && assembly.parts.is_empty();
     (comparison == Comparison::InMenus || ours.template == theirs.template)
+        && is_plain(ours) == is_plain(theirs)
         && parts(ours) == parts(theirs)
         && has_all_of(ours, theirs)
         && has_all_of(theirs, ours)

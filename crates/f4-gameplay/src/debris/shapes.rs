@@ -174,7 +174,7 @@ fn add(shape: &Shape, place: &Transform, found: &mut Vec<Solid>) {
             found.push(Solid::new(Form::Ball { radius }, pose, Bounds::around([Vec3::ZERO]).grown(radius)));
         }
         Shape::Capsule { ends, radius } => found.push(Solid::capsule(ends.map(|end| end * scale), radius * scale)),
-        Shape::Convex { points, sides, radius } => add_convex(points, sides, *radius, scale, found),
+        Shape::Convex { points, sides, radius, .. } => add_convex(points, sides, *radius, scale, found),
         Shape::Mesh(mesh) => {
             for part in &mesh.solids {
                 add(&part.shape, &(Transform { scale, ..Transform::IDENTITY } * part.place), found);

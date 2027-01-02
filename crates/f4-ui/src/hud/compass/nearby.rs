@@ -118,7 +118,8 @@ pub struct Surroundings<'a> {
 /// Finds what the compass shows, anew in each frame.
 #[derive(Clone, Debug, Default)]
 pub struct Nearby {
-    markers: Vec<Marker>,
+    /// What there is to show.
+    pub markers: Vec<Marker>,
     /// The numbers of the places that were near in the last frame.
     places: Vec<usize>,
     /// Which place is looked at next, as there are too many for all of them in each frame.
@@ -128,11 +129,6 @@ pub struct Nearby {
 impl Nearby {
     /// How many markers there can be.
     pub const MOST: usize = 48;
-
-    /// What there is to show.
-    pub fn markers(&self) -> &[Marker] {
-        &self.markers
-    }
 
     /// Looks around.
     pub fn update(&mut self, around: &Surroundings<'_>, showing: &Showing, settings: &markers::Settings) {
@@ -285,13 +281,13 @@ mod tests {
         let (mut nearby, around) = (Nearby::default(), Surroundings { places: &places, ..NOTHING });
         let count = |nearby: &mut Nearby| {
             update(nearby, &around);
-            nearby.markers().len()
+            nearby.markers.len()
         };
         assert_eq!([(); 4].map(|()| count(&mut nearby)), [9, 15, 15, 15]);
-        assert_eq!(nearby.markers()[0].distance, 57.0);
+        assert_eq!(nearby.markers[0].distance, 57.0);
         // Somebody who goes inside sees none of them.
         update(&mut nearby, &Surroundings { is_inside: true, ..around });
-        assert!(nearby.markers().is_empty());
+        assert!(nearby.markers.is_empty());
     }
 
     #[test]
@@ -306,8 +302,8 @@ mod tests {
         let quest = QuestTarget { is_followed: true, is_hostile: false, places: vec![place; 10] };
         let (mut nearby, quests) = (Nearby::default(), vec![quest; 3]);
         update(&mut nearby, &Surroundings { quests: &quests, player_marker: Some(target(7.0)), ..NOTHING });
-        assert_eq!(nearby.markers().len(), 21);
-        assert!(nearby.markers()[19].floats && !nearby.markers()[20].floats);
-        assert_eq!(nearby.markers()[20].icon, Icon::PlayerSet);
+        assert_eq!(nearby.markers.len(), 21);
+        assert!(nearby.markers[19].floats && !nearby.markers[20].floats);
+        assert_eq!(nearby.markers[20].icon, Icon::PlayerSet);
     }
 }

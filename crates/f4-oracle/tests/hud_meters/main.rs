@@ -1,9 +1,10 @@
 //! What the meters of the HUD show, against the models of the game's own HUD: whose health, how much radiation and how it
-//! sounds, ammunition, and effects. That the meters themselves look the same is compared in `hud_frame`.
+//! sounds, ammunition, effects, and health that comes back. That the meters themselves look the same is compared in `hud_frame`.
 
 mod ammo;
 mod effects;
 mod exposure;
+mod healing;
 #[path = "../scaleform/objects/player.rs"]
 #[expect(dead_code, reason = "other tests need more of it")]
 mod player;
