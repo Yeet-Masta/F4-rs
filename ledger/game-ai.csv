@@ -12792,7 +12792,7 @@ address,status,rust_path,note
 0x140eb03a0,todo,,
 0x140eb03d0,todo,,
 0x140eb0450,todo,,
-0x140eb06b0,todo,,
+0x140eb06b0,ported,f4_forms::legendary::difficulty_from_setting,crates/f4-oracle/tests/record_values/templates.rs::the_same_templates_are_chosen
 0x140eb06e0,todo,,
 0x140eb07c0,todo,,
 0x140eb07f0,todo,,

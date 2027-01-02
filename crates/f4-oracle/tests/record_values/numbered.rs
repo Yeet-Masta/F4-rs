@@ -173,7 +173,7 @@ impl All {
                 let mut numbers = numbers.to_vec();
                 let owner = numbers.first().and_then(|id| find(u32::from_le_bytes(*id)));
                 if (record.tag, part.tag) == (Race::TAG, Tag(*b"TTEC")) {
-                    data.extend(field(part.tag, &resolve_colors(part.data, record.version, &find)));
+                    data.extend(field(part.tag, &resolve_colors(part.data, record.version, find)));
                     continue;
                 }
                 let links = match (&record.tag.0, &part.tag.0) {
@@ -202,7 +202,7 @@ impl All {
                 };
                 let step = if matches!(&part.tag.0, b"LLKC" | b"PRPS" | b"DNAM") { 2 } else { 1 };
                 for number in numbers[links].iter_mut().step_by(step) {
-                    *number = resolve_link(*number, &find);
+                    *number = resolve_link(*number, find);
                 }
                 data.extend(field(part.tag, &[numbers.as_flattened(), rest].concat()));
             }
@@ -228,6 +228,13 @@ impl All {
         const CAN_CHANGE_FACE: u8 = 2;
 
         let mut random = Random::new(4);
+        // Scars, of which a head can have several. The owner has none.
+        let scars = [(); 3].map(|()| {
+            let id = BUILT_IN + 1 + self.records.len() as u32;
+            let data = [field(Tag(*b"DATA"), &[1]), number_field(b"PNAM", &[5])].concat();
+            self.records.push(Numbered { tag: HeadPart::TAG, id, flags: 0, version: 131, data });
+            id
+        });
         let all_of = |tag: Tag| self.records.iter().filter(move |record| record.tag == tag);
         let originals: Vec<_> = all_of(Race::TAG).map(|record| (record.version, record.data.clone())).collect();
         // A few of each kind, so that some races have several of one.
@@ -252,6 +259,8 @@ impl All {
                     b"MSID" | b"MSM0" | b"MSM1" if !has_sliders => continue,
                     b"DATA" if *version >= 109 && value.len() > FLAGS => value[FLAGS] |= CAN_CHANGE_FACE,
                     b"HEAD" => {
+                        let scar = scars[random.below(scars.len() as u32) as usize];
+                        data.extend(field(part.tag, &scar.to_le_bytes()));
                         // Some more, so that there are several of a kind.
                         for _ in 0..random.below(6) {
                             let part_of_head = parts[random.below(parts.len() as u32) as usize];

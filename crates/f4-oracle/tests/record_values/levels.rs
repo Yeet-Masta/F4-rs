@@ -5,7 +5,7 @@ use std::ffi::c_void;
 use f4_core::random::Random;
 use f4_formats::plugin::Tag;
 use f4_forms::{
-    FormId, FormType, Link,
+    Form, FormId, FormType, Forms, Link,
     cell::Cell,
     levels::{LevelSettings, LevelVariation},
     person::Person,
@@ -34,6 +34,7 @@ use crate::{
 
 /// Where areas have what happened in them: the hours when the player left and came, when it was reset, and the level.
 const ZONE_STATE: usize = 0x38;
+const ZONE_LEVEL: usize = 0x44;
 /// Where all forms have their flags, and the one of those that know all others.
 const FLAGS: usize = 0x10;
 const IS_FINISHED: u32 = 1 << 3;
@@ -380,30 +381,142 @@ fn with_cells_in_worlds(records: &[Numbered], random: &mut Random) -> Vec<u8> {
     records.iter().flat_map(|record| in_group(record, random)).collect()
 }
 
-#[test]
-#[ignore = "needs the game's executable"]
-fn places_are_in_the_same_areas() {
+/// The kinds of extra data for areas and locations.
+const KINDS: [u8; 2] = [0x70, 0x89];
+
+/// Links extra data of these [kinds](KINDS) to forms, where something has such data.
+///
+/// # Safety
+///
+/// There must be an `ExtraDataList` at the address.
+unsafe fn link_extra_data(game: &Game, list: usize, links: [Option<usize>; 2]) {
+    /// Where both kinds have the link.
+    const LINK: usize = 0x18;
+    for (link, kind) in links.into_iter().zip(KINDS) {
+        let Some(link) = link else { continue };
+        // SAFETY: the signature is that of the original, and the caller vouches for the list.
+        let extra = unsafe { game.function::<unsafe extern "win64" fn(usize, u8) -> usize>(0x1_4004_36a0)(list, kind) };
+        write(&GameForm { address: extra }, LINK, link);
+    }
+}
+
+/// Lets the game read the records of [`made_up_places`], and links them as it does when it has read all plugins.
+fn read_places(game: &mut Game, records: &[Numbered], forms: &Forms) -> GameForms {
     const NO_ZONE_PLACE: usize = 0x1_459d_6470;
-    const VARIATION: usize = 0x1_459d_9630;
     const FINISH_ZONE: usize = 0x1_4037_2bd0;
+
+    // Locations look for the worlds of their cells while the game reads them.
+    let worlds = GameForms::load_records(game, &records[..WORLDS.len()], |_| true);
+    let mut game_forms =
+        worlds.with_numbers(game, |game| GameForms::load_records(game, &records[WORLDS.len()..], |_| true));
+    WORLDS.for_each(|id| game_forms.replace(id, &worlds.get(id).unwrap()));
+    let no_zone = game.load_form(EncounterZone::TAG, 131, &[]);
+    game_forms.replace(NO_ZONE.0, &no_zone);
+    // SAFETY: the game has a pointer there.
+    unsafe { *game.global::<usize>(NO_ZONE_PLACE) = no_zone.address };
+
+    let address = |id: Option<FormId>| id.map(|id| game_forms.get(id.0).unwrap().address);
+    let finish = |form: &GameForm| {
+        // SAFETY: all forms have their flags there.
+        write(form, FLAGS, unsafe { form.get::<u32>(FLAGS) } | IS_FINISHED);
+    };
+    for world in &forms.worlds {
+        let theirs = game_forms.get(world.id.0).unwrap();
+        let links = [world.data.encounter_zone.map(|zone| zone.id), world.data.location.map(|place| place.id)];
+        write(&theirs, 0x228, links.map(|link| address(link).unwrap_or(0)));
+        finish(&theirs);
+    }
+    for location in &forms.locations {
+        let parent = address(location.data.parent.map(|parent| parent.id));
+        write(&game_forms.get(location.id.0).unwrap(), 0x50, parent.unwrap_or(0));
+    }
+    game_forms.with_numbers(game, |game| {
+        for id in ZONES {
+            let zone = game_forms.get(id).unwrap();
+            // SAFETY: the signature is that of the original.
+            unsafe { game.function::<unsafe extern "win64" fn(usize)>(FINISH_ZONE)(zone.address) };
+        }
+    });
+    for cell in &forms.cells {
+        let theirs = game_forms.get(cell.id.0).unwrap();
+        let links = [cell.data.encounter_zone.map(|zone| zone.id), cell.data.location.map(|place| place.id)];
+        // SAFETY: cells have their extra data there.
+        unsafe { link_extra_data(game, theirs.get(0x48), links.map(address)) };
+        write(&theirs, 0xc8, address(cell.data.world.map(|world| world.id)).unwrap_or(0));
+        finish(&theirs);
+    }
+    game_forms
+}
+
+thread_local! {
+    /// The cell in which the game saved something that is in none.
+    static SAVED_IN: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// The area and the level that the game finds for somebody.
+fn area_and_level(game: &mut Game, person: &GameForm, is_varied: bool) -> (usize, u16) {
     const ZONE_OF_REFERENCE: usize = 0x1_4047_f420;
     const LEVEL_OF_REFERENCE: usize = 0x1_4047_f570;
-    const ZONE_OF_CELL: usize = 0x1_403b_3420;
-    /// The kinds of extra data for areas and locations, and where both have the link.
-    const KINDS: [u8; 2] = [0x70, 0x89];
-    const LINK: usize = 0x18;
-    const SEEDS: u32 = 20;
     /// Where the table of a reference has the function for the cell in which it was saved.
     const SAVED_IN_FUNCTION: usize = 0x5f0;
-
-    thread_local! {
-        static SAVED_IN: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
-    }
-    extern "win64" fn saved_cell(_: usize) -> usize {
+    extern "win64" fn saved_in(_: usize) -> usize {
         SAVED_IN.get()
     }
 
+    // SAFETY: the signatures are those of the originals.
+    unsafe {
+        let function: usize = GameForm { address: person.get(0) }.get(SAVED_IN_FUNCTION);
+        game.with_replaced(function, saved_in as *const c_void, |game| {
+            let zone = game.function::<unsafe extern "win64" fn(usize) -> usize>(ZONE_OF_REFERENCE);
+            let level = game.function::<unsafe extern "win64" fn(usize, bool) -> u16>(LEVEL_OF_REFERENCE);
+            (zone(person.address), level(person.address, is_varied))
+        })
+    }
+}
+
+/// Puts somebody near a cell, in the game and in the port. `has` says whether they have an area and a location.
+fn put_near(
+    game: &Game,
+    game_forms: &GameForms,
+    cell: &Form<Cell>,
+    (has, person): &([bool; 2], GameForm),
+    random: &mut Random,
+) -> Surroundings {
+    let zone = has[0].then(|| [NO_ZONE.0, ZONES.start + random.below(5)][random.below(2) as usize]);
+    let location = has[1].then(|| LOCATIONS.start + random.below(LOCATIONS.len() as u32));
+    let links = [zone, location].map(|link| link.map(|id| game_forms.get(id).unwrap().address));
+    // SAFETY: references have their extra data there.
+    unsafe { link_extra_data(game, person.get(0x100), links) };
+    // Nothing to the west or the north of the cells with levels, as above. Some are at the edge of a cell.
+    let position = match random.below(3) {
+        0 => [-0.5, -4096.5],
+        1 => [4096.0, -0.25],
+        _ => [random.between(-8192.0, 12000.0), random.between(-12000.0, 8191.0)],
+    };
+    write(person, 0xd0, position);
+    let (has_cell, is_room) = (random.below(3) != 0, cell.data.flags & Cell::IS_ROOM != 0);
+    let their_cell = game_forms.get(cell.id.0).unwrap().address;
+    // The world of things without a cell is that of the one in which the game saved them.
+    SAVED_IN.set(if is_room { 0 } else { their_cell });
+    write(person, 0xb8, if has_cell { their_cell } else { 0 });
+    Surroundings {
+        zone: zone.map(|id| Link::new(FormId(id))),
+        location: location.map(|id| Link::new(FormId(id))),
+        cell: has_cell.then(|| Link::new(cell.id)),
+        world: cell.data.world.filter(|_| !is_room),
+        position,
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn places_are_in_the_same_areas() {
+    const VARIATION: usize = 0x1_459d_9630;
+    const ZONE_OF_CELL: usize = 0x1_403b_3420;
+    const SEEDS: u32 = 20;
+
     prepare_for_placed();
+    let id_of = |zone: Option<Link<EncounterZone>>| zone.map_or(FormId(0), |zone| zone.id);
     let mut counts = [0; 3];
     for seed in 1..=SEEDS {
         let mut random = Random::new(seed);
@@ -411,57 +524,7 @@ fn places_are_in_the_same_areas() {
         let forms = forms_of(&with_cells_in_worlds(&records, &mut random));
         let territories = Territories::new(&forms);
         let mut game = game();
-        // Locations look for the worlds of their cells while the game reads them.
-        let worlds = GameForms::load_records(&game, &records[..WORLDS.len()], |_| true);
-        let mut game_forms =
-            worlds.with_numbers(&mut game, |game| GameForms::load_records(game, &records[WORLDS.len()..], |_| true));
-        WORLDS.for_each(|id| game_forms.replace(id, &worlds.get(id).unwrap()));
-        let no_zone = game.load_form(EncounterZone::TAG, 131, &[]);
-        game_forms.replace(NO_ZONE.0, &no_zone);
-        let get = |id: u32| game_forms.get(id).unwrap();
-        let address = |id: Option<FormId>| id.map_or(0, |id| get(id.0).address);
-        let extra = |game: &Game, list: usize, kind| {
-            // SAFETY: the signature is that of the original.
-            let find = unsafe { game.function::<unsafe extern "win64" fn(usize, u8) -> usize>(0x1_4004_36a0) };
-            // SAFETY: the same.
-            GameForm { address: unsafe { find(list, kind) } }
-        };
-        // What the game does when it has read all plugins, as far as it is about these links.
-        let finish = |form: &GameForm| {
-            // SAFETY: all forms have their flags there.
-            write(form, FLAGS, unsafe { form.get::<u32>(FLAGS) } | IS_FINISHED);
-        };
-        for world in &forms.worlds {
-            let theirs = get(world.id.0);
-            let links = [world.data.encounter_zone.map(|zone| zone.id), world.data.location.map(|place| place.id)];
-            write(&theirs, 0x228, links.map(address));
-            finish(&theirs);
-        }
-        for location in &forms.locations {
-            write(&get(location.id.0), 0x50, address(location.data.parent.map(|parent| parent.id)));
-        }
-        game_forms.with_numbers(&mut game, |game| {
-            for id in ZONES {
-                // SAFETY: the signature is that of the original.
-                unsafe { game.function::<unsafe extern "win64" fn(usize)>(FINISH_ZONE)(get(id).address) };
-            }
-        });
-        for cell in &forms.cells {
-            let theirs = get(cell.id.0);
-            let links = [cell.data.encounter_zone.map(|zone| zone.id), cell.data.location.map(|place| place.id)];
-            for (link, kind) in links.into_iter().zip(KINDS) {
-                if link.is_some() {
-                    // SAFETY: cells have their extra data there.
-                    write(&extra(&game, unsafe { theirs.get(0x48) }, kind), LINK, address(link));
-                }
-            }
-            finish(&theirs);
-        }
-        // SAFETY: the game has a pointer and a number there.
-        unsafe {
-            *game.global::<usize>(NO_ZONE_PLACE) = no_zone.address;
-            *game.global::<u16>(VARIATION) = 0;
-        }
+        let game_forms = read_places(&mut game, &records, &forms);
         // Somebody with an area and a location of their own, or with only one of them, or none.
         let people = [[false; 2], [true, false], [false, true], [true; 2]].map(|has: [bool; 2]| {
             let fields = [b"XEZN", b"XLCN"].into_iter().zip(has).filter(|(_, has)| *has);
@@ -470,78 +533,43 @@ fn places_are_in_the_same_areas() {
             (has, game.load_form(PlacedPerson::TAG, 131, &data))
         });
         let mut variation = LevelVariation::default();
+        // SAFETY: the game has a number there.
+        unsafe { *game.global::<u16>(VARIATION) = 0 };
         with_player(&mut game, |game, set_level| {
             let settings: LevelSettings = game.settings(seed - 1);
             for cell in &forms.cells {
-                write(&get(cell.id.0), 0xc8, address(cell.data.world.map(|world| world.id)));
-                let is_room = cell.data.flags & Cell::IS_ROOM != 0;
-                let their_cell = get(cell.id.0);
-                for (has, person) in &people {
-                    let zone = has[0].then(|| [NO_ZONE.0, ZONES.start + random.below(5)][random.below(2) as usize]);
-                    let location = has[1].then(|| LOCATIONS.start + random.below(LOCATIONS.len() as u32));
-                    // SAFETY: references have their extra data there.
-                    let list = unsafe { person.get(0x100) };
-                    for (link, kind) in [zone, location].into_iter().zip(KINDS) {
-                        if let Some(link) = link {
-                            write(&extra(game, list, kind), LINK, get(link).address);
-                        }
-                    }
-                    // Nothing to the west or the north of the cells with levels, as above. Some are at the edge of a cell.
-                    let position = match random.below(3) {
-                        0 => [-0.5, -4096.5],
-                        1 => [4096.0, -0.25],
-                        _ => [random.between(-8192.0, 12000.0), random.between(-12000.0, 8191.0)],
-                    };
-                    write(person, 0xd0, position);
-                    let has_cell = random.below(3) != 0;
-                    // The world of things without a cell is that of the one in which the game saved them.
-                    SAVED_IN.set(if is_room { 0 } else { their_cell.address });
-                    write(person, 0xb8, if has_cell { their_cell.address } else { 0 });
-                    let at = Surroundings {
-                        zone: zone.map(|id| Link::new(FormId(id))),
-                        location: location.map(|id| Link::new(FormId(id))),
-                        cell: has_cell.then(|| Link::new(cell.id)),
-                        world: cell.data.world.filter(|_| !is_room),
-                        position,
-                    };
+                for person in &people {
+                    let at = put_near(game, &game_forms, cell, person, &mut random);
                     let player_level = random.below(80) as u16;
                     set_level(player_level);
-                    let level_of_zone = [0, random.below(50) as u16][random.below(2) as usize];
-                    ZONES.for_each(|id| write(&get(id), ZONE_STATE + 0xc, level_of_zone));
-                    let is_varied = random.below(2) == 0;
-                    // SAFETY: the signatures are those of the originals.
-                    let (their_zone, their_level) = unsafe {
-                        let saved_in: usize = GameForm { address: person.get(0) }.get(SAVED_IN_FUNCTION);
-                        game.with_replaced(saved_in, saved_cell as *const c_void, |game| {
-                            let zone = game.function::<unsafe extern "win64" fn(usize) -> usize>(ZONE_OF_REFERENCE);
-                            let level =
-                                game.function::<unsafe extern "win64" fn(usize, bool) -> u16>(LEVEL_OF_REFERENCE);
-                            (zone(person.address), level(person.address, is_varied))
-                        })
+                    let state = ZoneState {
+                        level: [0, random.below(50) as u16][random.below(2) as usize],
+                        ..ZoneState::default()
                     };
-                    let ours = territories.zone(at);
-                    let context = || format!("{at:?} seed {seed}");
+                    ZONES.for_each(|id| write(&game_forms.get(id).unwrap(), ZONE_LEVEL, state.level));
+                    let is_varied = random.below(2) == 0;
+                    let (their_zone, their_level) = area_and_level(game, &person.1, is_varied);
                     let their_zone = game_forms.id(their_zone);
-                    assert_eq!(ours.map_or(FormId(0), |zone| zone.id), their_zone, "{}", context());
-                    let place = territories.place(at, |_| ZoneState { level: level_of_zone, ..ZoneState::default() });
+                    assert_eq!(id_of(territories.zone(at)), their_zone, "{at:?} seed {seed}");
+                    let place = territories.place(at, |_| state);
                     let level = if is_varied {
                         variation.next_level(place, player_level, &settings)
                     } else {
                         place.level(player_level, &settings)
                     };
-                    assert_eq!(level, their_level, "{} {place:?} beside {player_level}", context());
+                    assert_eq!(level, their_level, "{at:?} {place:?} beside {player_level} seed {seed}");
                     counts[match their_zone {
                         FormId(0) => 0,
                         NO_ZONE => 1,
                         _ => 2,
                     }] += 1;
                 }
+                let theirs = game_forms.get(cell.id.0).unwrap();
                 // SAFETY: the signature is that of the original.
-                let theirs = unsafe {
-                    game.function::<unsafe extern "win64" fn(usize) -> usize>(ZONE_OF_CELL)(their_cell.address)
-                };
+                let theirs =
+                    unsafe { game.function::<unsafe extern "win64" fn(usize) -> usize>(ZONE_OF_CELL)(theirs.address) };
                 let ours = territories.zone_of_cell(Link::new(cell.id));
-                assert_eq!(ours.map_or(FormId(0), |zone| zone.id), game_forms.id(theirs), "{cell:?} seed {seed}");
+                assert_eq!(id_of(ours), game_forms.id(theirs), "{cell:?} seed {seed}");
             }
             game.settings::<LevelSettings>(0);
         });

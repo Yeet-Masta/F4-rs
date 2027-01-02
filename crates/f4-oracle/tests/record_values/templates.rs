@@ -419,173 +419,235 @@ fn people_with_lists<'a>(people: &'a People<'_>) -> Vec<&'a Form<Person>> {
     .collect()
 }
 
+/// All settings that choices depend on.
+struct ChoiceSettings {
+    draw: DrawSettings,
+    challenge: ChallengeSettings,
+    level: LevelSettings,
+    legendary: LegendarySettings,
+    factors: DifficultyFactors,
+}
+
+impl ChoiceSettings {
+    /// The same ones as the game has from now on. See [`Game::settings`].
+    fn new(game: &Game, seed: u32) -> Self {
+        let (draw, mut challenge) = (game.settings(seed), game.settings::<ChallengeSettings>(seed));
+        let level: LevelSettings = game.settings(seed);
+        // Both have this setting, and the game only has one value for it.
+        challenge.easy = level.share_elsewhere;
+        Self { draw, challenge, level, legendary: game.settings(seed), factors: game.settings(seed) }
+    }
+}
+
+/// How hard people can be placed.
+const DIFFICULTIES: [Option<u32>; 6] = [None, Some(0), Some(1), Some(2), Some(3), Some(5)];
+
+/// Somebody for whom the game chooses templates, and how.
+struct ChoiceInGame {
+    person: usize,
+    /// The place in [`DIFFICULTIES`].
+    kind: usize,
+    fallback: usize,
+    since_legendary: u32,
+    difficulty: i32,
+    has_new_survival: bool,
+    zone_level: u16,
+}
+
+/// People who stand in an area, one for each of [`DIFFICULTIES`]. Who they are is set for each choice.
+struct PlacedInArea {
+    places: [GameForm; DIFFICULTIES.len()],
+    zone: GameForm,
+}
+
+impl PlacedInArea {
+    fn new(game: &Game) -> Self {
+        /// Where the extra data of a reference has the area.
+        const ZONE: usize = 0x18;
+
+        let places = DIFFICULTIES.map(|difficulty| {
+            let difficulty = difficulty.map(|difficulty| number_field(b"XLCM", &[difficulty]));
+            let fields = [number_field(b"NAME", &[7]), difficulty.unwrap_or_default(), number_field(b"XEZN", &[7])];
+            game.load_form(PlacedPerson::TAG, 131, &fields.concat())
+        });
+        let zone = game.load_form(EncounterZone::TAG, 131, &[]);
+        for place in &places {
+            // SAFETY: the signature is that of the original, and references have their extra data there.
+            let extra = unsafe {
+                let find = game.function::<unsafe extern "win64" fn(usize, u8) -> usize>(0x1_4004_36a0);
+                GameForm { address: find(place.get(0x100), 0x70) }
+            };
+            set(&extra, ZONE, zone.address);
+        }
+        Self { places, zone }
+    }
+
+    /// Lets the game choose. Gives what it chose, and how many people appeared since the last legendary one.
+    fn choose(&self, game: &Game, choice: &ChoiceInGame) -> (Appeared, u32) {
+        const CHOOSE: usize = 0x1_4014_8c40;
+        const FALLBACK: usize = 0x1_458d_35b0;
+        const SINCE_LEGENDARY: usize = 0x1_458d_35f0;
+        const DIFFICULTY: usize = 0x1_4379_5c60;
+        const HAS_NEW_SURVIVAL: usize = 0x1_4379_5de0;
+        /// Where references have what they are made from, and areas their level.
+        const BASE: usize = 0xe0;
+        const ZONE_LEVEL: usize = 0x44;
+        /// What the two settings are if no file changes them.
+        const USUAL: (i32, bool) = (2, true);
+
+        let place = &self.places[choice.kind];
+        set(place, BASE, choice.person);
+        APPEARED.take();
+        // SAFETY: the signature is that of the original, and the game has a pointer and numbers there.
+        let since_legendary = unsafe {
+            *game.global::<usize>(FALLBACK) = choice.fallback;
+            *game.global::<u32>(SINCE_LEGENDARY) = choice.since_legendary;
+            *game.global::<i32>(DIFFICULTY) = choice.difficulty;
+            *game.global::<bool>(HAS_NEW_SURVIVAL) = choice.has_new_survival;
+            ((self.zone.address + ZONE_LEVEL) as *mut u16).write(choice.zone_level);
+            let choose = game.function::<unsafe extern "win64" fn(usize, usize, bool)>(CHOOSE);
+            choose(choice.person + ACTOR_DATA, place.address, true);
+            (*game.global::<i32>(DIFFICULTY), *game.global::<bool>(HAS_NEW_SURVIVAL)) = USUAL;
+            *game.global::<u32>(SINCE_LEGENDARY)
+        };
+        (APPEARED.take(), since_legendary)
+    }
+}
+
+/// The count after which the next one is compared, which is often right where the next one can be legendary.
+fn next_odds(old: LegendaryOdds, seed: u32, settings: &ChoiceSettings, difficulty: Difficulty) -> LegendaryOdds {
+    match seed % 8 {
+        0 => LegendaryOdds::after(1 << 30),
+        4 => {
+            let limit = settings.factors.legendary_rarity[difficulty as usize] * settings.legendary.rarity as f32;
+            LegendaryOdds::after((limit as u32).wrapping_sub(seed / 8 % 2))
+        }
+        _ => old,
+    }
+}
+
+/// Stands in for `TESActorBaseData::CreateTemplateActorBase`.
+extern "win64" fn take_templates(original: usize, templates: *const [usize; PersonPart::COUNT]) -> usize {
+    // SAFETY: the game passes that many.
+    APPEARED.with_borrow_mut(|appeared| appeared.templates = unsafe { *templates });
+    original
+}
+
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn the_same_templates_are_chosen() {
     const CREATE: usize = 0x1_4014_9340;
-    const CHOOSE: usize = 0x1_4014_8c40;
-    const FALLBACK: usize = 0x1_458d_35b0;
-    /// How many people appeared since the last legendary one.
-    const SINCE_LEGENDARY: usize = 0x1_458d_35f0;
-    /// Where references have what they are made from.
-    const BASE: usize = 0xe0;
-    const SEEDS: u32 = 10;
     /// What goes on in the game from the level of one thing to that of the next.
     const VARIATION: usize = 0x1_459d_9630;
-    const DIFFICULTY: usize = 0x1_4379_5c60;
-    const HAS_NEW_SURVIVAL: usize = 0x1_4379_5de0;
-    /// Where an area has its level, and where the extra data of a reference has the area.
-    const ZONE_LEVEL: usize = 0x44;
-    const ZONE: usize = 0x18;
+    const SEEDS: u32 = 10;
+    /// One of so many is compared, or all if `F4_ALL_CHOICES` is set.
+    const SAMPLE: usize = 3;
     /// Where globals have their value.
     const VALUE: usize = 0x30;
     const CHANCE: f32 = 5.0;
 
-    /// Stands in for `TESActorBaseData::CreateTemplateActorBase`.
-    extern "win64" fn take_templates(original: usize, templates: *const [usize; PersonPart::COUNT]) -> usize {
-        // SAFETY: the game passes that many.
-        APPEARED.with_borrow_mut(|appeared| appeared.templates = unsafe { *templates });
-        original
-    }
-
     let game_forms = complete_people();
     prepare_for_placed();
-    let forms = forms();
     let people = our_people();
     let with_lists = people_with_lists(&people);
     let fallback = all_people().next().unwrap().id;
+    let address_of = |id: FormId| game_forms.get(id.0).unwrap().address;
     let nothing_added = AddedEntries::new();
+    let are_all = std::env::var_os("F4_ALL_CHOICES").is_some();
     let mut counts = [0; 2];
     // A quest changes this one, which is 0 when a game starts.
-    let changed = forms.named(Name::new("ChanceLegendary")).unwrap();
+    let changed = forms().named(Name::new("ChanceLegendary")).unwrap();
     let value_of = |global: Link<Global>| if global.id == changed { Some(CHANCE) } else { first_value(global) };
     // SAFETY: globals have their value there.
-    unsafe { ((game_forms.get(changed.0).unwrap().address + VALUE) as *mut f32).write(CHANCE) };
+    unsafe { ((address_of(changed) + VALUE) as *mut f32).write(CHANCE) };
     let mut game = game();
-    let difficulties = [None, Some(0), Some(1), Some(2), Some(3), Some(5)];
-    let places = difficulties.map(|difficulty| {
-        // The base is set for each choice.
-        let base = number_field(b"NAME", &[7]);
-        let difficulty = difficulty.map(|difficulty| number_field(b"XLCM", &[difficulty]));
-        let data = [base, difficulty.unwrap_or_default(), number_field(b"XEZN", &[7])].concat();
-        game.load_form(PlacedPerson::TAG, 131, &data)
-    });
-    let zone = game.load_form(EncounterZone::TAG, 131, &[]);
+    let placed = PlacedInArea::new(&game);
     let our_zone = EncounterZone::default();
-    for place in &places {
-        // SAFETY: the signature is that of the original, and references have their extra data there.
-        let extra = unsafe {
-            let find = game.function::<unsafe extern "win64" fn(usize, u8) -> usize>(0x1_4004_36a0);
-            GameForm { address: find(place.get(0x100), 0x70) }
-        };
-        set(&extra, ZONE, zone.address);
-    }
     let mut encounters = Encounters::default();
     // SAFETY: the game has a number there.
     unsafe { *game.global::<u16>(VARIATION) = 0 };
-    type AllSettings = (DrawSettings, ChallengeSettings, LevelSettings, LegendarySettings, DifficultyFactors);
-    let mut compare =
-        |game: &Game, set_level: &dyn Fn(u16), person: &Form<Person>, settings: &AllSettings, level: u16, seed: u32| {
-            let (draw_settings, challenge_settings, level_settings, legendary_settings, factors) = settings;
-            let address = game_forms.get(person.id.0).unwrap().address;
-            let kind = seed as usize % difficulties.len();
-            let fallback = (seed % 3 != 0).then_some(fallback);
-            let player_level = (seed % 50) as u16;
-            let (number, has_new_survival) = (seed as i32 % 9 - 1, seed.is_multiple_of(2));
-            let difficulty = difficulty_from_setting(number, has_new_survival);
-            match seed % 8 {
-                0 => encounters.legendary = LegendaryOdds::after(1 << 30),
-                // Right where the next one can be legendary.
-                4 => {
-                    let limit = factors.legendary_rarity[difficulty as usize] * legendary_settings.rarity as f32;
-                    encounters.legendary = LegendaryOdds::after((limit as u32).wrapping_sub(seed / 8 % 2));
-                }
-                _ => {}
-            }
-            set_level(player_level);
-            set(&places[kind], BASE, address);
-            APPEARED.take();
-            seed_game(game, seed);
-            // SAFETY: the signature is that of the original, and the game has a pointer and numbers there.
-            unsafe {
-                let fallback = fallback.map_or(0, |id| game_forms.get(id.0).unwrap().address);
-                *game.global::<usize>(FALLBACK) = fallback;
-                *game.global::<u32>(SINCE_LEGENDARY) = encounters.legendary.since_last();
-                *game.global::<i32>(DIFFICULTY) = number;
-                *game.global::<bool>(HAS_NEW_SURVIVAL) = has_new_survival;
-                ((zone.address + ZONE_LEVEL) as *mut u16).write(level);
-                let choose = game.function::<unsafe extern "win64" fn(usize, usize, bool)>(CHOOSE);
-                choose(address + ACTOR_DATA, places[kind].address, true);
-            }
-            let theirs = APPEARED.take();
-
-            let mut random = Random::new(seed);
-            let draw = Draw {
-                forms,
-                added: &nothing_added,
-                globals: &value_of,
-                settings: *draw_settings,
-                special_keyword: None,
-                player_level,
-                is_limited_to_player: true,
-                levels: Levels::OfList,
-            };
-            let choice = Choice {
-                draw: &draw,
-                place: Place::Zone(&our_zone, ZoneState { level, ..ZoneState::default() }),
-                level_settings,
-                difficulty: difficulties[kind],
-                challenge_settings,
-                legendary: Some(LegendaryRules { difficulty, factors, settings: legendary_settings }),
-                fallback,
-            };
-            let before = encounters.legendary.since_last();
-            let ours = people.choose(&person.data, &choice, &mut encounters, &mut random);
-            let theirs = theirs.conditions.map(|conditions| {
-                let people =
-                    theirs.templates.map(|template| Some(game_forms.id(template)).filter(|id| *id != FormId(0)));
-                Chosen { people, conditions }
-            });
-            let is_legendary = encounters.legendary.since_last() == 0;
-            let context = || format!("{} level {level} seed {seed} {difficulty:?} after {before}", person.id);
-            assert_eq!(ours, theirs, "{}", context());
-            if ours.is_some() {
-                assert_eq!(random.number(), next_of_game(game), "{}", context());
-                counts[0] += 1;
-                counts[1] += u32::from(is_legendary);
-            }
-            // SAFETY: as above.
-            let since_last = unsafe { *game.global::<u32>(SINCE_LEGENDARY) };
-            assert_eq!(encounters.legendary.since_last(), since_last, "{}", context());
+    let mut compare = |game: &Game, person: &Form<Person>, settings: &ChoiceSettings, level: u16, seed: u32| {
+        let kind = seed as usize % DIFFICULTIES.len();
+        let fallback = (seed % 3 != 0).then_some(fallback);
+        let (number, has_new_survival) = (seed as i32 % 9 - 1, seed.is_multiple_of(2));
+        let difficulty = difficulty_from_setting(number, has_new_survival);
+        encounters.legendary = next_odds(encounters.legendary, seed, settings, difficulty);
+        let before = encounters.legendary.since_last();
+        seed_game(game, seed);
+        let choice_in_game = ChoiceInGame {
+            person: address_of(person.id),
+            kind,
+            fallback: fallback.map_or(0, address_of),
+            since_legendary: before,
+            difficulty: number,
+            has_new_survival,
+            zone_level: level,
         };
+        let (theirs, since_legendary) = placed.choose(game, &choice_in_game);
+
+        let mut random = Random::new(seed);
+        let draw = Draw {
+            forms: forms(),
+            added: &nothing_added,
+            globals: &value_of,
+            settings: settings.draw,
+            special_keyword: None,
+            player_level: player_level(seed),
+            is_limited_to_player: true,
+            levels: Levels::OfList,
+        };
+        let rules = LegendaryRules { difficulty, factors: &settings.factors, settings: &settings.legendary };
+        let choice = Choice {
+            draw: &draw,
+            place: Place::Zone(&our_zone, ZoneState { level, ..ZoneState::default() }),
+            level_settings: &settings.level,
+            difficulty: DIFFICULTIES[kind],
+            challenge_settings: &settings.challenge,
+            legendary: Some(rules),
+            fallback,
+        };
+        let ours = people.choose(&person.data, &choice, &mut encounters, &mut random);
+        let theirs = theirs.conditions.map(|conditions| {
+            let people = theirs.templates.map(|template| Some(game_forms.id(template)).filter(|id| *id != FormId(0)));
+            Chosen { people, conditions }
+        });
+        let context = || format!("{} level {level} seed {seed} {difficulty:?} after {before}", person.id);
+        assert_eq!(ours, theirs, "{}", context());
+        if ours.is_some() {
+            assert_eq!(random.number(), next_of_game(game), "{}", context());
+            counts[0] += 1;
+            counts[1] += u32::from(since_legendary == 0);
+        }
+        assert_eq!(encounters.legendary.since_last(), since_legendary, "{}", context());
+    };
     with_player(&mut game, |game, set_level| {
         // SAFETY: both have the same signature.
         unsafe {
             game.with_replaced(CREATE, take_templates as *const c_void, |game| {
                 for group in 0..10 {
-                    let (draw, mut challenge) = (game.settings(group), game.settings::<ChallengeSettings>(group));
-                    let level: LevelSettings = game.settings(group);
-                    // Both have this setting, and the game only has one value for it.
-                    challenge.easy = level.share_elsewhere;
-                    let settings = (draw, challenge, level, game.settings(group), game.settings(group));
-                    for person in &with_lists {
-                        for level in LEVELS {
-                            for seed in group * SEEDS + 1..=(group + 1) * SEEDS {
-                                compare(game, set_level, person, &settings, level, seed);
+                    let settings = ChoiceSettings::new(game, group);
+                    for ((place, person), level) in
+                        with_lists.iter().enumerate().flat_map(|it| LEVELS.map(|level| (it, level)))
+                    {
+                        for seed in group * SEEDS + 1..=(group + 1) * SEEDS {
+                            if are_all || (place + usize::from(level) + seed as usize).is_multiple_of(SAMPLE) {
+                                set_level(player_level(seed));
+                                compare(game, person, &settings, level, seed);
                             }
                         }
                     }
                 }
-                game.settings::<DrawSettings>(0);
-                game.settings::<ChallengeSettings>(0);
-                game.settings::<LevelSettings>(0);
-                game.settings::<LegendarySettings>(0);
-                game.settings::<DifficultyFactors>(0);
+                ChoiceSettings::new(game, 0);
             });
         }
     });
     println!("{} people, {} choices, {} of them legendary", with_lists.len(), counts[0], counts[1]);
     assert!(counts.iter().all(|count| *count > 0));
+}
+
+/// The level of the player for a seed of the dice.
+fn player_level(seed: u32) -> u16 {
+    (seed % 50) as u16
 }
 
 #[test]

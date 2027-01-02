@@ -161,3 +161,81 @@ fn divide(points: i32, weights: [i32; 2]) -> [i16; 2] {
     }
     shares
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{KnownValues, PLAYER, VitalSettings, Vitals, divide};
+    use crate::{
+        FormId, FormType, Forms, Link,
+        class::Class,
+        made_up::{forms, numbers, record},
+        person::{Person, PersonStats},
+        race::Race,
+    };
+
+    const RACE: u32 = 0x800;
+    const CLASS: u32 = 0x801;
+    const SETTLER: u32 = 0x802;
+    const HEALTH: u32 = 724;
+    const ACTION_POINTS: u32 = 725;
+    const STRENGTH: u32 = 706;
+
+    /// A race with 50 health and 20 action points, a class that gives three to two, and the same person twice, of whom
+    /// one is the player.
+    fn made_up_forms(flags: u32) -> Forms {
+        let values = |values: &[(u32, f32)]| {
+            let values: Vec<_> = values.iter().flat_map(|(id, value)| [*id, value.to_bits()]).collect();
+            (b"PRPS", numbers(&values))
+        };
+        let person = [
+            (b"ACBS", [numbers(&[flags, 0, 0]), vec![0; 8]].concat()),
+            (b"RNAM", numbers(&[RACE])),
+            (b"CNAM", numbers(&[CLASS])),
+            values(&[(HEALTH, 10.9), (STRENGTH, 4.0)]),
+        ];
+        forms(&[
+            record(Race::TAG, RACE, &[values(&[(HEALTH, 50.0), (ACTION_POINTS, 20.0), (STRENGTH, 1.0)])]),
+            record(Class::TAG, CLASS, &[values(&[(HEALTH, 3.0), (ACTION_POINTS, 2.0)])]),
+            record(Person::TAG, SETTLER, &person),
+            record(Person::TAG, PLAYER.0, &person),
+        ])
+    }
+
+    #[test]
+    fn people_become_stronger_with_each_level() {
+        let forms = made_up_forms(PersonStats::HAS_AUTOMATIC_STATS);
+        let settings = VitalSettings { player_health_per_level: 7.0, ..VitalSettings::default() };
+        let vitals = |id, level| {
+            let person = forms.people.get(FormId(id)).unwrap();
+            let Vitals { health, action_points } =
+                KnownValues::new(&forms).vitals(person, level, &settings, &forms).unwrap();
+            [health, action_points]
+        };
+        assert_eq!(vitals(SETTLER, 1), [60, 20]);
+        // Five levels give 25 health, and 50 points that the class divides.
+        assert_eq!(vitals(SETTLER, 6), [60 + 25 + 30, 20 + 20]);
+        assert_eq!(vitals(PLAYER.0, 6), [60 + 35 + 30, 20 + 20]);
+    }
+
+    #[test]
+    fn what_is_left_goes_around() {
+        assert_eq!(divide(7, [2, 1]), [5, 2]);
+        // With equal shares, action points come first.
+        assert_eq!(divide(5, [1, 1]), [2, 3]);
+        assert_eq!(divide(8, [0, 3]), [0, 8]);
+        assert_eq!([divide(-10, [1, 1]), divide(10, [0, 0]), divide(10, [-2, 1])], [[0; 2]; 3]);
+    }
+
+    #[test]
+    fn values_of_person_race_and_class_add_up() {
+        let value = |flags, id| {
+            let forms = made_up_forms(flags);
+            let mut person = forms.people.get(FormId(SETTLER)).unwrap().data.clone();
+            (person.stats.health, person.behavior.energy) = (77, 50);
+            KnownValues::new(&forms).base_value(&person, Link::new(FormId(id)), &forms)
+        };
+        assert_eq!([HEALTH, ACTION_POINTS, STRENGTH].map(|id| value(0, id)), [63.9, 22.0, 5.0]);
+        let automatic = PersonStats::HAS_AUTOMATIC_STATS;
+        assert_eq!([HEALTH, STRENGTH, 702].map(|id| value(automatic, id)), [77.0, 5.0, 50.0]);
+    }
+}

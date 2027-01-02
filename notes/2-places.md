@@ -100,18 +100,14 @@ Left aside: `coll-map-choice` wants no `HashMap` whose order one can see. Those 
 
 ## Commands for the ledger
 
+This slice closes 71 rows. 16 more functions are compared here as well, but `2-who-appears` closed their rows, and they stay as it wrote them. Nine of them name `Territories`, where `Atlas` does the same with the order of the plugins.
+
 ```text
 cargo xtask mark - <<'END'
-ported	f4_world::places::Atlas::follow crates/f4-oracle/tests/places.rs::places_of_plugins_are_the_same	0x140372bd0 0x140496450
-ported	f4_world::places::Atlas::zone_of_location crates/f4-oracle/tests/places.rs::places_of_plugins_are_the_same	0x14037f080
-ported	f4_world::places::Atlas::zone_of_cell crates/f4-oracle/tests/places.rs::places_of_plugins_are_the_same	0x1403b3400 0x1403b3420
+ported	f4_world::places::Atlas::follow crates/f4-oracle/tests/places.rs::places_of_plugins_are_the_same	0x140496450
 ported	f4_world::places::Atlas::location_of_cell crates/f4-oracle/tests/places.rs::places_of_plugins_are_the_same	0x1403af4d0
-ported	f4_world::places::Atlas::zone_of_world crates/f4-oracle/tests/places.rs::places_of_plugins_are_the_same	0x140493450
-ported	f4_world::places::Atlas::location_of_world crates/f4-oracle/tests/places.rs::places_of_plugins_are_the_same	0x140493890
-ported	f4_world::places::Atlas::location_at crates/f4-oracle/tests/places.rs::places_of_plugins_are_the_same	0x140496360
 ported	f4_world::places::locations::music crates/f4-oracle/tests/places.rs::places_of_plugins_are_the_same	0x14037f3b0
 ported	f4_world::places::locations::nearest_with crates/f4-oracle/tests/places.rs::places_of_plugins_are_the_same	0x14037f0b0
-ported	f4_world::places::Atlas::zone_of crates/f4-oracle/tests/places.rs::made_up_places_are_the_same	0x14047f420
 ported	f4_world::places::Atlas::location_of crates/f4-oracle/tests/places.rs::made_up_places_are_the_same	0x14040eff0
 ported	f4_world::places::Atlas::first_location_of crates/f4-oracle/tests/places.rs::made_up_places_are_the_same	0x14040f080
 ported	f4_world::places::locations::is_within crates/f4-oracle/tests/places.rs::made_up_places_are_the_same	0x14037fd10
@@ -150,15 +146,7 @@ ported	f4_world::places::linked::LocationLinks::are_linked crates/f4-oracle/test
 ported	f4_world::places::linked::LocationLinks::reachable crates/f4-oracle/tests/places.rs::places_change_the_same	0x140381630 0x1403830e0 0x140384d40 0x1403851a0
 ported	f4_world::places::linked::LocationLinks::pairs crates/f4-oracle/tests/places.rs::places_change_the_same	0x1403818a0
 ported	f4_world::places::markers::References::arrive_at crates/f4-oracle/tests/places.rs::places_are_found_the_same	0x140ebdf00 0x1400dea40 0x1400dea50 0x1400dea70 0x1400dea80
-ported	f4_forms::levels::CellLevels::level_for crates/f4-oracle/tests/places.rs::made_up_places_are_the_same	0x1404980d0
-ported	f4_forms::levels::EncounterZone::level_for crates/f4-oracle/tests/places.rs::places_change_the_same	0x140372d70
-ported	f4_forms::zone_state::RespawnSettings::is_over crates/f4-oracle/tests/places.rs::places_change_the_same	0x1403bc4e0
 ported	f4_world::places::Places::change_zone crates/f4-oracle/tests/places.rs::places_change_the_same	0x140372c90
-ported	f4_forms::zone_state::ZoneState::enter crates/f4-oracle/tests/places.rs::places_change_the_same	0x140372cb0
-ported	f4_forms::zone_state::ZoneState::is_newer_than crates/f4-oracle/tests/places.rs::places_change_the_same	0x140372d10
 ported	f4_forms::zone_state::ZoneState::reset crates/f4-oracle/tests/places.rs::places_change_the_same	0x140372d50
-ported	f4_forms::zone_state::ZoneState::choose_level crates/f4-oracle/tests/places.rs::places_change_the_same	0x140372df0
-ported	f4_forms::zone_state::ZoneState::is_over crates/f4-oracle/tests/places.rs::places_change_the_same	0x140372e30
-ported	f4_world::places::Atlas::level_place crates/f4-oracle/tests/places.rs::made_up_places_are_the_same	0x14047f570
 END
 ```
