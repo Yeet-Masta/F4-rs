@@ -10,6 +10,7 @@ mod files;
 #[expect(dead_code, reason = "it can do more than these tests need")]
 #[path = "../solver/floors.rs"]
 mod floors;
+mod carried;
 mod frames;
 #[expect(dead_code, reason = "it can do more than these tests need")]
 #[path = "../bodies/original.rs"]
