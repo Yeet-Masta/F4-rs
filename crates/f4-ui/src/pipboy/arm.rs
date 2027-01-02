@@ -508,7 +508,12 @@ impl Arm {
                     wearer.apply(Effect::Listen(tape));
                 }
             }
-            (Some(menu), Some(tape), _) if menu == *names::PROGRAM => wearer.apply(Effect::Start(tape)),
+            (Some(menu), tape, _) if menu == *names::PROGRAM => {
+                // It is gone if another game was loaded meanwhile.
+                if let Some(tape) = tape {
+                    wearer.apply(Effect::Start(tape));
+                }
+            }
             (Some(menu), _, Some(terminal)) if menu == *names::TERMINAL => {
                 wearer.apply(Effect::ShowTerminal(terminal));
             }

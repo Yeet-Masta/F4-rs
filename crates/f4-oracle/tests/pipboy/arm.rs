@@ -273,8 +273,9 @@ mod instead {
     pub unsafe extern "win64" fn same(parameters: usize) -> usize {
         parameters
     }
-    pub unsafe extern "win64" fn program(_: usize) -> usize {
-        outside(|outside| &raw const outside.program as usize)
+    /// The game asks this also when a new game has taken the holotape away, and would crash.
+    pub unsafe extern "win64" fn program(note_form: usize) -> usize {
+        if note_form == 0 { 0 } else { outside(|outside| &raw const outside.program as usize) }
     }
     pub unsafe extern "win64" fn terminal_of_note(_: usize) -> usize {
         outside(|outside| usize::from(outside.has_terminal))
@@ -284,10 +285,14 @@ mod instead {
         unsafe { name_at(menu) == "PipboyMenu" && outside(|outside| outside.world.pipboy_menu) }
     }
     pub unsafe extern "win64" fn listen(_: Address, note_form: usize) {
-        note(format!("listen {note_form}"));
+        if note_form != 0 {
+            note(format!("listen {note_form}"));
+        }
     }
-    pub unsafe extern "win64" fn start_program(_: usize) {
-        note("start");
+    pub unsafe extern "win64" fn start_program(program: usize) {
+        if program != 0 {
+            note("start");
+        }
     }
     pub unsafe extern "win64" fn show_terminal(terminal: usize, _: usize) {
         note(format!("terminal {terminal}"));
@@ -735,6 +740,7 @@ fn the_arm_does_the_same() {
                 let world = &mut ours.world;
                 for flag in [
                     &mut world.pipboy_menu,
+                    &mut world.light,
                     &mut world.uses_gamepad,
                     &mut world.has_gamepad,
                     &mut world.fights,
