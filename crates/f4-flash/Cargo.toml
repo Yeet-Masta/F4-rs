@@ -14,9 +14,12 @@ f4-ui.workspace = true
 percent-encoding.workspace = true
 png.workspace = true
 ruffle_core.workspace = true
+ruffle_render.workspace = true
+ruffle_render_wgpu.workspace = true
 thiserror.workspace = true
 unic-langid.workspace = true
 url.workspace = true
+wgpu.workspace = true
 
 [build-dependencies]
 asc.workspace = true
