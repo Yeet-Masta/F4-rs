@@ -162,6 +162,13 @@ impl Contact {
         Self { normal, points, count, nearest, plate: None, is_new: true, is_new_side: true }
     }
 
+    /// A contact of two capsules.
+    pub(super) fn of_capsules(normal: Vec3, points: impl Iterator<Item = Point>, is_new: bool) -> Self {
+        let mut all = [Point::default(); Overlap::MOST];
+        let count = points.zip(&mut all).map(|(point, place)| *place = point).count();
+        Self { is_new, is_new_side: is_new, ..Self::new(normal, all, count) }
+    }
+
     /// The points.
     pub fn points(&self) -> &[Point] {
         &self.points[..self.count]
@@ -174,6 +181,11 @@ impl Contact {
 }
 
 impl Touch {
+    /// A touch of which all is known.
+    pub(super) fn of(surface: Surface) -> Self {
+        Self { surface: Some(surface), ..Self::default() }
+    }
+
     /// Looks where two pieces touch, and remembers it. What is left from the last step saves work.
     pub fn update(&mut self, first: &Piece, second: &Piece, search: &Search) -> Option<Contact> {
         let is_round = [first, second].iter().any(|piece| piece.solid.kind == Kind::Ball);
@@ -309,6 +321,17 @@ impl Surface {
             memory: Memory::default(),
             contact,
         }
+    }
+
+    /// Takes the points of two capsules, each with its mark and what the solver remembers of it.
+    pub(super) fn set_ends(&mut self, contact: Contact, points: &[(u8, PointMemory)]) {
+        for (place, &(mark, memory)) in points.iter().enumerate().take(Overlap::MOST) {
+            self.corners[place] = mark;
+            self.points[place] = memory;
+        }
+        self.normal = contact.normal;
+        self.count = contact.count;
+        self.contact = contact;
     }
 
     /// The side of the first one that touches.

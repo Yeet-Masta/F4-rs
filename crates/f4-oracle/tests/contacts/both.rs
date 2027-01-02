@@ -89,6 +89,8 @@ fn samples_of(
         for block in &mesh.blocks {
             let Block::BhkPhysicsSystem(system) = block else { continue };
             let mut ours = collision::system(&system.data).unwrap();
+            // The world of the game here has none either. `joints` compares them.
+            ours.joints.clear();
             ours.bodies.iter_mut().for_each(|body| body.shape = with_whole_capsules(&body.shape));
             if let [body] = &ours.bodies[..]
                 && fits(body)

@@ -293,8 +293,8 @@ fn slides(joint: &Joint, ties: &Ties, pace: &Pace, parts: &mut Vec<Part>) {
     for axis in (0..3).filter(|&axis| joint.slide[axis] == Limit::Locked) {
         parts.push(Part::Row(ties.along(axis, false, -ties.slid(axis) * pace.push_back, Rule::Lock)));
     }
-    for axis in 0..3 {
-        if let Limit::Between(least, most) = joint.slide[axis] {
+    for (axis, limit) in joint.slide.into_iter().enumerate() {
+        if let Limit::Between(least, most) = limit {
             let speed = |way: f32| -way / METER * pace.push_back;
             let limit = Rule::Limit(speed(least), speed(most));
             parts.push(Part::Row(ties.along(axis, true, -ties.slid(axis) * pace.push_back, limit)));
