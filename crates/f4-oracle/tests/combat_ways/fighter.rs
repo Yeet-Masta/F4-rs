@@ -143,6 +143,18 @@ unsafe extern "win64" fn all_meshes(_: usize, arena: usize) -> bool {
     true
 }
 
+/// Gives the game its tables for pairs of shapes.
+pub fn prepare_shapes(game: &mut Game) {
+    const SHAPES: usize = 0x1_45a5_cf50;
+    const MAKE: usize = 0x1_408c_a090;
+    // SAFETY: the game runs this once when it starts.
+    unsafe {
+        if *game.global::<usize>(SHAPES) == 0 {
+            game.function::<unsafe extern "win64" fn()>(MAKE)();
+        }
+    }
+}
+
 /// Replaces what asks the world around the meshes, and gives the game the things that it makes when it starts.
 pub fn prepare(game: &mut Game) {
     /// Where the game has its only `Pathing`, `BSPathingCellManager` and `StaticAvoidNodeManager`.
@@ -155,21 +167,17 @@ pub fn prepare(game: &mut Game) {
     const NEAR: usize = 10;
     /// The same for `GetAllLoadedNavmeshes`.
     const ALL: usize = 5;
-    /// Where the game has its tables for pairs of shapes.
-    const SHAPES: usize = 0x1_45a5_cf50;
     static IS_DONE: Once = Once::new();
     IS_DONE.call_once(|| {
-        // SAFETY: the signatures are those of the original. The last one is what it runs once when it starts.
+        // SAFETY: the signatures are those of the original.
         unsafe {
             crate::beside::prepare(game);
             crate::places::prepare(game);
             crate::fighting::prepare(game);
             game.replace(0x1_424a_4370, is_beside_frame as *const c_void);
-            if *game.global::<usize>(SHAPES) == 0 {
-                game.function::<unsafe extern "win64" fn()>(0x1_408c_a090)();
-            }
         }
     });
+    prepare_shapes(game);
     let mut functions = vec![0_usize; 32];
     functions[NEAR] = meshes_near as *const () as usize;
     functions[ALL] = all_meshes as *const () as usize;
@@ -221,28 +229,36 @@ fn hazards_in_game(request: &Request) -> usize {
     vec![nodes.leak().as_ptr().expose_provenance(), count, count, 1 << 20].leak().as_ptr().expose_provenance()
 }
 
-/// A `CombatPathingSearchArea`, of balls only.
-fn areas_in_game(game: &Game, areas: &[Area]) -> usize {
-    /// Where the game has the number of this kind of shape, and the size that any shape has in a list.
+/// The size that any shape has in a list.
+pub const SHAPE: usize = 160;
+/// The flag of a shape in which somebody likes to be.
+pub const IS_PREFERRED: u8 = 0x80;
+
+/// Writes a `GenericShape` for a ball.
+pub unsafe fn write_shape(game: &Game, place: *mut u8, area: &Area) {
+    /// Where the game has the number of this kind of shape.
     const BALL: usize = 0x1_45a5_cfb4;
-    const SIZE: usize = 160;
-    const IS_PREFERRED: u8 = 0x80;
+    let Solid::Ball(ball) = area.member.shape.solid else { panic!("{area:?}") };
+    let flags = u8::from(area.member.is_forbidden) | if area.is_preferred { IS_PREFERRED } else { 0 };
+    // SAFETY: the caller has room for a shape there, and the game has made its tables.
+    unsafe {
+        place.cast::<u16>().write(area.member.id);
+        place.add(2).write(*game.global::<u8>(BALL));
+        place.add(3).write(flags);
+        place.add(4).cast::<[f32; 4]>().write([ball.center.x, ball.center.y, ball.center.z, ball.radius]);
+    }
+}
+
+/// A `CombatPathingSearchArea`, of balls only.
+pub fn areas_in_game(game: &Game, areas: &[Area]) -> usize {
     if areas.is_empty() {
         return 0;
     }
-    let shapes = Box::leak(room(SIZE * areas.len()));
+    let shapes = Box::leak(room(SHAPE * areas.len()));
     let mut area_list = room(0x160);
     for (number, area) in areas.iter().enumerate() {
-        let Solid::Ball(ball) = area.member.shape.solid else { panic!("{area:?}") };
-        let flags = u8::from(area.member.is_forbidden) | if area.is_preferred { IS_PREFERRED } else { 0 };
-        // SAFETY: there is room for so many shapes, and the game has made its tables.
-        unsafe {
-            let shape = shapes.as_mut_ptr().cast::<u8>().add(number * SIZE);
-            shape.cast::<u16>().write(area.member.id);
-            shape.add(2).write(*game.global::<u8>(BALL));
-            shape.add(3).write(flags);
-            shape.add(4).cast::<[f32; 4]>().write([ball.center.x, ball.center.y, ball.center.z, ball.radius]);
-        }
+        // SAFETY: there is room for so many shapes.
+        unsafe { write_shape(game, shapes.as_mut_ptr().cast::<u8>().add(number * SHAPE), area) };
     }
     let count = areas.len() as u32;
     // SAFETY: the places are those of the original's class: users, capacity, address of the shapes, and their number.

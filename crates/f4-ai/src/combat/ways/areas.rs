@@ -25,9 +25,14 @@ impl Areas {
     /// Adds an area. Others with the same number go away if it `is_only`.
     pub fn add(&mut self, area: Area, is_only: bool) {
         if is_only {
-            self.all.retain(|other| other.member.id != area.member.id);
+            self.remove(area.member.id);
         }
         self.all.push(area);
+    }
+
+    /// Takes away all areas with a number.
+    pub fn remove(&mut self, id: u16) {
+        self.all.retain(|area| area.member.id != id);
     }
 
     /// Adds the first area with a number that somebody else has, or all of them for the number 0.

@@ -1,6 +1,8 @@
 //! `f4_ai::combat::ways` against the game: how somebody who fights looks for a place and a way there, on the meshes of
 //! the game's own plugin.
 
+#[path = "combat_ways/areas.rs"]
+mod areas;
 #[path = "combat_ways/beside.rs"]
 mod beside;
 #[path = "combat_ways/compare.rs"]
