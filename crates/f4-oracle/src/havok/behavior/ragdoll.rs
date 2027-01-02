@@ -244,8 +244,17 @@ impl Character<'_> {
 
     /// Lets the graph have played another pose.
     pub fn set_pose(&mut self, pose: &[Bone]) {
+        self.put_pose(place::OUTPUT, pose);
+    }
+
+    /// Says how the character lay last, with what it took over from its ragdoll.
+    pub fn set_last_pose(&mut self, pose: &[Bone]) {
+        self.put_pose(place::POSE, pose);
+    }
+
+    fn put_pose(&mut self, output: usize, pose: &[Bone]) {
         const POSE: usize = 2;
-        let (header, data) = self.track(place::OUTPUT, POSE);
+        let (header, data) = self.track(output, POSE);
         // SAFETY: the track has room for the bones of the skeleton. After them come their weights, and that all count.
         unsafe {
             assert!(pose.len() <= (*header).capacity as usize);

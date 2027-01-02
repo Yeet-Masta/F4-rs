@@ -16,7 +16,7 @@ use super::{
 use crate::{
     members::Members,
     pose::{Placement, Pose},
-    ragdoll::Ragdoll,
+    ragdoll::{Ragdoll, frame::Marks},
     skeleton::Skeleton,
 };
 
@@ -34,6 +34,8 @@ pub struct Bodies {
     pub pose: Pose,
     /// How fast each bone moves, in units of the game a second.
     pub velocities: Vec<Vec3>,
+    /// How the actor lay last, with what it took over from the ragdoll. Each bone is in the space of its parent.
+    pub actor: Pose,
 }
 
 /// What comes out of a graph for the ragdoll. What nothing is said about is missing.
@@ -424,8 +426,21 @@ fn number(members: Members, name: &str) -> Result<i16> {
     number.try_into().map_err(|_| members.invalid(format!("no bone {number}")))
 }
 
+/// Finds three bones of a ragdoll by the numbers that a node has for them.
+///
+/// The node keeps the numbers of the ragdoll then, and takes them for its own the next time. That is a bug of the original.
+/// Where the two have their bones in another order, and no variable gives the numbers anew, somebody who falls for the
+/// second time is compared with the animations by other bones.
+fn find_marks(marks: &mut [i16; 3], ragdoll: &Ragdoll) -> Option<Marks> {
+    let found = marks_of(*marks)?.map(|mark| ragdoll.bone(mark));
+    for (mark, found) in marks.iter_mut().zip(found) {
+        *mark = i16::try_from(found).ok()?;
+    }
+    Marks::new(found, ragdoll.skeleton().bones().len())
+}
+
 /// Bones that are all named.
-pub(super) fn marks_of(marks: [i16; 3]) -> Option<[usize; 3]> {
+fn marks_of(marks: [i16; 3]) -> Option<[usize; 3]> {
     let [root, other, another] = marks.map(|mark| usize::try_from(mark).ok());
     Some([root?, other?, another?])
 }

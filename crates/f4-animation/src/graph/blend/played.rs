@@ -52,6 +52,10 @@ struct Waiting {
 }
 
 impl Outputs {
+    fn get(&self, node: NodeId) -> Option<&Output> {
+        self.0.get(&node).map(|waiting| &waiting.output)
+    }
+
     /// What a node plays, for modifiers to change it.
     pub fn get_mut(&mut self, node: NodeId) -> Option<&mut Output> {
         self.0.get_mut(&node).map(|waiting| &mut waiting.output)
@@ -85,11 +89,35 @@ impl Graph {
     }
 
     /// Works out what a node plays after its children.
-    pub(in super::super) fn play_node(&self, node: NodeId, outputs: &mut Outputs) {
+    pub(in super::super) fn play_node(&mut self, node: NodeId, outputs: &mut Outputs) {
+        self.rise_in_fade(node, outputs);
         if let Some(running) = self.nodes.get(node) {
             let output = self.output(running, outputs);
             outputs.0.insert(node, Waiting { output, uses: running.uses });
         }
+    }
+
+    /// Lets a fade begin where the actor lies, if it leads from joints that pull a ragdoll to bodies that follow. Nothing
+    /// pulls them any more then.
+    fn rise_in_fade(&mut self, node: NodeId, outputs: &mut Outputs) {
+        let Some(transition) = self.nodes.transition_mut(node) else { return };
+        let (children, Way::Fade(fade)) = (transition.children(), &mut transition.way) else { return };
+        let mut children = children.iter().map(|child| child.node);
+        let (Some(to), Some(from)) = (children.next(), children.next()) else { return };
+        let parts = |node| outputs.get(node)?.controls.ragdoll.as_ref().map(|controls| controls.parts());
+        let [follows, pulls] = parts(from).unwrap_or_default();
+        let [will_follow, _] = parts(to).unwrap_or_default();
+        if pulls <= 0.0 || follows > 0.0 || will_follow <= 0.0 {
+            return;
+        }
+        let Some(from) = outputs.get_mut(from) else { return };
+        if let Some(controls) = &mut from.controls.ragdoll {
+            Arc::make_mut(controls).powered = None;
+        }
+        if let Some(pose) = fade.lying().or_else(|| self.bodies.as_ref().map(|bodies| &bodies.actor)) {
+            from.pose.bones.clone_from(&pose.bones);
+        }
+        fade.gets_up();
     }
 
     /// What a node plays, for which its children are used up.

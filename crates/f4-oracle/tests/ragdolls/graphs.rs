@@ -21,7 +21,7 @@ use glam::Vec3;
 
 use crate::{
     around, files,
-    people::{Person, obey, placement},
+    people::{Person, bone, obey, placement},
     twins::SECONDS,
 };
 
@@ -74,7 +74,14 @@ fn check(ours: &RagdollControls, person: &Person) -> Result<(), String> {
     });
     let apart = between(powered, bones_in(&track(Track::Powered), 8, 5));
     if apart.is_none_or(|apart| apart > 1e-3) {
-        return Err(format!("powered: {apart:?} {:?} {:?}", ours.powered, track(Track::Powered)));
+        let short = |track: Controls| (track.part, track.numbers, track.bones.len());
+        return Err(format!(
+            "powered: {apart:?} {:?} {:?}\n followed {:?} {:?}",
+            ours.powered.as_ref().map(|shares| (shares.part, shares.bones[0])),
+            short(track(Track::Powered)),
+            ours.followed.as_ref().map(|shares| (shares.part, shares.bones[0])),
+            short(track(Track::Followed))
+        ));
     }
     let followed = bones_of(ours.followed.as_ref(), |follow| vec![follow.by_parent, follow.damping]);
     let apart = between(followed, bones_in(&track(Track::Followed), 16, 2));
@@ -119,6 +126,9 @@ fn off(ours: &Pose, theirs: &[Bone]) -> (f32, String) {
     bones.max_by(|one, other| one.0.total_cmp(&other.0)).unwrap()
 }
 
+/// How far somebody falls before they are put back.
+const FARTHEST: f32 = 300.0;
+
 /// How often something happened, by what it is.
 type Seen = BTreeMap<String, usize>;
 
@@ -126,16 +136,14 @@ fn run(person: &mut Person, dice: u32, seed: u32, steps: usize, seen: &mut Seen)
     let mut random = Random::new(seed);
     let mut graph = Graph::new(&person.project, dice);
     let events: Vec<String> = graph.events().map(str::to_owned).collect();
-    let about: Vec<String> = events
-        .iter()
-        .filter(|event| {
-            let event = event.to_ascii_lowercase();
-            ["ragdoll", "getup", "death", "knock", "stagger", "recoil", "furnitureexit", "initialize", "start"]
-                .iter()
-                .any(|part| event.contains(part))
-        })
-        .cloned()
-        .collect();
+    let named = |parts: &[&str]| {
+        let is_one = |event: &&String| parts.iter().any(|part| event.to_ascii_lowercase().contains(part));
+        events.iter().filter(is_one).cloned().collect::<Vec<_>>()
+    };
+    let falling = named(&["ragdoll", "getup", "reanimat"]);
+    let about = named(&["death", "knock", "stagger", "recoil", "start"]);
+    let from =
+        [&falling, &falling, &about, &events].into_iter().filter(|events| !events.is_empty()).collect::<Vec<_>>();
     let variables: Vec<(String, bool)> = graph
         .variables()
         .map(|(name, real)| (name.to_owned(), real))
@@ -144,15 +152,16 @@ fn run(person: &mut Person, dice: u32, seed: u32, steps: usize, seen: &mut Seen)
             ["ragdoll", "getup", "force", "blendfraction", "powered"].iter().any(|part| name.contains(part))
         })
         .collect();
-    println!("{}: {about:?} {variables:?}", person.path);
     let mut place = Placement::IDENTITY;
     let rest = person.project.skeleton().rest_pose();
     person.put(&rest, place);
     person.follow();
     let mut log = Vec::new();
+    let mut actor = rest.clone();
+    person.character.set_last_pose(&actor.bones.iter().map(bone).collect::<Vec<_>>());
     for step in 0..steps {
         if random.below(12) == 0 {
-            let from = if random.below(4) > 0 && !about.is_empty() { &about } else { &events };
+            let from = from[random.below(from.len() as u32) as usize];
             let event = &from[random.below(from.len() as u32) as usize];
             let both = [graph.send(event), person.character.send(event)];
             log.push(format!("{step}: {event} {both:?}"));
@@ -166,6 +175,14 @@ fn run(person: &mut Person, dice: u32, seed: u32, steps: usize, seen: &mut Seen)
                 log.push(format!("{step}: {name} {value}"));
             }
         }
+        // Nothing holds them, and far from the middle of the world places are less exact.
+        if place.translation.length() > FARTHEST {
+            let mut bodies = person.bodies();
+            bodies.bones.iter_mut().for_each(|bone| bone.translation -= place.translation);
+            place.translation = Vec3::ZERO;
+            person.put_bones(&bodies);
+            person.follow();
+        }
         let around = Around { place, ..Around::default() };
         graph.set_around(around);
         around::show(around);
@@ -176,7 +193,12 @@ fn run(person: &mut Person, dice: u32, seed: u32, steps: usize, seen: &mut Seen)
             .iter()
             .map(|body| twins.ours.body(*body).unwrap().velocity.linear)
             .collect();
-        graph.set_bodies(Some(Bodies { ragdoll: person.ragdoll.clone(), pose: person.bodies(), velocities }));
+        graph.set_bodies(Some(Bodies {
+            ragdoll: person.ragdoll.clone(),
+            pose: person.bodies(),
+            velocities,
+            actor: actor.clone(),
+        }));
         let (_, there) = person.character.play_at(place.translation, place.rotation, SECONDS);
         let played = graph.play(SECONDS);
         let problem = |what: String| {
@@ -199,11 +221,42 @@ fn run(person: &mut Person, dice: u32, seed: u32, steps: usize, seen: &mut Seen)
         let (way, name) = off(&played.pose, &person.character.played_pose());
         if way > 0.1 {
             let theirs = person.character.played_pose();
-            let far: Vec<_> = played.pose.bones.iter().zip(&theirs).filter(|(a, b)| a.translation.distance(b.translation) > 50.05 || a.rotation.dot(b.rotation).abs() < 0.1).map(|(a, b)| format!("{} {:.2} {:.3}", b.name, a.translation.distance(b.translation), a.rotation.dot(b.rotation).abs())).collect();
-            return Err(problem(format!("{name} is {way} away {} {far:?}\nours {:?} theirs {:?} {}", theirs.len(), graph.clips(), person.character.clips(), played.pose.bones.iter().zip(&theirs).take(3).map(|(a, b)| format!("{:?} {:?}; ", a.translation, b.translation)).collect::<String>())));
+            let far: Vec<_> = played
+                .pose
+                .bones
+                .iter()
+                .zip(&theirs)
+                .filter(|(a, b)| {
+                    a.translation.distance(b.translation) > 50.05 || a.rotation.dot(b.rotation).abs() < 0.1
+                })
+                .map(|(a, b)| {
+                    format!(
+                        "{} {:.2} {:.3}",
+                        b.name,
+                        a.translation.distance(b.translation),
+                        a.rotation.dot(b.rotation).abs()
+                    )
+                })
+                .collect();
+            return Err(problem(format!(
+                "{name} is {way} away {} {far:?}\nours {:?} theirs {:?} {}",
+                theirs.len(),
+                graph.clips(),
+                person.character.clips(),
+                played
+                    .pose
+                    .bones
+                    .iter()
+                    .zip(&theirs)
+                    .take(3)
+                    .map(|(a, b)| format!("{:?} {:?}; ", a.translation, b.translation))
+                    .collect::<String>()
+            )));
         }
         let way = now.translation.distance(there.translation);
-        if way > 0.1 || now.rotation.dot(there.rotation).abs() < 0.999 {
+        // Who gets up is turned by three bones, and the original makes their directions as long as 1 by way of an estimate.
+        // Those of a mirelurk king are almost in a line.
+        if way > 0.3 || now.rotation.dot(there.rotation).abs() < 0.999 {
             return Err(problem(format!("the place is {way} away: {now:?} {there:?}")));
         }
         place = placement(&there);
@@ -222,6 +275,8 @@ fn run(person: &mut Person, dice: u32, seed: u32, steps: usize, seen: &mut Seen)
         *seen.entry(format!("{} steps", if person.apart() < 0.2 { "same" } else { "other" })).or_default() += 1;
         person.follow();
         let both = person.take_over(&controls, &pose, place);
+        actor = Pose { bones: both[1].0.clone() };
+        person.character.set_last_pose(&actor.bones.iter().map(bone).collect::<Vec<_>>());
         place = both[1].1;
         place.rotation = place.rotation.normalize();
         place.scale = Vec3::ONE;

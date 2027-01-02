@@ -3,7 +3,7 @@
 use f4_formats::Result;
 use glam::Quat;
 
-use super::{Bodies, Setting, marks_of, number};
+use super::{Bodies, Setting, find_marks, number};
 use crate::{
     graph::variables::Slot,
     members::Members,
@@ -90,7 +90,7 @@ impl Finder {
         (self.is_looking, self.found, self.best) = (true, None, None);
         self.candidates = bodies.and_then(|bodies| {
             let ragdoll = &bodies.ragdoll;
-            let marks = ragdoll.marks(marks_of(self.marks)?)?;
+            let marks = find_marks(&mut self.marks, ragdoll)?;
             let poses: Vec<_> = poses().iter().map(|pose| ragdoll.model_from_actor(pose)).collect();
             Some(Candidates::new(marks, ragdoll.up(), poses.iter()))
         });

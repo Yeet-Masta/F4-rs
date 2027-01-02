@@ -3,7 +3,7 @@
 use f4_formats::Result;
 use glam::{Quat, Vec3, Vec4Swizzles};
 
-use super::{Bodies, marks_of, number};
+use super::{Bodies, find_marks, number};
 use crate::{
     members::Members,
     pose::{Placement, Pose},
@@ -60,7 +60,7 @@ impl Rise {
 
         let ragdoll = &bodies.ragdoll;
         if std::mem::take(&mut self.is_new)
-            && let Some(marks) = marks_of(self.marks).and_then(|marks| ragdoll.marks(marks))
+            && let Some(marks) = find_marks(&mut self.marks, ragdoll)
         {
             place = marks.place(&ragdoll.model_from_actor(pose), &bodies.pose);
         }

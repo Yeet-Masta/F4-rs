@@ -232,13 +232,22 @@ impl<'a> Person<'a> {
         [ours.motion(body).unwrap().axes, theirs.motion(theirs.body(twins::number(body)).motion).axes.rotation()]
     }
 
+    /// How the axes of ours are turned, seen from those of the game, wherever the body itself is turned in both.
+    fn between_axes(&self, body: BodyKey) -> Quat {
+        let Twins { ours, theirs, .. } = &self.twins;
+        let turned = theirs.body(twins::number(body)).place.transform().rotation;
+        let turned = [ours.body(body).unwrap().pose.rotation, Quat::from_mat3(&turned)];
+        let [our, their] = [0, 1].map(|index| turned[index].conjugate() * self.axes(body)[index]);
+        their.conjugate() * our
+    }
+
     /// Takes all bodies of ours to where they are in theirs, so that the next step begins from the same state.
     ///
     /// Axes of something as hard to turn around one as around another can be others in both, after it was let go of.
     /// They stay what they are.
     pub fn follow(&mut self) {
         let bodies = self.twins.bodies();
-        let between: Vec<_> = bodies.iter().map(|body| self.axes(*body)).map(|[a, b]| b.conjugate() * a).collect();
+        let between: Vec<_> = bodies.iter().map(|body| self.between_axes(*body)).collect();
         self.twins.follow();
         let between = bodies.iter().map(|&body| twins::number(body)).zip(between).collect::<HashMap<_, _>>();
         self.twins.ours.go(|motion| {

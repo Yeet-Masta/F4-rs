@@ -8,6 +8,7 @@ use super::{
     sync::{self, Partner, Sync},
     variables::Slot,
 };
+use crate::pose::Pose;
 
 /// The state of a transition that runs.
 #[derive(Clone, Debug)]
@@ -41,6 +42,19 @@ pub(super) struct Fade {
     /// How many seconds are left.
     left: f32,
     again: Again,
+    lying: Lying,
+}
+
+/// How an actor lies that a [`Fade`] leads away from, where joints pulled the ragdoll before and bodies follow now. The
+/// fade begins there, and not in the animation that the ragdoll had not reached.
+#[derive(Clone, Debug, Default)]
+enum Lying {
+    /// It leads to something else.
+    #[default]
+    NotAtAll,
+    /// It begins where the actor was last.
+    Begins,
+    Kept(Pose),
 }
 
 /// Something that plays between the two others.
@@ -137,7 +151,7 @@ impl TransitionState {
         let again = Again::Continues;
         let way = match *way {
             TransitionKind::Fade { duration, start_part, flags, end, curve } => {
-                Way::Fade(Fade { duration, start_part, flags, end, curve, left: 0.0, again })
+                Way::Fade(Fade { duration, start_part, flags, end, curve, left: 0.0, again, lying: Lying::NotAtAll })
             }
             TransitionKind::Through { fade_in, fade_out, keeps_step, .. } => Way::Through(Through {
                 generator: through,
@@ -219,7 +233,7 @@ impl TransitionState {
 
     pub fn deactivate(&mut self) {
         match &mut self.way {
-            Way::Fade(fade) => fade.left = 0.0,
+            Way::Fade(fade) => (fade.left, fade.lying) = (0.0, Lying::NotAtAll),
             Way::Through(through) => self.passed = through.duration,
         }
     }
@@ -260,6 +274,18 @@ impl TransitionState {
 }
 
 impl Fade {
+    /// Hears that the actor gets up from a ragdoll.
+    pub fn gets_up(&mut self) {
+        if matches!(self.lying, Lying::NotAtAll) {
+            self.lying = Lying::Begins;
+        }
+    }
+
+    /// How the actor lay when it began to get up, if that is known.
+    pub fn lying(&self) -> Option<&Pose> {
+        if let Lying::Kept(pose) = &self.lying { Some(pose) } else { None }
+    }
+
     /// Finds out how many seconds are left, which can depend on what it leads away from.
     fn find_left(&mut self, passed: f32, old: &Sync) {
         let left = self.duration - passed;
@@ -348,6 +374,9 @@ impl Graph {
             Way::Fade(fade) => {
                 running.sync.pass(seconds);
                 fade.left -= seconds;
+                if let (Lying::Begins, Some(bodies)) = (&fade.lying, &self.bodies) {
+                    fade.lying = Lying::Kept(bodies.actor.clone());
+                }
             }
             Way::Through(through) => {
                 let before = through.stage;
