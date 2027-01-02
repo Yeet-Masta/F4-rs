@@ -9,6 +9,7 @@ pub mod facing;
 pub mod flyer;
 mod gait;
 pub mod listeners;
+pub mod saved;
 pub mod seen;
 mod shortcut;
 pub mod track;
@@ -132,6 +133,14 @@ impl Course {
     fn is_loaded_to_end(&self) -> bool {
         let last = self.path.loaded.as_ref().map(|loaded| *loaded.end() + 1);
         last.unwrap_or(0) == self.path.stops.len()
+    }
+
+    /// Whether it leads anywhere. Stops that follow each other have to be in the same space, unless a door is between them.
+    pub fn is_valid(&self) -> bool {
+        let Path { stops, points, loaded, .. } = &self.path;
+        let joins =
+            |pair: &[crate::Stop]| pair[0].door.is_some() || crate::map::is_same_space(pair[0].place, pair[1].place);
+        stops.len() > 1 && (loaded.is_none() || points.len() > 1) && stops.windows(2).all(joins)
     }
 
     /// Whether the points end before the goal.

@@ -20,7 +20,7 @@ pub(super) struct Shortcut {
 
 impl Default for Shortcut {
     fn default() -> Self {
-        Self { next_look: f32::MAX, from: None, to: None, is_free: false }
+        Self { next_look: f32::MIN, from: None, to: None, is_free: false }
     }
 }
 
@@ -59,7 +59,7 @@ impl Shortcut {
         }
         let (from, last) = (mark as u32, points.len() as u32 - 1);
         if from + 1 > last {
-            *self = Self::default();
+            *self = Self { next_look: f32::MAX, ..Self::default() };
             return false;
         }
         if self.from != Some(from) {

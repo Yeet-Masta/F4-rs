@@ -11,8 +11,11 @@ use std::ops::ControlFlow;
 
 use glam::Vec3;
 
+pub use self::queries::{Stopped, Walked, may_start_anywhere};
+
 use super::{
-    Course, Event, FollowSettings, Going, Hold, Look, Now, PathAnimations, Settings, Surroundings, Task, Wish, door_at,
+    Around, Course, Event, FollowSettings, Going, Hold, Look, Now, PathAnimations, Settings, Surroundings, Task, Wish,
+    door_at,
     facing::FaceTarget,
     gait::{self, length, length_to, level_on_ground, square},
     points,
@@ -20,7 +23,7 @@ use super::{
     track::{Mark, Nearness, Spot, Track, Way, distance_from_post_squared},
 };
 use crate::{
-    Action, PathPoint,
+    Action,
     map::is_same_space,
     walk::{
         Ahead, Body, Medium, Motion,
@@ -245,7 +248,7 @@ impl<A> Default for Follower<A> {
             course: None,
             spot: Spot::default(),
             edge: 0.0,
-            next: 0.0,
+            next: f32::MAX,
             next_speed: Speed::Units(0.0),
             next_action: None,
             last_direction: Vec3::ZERO,
@@ -369,7 +372,7 @@ impl<A: Copy> Follower<A> {
     /// Somebody who walks goes on in the direction of their movement, and others in that of their body.
     fn remember_direction(&mut self, body: &Body) {
         let beside = if body.motion.speed >= SLOWEST { body.motion.direction.z } else { 0.0 };
-        self.last_direction = Vec3::new(0.0, 0.0, wrapped(beside + body.angles.z));
+        self.last_direction.z = wrapped(beside + body.angles.z);
     }
 
     /// The animation that they asked for is over, or cannot play.
@@ -386,7 +389,7 @@ impl<A: Copy> Follower<A> {
                 if let Some(found) = self.closest(now.body) {
                     self.spot = found;
                 }
-                self.walk_on(self.spot.mark, surroundings.around);
+                self.walk_in(self.spot.mark, now, surroundings.around);
             }
             Stage::Stops | Stage::Interrupted | Stage::Arrives | Stage::WaitsForPath | Stage::Arrived => {
                 self.glide.angles = self.last_direction;
@@ -486,10 +489,10 @@ impl<A: Copy> Follower<A> {
                         task.manner.needs_start = false;
                         self.stage = Stage::Begins;
                     }
-                    _ => self.walk_in(scene),
+                    _ => self.walk_in(scene.frame.mark, scene.now, scene.surroundings.around),
                 }
             }
-            Stage::TurnsToPath => self.walk_in(scene),
+            Stage::TurnsToPath => self.walk_in(scene.frame.mark, scene.now, scene.surroundings.around),
             Stage::Walks => self.decide_end(scene),
             Stage::TurnsOnPath | Stage::TurnsNearEnd => self.walk_after_turn(),
             Stage::PlaysEnd | Stage::WalksToEnd | Stage::CutsCorner => {
@@ -528,7 +531,7 @@ impl<A: Copy> Follower<A> {
         }
         let turns = body.motion.speed < SLOWEST && self.has_to_turn(scene, false);
         if !turns && !task.manner.needs_start {
-            self.walk_in(scene);
+            self.walk_in(scene.frame.mark, scene.now, scene.surroundings.around);
             return;
         }
         if self.choose_start(scene) {
@@ -540,7 +543,7 @@ impl<A: Copy> Follower<A> {
         } else if turns {
             self.turn_to_path(scene);
         } else {
-            self.walk_in(scene);
+            self.walk_in(scene.frame.mark, scene.now, scene.surroundings.around);
         }
     }
 
@@ -551,7 +554,7 @@ impl<A: Copy> Follower<A> {
                 self.act(scene, number as usize);
             }
             self.find_next_action();
-            self.walk_in(scene);
+            self.walk_in(scene.frame.mark, scene.now, scene.surroundings.around);
         } else if self.can_end_with_animation(scene) {
             self.play_end(scene);
         } else if self.turns_at_goal(scene.now) {
@@ -811,9 +814,9 @@ impl<A: Copy> Follower<A> {
     }
 
     /// Walks a part of the way to the next place where there is something to do.
-    fn walk_in<P>(&mut self, scene: &Scene<'_, '_, P>) {
-        self.walk_on(scene.frame.mark, scene.surroundings.around);
-        self.shortcut = Shortcut::new(scene.frame.mark, points(self.course.as_ref()), scene.now.time);
+    fn walk_in(&mut self, mark: Mark, now: &Now<'_>, around: &dyn Around) {
+        self.walk_on(mark, around);
+        self.shortcut = Shortcut::new(mark, points(self.course.as_ref()), now.time);
     }
 
     /// Walks on after turning at a place.

@@ -50,9 +50,11 @@ impl Original<'_> {
     /// Calls a function that gives a place, and perhaps a direction.
     fn after(&self, seconds: f32, world: &World) -> Option<(Vec3, Option<Vec3>)> {
         let mut place = [[0.0_f32; 3]; 2];
-        let (is_there, _) = act(world, self.game, || call!(
-            self.game, 0x1_4254_0a00, (Address, f32, *mut [f32; 3]) -> bool, self.part(place::QUERY), seconds, &mut place[0]
-        ));
+        let (is_there, _) = act(world, self.game, || {
+            call!(
+                self.game, 0x1_4254_0a00, (Address, f32, *mut [f32; 3]) -> bool, self.part(place::QUERY), seconds, &mut place[0]
+            )
+        });
         let (has_way, _) = act(world, self.game, || {
             let [position, way] = &mut place;
             call!(
@@ -103,7 +105,12 @@ fn fly(seed: u32, settings_seed: u32) -> Result<(), TestCaseError> {
     let mut target = choices.one_in(4).then(|| any_target(&mut choices, goal));
     let request = (parts.task(&task), parts.course(&game, &course));
     call!(
-        game, 0x1_4254_0250, (Address, &Address, &Address), original.part(place::PATH_MANAGER), &request.0, &request.1
+        game,
+        0x1_4254_0250,
+        (Address, &Address, &Address),
+        original.part(place::PATH_MANAGER),
+        &request.0,
+        &request.1
     );
     ours.set_path(task, course.clone());
 
@@ -118,9 +125,9 @@ fn fly(seed: u32, settings_seed: u32) -> Result<(), TestCaseError> {
         if choices.one_in(40) {
             // Nobody sees it for a while.
             let seconds = [world.seconds * 10.0, 0.0, 0.0, 0.0];
-            let ((), after) = act(&world, &game, || call!(
-                game, 0x1_4254_0230, (Address, &[f32; 4]), original.part(place::PLANNER), &seconds
-            ));
+            let ((), after) = act(&world, &game, || {
+                call!(game, 0x1_4254_0230, (Address, &[f32; 4]), original.part(place::PLANNER), &seconds)
+            });
             let event = ours.jump_ahead(&world.body, seconds[0]);
             prop_assert_eq!(event.is_some(), after.warps.len() == 1);
             if let (Some(Event::Warps(warp)), [(position, cell, angles)]) = (event, after.warps.as_slice()) {
@@ -131,13 +138,19 @@ fn fly(seed: u32, settings_seed: u32) -> Result<(), TestCaseError> {
             }
         }
 
-        let ((), _) = act(&world, &game, || call!(
-            game, 0x1_4254_01c0, (Address, &[f32; 4], Address),
-            original.part(place::PLANNER), &[world.seconds, 0.0, 0.0, 0.0], wish
-        ));
+        let ((), _) = act(&world, &game, || {
+            call!(
+                game,
+                0x1_4254_01c0,
+                (Address, &[f32; 4], Address),
+                original.part(place::PLANNER),
+                &[world.seconds, 0.0, 0.0, 0.0],
+                wish
+            )
+        });
         let before = ours.clone();
         let our_wish = ours.next(&world.now(), world.max_angles, &settings, &facing);
-        let fails = |error: TestCaseError| { TestCaseError::fail(format!("step {step}: {error}\n{before:?}\n{world:?}")) };
+        let fails = |error: TestCaseError| TestCaseError::fail(format!("step {step}: {error}\n{before:?}\n{world:?}"));
         prop_assert_eq!(ours.stage() as u32, get::<u32>(agent, place::STAGE), "step {} {:?}", step, before);
         prop_assert_eq!(our_wish.going.is_some(), get::<f32>(wish, 0) > 0.0);
         if let Some(going) = our_wish.going {
@@ -146,10 +159,13 @@ fn fly(seed: u32, settings_seed: u32) -> Result<(), TestCaseError> {
                 let is_from_body = world.body.motion.speed == 0.0 || points.len() < 2 || ours.course().is_none();
                 let tolerance = if is_from_body { 1e-5 } else { 0.0 };
                 let theirs = vector(wish, 0x10);
-                prop_assert!(is_close(going.direction, theirs, tolerance), "{} {}", going.direction, theirs);
+                let off = f4_navigation::walk::angles::all_wrapped(going.direction - theirs);
+                let off = if is_from_body { off } else { going.direction - theirs };
+                prop_assert!(is_close(off, Vec3::ZERO, tolerance), "{} {}", going.direction, theirs);
                 assert_same!(going.pace, get(wish, 0x20));
                 Ok(())
-            })().map_err(fails)?;
+            })()
+            .map_err(fails)?;
         }
         if let Some(Look::At(angles)) = our_wish.look {
             let theirs = Vec3::from(get::<[f32; 3]>(wish, 0x34));
@@ -160,9 +176,9 @@ fn fly(seed: u32, settings_seed: u32) -> Result<(), TestCaseError> {
         let input = memory(0xd0);
         put(input, 0xc4, world.seconds);
         let output = memory(0x40);
-        act(&world, &game, || call!(
-            game, 0x1_4254_0550, (Address, &[Address; 2]), original.part(place::HANDLER), &[input, output]
-        ));
+        act(&world, &game, || {
+            call!(game, 0x1_4254_0550, (Address, &[Address; 2]), original.part(place::HANDLER), &[input, output])
+        });
         let speed = ours.speed(&world.now(), &settings);
         assert_same!(speed, get(output, 0x20));
 
@@ -197,7 +213,9 @@ fn fly(seed: u32, settings_seed: u32) -> Result<(), TestCaseError> {
             let way = f4_navigation::walk::angles::direction(going.direction);
             body.position += way * body.motion.speed * world.seconds;
         }
-        if let Some(Look::At(angles)) = our_wish.look && choices.one_in(3) {
+        if let Some(Look::At(angles)) = our_wish.look
+            && choices.one_in(3)
+        {
             body.angles = angles;
         }
         if choices.one_in(100) {

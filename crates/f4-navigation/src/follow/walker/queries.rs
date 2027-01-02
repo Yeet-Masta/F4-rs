@@ -13,8 +13,9 @@ use crate::{
         track::{Mark, Nearness, Track},
     },
     walk::{
-        Body, Medium, Plan, Step,
+        Body, Medium, Step,
         choice::{Path, PathPlace, TurnInPlace},
+        smoothing::Limits,
         speed::SLOWEST,
     },
 };
@@ -105,8 +106,8 @@ impl<A: Copy> Follower<A> {
     }
 
     /// Where they are in some seconds if they go on like this, and where the path leads there. Nothing without a path.
-    pub fn after_seconds(&self, seconds: f32, body: &Body) -> Option<(Vec3, Option<Vec3>)> {
-        let spot = self.on_path()?.after_walking(self.spot.mark, body.motion.speed * seconds)?;
+    pub fn after_seconds(&self, seconds: f32, now: &Now<'_>) -> Option<(Vec3, Option<Vec3>)> {
+        let spot = self.on_path()?.after_walking(self.spot.mark, now.current_speed * seconds)?;
         Some((spot.position, self.track().tangent(spot.mark)))
     }
 
@@ -252,11 +253,10 @@ impl<A: Copy> Follower<A> {
     /// Makes somebody slow enough for the curves ahead.
     ///
     /// `goal` is how far away the next place is where they have to be slow.
-    pub fn slow_for_curves(&self, step: &mut Step, plan: &Plan, now: &Now<'_>, goal: f32) {
+    pub fn slow_for_curves(&self, step: &mut Step, limits: &Limits, now: &Now<'_>, goal: f32) {
         if step.motion.speed < SLOWEST {
             return;
         }
-        let limits = plan.limits;
         let turn = [now.body.turn.z, limits.turn_acceleration, limits.turn.z];
         let fastest = self.fastest_through_curves(step.motion.speed, turn, limits.deceleration, goal, now);
         if let Some(fastest) = fastest
@@ -345,7 +345,7 @@ impl<A: Copy> Path for Walked<'_, A> {
     }
 
     fn turn_in_place(&self) -> Option<TurnInPlace> {
-        if !self.follower.is_on_path() {
+        if !self.follower.is_busy() {
             let waits = self.now.target.is_some() && self.now.body.motion.speed < SLOWEST;
             return waits.then_some(TurnInPlace::WithoutPath);
         }

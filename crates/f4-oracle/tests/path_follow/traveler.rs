@@ -38,14 +38,7 @@ fn any_stops(choices: &mut Choices) -> Vec<Stop> {
         let mut door = choices.one_in(6).then(|| Link::new(FormId(choices.0.below(4))));
         let mut add = |space: Place, door| {
             let place = cell_at(point.position.with_x(point.position.x.max(-900.0)), space).unwrap();
-            stops.push(Stop {
-                position: point.position,
-                place,
-                mesh: None,
-                triangle: None,
-                is_exact: true,
-                door,
-            });
+            stops.push(Stop { position: point.position, place, mesh: None, triangle: None, is_exact: true, door });
         };
         add(space, door.take());
         if stops.last().is_some_and(|stop| stop.door.is_some()) && !choices.one_in(6) {
@@ -93,13 +86,24 @@ fn travel(seed: u32) -> Result<(), TestCaseError> {
 
     for step in 0..60 {
         let seconds = if choices.one_in(10) { 0.0 } else { choices.between(0.0, 3.0) };
-        let ((), after) = act(&world, &game, || call!(
-            game, 0x1_4254_2a90, (Address, &[f32; 4]), part(place::PLANNER), &[seconds, 0.0, 0.0, 0.0]
-        ));
+        let ((), after) = act(&world, &game, || {
+            call!(game, 0x1_4254_2a90, (Address, &[f32; 4]), part(place::PLANNER), &[seconds, 0.0, 0.0, 0.0])
+        });
         let events = ours.next(&world.body, world.place, seconds, &cells);
-        let context = || format!("step {step}: {events:?}\nhere, {:?} {:?} in the game\n{course:?}\n{task:?}\n{world:?}", after.warps, after.sent);
+        let context = || {
+            format!(
+                "step {step}: {events:?}\nhere, {:?} {:?} in the game\n{course:?}\n{task:?}\n{world:?}",
+                after.warps, after.sent
+            )
+        };
         prop_assert_eq!(ours.stage() as u32, get::<u32>(agent, place::STAGE), "{}", context());
-        let warps: Vec<_> = events.iter().filter_map(|event| match event { Event::Warps(warp) => Some(*warp), _ => None }).collect();
+        let warps: Vec<_> = events
+            .iter()
+            .filter_map(|event| match event {
+                Event::Warps(warp) => Some(*warp),
+                _ => None,
+            })
+            .collect();
         prop_assert_eq!(warps.len(), after.warps.len(), "{}", context());
         for (ours, (position, cell, angles)) in warps.iter().zip(&after.warps) {
             let is_same = ours.position == *position && ours.angles == *angles;

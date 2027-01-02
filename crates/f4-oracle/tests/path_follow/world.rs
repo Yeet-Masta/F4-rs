@@ -30,6 +30,8 @@ use crate::{
 /// What was asked and told, in its order.
 #[derive(Clone, Debug)]
 pub enum Did {
+    /// An animation of a save, and what it is for.
+    Restored(u32, i32),
     /// The animations that lead onto the path were asked for.
     AskedStart(Request),
     /// An animation along the path was asked for, with the goal, its speed, and how fast they get slower.
@@ -128,8 +130,9 @@ impl PathAnimations for Band {
         self.steps([speed, distance])
     }
 
-    fn restore(&mut self, _: u32, _: Purpose) -> Option<Candidate<u32>> {
-        self.restored
+    fn restore(&mut self, animation: u32, purpose: Purpose) -> Option<Candidate<u32>> {
+        self.did.push(Did::Restored(animation, purpose as i32));
+        Some(Candidate { animation, ..self.restored? })
     }
 }
 
@@ -581,8 +584,19 @@ mod answers {
         }
     }
 
-    pub unsafe extern "win64" fn restore(_: Address, _: u32, _: Address, _: *const i32, result: *mut Idle) -> bool {
-        let found = band(|band| band.restored);
+    pub unsafe extern "win64" fn restore(
+        _: Address,
+        animation: u32,
+        _: Address,
+        purpose: *const i32,
+        result: *mut Idle,
+    ) -> bool {
+        // SAFETY: the game passes its own number.
+        let purpose = unsafe { purpose.read() };
+        let found = band(|band| {
+            band.did.push(Did::Restored(animation, purpose));
+            band.restored
+        });
         if let Some(found) = &found {
             // SAFETY: a place for what an animation does, which ends before its name.
             unsafe {
