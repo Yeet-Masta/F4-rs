@@ -74,8 +74,11 @@ struct Standing {
 }
 
 impl Standing {
-    fn is_at(&self, place: (usize, usize)) -> bool {
-        (self.exhibit.row, self.exhibit.column) == place
+    /// Whether this is for what is chosen in a row. One that has moved up because of another without a picture is not in
+    /// the middle, and does not count.
+    fn is_chosen(&self, row: usize, chosen: usize) -> bool {
+        let Exhibit { row: of_row, place, column, .. } = self.exhibit;
+        (of_row, place, column) == (row, chosen, chosen)
     }
 }
 
@@ -118,8 +121,8 @@ impl Shelf {
 
     /// Turns the chosen thing.
     pub fn turn(&mut self, angle: f32) {
-        let chosen = (self.row, self.chosen);
-        if let Some(standing) = self.shown.iter_mut().find(|standing| standing.is_at(chosen)) {
+        let (row, chosen) = (self.row, self.chosen);
+        if let Some(standing) = self.shown.iter_mut().find(|standing| standing.is_chosen(row, chosen)) {
             standing.angle = (standing.angle + angle).rem_euclid(TAU);
         }
     }
@@ -170,7 +173,7 @@ impl Shelf {
 
     /// Whether the chosen thing is shown.
     pub fn shows_chosen(&self) -> bool {
-        self.shown.iter().any(|standing| standing.is_at((self.row, self.chosen)))
+        self.shown.iter().any(|standing| standing.is_chosen(self.row, self.chosen))
     }
 
     /// Where a place of the row of the player is in the picture, if one sees it.
@@ -241,7 +244,7 @@ mod tests {
     fn shelf(count: usize, chosen: usize) -> Shelf {
         let rows = [Row { places: vec![Place::default(); count], chosen }];
         let exhibits: Vec<_> =
-            (0..count).map(|column| Exhibit { form: FormId(column as u32), row: 0, column }).collect();
+            (0..count).map(|column| Exhibit { form: FormId(column as u32), row: 0, place: column, column }).collect();
         let mut shelf = Shelf::default();
         assert_eq!(shelf.fill(&rows, 0, &exhibits, |_| 1.0).len(), count);
         assert!(shelf.arrive(|_| true, |_| 0.5) && !shelf.arrive(|_| true, |_| 0.5));

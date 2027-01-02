@@ -296,7 +296,19 @@ fn first_rank(host: &impl Host, perk: Link<Perk>) -> (Link<Perk>, i32) {
     (first, before.map_or(1, |before| before as i32 + 1))
 }
 
-/// A number without its fraction. What does not fit is nothing, as in the original.
+/// A number without its fraction. What does not fit into 64 bits is nothing, as in the original, which then only takes the
+/// lower half.
 fn whole(number: f32) -> u32 {
-    if number.is_finite() { number as i64 as u32 } else { 0 }
+    const LIMIT: f32 = i64::MAX as f32;
+    if number.abs() < LIMIT { number as i64 as u32 } else { 0 }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::whole;
+
+    #[test]
+    fn numbers_lose_their_fractions() {
+        assert_eq!([2.9, -1.5, 4_294_967_296.0, 1e30, f32::NAN].map(whole), [2, u32::MAX, 0, 0, 0]);
+    }
 }

@@ -17,7 +17,7 @@ static TITLES: Mutex<Option<HashMap<u32, CString>>> = Mutex::new(None);
 
 /// The name of a form.
 pub fn title(id: FormId) -> &'static str {
-    const WORDS: [&str; 7] = ["Wall", "wall", "Roof", "Ünïcode", "", "Chair", "Small Chair"];
+    const WORDS: [&str; 8] = ["Wall", "wall", "", "Roof", "Ünïcode", "", "Chair", "Small Chair"];
     let mut titles = lock(&TITLES);
     let title = titles.get_or_insert_default().entry(id.0).or_insert_with(|| {
         let number = mix(id.0, 1);

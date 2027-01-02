@@ -14,7 +14,9 @@ pub(super) struct Exhibit {
     pub form: FormId,
     /// The row that it is in.
     pub row: usize,
-    /// Its place in that row.
+    /// Which place of that row it is for.
+    pub place: usize,
+    /// Where it stands in the row.
     pub column: usize,
 }
 
@@ -32,7 +34,7 @@ pub(super) fn exhibits(rows: &[Row], forms: &Forms, wire: Option<FormId>) -> Vec
                 (finder.for_label(chosen, &rows[..row]), shown)
             };
             if let Some(form) = form {
-                exhibits.push(Exhibit { form, row, column });
+                exhibits.push(Exhibit { form, row, place, column });
                 shown += 1;
             }
         }

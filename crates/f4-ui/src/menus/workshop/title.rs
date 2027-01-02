@@ -25,8 +25,14 @@ impl WorkshopMenu {
 /// The labels that lead to where the player is.
 fn path(host: &impl Host, rows: &[Row], row: usize) -> String {
     let chosen = rows.iter().take(row + 1).filter_map(Row::chosen_place).filter(|place| place.has_row);
-    let labels: Vec<_> = chosen.filter_map(|place| Some(host.title(place.label?.id))).collect();
-    labels.join(SEPARATOR)
+    let labels = chosen.filter_map(|place| Some(host.title(place.label?.id)));
+    labels.fold(String::new(), |mut path, label| {
+        // Labels without names at the beginning leave nothing behind.
+        if !path.is_empty() {
+            path.push_str(SEPARATOR);
+        }
+        path + &label
+    })
 }
 
 fn title(host: &impl Host, chosen: Option<&Place>, moment: &Moment) -> Arc<str> {

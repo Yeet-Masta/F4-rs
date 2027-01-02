@@ -348,6 +348,10 @@ impl Scene {
         self.looked_at = some(2);
         if !self.situation.intersects(Situation::IS_BUILDING | Situation::IS_MOVING) {
             self.held = some(2);
+            // Few things show as much as a gate.
+            if random.below(5) == 0 {
+                self.held = Some(GATE);
+            }
         }
         if random.below(6) == 0 {
             self.situation.toggle(Situation::IS_MOVING);

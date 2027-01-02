@@ -344,6 +344,9 @@ fn records() -> (Vec<Plugin>, Vec<Raw>) {
                     let parts = Fields::new(&data).map(Result::unwrap).filter(|part| !without.contains(&part.tag));
                     // Effects of perks have fields with the same names.
                     let parts = parts.take_while(|part| part.tag != Tag(*b"PRKE"));
+                    // Mods have labels without pictures, and the owner's plugins have none.
+                    let is_blank = record.tag == ArtObject::TAG && record.id % 3 == 0;
+                    let parts = parts.filter(|part| !is_blank || ![Tag(*b"KSIZ"), Tag(*b"KWDA")].contains(&part.tag));
                     let only = PARTS.iter().find(|(tag, _)| *tag == record.tag).map(|(_, only)| *only);
                     let parts = parts.filter(|part| only.is_none_or(|only| only.contains(&&part.tag.0)));
                     let data = parts.flat_map(|part| field(part.tag, part.data)).collect();

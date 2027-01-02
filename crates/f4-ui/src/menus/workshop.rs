@@ -324,7 +324,7 @@ fn is_covered<E: Host>(reach: &Reach<'_, E>) -> bool {
 
 /// How little transparent a thing is. What cannot be built is a little transparent.
 fn opacity(host: &impl Host, rows: &[Row], exhibit: &icons::Exhibit) -> f32 {
-    let place = rows.get(exhibit.row).and_then(|row| row.places.get(exhibit.column));
+    let place = rows.get(exhibit.row).and_then(|row| row.places.get(exhibit.place));
     let is_missing = place.is_some_and(|place| place.recipe.is_some() && host.available(place) == 0);
     if is_missing { host.settings().faded } else { 1.0 }
 }
