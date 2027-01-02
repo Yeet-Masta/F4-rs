@@ -1,6 +1,7 @@
 //! `f4_ai::combat::path` against the game: paths of a fighter, alone and with a partner, and the numbers that saves have
 //! for them.
 
+mod both;
 #[path = "../combat_weapons/buffers.rs"]
 mod buffers;
 mod kinds;

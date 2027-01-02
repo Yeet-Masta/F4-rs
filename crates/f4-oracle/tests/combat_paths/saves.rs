@@ -313,7 +313,7 @@ fn count_things(mut saved: Vec<u8>, things: &[usize]) -> Vec<u8> {
             known.push(thing);
             known.len() - 1
         });
-        saved[place..place + 8].copy_from_slice(&((count as u64 + 1) * 2 | number & 1).to_le_bytes());
+        saved[place..place + 8].copy_from_slice(&(((count as u64 + 1) * 2) | (number & 1)).to_le_bytes());
     }
     saved
 }
