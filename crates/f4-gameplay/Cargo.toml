@@ -14,6 +14,7 @@ f4-core.workspace = true
 f4-formats.workspace = true
 f4-forms.workspace = true
 f4-physics.workspace = true
+f4-save.workspace = true
 f4-script.workspace = true
 f4-world.workspace = true
 glam.workspace = true

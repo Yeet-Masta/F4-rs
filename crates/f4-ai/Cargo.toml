@@ -13,6 +13,8 @@ f4-forms.workspace = true
 f4-save.workspace = true
 f4-world.workspace = true
 glam.workspace = true
+slotmap.workspace = true
+thiserror.workspace = true
 
 [lints]
 workspace = true

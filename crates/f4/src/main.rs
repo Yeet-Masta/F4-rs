@@ -27,9 +27,10 @@ usage: f4 inspect <file> [<path in it>]
 
        f4 walk <Data folder> <cell> [<x> <y> <z> <heading> <pitch> [<hour>]]
 
-  Opens a window in the same place. One moves with W, A, S and D, up and down with E and Q, and
-  faster with Shift. A click on the window lets the mouse turn the view, until Escape. T makes
-  time go faster, and one more Escape ends the program.";
+  Opens a window in the same place. Keys, mouse and gamepad do what they do in the game, with the
+  player's own controls and settings: one moves with W, A, S and D, up with Space, down with the
+  left Ctrl, and faster with the left Shift. A click on the window lets the mouse turn the view,
+  until Escape. T makes time go faster, and one more Escape ends the program.";
 
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
