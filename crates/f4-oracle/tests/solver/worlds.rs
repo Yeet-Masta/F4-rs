@@ -92,9 +92,14 @@ pub fn step(both: &mut Both) -> Vec<Found> {
 pub fn follow(both: &mut Both) {
     let Both { ours, theirs, .. } = both;
     ours.go(|motion| {
-        let theirs = theirs.motion(theirs.body(number(motion.bodies[0])).motion);
+        let key = theirs.body(number(motion.bodies[0])).motion;
+        let [steps, sights] = theirs.rest_of(key);
+        (motion.rest.steps, motion.rest.sights) = (steps, (sights != u8::MAX).then_some(sights));
+        let theirs = theirs.motion(key);
         motion.center = theirs.center.vector();
-        motion.axes = theirs.axes.rotation();
+        // Of two that mean the same rotation, both worlds may have begun with another one.
+        let axes = theirs.axes.rotation();
+        motion.axes = if axes.dot(motion.axes) < 0.0 { -axes } else { axes };
         motion.velocity = theirs.velocity.vector();
         motion.spin = theirs.spin.vector();
         motion.last_velocity = theirs.last_velocity.vector();
