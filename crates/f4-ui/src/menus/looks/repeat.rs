@@ -177,6 +177,9 @@ mod tests {
         assert!(repeats.takes("Left") && repeats.takes("Up"));
         repeats.press(&key("Left", 1.0, 0.0), 1.0, &repeating);
         assert!(!repeats.takes("Up") && repeats.takes("Right"));
+        repeats.press(&key("Left", 0.0, 0.3), 1.3, &repeating);
+        repeats.press(&key("Up", 1.0, 0.0), 1.4, &repeating);
+        assert!(repeats.takes("Down") && !repeats.takes("Right"));
         repeats.set_sculpting(false);
         repeats.set_choosing(true);
         assert!(repeats.takes("KeyLeft") && !repeats.takes("Left"));

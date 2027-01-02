@@ -208,7 +208,16 @@ fn keep_within(function: &str, arguments: &mut [Value], ours: &mut Ours<Engine>)
 
 /// Moves the mouse in both.
 fn move_mouse(ours: &mut Ours<Engine>, theirs: &mut Theirs, random: &mut Random) -> String {
-    let place = [random.below(1920) as f32, random.below(1080) as f32];
+    let mut place = [random.below(1920) as f32, random.below(1080) as f32];
+    if random.below(4) == 0 {
+        // Right at the edge.
+        place[random.below(2) as usize] = [0.0, 1079.0][random.below(2) as usize];
+    }
+    move_mouse_to(ours, theirs, place);
+    format!("the mouse at {place:?}")
+}
+
+fn move_mouse_to(ours: &mut Ours<Engine>, theirs: &mut Theirs, place: [f32; 2]) {
     // SAFETY: a pointer in the image, which `with_world` has set.
     let cursor = unsafe { *(0x1_45a6_7210 as *const Address) };
     set(cursor, 0x24, place.map(|side| side as i32));
@@ -225,12 +234,44 @@ fn move_mouse(ours: &mut Ours<Engine>, theirs: &mut Theirs, random: &mut Random)
             }
         },
     );
-    format!("the mouse at {place:?}")
+}
+
+/// Turns the camera around the body with the mouse.
+fn go_around_body(ours: &mut Ours<Engine>, theirs: &mut Theirs, clock: &mut Clock, random: &mut Random) -> String {
+    const FACE: u32 = 1;
+    const BODY: u32 = 2;
+
+    let show = |ours: &mut Ours<Engine>, theirs: &mut Theirs, mode: u32| {
+        let root = ours.root.clone();
+        both(
+            ours,
+            theirs,
+            |ours| ours.with(|_, reach| reach.movie.set_member(&root, "menuMode", mode.into())),
+            |theirs| theirs.movie.set_member(&theirs.root, "menuMode", mode.into()),
+        );
+    };
+    show(ours, theirs, BODY);
+    if !clock.buttons[1] {
+        press_mouse(ours, theirs, clock, 1);
+    }
+    let places = [(); 2].map(|()| [random.below(1920) as f32, random.below(1080) as f32]);
+    for place in places {
+        move_mouse_to(ours, theirs, place);
+        frame(ours, theirs, clock, LAST);
+    }
+    press_mouse(ours, theirs, clock, 1);
+    show(ours, theirs, FACE);
+    format!("the mouse around the body: {places:?}")
 }
 
 /// Presses a button of the mouse, or lets it go.
 fn click(ours: &mut Ours<Engine>, theirs: &mut Theirs, clock: &mut Clock, random: &mut Random) -> String {
     let button = random.below(2) as usize;
+    press_mouse(ours, theirs, clock, button);
+    format!("the button {button} {}", clock.buttons[button])
+}
+
+fn press_mouse(ours: &mut Ours<Engine>, theirs: &mut Theirs, clock: &mut Clock, button: usize) {
     let is_down = !clock.buttons[button];
     clock.buttons[button] = is_down;
     let event = mouse_button(button as u32, f32::from(u8::from(is_down)), if is_down { 0.0 } else { 0.5 });
@@ -245,7 +286,6 @@ fn click(ours: &mut Ours<Engine>, theirs: &mut Theirs, clock: &mut Clock, random
         },
         |theirs| give_button(theirs, event),
     );
-    format!("the button {button} {is_down}")
 }
 
 /// Turns the wheel.
@@ -289,6 +329,13 @@ fn hold_key(ours: &mut Ours<Engine>, theirs: &mut Theirs, clock: &mut Clock, ran
         let event = key_event(action);
         both(ours, theirs, |ours| ours.act(action), |theirs| give_button(theirs, event));
     };
+    // Another key can be down already, and go up later.
+    let other = (random.below(3) == 0).then(|| KEYS[random.below(KEYS.len() as u32) as usize]);
+    if let Some(other) = other {
+        give(ours, theirs, &action(other, 1.0, 0.0));
+        // What it changed is only known here once it is shown, which must be before the player becomes the other one.
+        frame(ours, theirs, clock, LAST);
+    }
     give(ours, theirs, &press);
     let frames = random.below(6);
     for number in 0..frames {
@@ -296,7 +343,11 @@ fn hold_key(ours: &mut Ours<Engine>, theirs: &mut Theirs, clock: &mut Clock, ran
         frame(ours, theirs, clock, 68);
     }
     give(ours, theirs, &release);
-    format!("the key {key} for {frames} frames")
+    if let Some(other) = other {
+        frame(ours, theirs, clock, LAST);
+        give(ours, theirs, &action(other, 0.0, 0.8));
+    }
+    format!("the key {key} for {frames} frames, after {other:?}")
 }
 
 /// Puts something else under the cursor.
@@ -388,12 +439,57 @@ fn answer(ours: &mut Ours<Engine>, theirs: &mut Theirs, question: Question, rand
     format!("{question:?} answered with {button}")
 }
 
+/// Changes several things while a head is made, maybe with a point to go back to between them, and lets them happen.
+fn change_while_loading(
+    ours: &mut Ours<Engine>,
+    theirs: &mut Theirs,
+    clock: &mut Clock,
+    random: &mut Random,
+) -> String {
+    const CHANGES: [&str; 5] =
+        ["ChangeBeard", "ChangeHairStyle", "ChangeHairColor", "ChangeColor", "ChangePresetIntensity"];
+
+    let mut done = String::new();
+    let mut is_loading = |ours: &mut Ours<Engine>, is_loading| {
+        ours.engine.scene.is_loading = is_loading;
+        scene(|scene| scene.is_loading = is_loading);
+    };
+    is_loading(ours, true);
+    for part in 0..2 {
+        for _ in 0..random.below(4) {
+            let (function, place) = (CHANGES[random.below(5) as usize], random.below(12));
+            let value = if function == "ChangePresetIntensity" {
+                Value::Number(f64::from(place) / 12.0)
+            } else {
+                Value::Unsigned(place)
+            };
+            _ = write!(done, "{function} {value:?}, ");
+            call_both(ours, theirs, function, &[value]);
+        }
+        if part == 0 && random.below(3) != 0 {
+            let work = random.below(8);
+            _ = write!(done, "remember {work}, ");
+            call_both(ours, theirs, "CreateSavePoint", &[Value::Unsigned(work), Value::Unsigned(u32::MAX)]);
+        }
+    }
+    is_loading(ours, false);
+    for _ in 0..random.below(4) {
+        frame(ours, theirs, clock, LAST);
+        // Something else can be changed at once between two frames.
+        if random.below(2) == 0 {
+            _ = write!(done, "another preset, ");
+            call_both(ours, theirs, "ChangeCharacterPreset", &[false.into()]);
+        }
+    }
+    done
+}
+
 /// Does one random thing in both menus, and says what.
 fn step(ours: &mut Ours<Engine>, theirs: &mut Theirs, clock: &mut Clock, case: &Case, random: &mut Random) -> String {
     /// Multiples of 17, as no time that matters is one.
     const TIMES: [u32; 4] = [17, 34, 68, 119];
 
-    match random.below(20) {
+    match random.below(21) {
         0 | 1 => {
             let time = TIMES[random.below(4) as usize];
             frame(ours, theirs, clock, time);
@@ -420,6 +516,8 @@ fn step(ours: &mut Ours<Engine>, theirs: &mut Theirs, clock: &mut Clock, case: &
             format!("loading {is_loading}, moving {is_moving}, a gamepad {uses_gamepad}")
         }
         15 if let Some(question) = ours.engine.asked.take() => answer(ours, theirs, question, random),
+        18 => go_around_body(ours, theirs, clock, random),
+        17 => change_while_loading(ours, theirs, clock, random),
         16 => change_and_go_back(ours, theirs, clock, case, random),
         _ => {
             let (function, mut arguments) = any_call(case, random);
@@ -448,7 +546,7 @@ fn any_call(case: &Case, random: &mut Random) -> (&'static str, Vec<Value>) {
     let [axis, group, place, color] = [Value::Unsigned(below(9)), below(8).into(), below(12).into(), below(8).into()];
     let feature = Value::Integer(below(7).cast_signed());
     let is_on = Value::Bool(below(2) == 0);
-    let (choice, work, kind) = (Value::Unsigned(below(24)), Value::Integer(below(8).cast_signed()), below(40));
+    let (choice, work, kind) = (Value::Unsigned(below(24)), Value::Integer(below(8).cast_signed()), below(42));
     // Percents, as the menu has.
     let amount = Value::Number((f64::from(random.below(101)) - 50.0) / 50.0);
     let part = Value::Number(f64::from(random.below(101)) / 100.0);
@@ -489,7 +587,7 @@ fn any_call(case: &Case, random: &mut Random) -> (&'static str, Vec<Value>) {
             let strength = match random.below(4) {
                 0 => 2.6_f32.into(),
                 1 => 3e9_f32.into(),
-                _ => part,
+                _ => Value::Number(random.unit().into()),
             };
             ("SetDetailIntensity", vec![group, place, strength, false.into()])
         }
@@ -500,11 +598,9 @@ fn any_call(case: &Case, random: &mut Random) -> (&'static str, Vec<Value>) {
             _ => ("GetExtraGroupName", vec![group]),
         },
         36 => ("SetDetailColor", vec![group, place, color]),
-        37 => match random.below(4) {
-            0 => ("ClearDetails", vec![]),
-            1 => ("ClearPickData", vec![]),
-            _ => ("ClearTemporaryDetail", vec![Value::Unsigned(3)]),
-        },
+        37 => ("ClearDetails", vec![]),
+        39 => ("ClearPickData", vec![]),
+        40 => ("ClearTemporaryDetail", vec![Value::Unsigned(3)]),
         38 => ("WeightPointChange", vec![part, amount]),
         _ => {
             let within = match feature.integer() {
@@ -583,9 +679,20 @@ fn the_same_changes_give_the_same_face() {
                 compare(&mut ours, &case, &where_it_is);
                 called.extend(what.split_once('[').map(|(function, _)| function.to_owned()));
                 if number % 6 == 5 {
-                    let (function, group) = ("GetExtraGroupName", number / 6 % 4);
-                    call_both(&mut ours, &mut theirs, function, &[Value::Unsigned(group)]);
-                    called.insert(function.to_owned());
+                    let group = Value::Unsigned(number / 6 % 4);
+                    let detail = vec![group.clone(), Value::Unsigned(number / 24)];
+                    for (function, arguments) in [
+                        ("GetExtraGroupName", vec![group]),
+                        ("GetHasDetailsApplied", vec![]),
+                        ("GetDetailColorCount", detail.clone()),
+                        ("GetDetailColor", detail),
+                    ] {
+                        call_both(&mut ours, &mut theirs, function, &arguments);
+                        called.insert(function.to_owned());
+                    }
+                    for feature in 0..6 {
+                        call_both(&mut ours, &mut theirs, "GetStepperCurrent", &[Value::Integer(feature)]);
+                    }
                     let root = ours.root.clone();
                     let regions = regions_of(&mut ours.movie, &root);
                     let root = theirs.root.clone();
