@@ -12,6 +12,7 @@ mod loaded;
 mod menus;
 mod moves;
 mod player;
+mod quick;
 mod values;
 mod worn;
 

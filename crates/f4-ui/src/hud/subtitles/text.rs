@@ -2,7 +2,7 @@
 
 use f4_core::settings::settings;
 
-use super::{Subtitle, Subtitles};
+use super::Subtitle;
 use crate::{
     hud::{
         Scene, Widget,
@@ -14,7 +14,7 @@ use crate::{
     movie::{Movie, Nobody, Object, Value},
     objects::{
         Clip,
-        color::{Colored, Tint, from_bytes},
+        color::{Colored, GameColors, Tint, from_bytes},
     },
 };
 
@@ -60,8 +60,7 @@ pub struct SubtitleText {
 impl SubtitleText {
     /// Makes it from what it is in the movie.
     pub fn new<E: Host>(scene: &mut Scene<'_, '_, E>, clip: Clip) -> Self {
-        let Subtitles { is_long, is_wide, .. } = &mut scene.reach.engine.told().subtitles;
-        (*is_long, *is_wide) = (false, false);
+        scene.reach.engine.told().subtitles.set_size(false, false);
         let Fitting { red, green, blue, .. } = scene.reach.engine.told().settings.subtitles;
         // Of a higher number, the original also takes the lowest eight bits.
         let color = from_bytes([red, green, blue].map(|share| share.to_le_bytes()[0]));
@@ -84,16 +83,6 @@ impl SubtitleText {
             (text, original)
         });
         Self { panel, speaker, text, watch: Watch::default(), is_long: false, is_wide: false }
-    }
-
-    /// Takes the color of the HUD away again, which only the name of the speaker has.
-    fn keep_own_colors<E: Host>(&mut self, scene: &mut Scene<'_, '_, E>) {
-        if self.panel.colored.tint().is_some() {
-            self.panel.colored.paint(scene.reach.movie, Tint::White, 1.0, &scene.colors);
-            let parts = std::mem::take(&mut self.panel.colored.parts);
-            self.panel.colored = Colored::new(scene.reach.movie, self.panel.clip().clone(), &scene.colors);
-            self.panel.colored.parts = parts;
-        }
     }
 
     fn show(&mut self, subtitle: &Subtitle, fitting: &Fitting, movie: &mut dyn Movie) {
@@ -170,8 +159,12 @@ impl<E: Host> Widget<E> for SubtitleText {
         &mut self.panel
     }
 
+    fn recolor(&mut self, movie: &mut dyn Movie, colors: &GameColors) {
+        // Only the name of the speaker has the color of the HUD.
+        self.panel.colored.recolor(movie, colors);
+    }
+
     fn update(&mut self, scene: &mut Scene<'_, '_, E>) {
-        self.keep_own_colors(scene);
         let told = scene.reach.engine.told();
         let fitting = told.settings.subtitles;
         if let Some(subtitle) = self.watch.news(told.subtitles.shown()).map(Option::<&Subtitle>::cloned) {
@@ -182,8 +175,7 @@ impl<E: Host> Widget<E> for SubtitleText {
             }
         }
         let fits = fits_mode(scene, Part::Subtitles);
-        let subtitles = &mut scene.reach.engine.told().subtitles;
-        (subtitles.is_long, subtitles.is_wide) = (self.is_long && fits, self.is_wide && fits);
+        scene.reach.engine.told().subtitles.set_size(self.is_long && fits, self.is_wide && fits);
         self.panel.update(scene.reach.movie, &scene.now);
     }
 }
