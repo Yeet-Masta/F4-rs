@@ -6,6 +6,7 @@ use f4_render::{
     Frame, FrameBuffer, View,
     finish_pass::smooth::{History, SmoothPass, Smoothing},
     frame::Fog,
+    geometry_pass::Targets,
 };
 use glam::{Mat3, Mat4, Vec2, Vec3, Vec4};
 use half::f16;
@@ -397,20 +398,24 @@ fn single_pictures_get_smooth_edges() {
 #[test]
 #[ignore = "needs the game's files, and llvmpipe, and says how long each takes"]
 fn smoothing_takes_little_time() {
+    const SIDE: u32 = 1024;
     with_shaders(|card, groups, frame| {
+        let pass = SmoothPass::new(&card.device, &card.queue, groups, frame).unwrap();
         for smoothing in [Smoothing::Alone, Smoothing::OverTime] {
-            let mut film = Film::new(card, groups, frame, &fence(), smoothing);
-            film.next(at(0.0, 0.0, 0.0));
             let mut commands = card.commands();
-            let view = Frame::still(&at(1.0, 0.0, 0.0), Fog::default());
-            let frame = film.history.begin(&view, [SIZE; 2], smoothing);
-            let drawn = film.scene.draw(&mut commands, &frame, Vec3::ZERO);
-            let picture = film.scene.colors(&mut commands, &drawn);
-            card.time(commands);
-            let mut commands = card.commands();
-            film.pass.move_sky(&mut commands, &drawn, &frame);
-            film.pass.draw(&mut commands, &mut film.history, &picture, &drawn).unwrap();
-            println!("{smoothing:?}: {:.1} ms for {SIZE} by {SIZE} pixels", card.time(commands) * 1000.0);
+            // Slanted bars, as edges cost more than what is flat.
+            const BARS: &str = "vec4<f32>(vec3<f32>(step(0.5, fract(place.x * 60.0 + place.y * 9.0))), 1.0)";
+            let picture = card.paint(&mut commands, [SIDE; 2], wgpu::TextureFormat::Rgba8Unorm, BARS);
+            let drawn = Targets::new(&card.device, SIDE, SIDE);
+            let mut history = History::default();
+            let mut next = |mut commands| {
+                let view = history.begin(&Frame::still(&at(0.0, 0.0, 0.0), Fog::default()), [SIDE; 2], smoothing);
+                pass.move_sky(&mut commands, &drawn, &view);
+                pass.draw(&mut commands, &mut history, &picture, &drawn).unwrap();
+                card.time(commands) * 1000.0
+            };
+            next(commands);
+            println!("{smoothing:?}: {:.1} ms for {SIDE} by {SIDE} pixels", next(card.commands()));
         }
     });
 }

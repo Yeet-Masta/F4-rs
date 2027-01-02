@@ -140,9 +140,9 @@ fn blur_goes_away_from_a_point() {
         for (level, steps) in [(0, 2), (1, 6), (2, 10)] {
             pass.settings.radial_level = level;
             let change = Change { radial_blur: blur, ..Change::default() };
-            let shown = blurred(card, &pass, ["place.x * place.x * 0.25", "100.0"], &change, &moment());
-            // Dark numbers with 11 bits are more precise than bright ones.
-            check(&shown, 0.007, |place, _| {
+            // So many stripes that each sample counts.
+            let shown = blurred(card, &pass, ["0.25 + 0.2 * sin(place.x * 100.0)", "100.0"], &change, &moment());
+            check(&shown, 0.015, |place, _| {
                 let away = Vec2::from(blur.center) - place;
                 let after = |start: f32, ramp: f32| {
                     let distance = (away.length() - start).max(0.0);
@@ -150,9 +150,13 @@ fn blur_goes_away_from_a_point() {
                 };
                 let amount = (after(blur.start, blur.ramp_up) - after(blur.down_start, blur.ramp_down)).max(0.0);
                 let reach = away.normalize() * amount;
-                let samples =
-                    (-steps..=steps).map(|step| (place.x + reach.x * step as f32 / steps as f32).clamp(0.0, 1.0));
-                samples.map(|x| x * x * 0.25).sum::<f32>() / (2 * steps + 1) as f32
+                let border = 0.5 / SIZE as f32;
+                let samples = (-steps..=steps).map(|step| {
+                    let x = place.x + reach.x * step as f32 / steps as f32;
+                    // Past the right border, a pixel takes its own color.
+                    if x > 1.0 { place.x } else { x.clamp(border, 1.0 - border) }
+                });
+                samples.map(|x| 0.25 + 0.2 * (x * 100.0).sin()).sum::<f32>() / (2 * steps + 1) as f32
             });
         }
     });
@@ -352,6 +356,16 @@ fn heat_bends_what_is_behind_it() {
         // Half as much is left of it far away.
         let shown = draw(&Look { fade: 0.5, ..look }, "1000.0");
         check(&shown, 0.01, |place, _| place.x - if is_behind(place) { shift / 2.0 } else { 0.0 });
+
+        const SIDE: u32 = 1024;
+        let mut commands = card.commands();
+        let light = card.paint(&mut commands, [SIDE; 2], LIGHT_FORMAT, "vec4<f32>(place, 0.0, 1.0)");
+        let depth = card.paint_depth(&mut commands, [SIDE; 2], "1.0");
+        card.time(commands);
+        let mut commands = card.commands();
+        let thing = pass.prepare(&mesh, &look, directions, (Pose::from(&at), &view)).unwrap();
+        pass.draw(&mut commands, light, &depth, &view, &[thing]).unwrap();
+        println!("bending: {:.1} ms for {SIDE} by {SIDE} pixels", card.time(commands) * 1000.0);
     });
 }
 
