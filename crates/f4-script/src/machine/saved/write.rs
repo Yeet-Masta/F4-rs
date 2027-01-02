@@ -17,6 +17,7 @@ use super::{
     super::{
         Machine,
         calls::{Arguments, Called},
+        events::Events,
         stack::{Asker, Errand, Frame, Purpose, Stack, State},
     },
     Keeper,
@@ -231,7 +232,7 @@ impl<K: Keeper> Writer<'_, K> {
         Scripts { machine, waiting: waiting_for_events }
     }
 
-    fn targets(&mut self, events: Vec<(Name, &[ObjectId])>) -> LongList<EventTargets> {
+    fn targets(&mut self, events: Events<'_>) -> LongList<EventTargets> {
         let targets = events.into_iter().map(|(event, listeners)| EventTargets {
             event: self.name(event),
             objects: LongList(listeners.iter().map(|&listener| self.machine.number_of(listener)).collect()),

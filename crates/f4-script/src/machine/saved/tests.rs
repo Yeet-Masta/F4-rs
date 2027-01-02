@@ -238,6 +238,19 @@ fn objects_on_nothing_stay() {
     assert_ne!(machine.number_of(object), ObjectNumber(0));
 }
 
+/// The original refuses to load such a save.
+#[test]
+fn a_call_that_cannot_be_loaded_ends_its_stack() {
+    let mut kitchen = kitchen();
+    let mut machine = machine(&mut kitchen);
+    assert!(machine.run(&mut kitchen, run(Some(COOK), "Wait", vec![], 7)));
+    let mut saved = save(&mut machine, &mut kitchen);
+    saved.machine.errands.0[0].call.as_mut().unwrap().class = saved.machine.texts.add("Nobody");
+    let (machine, loaded) = load(&saved, &mut kitchen);
+    assert!(loaded.problems.contains(&LoadProblem::Errand), "{:?}", loaded.problems);
+    assert!(!machine.is_running(StackId(saved.machine.stacks[0].id)));
+}
+
 /// The original leaves such an object out, and then refuses to load the save.
 #[test]
 fn scripts_go_on_without_their_thing() {

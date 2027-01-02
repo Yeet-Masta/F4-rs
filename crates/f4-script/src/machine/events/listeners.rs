@@ -15,6 +15,9 @@ pub(in crate::machine) struct Listeners {
     pub custom: Sources<ObjectId>,
 }
 
+/// The names of events, each with those who listen to it.
+pub(in crate::machine) type Events<'a> = Vec<(Name, &'a [ObjectId])>;
+
 /// For each source and the name of each event, those who listen in the order in which they began.
 #[derive(Debug)]
 pub(in crate::machine) struct Sources<K>(HashMap<K, HashMap<Name, Vec<ObjectId>>>);
@@ -60,7 +63,7 @@ impl<K: Hash + Eq + Copy> Sources<K> {
     }
 
     /// Everybody, in the order of numbers that sources have, and then of the names of events.
-    pub fn in_order(&self, number: impl Fn(K) -> u64) -> Vec<(K, Vec<(Name, &[ObjectId])>)> {
+    pub fn in_order(&self, number: impl Fn(K) -> u64) -> Vec<(K, Events<'_>)> {
         let all = self.0.iter().map(|(&source, events)| {
             let mut events: Vec<_> = events.iter().map(|(&event, listeners)| (event, listeners.as_slice())).collect();
             events.sort_unstable_by_key(|(event, _)| event.to_lowercase());

@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 use f4_core::name::Name;
 
-pub(super) use self::listeners::Listeners;
+pub(super) use self::listeners::{Events, Listeners};
 use super::{
     Machine,
     calls::{Arguments, Called},

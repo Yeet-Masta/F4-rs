@@ -10,8 +10,9 @@ use f4_forms::{
     script::{Change, Script, Value},
 };
 use f4_oracle::game::{Game, game};
-use f4_save::scripts::{
-    self, CustomEvents, EventTargets, Freezing, ObjectFlags, ObjectNumber, Scripts, StackKind, Unbinding,
+use f4_save::{
+    LongList,
+    scripts::{self, CustomEvents, EventTargets, Freezing, ObjectFlags, ObjectNumber, Scripts, StackKind, Unbinding},
 };
 use f4_script::{Handle, Loaded, Report};
 
@@ -350,31 +351,44 @@ fn a_crowd_waits_for_an_object_that_begins_anew() {
     }
 }
 
-/// An object can wait for its stacks in the longer queue only. Saves say which stacks are in objects, also if those do
-/// not run.
+/// Stacks can be in the way that came when a queue was full, also in both queues at once. Here the save is changed to say
+/// so: the numbers are the places in both queues of stacks that are in objects which are to begin anew.
 #[test]
 #[ignore = "needs the game's executable and scripts"]
 fn who_is_in_an_object_that_begins_anew_comes_first() {
-    for (count, late) in [(135, 130), (135, 134), (200, 128), (200, 150), (3, 1), (129, 128)] {
+    const CASES: [(usize, &[usize], &[usize]); 9] = [
+        (135, &[130], &[]),
+        (135, &[134], &[]),
+        (129, &[128], &[]),
+        (200, &[150], &[]),
+        (3, &[1], &[]),
+        (200, &[], &[140]),
+        (200, &[131], &[140]),
+        (200, &[150], &[199, 128]),
+        (160, &[159, 129], &[3]),
+    ];
+    for (room, waiting, left_over) in CASES {
         let mut game = game();
         let mut world = lamps(&mut game);
-        let what = format!("number {late} of {count}");
-        for index in 0..count {
-            world.send(LAMP, "OnActivate", &[Said::Nothing, Said::Integer(index)], None);
+        let what = format!("{waiting:?} and {left_over:?} of {room}");
+        for index in 0..=2 * room {
+            world.send(LAMP, "OnActivate", &[Said::Nothing, Said::Integer(index as i32)], None);
         }
         world.both.frame(PLENTY, PLENTY);
         let [mut saved, _] = save(&mut world, &what);
-        let waiting = [&saved.machine.waiting.0[..], &saved.machine.left_over.0].concat();
-        let wanted = &waiting[late.min(waiting.len() as i32 - 1) as usize];
-        // The next lamp has this one in it, and is to begin anew.
-        let thing = Handle::Form(NEXT).bits();
-        let is_next = |object: &&mut f4_save::scripts::Object| {
-            object.inside.is_none() && object.attached.as_ref().is_some_and(|attached| attached.thing.0 == thing)
-        };
-        let next = saved.machine.objects.iter_mut().filter(is_next).last().unwrap();
-        next.inside = Some(wanted.stack);
-        next.flags |= ObjectFlags::RESETTING;
-        saved.machine.resets.0.push(next.number);
+        let machine = &mut saved.machine;
+        let mut all: Vec<_> = machine.waiting.0.drain(..).chain(machine.left_over.0.drain(..)).collect();
+        let behind = all.split_off(room);
+        let inside = waiting.iter().map(|&place| all[place].stack);
+        let inside: Vec<_> = inside.chain(left_over.iter().map(|&place| behind[place].stack)).collect();
+        (machine.waiting, machine.left_over) = (LongList(all), LongList(behind));
+        let mut empty = machine.objects.iter_mut().filter(|object| object.inside.is_none());
+        for stack in inside {
+            let object = empty.next().unwrap();
+            object.inside = Some(stack);
+            object.flags |= ObjectFlags::RESETTING;
+            machine.resets.0.push(object.number);
+        }
 
         let forms = forms(&world);
         drop(world);
@@ -443,7 +457,7 @@ fn targets(saved: &mut Scripts) -> impl Iterator<Item = &mut EventTargets> {
     relays.chain(saved.waiting.custom_events.0.iter_mut().flat_map(|one| &mut one.events.0))
 }
 
-const DAMAGES: [Damage; 9] = [
+const DAMAGES: [Damage; 10] = [
     ("nothing", 2, |_| {}),
     ("nobody who listens", 0, |saved| targets(saved).for_each(|one| one.objects.0[0] = NOBODY)),
     ("somebody else who listens", 2, |saved| targets(saved).for_each(|one| one.objects.0.insert(0, NOBODY))),
@@ -459,6 +473,15 @@ const DAMAGES: [Damage; 9] = [
     ("nobody who begins anew", 2, |saved| {
         saved.machine.resets.0.insert(0, NOBODY);
         saved.machine.resets.0.push(ObjectNumber(0));
+    }),
+    ("two who are on nothing and are taken off", 2, |saved| {
+        // Nothing else has them any more.
+        let machine = &mut saved.machine;
+        let first = machine.objects.iter().find(|object| object.variables.0.is_empty()).unwrap().clone();
+        let alone = [NOBODY, ObjectNumber(NOBODY.0 + 1)];
+        machine.objects.extend(alone.map(|number| scripts::Object { number, attached: None, ..first.clone() }));
+        machine.unbindings.0.push(Unbinding { object: alone[0], stacks: 2 });
+        machine.stacks[0].unbinds = alone[1];
     }),
     ("nobody who is taken off", 2, |saved| {
         saved.machine.unbindings.0.push(Unbinding { object: NOBODY, stacks: 1 });
@@ -499,6 +522,30 @@ fn damaged_wishes_do_the_same() {
         let heard = events.iter().filter(|event| event.contains("Tell [") && event.contains('<')).count();
         assert_eq!(heard, hears, "{what}: {events:#?}");
     }
+}
+
+/// A plugin has one more script for a thing than when the game was saved. It begins before all that waits in the save.
+#[test]
+#[ignore = "needs the game's executable and scripts"]
+fn a_new_script_begins_first() {
+    let what = "one more script";
+    let mut game = game();
+    let mut world = lamps(&mut game);
+    world.send(LAMP, "OnActivate", &[Said::Nothing, Said::Integer(1)], None);
+    let [saved, _] = save(&mut world, what);
+    assert_eq!(saved.machine.errands.0.len(), 1);
+    let mut forms = forms(&world);
+    let (_, scripts) = forms.iter_mut().find(|(form, _)| *form == NEXT).unwrap();
+    scripts.push(script("Switch", Change::New, vec![property("Count", Change::New, Value::Integer(3))]));
+
+    drop(world);
+    let mut world = begin_again(&mut game, &forms, false);
+    load(&mut world, &saved, what);
+    save(&mut world, what);
+    let events = settle(&mut world);
+    world.compare(&[LAMP, NEXT], &lamps::SCRIPTS, what);
+    let place = |text| events.iter().position(|event| event.contains(text)).unwrap();
+    assert!(place("Tell switch 3") < place("Ask activated"), "{events:?}");
 }
 
 /// Who listened before loading still does, if the save says nothing about the same things.
