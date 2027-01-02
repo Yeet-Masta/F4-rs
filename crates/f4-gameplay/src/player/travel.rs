@@ -8,6 +8,7 @@
 //! - [`Travel`]: what waits to be done. The steps of a journey are in the parts `arriving`, `fast` and `placing`.
 //! - [`Stage`]: how far a journey is, which the rest of the game is [told](Stage::orders).
 //! - [`SafePlace`]: where the player was last when all was well, and the borders of the world.
+//! - [`areas_behind`]: what is loaded ahead near doors.
 //! - [`FastFlight`]: weather and cells while the player flies.
 //! - [`LastRooms`]: which of several rooms a door led to last.
 //! - [`markers`]: the places on the map, and the marker of the player.
@@ -30,7 +31,7 @@ use glam::Vec3;
 
 pub use self::{
     carrier::{Carrier, Deed, LandingSpot, Stand, Zone},
-    doors::LastRooms,
+    doors::{Ahead, AheadSettings, DoorStep, LastRooms, NearDoor, areas_behind, walk_out_of},
     flight::{FastFlight, FlightChange},
     safe_place::{BorderSettings, Edge, SafePlace, Space, StepBack},
     saved::Finder,

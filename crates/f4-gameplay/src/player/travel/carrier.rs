@@ -191,7 +191,7 @@ pub enum Deed {
         /// Whether the picture stays dark, as somebody had made it so before.
         stays_dark: bool,
     },
-    /// The player walks out of a door, by themselves.
+    /// The player walks out of a door by themselves. [`walk_out_of`](super::walk_out_of) says how.
     WalkOutOf(ReferenceKey),
     /// The sky is that of the new place at once.
     SkipSkyChange,

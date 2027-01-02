@@ -3,6 +3,7 @@
 
 mod borders;
 mod carrier;
+mod doors;
 mod journeys;
 mod listeners;
 mod markers;

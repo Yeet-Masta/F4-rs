@@ -12629,7 +12629,7 @@ address,status,rust_path,note
 0x140e99c60,todo,,
 0x140e99d10,todo,,
 0x140e99d50,todo,,
-0x140e99d90,todo,,
+0x140e99d90,ported,f4_gameplay::player::travel::doors::walk_out_of,crates/f4-oracle/tests/travel_and_rest/doors.rs::the_player_walks_out_of_doors_in_the_same_way
 0x140e99ed0,todo,,
 0x140e9a180,todo,,
 0x140e9a370,todo,,
@@ -12688,7 +12688,7 @@ address,status,rust_path,note
 0x140ea0e40,todo,,
 0x140ea0fd0,todo,,
 0x140ea1240,ported,f4_gameplay::player::resting::passing::Passing::go_on,crates/f4-oracle/tests/travel_and_rest/passing.rs::time_goes_by_in_the_same_way
-0x140ea1400,todo,,
+0x140ea1400,ported,f4_gameplay::player::resting::sitting::Seat::sit_down,crates/f4-oracle/tests/travel_and_rest/doors.rs::the_player_sits_down_in_the_same_way
 0x140ea17a0,todo,,
 0x140ea1810,todo,,
 0x140ea1890,dropped,,it does nothing in this version of the game
@@ -12992,7 +12992,7 @@ address,status,rust_path,note
 0x140ebd5d0,todo,,
 0x140ebdd20,todo,,
 0x140ebdf00,ported,f4_world::places::markers::References::arrive_at,crates/f4-oracle/tests/places.rs::places_are_found_the_same
-0x140ebe2a0,todo,,
+0x140ebe2a0,ported,f4_gameplay::player::travel::doors::areas_behind,crates/f4-oracle/tests/travel_and_rest/doors.rs::the_same_is_loaded_behind_doors
 0x140ebe600,todo,,
 0x140ebf3f0,todo,,
 0x140ebf4a0,todo,,
@@ -13095,9 +13095,9 @@ address,status,rust_path,note
 0x140ec5120,dropped,,nothing in the executable refers to it
 0x140ec5140,dropped,,nothing that the game calls leads to it
 0x140ec51e0,dropped,,nothing in the executable refers to it
-0x140ec5230,todo,,
-0x140ec5440,todo,,
-0x140ec5570,todo,,
+0x140ec5230,ported,f4_gameplay::player::travel::doors::areas_behind,crates/f4-oracle/tests/travel_and_rest/doors.rs::the_same_is_loaded_behind_doors
+0x140ec5440,ported,f4_gameplay::player::travel::doors::areas_behind,crates/f4-oracle/tests/travel_and_rest/doors.rs::the_same_is_loaded_behind_doors
+0x140ec5570,ported,f4_gameplay::player::travel::doors::areas_behind,crates/f4-oracle/tests/travel_and_rest/doors.rs::the_same_is_loaded_behind_doors
 0x140ec56a0,dropped,,nothing in the executable refers to it
 0x140ec5710,dropped,,nothing that the game calls leads to it
 0x140ec57b0,dropped,,nothing in the executable refers to it
@@ -13361,7 +13361,7 @@ address,status,rust_path,note
 0x140ed00e0,merged,,0x140ecff90
 0x140ed0180,ported,f4_gameplay::player::saved::FactionFriends,crates/f4-oracle/tests/player_story/saves.rs::made_up_players_are_loaded_and_saved_the_same
 0x140ed02a0,dropped,,nothing that the game calls leads to it
-0x140ed0340,todo,,
+0x140ed0340,ported,f4_gameplay::player::travel::doors::areas_behind,crates/f4-oracle/tests/travel_and_rest/doors.rs::the_same_is_loaded_behind_doors
 0x140ed03f0,todo,,
 0x140ed04e0,dropped,,nothing that the game calls leads to it
 0x140ed0580,dropped,,nothing that the game calls leads to it

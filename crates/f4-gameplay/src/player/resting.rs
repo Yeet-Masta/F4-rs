@@ -1,7 +1,9 @@
 //! Sleeping and waiting: whether the player may, and what begins and ends with it. How time goes by meanwhile is
-//! [`Rest`]'s work, and what it means for everybody else is in [`passing`].
+//! [`Rest`]'s work, and what it means for everybody else is in [`passing`]. Getting onto a bed or a chair is in
+//! [`sitting`].
 
 pub mod passing;
+pub mod sitting;
 
 use f4_core::settings::settings;
 use f4_world::calendar::Rest;
