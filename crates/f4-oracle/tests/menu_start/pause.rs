@@ -371,6 +371,11 @@ impl Pair {
         if !self.ours.is_open() {
             return;
         }
+        // Ours draws nothing before the movie has gone on.
+        if self.steps > 1 {
+            let is_shown = [self.ours.is_shown(), self.theirs.is_shown()];
+            assert_eq!(is_shown[0], is_shown[1], "whether it is drawn after {what:?}: {:#?}", self.before());
+        }
         let theirs = self.theirs.with_movie(view::read_all);
         let ours = self.ours.with_movie(view::read_all);
         let differences = view::differences(&ours, &theirs);

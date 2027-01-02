@@ -1052,6 +1052,11 @@ impl Theirs {
         }
     }
 
+    /// Whether it lets itself be drawn.
+    pub fn is_shown(&self) -> bool {
+        get(self.menu, 0x61)
+    }
+
     pub fn is_open(&self) -> bool {
         self.is_open
     }

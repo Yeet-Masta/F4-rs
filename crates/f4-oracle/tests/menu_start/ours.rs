@@ -21,7 +21,7 @@ use f4_ui::{
     Calls, Menu, Movie, Object, Reaction, Value,
     buttons::Request as BarRequest,
     hud::{colors::Palette, message::Order},
-    menu::{Action, Display, MenuKind, Menus, Reach},
+    menu::{Action, Display, MenuKind, Menus, Reach, Surface},
     menus::{
         credits,
         lock::BarHost,
@@ -694,6 +694,11 @@ impl Ours {
     pub fn advance(&mut self, seconds: f32) {
         self.stack.advance(seconds, &self.menus, &mut self.engine);
         self.stack.let_go(&self.menus, &mut self.engine);
+    }
+
+    /// Whether it is drawn.
+    pub fn is_shown(&self) -> bool {
+        self.stack.drawn_on(Surface::Screen, true).any(|name| name == self.name)
     }
 
     pub fn is_open(&self) -> bool {
