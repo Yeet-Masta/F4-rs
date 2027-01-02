@@ -56,7 +56,7 @@ Most play random scenes: 4 to 7 people of the owner, mostly of the same factions
 | `everything_happens_in_these_scenes` | That each of the 30 kinds of outcome occurs in 5,000 scenes |
 | `the_game_forgets_to_take_some_crimes_out` | The error of the original below |
 
-The usual run plays 256 random cases of each test, and takes half a minute in debug and 8 s in release. Before that, all scene tests together were run with 168,000 scenes, and after the last changes to the scenes with 96,000.
+The usual run plays 2,000 random cases of each random test and takes 30 s in debug and 8 s in release. The final version of the crime tests (those ending in `_alike`, 12) also ran with 192,000 cases, without a difference. The game never frees what a case makes, so very long runs need much memory.
 
 **Planted errors:** 51 different ones in all modules, one at a time. 40 were found at once. The other 11 showed something:
 
