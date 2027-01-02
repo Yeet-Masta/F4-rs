@@ -24,5 +24,6 @@ pub mod scope;
 pub mod settings;
 pub mod special;
 pub mod terminal;
+pub mod vats;
 pub mod video;
 pub mod wait;

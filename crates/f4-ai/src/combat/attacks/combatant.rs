@@ -97,7 +97,7 @@ pub enum GunState {
 
 impl GunState {
     /// Whether the gun is before the eyes.
-    pub(super) fn is_sighted(self) -> bool {
+    pub(in crate::combat) fn is_sighted(self) -> bool {
         matches!(self, Self::Sighted | Self::FiringSighted)
     }
 
