@@ -2238,7 +2238,7 @@ address,status,rust_path,note
 0x14088d6b0,merged,,0x1408775a0
 0x14088d6e0,merged,,0x140886780
 0x14088d7f0,todo,,
-0x14088d800,todo,,
+0x14088d800,ported,f4_world::time::TimeStamp::later,crates/f4-oracle/tests/actor_values/time.rs::time_stamps
 0x14088d820,merged,,0x140004eb0
 0x14088d830,merged,,0x140004eb0
 0x14088d840,dropped,,nothing in the executable refers to it
@@ -3093,12 +3093,12 @@ address,status,rust_path,note
 0x1408af750,todo,,
 0x1408af9c0,todo,,
 0x1408afa90,todo,,
-0x1408afb90,todo,,
+0x1408afb90,generated,,
 0x1408afbd0,todo,,
 0x1408afce0,dropped,,nothing in the executable refers to it
 0x1408afd70,todo,,
-0x1408afe50,todo,,
-0x1408afed0,todo,,
+0x1408afe50,ported,f4_ai::combat::shapes::groups::Group::add,crates/f4-oracle/tests/combat_shapes.rs::shapes_that_join_a_group
+0x1408afed0,ported,f4_ai::combat::shapes::groups::Group::add,crates/f4-oracle/tests/combat_shapes.rs::shapes_that_join_a_group
 0x1408aff70,todo,,
 0x1408b0080,todo,,
 0x1408b0210,todo,,
@@ -3557,31 +3557,31 @@ address,status,rust_path,note
 0x1408c4480,dropped,,nothing in the executable refers to it
 0x1408c44d0,dropped,,nothing in the executable refers to it
 0x1408c4520,dropped,,nothing in the executable refers to it
-0x1408c46b0,todo,,
-0x1408c49b0,todo,,
-0x1408c4bb0,todo,,
-0x1408c4be0,todo,,
-0x1408c4ca0,todo,,
+0x1408c46b0,dropped,,"only the box around places without a heading calls it, and nothing calls that"
+0x1408c49b0,ported,f4_ai::combat::shapes::boxes::OrientedBox::grow,crates/f4-oracle/tests/combat_shapes.rs::a_box_that_grows
+0x1408c4bb0,ported,f4_ai::combat::shapes::groups::Group::remove,crates/f4-oracle/tests/combat_shapes.rs::groups
+0x1408c4be0,ported,f4_ai::combat::shapes::groups::Group::fits_all,crates/f4-oracle/tests/combat_shapes.rs::groups
+0x1408c4ca0,ported,f4_ai::combat::shapes::groups::Group::fits_any,crates/f4-oracle/tests/combat_shapes.rs::groups
 0x1408c4e60,dropped,,nothing in the executable refers to it
 0x1408c4f40,dropped,,nothing in the executable refers to it
-0x1408c4fe0,todo,,
+0x1408c4fe0,ported,f4_ai::combat::shapes::lines::Segment::through_ball,crates/f4-oracle/tests/combat_shapes.rs::capsules_and_lines_by_themselves
 0x1408c5020,dropped,,nothing in the executable refers to it
 0x1408c50c0,dropped,,nothing in the executable refers to it
-0x1408c51a0,todo,,
+0x1408c51a0,ported,f4_ai::combat::shapes::lines::Segment::through_box,crates/f4-oracle/tests/combat_shapes.rs::capsules_and_lines_by_themselves
 0x1408c5320,dropped,,nothing in the executable refers to it
-0x1408c5360,todo,,
-0x1408c53a0,todo,,
-0x1408c53e0,todo,,
-0x1408c5490,todo,,
+0x1408c5360,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::capsules_and_lines_by_themselves
+0x1408c53a0,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::capsules_and_lines_by_themselves
+0x1408c53e0,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x1408c5490,ported,f4_ai::combat::shapes::solids::Cone::contains,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1408c5550,dropped,,nothing in the executable refers to it
 0x1408c55c0,dropped,,nothing in the executable refers to it
-0x1408c5650,todo,,
+0x1408c5650,ported,f4_ai::combat::shapes::boxes::OrientedBox::contains,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1408c5730,dropped,,nothing in the executable refers to it
 0x1408c5870,dropped,,nothing in the executable refers to it
 0x1408c5970,dropped,,nothing in the executable refers to it
-0x1408c59c0,todo,,
+0x1408c59c0,ported,f4_ai::combat::shapes::pairs::Shape::distance,crates/f4-oracle/tests/combat_shapes.rs::capsules_and_lines_by_themselves
 0x1408c5a20,dropped,,nothing in the executable refers to it
-0x1408c5a80,todo,,
+0x1408c5a80,ported,f4_ai::combat::shapes::pairs::Shape::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1408c5b40,dropped,,nothing in the executable refers to it
 0x1408c5b70,dropped,,nothing in the executable refers to it
 0x1408c5bb0,dropped,,nothing in the executable refers to it
@@ -3589,53 +3589,53 @@ address,status,rust_path,note
 0x1408c5c20,dropped,,nothing in the executable refers to it
 0x1408c5c50,dropped,,nothing in the executable refers to it
 0x1408c5c80,dropped,,nothing in the executable refers to it
-0x1408c5e00,todo,,
-0x1408c5f50,todo,,
-0x1408c61b0,todo,,
-0x1408c6a40,todo,,
-0x1408c6df0,todo,,
-0x1408c6ea0,todo,,
-0x1408c6f50,todo,,
+0x1408c5e00,ported,f4_ai::combat::shapes::lines::Segment::distance_squared_to,crates/f4-oracle/tests/combat_shapes.rs::lines_and_points
+0x1408c5f50,ported,f4_ai::combat::shapes::lines::Segment::distance_squared_between,crates/f4-oracle/tests/combat_shapes.rs::lines_and_points
+0x1408c61b0,ported,f4_ai::combat::shapes::lines::Segment::swept_distance_squared,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x1408c6a40,ported,f4_ai::combat::shapes::solids::Cone::distance_squared_to,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x1408c6df0,ported,f4_ai::combat::shapes::boxes::AlignedBox::distance_squared_to,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x1408c6ea0,ported,f4_ai::combat::shapes::boxes::AlignedBox::distance_squared_between,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x1408c6f50,ported,f4_ai::combat::shapes::boxes::OrientedBox::distance_squared_to,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1408c70a0,dropped,,nothing in the executable refers to it
-0x1408c71a0,todo,,
-0x1408c72a0,todo,,
+0x1408c71a0,ported,f4_ai::combat::shapes::lines::Segment::map_distance_squared_to,crates/f4-oracle/tests/combat_shapes.rs::lines_and_points
+0x1408c72a0,dropped,,nothing in the executable refers to it
 0x1408c7580,dropped,,nothing in the executable refers to it
 0x1408c7610,dropped,,nothing in the executable refers to it
-0x1408c76b0,todo,,
-0x1408c7790,todo,,
-0x1408c7920,todo,,
-0x1408c7c10,todo,,
-0x1408c7f00,todo,,
-0x1408c7fb0,todo,,
-0x1408c8080,todo,,
-0x1408c82c0,todo,,
-0x1408c8400,todo,,
-0x1408c84e0,todo,,
-0x1408c85f0,todo,,
-0x1408c8a00,todo,,
+0x1408c76b0,ported,f4_ai::combat::shapes::lines::Line::through_ball,crates/f4-oracle/tests/combat_shapes.rs::lines_through_solids
+0x1408c7790,ported,f4_ai::combat::shapes::lines::Segment::through_ball,crates/f4-oracle/tests/combat_shapes.rs::lines_through_solids
+0x1408c7920,ported,f4_ai::combat::shapes::lines::Line::through_box,crates/f4-oracle/tests/combat_shapes.rs::lines_through_solids
+0x1408c7c10,ported,f4_ai::combat::shapes::lines::Segment::through_box,crates/f4-oracle/tests/combat_shapes.rs::lines_through_solids
+0x1408c7f00,ported,f4_ai::combat::shapes::lines::Line::through_half_space,crates/f4-oracle/tests/combat_shapes.rs::lines_through_solids
+0x1408c7fb0,ported,f4_ai::combat::shapes::lines::Segment::through_half_space,crates/f4-oracle/tests/combat_shapes.rs::lines_through_solids
+0x1408c8080,ported,f4_ai::combat::shapes::pairs::first_touch,crates/f4-oracle/tests/combat_shapes.rs::balls_that_move
+0x1408c82c0,ported,f4_ai::combat::shapes::lines::Segment::map_through_ball,crates/f4-oracle/tests/combat_shapes.rs::lines_through_solids
+0x1408c8400,ported,f4_ai::combat::shapes::lines::Segment::map_crossing,crates/f4-oracle/tests/combat_shapes.rs::lines_and_points
+0x1408c84e0,ported,f4_ai::combat::shapes::lines::Segment::nearest_to,crates/f4-oracle/tests/combat_shapes.rs::lines_and_points
+0x1408c85f0,ported,f4_ai::combat::shapes::search::nearest_on_triangle,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x1408c8a00,ported,f4_ai::combat::shapes::lines::Segment::map_place_of,crates/f4-oracle/tests/combat_shapes.rs::lines_and_points
 0x1408c8a60,dropped,,nothing in the executable refers to it
-0x1408c8b50,todo,,
-0x1408c8c20,todo,,
-0x1408c8ed0,todo,,
-0x1408c9000,todo,,
-0x1408c9750,todo,,
-0x1408c9cb0,todo,,
-0x1408c9d80,todo,,
-0x1408c9e60,todo,,
-0x1408c9ee0,todo,,
-0x1408ca090,todo,,
-0x1408ca350,todo,,
+0x1408c8b50,ported,f4_ai::combat::shapes::body::Body::capsule,crates/f4-oracle/tests/combat_shapes.rs::the_capsule_around_an_actor
+0x1408c8c20,ported,f4_ai::combat::shapes::body::Body::capsule,crates/f4-oracle/tests/combat_shapes.rs::the_capsule_around_an_actor
+0x1408c8ed0,ported,f4_ai::combat::shapes::pairs::Shape::moving,crates/f4-oracle/tests/combat_shapes.rs::the_capsule_around_an_actor
+0x1408c9000,dropped,,nothing in the executable refers to it
+0x1408c9750,ported,f4_ai::combat::shapes::boxes::OrientedBox::around,crates/f4-oracle/tests/combat_shapes.rs::a_box_around_places
+0x1408c9cb0,ported,f4_ai::combat::shapes::saved::Member::save,crates/f4-oracle/tests/combat_shapes.rs::groups_in_saves
+0x1408c9d80,ported,f4_ai::combat::shapes::saved::Member::load,crates/f4-oracle/tests/combat_shapes.rs::groups_in_saves
+0x1408c9e60,ported,f4_ai::combat::shapes::saved::Group::save,crates/f4-oracle/tests/combat_shapes.rs::groups_in_saves
+0x1408c9ee0,ported,f4_ai::combat::shapes::saved::Group::load,crates/f4-oracle/tests/combat_shapes.rs::groups_in_saves
+0x1408ca090,ported,f4_ai::combat::shapes::saved::Kind::name,crates/f4-oracle/tests/combat_shapes.rs::groups_in_saves
+0x1408ca350,dropped,,"frees tables of functions, which a match does not need"
 0x1408ca4b0,dropped,,nothing in the executable refers to it
-0x1408cb6d0,todo,,
+0x1408cb6d0,ported,f4_ai::combat::shapes::boxes::AlignedBox::part_of,crates/f4-oracle/tests/combat_shapes.rs::lines_through_solids
 0x1408cb7a0,dropped,,nothing in the executable refers to it
 0x1408cb7c0,dropped,,nothing in the executable refers to it
-0x1408cb860,todo,,
-0x1408cb980,todo,,
-0x1408cbc50,todo,,
-0x1408cbe90,todo,,
-0x1408cc180,todo,,
-0x1408cc960,todo,,
-0x1408cd250,todo,,
+0x1408cb860,ported,f4_ai::combat::shapes::solids::Capsule::farthest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x1408cb980,ported,f4_ai::combat::shapes::solids::Cone::farthest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x1408cbc50,ported,f4_ai::combat::shapes::solids::OrientedBox::farthest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x1408cbe90,ported,f4_ai::combat::shapes::solids::HalfSpace::farthest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x1408cc180,ported,f4_ai::combat::shapes::search::Corners::towards_origin,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x1408cc960,ported,f4_ai::combat::shapes::search::Corners::nearest_to_origin,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x1408cd250,ported,f4_ai::combat::shapes::groups::Group::remove,crates/f4-oracle/tests/combat_shapes.rs::groups
 0x1408cd290,dropped,,nothing in the executable refers to it
 0x1408ce2e0,dropped,,nothing in the executable refers to it
 0x1408ce360,dropped,,nothing in the executable refers to it
@@ -3654,7 +3654,7 @@ address,status,rust_path,note
 0x1408ce690,dropped,,nothing in the executable refers to it
 0x1408ce6c0,dropped,,nothing in the executable refers to it
 0x1408ce6f0,dropped,,nothing in the executable refers to it
-0x1408ce760,todo,,
+0x1408ce760,ported,f4_ai::combat::shapes::search::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1408cead0,merged,,0x1408ce760
 0x1408cee40,merged,,0x1408ce760
 0x1408cf1b0,merged,,0x1408ce760
@@ -3672,7 +3672,7 @@ address,status,rust_path,note
 0x1408d1af0,merged,,0x1408ce760
 0x1408d1e60,merged,,0x1408ce760
 0x1408d21d0,merged,,0x1408ce760
-0x1408d2540,todo,,
+0x1408d2540,ported,f4_ai::combat::shapes::search::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1408d2a70,merged,,0x1408ce760
 0x1408d2de0,merged,,0x1408ce760
 0x1408d3150,merged,,0x1408ce760
@@ -3710,7 +3710,7 @@ address,status,rust_path,note
 0x1408d9f50,merged,,0x1408ce760
 0x1408da2c0,merged,,0x1408ce760
 0x1408da630,merged,,0x1408ce760
-0x1408da9a0,todo,,
+0x1408da9a0,ported,f4_ai::combat::shapes::search::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1408daf20,merged,,0x1408ce760
 0x1408db290,merged,,0x1408ce760
 0x1408db600,merged,,0x1408ce760
@@ -3729,7 +3729,7 @@ address,status,rust_path,note
 0x1408de2b0,merged,,0x1408ce760
 0x1408de620,merged,,0x1408ce760
 0x1408de990,merged,,0x1408ce760
-0x1408ded00,todo,,
+0x1408ded00,ported,f4_ai::combat::shapes::search::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1408df1c0,merged,,0x1408ce760
 0x1408df530,merged,,0x1408ce760
 0x1408df8a0,merged,,0x1408ce760
@@ -3767,7 +3767,7 @@ address,status,rust_path,note
 0x1408e67f0,merged,,0x1408ce760
 0x1408e6b60,merged,,0x1408ce760
 0x1408e6ed0,merged,,0x1408ce760
-0x1408e7240,todo,,
+0x1408e7240,ported,f4_ai::combat::shapes::search::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1408e7750,merged,,0x1408ce760
 0x1408e7ac0,merged,,0x1408ce760
 0x1408e7e30,merged,,0x1408ce760
@@ -3799,13 +3799,13 @@ address,status,rust_path,note
 0x1408ed790,merged,,0x1408ce760
 0x1408edb00,merged,,0x1408ce760
 0x1408ede70,merged,,0x1408ce760
-0x1408ee1e0,todo,,
-0x1408ee6b0,todo,,
-0x1408eebc0,todo,,
-0x1408ef0c0,todo,,
+0x1408ee1e0,ported,f4_ai::combat::shapes::search::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x1408ee6b0,ported,f4_ai::combat::shapes::search::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x1408eebc0,ported,f4_ai::combat::shapes::search::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x1408ef0c0,ported,f4_ai::combat::shapes::search::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1408ef6a0,merged,,0x1408eebc0
 0x1408efba0,merged,,0x1408eebc0
-0x1408f00a0,todo,,
+0x1408f00a0,ported,f4_ai::combat::shapes::search::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1408f04b0,merged,,0x1408ce760
 0x1408f0820,merged,,0x1408ce760
 0x1408f0b90,merged,,0x1408ce760
@@ -3824,7 +3824,7 @@ address,status,rust_path,note
 0x1408f3840,merged,,0x1408ce760
 0x1408f3bb0,merged,,0x1408ce760
 0x1408f3f20,merged,,0x1408ce760
-0x1408f4290,todo,,
+0x1408f4290,ported,f4_ai::combat::shapes::search::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1408f4700,merged,,0x1408ce760
 0x1408f4a70,merged,,0x1408ce760
 0x1408f4de0,merged,,0x1408ce760
@@ -3842,7 +3842,7 @@ address,status,rust_path,note
 0x1408f7720,merged,,0x1408ce760
 0x1408f7a90,merged,,0x1408ce760
 0x1408f7e00,merged,,0x1408ce760
-0x1408f8170,todo,,
+0x1408f8170,ported,f4_ai::combat::shapes::search::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1408f86b0,merged,,0x1408ce760
 0x1408f8a20,merged,,0x1408ce760
 0x1408f8d90,merged,,0x1408ce760
@@ -3894,12 +3894,12 @@ address,status,rust_path,note
 0x140902db0,merged,,0x1408ce760
 0x140903120,merged,,0x1408ce760
 0x140903490,merged,,0x1408ce760
-0x140903800,todo,,
-0x140903c90,todo,,
-0x1409040f0,todo,,
+0x140903800,ported,f4_ai::combat::shapes::search::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x140903c90,ported,f4_ai::combat::shapes::search::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x1409040f0,ported,f4_ai::combat::shapes::search::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x140904620,merged,,0x140903c90
 0x140904a80,merged,,0x140903c90
-0x140904ee0,todo,,
+0x140904ee0,ported,f4_ai::combat::shapes::search::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x140905300,merged,,0x1408ce760
 0x140905670,merged,,0x1408ce760
 0x1409059e0,merged,,0x1408ce760
@@ -3912,12 +3912,12 @@ address,status,rust_path,note
 0x1409071f0,merged,,0x1408ce760
 0x140907560,merged,,0x1408ce760
 0x1409078d0,merged,,0x1408ce760
-0x140907c40,todo,,
-0x1409080c0,todo,,
-0x1409084f0,todo,,
+0x140907c40,ported,f4_ai::combat::shapes::search::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x1409080c0,ported,f4_ai::combat::shapes::search::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x1409084f0,ported,f4_ai::combat::shapes::search::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409089e0,merged,,0x1409080c0
 0x140908e10,merged,,0x1409080c0
-0x140909240,todo,,
+0x140909240,ported,f4_ai::combat::shapes::search::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x140909670,merged,,0x1408ce760
 0x1409099e0,merged,,0x1408ce760
 0x140909d50,merged,,0x1408ce760
@@ -3930,9 +3930,9 @@ address,status,rust_path,note
 0x14090b560,merged,,0x1408ce760
 0x14090b8d0,merged,,0x1408ce760
 0x14090bc40,merged,,0x1408ce760
-0x14090bfb0,todo,,
-0x14090c420,todo,,
-0x14090c880,todo,,
+0x14090bfb0,ported,f4_ai::combat::shapes::search::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x14090c420,ported,f4_ai::combat::shapes::search::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x14090c880,ported,f4_ai::combat::shapes::search::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14090cde0,merged,,0x140909240
 0x14090d210,merged,,0x140909240
 0x14090d640,merged,,0x1408ce760
@@ -3946,9 +3946,9 @@ address,status,rust_path,note
 0x14090f1c0,merged,,0x1408ce760
 0x14090f530,merged,,0x1408ce760
 0x14090f8a0,merged,,0x1408ce760
-0x14090fc10,todo,,
-0x140910140,todo,,
-0x140910670,todo,,
+0x14090fc10,ported,f4_ai::combat::shapes::search::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x140910140,ported,f4_ai::combat::shapes::search::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x140910670,ported,f4_ai::combat::shapes::search::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x140910b70,merged,,0x140910670
 0x140911070,merged,,0x140910670
 0x140911570,merged,,0x140909240
@@ -3987,7 +3987,7 @@ address,status,rust_path,note
 0x140918fb0,merged,,0x140909240
 0x1409193e0,merged,,0x14090c880
 0x140919940,merged,,0x140909240
-0x140919d70,todo,,
+0x140919d70,ported,f4_ai::combat::shapes::search::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14091a100,merged,,0x1408ce760
 0x14091a470,merged,,0x1408ce760
 0x14091a7e0,merged,,0x1408ce760
@@ -4000,8 +4000,8 @@ address,status,rust_path,note
 0x14091bff0,merged,,0x1408ce760
 0x14091c360,merged,,0x1408ce760
 0x14091c6d0,merged,,0x1408ce760
-0x14091ca40,todo,,
-0x14091ce80,todo,,
+0x14091ca40,ported,f4_ai::combat::shapes::search::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x14091ce80,dropped,,"calls itself without end, and nothing calls it"
 0x14091cea0,merged,,0x14091ce80
 0x14091cec0,merged,,0x14091ce80
 0x14091cee0,merged,,0x14091ce80
@@ -4015,14 +4015,14 @@ address,status,rust_path,note
 0x14091cfe0,merged,,0x14091ce80
 0x14091d000,merged,,0x14091ce80
 0x14091d020,merged,,0x14091ce80
-0x14091d040,todo,,
-0x14091d060,todo,,
+0x14091d040,ported,f4_ai::combat::shapes::lines::Line::through_aligned_box,crates/f4-oracle/tests/combat_shapes.rs::lines_through_solids
+0x14091d060,ported,f4_ai::combat::shapes::lines::Line::through_box,crates/f4-oracle/tests/combat_shapes.rs::lines_through_solids
 0x14091d070,merged,,0x14091ce80
 0x14091d090,merged,,0x14091ce80
 0x14091d0b0,merged,,0x14091d060
 0x14091d0c0,merged,,0x14091ce80
 0x14091d0e0,merged,,0x14091d060
-0x14091d0f0,todo,,
+0x14091d0f0,dropped,,"calls itself without end, and nothing calls it"
 0x14091d110,merged,,0x14091d0f0
 0x14091d130,merged,,0x14091d0f0
 0x14091d150,merged,,0x14091d0f0
@@ -4036,51 +4036,51 @@ address,status,rust_path,note
 0x14091d250,merged,,0x14091d0f0
 0x14091d270,merged,,0x14091d0f0
 0x14091d290,merged,,0x14091d0f0
-0x14091d2b0,todo,,
-0x14091d2d0,todo,,
+0x14091d2b0,ported,f4_ai::combat::shapes::lines::Segment::through_aligned_box,crates/f4-oracle/tests/combat_shapes.rs::lines_through_solids
+0x14091d2d0,ported,f4_ai::combat::shapes::lines::Segment::through_box,crates/f4-oracle/tests/combat_shapes.rs::lines_through_solids
 0x14091d2e0,merged,,0x14091d0f0
 0x14091d300,merged,,0x14091d0f0
 0x14091d320,merged,,0x14091d2d0
 0x14091d330,merged,,0x14091d0f0
 0x14091d350,merged,,0x14091d2d0
-0x14091d360,todo,,
-0x14091d5a0,todo,,
+0x14091d360,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x14091d5a0,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14091d7b0,merged,,0x14091d5a0
 0x14091d9a0,merged,,0x14091d5a0
 0x14091db90,merged,,0x14091d5a0
-0x14091dd80,todo,,
-0x14091df50,todo,,
-0x14091e180,todo,,
-0x14091e370,todo,,
+0x14091dd80,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x14091df50,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x14091e180,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x14091e370,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14091e520,merged,,0x14091e370
 0x14091e6d0,merged,,0x14091e370
 0x14091e880,merged,,0x14091e370
-0x14091ea30,todo,,
-0x14091ebc0,todo,,
-0x14091ece0,todo,,
+0x14091ea30,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x14091ebc0,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x14091ece0,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14091ee10,merged,,0x14091ece0
 0x14091ef40,merged,,0x14091ece0
 0x14091f070,merged,,0x14091ece0
 0x14091f1a0,dropped,,nothing in the executable refers to it
-0x14091f260,todo,,
-0x14091f4d0,todo,,
+0x14091f260,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x14091f4d0,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14091f760,merged,,0x14091f260
 0x14091f9b0,merged,,0x14091f260
 0x14091fc00,merged,,0x14091f260
-0x14091fe50,todo,,
-0x140920070,todo,,
-0x1409202f0,todo,,
-0x140920530,todo,,
+0x14091fe50,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x140920070,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x1409202f0,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x140920530,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x140920730,merged,,0x140920530
 0x140920930,merged,,0x140920530
 0x140920b30,merged,,0x140920530
-0x140920d30,todo,,
-0x140920f10,todo,,
-0x1409210b0,todo,,
+0x140920d30,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x140920f10,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x1409210b0,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x140921250,merged,,0x1409210b0
 0x1409213f0,merged,,0x1409210b0
 0x140921590,merged,,0x1409210b0
-0x140921730,todo,,
+0x140921730,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x140921860,merged,,0x14091f260
 0x140921aa0,merged,,0x14091f4d0
 0x140921d20,merged,,0x14091f260
@@ -4138,58 +4138,58 @@ address,status,rust_path,note
 0x140928170,merged,,0x1409210b0
 0x1409282f0,merged,,0x1409210b0
 0x140928470,merged,,0x140921730
-0x140928580,todo,,
-0x140928750,todo,,
-0x140928990,todo,,
+0x140928580,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x140928750,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x140928990,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x140928bc0,merged,,0x140928990
 0x140928dd0,merged,,0x140928990
 0x140928fe0,merged,,0x140928990
-0x1409291f0,todo,,
-0x140929430,todo,,
-0x140929620,todo,,
+0x1409291f0,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x140929430,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x140929620,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409297f0,merged,,0x140929620
 0x1409299c0,merged,,0x140929620
 0x140929b90,merged,,0x140929620
-0x140929d60,todo,,
-0x140929ef0,todo,,
-0x14092a030,todo,,
+0x140929d60,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x140929ef0,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x14092a030,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14092a170,merged,,0x14092a030
 0x14092a2b0,merged,,0x14092a030
 0x14092a3f0,merged,,0x14092a030
 0x14092a530,dropped,,nothing in the executable refers to it
-0x14092a600,todo,,
-0x14092a8e0,todo,,
-0x14092ab90,todo,,
+0x14092a600,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x14092a8e0,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x14092ab90,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14092ae30,merged,,0x14092ab90
 0x14092b0b0,merged,,0x14092ab90
 0x14092b330,merged,,0x14092ab90
-0x14092b5b0,todo,,
-0x14092b7f0,todo,,
-0x14092ba60,todo,,
+0x14092b5b0,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x14092b7f0,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x14092ba60,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14092bca0,merged,,0x14092ba60
 0x14092bee0,merged,,0x14092ba60
 0x14092c120,merged,,0x14092ba60
-0x14092c360,todo,,
-0x14092c560,todo,,
-0x14092c740,todo,,
+0x14092c360,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x14092c560,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x14092c740,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14092c920,merged,,0x14092c740
 0x14092cb00,merged,,0x14092c740
 0x14092cce0,merged,,0x14092c740
-0x14092cec0,todo,,
+0x14092cec0,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14092d020,dropped,,nothing in the executable refers to it
-0x14092d0b0,todo,,
-0x14092d200,todo,,
-0x14092d3b0,todo,,
+0x14092d0b0,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x14092d200,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x14092d3b0,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14092d550,merged,,0x14092d3b0
 0x14092d6d0,merged,,0x14092d3b0
 0x14092d850,merged,,0x14092d3b0
-0x14092d9d0,todo,,
-0x14092db10,todo,,
-0x14092dcc0,todo,,
+0x14092d9d0,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x14092db10,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x14092dcc0,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14092ddf0,merged,,0x14092dcc0
 0x14092df20,merged,,0x14092dcc0
 0x14092e050,merged,,0x14092dcc0
-0x14092e180,todo,,
+0x14092e180,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14092e260,dropped,,nothing in the executable refers to it
 0x14092e320,dropped,,nothing in the executable refers to it
 0x14092e3d0,dropped,,nothing in the executable refers to it
@@ -4277,41 +4277,41 @@ address,status,rust_path,note
 0x1409362a0,merged,,0x14091ece0
 0x1409363d0,dropped,,nothing in the executable refers to it
 0x140936490,dropped,,nothing in the executable refers to it
-0x140936520,todo,,
-0x140936670,todo,,
-0x140936870,todo,,
+0x140936520,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x140936670,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x140936870,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x140936a60,merged,,0x140936870
 0x140936c30,merged,,0x140936870
 0x140936e00,merged,,0x140936870
-0x140936fd0,todo,,
-0x140937160,todo,,
-0x140937360,todo,,
-0x140937510,todo,,
+0x140936fd0,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x140937160,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x140937360,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x140937510,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x140937690,merged,,0x140937510
 0x140937810,merged,,0x140937510
 0x140937990,merged,,0x140937510
-0x140937b10,todo,,
-0x140937c10,todo,,
+0x140937b10,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x140937c10,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x140937d00,merged,,0x140937c10
 0x140937df0,merged,,0x140937c10
 0x140937ee0,merged,,0x140937c10
 0x140938050,dropped,,nothing in the executable refers to it
-0x1409380e0,todo,,
-0x1409382c0,todo,,
-0x1409383b0,todo,,
-0x140938590,todo,,
+0x1409380e0,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x1409382c0,ported,f4_ai::combat::shapes::pairs::Shape::farthest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x1409383b0,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x140938590,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x140938760,merged,,0x140938590
 0x140938910,merged,,0x140938590
 0x140938ac0,merged,,0x140938590
-0x140938c70,todo,,
-0x140938de0,todo,,
-0x140938fc0,todo,,
-0x140939140,todo,,
+0x140938c70,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x140938de0,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x140938fc0,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x140939140,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409392b0,merged,,0x140939140
 0x140939420,merged,,0x140939140
 0x140939590,merged,,0x140939140
-0x140939700,todo,,
-0x140939820,todo,,
+0x140939700,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x140939820,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x140939900,merged,,0x140939820
 0x1409399e0,merged,,0x140939820
 0x140939ac0,merged,,0x140939820
@@ -4348,12 +4348,12 @@ address,status,rust_path,note
 0x14093bfe0,merged,,0x14092dcc0
 0x14093c110,merged,,0x14092dcc0
 0x14093c240,merged,,0x14092e180
-0x14093c320,todo,,
+0x14093c320,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14093c490,dropped,,nothing in the executable refers to it
 0x14093c550,dropped,,nothing in the executable refers to it
 0x14093c600,dropped,,nothing in the executable refers to it
 0x14093c6b0,dropped,,nothing in the executable refers to it
-0x14093c760,todo,,
+0x14093c760,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14093c860,dropped,,nothing in the executable refers to it
 0x14093c8f0,dropped,,nothing in the executable refers to it
 0x14093c9a0,merged,,0x14092d200
@@ -4375,7 +4375,7 @@ address,status,rust_path,note
 0x14093dd70,dropped,,nothing in the executable refers to it
 0x14093de20,merged,,0x14093c760
 0x14093df20,dropped,,nothing in the executable refers to it
-0x14093dfb0,todo,,
+0x14093dfb0,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14093e060,merged,,0x14092d200
 0x14093e210,merged,,0x14092d3b0
 0x14093e3b0,merged,,0x14092d3b0
@@ -4394,22 +4394,22 @@ address,status,rust_path,note
 0x14093f380,dropped,,nothing in the executable refers to it
 0x14093f430,dropped,,nothing in the executable refers to it
 0x14093f4e0,dropped,,nothing in the executable refers to it
-0x14093f5c0,todo,,
-0x14093f770,todo,,
+0x14093f5c0,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x14093f770,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14093f920,merged,,0x14093f770
 0x14093fab0,merged,,0x14093f770
 0x14093fc40,merged,,0x14093f770
-0x14093fdd0,todo,,
-0x14093ff20,todo,,
-0x1409400e0,todo,,
-0x140940240,todo,,
+0x14093fdd0,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x14093ff20,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x1409400e0,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x140940240,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x140940370,merged,,0x140940240
 0x1409404a0,merged,,0x140940240
 0x1409405d0,merged,,0x140940240
-0x140940700,todo,,
+0x140940700,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409407f0,dropped,,nothing in the executable refers to it
-0x140940880,todo,,
-0x140940a10,todo,,
+0x140940880,ported,f4_ai::combat::shapes::pairs::farthest_apart,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x140940a10,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x140940ca0,merged,,0x140940a10
 0x140940f30,merged,,0x140940a10
 0x1409411c0,merged,,0x140940a10
@@ -4427,7 +4427,7 @@ address,status,rust_path,note
 0x140943080,merged,,0x140940a10
 0x140943310,merged,,0x140940a10
 0x1409435a0,merged,,0x140940a10
-0x140943830,todo,,
+0x140943830,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x140943c90,merged,,0x140940a10
 0x140943f20,merged,,0x140940a10
 0x1409441b0,merged,,0x140940a10
@@ -4465,7 +4465,7 @@ address,status,rust_path,note
 0x1409493b0,merged,,0x140940a10
 0x140949640,merged,,0x140940a10
 0x1409498d0,merged,,0x140940a10
-0x140949b60,todo,,
+0x140949b60,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14094a050,merged,,0x140940a10
 0x14094a2e0,merged,,0x140940a10
 0x14094a570,merged,,0x140940a10
@@ -4484,7 +4484,7 @@ address,status,rust_path,note
 0x14094c6c0,merged,,0x140940a10
 0x14094c950,merged,,0x140940a10
 0x14094cbe0,merged,,0x140940a10
-0x14094ce70,todo,,
+0x14094ce70,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14094d270,merged,,0x140940a10
 0x14094d500,merged,,0x140940a10
 0x14094d790,merged,,0x140940a10
@@ -4522,7 +4522,7 @@ address,status,rust_path,note
 0x140952b00,merged,,0x140940a10
 0x140952d90,merged,,0x140940a10
 0x140953020,merged,,0x140940a10
-0x1409532b0,todo,,
+0x1409532b0,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409536b0,merged,,0x140940a10
 0x140953940,merged,,0x140940a10
 0x140953bd0,merged,,0x140940a10
@@ -4545,7 +4545,7 @@ address,status,rust_path,note
 0x140956760,merged,,0x140940a10
 0x1409569f0,merged,,0x140940a10
 0x140956c80,merged,,0x140940a10
-0x140956f10,todo,,
+0x140956f10,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409571a0,merged,,0x140956f10
 0x140957430,merged,,0x140956f10
 0x1409576c0,merged,,0x140940a10
@@ -4554,13 +4554,13 @@ address,status,rust_path,note
 0x140957e70,merged,,0x140940a10
 0x140958100,merged,,0x140940a10
 0x140958390,merged,,0x140940a10
-0x140958620,todo,,
-0x140958a40,todo,,
-0x140958eb0,todo,,
-0x140959300,todo,,
+0x140958620,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x140958a40,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x140958eb0,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x140959300,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x140959850,merged,,0x140958eb0
 0x140959ca0,merged,,0x140958eb0
-0x14095a0f0,todo,,
+0x14095a0f0,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14095a410,merged,,0x140940a10
 0x14095a6a0,merged,,0x140940a10
 0x14095a930,merged,,0x140940a10
@@ -4579,7 +4579,7 @@ address,status,rust_path,note
 0x14095ca80,merged,,0x140940a10
 0x14095cd10,merged,,0x140940a10
 0x14095cfa0,merged,,0x140940a10
-0x14095d230,todo,,
+0x14095d230,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14095d5b0,merged,,0x140940a10
 0x14095d840,merged,,0x140940a10
 0x14095dad0,merged,,0x140940a10
@@ -4598,7 +4598,7 @@ address,status,rust_path,note
 0x14095fc20,merged,,0x140940a10
 0x14095feb0,merged,,0x140940a10
 0x140960140,merged,,0x140940a10
-0x1409603d0,todo,,
+0x1409603d0,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x140960840,merged,,0x140940a10
 0x140960ad0,merged,,0x140940a10
 0x140960d60,merged,,0x140940a10
@@ -4650,12 +4650,12 @@ address,status,rust_path,note
 0x140968520,merged,,0x140956f10
 0x1409687b0,merged,,0x140956f10
 0x140968a40,merged,,0x140956f10
-0x140968cd0,todo,,
-0x1409690b0,todo,,
-0x140969470,todo,,
+0x140968cd0,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x1409690b0,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x140969470,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x140969930,merged,,0x1409690b0
 0x140969cf0,merged,,0x1409690b0
-0x14096a0b0,todo,,
+0x14096a0b0,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14096a480,merged,,0x140940a10
 0x14096a710,merged,,0x140940a10
 0x14096a9a0,merged,,0x140940a10
@@ -4669,12 +4669,12 @@ address,status,rust_path,note
 0x14096be20,merged,,0x140956f10
 0x14096c0b0,merged,,0x140940a10
 0x14096c340,merged,,0x140940a10
-0x14096c5d0,todo,,
-0x14096c9d0,todo,,
-0x14096cd40,todo,,
+0x14096c5d0,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x14096c9d0,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x14096cd40,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14096d1b0,merged,,0x14096c9d0
 0x14096d520,merged,,0x14096c9d0
-0x14096d890,todo,,
+0x14096d890,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14096dc00,merged,,0x140940a10
 0x14096de90,merged,,0x140940a10
 0x14096e120,merged,,0x140956f10
@@ -4687,12 +4687,12 @@ address,status,rust_path,note
 0x14096f310,merged,,0x140940a10
 0x14096f5a0,merged,,0x140940a10
 0x14096f830,merged,,0x140940a10
-0x14096fac0,todo,,
-0x14096fe80,todo,,
-0x140970200,todo,,
+0x14096fac0,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x14096fe80,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x140970200,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409706c0,merged,,0x14096d890
 0x140970a30,merged,,0x14096d890
-0x140970da0,todo,,
+0x140970da0,dropped,,"only the game's unit test for shapes calls it, and nothing calls that"
 0x140971320,merged,,0x140956f10
 0x1409715b0,merged,,0x140956f10
 0x140971840,merged,,0x140956f10
@@ -4704,13 +4704,13 @@ address,status,rust_path,note
 0x1409727a0,merged,,0x140956f10
 0x140972a30,merged,,0x140956f10
 0x140972cc0,merged,,0x140956f10
-0x140972f50,todo,,
+0x140972f50,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x140973420,merged,,0x140956f10
-0x1409736b0,todo,,
-0x140973b50,todo,,
+0x1409736b0,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x140973b50,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x140973fc0,merged,,0x140973b50
 0x140974430,merged,,0x140973b50
-0x1409748a0,todo,,
+0x1409748a0,dropped,,"only the game's unit test for shapes calls it, and nothing calls that"
 0x140974d50,merged,,0x14096d890
 0x1409750c0,merged,,0x140956f10
 0x140975350,merged,,0x140956f10
@@ -4729,7 +4729,7 @@ address,status,rust_path,note
 0x1409776c0,merged,,0x14096d890
 0x140977a30,merged,,0x140970200
 0x140977ef0,merged,,0x14096d890
-0x140978260,todo,,
+0x140978260,dropped,,"only the game's unit test for shapes calls it, and nothing calls that"
 0x140978640,merged,,0x14096d890
 0x1409789b0,merged,,0x140940a10
 0x140978c40,merged,,0x140940a10
@@ -4748,7 +4748,7 @@ address,status,rust_path,note
 0x14097afb0,merged,,0x14096d890
 0x14097b320,merged,,0x140970200
 0x14097b7e0,merged,,0x14096d890
-0x14097bb50,todo,,
+0x14097bb50,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14097bde0,merged,,0x140940a10
 0x14097c070,merged,,0x140956f10
 0x14097c300,merged,,0x140956f10
@@ -4761,11 +4761,11 @@ address,status,rust_path,note
 0x14097d4f0,merged,,0x140940a10
 0x14097d780,merged,,0x140940a10
 0x14097da10,merged,,0x140940a10
-0x14097dca0,todo,,
+0x14097dca0,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14097e080,merged,,0x140956f10
 0x14097e540,dropped,,nothing in the executable refers to it
-0x14097e660,todo,,
-0x14097e6b0,todo,,
+0x14097e660,ported,f4_ai::combat::shapes::solids::Solid::location,crates/f4-oracle/tests/combat_shapes.rs::where_shapes_are
+0x14097e6b0,ported,f4_ai::combat::shapes::solids::Solid::location,crates/f4-oracle/tests/combat_shapes.rs::where_shapes_are
 0x14097e6d0,merged,,0x14097e6b0
 0x14097e6f0,merged,,0x14097e6b0
 0x14097e710,merged,,0x14097e6b0
@@ -4785,8 +4785,8 @@ address,status,rust_path,note
 0x14097e930,merged,,0x14097e6b0
 0x14097e950,merged,,0x14097e6b0
 0x14097e970,merged,,0x14097e6b0
-0x14097e990,todo,,
-0x14097ea70,todo,,
+0x14097e990,dropped,,"fills a table of functions, for which there is a match"
+0x14097ea70,dropped,,"fills a table of functions, for which there is a match"
 0x14097eb40,merged,,0x14097ea70
 0x14097ec10,merged,,0x14097ea70
 0x14097ece0,merged,,0x14097ea70
@@ -4834,7 +4834,7 @@ address,status,rust_path,note
 0x140980f50,merged,,0x14097ea70
 0x140981020,merged,,0x14097ea70
 0x1409810f0,merged,,0x14097e990
-0x1409811d0,todo,,
+0x1409811d0,dropped,,"fills a table of functions, for which there is a match"
 0x1409812b0,merged,,0x14097ea70
 0x140981380,merged,,0x14097ea70
 0x140981450,merged,,0x14097ea70
@@ -4883,7 +4883,7 @@ address,status,rust_path,note
 0x140983790,merged,,0x14097ea70
 0x140983860,merged,,0x14097ea70
 0x140983930,merged,,0x1409811d0
-0x140983a10,todo,,
+0x140983a10,dropped,,"fills a table of functions, for which there is a match"
 0x140983af0,merged,,0x14097ea70
 0x140983bc0,merged,,0x14097ea70
 0x140983c90,merged,,0x14097ea70
@@ -4946,22 +4946,22 @@ address,status,rust_path,note
 0x140986930,dropped,,nothing in the executable refers to it
 0x1409869d0,dropped,,nothing in the executable refers to it
 0x140986a70,dropped,,nothing in the executable refers to it
-0x140986b10,todo,,
+0x140986b10,ported,f4_ai::combat::shapes::saved::Kind::saved_number,crates/f4-oracle/tests/combat_shapes.rs::groups_in_saves
 0x140986bb0,merged,,0x140986b10
 0x140986c50,merged,,0x140986b10
 0x140986cf0,merged,,0x140986b10
 0x140986d90,merged,,0x140986b10
 0x140986e30,merged,,0x140986b10
 0x140986ed0,merged,,0x140986b10
-0x140986f70,todo,,
+0x140986f70,ported,f4_ai::combat::shapes::saved::Kind::saved_number,crates/f4-oracle/tests/combat_shapes.rs::groups_in_saves
 0x140987140,merged,,0x140986f70
 0x140987310,merged,,0x140986f70
 0x1409874e0,merged,,0x140986f70
 0x1409876b0,merged,,0x140986f70
 0x140987880,merged,,0x140986f70
 0x140987a50,merged,,0x140986f70
-0x140987c20,todo,,
-0x140987c40,todo,,
+0x140987c20,ported,f4_ai::combat::shapes::saved::Fields::shape,crates/f4-oracle/tests/combat_shapes.rs::groups_in_saves
+0x140987c40,ported,f4_ai::combat::shapes::saved::Fields::shape,crates/f4-oracle/tests/combat_shapes.rs::groups_in_saves
 0x140987c60,merged,,0x140987c20
 0x140987c80,merged,,0x140987c20
 0x140987ca0,merged,,0x140987c20
@@ -4981,9 +4981,9 @@ address,status,rust_path,note
 0x140987e60,merged,,0x140987c20
 0x140987e80,merged,,0x140987c20
 0x140987ea0,merged,,0x140987c20
-0x140987ec0,todo,,
-0x140988040,todo,,
-0x140988070,todo,,
+0x140987ec0,ported,f4_ai::combat::shapes::groups::Group::remove,crates/f4-oracle/tests/combat_shapes.rs::groups
+0x140988040,ported,f4_ai::combat::shapes::saved::Memory::shape,crates/f4-oracle/tests/combat_shapes.rs::groups_in_saves
+0x140988070,ported,f4_ai::combat::shapes::saved::Memory::shape,crates/f4-oracle/tests/combat_shapes.rs::groups_in_saves
 0x1409880a0,merged,,0x140988040
 0x1409880d0,merged,,0x140988040
 0x140988100,merged,,0x140988040
@@ -5003,11 +5003,11 @@ address,status,rust_path,note
 0x1409883a0,merged,,0x140988040
 0x1409883d0,merged,,0x140988040
 0x140988400,merged,,0x140988040
-0x140988430,todo,,
-0x1409884b0,todo,,
+0x140988430,ported,f4_ai::combat::shapes::solids::Solid::move_to,crates/f4-oracle/tests/combat_shapes.rs::where_shapes_are
+0x1409884b0,ported,f4_ai::combat::shapes::solids::Solid::move_to,crates/f4-oracle/tests/combat_shapes.rs::where_shapes_are
 0x1409884d0,merged,,0x1409884b0
 0x1409884f0,merged,,0x1409884b0
-0x140988510,todo,,
+0x140988510,ported,f4_ai::combat::shapes::solids::Solid::move_to,crates/f4-oracle/tests/combat_shapes.rs::where_shapes_are
 0x140988550,merged,,0x1409884b0
 0x140988570,merged,,0x1409884b0
 0x140988590,merged,,0x140988430
@@ -5033,7 +5033,7 @@ address,status,rust_path,note
 0x140989910,dropped,,nothing in the executable refers to it
 0x140989a40,dropped,,nothing in the executable refers to it
 0x140989ac0,dropped,,nothing in the executable refers to it
-0x140989c70,todo,,
+0x140989c70,ported,f4_ai::combat::shapes::pairs::simplest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x140989e90,merged,,0x140989c70
 0x14098a0b0,merged,,0x140989c70
 0x14098a2d0,merged,,0x140989c70
@@ -5042,11 +5042,11 @@ address,status,rust_path,note
 0x14098a930,merged,,0x140989c70
 0x14098ab50,merged,,0x140989c70
 0x14098ad70,merged,,0x140989c70
-0x14098af90,todo,,
+0x14098af90,ported,f4_ai::combat::shapes::pairs::simplest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14098b1d0,merged,,0x140989c70
 0x14098b3f0,merged,,0x140989c70
-0x14098b610,todo,,
-0x14098b850,todo,,
+0x14098b610,ported,f4_ai::combat::shapes::pairs::simplest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x14098b850,ported,f4_ai::combat::shapes::pairs::simplest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14098b950,dropped,,nothing in the executable refers to it
 0x14098baa0,dropped,,nothing in the executable refers to it
 0x14098bad0,dropped,,nothing in the executable refers to it
@@ -5061,25 +5061,25 @@ address,status,rust_path,note
 0x14098c350,dropped,,nothing in the executable refers to it
 0x14098c380,dropped,,nothing in the executable refers to it
 0x14098c3c0,dropped,,nothing in the executable refers to it
-0x14098c4e0,todo,,
+0x14098c4e0,ported,f4_ai::combat::shapes::pairs::simplest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14098c5c0,merged,,0x14098c4e0
-0x14098c6a0,todo,,
+0x14098c6a0,ported,f4_ai::combat::shapes::pairs::simplest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14098c780,merged,,0x14098c4e0
 0x14098c860,merged,,0x14098c4e0
 0x14098c940,merged,,0x14098c4e0
 0x14098ca20,merged,,0x14098c4e0
 0x14098cb00,merged,,0x14098c4e0
 0x14098cbe0,merged,,0x14098c4e0
-0x14098ccc0,todo,,
+0x14098ccc0,ported,f4_ai::combat::shapes::pairs::simplest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14098cdc0,merged,,0x14098c4e0
 0x14098cea0,merged,,0x14098c4e0
-0x14098cf80,todo,,
+0x14098cf80,ported,f4_ai::combat::shapes::pairs::simplest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14098d080,merged,,0x14098ccc0
 0x14098d180,dropped,,nothing in the executable refers to it
 0x14098d1c0,dropped,,nothing in the executable refers to it
 0x14098d200,dropped,,nothing in the executable refers to it
 0x14098d260,dropped,,nothing in the executable refers to it
-0x14098d410,todo,,
+0x14098d410,ported,f4_ai::combat::shapes::pairs::simplest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14098d5f0,merged,,0x14098d410
 0x14098d7d0,merged,,0x14098d410
 0x14098d9b0,merged,,0x14098d410
@@ -5092,8 +5092,8 @@ address,status,rust_path,note
 0x14098e6d0,merged,,0x14098d410
 0x14098e8b0,merged,,0x14098d410
 0x14098ea90,merged,,0x14098d410
-0x14098eba0,todo,,
-0x14098ed10,todo,,
+0x14098eba0,ported,f4_ai::combat::shapes::pairs::simplest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x14098ed10,ported,f4_ai::combat::shapes::pairs::simplest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14098edc0,merged,,0x14098ed10
 0x14098ee70,merged,,0x14098ed10
 0x14098ef20,merged,,0x14098ed10
@@ -5102,16 +5102,16 @@ address,status,rust_path,note
 0x14098f130,merged,,0x14098ed10
 0x14098f1e0,merged,,0x14098ed10
 0x14098f290,merged,,0x14098ed10
-0x14098f340,todo,,
+0x14098f340,ported,f4_ai::combat::shapes::pairs::simplest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14098f3f0,merged,,0x14098ed10
 0x14098f4a0,merged,,0x14098ed10
 0x14098f550,merged,,0x14098ed10
 0x14098f600,merged,,0x14098ed10
 0x14098f6b0,merged,,0x14098ed10
-0x14098f760,todo,,
+0x14098f760,ported,f4_ai::combat::shapes::pairs::simplest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14098f850,merged,,0x14098ed10
 0x14098f900,merged,,0x14098ed10
-0x14098f9b0,todo,,
+0x14098f9b0,ported,f4_ai::combat::shapes::pairs::simplest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14098fa90,dropped,,nothing in the executable refers to it
 0x14098fb90,merged,,0x14098d410
 0x14098fc80,dropped,,nothing in the executable refers to it
@@ -5119,15 +5119,15 @@ address,status,rust_path,note
 0x14098fdd0,merged,,0x14098d410
 0x14098fec0,dropped,,nothing in the executable refers to it
 0x14098fef0,dropped,,nothing in the executable refers to it
-0x14098ff30,todo,,
-0x140990060,todo,,
+0x14098ff30,ported,f4_ai::combat::shapes::pairs::simplest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x140990060,ported,f4_ai::combat::shapes::pairs::simplest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x140990190,dropped,,nothing in the executable refers to it
 0x1409901d0,dropped,,nothing in the executable refers to it
 0x140990310,merged,,0x14098d410
 0x140990400,dropped,,nothing in the executable refers to it
 0x140990430,dropped,,nothing in the executable refers to it
 0x140990550,merged,,0x14098d410
-0x1409907b0,todo,,
+0x1409907b0,ported,f4_ai::combat::shapes::pairs::simplest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x140990890,dropped,,nothing in the executable refers to it
 0x1409908c0,dropped,,nothing in the executable refers to it
 0x1409908f0,dropped,,nothing in the executable refers to it
@@ -5136,7 +5136,7 @@ address,status,rust_path,note
 0x140990a90,dropped,,nothing in the executable refers to it
 0x140990ad0,dropped,,nothing in the executable refers to it
 0x140990b30,dropped,,nothing in the executable refers to it
-0x140990c10,todo,,
+0x140990c10,ported,f4_ai::combat::shapes::pairs::Shape::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x140990d10,merged,,0x140990c10
 0x140990e10,merged,,0x140990c10
 0x140990f10,merged,,0x140990c10
@@ -5150,14 +5150,14 @@ address,status,rust_path,note
 0x140991710,merged,,0x140990c10
 0x140991810,merged,,0x140990c10
 0x140991910,merged,,0x140990c10
-0x140991a10,todo,,
+0x140991a10,ported,f4_ai::combat::shapes::pairs::Shape::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x140991a20,merged,,0x140991a10
 0x140991a30,merged,,0x140991a10
 0x140991a40,merged,,0x140991a10
 0x140991a50,merged,,0x140991a10
 0x140991a60,merged,,0x140991a10
 0x140991a70,merged,,0x140991a10
-0x140991a80,todo,,
+0x140991a80,ported,f4_ai::combat::shapes::pairs::Shape::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x140991bd0,merged,,0x140991a80
 0x140991d20,merged,,0x140991a80
 0x140991e70,merged,,0x140991a80
@@ -5178,7 +5178,7 @@ address,status,rust_path,note
 0x140992d20,merged,,0x140991a10
 0x140992d30,merged,,0x140991a10
 0x140992d40,merged,,0x140991a10
-0x140992d50,todo,,
+0x140992d50,ported,f4_ai::combat::shapes::pairs::Shape::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x140992e60,merged,,0x140992d50
 0x140992f70,merged,,0x140992d50
 0x140993090,merged,,0x140992d50
@@ -5199,7 +5199,7 @@ address,status,rust_path,note
 0x140993c80,merged,,0x140991a10
 0x140993c90,merged,,0x140991a10
 0x140993ca0,merged,,0x140991a10
-0x140993cb0,todo,,
+0x140993cb0,ported,f4_ai::combat::shapes::pairs::Shape::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x140993dd0,merged,,0x140993cb0
 0x140993ef0,merged,,0x140993cb0
 0x140994010,merged,,0x140993cb0
@@ -5220,7 +5220,7 @@ address,status,rust_path,note
 0x140994cb0,merged,,0x140991a10
 0x140994cc0,merged,,0x140991a10
 0x140994cd0,merged,,0x140991a10
-0x140994ce0,todo,,
+0x140994ce0,ported,f4_ai::combat::shapes::pairs::Shape::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x140994de0,merged,,0x140994ce0
 0x140994ee0,merged,,0x140994ce0
 0x140994ff0,merged,,0x140994ce0
@@ -5241,7 +5241,7 @@ address,status,rust_path,note
 0x140995b30,merged,,0x140991a10
 0x140995b40,merged,,0x140991a10
 0x140995b50,merged,,0x140991a10
-0x140995b60,todo,,
+0x140995b60,ported,f4_ai::combat::shapes::pairs::Shape::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x140995c40,merged,,0x140995b60
 0x140995d20,merged,,0x140995b60
 0x140995e00,merged,,0x140995b60
@@ -5262,7 +5262,7 @@ address,status,rust_path,note
 0x1409967e0,merged,,0x140991a10
 0x1409967f0,merged,,0x140991a10
 0x140996800,merged,,0x140991a10
-0x140996810,todo,,
+0x140996810,ported,f4_ai::combat::shapes::pairs::Shape::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409968f0,merged,,0x140996810
 0x1409969d0,merged,,0x140996810
 0x140996ac0,merged,,0x140996810
@@ -5283,7 +5283,7 @@ address,status,rust_path,note
 0x1409974a0,merged,,0x140991a10
 0x1409974b0,merged,,0x140991a10
 0x1409974c0,merged,,0x140991a10
-0x1409974d0,todo,,
+0x1409974d0,ported,f4_ai::combat::shapes::pairs::Shape::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409975a0,merged,,0x1409974d0
 0x140997670,merged,,0x1409974d0
 0x140997750,merged,,0x1409974d0
@@ -5304,7 +5304,7 @@ address,status,rust_path,note
 0x140998080,merged,,0x140991a10
 0x140998090,merged,,0x140991a10
 0x1409980a0,merged,,0x140991a10
-0x1409980b0,todo,,
+0x1409980b0,ported,f4_ai::combat::shapes::pairs::Shape::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409981c0,merged,,0x1409980b0
 0x1409982d0,merged,,0x1409980b0
 0x1409983e0,merged,,0x1409980b0
@@ -5325,7 +5325,7 @@ address,status,rust_path,note
 0x140998fd0,merged,,0x140991a10
 0x140998fe0,merged,,0x140991a10
 0x140998ff0,merged,,0x140991a10
-0x140999000,todo,,
+0x140999000,ported,f4_ai::combat::shapes::pairs::Shape::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409990f0,merged,,0x140999000
 0x1409991e0,merged,,0x140999000
 0x1409992d0,merged,,0x140999000
@@ -5346,7 +5346,7 @@ address,status,rust_path,note
 0x140999d60,merged,,0x140991a10
 0x140999d70,merged,,0x140991a10
 0x140999d80,merged,,0x140991a10
-0x140999d90,todo,,
+0x140999d90,ported,f4_ai::combat::shapes::pairs::Shape::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x140999e80,merged,,0x140999d90
 0x140999f70,merged,,0x140999d90
 0x14099a070,merged,,0x140999d90
@@ -5367,7 +5367,7 @@ address,status,rust_path,note
 0x14099ab00,merged,,0x140991a10
 0x14099ab10,merged,,0x140991a10
 0x14099ab20,merged,,0x140991a10
-0x14099ab30,todo,,
+0x14099ab30,ported,f4_ai::combat::shapes::pairs::Shape::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14099ac10,merged,,0x14099ab30
 0x14099acf0,merged,,0x14099ab30
 0x14099add0,merged,,0x14099ab30
@@ -5388,7 +5388,7 @@ address,status,rust_path,note
 0x14099b7b0,merged,,0x140991a10
 0x14099b7c0,merged,,0x140991a10
 0x14099b7d0,merged,,0x140991a10
-0x14099b7e0,todo,,
+0x14099b7e0,ported,f4_ai::combat::shapes::pairs::Shape::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14099b890,merged,,0x14099b7e0
 0x14099b940,merged,,0x14099b7e0
 0x14099ba00,merged,,0x14099b7e0
@@ -5409,7 +5409,7 @@ address,status,rust_path,note
 0x14099c1d0,merged,,0x140991a10
 0x14099c1e0,merged,,0x140991a10
 0x14099c1f0,merged,,0x140991a10
-0x14099c200,todo,,
+0x14099c200,ported,f4_ai::combat::shapes::pairs::Shape::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14099c2c0,merged,,0x14099c200
 0x14099c380,merged,,0x14099c200
 0x14099c440,merged,,0x14099c200
@@ -5417,7 +5417,7 @@ address,status,rust_path,note
 0x14099c5c0,merged,,0x14099c200
 0x14099c680,merged,,0x14099c200
 0x14099c740,merged,,0x14099c200
-0x14099c800,todo,,
+0x14099c800,ported,f4_ai::combat::shapes::pairs::Shape::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14099c920,merged,,0x14099c800
 0x14099ca40,merged,,0x14099c200
 0x14099cb00,merged,,0x14099c800
@@ -5430,7 +5430,7 @@ address,status,rust_path,note
 0x14099ce40,merged,,0x140991a10
 0x14099ce50,merged,,0x140991a10
 0x14099ce60,merged,,0x140991a10
-0x14099ce70,todo,,
+0x14099ce70,ported,f4_ai::combat::shapes::pairs::Shape::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14099cea0,merged,,0x140991a10
 0x14099ceb0,merged,,0x140991a10
 0x14099cec0,merged,,0x140991a10
@@ -5449,8 +5449,8 @@ address,status,rust_path,note
 0x14099cf90,merged,,0x140991a10
 0x14099cfa0,merged,,0x140991a10
 0x14099cfb0,merged,,0x140991a10
-0x14099cfc0,todo,,
-0x14099cff0,todo,,
+0x14099cfc0,ported,f4_ai::combat::shapes::pairs::Shape::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x14099cff0,ported,f4_ai::combat::shapes::pairs::Shape::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14099d030,merged,,0x140991a10
 0x14099d040,merged,,0x140991a10
 0x14099d050,merged,,0x140991a10
@@ -5472,7 +5472,7 @@ address,status,rust_path,note
 0x14099d150,merged,,0x140991a10
 0x14099d160,merged,,0x14099cfc0
 0x14099d190,merged,,0x14099cff0
-0x14099d1d0,todo,,
+0x14099d1d0,ported,f4_ai::combat::shapes::pairs::Shape::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14099d230,merged,,0x140991a10
 0x14099d240,merged,,0x140991a10
 0x14099d250,merged,,0x140991a10
@@ -5482,7 +5482,7 @@ address,status,rust_path,note
 0x14099d290,merged,,0x140991a10
 0x14099d2a0,merged,,0x140991a10
 0x14099d2b0,merged,,0x140991a10
-0x14099d2c0,todo,,
+0x14099d2c0,ported,f4_ai::combat::shapes::pairs::Shape::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14099d2d0,merged,,0x140991a10
 0x14099d2e0,merged,,0x140991a10
 0x14099d2f0,merged,,0x140991a10
@@ -5491,7 +5491,7 @@ address,status,rust_path,note
 0x14099d320,merged,,0x140991a10
 0x14099d330,merged,,0x140991a10
 0x14099d340,merged,,0x140991a10
-0x14099d350,todo,,
+0x14099d350,ported,f4_ai::combat::shapes::pairs::Shape::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14099d390,merged,,0x14099d1d0
 0x14099d3f0,merged,,0x140991a10
 0x14099d400,merged,,0x140991a10
@@ -5533,8 +5533,8 @@ address,status,rust_path,note
 0x14099d690,merged,,0x140991a10
 0x14099d6a0,merged,,0x140991a10
 0x14099d6b0,merged,,0x140991a10
-0x14099d6c0,todo,,
-0x14099d700,todo,,
+0x14099d6c0,ported,f4_ai::combat::shapes::pairs::Shape::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x14099d700,ported,f4_ai::combat::shapes::pairs::Shape::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14099d750,merged,,0x140991a10
 0x14099d760,merged,,0x140991a10
 0x14099d770,merged,,0x140991a10
@@ -5550,13 +5550,13 @@ address,status,rust_path,note
 0x14099d810,merged,,0x140991a10
 0x14099d820,merged,,0x140991a10
 0x14099d830,merged,,0x140991a10
-0x14099d840,todo,,
+0x14099d840,ported,f4_ai::combat::shapes::pairs::Shape::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14099d870,merged,,0x14099d840
-0x14099d8a0,todo,,
+0x14099d8a0,ported,f4_ai::combat::shapes::pairs::Shape::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14099d8e0,merged,,0x14099d840
-0x14099d910,todo,,
-0x14099d950,todo,,
-0x14099d9a0,todo,,
+0x14099d910,ported,f4_ai::combat::shapes::pairs::Shape::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x14099d950,ported,f4_ai::combat::shapes::pairs::Shape::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x14099d9a0,ported,f4_ai::combat::shapes::pairs::Shape::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14099da00,merged,,0x140991a10
 0x14099da10,merged,,0x140991a10
 0x14099da20,merged,,0x140991a10
@@ -5571,12 +5571,12 @@ address,status,rust_path,note
 0x14099dab0,merged,,0x140991a10
 0x14099dac0,merged,,0x140991a10
 0x14099dad0,merged,,0x140991a10
-0x14099dae0,todo,,
+0x14099dae0,ported,f4_ai::combat::shapes::pairs::Shape::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14099db20,merged,,0x14099dae0
-0x14099db60,todo,,
+0x14099db60,ported,f4_ai::combat::shapes::pairs::Shape::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14099dbc0,merged,,0x14099dae0
-0x14099dc00,todo,,
-0x14099dc50,todo,,
+0x14099dc00,ported,f4_ai::combat::shapes::pairs::Shape::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x14099dc50,ported,f4_ai::combat::shapes::pairs::Shape::distance,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14099dcd0,dropped,,nothing in the executable refers to it
 0x14099dd00,dropped,,nothing in the executable refers to it
 0x14099dd30,dropped,,nothing in the executable refers to it
@@ -5585,20 +5585,20 @@ address,status,rust_path,note
 0x14099de90,dropped,,nothing in the executable refers to it
 0x14099ded0,dropped,,nothing in the executable refers to it
 0x14099df30,dropped,,nothing in the executable refers to it
-0x14099e140,todo,,
+0x14099e140,ported,f4_ai::combat::shapes::pairs::simplest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14099e360,merged,,0x14099e140
-0x14099e580,todo,,
+0x14099e580,ported,f4_ai::combat::shapes::pairs::simplest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14099e820,merged,,0x14099e140
 0x14099ea40,merged,,0x14099e140
 0x14099ec60,merged,,0x14099e140
-0x14099ee80,todo,,
+0x14099ee80,ported,f4_ai::combat::shapes::pairs::simplest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14099f140,merged,,0x14099e140
 0x14099f360,merged,,0x14099e140
-0x14099f580,todo,,
+0x14099f580,ported,f4_ai::combat::shapes::pairs::simplest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x14099f7b0,merged,,0x14099e140
 0x14099f9d0,merged,,0x14099e140
-0x14099fbf0,todo,,
-0x14099fe10,todo,,
+0x14099fbf0,ported,f4_ai::combat::shapes::pairs::simplest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x14099fe10,ported,f4_ai::combat::shapes::pairs::simplest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409a00b0,dropped,,nothing in the executable refers to it
 0x1409a0220,dropped,,nothing in the executable refers to it
 0x1409a0250,dropped,,nothing in the executable refers to it
@@ -5606,25 +5606,25 @@ address,status,rust_path,note
 0x1409a03e0,dropped,,nothing in the executable refers to it
 0x1409a0560,dropped,,nothing in the executable refers to it
 0x1409a0870,dropped,,nothing in the executable refers to it
-0x1409a0990,todo,,
+0x1409a0990,ported,f4_ai::combat::shapes::pairs::simplest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409a0a70,merged,,0x1409a0990
-0x1409a0b50,todo,,
+0x1409a0b50,ported,f4_ai::combat::shapes::pairs::simplest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409a0cb0,merged,,0x1409a0990
 0x1409a0d90,merged,,0x1409a0990
 0x1409a0e70,merged,,0x1409a0990
-0x1409a0f50,todo,,
+0x1409a0f50,ported,f4_ai::combat::shapes::pairs::simplest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409a10d0,merged,,0x1409a0990
 0x1409a11b0,merged,,0x1409a0990
-0x1409a1290,todo,,
+0x1409a1290,ported,f4_ai::combat::shapes::pairs::simplest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409a1380,merged,,0x1409a0990
 0x1409a1460,merged,,0x1409a0990
-0x1409a1540,todo,,
+0x1409a1540,ported,f4_ai::combat::shapes::pairs::simplest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409a1620,merged,,0x1409a1290
 0x1409a1710,dropped,,nothing in the executable refers to it
 0x1409a1750,dropped,,nothing in the executable refers to it
 0x1409a1780,dropped,,nothing in the executable refers to it
 0x1409a17c0,dropped,,nothing in the executable refers to it
-0x1409a1950,todo,,
+0x1409a1950,ported,f4_ai::combat::shapes::pairs::simplest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409a1b30,merged,,0x1409a1950
 0x1409a1d10,merged,,0x1409a1950
 0x1409a1ef0,merged,,0x1409a1950
@@ -5633,12 +5633,12 @@ address,status,rust_path,note
 0x1409a2490,merged,,0x1409a1950
 0x1409a2670,merged,,0x1409a1950
 0x1409a2850,merged,,0x1409a1950
-0x1409a2a30,todo,,
+0x1409a2a30,ported,f4_ai::combat::shapes::pairs::simplest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409a2ca0,merged,,0x1409a1950
 0x1409a2e80,merged,,0x1409a1950
 0x1409a3060,merged,,0x1409a1950
-0x1409a3170,todo,,
-0x1409a32d0,todo,,
+0x1409a3170,ported,f4_ai::combat::shapes::pairs::simplest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x1409a32d0,ported,f4_ai::combat::shapes::pairs::simplest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409a3380,merged,,0x1409a32d0
 0x1409a3430,merged,,0x1409a32d0
 0x1409a34e0,merged,,0x1409a32d0
@@ -5647,34 +5647,34 @@ address,status,rust_path,note
 0x1409a36f0,merged,,0x1409a32d0
 0x1409a37a0,merged,,0x1409a32d0
 0x1409a3850,merged,,0x1409a32d0
-0x1409a3900,todo,,
+0x1409a3900,ported,f4_ai::combat::shapes::pairs::simplest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409a3a40,merged,,0x1409a32d0
 0x1409a3af0,merged,,0x1409a32d0
 0x1409a3ba0,merged,,0x1409a32d0
 0x1409a3c50,merged,,0x1409a32d0
 0x1409a3d00,merged,,0x1409a32d0
-0x1409a3db0,todo,,
+0x1409a3db0,ported,f4_ai::combat::shapes::pairs::simplest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409a3e80,merged,,0x1409a32d0
 0x1409a3f30,merged,,0x1409a32d0
-0x1409a3fe0,todo,,
+0x1409a3fe0,ported,f4_ai::combat::shapes::pairs::simplest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409a41c0,merged,,0x1409a1950
 0x1409a42f0,dropped,,nothing in the executable refers to it
 0x1409a4400,merged,,0x1409a1950
 0x1409a4500,dropped,,nothing in the executable refers to it
 0x1409a4530,dropped,,nothing in the executable refers to it
-0x1409a4640,todo,,
+0x1409a4640,ported,f4_ai::combat::shapes::pairs::simplest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409a4750,dropped,,nothing in the executable refers to it
 0x1409a4780,dropped,,nothing in the executable refers to it
 0x1409a48a0,merged,,0x1409a1950
 0x1409a49a0,dropped,,nothing in the executable refers to it
 0x1409a4ab0,merged,,0x1409a1950
-0x1409a4cf0,todo,,
+0x1409a4cf0,ported,f4_ai::combat::shapes::pairs::simplest,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409a4e00,dropped,,nothing in the executable refers to it
 0x1409a4f20,dropped,,nothing in the executable refers to it
 0x1409a4f60,dropped,,nothing in the executable refers to it
 0x1409a4f90,dropped,,nothing in the executable refers to it
 0x1409a4fd0,dropped,,nothing in the executable refers to it
-0x1409a5090,todo,,
+0x1409a5090,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409a5190,merged,,0x1409a5090
 0x1409a5290,merged,,0x1409a5090
 0x1409a5390,merged,,0x1409a5090
@@ -5688,14 +5688,14 @@ address,status,rust_path,note
 0x1409a5b90,merged,,0x1409a5090
 0x1409a5c90,merged,,0x1409a5090
 0x1409a5d90,merged,,0x1409a5090
-0x1409a5e90,todo,,
+0x1409a5e90,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409a5ea0,merged,,0x1409a5e90
 0x1409a5eb0,merged,,0x1409a5e90
 0x1409a5ec0,merged,,0x1409a5e90
 0x1409a5ed0,merged,,0x1409a5e90
 0x1409a5ee0,merged,,0x1409a5e90
 0x1409a5ef0,merged,,0x1409a5e90
-0x1409a5f00,todo,,
+0x1409a5f00,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409a6050,merged,,0x1409a5f00
 0x1409a61a0,merged,,0x1409a5f00
 0x1409a62f0,merged,,0x1409a5f00
@@ -5716,7 +5716,7 @@ address,status,rust_path,note
 0x1409a71a0,merged,,0x1409a5e90
 0x1409a71b0,merged,,0x1409a5e90
 0x1409a71c0,merged,,0x1409a5e90
-0x1409a71d0,todo,,
+0x1409a71d0,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409a72e0,merged,,0x1409a71d0
 0x1409a73f0,merged,,0x1409a71d0
 0x1409a7510,merged,,0x1409a71d0
@@ -5737,7 +5737,7 @@ address,status,rust_path,note
 0x1409a8100,merged,,0x1409a5e90
 0x1409a8110,merged,,0x1409a5e90
 0x1409a8120,merged,,0x1409a5e90
-0x1409a8130,todo,,
+0x1409a8130,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409a8250,merged,,0x1409a8130
 0x1409a8370,merged,,0x1409a8130
 0x1409a8490,merged,,0x1409a8130
@@ -5758,7 +5758,7 @@ address,status,rust_path,note
 0x1409a9130,merged,,0x1409a5e90
 0x1409a9140,merged,,0x1409a5e90
 0x1409a9150,merged,,0x1409a5e90
-0x1409a9160,todo,,
+0x1409a9160,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409a9260,merged,,0x1409a9160
 0x1409a9360,merged,,0x1409a9160
 0x1409a9470,merged,,0x1409a9160
@@ -5779,7 +5779,7 @@ address,status,rust_path,note
 0x1409a9fb0,merged,,0x1409a5e90
 0x1409a9fc0,merged,,0x1409a5e90
 0x1409a9fd0,merged,,0x1409a5e90
-0x1409a9fe0,todo,,
+0x1409a9fe0,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409aa0c0,merged,,0x1409a9fe0
 0x1409aa1a0,merged,,0x1409a9fe0
 0x1409aa280,merged,,0x1409a9fe0
@@ -5800,7 +5800,7 @@ address,status,rust_path,note
 0x1409aac60,merged,,0x1409a5e90
 0x1409aac70,merged,,0x1409a5e90
 0x1409aac80,merged,,0x1409a5e90
-0x1409aac90,todo,,
+0x1409aac90,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409aad70,merged,,0x1409aac90
 0x1409aae50,merged,,0x1409aac90
 0x1409aaf40,merged,,0x1409aac90
@@ -5821,7 +5821,7 @@ address,status,rust_path,note
 0x1409ab920,merged,,0x1409a5e90
 0x1409ab930,merged,,0x1409a5e90
 0x1409ab940,merged,,0x1409a5e90
-0x1409ab950,todo,,
+0x1409ab950,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409aba20,merged,,0x1409ab950
 0x1409abaf0,merged,,0x1409ab950
 0x1409abbd0,merged,,0x1409ab950
@@ -5842,7 +5842,7 @@ address,status,rust_path,note
 0x1409ac500,merged,,0x1409a5e90
 0x1409ac510,merged,,0x1409a5e90
 0x1409ac520,merged,,0x1409a5e90
-0x1409ac530,todo,,
+0x1409ac530,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409ac640,merged,,0x1409ac530
 0x1409ac750,merged,,0x1409ac530
 0x1409ac860,merged,,0x1409ac530
@@ -5863,8 +5863,8 @@ address,status,rust_path,note
 0x1409ad450,merged,,0x1409a5e90
 0x1409ad460,merged,,0x1409a5e90
 0x1409ad470,merged,,0x1409a5e90
-0x1409ad480,todo,,
-0x1409ad5a0,todo,,
+0x1409ad480,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x1409ad5a0,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409ad690,merged,,0x1409ad5a0
 0x1409ad780,merged,,0x1409ad5a0
 0x1409ad870,merged,,0x1409ad5a0
@@ -5876,7 +5876,7 @@ address,status,rust_path,note
 0x1409ade10,merged,,0x1409ad5a0
 0x1409adf00,merged,,0x1409ad5a0
 0x1409adff0,merged,,0x1409ad5a0
-0x1409ae0e0,todo,,
+0x1409ae0e0,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409ae290,merged,,0x1409a5e90
 0x1409ae2a0,merged,,0x1409a5e90
 0x1409ae2b0,merged,,0x1409a5e90
@@ -5884,7 +5884,7 @@ address,status,rust_path,note
 0x1409ae2d0,merged,,0x1409a5e90
 0x1409ae2e0,merged,,0x1409a5e90
 0x1409ae2f0,merged,,0x1409a5e90
-0x1409ae300,todo,,
+0x1409ae300,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409ae3f0,merged,,0x1409ae300
 0x1409ae4e0,merged,,0x1409ae300
 0x1409ae5e0,merged,,0x1409ae300
@@ -5905,7 +5905,7 @@ address,status,rust_path,note
 0x1409af070,merged,,0x1409a5e90
 0x1409af080,merged,,0x1409a5e90
 0x1409af090,merged,,0x1409a5e90
-0x1409af0a0,todo,,
+0x1409af0a0,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409af180,merged,,0x1409af0a0
 0x1409af260,merged,,0x1409af0a0
 0x1409af340,merged,,0x1409af0a0
@@ -5926,7 +5926,7 @@ address,status,rust_path,note
 0x1409afd20,merged,,0x1409a5e90
 0x1409afd30,merged,,0x1409a5e90
 0x1409afd40,merged,,0x1409a5e90
-0x1409afd50,todo,,
+0x1409afd50,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409afe00,merged,,0x1409afd50
 0x1409afeb0,merged,,0x1409afd50
 0x1409aff70,merged,,0x1409afd50
@@ -5939,7 +5939,7 @@ address,status,rust_path,note
 0x1409b0440,merged,,0x1409afd50
 0x1409b04f0,merged,,0x1409afd50
 0x1409b05a0,merged,,0x1409afd50
-0x1409b0650,todo,,
+0x1409b0650,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409b07c0,merged,,0x1409a5e90
 0x1409b07d0,merged,,0x1409a5e90
 0x1409b07e0,merged,,0x1409a5e90
@@ -5947,20 +5947,20 @@ address,status,rust_path,note
 0x1409b0800,merged,,0x1409a5e90
 0x1409b0810,merged,,0x1409a5e90
 0x1409b0820,merged,,0x1409a5e90
-0x1409b0830,todo,,
-0x1409b09b0,todo,,
+0x1409b0830,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x1409b09b0,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409b0a70,merged,,0x1409b09b0
 0x1409b0b30,merged,,0x1409b09b0
 0x1409b0bf0,merged,,0x1409b09b0
 0x1409b0cb0,merged,,0x1409b09b0
 0x1409b0d70,merged,,0x1409b09b0
 0x1409b0e30,merged,,0x1409b09b0
-0x1409b0ef0,todo,,
+0x1409b0ef0,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409b1010,merged,,0x1409b0ef0
-0x1409b1130,todo,,
+0x1409b1130,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409b1260,merged,,0x1409b0ef0
 0x1409b1380,merged,,0x1409b0ef0
-0x1409b14a0,todo,,
+0x1409b14a0,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409b15d0,merged,,0x1409a5e90
 0x1409b15e0,merged,,0x1409a5e90
 0x1409b15f0,merged,,0x1409a5e90
@@ -5968,7 +5968,7 @@ address,status,rust_path,note
 0x1409b1610,merged,,0x1409a5e90
 0x1409b1620,merged,,0x1409a5e90
 0x1409b1630,merged,,0x1409a5e90
-0x1409b1640,todo,,
+0x1409b1640,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409b1690,merged,,0x1409a5e90
 0x1409b16a0,merged,,0x1409a5e90
 0x1409b16b0,merged,,0x1409a5e90
@@ -5987,8 +5987,8 @@ address,status,rust_path,note
 0x1409b1780,merged,,0x1409a5e90
 0x1409b1790,merged,,0x1409a5e90
 0x1409b17a0,merged,,0x1409a5e90
-0x1409b17b0,todo,,
-0x1409b17f0,todo,,
+0x1409b17b0,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x1409b17f0,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409b1820,merged,,0x1409a5e90
 0x1409b1830,merged,,0x1409a5e90
 0x1409b1840,merged,,0x1409a5e90
@@ -6009,8 +6009,8 @@ address,status,rust_path,note
 0x1409b1930,merged,,0x1409a5e90
 0x1409b1940,merged,,0x1409a5e90
 0x1409b1950,merged,,0x1409a5e90
-0x1409b1960,todo,,
-0x1409b1990,todo,,
+0x1409b1960,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x1409b1990,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409b19d0,merged,,0x1409a5e90
 0x1409b19e0,merged,,0x1409a5e90
 0x1409b19f0,merged,,0x1409a5e90
@@ -6020,7 +6020,7 @@ address,status,rust_path,note
 0x1409b1a30,merged,,0x1409a5e90
 0x1409b1a40,merged,,0x1409a5e90
 0x1409b1a50,merged,,0x1409a5e90
-0x1409b1a60,todo,,
+0x1409b1a60,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409b1a70,merged,,0x1409a5e90
 0x1409b1a80,merged,,0x1409a5e90
 0x1409b1a90,merged,,0x1409a5e90
@@ -6029,7 +6029,7 @@ address,status,rust_path,note
 0x1409b1ac0,merged,,0x1409a5e90
 0x1409b1ad0,merged,,0x1409a5e90
 0x1409b1ae0,merged,,0x1409a5e90
-0x1409b1af0,todo,,
+0x1409b1af0,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409b1b20,merged,,0x1409b1990
 0x1409b1b60,merged,,0x1409a5e90
 0x1409b1b70,merged,,0x1409a5e90
@@ -6071,8 +6071,8 @@ address,status,rust_path,note
 0x1409b1dd0,merged,,0x1409a5e90
 0x1409b1de0,merged,,0x1409a5e90
 0x1409b1df0,merged,,0x1409a5e90
-0x1409b1e00,todo,,
-0x1409b1e30,todo,,
+0x1409b1e00,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x1409b1e30,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409b1e70,merged,,0x1409a5e90
 0x1409b1e80,merged,,0x1409a5e90
 0x1409b1e90,merged,,0x1409a5e90
@@ -6088,13 +6088,13 @@ address,status,rust_path,note
 0x1409b1f30,merged,,0x1409a5e90
 0x1409b1f40,merged,,0x1409a5e90
 0x1409b1f50,merged,,0x1409a5e90
-0x1409b1f60,todo,,
+0x1409b1f60,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409b1fa0,merged,,0x1409b1a60
-0x1409b1fb0,todo,,
+0x1409b1fb0,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409b1ff0,merged,,0x1409b1a60
-0x1409b2000,todo,,
-0x1409b2030,todo,,
-0x1409b2080,todo,,
+0x1409b2000,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x1409b2030,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x1409b2080,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409b20d0,merged,,0x1409a5e90
 0x1409b20e0,merged,,0x1409a5e90
 0x1409b20f0,merged,,0x1409a5e90
@@ -6109,12 +6109,12 @@ address,status,rust_path,note
 0x1409b2180,merged,,0x1409a5e90
 0x1409b2190,merged,,0x1409a5e90
 0x1409b21a0,merged,,0x1409a5e90
-0x1409b21b0,todo,,
-0x1409b21f0,todo,,
-0x1409b2220,todo,,
+0x1409b21b0,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x1409b21f0,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x1409b2220,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409b2260,merged,,0x1409b21f0
-0x1409b2290,todo,,
-0x1409b22d0,todo,,
+0x1409b2290,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
+0x1409b22d0,ported,f4_ai::combat::shapes::pairs::Shape::overlaps,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409b23a0,dropped,,nothing in the executable refers to it
 0x1409b2470,dropped,,nothing in the executable refers to it
 0x1409b24b0,dropped,,nothing in the executable refers to it
@@ -6343,7 +6343,7 @@ address,status,rust_path,note
 0x1409bbb90,dropped,,nothing in the executable refers to it
 0x1409bbbb0,dropped,,nothing in the executable refers to it
 0x1409bbbc0,merged,,0x14088d7f0
-0x1409bbbd0,todo,,
+0x1409bbbd0,ported,f4_world::time::Timer::sooner,crates/f4-oracle/tests/actor_values/time.rs::timers
 0x1409bbc00,dropped,,nothing in the executable refers to it
 0x1409bbc10,dropped,,nothing in the executable refers to it
 0x1409bbc20,dropped,,nothing in the executable refers to it
@@ -6669,19 +6669,19 @@ address,status,rust_path,note
 0x1409c8690,generated,,
 0x1409c87e0,dropped,,nothing in the executable refers to it
 0x1409c8830,dropped,,nothing in the executable refers to it
-0x1409c8880,todo,,
-0x1409c8a00,todo,,
-0x1409c8b30,todo,,
-0x1409c8b80,todo,,
-0x1409c8cf0,todo,,
-0x1409c8d10,todo,,
-0x1409c8d30,todo,,
-0x1409c8e50,todo,,
-0x1409c9020,todo,,
-0x1409c9190,todo,,
-0x1409c95d0,todo,,
-0x1409c97f0,todo,,
-0x1409c98c0,todo,,
+0x1409c8880,generated,,
+0x1409c8a00,ported,f4_ai::perks::Perks::add,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
+0x1409c8b30,ported,f4_ai::perks::Perks::remove,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
+0x1409c8b80,ported,f4_ai::perks::Perks::add_temporary,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
+0x1409c8cf0,ported,f4_ai::perks::Perks::remove_temporary,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
+0x1409c8d10,ported,f4_ai::perks::Perks::rank,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
+0x1409c8d30,ported,f4_ai::perks::Perks::apply_all_again,crates/f4-oracle/tests/actor_values/perks.rs::people_have_their_perks
+0x1409c8e50,ported,f4_ai::perks::Perks::remove,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
+0x1409c9020,ported,f4_ai::perks::Perks::saved,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
+0x1409c9190,ported,f4_ai::perks::Perks::from_saved,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
+0x1409c95d0,ported,f4_ai::perks::Perks::raise,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
+0x1409c97f0,ported,f4_ai::perks::Perks::take,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
+0x1409c98c0,generated,,
 0x1409c98d0,dropped,,nothing in the executable refers to it
 0x1409c98e0,dropped,,nothing in the executable refers to it
 0x1409c9960,dropped,,nothing in the executable refers to it
@@ -6689,15 +6689,15 @@ address,status,rust_path,note
 0x1409c9a10,merged,,0x140001590
 0x1409c9a60,dropped,,nothing in the executable refers to it
 0x1409c9ab0,merged,,0x1400014f0
-0x1409c9b10,todo,,
-0x1409c9b70,todo,,
+0x1409c9b10,generated,,
+0x1409c9b70,generated,,
 0x1409c9be0,dropped,,nothing in the executable refers to it
 0x1409c9c50,dropped,,nothing in the executable refers to it
 0x1409c9d50,dropped,,nothing in the executable refers to it
 0x1409c9da0,dropped,,nothing in the executable refers to it
 0x1409c9df0,dropped,,nothing in the executable refers to it
 0x1409c9e40,dropped,,nothing in the executable refers to it
-0x1409c9f10,todo,,
+0x1409c9f10,ported,f4_ai::perks::Perks::rank,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
 0x1409c9ff0,dropped,,nothing in the executable refers to it
 0x1409ca050,dropped,,nothing in the executable refers to it
 0x1409ca0b0,dropped,,nothing in the executable refers to it
@@ -6731,7 +6731,7 @@ address,status,rust_path,note
 0x1409cad20,generated,,
 0x1409cad80,dropped,,nothing in the executable refers to it
 0x1409cae10,dropped,,nothing in the executable refers to it
-0x1409caea0,todo,,
+0x1409caea0,generated,,
 0x1409cb090,dropped,,nothing in the executable refers to it
 0x1409cb0e0,dropped,,nothing in the executable refers to it
 0x1409cb150,dropped,,nothing in the executable refers to it
@@ -7460,11 +7460,11 @@ address,status,rust_path,note
 0x140d79e90,todo,,
 0x140d79eb0,todo,,
 0x140d7a080,todo,,
-0x140d7a100,todo,,
+0x140d7a100,ported,f4_ai::values::actor::ActorValues::part_left,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140d7a170,dropped,,nothing in the executable refers to it
 0x140d7a1c0,todo,,
-0x140d7a290,todo,,
-0x140d7a310,todo,,
+0x140d7a290,ported,f4_ai::values::actor::ActorValues::part_left,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140d7a310,ported,f4_ai::values::actor::ActorValues::part_of_health,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140d7a370,todo,,
 0x140d7a4e0,todo,,
 0x140d7a520,todo,,
@@ -7798,7 +7798,7 @@ address,status,rust_path,note
 0x140d9ec00,todo,,
 0x140d9ecc0,dropped,,nothing in the executable refers to it
 0x140d9ed50,todo,,
-0x140d9ee50,todo,,
+0x140d9ee50,dropped,,does nothing in the original
 0x140d9ee60,todo,,
 0x140d9efb0,todo,,
 0x140d9f8b0,todo,,
@@ -7851,18 +7851,18 @@ address,status,rust_path,note
 0x140da4a00,todo,,
 0x140da5e20,todo,,
 0x140da6090,todo,,
-0x140da6180,todo,,
+0x140da6180,ported,f4_ai::perks::Perks::rank,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
 0x140da6200,todo,,
 0x140da6310,todo,,
 0x140da6400,todo,,
 0x140da6510,todo,,
-0x140da6600,todo,,
-0x140da6640,todo,,
-0x140da6660,todo,,
-0x140da6680,todo,,
-0x140da66b0,todo,,
+0x140da6600,ported,f4_ai::perks::Perks::rank,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
+0x140da6640,ported,f4_ai::perks::Perks::begin,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
+0x140da6660,ported,f4_ai::perks::Perks::end,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
+0x140da6680,ported,f4_ai::perks::Perks::at,crates/f4-oracle/tests/actor_values/perks.rs::people_have_their_perks
+0x140da66b0,ported,f4_ai::perks::Perks::at,crates/f4-oracle/tests/actor_values/perks.rs::people_have_their_perks
 0x140da66d0,todo,,
-0x140da67e0,todo,,
+0x140da67e0,ported,f4_ai::perks::Perks::apply_all_again,crates/f4-oracle/tests/actor_values/perks.rs::people_have_their_perks
 0x140da6850,todo,,
 0x140da68e0,todo,,
 0x140da69c0,todo,,
@@ -8045,10 +8045,10 @@ address,status,rust_path,note
 0x140db07b0,todo,,
 0x140db0910,dropped,,nothing in the executable refers to it
 0x140db0950,todo,,
-0x140db0a90,todo,,
-0x140db0b80,todo,,
-0x140db0c40,todo,,
-0x140db0d00,todo,,
+0x140db0a90,ported,f4_ai::values::sizes::Body::radius,crates/f4-oracle/tests/actor_values/sizes.rs::bodies
+0x140db0b80,ported,f4_ai::values::sizes::Body::width,crates/f4-oracle/tests/actor_values/sizes.rs::bodies
+0x140db0c40,ported,f4_ai::values::sizes::Body::length,crates/f4-oracle/tests/actor_values/sizes.rs::bodies
+0x140db0d00,ported,f4_ai::values::sizes::Body::length_ahead,crates/f4-oracle/tests/actor_values/sizes.rs::bodies
 0x140db0da0,todo,,
 0x140db0e90,todo,,
 0x140db0f00,todo,,
@@ -8179,7 +8179,7 @@ address,status,rust_path,note
 0x140dba280,todo,,
 0x140dba630,todo,,
 0x140dba8b0,todo,,
-0x140dba950,todo,,
+0x140dba950,generated,,
 0x140dba9e0,todo,,
 0x140dbb0d0,todo,,
 0x140dbb280,todo,,
@@ -9198,7 +9198,7 @@ address,status,rust_path,note
 0x140de9010,dropped,,nothing in the executable refers to it
 0x140de90a0,dropped,,nothing in the executable refers to it
 0x140de9150,todo,,
-0x140de9220,todo,,
+0x140de9220,dropped,,does nothing in the original
 0x140de9230,dropped,,nothing in the executable refers to it
 0x140de9270,dropped,,nothing in the executable refers to it
 0x140de92a0,dropped,,nothing in the executable refers to it
@@ -9663,82 +9663,82 @@ address,status,rust_path,note
 0x140df6060,dropped,,nothing in the executable refers to it
 0x140df60e0,dropped,,nothing in the executable refers to it
 0x140df6110,dropped,,nothing in the executable refers to it
-0x140df6140,todo,,
-0x140df6270,todo,,
-0x140df6370,todo,,
-0x140df6450,todo,,
-0x140df6500,todo,,
-0x140df65a0,todo,,
-0x140df6670,todo,,
-0x140df66c0,todo,,
-0x140df6b20,todo,,
+0x140df6140,ported,f4_ai::values::actor::ActorValues::is_damaged,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df6270,ported,f4_ai::values::recovery::ActorValues::recover_health,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df6370,ported,f4_ai::values::recovery::ActorValues::recover_conditions,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df6450,ported,f4_ai::values::recovery::ActorValues::recover_kept,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df6500,ported,f4_ai::values::recovery::ActorValues::recover_kept,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df65a0,ported,f4_ai::values::recovery::ActorValues::recover_kept,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df6670,ported,f4_ai::values::recovery::ActorValues::recover,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df66c0,ported,f4_ai::values::recovery::ActorValues::recovery_rate,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df6b20,ported,f4_ai::values::recovery::ActorValues::is_delayed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140df6bc0,todo,,
-0x140df6c50,todo,,
-0x140df6dd0,todo,,
-0x140df6ef0,todo,,
-0x140df7020,todo,,
-0x140df7050,todo,,
-0x140df7080,todo,,
-0x140df7110,todo,,
-0x140df7140,todo,,
-0x140df72d0,todo,,
-0x140df7350,todo,,
-0x140df7450,todo,,
+0x140df6c50,ported,f4_ai::values::actor::ActorValues::now,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df6dd0,ported,f4_ai::values::actor::ActorValues::permanent,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df6ef0,ported,f4_ai::values::actor::ActorValues::base,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df7020,ported,f4_ai::values::actor::ActorValues::set_base,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df7050,ported,f4_ai::values::actor::ActorValues::change_base,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df7080,ported,f4_ai::values::actor::ActorValues::restore,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df7110,ported,f4_ai::values::actor::ActorValues::change,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df7140,ported,f4_ai::values::actor::ActorValues::change,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df72d0,ported,f4_ai::values::Values::change,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df7350,ported,f4_ai::values::reactions::ActorValues::react,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df7450,ported,f4_ai::values::Values::changes,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140df7490,dropped,,nothing in the executable refers to it
-0x140df74d0,todo,,
-0x140df7510,todo,,
+0x140df74d0,ported,f4_ai::values::stored::StoredValues::forget_changes,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df7510,ported,f4_ai::values::actor::ActorValues::forget_bases,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140df7560,todo,,
 0x140df76a0,todo,,
 0x140df76c0,todo,,
-0x140df7770,todo,,
-0x140df7790,todo,,
-0x140df7870,todo,,
-0x140df78f0,todo,,
-0x140df79a0,todo,,
-0x140df79c0,todo,,
-0x140df7ac0,todo,,
-0x140df7c40,todo,,
-0x140df7cb0,todo,,
-0x140df7d50,todo,,
-0x140df7d80,todo,,
-0x140df7e70,todo,,
-0x140df7fc0,todo,,
-0x140df8010,todo,,
-0x140df8180,todo,,
-0x140df81e0,todo,,
-0x140df8220,todo,,
-0x140df8260,todo,,
-0x140df82b0,todo,,
-0x140df82e0,todo,,
-0x140df8330,todo,,
-0x140df8360,todo,,
-0x140df83a0,todo,,
-0x140df8900,todo,,
-0x140df8a30,todo,,
-0x140df8ac0,todo,,
-0x140df8c50,todo,,
-0x140df8ef0,todo,,
+0x140df7770,dropped,,f4_ai::values::Known has the numbers of the values
+0x140df7790,ported,f4_ai::values::actor::ActorValues::is_any_crippled,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df7870,ported,f4_ai::values::actor::ActorValues::is_crippled,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df78f0,ported,f4_ai::values::reactions::ActorValues::carry_weight_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df79a0,ported,f4_ai::values::reactions::ActorValues::known_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df79c0,ported,f4_ai::values::reactions::ActorValues::known_changed,crates/f4-oracle/tests/actor_values/changes.rs::reload_speed_and_confidence
+0x140df7ac0,ported,f4_ai::values::reactions::ActorValues::health_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df7c40,ported,f4_ai::values::reactions::ActorValues::known_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df7cb0,ported,f4_ai::values::reactions::ActorValues::known_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df7d50,ported,f4_ai::values::reactions::ActorValues::known_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df7d80,ported,f4_ai::values::reactions::ActorValues::fatigue_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df7e70,ported,f4_ai::values::reactions::ActorValues::rads_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df7fc0,ported,f4_ai::values::reactions::ActorValues::known_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df8010,ported,f4_ai::values::reactions::ActorValues::ward_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df8180,ported,f4_ai::values::reactions::ActorValues::switched,crates/f4-oracle/tests/actor_values/changes.rs::switches
+0x140df81e0,ported,f4_ai::values::reactions::ActorValues::switched,crates/f4-oracle/tests/actor_values/changes.rs::switches
+0x140df8220,ported,f4_ai::values::reactions::ActorValues::known_changed,crates/f4-oracle/tests/actor_values/changes.rs::reload_speed_and_confidence
+0x140df8260,ported,f4_ai::values::reactions::ActorValues::known_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df82b0,ported,f4_ai::values::reactions::ActorValues::known_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df82e0,ported,f4_ai::values::reactions::ActorValues::known_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df8330,dropped,,"the event about dragon souls comes from an older game, and nobody listens to it"
+0x140df8360,ported,f4_ai::values::reactions::ActorValues::known_changed,crates/f4-oracle/tests/actor_values/changes.rs::switches
+0x140df83a0,ported,f4_ai::values::reactions::ActorValues::condition_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df8900,ported,f4_ai::values::reactions::ActorValues::attribute_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df8a30,ported,f4_ai::values::reactions::ActorValues::tell,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df8ac0,ported,f4_ai::values::actor::ActorValues::forget_derived,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df8c50,ported,f4_ai::values::actor::ActorValues::forget_skills,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df8ef0,ported,f4_ai::values::Values::changes,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140df8f90,dropped,,nothing in the executable refers to it
 0x140df9000,dropped,,nothing in the executable refers to it
-0x140df9070,todo,,
-0x140df90e0,todo,,
-0x140df9200,todo,,
-0x140df9490,todo,,
-0x140df9500,todo,,
+0x140df9070,ported,f4_ai::values::actor::ActorValues::permanent,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df90e0,ported,f4_ai::values::recovery::ActorValues::delay_recovery,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df9200,ported,f4_ai::values::actor::ActorValues::allowed_damage,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df9490,ported,f4_ai::values::reactions::ActorValues::check_damage,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df9500,ported,f4_ai::values::reactions::ActorValues::note_damage,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140df9650,dropped,,nothing in the executable refers to it
 0x140df9680,dropped,,nothing in the executable refers to it
-0x140df96a0,todo,,
+0x140df96a0,dropped,,"the event about dragon souls comes from an older game, and nobody listens to it"
 0x140df9740,dropped,,nothing in the executable refers to it
-0x140df9770,todo,,
+0x140df9770,ported,f4_ai::values::reactions::ActorValues::note_damage,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140df98e0,todo,,
 0x140df9920,todo,,
 0x140df9ae0,todo,,
-0x140df9e20,todo,,
-0x140df9f30,todo,,
-0x140df9fe0,todo,,
+0x140df9e20,ported,f4_ai::values::reactions::ActorValues::head_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df9f30,ported,f4_ai::values::reactions::ActorValues::brain_changed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140df9fe0,ported,f4_ai::values::recovery::ActorValues::recover_conditions,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140dfa070,dropped,,nothing in the executable refers to it
-0x140dfa0b0,todo,,
-0x140dfa140,todo,,
+0x140dfa0b0,ported,f4_ai::values::actor::ActorValues::forget_derived,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140dfa140,ported,f4_ai::values::actor::ActorValues::forget_skills,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140dfa1f0,dropped,,nothing in the executable refers to it
 0x140dfa260,dropped,,nothing in the executable refers to it
 0x140dfa2e0,dropped,,nothing in the executable refers to it
@@ -9751,13 +9751,13 @@ address,status,rust_path,note
 0x140dfa580,merged,,0x1400014f0
 0x140dfa650,dropped,,nothing in the executable refers to it
 0x140dfa690,dropped,,nothing in the executable refers to it
-0x140dfa6d0,todo,,
+0x140dfa6d0,ported,f4_ai::values::recovery::ActorValues::recover_conditions,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140dfa780,dropped,,nothing in the executable refers to it
 0x140dfa820,dropped,,nothing in the executable refers to it
 0x140dfa980,dropped,,nothing in the executable refers to it
-0x140dfa9b0,todo,,
-0x140dfab30,todo,,
-0x140dfaca0,todo,,
+0x140dfa9b0,ported,f4_ai::values::actor::ActorValues::change,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140dfab30,ported,f4_ai::values::actor::ActorValues::change_base,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140dfaca0,ported,f4_ai::values::actor::ActorValues::set_base,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140dfae90,dropped,,nothing in the executable refers to it
 0x140dfaee0,dropped,,nothing in the executable refers to it
 0x140dfaf30,todo,,
@@ -9765,13 +9765,13 @@ address,status,rust_path,note
 0x140dfb070,todo,,
 0x140dfb100,dropped,,nothing in the executable refers to it
 0x140dfb120,dropped,,nothing in the executable refers to it
-0x140dfb160,todo,,
-0x140dfb2a0,todo,,
-0x140dfb380,todo,,
+0x140dfb160,ported,f4_ai::values::actor::ActorValues::forget_derived,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140dfb2a0,ported,f4_ai::values::actor::ActorValues::forget_skills,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140dfb380,ported,f4_ai::values::recovery::ActorValues::recover_conditions,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140dfb4f0,todo,,
 0x140dfb5f0,dropped,,nothing in the executable refers to it
 0x140dfb640,merged,,0x1406a5190
-0x140dfb710,todo,,
+0x140dfb710,ported,f4_ai::values::actor::ActorValues::forget_skills,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140dfb7a0,dropped,,nothing in the executable refers to it
 0x140dfb810,dropped,,nothing in the executable refers to it
 0x140dfb880,dropped,,nothing in the executable refers to it
@@ -9785,7 +9785,7 @@ address,status,rust_path,note
 0x140dfbbc0,dropped,,nothing in the executable refers to it
 0x140dfbcb0,dropped,,nothing in the executable refers to it
 0x140dfbd00,dropped,,nothing in the executable refers to it
-0x140dfbd70,todo,,
+0x140dfbd70,ported,f4_ai::values::actor::ActorValues::change_base,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140dfbde0,dropped,,nothing in the executable refers to it
 0x140dfbe40,generated,,
 0x140dfbea0,generated,,
@@ -9802,7 +9802,7 @@ address,status,rust_path,note
 0x140dfc350,dropped,,nothing in the executable refers to it
 0x140dfc380,dropped,,nothing in the executable refers to it
 0x140dfc3a0,dropped,,nothing in the executable refers to it
-0x140dfc3c0,todo,,
+0x140dfc3c0,dropped,,f4_ai::values::Known has the numbers of the values
 0x140dfc3e0,dropped,,nothing in the executable refers to it
 0x140dfc410,merged,,0x140025040
 0x140dfc5c0,generated,,
@@ -10632,32 +10632,32 @@ address,status,rust_path,note
 0x140e25680,todo,,
 0x140e256f0,generated,,
 0x140e25770,dropped,,nothing in the executable refers to it
-0x140e257e0,todo,,
+0x140e257e0,generated,,
 0x140e25800,dropped,,nothing in the executable refers to it
 0x140e25820,dropped,,nothing in the executable refers to it
 0x140e25840,dropped,,nothing in the executable refers to it
-0x140e25880,todo,,
-0x140e258a0,todo,,
-0x140e258d0,todo,,
-0x140e25980,todo,,
-0x140e25a10,todo,,
-0x140e25a20,todo,,
-0x140e25a70,todo,,
-0x140e25af0,todo,,
-0x140e25b10,todo,,
-0x140e25ba0,todo,,
-0x140e25c40,todo,,
-0x140e25d20,todo,,
-0x140e25e30,todo,,
-0x140e25ec0,todo,,
-0x140e25f50,todo,,
-0x140e260a0,todo,,
-0x140e261f0,todo,,
-0x140e263a0,todo,,
-0x140e26440,todo,,
-0x140e26450,todo,,
-0x140e264c0,todo,,
-0x140e266b0,todo,,
+0x140e25880,ported,f4_ai::values::stored::Changes::sum,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140e258a0,ported,f4_ai::values::stored::Changes::is_nothing,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140e258d0,ported,f4_save::actor::Modifiers,crates/f4-oracle/tests/save_forms.rs::references_are_read_and_written_again
+0x140e25980,ported,f4_save::actor::Modifiers,crates/f4-oracle/tests/save_forms.rs::references_are_read_and_written_again
+0x140e25a10,generated,,
+0x140e25a20,generated,,
+0x140e25a70,generated,,
+0x140e25af0,ported,f4_ai::values::stored::StoredValues::is_empty,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140e25b10,ported,f4_ai::values::stored::StoredValues::base,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140e25ba0,ported,f4_ai::values::stored::StoredValues::base,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140e25c40,ported,f4_ai::values::stored::StoredValues::set_base,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140e25d20,ported,f4_ai::values::stored::StoredValues::forget_base,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140e25e30,ported,f4_ai::values::stored::StoredValues::forget_bases,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140e25ec0,ported,f4_ai::values::stored::StoredValues::changes,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140e25f50,ported,f4_ai::values::stored::StoredValues::set_changes,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140e260a0,ported,f4_ai::values::stored::StoredValues::forget_changes,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140e261f0,ported,f4_ai::values::stored::StoredValues::saved,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140e263a0,ported,f4_ai::values::stored::StoredValues::from_saved,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140e26440,generated,,
+0x140e26450,generated,,
+0x140e264c0,generated,,
+0x140e266b0,generated,,
 0x140e267c0,dropped,,nothing in the executable refers to it
 0x140e26850,dropped,,nothing in the executable refers to it
 0x140e26870,merged,,0x140001590
@@ -10668,15 +10668,15 @@ address,status,rust_path,note
 0x140e26c30,dropped,,nothing in the executable refers to it
 0x140e26d40,generated,,
 0x140e26ee0,generated,,
-0x140e27040,todo,,
-0x140e271c0,todo,,
+0x140e27040,ported,f4_ai::values::stored::StoredValues::from_saved,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140e271c0,ported,f4_ai::values::stored::StoredValues::from_saved,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140e27370,dropped,,nothing in the executable refers to it
 0x140e273d0,dropped,,nothing in the executable refers to it
 0x140e274a0,dropped,,nothing in the executable refers to it
 0x140e275d0,generated,,
 0x140e27650,dropped,,nothing in the executable refers to it
 0x140e27690,dropped,,nothing in the executable refers to it
-0x140e27740,todo,,
+0x140e27740,ported,f4_save::actor::Modifiers,crates/f4-oracle/tests/save_forms.rs::references_are_read_and_written_again
 0x140e27790,dropped,,nothing in the executable refers to it
 0x140e277e0,dropped,,nothing in the executable refers to it
 0x140e27840,dropped,,nothing in the executable refers to it
@@ -10688,7 +10688,7 @@ address,status,rust_path,note
 0x140e27b80,dropped,,nothing in the executable refers to it
 0x140e27bc0,dropped,,nothing in the executable refers to it
 0x140e27c00,merged,,0x1406c1900
-0x140e27c90,todo,,
+0x140e27c90,generated,,
 0x140e27ec0,dropped,,nothing in the executable refers to it
 0x140e27f10,dropped,,nothing in the executable refers to it
 0x140e27f60,todo,,
@@ -10789,7 +10789,7 @@ address,status,rust_path,note
 0x140e2bb90,todo,,
 0x140e2bcb0,todo,,
 0x140e2bf20,todo,,
-0x140e2bf50,todo,,
+0x140e2bf50,dropped,,"sums of values are not remembered, they are added up each time"
 0x140e2bf70,todo,,
 0x140e2c100,todo,,
 0x140e2c220,todo,,
@@ -11245,9 +11245,9 @@ address,status,rust_path,note
 0x140e46f20,dropped,,nothing in the executable refers to it
 0x140e46f40,dropped,,nothing in the executable refers to it
 0x140e46f60,todo,,
-0x140e46f80,todo,,
-0x140e47050,todo,,
-0x140e47140,todo,,
+0x140e46f80,ported,f4_ai::values::recovery::ActorValues::is_delayed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140e47050,ported,f4_ai::values::recovery::ActorValues::is_delayed,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
+0x140e47140,ported,f4_ai::values::recovery::ActorValues::delay,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140e47320,todo,,
 0x140e47340,todo,,
 0x140e473f0,todo,,
@@ -11968,13 +11968,13 @@ address,status,rust_path,note
 0x140e796a0,dropped,,nothing in the executable refers to it
 0x140e796c0,dropped,,nothing in the executable refers to it
 0x140e796e0,todo,,
-0x140e79760,todo,,
-0x140e797c0,todo,,
-0x140e79900,todo,,
-0x140e799b0,todo,,
-0x140e799f0,todo,,
-0x140e79a30,todo,,
-0x140e79a80,todo,,
+0x140e79760,ported,f4_ai::perks::Perks::rank,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
+0x140e797c0,ported,f4_ai::perks::Perks::begin,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
+0x140e79900,ported,f4_ai::perks::Perks::end,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
+0x140e799b0,ported,f4_ai::perks::Perks::at,crates/f4-oracle/tests/actor_values/perks.rs::people_have_their_perks
+0x140e799f0,ported,f4_ai::perks::Perks::at,crates/f4-oracle/tests/actor_values/perks.rs::people_have_their_perks
+0x140e79a30,ported,f4_ai::perks::Perks::apply_all_again,crates/f4-oracle/tests/actor_values/perks.rs::people_have_their_perks
+0x140e79a80,generated,,
 0x140e79aa0,todo,,
 0x140e79ac0,dropped,,nothing in the executable refers to it
 0x140e79ae0,todo,,
@@ -12061,7 +12061,7 @@ address,status,rust_path,note
 0x140e85020,todo,,
 0x140e85150,todo,,
 0x140e85180,todo,,
-0x140e85250,todo,,
+0x140e85250,generated,,
 0x140e85350,todo,,
 0x140e85380,todo,,
 0x140e85440,todo,,
@@ -12206,7 +12206,7 @@ address,status,rust_path,note
 0x140e8b5b0,dropped,,nothing in the executable refers to it
 0x140e8b5f0,dropped,,nothing in the executable refers to it
 0x140e8b630,dropped,,nothing in the executable refers to it
-0x140e8b710,todo,,
+0x140e8b710,generated,,
 0x140e8b780,dropped,,nothing in the executable refers to it
 0x140e8b800,todo,,
 0x140e8b9a0,dropped,,nothing in the executable refers to it
@@ -12297,10 +12297,10 @@ address,status,rust_path,note
 0x140e8eda0,todo,,
 0x140e8ee10,dropped,,nothing in the executable refers to it
 0x140e8eff0,dropped,,nothing in the executable refers to it
-0x140e8f060,todo,,
-0x140e8f110,todo,,
-0x140e8f180,todo,,
-0x140e8f200,todo,,
+0x140e8f060,ported,f4_world::time::Timer::saved,crates/f4-oracle/tests/actor_values/time.rs::timers
+0x140e8f110,ported,f4_world::time::Timer::from_saved,crates/f4-oracle/tests/actor_values/time.rs::timers
+0x140e8f180,ported,f4_world::time::TimeStamp::saved,crates/f4-oracle/tests/actor_values/time.rs::time_stamps
+0x140e8f200,ported,f4_world::time::TimeStamp::from_saved,crates/f4-oracle/tests/actor_values/time.rs::time_stamps
 0x140e8f250,todo,,
 0x140e8f300,todo,,
 0x140e8f480,todo,,
@@ -12390,30 +12390,30 @@ address,status,rust_path,note
 0x140e91c90,dropped,,nothing in the executable refers to it
 0x140e91cb0,dropped,,nothing in the executable refers to it
 0x140e91d30,dropped,,nothing in the executable refers to it
-0x140e91da0,todo,,
+0x140e91da0,generated,,
 0x140e91e50,generated,,
-0x140e91f50,todo,,
-0x140e91ff0,todo,,
-0x140e92220,todo,,
-0x140e92380,todo,,
+0x140e91f50,generated,,
+0x140e91ff0,ported,f4_ai::values::sizes::Sizes::save,crates/f4-oracle/tests/actor_values/sizes.rs::saved_sizes
+0x140e92220,ported,f4_ai::values::sizes::Sizes::load,crates/f4-oracle/tests/actor_values/sizes.rs::saved_sizes
+0x140e92380,dropped,,"sums of values are not remembered, they are added up each time"
 0x140e923a0,dropped,,nothing in the executable refers to it
-0x140e923c0,todo,,
+0x140e923c0,dropped,,"sums of values are not remembered, they are added up each time"
 0x140e923e0,dropped,,nothing in the executable refers to it
-0x140e92400,todo,,
-0x140e92430,todo,,
+0x140e92400,dropped,,"sums of values are not remembered, they are added up each time"
+0x140e92430,dropped,,"sums of values are not remembered, they are added up each time"
 0x140e92460,dropped,,nothing in the executable refers to it
-0x140e92480,todo,,
-0x140e924b0,todo,,
-0x140e924e0,todo,,
-0x140e92530,todo,,
+0x140e92480,dropped,,"sums of values are not remembered, they are added up each time"
+0x140e924b0,dropped,,"sums of values are not remembered, they are added up each time"
+0x140e924e0,dropped,,"sums of values are not remembered, they are added up each time"
+0x140e92530,ported,f4_ai::values::sizes::Sizes::load,crates/f4-oracle/tests/actor_values/sizes.rs::saved_sizes
 0x140e92670,dropped,,nothing in the executable refers to it
 0x140e92700,dropped,,nothing in the executable refers to it
 0x140e92720,merged,,0x140001590
-0x140e92750,todo,,
+0x140e92750,dropped,,"sums of values are not remembered, and saves have empty lists of them, as from an actor without any"
 0x140e92830,dropped,,nothing in the executable refers to it
 0x140e92860,dropped,,nothing in the executable refers to it
 0x140e928c0,dropped,,nothing in the executable refers to it
-0x140e92980,todo,,
+0x140e92980,generated,,
 0x140e92af0,dropped,,nothing in the executable refers to it
 0x140e92b40,dropped,,nothing in the executable refers to it
 0x140e92b90,todo,,
@@ -12907,7 +12907,7 @@ address,status,rust_path,note
 0x140eb7b40,todo,,
 0x140eb7bf0,todo,,
 0x140eb7c50,todo,,
-0x140eb7ce0,todo,,
+0x140eb7ce0,ported,f4_ai::values::actor::ActorValues::allowed_damage,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140eb7de0,todo,,
 0x140eb7ec0,todo,,
 0x140eb7f70,todo,,
@@ -14227,7 +14227,7 @@ address,status,rust_path,note
 0x140eedb20,dropped,,nothing in the executable refers to it
 0x140eedb30,dropped,,nothing in the executable refers to it
 0x140eedb40,dropped,,nothing in the executable refers to it
-0x140eedb50,todo,,
+0x140eedb50,generated,,
 0x140eedb60,dropped,,nothing in the executable refers to it
 0x140eedb70,dropped,,nothing in the executable refers to it
 0x140eedb80,dropped,,nothing in the executable refers to it
@@ -21384,7 +21384,7 @@ address,status,rust_path,note
 0x141034950,todo,,
 0x141034a60,dropped,,nothing in the executable refers to it
 0x141034ab0,dropped,,nothing in the executable refers to it
-0x141034b00,todo,,
+0x141034b00,ported,f4_ai::combat::shapes::clusters::clusters,crates/f4-oracle/tests/combat_shapes.rs::clusters_of_fighters
 0x141035180,dropped,,nothing in the executable refers to it
 0x1410351f0,dropped,,nothing in the executable refers to it
 0x141035280,dropped,,nothing in the executable refers to it
@@ -25080,11 +25080,11 @@ address,status,rust_path,note
 0x1410aa340,dropped,,nothing in the executable refers to it
 0x1410aa370,dropped,,nothing in the executable refers to it
 0x1410aa3a0,todo,,
-0x1410aa530,todo,,
-0x1410aa710,todo,,
-0x1410aa900,todo,,
-0x1410aaac0,todo,,
-0x1410aac80,todo,,
+0x1410aa530,ported,f4_ai::combat::shapes::pairs::Shape::in_motion,crates/f4-oracle/tests/combat_shapes.rs::shapes_in_motion
+0x1410aa710,ported,f4_ai::combat::shapes::pairs::Shape::in_motion,crates/f4-oracle/tests/combat_shapes.rs::shapes_in_motion
+0x1410aa900,ported,f4_ai::combat::shapes::pairs::Shape::in_motion,crates/f4-oracle/tests/combat_shapes.rs::shapes_in_motion
+0x1410aaac0,ported,f4_ai::combat::shapes::pairs::Shape::in_motion,crates/f4-oracle/tests/combat_shapes.rs::shapes_in_motion
+0x1410aac80,ported,f4_ai::combat::shapes::pairs::Shape::in_motion,crates/f4-oracle/tests/combat_shapes.rs::shapes_in_motion
 0x1410aae10,dropped,,nothing in the executable refers to it
 0x1410aae30,dropped,,nothing in the executable refers to it
 0x1410aaf50,todo,,
@@ -33719,7 +33719,7 @@ address,status,rust_path,note
 0x1411f0010,dropped,,nothing in the executable refers to it
 0x1411f0060,merged,,0x1400014f0
 0x1411f00e0,dropped,,nothing in the executable refers to it
-0x1411f0280,todo,,
+0x1411f0280,ported,f4_ai::combat::shapes::groups::Group::add,crates/f4-oracle/tests/combat_shapes.rs::shapes_that_join_a_group
 0x1411f02d0,dropped,,nothing in the executable refers to it
 0x1411f0340,todo,,
 0x1411f0480,todo,,
@@ -37502,7 +37502,7 @@ address,status,rust_path,note
 0x142a72af0,dropped,,nothing in the executable refers to it
 0x142a72b00,dropped,,nothing in the executable refers to it
 0x142a72b10,dropped,,nothing in the executable refers to it
-0x142a72b20,todo,,
+0x142a72b20,ported,f4_ai::combat::shapes::saved::Kind::numbers_in_memory,crates/f4-oracle/tests/combat_shapes.rs::groups_in_saves
 0x142a72b40,merged,,0x142a72b20
 0x142a72b60,merged,,0x142a72b20
 0x142a72b80,merged,,0x142a72b20

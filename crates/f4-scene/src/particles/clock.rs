@@ -1,6 +1,9 @@
 //! When emitters make particles.
 
+use std::ops::{Add, Mul, Sub};
+
 use f4_formats::nif::animation::{Controller, Curve, Key, Keys};
+use glam::Vec3;
 
 /// What happens to the time of a controller after its last key.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -76,7 +79,10 @@ impl Clock {
         let (start, duration) = (self.start, self.end - self.start);
         let time = match self.cycle {
             Cycle::Loop | Cycle::Reverse if duration == 0.0 => start,
-            Cycle::Loop => start + (time - start).rem_euclid(duration),
+            Cycle::Loop => {
+                let time = start + (time - start) % duration;
+                if time < start { time + duration } else { time }
+            }
             Cycle::Reverse => {
                 let time = time.rem_euclid(2.0 * duration);
                 start + if time > duration { 2.0 * duration - time } else { time }
@@ -104,22 +110,57 @@ impl Clock {
     }
 }
 
+/// What can have values between two others.
+pub trait Value: Copy + Default + Add<Output = Self> + Sub<Output = Self> + Mul<f32, Output = Self> {}
+
+impl Value for f32 {}
+impl Value for Vec3 {}
+
 /// The value of keys at a time, or 0 if there are none.
-pub fn value(keys: &Keys<f32>, time: f32) -> f32 {
-    let Some((before, after, part)) = around(&keys.keys, time) else { return 0.0 };
+pub fn value<T: Value>(keys: &Keys<T>, time: f32) -> T {
+    let Some((before, after, part)) = around(&keys.keys, time) else { return T::default() };
     match keys.curve {
         Curve::Step if part < 1.0 => before.value,
         Curve::Step => after.value,
-        Curve::Bezier => {
+        Curve::Linear => before.value * (1.0 - part) + after.value * part,
+        // Keys with tension have directions since `with_directions`.
+        Curve::Bezier | Curve::Tcb => {
             let change = after.value - before.value;
-            let (out, into) =
-                (before.tangents.map_or(0.0, |[_, out]| out), after.tangents.map_or(0.0, |[into, _]| into));
-            let (squared, cubed) = (3.0 * change - (2.0 * out + into), out + into - 2.0 * change);
+            let (out, into) = (
+                before.tangents.map_or_else(T::default, |[_, out]| out),
+                after.tangents.map_or_else(T::default, |[into, _]| into),
+            );
+            let (squared, cubed) = (change * 3.0 - (out * 2.0 + into), out + into - change * 2.0);
             ((cubed * part + squared) * part + out) * part + before.value
         }
-        // No particle system has keys with tension and bias.
-        Curve::Linear | Curve::Tcb => before.value + (after.value - before.value) * part,
     }
+}
+
+/// Keys with the directions of the curve that follow from tension, continuity and bias. All others stay as they are.
+pub fn with_directions<T: Value>(keys: &Keys<T>) -> Keys<T> {
+    let all = &keys.keys;
+    let mut result = keys.clone();
+    for (index, key) in result.keys.iter_mut().enumerate() {
+        let Some([tension, continuity, bias]) = key.tcb else { continue };
+        let neighbor = |index: Option<usize>| index.and_then(|index| all.get(index));
+        let (before, after) = (neighbor(index.checked_sub(1)), neighbor(index.checked_add(1)));
+        let (from_before, to_after, times) = match (before, after) {
+            (Some(before), Some(after)) => {
+                (key.value - before.value, after.value - key.value, [key.time - before.time, after.time - key.time])
+            }
+            // At both ends, the curve goes on as far as it does on the other side.
+            (Some(other), None) => (key.value - other.value, key.value - other.value, [1.0; 2]),
+            (None, Some(other)) => (other.value - key.value, other.value - key.value, [1.0; 2]),
+            (None, None) => continue,
+        };
+        let looseness = (1.0 - tension) * 0.5;
+        let (more, less) = (looseness * (1.0 + continuity), looseness * (1.0 - continuity));
+        let into = from_before * (less * (1.0 + bias)) + to_after * (more * (1.0 - bias));
+        let out = from_before * (more * (1.0 + bias)) + to_after * (less * (1.0 - bias));
+        let [time_before, time_after] = times.map(|time| time * (2.0 / (times[0] + times[1])));
+        key.tangents = Some([into * time_before, out * time_after]);
+    }
+    result
 }
 
 /// Whether something is on at a time. Without keys it is not.
@@ -247,6 +288,36 @@ mod tests {
         assert_eq!(times(0), [1.0, 3.0, 1.0, 3.0]);
         assert_eq!(times(2), [1.0, 3.0, 3.0, 1.0]);
         assert_eq!(times(4), [1.0, 3.0, 4.0, 4.0]);
+    }
+
+    #[test]
+    fn curves_go_through_their_keys() {
+        let keys = |curve, tcb| {
+            let key = |(time, value)| Key { time, value, tangents: None, tcb };
+            with_directions(&Keys { curve, keys: [(0.0, 0.0), (1.0, 4.0), (3.0, 4.0)].map(key).to_vec() })
+        };
+        let at = |keys: &Keys<f32>, time| value(keys, time);
+        let linear = keys(Curve::Linear, None);
+        assert_eq!([0.25, 1.0, 2.0, 9.0].map(|time| at(&linear, time)), [1.0, 4.0, 4.0, 4.0]);
+        // The middle key goes up by half of what there is between its neighbors, which are 1 and 2 seconds away. That
+        // makes 2 * 2 / 3 before and 2 * 4 / 3 after it. Both ends go on as the line to the middle key.
+        let round = keys(Curve::Tcb, Some([0.0; 3]));
+        let expected = [[4.0, 4.0], [4.0 / 3.0, 8.0 / 3.0], [0.0, 0.0]];
+        for (key, expected) in round.keys.iter().zip(expected) {
+            let found = key.tangents.unwrap();
+            assert!(found.iter().zip(expected).all(|(a, b)| (a - b).abs() < 1e-6), "{found:?} and {expected:?}");
+        }
+        // Half of the way, and an eighth of how much steeper it starts than it ends.
+        assert!((at(&round, 0.5) - (2.0 + (4.0 - 4.0 / 3.0) / 8.0)).abs() < 1e-6);
+        // With full tension, it stops at each key.
+        assert_eq!(keys(Curve::Tcb, Some([1.0, 0.0, 0.0])).keys[1].tangents, Some([0.0; 2]));
+        // Without continuity it goes straight to the key and away from it, and with bias it goes on as before.
+        let found =
+            [[0.0, -1.0, 0.0], [0.0, 0.0, 1.0]].map(|tcb| keys(Curve::Tcb, Some(tcb)).keys[1].tangents.unwrap());
+        let expected = [[8.0 / 3.0, 0.0], [8.0 / 3.0, 16.0 / 3.0]];
+        for (found, expected) in found.iter().flatten().zip(expected.iter().flatten()) {
+            assert!((found - expected).abs() < 1e-6, "{found} and {expected}");
+        }
     }
 
     #[test]

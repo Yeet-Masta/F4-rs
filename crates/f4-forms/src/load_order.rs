@@ -7,6 +7,9 @@ use f4_formats::plugin::Header;
 
 use crate::FormId;
 
+mod library;
+pub use library::{Entry, Library, State};
+
 /// The plugin that everything else builds on.
 pub const MAIN: &str = "Fallout4.esm";
 
@@ -62,6 +65,56 @@ pub struct LoadOrder {
     plugins: Vec<Plugin>,
 }
 
+/// All plugins that are there, in the order in which the game keeps them. Others refer to them by their place in `found`.
+struct Sorted {
+    found: Vec<Found>,
+    /// For each plugin those that it builds on, as far as they are there.
+    masters: Vec<Vec<Option<usize>>>,
+    /// The add-ons and creations, which are loaded in any case.
+    official: Vec<usize>,
+    /// For each plugin whether `Plugins.txt` turns it on and all that it builds on is there.
+    chosen: Vec<bool>,
+    order: Vec<usize>,
+}
+
+impl Sorted {
+    fn new(mut found: Vec<Found>, creations: &[&str], chosen: &str) -> Result<Self, LoadOrderError> {
+        // Of two with the same time, the original puts the one first that it found last.
+        found.reverse();
+        found.sort_by_key(|plugin| (Reverse(plugin.is_master()), plugin.written));
+        let masters: Vec<Vec<Option<usize>>> =
+            found.iter().map(|plugin| plugin.header.masters.iter().map(|name| find(&found, name)).collect()).collect();
+
+        let mut turned_on = vec![false; found.len()];
+        let mut listed = Vec::new();
+        for line in chosen.lines().filter(|line| !line.is_empty() && !line.starts_with('#')) {
+            let name = line.strip_prefix('*');
+            let plugin = find(&found, name.unwrap_or(line));
+            if let Some(plugin) = plugin.filter(|&plugin| masters[plugin].iter().all(Option::is_some)) {
+                turned_on[plugin] |= name.is_some();
+                listed.push(plugin);
+            }
+        }
+        let official: Vec<_> = ADD_ONS.iter().chain(creations).filter_map(|name| find(&found, name)).collect();
+
+        let mut order = official.clone();
+        for master in [true, false] {
+            order.extend(
+                listed.iter().copied().chain(0..found.len()).filter(|&plugin| found[plugin].is_master() == master),
+            );
+        }
+        let mut seen = vec![false; found.len()];
+        order.retain(|&plugin| !std::mem::replace(&mut seen[plugin], true));
+        // Other plugins stay where they are, even in front of one that they build on.
+        let parents = |(plugin, masters): (&Found, &Vec<Option<usize>>)| {
+            if plugin.is_master() { masters.iter().copied().flatten().collect() } else { Vec::new() }
+        };
+        let parents: Vec<Vec<usize>> = found.iter().zip(&masters).map(parents).collect();
+        put_parents_first(&mut order, &parents).map_err(|plugin| LoadOrderError::Circle(found[plugin].name.clone()))?;
+        Ok(Self { found, masters, official, chosen: turned_on, order })
+    }
+}
+
 /// A plugin that the game loads.
 #[derive(Clone, Debug)]
 pub struct Plugin {
@@ -112,48 +165,16 @@ impl LoadOrder {
     /// # Errors
     ///
     /// If a plugin needs one that is not there or is too new, needs itself through others, or if there are too many.
-    pub fn new(mut found: Vec<Found>, creations: &[&str], chosen: &str) -> Result<Self, LoadOrderError> {
-        // Of two with the same time, the original puts the one first that it found last.
-        found.reverse();
-        found.sort_by_key(|plugin| (Reverse(plugin.is_master()), plugin.written));
-        let masters: Vec<Vec<Option<usize>>> =
-            found.iter().map(|plugin| plugin.header.masters.iter().map(|name| find(&found, name)).collect()).collect();
-
-        let mut active = vec![false; found.len()];
-        let mut listed = Vec::new();
-        for line in chosen.lines().filter(|line| !line.is_empty() && !line.starts_with('#')) {
-            let name = line.strip_prefix('*');
-            let plugin = find(&found, name.unwrap_or(line));
-            if let Some(plugin) = plugin.filter(|&plugin| masters[plugin].iter().all(Option::is_some)) {
-                active[plugin] |= name.is_some();
-                listed.push(plugin);
-            }
-        }
+    pub fn new(found: Vec<Found>, creations: &[&str], chosen: &str) -> Result<Self, LoadOrderError> {
+        let Sorted { found, masters, official, chosen: mut active, mut order } = Sorted::new(found, creations, chosen)?;
         if !active.contains(&true)
             && let Some(main) = find(&found, MAIN)
         {
             active[main] = true;
         }
-        let official: Vec<_> = ADD_ONS.iter().chain(creations).filter_map(|name| find(&found, name)).collect();
-        for &plugin in &official {
+        for plugin in official {
             active[plugin] = true;
         }
-
-        let mut order = official;
-        for master in [true, false] {
-            order.extend(
-                listed.iter().copied().chain(0..found.len()).filter(|&plugin| found[plugin].is_master() == master),
-            );
-        }
-        let mut seen = vec![false; found.len()];
-        order.retain(|&plugin| !std::mem::replace(&mut seen[plugin], true));
-        // Other plugins stay where they are, even in front of one that they build on.
-        let parents = |(plugin, masters): (&Found, &Vec<Option<usize>>)| {
-            if plugin.is_master() { masters.iter().copied().flatten().collect() } else { Vec::new() }
-        };
-        let parents: Vec<Vec<usize>> = found.iter().zip(&masters).map(parents).collect();
-        put_parents_first(&mut order, &parents).map_err(|plugin| LoadOrderError::Circle(found[plugin].name.clone()))?;
-
         for &plugin in &order {
             activate(plugin, &found, &masters, &mut active)?;
         }
@@ -275,7 +296,7 @@ mod tests {
     use super::*;
 
     /// A plugin that was changed in this second of 1970.
-    fn plugin(name: &str, second: u64, masters: &[&str]) -> Found {
+    pub(super) fn plugin(name: &str, second: u64, masters: &[&str]) -> Found {
         let masters = masters.iter().map(|&name| name.to_owned()).collect();
         Found {
             name: name.into(),

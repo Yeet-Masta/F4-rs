@@ -123,7 +123,7 @@ impl<M: Mind> Machine<M> {
                 }
                 if then == Then::TryOthersAtOnce {
                     // The original has a timer here, of no seconds.
-                    choice.began.save(writer, clock);
+                    write_seconds(writer, choice.began.saved(clock));
                     write_seconds(writer, 0.0);
                 }
             }
@@ -138,21 +138,21 @@ impl<M: Mind> Machine<M> {
             State::Watch { child, chosen, interval, timer } => {
                 write_place(writer, *chosen);
                 write_seconds(writer, *interval);
-                timer.save(writer, clock);
+                write_timer(writer, *timer, clock);
                 self.save_child(*child, saving, writer);
             }
             State::While { child, asked } => {
                 // The original has a timer here, of no seconds.
-                asked.save(writer, clock);
+                write_seconds(writer, asked.saved(clock));
                 write_seconds(writer, 0.0);
                 self.save_child(*child, saving, writer);
             }
             State::Repeat { after, pause, timer } => {
                 write_number(writer, after.bits());
                 write_seconds(writer, *pause);
-                timer.save(writer, clock);
+                write_timer(writer, *timer, clock);
             }
-            State::Idle(timer) => timer.save(writer, clock),
+            State::Idle(timer) => write_timer(writer, *timer, clock),
             State::Await { after, waiting } => {
                 write_number(writer, after.bits() | if *waiting { AWAITING } else { 0 });
             }
@@ -341,19 +341,19 @@ impl<M: Mind> Machine<M> {
                 let chosen = if *then == Then::End { None } else { read_place(reader)? };
                 let mut began = TimeStamp::now(clock);
                 if *then == Then::TryOthersAtOnce {
-                    began = TimeStamp::load(reader, clock)?;
+                    began = read_time(reader, clock)?;
                     let _seconds: f32 = reader.read()?;
                 }
                 State::Choice(Choice { chosen, used, began })
             }
             Kind::Watch(_) => {
                 let (chosen, interval) = (read_place(reader)?, reader.read()?);
-                let timer = Timer::load(reader, clock)?;
+                let timer = read_timer(reader, clock)?;
                 let child = Some(self.load_child(key, reader, moment)?);
                 State::Watch { child, chosen, interval, timer }
             }
             Kind::While => {
-                let asked = TimeStamp::load(reader, clock)?;
+                let asked = read_time(reader, clock)?;
                 let _seconds: f32 = reader.read()?;
                 State::While { child: Some(self.load_child(key, reader, moment)?), asked }
             }
@@ -369,9 +369,9 @@ impl<M: Mind> Machine<M> {
             Kind::Repeat { .. } => State::Repeat {
                 after: After::from_bits_retain(reader.read()?),
                 pause: reader.read()?,
-                timer: Timer::load(reader, clock)?,
+                timer: read_timer(reader, clock)?,
             },
-            Kind::Idle(_) => State::Idle(Timer::load(reader, clock)?),
+            Kind::Idle(_) => State::Idle(read_timer(reader, clock)?),
             Kind::Await(_) => {
                 let bits: u32 = reader.read()?;
                 State::Await { after: After::from_bits_retain(bits & !AWAITING), waiting: bits & AWAITING != 0 }
@@ -454,6 +454,12 @@ fn write_seconds(writer: &mut Writer<'_>, seconds: f32) {
     writer.bytes(seconds.to_le_bytes());
 }
 
+fn write_timer(writer: &mut Writer<'_>, timer: Timer, clock: Clock) {
+    for seconds in timer.saved(clock) {
+        write_seconds(writer, seconds);
+    }
+}
+
 fn write_length(writer: &mut Writer<'_>, length: usize) {
     // Nobody has that many of anything.
     writer.count(u32::try_from(length).unwrap_or(u32::MAX));
@@ -466,6 +472,14 @@ fn write_name(writer: &mut Writer<'_>, name: Name) {
 /// Writes the place of a child.
 fn write_place(writer: &mut Writer<'_>, place: Option<usize>) {
     write_number(writer, place.and_then(|place| u32::try_from(place).ok()).unwrap_or(NONE));
+}
+
+fn read_time(reader: &mut Reader<'_>, clock: Clock) -> Result<TimeStamp> {
+    Ok(TimeStamp::from_saved(reader.read()?, clock))
+}
+
+fn read_timer(reader: &mut Reader<'_>, clock: Clock) -> Result<Timer> {
+    Ok(Timer::from_saved([reader.read()?, reader.read()?], clock))
 }
 
 fn read_place(reader: &mut Reader<'_>) -> Result<Option<usize>> {

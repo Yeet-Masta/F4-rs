@@ -153,7 +153,7 @@ fn whole(numbers: &[i32]) -> Value {
 fn problems(machine: &mut Machine) -> Vec<Problem> {
     let problem = |report| match report {
         Report::Run { problem, .. } => problem,
-        Report::Link(problem) => panic!("{problem}"),
+        other => panic!("{other:?}"),
     };
     machine.take_log().into_iter().map(problem).collect()
 }
@@ -184,7 +184,7 @@ fn scripts_call_the_game() {
     let [Report::Run { severity: Severity::Warning, problem, calls }] = &log[..] else { panic!("{log:?}") };
     assert_eq!(*problem, Problem::Native("Text(\"Codsworth\") bought nothing".into()));
     let running: Vec<_> = calls.iter().map(|call| (&*call.function, &*call.source)).collect();
-    assert_eq!(running, [("Sell", "native"), ("SellTwo", "Till.psc")]);
+    assert_eq!(running, [("Sell", "<native>"), ("SellTwo", "Till.psc")]);
 }
 
 #[test]
@@ -201,7 +201,7 @@ fn what_the_game_does_not_have_gives_nothing() {
         Problem::Unbound(name("Unknown")),
         // The one of the game takes another type.
         Problem::Unbound(name("Wrong")),
-        Problem::Native("Latent function Sleep cannot be waited for yet".into()),
+        // Nobody ends the wait of `Sleep`, which is nothing wrong.
         CallProblem::NoGlobal { function: name("Nobody"), class: name("Till") }.into(),
     ];
     assert_eq!(problems(&mut machine), expected);
