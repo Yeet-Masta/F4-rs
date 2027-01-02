@@ -153,6 +153,7 @@ impl<'a> Both<'a> {
         menu: &Menu,
         opening: &Opening,
     ) -> Result<Self, String> {
+        clock::begin_movie();
         let functions = scaleform.functions(menu);
         let game =
             scaleform.open_menu_with(menu, opening).map_err(|error| format!("the game: {:?}", error.messages))?;
@@ -167,6 +168,7 @@ impl<'a> Both<'a> {
     ///
     /// As for [`Self::open_menu`].
     pub fn open(scaleform: &'a mut Scaleform, files: &Arc<Files>, path: &str) -> Result<Self, String> {
+        clock::begin_movie();
         let game = scaleform.open(path).map_err(|error| format!("the game: {:?}", error.messages))?;
         let ruffle = Movie::open(files, path).map_err(|error| format!("Ruffle: {error}"))?;
         Ok(Self { game, ruffle })

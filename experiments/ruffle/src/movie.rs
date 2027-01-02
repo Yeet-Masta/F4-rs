@@ -92,7 +92,7 @@ impl Movie {
             .with_external_interface(Box::new(game.clone()))
             .with_locale(Clock { is_started: Rc::clone(&is_started) })
             .with_timer_clock(TimerClock::Ticks)
-            .with_tick_mode(TickMode::Scheduling)
+            .with_tick_mode(TickMode::Pictures)
             .with_load_behavior(LoadBehavior::Blocking)
             .with_scale_mode(scale, false)
             .with_viewport_dimensions(SCREEN[0], SCREEN[1], 1.0)
@@ -175,13 +175,7 @@ impl Movie {
 
     /// Lets so many seconds pass.
     pub fn advance(&mut self, seconds: f32) {
-        // Ruffle skips frames if the computer is slow, but never the only one of a tick. No menu has more than 60 frames
-        // in a second.
-        const TICKS: u32 = 2;
-        for _ in 0..TICKS {
-            let time = FloatDuration::from_secs(f64::from(seconds) / f64::from(TICKS));
-            self.with_player(|player| player.tick(time));
-        }
+        self.with_player(|player| player.tick(FloatDuration::from_secs(seconds.into())));
         // Many things of the menus arrange themselves only when they are told that they will be drawn.
         self.with_player(Player::render_no_draw);
         self.check_answers();

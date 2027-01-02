@@ -1,5 +1,6 @@
 //! The menus of the game and of mods do the same in Ruffle as in the game's own player.
 
+mod conversations;
 mod extender;
 mod fallui;
 mod menus;
