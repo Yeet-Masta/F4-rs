@@ -176,6 +176,8 @@ impl Corner {
         }
         if let Some(note) = self.waiting.pop_front() {
             self.next.tell(note);
+            // The movie says so again in each frame. While there is none, all others wait.
+            self.has_room = false;
         } else if !self.is_showing {
             self.next.forget();
         }
@@ -265,13 +267,14 @@ mod tests {
     #[test]
     fn the_same_text_rests_in_any_case() {
         let showing = Showing::default();
-        let mut corner = Corner { has_room: true, ..Corner::default() };
+        let mut corner = Corner::default();
         for text in ["Too heavy", "TOO HEAVY", "", "Saved"] {
             corner.add(Note::new(text), &showing);
         }
         corner.add(Note { comes_once: false, ..Note::new("Saved") }, &showing);
         let mut shown = Vec::new();
         for _ in 0..4 {
+            corner.has_room = true;
             corner.update(1.0);
             shown.push(corner.next.get().map(|note| note.text.to_string()));
         }
@@ -281,6 +284,20 @@ mod tests {
         assert!(corner.waiting.is_empty());
         corner.update(1.0);
         corner.add(Note::new("too heavy"), &showing);
+        assert_eq!(corner.waiting.len(), 1);
+    }
+
+    #[test]
+    fn messages_wait_for_the_movie() {
+        let mut corner = Corner { has_room: true, ..Corner::default() };
+        for text in ["First", "Second"] {
+            corner.add(Note::new(text), &Showing::default());
+        }
+        // The HUD closes after it had room for one.
+        for _ in 0..3 {
+            corner.update(0.1);
+        }
+        assert_eq!(corner.next.get().map(|note| &*note.text), Some("First"));
         assert_eq!(corner.waiting.len(), 1);
     }
 

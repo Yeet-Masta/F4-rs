@@ -395,6 +395,8 @@ impl Notifications {
         let is_shown = next.is_some();
         if let Some(objective) = next {
             self.objective.tell(objective);
+            // The movie says so again in each frame. While there is none, all others wait.
+            self.has_room = false;
         }
         is_shown
     }
