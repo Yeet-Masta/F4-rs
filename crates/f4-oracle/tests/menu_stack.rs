@@ -172,6 +172,8 @@ struct World {
     asked: [u64; MENUS.len()],
     /// Whether menus may change their depth.
     moves: bool,
+    /// Whether menus answer each message with a new one for themselves.
+    chatters: bool,
     log: Vec<String>,
     uses_gamepad: bool,
     knows_cursor: bool,
@@ -182,6 +184,10 @@ impl World {
     /// What a menu does with its next message.
     fn answer(&mut self, menu: usize) -> Answer {
         self.asked[menu] += 1;
+        if self.chatters {
+            let sends = Some((menu, MessageKind::Custom));
+            return Answer { reaction: 0, flips: 0, depth: None, hides: None, pauses: None, sends };
+        }
         let mut random = Random::new((self.seed ^ self.asked[menu] << 8 ^ menu as u64).wrapping_mul(0x9e37) as u32);
         let mut is = |one_in: u32| random.below(one_in) == 0;
         let reaction = if is(3) {
@@ -1350,6 +1356,20 @@ fn wait(game: &Game, random: &mut Random, seconds: f32, meaning: usize) {
         // SAFETY: a field of `BSIdleInputWatcher`.
         assert_eq!(idle.is_idle(), unsafe { field::<bool>(watcher, 0x81) });
     }
+}
+
+/// A menu that always has an answer stops after some rounds, also in the next frame.
+#[test]
+#[ignore = "needs the game's executable"]
+fn menus_cannot_talk_for_ever() {
+    let world = World { plans: plans(&mut Random::new(1)), chatters: true, ..World::default() };
+    with_replaced(|game| {
+        let mut pair = Pair::new(game, world);
+        pair.send("FirstMenu", MessageKind::Show);
+        for _ in 0..3 {
+            pair.process();
+        }
+    });
 }
 
 /// A movie whose menu and functions say what happens to them. In the game, calls into Scaleform end here as well.
