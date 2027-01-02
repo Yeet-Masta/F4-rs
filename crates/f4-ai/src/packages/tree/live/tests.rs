@@ -1,5 +1,7 @@
 //! What one can check by hand. That people do the same as in the game is tested in `f4-oracle`.
 
+use std::f32::consts::TAU;
+
 use f4_core::{
     formulas::activities::{DailyRoutine, Routine},
     random::Random,
@@ -118,6 +120,9 @@ fn smooth_ways_are_long_and_end_in_the_right_direction() {
     assert!(is_smooth(&way(&[0.0, 100.0]), 0.17, false, &preferences));
     assert!(is_smooth(&way(&[0.0, 100.0]), -0.17, false, &preferences));
     assert!(!is_smooth(&way(&[0.0, 100.0]), 0.19, false, &preferences));
+    // A full turn does not matter, but two do, as in the original.
+    assert!(is_smooth(&way(&[0.0, 100.0]), TAU, false, &preferences));
+    assert!(!is_smooth(&way(&[0.0, 100.0]), 2.0 * TAU, false, &preferences));
 }
 
 #[test]

@@ -211,7 +211,7 @@ fn people_in_a_sandbox_are_loaded_alike() {
             // The game only reads the inputs once there is an area.
             continue;
         }
-        pair.compare();
+        pair.compare(&format!("person {seed}"));
 
         AREA.set(found);
         settle(&game, POSE, &pair.stage);
@@ -220,7 +220,7 @@ fn people_in_a_sandbox_are_loaded_alike() {
         pair.ours.settle(options, || found, food, &mut pair.our_world, &habits);
         let events = original::comparable(&mut pair.our_world);
         assert_eq!(events, their_events, "{seed}");
-        pair.compare();
+        pair.compare(&format!("person {seed}, settled"));
         settled += u32::from(events.iter().any(|event| format!("{event:?}").contains("UseAtOnce")));
     }
     assert!(settled > 100 && at_markers > 100 && within > 100, "{settled} {at_markers} {within}");

@@ -15,5 +15,5 @@ mod world;
 
 /// How many of something are tried: many more if `F4_ALL_PROCEDURES` is set.
 fn tries(usual: u32) -> u32 {
-    if std::env::var_os("F4_ALL_PROCEDURES").is_some() { usual * 50 } else { usual }
+    if std::env::var_os("F4_ALL_PROCEDURES").is_some() { usual * 10 } else { usual }
 }

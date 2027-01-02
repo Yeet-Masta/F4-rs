@@ -1,7 +1,9 @@
 //! Ways into furniture that one can walk without a stop.
 
+use std::f32::consts::{PI, TAU};
+
 use f4_core::maths;
-use f4_navigation::{PathPoint, Spline, walk::angles::wrapped};
+use f4_navigation::{PathPoint, Spline};
 use f4_world::{ReferenceKey, furniture::Entry};
 use glam::Vec3;
 
@@ -236,9 +238,11 @@ pub fn is_smooth(found: &FoundPath, heading: f32, is_seated: bool, preferences: 
     length >= least
 }
 
-/// How far one turns from one heading to another, the shorter way around.
+/// How far one turns from one heading to another, the shorter way around. Headings that are more than a full turn apart
+/// count as further apart than they are, as in the original.
 fn turn_between(from: f32, to: f32) -> f32 {
-    wrapped(to - from).abs()
+    let turn = (to - from).abs();
+    if turn > PI { (TAU - turn).abs() } else { turn }
 }
 
 /// Whether a way begins at a position, as seen from above.

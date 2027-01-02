@@ -853,11 +853,7 @@ extern "win64" fn ways_in(
     const PLACE: usize = 0x28;
     const ENTRY: usize = 0x30;
     assert!(minds_player);
-    // The game frees this itself.
-    let memory = |size: usize| {
-        // SAFETY: a new block.
-        unsafe { libc_calloc(size.max(1)) }
-    };
+    let memory = |size: usize| scrap(size.max(1));
     with(|stage| {
         let places = &stage.world.things[stage.number(thing)].ways;
         if places.is_empty() {
@@ -904,8 +900,7 @@ extern "win64" fn ways_out(
         if places.is_empty() {
             return false;
         }
-        // SAFETY: a new block.
-        let list = unsafe { libc_calloc(PLACE * places.len()) };
+        let list = scrap(PLACE * places.len());
         for (number, &place) in places.iter().enumerate() {
             put(list, PLACE * number, place);
         }
@@ -955,15 +950,14 @@ extern "win64" fn no_ground(_: Object, out: Object, _: Object, _: Object) -> Obj
     unsafe { std::mem::transmute::<Object, extern "win64" fn(Object) -> Object>(CONSTRUCT)(out) }
 }
 
-/// Memory as the game's own allocator gives it here.
-///
-/// # Safety
-///
-/// None: it is a new block.
-unsafe fn libc_calloc(size: usize) -> Object {
+/// Memory as the game's own allocator gives it here, which the game frees itself.
+fn scrap(size: usize) -> Object {
     const ALLOCATE: Object = 0x1_41b1_3f70;
     // SAFETY: the signature of `ScrapHeap::Allocate`.
-    unsafe { std::mem::transmute::<Object, extern "win64" fn(Object, usize, usize) -> Object>(ALLOCATE)(0, size, 8) }
+    unsafe {
+        let function: *const c_void = std::ptr::with_exposed_provenance(ALLOCATE);
+        std::mem::transmute::<*const c_void, extern "win64" fn(Object, usize, usize) -> Object>(function)(0, size, 8)
+    }
 }
 
 /// Stands for both functions that go through all loaded things of a kind around a position.

@@ -524,13 +524,13 @@ impl Pair {
         put(loaded, field::AREA, self.ours.area.map_or(0, original::area_object));
         self.theirs = loaded;
         put(self.stage.context, 8, loaded);
-        self.compare();
+        self.compare("loaded");
 
         saving::finish(game, FINISH, loaded, buffer);
         self.our_world.aimed = None;
         self.ours.finish_loading(is_restored, &mut self.our_world);
         assert_eq!(original::comparable(&mut self.our_world), original::take_events());
-        self.compare();
+        self.compare("finished");
         if let Some(aimed) = self.our_world.aimed {
             assert_eq!(aimed, original::target_of(get(get(get(loaded, field::DOING), 0x10), usage::TARGET)));
         }
@@ -545,10 +545,23 @@ impl Pair {
         get(self.theirs, field::ANSWERS)
     }
 
-    pub fn compare(&self) {
-        let (ours, theirs) = (format!("{:#?}", self.ours), format!("{:#?}", their_sandbox(self.theirs, &self.ours)));
+    /// What both remember, without things that are gone: the game forgets them at some time, but not always at the same
+    /// one.
+    fn both(&self) -> [OurSandbox; 2] {
+        let mut ours = self.ours.clone();
+        let world = &self.our_world;
+        let is_here = |key: &ReferenceKey| world.here(world.number(*key)).is_some();
+        (ours.object, ours.previous) = (ours.object.filter(is_here), ours.previous.filter(is_here));
+        forget_gone(&mut ours.doing, is_here);
+        let mut theirs = their_sandbox(self.theirs, &ours);
+        forget_gone(&mut theirs.doing, is_here);
+        [ours, theirs]
+    }
+
+    pub fn compare(&self, when: &str) {
+        let [ours, theirs] = self.both().map(|sandbox| format!("{sandbox:#?}"));
         let differs = ours.lines().zip(theirs.lines()).find(|(one, other)| one != other);
-        assert!(ours == theirs, "here and in the game {differs:?} of {ours}");
+        assert!(ours == theirs, "{when}: here and in the game {differs:?} of {ours}");
     }
 
     /// Ends it on both sides.
@@ -611,13 +624,7 @@ impl Pair {
         if behavior != self.our_world.manner.behavior {
             return Err(format!("{behavior:?} in the game"));
         }
-        let mut ours = self.ours.clone();
-        let world = &self.our_world;
-        let is_here = |key: &ReferenceKey| world.here(world.number(*key)).is_some();
-        (ours.object, ours.previous) = (ours.object.filter(is_here), ours.previous.filter(is_here));
-        forget_gone(&mut ours.doing, is_here);
-        let mut theirs = their_sandbox(self.theirs, &ours);
-        forget_gone(&mut theirs.doing, is_here);
+        let [ours, mut theirs] = self.both();
         if outcome == Outcome::Failed {
             // The game only reads the inputs once there is an area.
             theirs.options = ours.options;
