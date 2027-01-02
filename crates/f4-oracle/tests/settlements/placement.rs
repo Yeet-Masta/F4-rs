@@ -98,6 +98,12 @@ extern "win64" fn location() -> Object {
     given(|given| given.location)
 }
 
+/// Says that the point for wires of a thing is where the thing is.
+extern "win64" fn wire_point(thing: Object, _: u32, point: Object) -> bool {
+    write(point, 0, read::<[f32; 3]>(thing, POSITION));
+    true
+}
+
 extern "win64" fn has_wire(_: Object, _: Object, _: u32) -> bool {
     given(|given| given.is_double)
 }
@@ -447,5 +453,23 @@ proptest! {
         let limits: WireLimits = game.settings(seed);
         let squared = distance * distance;
         assert_same!(limits.slack(squared), call!(game, 0x1_401f_ff50, fn(f32) -> f32, squared));
+    }
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn wires_reach_as_far(places in [place(), place()], scale in 1.0_f32..16.0, seed in any::<u32>()) {
+        let mut game = alone();
+        let limits: WireLimits = game.settings(seed);
+        let places = places.map(|place| place * scale);
+        let things = [0, 1].map(|number| {
+            let thing = make_thing(&game, FormId(0x0100_0700 + number as u32), 0);
+            write(thing, POSITION, places[number].to_array());
+            thing
+        });
+        let mut theirs = false;
+        with_stand_in(&mut game, 0x1_4020_0080, wire_point as *const c_void, |game| {
+            theirs = call!(game, 0x1_4021_4e10, fn(Object, Object) -> bool, things[0], things[1]);
+        });
+        prop_assert_eq!(limits.reaches(places[0], places[1]), theirs);
     }
 }
