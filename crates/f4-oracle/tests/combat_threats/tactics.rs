@@ -1,6 +1,7 @@
 //! Covering fire, partners, and things to shoot at instead of the target.
 
 use std::{
+    f32::consts::TAU,
     ffi::c_void,
     sync::{Mutex, PoisonError},
 };
@@ -272,7 +273,7 @@ fn vary(person: &mut Actor, random: &mut Random) {
         object.set(flag, u32::from(random.below(5) > 0));
     }
     object.set(about::MOVES, 1 + random.below(2));
-    object.set(about::AIM, random.between(0.0, 6.28));
+    object.set(about::AIM, random.between(0.0, TAU));
     object.set(about::RELOADS_IN, random.between(0.0, 2.5));
     object.set(about::PLACE, vector(random, 600.0).to_array());
     object.set(about::SPACE, usize::from(random.below(8) == 0) * 8);
@@ -360,58 +361,66 @@ mod fire {
     pub const FLAGS: usize = 0x30;
 }
 
-fn assert_same_fire(ours: &CoveringFire, theirs: &Object, clock: Clock, seconds: f32) {
-    assert_eq!(ours.threat.to_array(), theirs.get::<[f32; 3]>(fire::THREAT));
-    let number = |actor: Option<ActorKey>| actor.map_or(0, |actor| super::world::index_of(actor.into()));
-    assert_eq!([number(ours.supporter), number(ours.requester)], theirs.get::<[u32; 2]>(fire::PEOPLE));
-    assert_eq!((ours.maneuver as u32, ours.flags.bits()), (theirs.get(fire::MANEUVER), theirs.get(fire::FLAGS)));
-    let [start, length] = theirs.get::<[f32; 2]>(fire::WAIT);
-    let [since, ours_length] = ours.wait.saved(clock);
-    assert_eq!(length, ours_length);
-    assert!((start - seconds).abs() < 1e-3 && since.abs() < 1e-3, "{start} {seconds} {since}");
+/// Three people in a fight, of whom the third is the target of the first.
+struct Scene {
+    world: World,
+    controllers: Controllers,
+    settings: CoveringSettings,
+    seconds: f32,
+    clock: Clock,
 }
 
-#[test]
-#[ignore = "needs the game's executable"]
-fn covering_fire_is_asked_for_and_given_in_the_same_way() {
-    const AS_FAR: [f32; 3] = [200.0, 700.0, 2500.0];
-    type NewRequest = unsafe extern "win64" fn(usize, usize, *const [f32; 3], *const [f32; 3], u32) -> usize;
-    type Score = unsafe extern "win64" fn(usize, usize, *const [f32; 3]) -> f32;
-    type NewFire = unsafe extern "win64" fn(usize, usize, usize, *const [f32; 3], u32, u32) -> usize;
-    type Ask = unsafe extern "win64" fn(usize) -> usize;
-    type Check = unsafe extern "win64" fn(usize) -> bool;
+impl Scene {
+    fn new(game: &Game, random: &mut Random, round: u32) -> Self {
+        /// Where the controller of a fight has the target itself, and not only its handle.
+        const CACHED_TARGET: usize = 0x180;
+        const AS_FAR: [f32; 3] = [200.0, 700.0, 2500.0];
 
-    let mut game = game();
-    let mut random = Random::new(9);
-    let (mut maneuvers, mut helped, mut ready) = ([0; 5], 0, [0; 2]);
-    for round in 0..6000 {
-        let random = &mut random;
-        let mut world = World::new(&game, random);
+        let mut world = World::new(game, random);
         for index in 1..=3 {
             vary(world.thing_mut(index), random);
             let size = AS_FAR[random.below(3) as usize];
             world.thing_mut(index).place(vector(random, size));
         }
-        let mut controllers = Controllers::new(&game, &mut world, random);
-        let target = world.thing(3).address();
-        // The controller has the target itself, and not only its handle.
-        controllers.part(1, CONTROLLER).set(CACHED_TARGET, target);
+        let mut controllers = Controllers::new(game, &mut world, random);
+        controllers.part(1, CONTROLLER).set(CACHED_TARGET, world.thing(3).address());
         // Somebody at exactly the right angle has the highest score only if this setting is more than 0.
         let has_best = |settings: &CoveringSettings| settings.angle > 0.0 && settings.distance > 0.0;
-        let first = if round % 3 == 0 { round } else { 0 };
+        let first = if round.is_multiple_of(3) { round } else { 0 };
         let settings = (first..).map(|seed| game.settings(seed)).find(has_best).unwrap();
         let seconds = random.between(5.0, 20.0);
-        let clock = set_time(&game, seconds);
-        let (one, two) = (world.thing(1).address(), world.thing(2).address());
+        let clock = set_time(game, seconds);
+        Self { world, controllers, settings, seconds, clock }
+    }
 
-        // A request.
+    fn address(&self, who: u32) -> usize {
+        self.world.thing(who).address()
+    }
+
+    fn address_of(&self, who: Option<ActorKey>) -> usize {
+        who.map_or(0, |who| self.address(super::world::index_of(who.into())))
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn covering_fire_is_asked_for_in_the_same_way() {
+    type NewRequest = unsafe extern "win64" fn(usize, usize, *const [f32; 3], *const [f32; 3], u32) -> usize;
+    type Score = unsafe extern "win64" fn(usize, usize, *const [f32; 3]) -> f32;
+
+    let mut game = game();
+    let mut random = Random::new(9);
+    let (mut maneuvers, mut helped) = ([0; 5], 0);
+    for round in 0..6000 {
+        let random = &mut random;
+        let mut scene = Scene::new(&game, random, round);
         let is_near = random.below(6) == 0;
-        let threat = if is_near { place(world.thing(1)) } else { vector(random, 700.0) };
+        let threat = if is_near { place(scene.world.thing(1)) } else { vector(random, 700.0) };
         let destination = (random.below(5) > 0).then(|| vector(random, 900.0));
         let flags = CoverFlags::from_bits_retain(random.below(2) | u32::from(random.below(8) == 0) << 30);
-        let mut request = Object::new(0x50);
-        let person = world.thing(1);
-        let enemy_aim = world.thing(3).actor.get::<f32>(about::AIM);
+        let request = Object::new(0x50);
+        let person = scene.world.thing(1);
+        let enemy_aim = scene.world.thing(3).actor.get::<f32>(about::AIM);
         let enemy_turn = |place: Vec3| turn_to(enemy_aim, place);
         let target_place = Vec3::from_array(person.actor.get(about::PLACE));
         let requester = Requester {
@@ -421,15 +430,15 @@ fn covering_fire_is_asked_for_and_given_in_the_same_way() {
             uses_cover: is(person, about::USES_COVER),
             target: is(person, about::KNOWS_PLACE).then_some(Suspected { place: target_place, turn_to: &enemy_turn }),
         };
-        let ours = settings.request(&requester, threat, destination, flags);
+        let ours = scene.settings.request(&requester, threat, destination, flags);
 
         // Somebody's score, who can be the one who asks.
         let who = 1 + random.below(2);
         let supporter_target = if random.below(4) > 0 { threat + vector(random, 200.0) } else { vector(random, 500.0) };
         let is_reloading = random.below(4) == 0;
         let acts = if is_reloading { 4_u32 << 14 } else { random.below(4) << 14 };
-        world.thing_mut(who).actor.set(0x134, acts);
-        let supporter_address = world.thing(who).address();
+        scene.world.thing_mut(who).actor.set(0x134, acts);
+        let supporter_address = scene.world.thing(who).address();
 
         // SAFETY: the signatures are those of the originals, for objects that have what they look at.
         let theirs = unsafe {
@@ -437,7 +446,7 @@ fn covering_fire_is_asked_for_and_given_in_the_same_way() {
             let score: Score = game.function(0x1_409b_5830);
             replaced(&mut game, &FUNCTIONS, || {
                 let destination = destination.unwrap_or_default().to_array();
-                new(request.address(), one, &threat.to_array(), &destination, flags.bits());
+                new(request.address(), scene.address(1), &threat.to_array(), &destination, flags.bits());
                 score(request.address(), supporter_address, &supporter_target.to_array())
             })
         };
@@ -448,125 +457,188 @@ fn covering_fire_is_asked_for_and_given_in_the_same_way() {
         maneuvers[ours.maneuver as usize] += 1;
         let candidate = Supporter {
             actor: actor_key(who),
-            place: place(world.thing(who)),
+            place: place(scene.world.thing(who)),
             target: supporter_target,
-            seconds_to_reload: if is_reloading { 0.0 } else { world.get(who, about::RELOADS_IN) },
-            attacks_from_cover: is(world.thing(who), about::ATTACKS_FROM_COVER),
+            seconds_to_reload: if is_reloading { 0.0 } else { scene.world.get(who, about::RELOADS_IN) },
+            attacks_from_cover: is(scene.world.thing(who), about::ATTACKS_FROM_COVER),
         };
-        let score = settings.score(&ours, &candidate);
-        assert!((score - theirs).abs() <= theirs.abs() * 1e-3, "{settings:?} {ours:?} {candidate:?}: {score} {theirs}");
+        let score = scene.settings.score(&ours, &candidate);
+        assert!((score - theirs).abs() <= theirs.abs() * 1e-3, "{ours:?} {candidate:?}: {score} {theirs}");
         helped += usize::from(theirs != 0.0);
+    }
+    assert!(maneuvers.iter().all(|&count| count > 100) && helped > 300, "{maneuvers:?} {helped}");
+}
 
-        // The fire itself.
-        let fire = Object::new(0x40);
-        let (supporter, other) = if random.below(4) == 0 { (1, one) } else { (2, two) };
+/// The same covering fire in both programs. The first person asks for it.
+struct Fires {
+    ours: CoveringFire,
+    theirs: Object,
+    /// Whether each of the first two people cannot speak now.
+    is_mute: [bool; 2],
+}
+
+impl Fires {
+    fn new(game: &mut Game, scene: &mut Scene, random: &mut Random) -> Self {
+        const NEW: usize = 0x1_409b_4e20;
+        type NewFire = unsafe extern "win64" fn(usize, usize, usize, *const [f32; 3], u32, u32) -> usize;
+
+        let one = scene.address(1);
+        let theirs = Object::new(0x40);
+        let (supporter, other) = if random.below(4) == 0 { (1, one) } else { (2, scene.address(2)) };
         let maneuver = MANEUVERS[random.below(5) as usize];
         let given = CoverFlags::from_bits_retain(random.below(32));
-        let asked = Request { maneuver, flags: given, threat, ..ours };
-        let mut our_fire = CoveringFire::new(actor_key(supporter), &asked, clock);
+        let (actor, threat) = (actor_key(1), vector(random, 700.0));
+        let asked = Request { actor, place: Vec3::ZERO, threat, heading: 0.0, maneuver, flags: given };
+        let ours = CoveringFire::new(actor_key(supporter), &asked, scene.clock);
         all_done();
-        // SAFETY: as above.
+        // SAFETY: the signature is that of the original, for people who have what it looks at.
         unsafe {
-            let new: NewFire = game.function(0x1_409b_4e20);
-            replaced(&mut game, &FUNCTIONS, || {
-                new(fire.address(), other, one, &threat.to_array(), maneuver as u32, given.bits());
+            let new: NewFire = game.function(NEW);
+            replaced(game, &FUNCTIONS, || {
+                new(theirs.address(), other, one, &threat.to_array(), maneuver as u32, given.bits());
             });
         }
-        assert_same_fire(&our_fire, &fire, clock, seconds);
-        assert_eq!(all_done(), [Done::Kept(fire.address())]);
+        assert_eq!(all_done(), [Done::Kept(theirs.address())]);
 
-        // Asking for it, when somebody can begin.
+        let is_mute = [1, 2].map(|_| random.below(4) == 0);
+        for (index, is_mute) in (1..).zip(is_mute) {
+            scene.world.thing_mut(index).actor.set(0x2d0, u32::from(is_mute) << 14);
+        }
+        let fires = Self { ours, theirs, is_mute };
+        fires.assert_same(scene);
+        fires
+    }
+
+    /// Asks those who offer to help, and lets the first person ask the one who does.
+    fn ask(&mut self, game: &mut Game, scene: &Scene, random: &mut Random) {
+        const ASK: usize = 0x1_409b_5c40;
+        type Ask = unsafe extern "win64" fn(usize) -> usize;
+
         let count = random.below(6);
         // Equal scores are not rare.
         let offers: Vec<_> = (0..count).map(|_| (random.below(4) as f32, 1 + random.below(3))).collect();
-        let controller = |who: u32| world.thing(who).actor.get::<usize>(0x328);
+        let controller = |who: u32| scene.world.thing(who).actor.get::<usize>(0x328);
         *OFFERS.lock().unwrap_or_else(PoisonError::into_inner) =
             offers.iter().map(|&(score, who)| (score, controller(who))).collect();
-        *FIRE.lock().unwrap_or_else(PoisonError::into_inner) = fire.address();
+        *FIRE.lock().unwrap_or_else(PoisonError::into_inner) = self.theirs.address();
         let answers = random.below(256);
         *ANSWERS.lock().unwrap_or_else(PoisonError::into_inner) = (answers, random.unit());
-        let is_mute = [1, 2].map(|_| random.below(4) == 0);
-        for (index, is_mute) in (1..).zip(is_mute) {
-            world.thing_mut(index).actor.set(0x2d0, u32::from(is_mute) << 14);
-        }
-        request.set(GOT, 0_usize);
-        let address_of =
-            |who: Option<ActorKey>| who.map_or(0, |who| world.thing(super::world::index_of(who.into())).address());
+        let mut request = Object::new(0x50);
+        request.set(0x18, scene.address(1));
         let mut our_done = Vec::new();
         let list = offers.iter().map(|&(score, who)| (score, actor_key(who))).collect();
         let found = covering::find_supporter(list, |who| {
-            our_done.push(Done::Asked(address_of(Some(who))));
+            our_done.push(Done::Asked(scene.address_of(Some(who))));
             answer(super::world::index_of(who.into())).then_some(())
         });
         if found.is_some() {
-            our_fire.ask(!is_mute[0], |to, line| {
-                our_done.push(Done::Said(one, address_of(to), line as u32));
+            self.ours.ask(!self.is_mute[0], |to, line| {
+                our_done.push(Done::Said(scene.address(1), scene.address_of(to), line as u32));
                 answer(line as u32 % 8)
             });
         }
-        // SAFETY: as above.
+        // SAFETY: the signature is that of the original, for a request that has what it looks at.
         let got = unsafe {
-            let ask: Ask = game.function(0x1_409b_5c40);
-            replaced(&mut game, &FUNCTIONS, || ask(request.address()))
+            let ask: Ask = game.function(ASK);
+            replaced(game, &FUNCTIONS, || ask(request.address()))
         };
         assert_eq!(got != 0, found.is_some());
         assert_eq!(all_done(), our_done);
-        assert_same_fire(&our_fire, &fire, clock, seconds);
+        self.assert_same(scene);
+    }
 
-        // The first shot.
+    /// Begins with the first shot.
+    fn begin(&mut self, game: &mut Game, scene: &Scene, random: &mut Random) {
+        const BEGIN: usize = 0x1_409b_50a0;
+
         let mut numbers = Random::new(random.number());
         ANSWERS.lock().unwrap_or_else(PoisonError::into_inner).1 = numbers.clone().unit();
         let mut our_done = Vec::new();
+        let is_mute = self.is_mute;
         let can_speak = |who: ActorKey| !is_mute[super::world::index_of(who.into()) as usize - 1];
-        our_fire.begin(&settings, clock, can_speak, &mut numbers, |who, to, line| {
-            our_done.push(Done::Said(address_of(Some(who)), address_of(to), line as u32));
+        self.ours.begin(&scene.settings, scene.clock, can_speak, &mut numbers, |who, to, line| {
+            our_done.push(Done::Said(scene.address_of(Some(who)), scene.address_of(to), line as u32));
             answer(line as u32 % 8)
         });
         // SAFETY: as above.
         unsafe {
-            let begin: unsafe extern "win64" fn(usize) = game.function(0x1_409b_50a0);
-            replaced(&mut game, &FUNCTIONS, || begin(fire.address()));
+            let begin: unsafe extern "win64" fn(usize) = game.function(BEGIN);
+            replaced(game, &FUNCTIONS, || begin(self.theirs.address()));
         }
         assert_eq!(all_done(), our_done);
-        assert_same_fire(&our_fire, &fire, clock, seconds);
+        self.assert_same(scene);
+    }
 
-        // Later.
-        let clock = set_time(&game, seconds + [0.1, 0.5, 3.0][random.below(3) as usize]);
+    /// Whether the first person can go some time later.
+    fn is_ready_later(&mut self, game: &mut Game, scene: &mut Scene, random: &mut Random) -> bool {
+        type Check = unsafe extern "win64" fn(usize) -> bool;
+
+        let one = scene.address(1);
+        let clock = set_time(game, scene.seconds + [0.1, 0.5, 3.0][random.below(3) as usize]);
         let holders = random.below(4);
         let has_fire = random.below(5) > 0;
-        let board = &mut controllers.boards[0];
-        board.set(0, if has_fire { fire.address() } else { 0 });
-        let mut fire = fire;
-        fire.set(fire::HOLDERS, holders);
-        // SAFETY: as above.
+        let board = &mut scene.controllers.boards[0];
+        board.set(0, if has_fire { self.theirs.address() } else { 0 });
+        self.theirs.set(fire::HOLDERS, holders);
+        // SAFETY: the signatures are those of the originals, for people who have what they look at.
         let (is_ready, is_going_on, can_ask) = unsafe {
             let ready: Check = game.function(0x1_409b_4fc0);
             let going_on: Check = game.function(0x1_409b_5b20);
             let can_ask: Check = game.function(0x1_409b_5b90);
-            replaced(&mut game, &FUNCTIONS, || (ready(fire.address()), going_on(one), can_ask(one)))
+            replaced(game, &FUNCTIONS, || (ready(self.theirs.address()), going_on(one), can_ask(one)))
         };
-        let free = |who: ActorKey| !is(world.thing(super::world::index_of(who.into())), about::STARTS_ATTACK);
-        assert_eq!(our_fire.is_ready(holders as usize, clock, free), is_ready, "{our_fire:?} {holders}");
-        assert_eq!(has_fire && our_fire.is_going_on(holders as usize), is_going_on);
-        ready[usize::from(is_ready)] += 1;
-        let size = controllers.part(1, GROUP).get::<u32>(0x30);
-        let listens = controllers.part(1, CONTROLLER).get::<u32>(0x38) != 0;
+        let free = |who: ActorKey| !is(scene.world.thing(super::world::index_of(who.into())), about::STARTS_ATTACK);
+        assert_eq!(self.ours.is_ready(holders as usize, clock, free), is_ready, "{:?} {holders}", self.ours);
+        assert_eq!(has_fire && self.ours.is_going_on(holders as usize), is_going_on);
+        let size = scene.controllers.part(1, GROUP).get::<u32>(0x30);
+        let listens = scene.controllers.part(1, CONTROLLER).get::<u32>(0x38) != 0;
         assert_eq!(covering::can_ask(size as usize, listens), can_ask);
+        is_ready
+    }
 
-        // It ends when the supporter does something else.
+    /// Ends it, as when the supporter does something else. Here, whoever holds on to it only takes the supporter out.
+    fn end(self, game: &mut Game) {
+        const CLEAR: usize = 0x1_409b_4f20;
+
         // SAFETY: as above.
         unsafe {
-            let clear: unsafe extern "win64" fn(usize) = game.function(0x1_409b_4f20);
-            replaced(&mut game, &FUNCTIONS, || clear(fire.address()));
+            let clear: unsafe extern "win64" fn(usize) = game.function(CLEAR);
+            replaced(game, &FUNCTIONS, || clear(self.theirs.address()));
         }
-        assert_eq!((all_done(), fire.get::<u32>(fire::PEOPLE)), (vec![Done::Forgotten], 0));
+        assert_eq!((all_done(), self.theirs.get::<u32>(fire::PEOPLE)), (vec![Done::Forgotten], 0));
     }
-    assert!(maneuvers.iter().all(|&count| count > 100), "{maneuvers:?}");
-    assert!(helped > 300 && ready.iter().all(|&count| count > 300), "{helped} {ready:?}");
+
+    fn assert_same(&self, scene: &Scene) {
+        let Self { ours, theirs, .. } = self;
+        assert_eq!(ours.threat.to_array(), theirs.get::<[f32; 3]>(fire::THREAT));
+        let number = |actor: Option<ActorKey>| actor.map_or(0, |actor| super::world::index_of(actor.into()));
+        assert_eq!([number(ours.supporter), number(ours.requester)], theirs.get::<[u32; 2]>(fire::PEOPLE));
+        assert_eq!((ours.maneuver as u32, ours.flags.bits()), (theirs.get(fire::MANEUVER), theirs.get(fire::FLAGS)));
+        let [start, length] = theirs.get::<[f32; 2]>(fire::WAIT);
+        let [since, ours_length] = ours.wait.saved(scene.clock);
+        assert_eq!(length, ours_length);
+        assert!((start - scene.seconds).abs() < 1e-3 && since.abs() < 1e-3, "{start} {since}");
+    }
 }
 
-/// Where the controller of a fight has the target itself.
-const CACHED_TARGET: usize = 0x180;
+#[test]
+#[ignore = "needs the game's executable"]
+fn covering_fire_goes_on_in_the_same_way() {
+    let mut game = game();
+    let mut random = Random::new(13);
+    let mut ready = [0; 2];
+    for round in 0..6000 {
+        let random = &mut random;
+        let mut scene = Scene::new(&game, random, round);
+        let mut fires = Fires::new(&mut game, &mut scene, random);
+        fires.ask(&mut game, &scene, random);
+        fires.begin(&mut game, &scene, random);
+        let is_ready = fires.is_ready_later(&mut game, &mut scene, random);
+        ready[usize::from(is_ready)] += 1;
+        fires.end(&mut game);
+    }
+    assert!(ready.iter().all(|&count| count > 300), "{ready:?}");
+}
 
 #[test]
 #[ignore = "needs the game's executable"]

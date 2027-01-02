@@ -624,7 +624,7 @@ fn shots_ignore_the_same_things() {
                 add(collector.address(), hit.address());
             });
         }
-        let obstacle = Obstacle { layer: layer as u8, mass: can_be_pushed.then(|| 1.0 / inverse) };
+        let obstacle = Obstacle { layer: layer as u8, mass: can_be_pushed.then_some(1.0 / inverse) };
         let ours = settings.ignores(&Pushes(&game), &obstacle, force);
         assert_eq!(ours, collector.get::<u32>(COUNTS) == 0, "{obstacle:?} {force}");
         counts[usize::from(ours)] += 1;

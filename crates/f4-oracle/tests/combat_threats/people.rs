@@ -8,7 +8,7 @@ use f4_ai::{
 };
 use f4_core::random::Random;
 use f4_forms::{Link, form::FormId, zone::EncounterZone};
-use f4_oracle::game::game;
+use f4_oracle::game::{Game, game};
 use glam::Vec3;
 
 use super::{
@@ -117,24 +117,20 @@ const ACTS: usize = 0x134;
 /// Where an area has its flags.
 const AREA_FLAGS: usize = 0x32;
 
-#[test]
-#[ignore = "needs the game's executable"]
-fn people_fight_and_take_up_room_in_the_same_way() {
-    /// Where the game has the area for what is in none.
-    const NO_AREA: usize = 0x1_459d_6470;
-    type OfTwo = unsafe extern "win64" fn(usize, usize) -> bool;
-    type OfOne = unsafe extern "win64" fn(usize) -> bool;
-    type Size = unsafe extern "win64" fn(usize) -> f32;
-    type Sizes = unsafe extern "win64" fn(usize, usize) -> f32;
-    type ToSpot = unsafe extern "win64" fn(usize, *const GameSpot) -> f32;
-    type Between = unsafe extern "win64" fn(*const GameSpot, *const GameSpot) -> f32;
-    type ToPlace = unsafe extern "win64" fn(usize, *const [f32; 3]) -> f32;
+/// Two people, or a person and a thing, with what belongs to them.
+struct Pair {
+    people: [Actor; 2],
+    /// The first area is the one for what is in none.
+    areas: [Object; 3],
+    /// A world.
+    space: Object,
+    /// Controllers, and what stops people at walls.
+    others: Vec<Object>,
+    is_player: bool,
+}
 
-    let mut game = game();
-    let mut random = Random::new(8);
-    let mut counts = [0; 8];
-    for _ in 0..3000 {
-        let random = &mut random;
+impl Pair {
+    fn new(game: &Game, random: &mut Random) -> Self {
         let areas: [Object; 3] = [(); 3].map(|()| {
             let mut area = Object::new(0x60);
             (0x20..0x60).for_each(|offset| area.set(offset, 0xfb_u8));
@@ -144,7 +140,7 @@ fn people_fight_and_take_up_room_in_the_same_way() {
         let space = Object::new(0x10);
         let mut others = Vec::new();
         let mut people = [1, 2].map(|index| {
-            let mut person = Actor::new(&game, index);
+            let mut person = Actor::new(game, index);
             let address = person.address();
             let object = &mut person.actor;
             for flag in [
@@ -189,93 +185,140 @@ fn people_fight_and_take_up_room_in_the_same_way() {
             person
         });
         let is_player = random.below(2) == 0;
-        set_player(&game, if is_player { people[0].address() } else { 8 });
+        set_player(game, if is_player { people[0].address() } else { 8 });
         people[1].actor.set(0x1a, if random.below(2) == 0 { IS_ACTOR } else { 0x40 });
-        let [one, other] = [0, 1].map(|index| people[index].address());
-        let destination = random.below(3) as usize;
-        let is_loaded = random.below(2) == 0;
-        let goal = vector(random, 500.0).to_array();
-        let game_spot = GameSpot { place: goal, space: [0, space.address()][random.below(2) as usize] };
+        Self { people, areas, space, others, is_player }
+    }
 
-        let (one_object, other_object) = (&people[0].actor, &people[1].actor);
-        let is = |offset| one_object.get::<u32>(offset) != 0;
-        // SAFETY: the signatures of the originals, people who have what they look at, and a pointer in the image.
-        let (answers, sizes, distances) = unsafe {
-            *game.global::<usize>(NO_AREA) = areas[0].address();
-            let (fights, engages): (OfTwo, OfTwo) = (game.function(0x1_410b_20d0), game.function(0x1_410b_21b0));
-            let (exists, zone): (OfTwo, OfTwo) = (game.function(0x1_410b_23b0), game.function(0x1_410b_7960));
-            let helpless: OfOne = game.function(0x1_410b_74a0);
-            let reach: Size = game.function(0x1_410a_e890);
-            let (extents, actors, walls): (Sizes, Sizes, Sizes) =
-                (game.function(0x1_410a_e940), game.function(0x1_410a_ea20), game.function(0x1_410a_ea60));
-            let between: Sizes = game.function(0x1_410b_6a90);
-            let to_spot: ToSpot = game.function(0x1_410b_6ad0);
-            let between_spots: Between = game.function(0x1_410b_6b00);
-            let to_place: ToPlace = game.function(0x1_410b_6b10);
-            replaced(&mut game, &FUNCTIONS, || {
-                let area = if destination == 0 { 0 } else { areas[destination].address() };
-                let answers = [
-                    fights(one, other),
-                    engages(one, other),
-                    exists(one, (&raw const is_loaded).expose_provenance()),
-                    zone(one, area),
-                    helpless(one),
-                ];
-                let sizes = [reach(one), extents(one, other), extents(0, other), actors(one, other), walls(one, other)];
-                let mut first = GameSpot { place: [0.0; 3], space: 0 };
-                spot(one, &mut first);
-                let distances = [
-                    between(one, other),
-                    to_spot(one, &game_spot),
-                    between_spots(&first, &game_spot),
-                    to_place(one, &goal),
-                ];
-                (answers, sizes, distances)
-            })
-        };
+    fn addresses(&self) -> [usize; 2] {
+        self.people.each_ref().map(Actor::address)
+    }
 
-        let has_controller = one_object.get::<usize>(CONTROLLER) != 0;
-        let fighter = if is_player {
-            let is_enemy = one_object.get::<usize>(about::GROUP) != 0 && is(about::IS_ENEMY);
-            Fighter::Player { is_enemy, turn: one_object.get(about::TURN) }
+    fn is(&self, flag: usize) -> bool {
+        self.people[0].actor.get::<u32>(flag) != 0
+    }
+
+    /// Whom the first one fights, and whether they can.
+    fn fighter(&self) -> (Fighter, Trouble) {
+        let first = &self.people[0].actor;
+        let has_controller = first.get::<usize>(CONTROLLER) != 0;
+        let fighter = if self.is_player {
+            let is_enemy = first.get::<usize>(about::GROUP) != 0 && self.is(about::IS_ENEMY);
+            Fighter::Player { is_enemy, turn: first.get(about::TURN) }
         } else {
-            let target = one_object.get::<u32>(TARGET);
+            let target = first.get::<u32>(TARGET);
             let target = (target != 0).then(|| key(target));
-            Fighter::Other { is_fighting: has_controller && is(about::IS_FIGHTING), target }
+            Fighter::Other { is_fighting: has_controller && self.is(about::IS_FIGHTING), target }
         };
-        let acts = one_object.get::<u32>(ACTS);
+        let acts = first.get::<u32>(ACTS);
         let trouble = Trouble {
             staggers: acts & 1 << 9 != 0,
-            follows_animation: is_player || is(about::FOLLOWS_ANIMATION),
+            follows_animation: self.is_player || self.is(about::FOLLOWS_ANIMATION),
             recoils: acts & 3 << 6 != 0,
-            is_immobile: !is(about::IS_MOBILE),
+            is_immobile: !self.is(about::IS_MOBILE),
         };
-        let number = |address: usize| areas.iter().position(|area| area.address() == address).unwrap_or(0);
-        let link = |index: usize| Link::<EncounterZone>::new(FormId(index as u32 + 1));
-        let own = one_object.get::<[usize; 2]>(about::AREAS).map(|area| link(number(area)));
-        let flags = |area: Link<EncounterZone>| areas[area.id.0 as usize - 1].get::<u8>(AREA_FLAGS);
-        let ours = [
-            fighter.fights(key(2)),
-            fighter.engages(key(2), || is(about::SEES), || has_controller && is(about::IS_ENGAGED)),
-            people::can_be_there(is(about::IS_PERSISTENT), || is_loaded),
-            people::can_fight_in(link(destination), own, flags),
-            trouble.is_helpless(),
-        ];
-        assert_eq!(ours, answers, "{fighter:?} {trouble:?} {own:?} {destination}");
+        (fighter, trouble)
+    }
 
+    /// How much room each of them takes.
+    fn fronts(&self) -> [Front; 2] {
         let front = |object: &Object| {
             if object.get::<u8>(0x1a) != IS_ACTOR {
                 let [_, model, ..] = object.get::<[f32; 4]>(about::HIGHEST);
                 return Front::Thing { model, scale: object.get(about::SCALE) };
             }
-            let walls = others.iter().find(|walls| walls.address() == object.get::<usize>(about::WALLS)).map(|walls| {
-                let used = if walls.get::<u8>(0x440) != 0 { 0x220 } else { 0x1f0 };
-                walls.get::<f32>(used + 0x28) + walls.get::<f32>(used + 0x1c)
-            });
+            let walls =
+                self.others.iter().find(|walls| walls.address() == object.get::<usize>(about::WALLS)).map(|walls| {
+                    let used = if walls.get::<u8>(0x440) != 0 { 0x220 } else { 0x1f0 };
+                    walls.get::<f32>(used + 0x28) + walls.get::<f32>(used + 0x1c)
+                });
             Front::Person { body: object.get(answer::DEPTH), walls }
         };
-        let [first, second] = [one_object, other_object].map(front);
-        let bodies: [f32; 2] = [one_object, other_object].map(|object| object.get(answer::DEPTH));
+        self.people.each_ref().map(|person| front(&person.actor))
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn people_fight_in_the_same_way() {
+    /// Where the game has the area for what is in none.
+    const NO_AREA: usize = 0x1_459d_6470;
+    type OfTwo = unsafe extern "win64" fn(usize, usize) -> bool;
+    type OfOne = unsafe extern "win64" fn(usize) -> bool;
+
+    let mut game = game();
+    let mut random = Random::new(8);
+    let mut counts = [0; 5];
+    for _ in 0..3000 {
+        let pair = Pair::new(&game, &mut random);
+        let [one, other] = pair.addresses();
+        let areas = &pair.areas;
+        let destination = random.below(3) as usize;
+        let is_loaded = random.below(2) == 0;
+        // SAFETY: the signatures of the originals, people who have what they look at, and a pointer in the image.
+        let answers = unsafe {
+            *game.global::<usize>(NO_AREA) = areas[0].address();
+            let (fights, engages): (OfTwo, OfTwo) = (game.function(0x1_410b_20d0), game.function(0x1_410b_21b0));
+            let (exists, zone): (OfTwo, OfTwo) = (game.function(0x1_410b_23b0), game.function(0x1_410b_7960));
+            let helpless: OfOne = game.function(0x1_410b_74a0);
+            replaced(&mut game, &FUNCTIONS, || {
+                let area = if destination == 0 { 0 } else { areas[destination].address() };
+                [
+                    fights(one, other),
+                    engages(one, other),
+                    exists(one, (&raw const is_loaded).expose_provenance()),
+                    zone(one, area),
+                    helpless(one),
+                ]
+            })
+        };
+
+        let (fighter, trouble) = pair.fighter();
+        let number = |address: usize| areas.iter().position(|area| area.address() == address).unwrap_or(0);
+        let link = |index: usize| Link::<EncounterZone>::new(FormId(index as u32 + 1));
+        let own = pair.people[0].actor.get::<[usize; 2]>(about::AREAS).map(|area| link(number(area)));
+        let flags = |area: Link<EncounterZone>| areas[area.id.0 as usize - 1].get::<u8>(AREA_FLAGS);
+        let ours = [
+            fighter.fights(key(2)),
+            fighter.engages(
+                key(2),
+                || pair.is(about::SEES),
+                || pair.people[0].actor.get::<usize>(CONTROLLER) != 0 && pair.is(about::IS_ENGAGED),
+            ),
+            people::can_be_there(pair.is(about::IS_PERSISTENT), || is_loaded),
+            people::can_fight_in(link(destination), own, flags),
+            trouble.is_helpless(),
+        ];
+        assert_eq!(ours, answers, "{fighter:?} {trouble:?} {own:?} {destination}");
+        for (count, is_so) in counts.iter_mut().zip(answers) {
+            *count += usize::from(is_so);
+        }
+    }
+    assert!(counts.iter().all(|count| (100..2900).contains(count)), "{counts:?}");
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn people_take_up_as_much_room() {
+    type Size = unsafe extern "win64" fn(usize) -> f32;
+    type Sizes = unsafe extern "win64" fn(usize, usize) -> f32;
+
+    let mut game = game();
+    let mut random = Random::new(14);
+    for _ in 0..3000 {
+        let pair = Pair::new(&game, &mut random);
+        let [one, other] = pair.addresses();
+        // SAFETY: the signatures of the originals, for people who have what they look at.
+        let sizes = unsafe {
+            let reach: Size = game.function(0x1_410a_e890);
+            let (extents, actors, walls): (Sizes, Sizes, Sizes) =
+                (game.function(0x1_410a_e940), game.function(0x1_410a_ea20), game.function(0x1_410a_ea60));
+            replaced(&mut game, &FUNCTIONS, || {
+                [reach(one), extents(one, other), extents(0, other), actors(one, other), walls(one, other)]
+            })
+        };
+        let [first, second] = pair.fronts();
+        let bodies: [f32; 2] = pair.people.each_ref().map(|person| person.actor.get(answer::DEPTH));
         let ours = [
             first.reach_to_walls(),
             first.reach() + second.reach(),
@@ -284,12 +327,42 @@ fn people_fight_and_take_up_room_in_the_same_way() {
             first.reach_to_walls() + second.reach_to_walls(),
         ];
         assert_eq!(ours, sizes, "{first:?} {second:?}");
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn worlds_are_infinitely_far_apart() {
+    type Between = unsafe extern "win64" fn(usize, usize) -> f32;
+    type ToSpot = unsafe extern "win64" fn(usize, *const GameSpot) -> f32;
+    type BetweenSpots = unsafe extern "win64" fn(*const GameSpot, *const GameSpot) -> f32;
+    type ToPlace = unsafe extern "win64" fn(usize, *const [f32; 3]) -> f32;
+
+    let mut game = game();
+    let mut random = Random::new(15);
+    for _ in 0..3000 {
+        let pair = Pair::new(&game, &mut random);
+        let [one, other] = pair.addresses();
+        let goal = vector(&mut random, 500.0).to_array();
+        let game_spot = GameSpot { place: goal, space: [0, pair.space.address()][random.below(2) as usize] };
+        // SAFETY: as above.
+        let distances = unsafe {
+            let between: Between = game.function(0x1_410b_6a90);
+            let to_spot: ToSpot = game.function(0x1_410b_6ad0);
+            let between_spots: BetweenSpots = game.function(0x1_410b_6b00);
+            let to_place: ToPlace = game.function(0x1_410b_6b10);
+            replaced(&mut game, &FUNCTIONS, || {
+                let mut first = GameSpot { place: [0.0; 3], space: 0 };
+                spot(one, &mut first);
+                [between(one, other), to_spot(one, &game_spot), between_spots(&first, &game_spot), to_place(one, &goal)]
+            })
+        };
 
         let spot_of = |place: [f32; 3], space: usize| {
             let space = (space != 0).then(|| Space::World(Link::new(FormId(1))));
             Spot { position: Vec3::from_array(place), heading: 0.0, space }
         };
-        let [first, second] = [one_object, other_object].map(|it| spot_of(it.get(0xd0), it.get(about::SPACE)));
+        let [first, second] = pair.people.each_ref().map(|it| spot_of(it.actor.get(0xd0), it.actor.get(about::SPACE)));
         let third = spot_of(goal, game_spot.space);
         let plain = first.position.distance_squared(third.position);
         let between = |one, other| people::distance_squared(one, other).unwrap_or(f32::MAX);
@@ -297,9 +370,5 @@ fn people_fight_and_take_up_room_in_the_same_way() {
         for (ours, theirs) in ours.into_iter().zip(distances) {
             assert!((ours - theirs).abs() <= theirs * 1e-6, "{first:?} {second:?} {third:?}: {ours} {theirs}");
         }
-        for (count, is_so) in counts.iter_mut().zip(answers) {
-            *count += usize::from(is_so);
-        }
     }
-    assert!(counts[..5].iter().all(|count| (100..2900).contains(count)), "{counts:?}");
 }

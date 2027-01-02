@@ -1,6 +1,6 @@
 //! People and projectiles that both programs see the same of.
 
-use std::{ffi::c_void, sync::Mutex, sync::PoisonError};
+use std::{f32::consts::TAU, ffi::c_void, sync::Mutex, sync::PoisonError};
 
 use f4_ai::{
     combat::{
@@ -269,7 +269,7 @@ impl World {
         thing.place(vector(random, 300.0));
         let object = &mut thing.actor;
         let upright = random.below(2) as f32;
-        let angles = (vector(random, 3.0) * upright).with_z(random.between(0.0, 6.28));
+        let angles = (vector(random, 3.0) * upright).with_z(random.between(0.0, TAU));
         object.set(0xc0, angles.to_array());
         let speed = [0.0, 0.009, 100.0, 900.0][random.below(4) as usize];
         object.set(answer::VELOCITY, vector(random, speed).to_array());
@@ -279,15 +279,15 @@ impl World {
         object.set(answer::WAY, vector(random, 200.0).to_array());
         for (offset, [from, to]) in [
             (answer::GRAVITY, [0.0, 2.0]),
-            (answer::AIM_HEADING, [0.0, 6.28]),
+            (answer::AIM_HEADING, [0.0, TAU]),
             (answer::AIM_DOWN, [-1.5, 1.5]),
-            (answer::EYE_HEADING, [0.0, 6.28]),
+            (answer::EYE_HEADING, [0.0, TAU]),
             (answer::HEALTH, [1.0, 300.0]),
             (answer::RADIUS, [5.0, 60.0]),
             (answer::HEIGHT, [40.0, 200.0]),
             (answer::FLOAT_HEIGHT, [-10.0, 10.0]),
             (answer::LOOKING, [-1.5, 1.5]),
-            (answer::HEADING, [0.0, 6.28]),
+            (answer::HEADING, [0.0, TAU]),
             (answer::DAMAGE, [0.0, 90.0]),
             (answer::SPELL_DAMAGE, [0.0, 50.0]),
             (answer::REACH, [30.0, 200.0]),

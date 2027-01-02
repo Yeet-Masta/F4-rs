@@ -1,6 +1,10 @@
 //! Directions and distances: the same places and angles for both.
 
-use std::{ffi::c_void, ptr};
+use std::{
+    f32::consts::{FRAC_PI_4, TAU},
+    ffi::c_void,
+    ptr,
+};
 
 use f4_ai::combat::questions::{
     directions::{
@@ -32,8 +36,7 @@ fn place(random: &mut Random) -> Vec3 {
 }
 
 fn angle(random: &mut Random) -> f32 {
-    use std::f32::consts::FRAC_PI_4;
-    if random.below(4) == 0 { FRAC_PI_4 * random.below(9) as f32 } else { random.between(0.0, 6.28) }
+    if random.below(4) == 0 { FRAC_PI_4 * random.below(9) as f32 } else { random.between(0.0, TAU) }
 }
 
 fn is_near(one: impl AsRef<[f32]>, other: impl AsRef<[f32]>, tolerance: f32) -> bool {
@@ -118,7 +121,7 @@ proptest! {
                 game.function::<AimOfBody>(0x1_410b_8aa0)(&vector.to_array(), &body.to_array(), &mut heading, &mut down);
                 let ours = aim_from_body(body, vector);
                 // Straight to the left and to the right are the same.
-                let is_same = is_near([ours.x], [heading], 1e-4) || ours.x.abs() + heading.abs() > 6.28;
+                let is_same = is_near([ours.x], [heading], 1e-4) || ours.x.abs() + heading.abs() > TAU - 0.01;
                 let is_steep = (ours.y.abs() - 1.57).abs() < 0.01;
                 prop_assert!(is_steep || is_same && is_near([ours.y], [down], 1e-4), "{ours} {heading} {down}");
                 game.function::<AimAt>(0x1_410a_f070)(&mut theirs, &start.to_array(), &goal.to_array());

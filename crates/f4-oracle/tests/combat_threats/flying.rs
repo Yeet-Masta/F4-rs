@@ -1,6 +1,6 @@
 //! How things fly, and where to aim.
 
-use std::{ffi::c_void, ptr};
+use std::{f32::consts::TAU, ffi::c_void, ptr};
 
 use f4_ai::{
     combat::questions::{
@@ -55,7 +55,7 @@ proptest! {
         let goal = start + vector(random, size);
         let velocity = vector(random, 300.0) * random.below(3).min(1) as f32;
         let way = goal - start;
-        let (distance, heading) = (way.truncate().length(), random.between(0.0, 6.28));
+        let (distance, heading) = (way.truncate().length(), random.between(0.0, TAU));
         // SAFETY: the signatures of the originals, with room for the results.
         unsafe {
             if gravity > 0.0 {
@@ -184,7 +184,7 @@ proptest! {
 
         // What flew, or a beam.
         let (seconds, last_seconds) = (random.between(0.0, 2.0), random.between(0.0, 2.0));
-        let aim = Vec2::new(random.between(0.0, 6.28), random.between(-1.5, 1.5));
+        let aim = Vec2::new(random.between(0.0, TAU), random.between(-1.5, 1.5));
         let (length, near) = (random.between(100.0, 3000.0), vector(random, 600.0));
         let is_beam = random.below(2) == 0;
         let (mut flying, mut record) = (Object::new(0x300), Object::new(0x180));

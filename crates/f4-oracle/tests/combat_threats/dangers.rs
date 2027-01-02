@@ -1,6 +1,6 @@
 //! Threats: how they come, move and end, whom they reach, and what saves have of them.
 
-use std::{collections::BTreeMap, ffi::c_void, sync::Mutex};
+use std::{collections::BTreeMap, f32::consts::TAU, ffi::c_void, sync::Mutex};
 
 use f4_ai::combat::{
     shapes::{CapsuleSizes, Segment, Shape, Solid, Sweep},
@@ -470,7 +470,7 @@ impl Both {
             unsafe { game.function::<Direction>(DIRECTION)(theirs, &mut direction) };
             assert_eq!(threat.direction().to_array(), direction);
 
-            let (place, heading) = (threat.place + vector(random, 500.0), random.between(0.0, 6.28));
+            let (place, heading) = (threat.place + vector(random, 500.0), random.between(0.0, TAU));
             // SAFETY: each kind of threat has the function there in its table.
             let is_noticed = unsafe {
                 let notice: Notice = at(at(theirs, 0), 0x40);

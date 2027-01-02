@@ -175,35 +175,41 @@ fn form_functions() -> Box<[*const c_void; 0x100]> {
     functions
 }
 
+/// Some projectile, how it explodes, and both as the game has them.
+fn any_projectile(random: &mut Random) -> (Projectile, Option<Explosion>, [Object; 2]) {
+    let record = Projectile {
+        flags: [
+            Projectile::MISSILE,
+            Projectile::GRENADE,
+            Projectile::BEAM,
+            Projectile::FLAMES,
+            Projectile::ARROW | Projectile::HITS_AT_ONCE,
+        ][random.below(5) as usize],
+        gravity: [0.0, random.between(0.1, 2.0)][random.below(2) as usize],
+        speed: random.between(100.0, 9000.0),
+        range: random.between(100.0, 9000.0),
+        ..Projectile::default()
+    };
+    let inner_radius = random.between(10.0, 200.0);
+    let explosion = (random.below(2) == 0).then(|| Explosion {
+        inner_radius,
+        outer_radius: inner_radius + random.between(0.0, 3000.0),
+        ..Explosion::default()
+    });
+    let mut their_explosion = Object::new(0x180);
+    if let Some(explosion) = &explosion {
+        their_explosion.set(0x124, [explosion.inner_radius, explosion.outer_radius]);
+    }
+    let mut their_record = Object::new(0x180);
+    their_record.set(0xc0, record.flags);
+    their_record.set(0xc4, [record.gravity, record.speed, record.range]);
+    their_record.set(0xe8, if explosion.is_some() { their_explosion.address() } else { 0 });
+    (record, explosion, [their_record, their_explosion])
+}
+
 impl Thing {
     fn new(random: &mut Random, functions: *const *const c_void) -> Self {
-        let record = Projectile {
-            flags: [
-                Projectile::MISSILE,
-                Projectile::GRENADE,
-                Projectile::BEAM,
-                Projectile::FLAMES,
-                Projectile::ARROW | Projectile::HITS_AT_ONCE,
-            ][random.below(5) as usize],
-            gravity: [0.0, random.between(0.1, 2.0)][random.below(2) as usize],
-            speed: random.between(100.0, 9000.0),
-            range: random.between(100.0, 9000.0),
-            ..Projectile::default()
-        };
-        let inner_radius = random.between(10.0, 200.0);
-        let explosion = (random.below(2) == 0).then(|| Explosion {
-            inner_radius,
-            outer_radius: inner_radius + random.between(0.0, 3000.0),
-            ..Explosion::default()
-        });
-        let mut their_explosion = Object::new(0x180);
-        if let Some(explosion) = &explosion {
-            their_explosion.set(0x124, [explosion.inner_radius, explosion.outer_radius]);
-        }
-        let mut their_record = Object::new(0x180);
-        their_record.set(0xc0, record.flags);
-        their_record.set(0xc4, [record.gravity, record.speed, record.range]);
-        their_record.set(0xe8, if explosion.is_some() { their_explosion.address() } else { 0 });
+        let (record, explosion, [their_record, their_explosion]) = any_projectile(random);
         let has_missile = random.below(4) > 0;
         let missile = if has_missile { their_record.address() } else { 0 };
 

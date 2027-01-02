@@ -153,7 +153,7 @@ impl AlternativeSettings {
             && shooter.reach.includes(distance_squared)
             && thing.can_be_aimed_at(std::f32::consts::FRAC_PI_4)
             && thing.is_provocation();
-        counts.then(|| 1.0 - distance_squared / farthest)
+        counts.then_some(1.0 - distance_squared / farthest)
     }
 }
 
