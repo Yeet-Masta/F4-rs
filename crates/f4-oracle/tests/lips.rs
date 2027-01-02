@@ -265,11 +265,19 @@ enum Kind {
 type File = (Kind, u32, i32, u32);
 
 fn file() -> impl Strategy<Value = File> {
-    let kind = prop_oneof![
-        (54u32..60).prop_map(Kind::Performed),
+    let performed = (54u32..60).prop_map(Kind::Performed);
+    prop_oneof![1 => file_of(performed), 2 => computed_file()]
+}
+
+/// One with movement that was computed from a sound.
+fn computed_file() -> impl Strategy<Value = File> {
+    file_of(prop_oneof![
         any::<bool>().prop_map(Kind::Sounds),
         (1u32..43, any::<bool>()).prop_map(|(count, gestures)| Kind::Variables(count, gestures)),
-    ];
+    ])
+}
+
+fn file_of(kind: impl Strategy<Value = Kind>) -> impl Strategy<Value = File> {
     (kind, 1u32..90, -16i32..4, any::<u32>())
 }
 
@@ -298,6 +306,19 @@ fn bytes(&(kind, frames, start, seed): &File) -> Vec<u8> {
         }
         let number = if rests || random.below(3) == 0 { 0.0 } else { random.between(-0.3, 1.2) };
         bytes.extend(number.to_le_bytes());
+    }
+    bytes
+}
+
+/// A `.lip` file with the strength of each shape in each of 90 frames, which are three seconds.
+fn three_seconds(version: [u8; 4], shapes: u32, strength: impl Fn(u32, u32) -> f32) -> Vec<u8> {
+    const COUNTED: u32 = 8;
+    const FRAMES: u32 = 90;
+
+    let mut bytes = version.to_vec();
+    bytes.extend([12 + 4 * FRAMES * shapes, COUNTED, FRAMES, 0, shapes].into_iter().flat_map(u32::to_le_bytes));
+    for frame in 0..FRAMES {
+        (0..shapes).for_each(|shape| bytes.extend(strength(frame, shape).to_le_bytes()));
     }
     bytes
 }
@@ -471,6 +492,41 @@ impl<'a> TheirFace<'a> {
     }
 }
 
+/// A face in the game that variables of a graph move.
+struct TheirGraph<'a> {
+    game: &'a Game,
+    variables: Object,
+    _around: [Object; 2],
+}
+
+impl<'a> TheirGraph<'a> {
+    /// Where the game has the first of them.
+    const FIRST: usize = 0x145a5e410;
+
+    fn new(game: &'a Game, lips: &TheirLips, count: usize) -> Self {
+        let [face, variables, names] = [0x38, 0x100, 0x200].map(Object::new);
+        face.set(0x10, variables.address());
+        face.set(0x18, names.address());
+        face.set(0x20, lips.entry.address());
+        face.set(0x30, count as u32);
+        set_global(game, Self::FIRST, face.address());
+        Self { game, variables, _around: [face, names] }
+    }
+
+    /// Goes on by some seconds, and gives the variables.
+    fn update(&self, seconds: f32) -> Expressions {
+        // SAFETY: the signature of `NonMorphFaceManagement::Update`.
+        unsafe { self.game.function::<unsafe extern "win64" fn(f32)>(0x1409c4630)(seconds) };
+        self.variables.get(0)
+    }
+}
+
+impl Drop for TheirGraph<'_> {
+    fn drop(&mut self) {
+        set_global(self.game, Self::FIRST, 0usize);
+    }
+}
+
 /// Plays lines one after the other on a face of each side.
 fn say(
     game: &Game,
@@ -511,15 +567,15 @@ fn say(
             }
             let speech = line.as_ref().map_or(Speech::Silence, Line::speech);
             let changes = ours.update(FaceFrame { seconds, blinks: true, speech }, rules, &mut random);
-            if seconds > 0.0 && line.as_ref().is_some_and(|line| line.is_over(playback)) {
-                line = None;
-                ours.finish_line(rules, &mut random);
-                finished += 1;
-            }
             let rests = matches!(line.as_ref().map(Line::speech), Some(Speech::Ended(_)));
             if rests && seconds > 0.0 && playback == Playback::Missing {
                 // From here on, time stands still in the game.
                 break;
+            }
+            if seconds > 0.0 && line.as_ref().is_some_and(|line| line.is_over(playback)) {
+                line = None;
+                ours.finish_line(rules, &mut random);
+                finished += 1;
             }
             compare(ours.shown(), &theirs.face.get::<Expressions>(TheirFace::SHOWN))?;
             if (changes, line.is_some()) != (changed, theirs.speaks()) {
@@ -600,46 +656,31 @@ proptest! {
 
     #[test]
     #[ignore = "needs the game's executable"]
-    fn graphs_get_the_same_variables(file in file(), turns in vec(1u64..120, 1..60)) {
-        const LINES: usize = 0x145a5e410;
-
+    fn graphs_get_the_same_variables(file in computed_file(), turns in vec(1u64..120, 1..60)) {
         let mut game = game();
         prepare(&mut game);
         let table = Table::made_up(&game, &mut Random::new(file.3));
         let settings: LipSettings = game.settings(0);
         let bytes = bytes(&file);
         let lips = TheirLips::read(&game, bytes.clone());
-        let count = match file.0 {
-            // No race has as many variables.
-            Kind::Performed(_) => return Ok(()),
-            Kind::Sounds(_) => 43,
-            Kind::Variables(count, _) => count as usize,
-        };
-        // One in the game's list of such faces: its variables, their names, the line, and how many there are.
-        let [face, variables, names] = [0x38, 0x100, 0x200].map(Object::new);
-        face.set(0x10, variables.address());
-        face.set(0x18, names.address());
-        face.set(0x20, lips.entry.address());
-        face.set(0x30, count as u32);
-        set_global(&game, LINES, face.address());
+        let count = Voice::read(&bytes).unwrap().lips.unwrap().mouth_shapes;
+        let graph = TheirGraph::new(&game, &lips, count);
         let mut ours = Line::new(Voice::read(&bytes).unwrap().lips);
         let mut position = Position::default();
         for milliseconds in turns {
             let playback = position.after(Turn::Plays(milliseconds));
-            // SAFETY: the signature of `NonMorphFaceManagement::Update`.
-            unsafe { game.function::<unsafe extern "win64" fn(f32)>(0x1409c4630)(0.02) };
+            let theirs = graph.update(0.02);
             ours.update(0.02, playback, &table.men, &settings);
-            let theirs = variables.get::<Expressions>(0);
             let result = compare(ours.variables().unwrap_or(&[0.0; EXPRESSIONS][..count]), &theirs[..count]);
             prop_assert!(result.is_ok(), "{:?}", result);
         }
-        set_global(&game, LINES, 0usize);
     }
 
     #[test]
     #[ignore = "needs the game's executable"]
     fn things_talk_the_same(
-        file in file(), has_file: bool, times in vec((0.0f32..0.5, 0u64..120), 1..40),
+        // For performed ones, the game does not have enough room.
+        file in computed_file(), has_file: bool, times in vec((0.0f32..0.5, 0u64..120), 1..40),
         begin in 0.0f32..1.0, end in 1.5f32..4.0, speed in 0.5f32..2.0,
     ) {
         const SHUTS_NOT: usize = 0x1436ea482;
@@ -648,8 +689,6 @@ proptest! {
         let mut game = game();
         prepare(&mut game);
         let table = Table::made_up(&game, &mut Random::new(file.3));
-        // The game has room for 44 numbers.
-        prop_assume!(!matches!(file.0, Kind::Performed(_)));
         let bytes = bytes(&file);
         let their_lips = TheirLips::read(&game, bytes.clone());
         let lips = Voice::read(&bytes).unwrap().lips.unwrap();
@@ -735,13 +774,8 @@ fn the_game_can_freeze_without_a_sound() {
     let mut game = game();
     prepare(&mut game);
     let table = Table::made_up(&game, &mut Random::new(1));
-    let (frames, shapes) = (90u32, EXPRESSIONS as u32);
-    let mut bytes = b"TOM3".to_vec();
-    bytes.extend([0, 0, frames, 0, shapes].into_iter().flat_map(u32::to_le_bytes));
-    for frame in 0..frames {
-        let strength = if (30..60).contains(&frame) { 0.0f32 } else { 0.5 };
-        (0..shapes).for_each(|_| bytes.extend(strength.to_le_bytes()));
-    }
+    let strength = |frame, _| if (30..60).contains(&frame) { 0.0 } else { 0.5 };
+    let bytes = three_seconds(*b"TOM3", EXPRESSIONS as u32, strength);
     let theirs = TheirFace::new(&game);
     let their_lips = TheirLips::read(&game, bytes.clone());
     theirs.say(Some(&their_lips));
@@ -753,6 +787,50 @@ fn the_game_can_freeze_without_a_sound() {
     }
     assert!(theirs.speaks() && (0.9..1.1).contains(&theirs.face.get::<f32>(TIME)));
     assert!(ours.is_over(Playback::Missing));
+}
+
+/// The game does not keep the time of faces that graphs move, so that it is lost with the sound. Here they go on.
+#[test]
+#[ignore = "needs the game's executable"]
+fn the_game_sends_robots_back_to_the_start() {
+    let mut game = game();
+    prepare(&mut game);
+    let table = Table::made_up(&game, &mut Random::new(1));
+    let bytes = three_seconds([1, 0, 0, 0], 2, |frame, _| frame as f32);
+    let their_lips = TheirLips::read(&game, bytes.clone());
+    let theirs = TheirGraph::new(&game, &their_lips, 2);
+    let mut ours = Line::new(Some(Lips::read(&bytes).unwrap()));
+    let mut update = |turn| {
+        let playback = Position(1500).after(turn);
+        ours.update(0.02, playback, &table.men, &LipSettings::default());
+        [theirs.update(0.02)[0], ours.variables().unwrap()[0]]
+    };
+    assert!(update(Turn::Plays(0)).iter().all(|frame| (47.0..49.0).contains(frame)));
+    let [theirs, ours] = update(Turn::Ends);
+    assert!(theirs < 1.0 && (48.0..50.0).contains(&ours), "{theirs} {ours}");
+}
+
+/// The last of 54 expressions is missing in some performed lines. The game takes what follows it in the file, which is
+/// the first one of the next frame. Here it rests.
+#[test]
+#[ignore = "needs the game's executable"]
+fn the_game_makes_up_a_missing_expression() {
+    const LAST: usize = EXPRESSIONS - 1;
+
+    let mut game = game();
+    prepare(&mut game);
+    let table = Table::made_up(&game, &mut Random::new(1));
+    let settings: LipSettings = game.settings(0);
+    let bytes = three_seconds(*b"TOM3", LAST as u32, |_, shape| if shape == 0 { 0.75 } else { 0.25 });
+    let mut theirs = Reader::new(&game, TheirLips::read(&game, bytes.clone()), u32::MAX, false, &settings);
+    let mut ours = Line::new(Some(Lips::read(&bytes).unwrap()));
+    let playback = Position(1500).after(Turn::Plays(0));
+    theirs.update(0.02, &[0.0; EXPRESSIONS]);
+    ours.update(0.02, playback, &table.men, &settings);
+    let (shape, _) = shape_of(ours.speech());
+    let theirs: Expressions = theirs.shape.get(0);
+    assert_eq!((theirs[LAST], shape[LAST]), (0.75, 0.0));
+    assert_eq!(theirs[..LAST], shape[..LAST]);
 }
 
 /// Whole faces that say the owner's lines from the start to the end, 30 times a second.
