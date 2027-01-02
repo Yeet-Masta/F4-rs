@@ -398,6 +398,7 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Whom to fight, and from where** (`2-combat-targets`): choosing a target, the rings of places around one, and areas that somebody holds or stays in, with their parts of saves.
 - **Parts of things, and what workbenches do** (`2-workbench`): weapons and armor in the world have their parts and names, and building, cooking, repairing and taking apart change what the player and the containers have. Scripts can change parts too. Nothing calls it yet, and the menus come later.
 - **How people spend their time** (`2-procedures-live`): sitting, sleeping, eating, idle markers, and sandboxes, in which people choose among all of it, with their parts of saves. Nobody in the running game does it yet.
+- **Keeping away and keeping watch** (`2-procedures-guard`): fleeing, staying away, guarding, keeping an eye on somebody, hovering, circling and grabbing from the air, with their parts of saves.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting

@@ -501,6 +501,12 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Ways into furniture that are equally far away | In the order of a heap | In the order of the furniture | Nobody | `people_spend_their_time_alike` |
 | Appointments with settings beyond all measure | Endless loop | They end after 1,000 days | Mods with such settings: the game does not hang | `appointments_without_an_end_do_not_take_forever` |
 | A sandbox in a save at a stage that there is not, or that does something that nobody does in a sandbox | Goes on with it, or crashes | An error | Damaged saves | None |
+| Somebody flees, and nobody is there to flee from when the way is asked for | Crashes | Asks for no way | Players: no crash | `people_flee_the_same` ends there |
+| Guarding a reference that is gone | Crashes, and frees the area twice if guards warn from that same one | Guards an area where nobody is, and looks again in the next frame | Players: no crash | `guards_watch_the_same` ends there |
+| Keeping an eye on a list of people | Leaves out the first one, and reads one behind the end | Looks at all of them | Who is the first in such a list | `people_keep_an_eye_on_the_same` |
+| Circling around a place that is no longer valid | Goes on for a frame, and can even count as done | Fails at once | Nobody | `circling_is_the_same` |
+| A list of forms that is in itself, for whom guards suspect | Overflows the stack | Stops after 16 lists | Mods with such a list | None |
+| Somebody who is deleted, for procedures that keep away or watch | Some only look at who is disabled | Both count as absent | Hardly anybody | None |
 
 ## Found, and not changed yet
 
@@ -635,3 +641,4 @@ Mistakes that mods may rely on:
 - **Places around a target** (`2-combat-targets`): if a friend shoots straight up or down, nobody goes around their target to the right.
 - **Workbenches and parts** (`2-workbench`): a place for which there are only loose parts is mostly not shown, as loose parts only count if they come first in the list, and the list has them at the end. When a save is loaded, the original takes parts off things in a container that do not fit to the container; that is not ported, as all parts in the owner's saves stay here. Who wears one of a kind and lets a script change another one of it puts the first one on again.
 - **How people spend their time** (`2-procedures-live`): at the end of a sandbox, the reserved place is freed in the name of nobody, so it stays reserved. After a place that somebody uses, the next way in is passed over as well. What is in another room or world keeps its weight without being in the sum, so it can be chosen, and the last things cannot. A sandbox that only allows things of a kind, such as beds, allows nothing. Who may only eat finds no chair, and food of a kind is looked for but never eaten up.
+- **Keeping away and keeping watch** (`2-procedures-guard`): if the first one of the people to avoid is gone, those behind them do not count until the next frame. People who have a goal only travel until they are in its room or world, run there, and count as done at once if the goal is a place without a reference. A dead target of a grab is lost, but not while the person does something in the air. Guards suspect nobody if the package has a kind of target that the game does not know.
