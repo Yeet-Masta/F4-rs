@@ -620,9 +620,10 @@ impl<'g> Both<'g> {
     }
 
     /// Takes our controller out of a save.
-    pub fn load(&mut self, can_fly: bool, papers: &mut impl Papers<u32>, reader: &mut Reader<'_>) {
+    pub fn load(&mut self, can_fly: bool, papers: &mut impl Papers<u32>, reader: &mut Reader<'_>, when: &str) {
         town::show(&self.town);
-        with_ours!(self, |ours, person, scene| ours.load(can_fly, papers, person, scene, reader)).unwrap();
+        let done = with_ours!(self, |ours, person, scene| ours.load(can_fly, papers, person, scene, reader));
+        done.unwrap_or_else(|problem| panic!("{when}: {problem}"));
     }
 }
 

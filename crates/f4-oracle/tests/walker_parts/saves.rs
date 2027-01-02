@@ -47,6 +47,10 @@ struct Things {
 thread_local! {
     static THINGS: RefCell<Things> = RefCell::default();
     static HAS_ANIMATIONS: Cell<bool> = const { Cell::new(false) };
+    /// Where the game has written the numbers of requests, paths and listeners, and which ones.
+    static NUMBERS_AT: RefCell<Vec<(usize, usize, u32)>> = const { RefCell::new(Vec::new()) };
+    /// The lists of what was written already.
+    static WRITTEN: Cell<Address> = const { Cell::new(std::ptr::null_mut()) };
     /// The messages that an actor has got, and after how many they go away.
     static TOLD: RefCell<Vec<(u32, [f32; 3])>> = const { RefCell::new(Vec::new()) };
     static MOST_TOLD: Cell<u32> = const { Cell::new(0) };
@@ -165,6 +169,26 @@ mod answers {
         found == kind(PATH)
     }
 
+    /// Does what the original does, which hands this on to the list for requests, paths or listeners. Notes where the
+    /// number of it is.
+    pub unsafe extern "win64" fn write_shared<const LIST: usize>(stream: Address, pointer: *const Address) -> bool {
+        type Write = unsafe extern "win64" fn(Address, Address, *const Address) -> bool;
+        /// How large a list is, and the functions that write something of each.
+        const SIZE: usize = 0x20;
+        const WRITE: [usize; 3] = [0x1_40f4_1e20, 0x1_40f4_1f00, 0x1_40f4_2080];
+        /// Where a stream has its buffer, and that how much is in there.
+        const BUFFER: usize = 8;
+        const LENGTH: usize = 0x14;
+        let at = get::<u32>(get(stream, BUFFER), LENGTH) as usize;
+        // SAFETY: the game passes a smart pointer.
+        let number = unsafe { *pointer }.addr() as u32;
+        NUMBERS_AT.with_borrow_mut(|all| all.push((LIST, at, number)));
+        // SAFETY: the game is where it wants to be, and these are its functions.
+        let write: Write = unsafe { std::mem::transmute(std::ptr::with_exposed_provenance::<c_void>(WRITE[LIST])) };
+        // SAFETY: as above.
+        unsafe { write(part(WRITTEN.get(), SIZE * LIST), stream, pointer) }
+    }
+
     pub unsafe extern "win64" fn nobody(_: Address) -> usize {
         0
     }
@@ -203,6 +227,13 @@ const REPLACED: [(usize, *const c_void); 5] = [
     (0x1_40f4_1610, answers::read_path as *const c_void),
     // Whether a behavior graph moves an actor. The parts for that do the same as the others.
     (0x1_40d7_d780, answers::nobody as *const c_void),
+];
+
+/// The functions of a stream that write what is in a save only once.
+const SHARED: [(usize, *const c_void); 3] = [
+    (0x1_40f4_0290, answers::write_shared::<0> as *const c_void),
+    (0x1_40f4_02c0, answers::write_shared::<1> as *const c_void),
+    (0x1_40f4_0300, answers::write_shared::<2> as *const c_void),
 ];
 
 /// What an actor does with messages, how close they are to the player, and whether a save has their animations.
@@ -274,13 +305,22 @@ fn clear_unused(controller: Address) {
     }
 }
 
+/// What the game writes.
+struct Theirs {
+    written: Vec<u8>,
+    /// The same with our numbers for requests, paths and listeners. The game takes their addresses.
+    numbered: Vec<u8>,
+}
+
 /// Lets the game write a controller.
-fn save_theirs(game: &Game, controller: Address) -> Vec<u8> {
+fn save_theirs(game: &Game, controller: Address) -> Theirs {
     const ROOM: u32 = 0x8000;
     clear_unused(controller);
+    NUMBERS_AT.take();
     begin_save(game);
     let lists = memory(0x80);
     call!(game, 0x1_40de_2910, (Address) -> Address, lists);
+    WRITTEN.set(lists);
     let (buffer, room) = (memory(0x40), memory(ROOM as usize));
     set_functions(buffer, 0, &[(3, answers::somebody as *const c_void)]);
     put(buffer, 8, room);
@@ -302,7 +342,19 @@ fn save_theirs(game: &Game, controller: Address) -> Vec<u8> {
     unsafe { *game.thread_local::<Address>(LISTS) = std::ptr::null_mut() };
     let length = get::<u32>(buffer, 0x14) as usize;
     assert!(length < ROOM as usize);
-    (0..length).map(|place| get(room, place)).collect()
+    let written: Vec<u8> = (0..length).map(|place| get(room, place)).collect();
+    // We number what is there only once from 1 on, by where it comes first.
+    let mut numbered = written.clone();
+    let mut known = [const { Vec::new() }; 3];
+    for (list, at, number) in NUMBERS_AT.take().into_iter().filter(|(.., number)| *number != 0) {
+        let known: &mut Vec<u32> = &mut known[list];
+        let place = known.iter().position(|&other| other == number).unwrap_or_else(|| {
+            known.push(number);
+            known.len() - 1
+        });
+        numbered[at..at + 4].copy_from_slice(&(place as u32 + 1).to_le_bytes());
+    }
+    Theirs { written, numbered }
 }
 
 /// Lets the game read a controller, all of it.
@@ -315,34 +367,6 @@ fn load_theirs(game: &Game, controller: Address, data: &[u8], can_fly: bool) {
     });
     assert_eq!(loading.place(), data.len());
     call!(game, 0x1_40f2_9870, (Address), controller);
-}
-
-/// Gives the things of a save the numbers that we would give them: from 1 on, by where they come first. The game takes
-/// their addresses.
-fn renumber(data: &[u8], controller: Address) -> Vec<u8> {
-    /// Where the part that follows a path has the one who wants to know about animations.
-    const LISTENER: usize = 0x38;
-    let parts = theirs::things(controller, theirs::PARTS, 1);
-    let follower =
-        parts.iter().filter(|(_, name, _)| name == "Path Follower").map(|(thing, ..)| thing.addr() + LISTENER);
-    let (requests, paths) = THINGS.with_borrow(|things| {
-        let requests: Vec<_> = things.requests.iter().map(|(address, _)| *address).collect();
-        (requests, things.paths.iter().map(|(address, _)| *address).collect())
-    });
-    let mut data = data.to_vec();
-    for list in [requests, paths, follower.collect()] {
-        let found = |address: usize| {
-            let bytes = (address as u32).to_le_bytes();
-            data.windows(4).enumerate().filter(move |(_, window)| *window == bytes).map(|(place, _)| place).collect()
-        };
-        let mut all: Vec<Vec<usize>> =
-            list.into_iter().map(found).filter(|places: &Vec<_>| !places.is_empty()).collect();
-        all.sort();
-        for (number, places) in all.into_iter().enumerate() {
-            places.into_iter().for_each(|at| data[at..at + 4].copy_from_slice(&(number as u32 + 1).to_le_bytes()));
-        }
-    }
-    data
 }
 
 /// Writes one of ours.
@@ -371,7 +395,7 @@ fn compare(ours: &[u8], theirs: &[u8], when: &str) {
 #[ignore = "needs the game's executable"]
 fn controllers_are_saved_in_the_same_way() {
     let mut game = game();
-    let _stand_ins = StandIns::new(&mut game, &[&town::REPLACED, &REPLACED]);
+    let _stand_ins = StandIns::new(&mut game, &[&town::REPLACED, &REPLACED, &SHARED]);
     theirs::make_sets(&game);
     let mut seen = BTreeMap::new();
     HAS_ANIMATIONS.set(false);
@@ -397,19 +421,23 @@ fn controllers_are_saved_in_the_same_way() {
         let theirs = save_theirs(&game, both.original.controller);
         let (ours, forms) = save_ours(&both, false);
         // The two can differ in the last bits of numbers, but in nothing else.
-        assert_eq!(ours.len(), theirs.len(), "{seed} {set:?}");
+        assert_eq!(ours.len(), theirs.written.len(), "{seed} {set:?}");
 
         // Both read what one of them has written, and then write the same.
         let is_ours = choices.one_in(2);
-        let same = renumber(&theirs, both.original.controller);
-        let (same, data) = if is_ours { (ours.clone(), ours) } else { (same, theirs) };
+        let (same, data) = if is_ours { (ours.clone(), ours) } else { (theirs.numbered, theirs.written) };
         let mut again = both;
         again.original = theirs::Original::new(&game, town::state());
         load_theirs(&game, again.original.controller, &data, can_fly);
-        again.load(can_fly, &mut THINGS.with_borrow(Clone::clone), &mut Reader::new(&same, &forms, 68));
+        again.load(
+            can_fly,
+            &mut THINGS.with_borrow(Clone::clone),
+            &mut Reader::new(&same, &forms, 68),
+            &format!("{seed} {set:?} {is_ours}"),
+        );
         let (ours, _) = save_ours(&again, false);
         let theirs = save_theirs(&game, again.original.controller);
-        compare(&ours, &renumber(&theirs, again.original.controller), &format!("{seed} {set:?}"));
+        compare(&ours, &theirs.numbered, &format!("{seed} {set:?}"));
         // And they go on in the same way, unless a script moved them: that has to begin anew, and nothing runs before.
         let has_script = matches!(again.ours.modes().mode(), Mode::Forced | Mode::Ordered);
         assert_eq!(again.ours.set().is_none(), has_script, "{seed} {set:?}");
@@ -521,7 +549,7 @@ const KINDS: u32 = 13;
 #[ignore = "needs the game's executable"]
 fn messages_are_saved_in_the_same_way() {
     let mut game = game();
-    let _stand_ins = StandIns::new(&mut game, &[&town::REPLACED, &REPLACED, &ACTOR]);
+    let _stand_ins = StandIns::new(&mut game, &[&town::REPLACED, &REPLACED, &SHARED, &ACTOR]);
     theirs::make_sets(&game);
     register(&game);
     assert_eq!(MessageKind::FightWarp.saved_number(), call!(game, 0x1_409b_ba50, () -> u32,));
@@ -560,12 +588,17 @@ fn messages_are_saved_in_the_same_way() {
         let controller = theirs::Original::new(&game, town::state()).controller;
 
         load_theirs(&game, controller, &data, false);
-        both.load(false, &mut THINGS.with_borrow(Clone::clone), &mut Reader::new(&data, &forms, 68));
+        both.load(
+            false,
+            &mut THINGS.with_borrow(Clone::clone),
+            &mut Reader::new(&data, &forms, 68),
+            &format!("{seed}"),
+        );
         let has_animations = choices.one_in(2);
         HAS_ANIMATIONS.set(has_animations);
         let theirs = save_theirs(&game, controller);
         let (ours, _) = save_ours(&both, has_animations);
-        compare(&ours, &renumber(&theirs, controller), &format!("{seed}: {:?}", both.ours.mail));
+        compare(&ours, &theirs.numbered, &format!("{seed}: {:?}", both.ours.mail));
 
         // Both forget all messages of a kind, and tell the others in the same order, until somebody has gone.
         let kind = choices.one_of(&MessageKind::ALL);

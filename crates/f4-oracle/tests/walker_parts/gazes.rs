@@ -65,7 +65,12 @@ mod answers {
 /// `BSPathingFaceTarget`.
 pub fn target_of_game(target: Option<FaceTarget>) -> Address {
     let place = memory(0x20);
-    let Some(target) = target else { return place };
+    let Some(target) = target else {
+        // As the constructor leaves it.
+        put(place, 4, [f32::MAX; 3]);
+        put(place, 0x14, [f32::MAX; 2]);
+        return place;
+    };
     let (kind, point, heading) = match target.at {
         LookAt::Heading(heading) => (1, Vec3::ZERO, heading),
         LookAt::Point(point) => (2, point, 0.0),
