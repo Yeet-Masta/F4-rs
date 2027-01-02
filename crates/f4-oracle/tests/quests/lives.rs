@@ -7,8 +7,17 @@ use std::{
 };
 
 use f4_core::random::Random;
-use f4_forms::{FormId, Forms, alias::AliasKind, quest::Quest};
-use f4_gameplay::quests::{AliasId, Quests, Request, Start, Surroundings, event::KINDS, flags::QuestFlags};
+use f4_forms::{
+    FormId, Forms,
+    alias::{Alias, AliasKind, Fill},
+    quest::{Objective, Quest, Target},
+    story::StoryNode,
+};
+use f4_gameplay::quests::{
+    AliasId, Quests, Request, Start, Surroundings,
+    event::{Event, EventKind, KINDS},
+    flags::{ObjectiveFlags, QuestFlags},
+};
 
 use crate::{
     aliases::{make_event, make_world, same_filling, shown},
@@ -29,6 +38,87 @@ struct Both<'a> {
     /// The number that the game gives the event that is the first here.
     first_event: u32,
     counts: BTreeMap<&'static str, u32>,
+    groups: Groups,
+    waiting: Waiting,
+}
+
+/// The events since the last update.
+#[derive(Clone, Copy, PartialEq)]
+enum Waiting {
+    Nothing,
+    /// Only those that begin no quest of [`Groups::share_what_is_made`].
+    Any,
+    /// The start of one of these. The update comes next.
+    One,
+}
+
+/// Quests that the test needs more often than others, or has to treat with care.
+struct Groups {
+    /// Those with stages and objectives. Most have neither.
+    rich: BTreeSet<FormId>,
+    /// Those with what few have: objectives of which one is enough, markers that lead to several references, or
+    /// variables in texts.
+    rare: BTreeSet<FormId>,
+    /// Those with something that is made for them and that aliases of other quests can stand for, and these others.
+    ///
+    /// The game loses it if the other one begins before the first is loaded, and when the other one does not begin after
+    /// all: each quest destroys the stand-in for it, as it also does for somebody who is not loaded.
+    share_what_is_made: BTreeSet<FormId>,
+    /// The kinds of events that these can begin with.
+    events_of_these: BTreeSet<[u8; 4]>,
+}
+
+impl Groups {
+    fn new(forms: &Forms) -> Self {
+        let all = |is_in: &dyn Fn(&Quest) -> bool| {
+            forms.quests.iter().filter(|quest| is_in(&quest.data)).map(|quest| quest.id).collect()
+        };
+        let mut share_what_is_made = BTreeSet::new();
+        for quest in forms.quests.iter() {
+            for alias in &quest.data.aliases {
+                if let Fill::External { quest: Some(lender), alias } = alias.fill
+                    && let Some(record) = forms.quests.get(lender.id)
+                    && record.data.aliases.iter().any(|lent| can_be_made(&record.data, lent, alias))
+                {
+                    share_what_is_made.extend([quest.id, lender.id]);
+                }
+            }
+        }
+        let events_of_these = forms
+            .story_quests
+            .iter()
+            .filter(|list| {
+                list.data
+                    .quests
+                    .iter()
+                    .flat_map(|quest| quest.quest)
+                    .any(|quest| share_what_is_made.contains(&quest.id))
+            })
+            .filter_map(|list| event_above(&list.data.node, forms))
+            .collect();
+        Self {
+            events_of_these,
+            rich: all(&|quest| !quest.stages.is_empty() && !quest.objectives.is_empty()),
+            rare: all(&is_rare),
+            share_what_is_made,
+        }
+    }
+}
+
+/// The kind of event at the top of the story above a node.
+fn event_above(node: &StoryNode, forms: &Forms) -> Option<[u8; 4]> {
+    let parent = node.parent?.id;
+    match forms.story_events.get(parent) {
+        Some(event) => Some(event.data.event),
+        None => event_above(&forms.story_branches.get(parent)?.data.node, forms),
+    }
+}
+
+/// Whether this alias has the number, and something can be made for it, or for another one that is added to it.
+fn can_be_made(quest: &Quest, alias: &Alias, number: u32) -> bool {
+    let is_made = |alias: &Alias| matches!(alias.fill, Fill::Created { .. });
+    let is_added = |other: &Alias| other.added_to == Some(number) && is_made(other);
+    alias.number == number && (is_made(alias) || quest.aliases.iter().any(is_added))
 }
 
 /// What the port asks.
@@ -90,6 +180,10 @@ impl Both<'_> {
                     let value = experience.map_or(0.0, |variable| facts().variables[&variable]);
                     ours.push(Log::Reward(value.to_bits()));
                 }
+                // What is not made yet has no number in the game.
+                Request::LetGo { quest, reference } if self.world.creation(reference).is_some() => {
+                    ours.push(Log::Request(Request::LetGo { quest, reference: FormId::default() }));
+                }
                 request => ours.push(Log::Request(request)),
             }
         }
@@ -125,7 +219,11 @@ impl Both<'_> {
 
         let targets = self.ours.journal.targets(quest).iter().map(|place| {
             let objective = &record.objectives[place.objective];
-            let leads_to = state.targets(record, objective.number)[place.target].clone();
+            let mut leads_to = state.targets(record, objective.number)[place.target].clone();
+            // What is not made yet has no number in the game.
+            for reference in leads_to.iter_mut().filter(|reference| self.world.creation(**reference).is_some()) {
+                *reference = FormId::default();
+            }
             (objective.targets[place.target].alias, leads_to)
         });
         assert_eq!(targets.collect::<Vec<_>>(), self.originals.targets(theirs), "{}", context());
@@ -176,34 +274,54 @@ impl Both<'_> {
             original::write(object(reference), 0xe0, object(base));
         }
         NEXT_CREATED.lock().unwrap().extend(created);
+        let before = shown(record, &self.ours, quest);
         self.ours.loaded(quest, &mut with!(self));
         call!(self.originals.game, 0x1_405d_e950, fn(Object), object(quest));
-        assert!(NEXT_CREATED.lock().unwrap().is_empty());
+        assert!(NEXT_CREATED.lock().unwrap().is_empty(), "{quest}: {before}");
     }
 
     /// Most often one that goes on, and that has what this is about.
     fn choose_quest(&self, random: &mut Random, what: u32) -> FormId {
         let running = self.ours.running().to_vec();
         let all: Vec<_> = self.forms.quests.iter().map(|quest| quest.id).collect();
-        // Most quests have neither stages nor objectives. Those that do have them get more to do.
-        let has_more = |quest: &FormId| {
-            let record = self.record(*quest);
-            !record.stages.is_empty() && !record.objectives.is_empty()
+        let among = |group: &BTreeSet<FormId>| running.iter().copied().filter(|quest| group.contains(quest)).collect();
+        let (busy, rare): (Vec<_>, Vec<_>) = (among(&self.groups.rich), among(&self.groups.rare));
+        let pick_from = |random: &mut Random, group: &BTreeSet<FormId>| {
+            *group.iter().nth(random.below(group.len() as u32) as usize).unwrap()
         };
-        let busy: Vec<_> = running.iter().copied().filter(has_more).collect();
-        let can_be: Vec<_> = all.iter().copied().filter(has_more).collect();
+        let from_events: Vec<_> = running.iter().copied().filter(|&quest| self.record(quest).event.is_some()).collect();
         match what {
-            7 if once_in(random, 2) => pick(random, &can_be),
+            8 if !from_events.is_empty() && once_in(random, 2) => pick(random, &from_events),
+            7 if once_in(random, 3) => pick_from(random, &self.groups.rare),
+            7 if once_in(random, 2) => pick_from(random, &self.groups.rich),
+            12..=17 | 19..=20 if !rare.is_empty() && once_in(random, 2) => pick(random, &rare),
             9..16 if !busy.is_empty() && !once_in(random, 4) => pick(random, &busy),
             _ if running.is_empty() || once_in(random, 6) => pick(random, &all),
             _ => pick(random, &running),
         }
     }
 
+    /// Chooses what happens next. At times it is mostly events, and quests from them that end and may begin again.
+    fn next_step(&mut self, random: &mut Random, is_about_story: bool) -> (&'static str, Option<FormId>) {
+        const STEPS: u32 = 22;
+        const UPDATE: u32 = 21;
+        const ABOUT_STORY: [u32; 12] = [0, 0, 3, 3, 6, 6, 6, 8, 8, 18, UPDATE, UPDATE];
+
+        if let Some(place) = self.loading.iter().position(|quest| self.groups.share_what_is_made.contains(quest)) {
+            let quest = self.loading.swap_remove(place);
+            self.load(quest);
+            return ("loaded", Some(quest));
+        }
+        if self.waiting == Waiting::One {
+            return self.step(random, UPDATE);
+        }
+        let what = if is_about_story { pick(random, &ABOUT_STORY) } else { random.below(STEPS) };
+        self.step(random, what)
+    }
+
     /// One thing that may happen to quests. Gives its name, and the quest if it is about one.
-    fn step(&mut self, random: &mut Random) -> (&'static str, Option<FormId>) {
+    fn step(&mut self, random: &mut Random, what: u32) -> (&'static str, Option<FormId>) {
         let game = &self.originals.game;
-        let what = random.below(22);
         let quest = self.choose_quest(random, what);
         let theirs = object(quest);
         let record = self.forms.quests.get(quest).map(|quest| &quest.data).unwrap();
@@ -222,12 +340,8 @@ impl Both<'_> {
                 ("entry done", Some(quest))
             }
             6 => {
-                let kind = pick(random, &KINDS);
-                if let Some(event) = make_event(random, kind.letters).filter(|_| kind.letters != *b"QSTR") {
-                    let number = self.ours.tell(event.clone());
-                    assert_eq!(number, self.originals.tell(&event) - self.first_event);
-                }
-                ("event", None)
+                let kind = self.choose_event(random);
+                (self.tell(make_event(random, kind.letters)), None)
             }
             7 => {
                 self.start(random, quest);
@@ -243,7 +357,12 @@ impl Both<'_> {
                 ("stage", Some(quest))
             }
             12..15 if !record.objectives.is_empty() => {
-                let place = random.below(record.objectives.len() as u32) as usize;
+                let choices: Vec<_> =
+                    (1..record.objectives.len()).filter(|&place| is_or(&record.objectives[place])).collect();
+                let place = match choices.is_empty() || once_in(random, 4) {
+                    true => random.below(record.objectives.len() as u32) as usize,
+                    false => pick(random, &choices) - random.below(2) as usize,
+                };
                 let state = pick(random, &[1, 1, 1, 0, 2, 3, 3, 4, 5]);
                 let objective = record.objectives[place].number;
                 self.ours.set_objective(quest, objective, original::objective_state(state), &with!(self));
@@ -290,16 +409,60 @@ impl Both<'_> {
                 ("text", Some(quest))
             }
             _ => {
-                self.ours.update(|| true, &mut with!(self));
-                self.originals.update();
+                self.update();
                 ("update", None)
             }
         }
     }
 
+    fn update(&mut self) {
+        self.ours.update(|| true, &mut with!(self));
+        self.originals.update();
+        self.waiting = Waiting::Nothing;
+    }
+
+    /// Lets something happen, and gives a name to what was done.
+    fn tell(&mut self, event: Option<Event>) -> &'static str {
+        let Some(event) = event.filter(|event| event.kind.letters != EventKind::QUEST_START) else { return "nothing" };
+        let has_care = self.groups.events_of_these.contains(&event.kind.letters);
+        if has_care && (self.waiting != Waiting::Nothing || self.begins_to_share(&event)) {
+            return "nothing";
+        }
+        let number = self.ours.tell(event.clone());
+        assert_eq!(number, self.originals.tell(&event) - self.first_event);
+        if has_care {
+            self.update();
+            return "update";
+        }
+        self.waiting = Waiting::Any;
+        "event"
+    }
+
+    /// Whether a quest of [`Groups::share_what_is_made`] begins if this happens now. A copy of all quests tries it.
+    fn begins_to_share(&self, event: &Event) -> bool {
+        let (mut ours, mut world, mut dice) = (self.ours.clone(), self.world.clone(), self.dice.clone());
+        ours.tell(event.clone());
+        ours.update(|| true, &mut Surroundings { forms: self.forms, world: &mut world, random: &mut dice });
+        let begins = |quest| ours.requests.contains(&Request::Load(quest));
+        self.groups.share_what_is_made.iter().copied().any(begins)
+    }
+
+    /// Most often one that quests begin with.
+    fn choose_event(&self, random: &mut Random) -> EventKind {
+        let known: Vec<_> = self.forms.quests.iter().filter_map(|quest| EventKind::named(quest.data.event?)).collect();
+        if once_in(random, 4) { pick(random, &KINDS) } else { *pick(random, &known) }
+    }
+
     fn start(&mut self, random: &mut Random, quest: FormId) {
         let (game, theirs) = (&self.originals.game, object(quest));
         let is_now = once_in(random, 2);
+        let has_care = self.groups.share_what_is_made.contains(&quest);
+        if has_care && self.waiting != Waiting::Nothing {
+            return;
+        }
+        if !is_now {
+            self.waiting = if has_care { Waiting::One } else { Waiting::Any };
+        }
         let started = if is_now { self.ours.start_now(quest, &mut with!(self)) } else { self.ours.start(quest) };
         let mut is_delayed = false;
         let can = call!(game, 0x1_405d_70c0, fn(Object, &mut bool, bool) -> bool, theirs, &mut is_delayed, is_now);
@@ -432,6 +595,21 @@ impl Both<'_> {
     }
 }
 
+/// Whether it is enough to do this objective or the one before it.
+fn is_or(objective: &Objective) -> bool {
+    ObjectiveFlags::from_bits_retain(objective.flags).contains(ObjectiveFlags::OR_PREVIOUS)
+}
+
+/// Whether a quest belongs to [`Groups::rare`].
+fn is_rare(quest: &Quest) -> bool {
+    let is_for_several = |target: &Target| {
+        let mut aliases = quest.aliases.iter();
+        aliases.any(|alias| alias.number == target.alias && matches!(alias.kind, AliasKind::References(_)))
+    };
+    !quest.text_globals.is_empty()
+        || quest.objectives.iter().any(|objective| is_or(objective) || objective.targets.iter().any(is_for_several))
+}
+
 /// One quest with all that quests of the owner name, for a world that has all of it.
 fn everything(forms: &Forms) -> Quest {
     let mut all = Quest::default();
@@ -464,6 +642,8 @@ fn quests_live_the_same_lives() {
         entries: Vec::new(),
         first_event: 0,
         counts: BTreeMap::new(),
+        groups: Groups::new(forms),
+        waiting: Waiting::Nothing,
     };
     for quest in forms.quests.iter() {
         both.same_quest(quest.id, "before");
@@ -473,9 +653,13 @@ fn quests_live_the_same_lives() {
     call!(originals.game, 0x1_407f_a780, fn(Object), read(place::TELLER, 0));
     both.same_requests("start");
     for step in 0..steps {
-        let (what, quest) = both.step(&mut random);
+        let (what, quest) = both.next_step(&mut random, step / 500 % 2 == 1);
+        let loading = both.loading.len();
         both.same_requests(what);
         both.same_everywhere(&format!("{step} {what}"));
+        for quest in both.loading.get(loading..).unwrap_or_default() {
+            both.same_quest(*quest, &format!("{step} {what}"));
+        }
         if let Some(quest) = quest {
             both.same_quest(quest, &format!("{step} {what}"));
         }

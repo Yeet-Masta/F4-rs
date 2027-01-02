@@ -185,7 +185,8 @@ impl World for Ours {
     fn loaded_person(&self, person: FormId) -> Option<FormId> {
         let facts = facts();
         let loaded = facts.lists.get("loaded actors")?;
-        loaded.iter().copied().find(|actor| facts.references[actor].base == person)
+        let is_them = |actor: &FormId| facts.references.get(actor).is_some_and(|thing| thing.base == person);
+        loaded.iter().copied().find(is_them)
     }
 
     fn unloaded_people(&self) -> Vec<(FormId, FormId)> {

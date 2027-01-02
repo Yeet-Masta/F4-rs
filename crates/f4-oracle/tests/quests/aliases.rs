@@ -83,8 +83,9 @@ pub fn make_world(random: &mut Random, quest: &Quest, forms: &Forms, has_unloade
     let count = if has_unloaded { random.below(ACTORS) } else { ACTORS };
     let (loaded, others) = actors.split_at(count as usize);
     let (near, far) = things.split_at(random.below(THINGS) as usize);
-    world.lists.insert("loaded actors", loaded.to_vec());
-    world.lists.insert("loaded", [loaded, near].concat());
+    // The player is always among them, but no alias finds them by its conditions.
+    world.lists.insert("loaded actors", [loaded, &[PLAYER]].concat());
+    world.lists.insert("loaded", [loaded, &[PLAYER], near].concat());
     world.lists.insert("actors", if once_in(random, 2) { actors.clone() } else { loaded.to_vec() });
     world.lists.insert("persistent", [far, &loaded[..loaded.len() / 2]].concat());
 

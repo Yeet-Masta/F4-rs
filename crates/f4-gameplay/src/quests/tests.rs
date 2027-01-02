@@ -83,6 +83,8 @@ struct Facts {
     /// Those for whom conditions hold.
     good: BTreeSet<FormId>,
     days: f32,
+    /// The value of all global variables.
+    value: f32,
     is_talked_about: bool,
     made: u32,
     discarded: Vec<FormId>,
@@ -98,7 +100,7 @@ impl World for Facts {
     }
 
     fn global(&self, _: FormId) -> f32 {
-        2.5
+        self.value
     }
 
     fn status(&self, reference: FormId) -> Option<Status> {
@@ -294,6 +296,19 @@ fn stages_finish_quests_once() {
 }
 
 #[test]
+fn finished_quests_lead_to_the_next() {
+    for (flags, expected) in [(1, Start::GoesOn), (0, Start::Tried)] {
+        let stage = [field(b"INDX", [1, 0, 0, 0]), field(b"QSDT", [flags])];
+        let entry = [number(b"NAM0", OTHER.0), field(b"CNAM", b"On to the next\0")];
+        let mut game = Game::new(&[quest(QUEST, 0, 0, &[&stage[..], &entry].concat()), quest(OTHER, 0, 0, &[])]);
+        game.begin(QUEST);
+        game.with(|quests, with| quests.set_stage(QUEST, 1, with));
+        game.go_on();
+        assert_eq!(game.quests.start(OTHER), expected);
+    }
+}
+
+#[test]
 fn an_entry_needs_its_conditions() {
     let fields = [
         field(b"INDX", [1, 0, 0, 0]),
@@ -431,10 +446,18 @@ fn texts_have_names_and_values() {
     let variable = record(b"GLOB", VARIABLE, &[field(b"EDID", b"Payment\0"), field(b"FLTV", 1.0_f32.to_le_bytes())]);
     let mut game = Game::new(&[variable, quest(QUEST, 0, 0, &fields)]);
     game.facts.good.insert(FRIEND);
+    game.facts.value = 2.5;
     game.begin(QUEST);
     let mut complete = |text: &str| game.with(|quests, with| quests.complete_text(text, QUEST, 1, with));
     assert_eq!(complete("My <Alias=Boss> gets <Global=Payment>."), "My friend gets 2.50.");
     assert_eq!(complete("<Alias.NameCap=boss> <Alias=Nobody> <Other=1>"), "Friend [...] <Other=1>");
+
+    for (value, expected) in [(3.0005, "3"), (3.002, "3.00"), (2.9995, "3.00")] {
+        game.facts.value = value;
+        assert!(game.with(|quests, with| quests.update_value(QUEST, VARIABLE, with)));
+        let text = game.with(|quests, with| quests.complete_text("<Global=payment>", QUEST, 1, with));
+        assert_eq!(text, expected);
+    }
 }
 
 #[test]

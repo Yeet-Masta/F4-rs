@@ -221,7 +221,8 @@ extern "win64" fn unique_actor(person: Object) -> Object {
     let found = {
         let facts = facts();
         let loaded = facts.lists.get("loaded actors").cloned().unwrap_or_default();
-        loaded.into_iter().find(|actor| facts.references[actor].base == person)
+        let is_them = |actor: &FormId| facts.references.get(actor).is_some_and(|thing| thing.base == person);
+        loaded.into_iter().find(is_them)
     };
     found.map_or(0, object)
 }

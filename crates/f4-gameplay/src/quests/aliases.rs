@@ -198,7 +198,9 @@ impl Quests {
 
     /// Does what follows when an alias of a quest that goes on begins to stand for a reference.
     fn give(&mut self, alias: AliasId, found: &Found<'_>, reference: FormId, with: &mut Surroundings<'_>) {
-        self.keep(alias.quest, reference);
+        if !self.is_shared(alias, reference, with.forms) {
+            self.requests.push(Request::Keep { quest: alias.quest, reference });
+        }
         self.begin_role(alias, found, reference, with);
         if found.flags.contains(AliasFlags::RESERVES) {
             self.reserve(reference);
@@ -213,23 +215,20 @@ impl Quests {
         if found.flags.contains(AliasFlags::RESERVES) {
             self.release(reference);
         }
-        self.let_go(alias.quest, reference);
+        self.let_go(alias, reference, with.forms);
     }
 
-    /// Whether another alias of a quest stands for a reference.
-    fn has_role_in(&self, quest: FormId, reference: FormId) -> bool {
-        self.roles(reference).iter().any(|role| role.quest == quest)
+    /// Whether another alias of the quest stands for a reference.
+    fn is_shared(&self, alias: AliasId, reference: FormId, forms: &Forms) -> bool {
+        self.get(alias.quest).zip(forms.quests.get(alias.quest)).is_some_and(|(state, record)| {
+            let mut aliases = record.data.aliases.iter().zip(&state.filled);
+            aliases.any(|(other, filled)| other.number != alias.number && filled.contains(&reference))
+        })
     }
 
-    fn keep(&mut self, quest: FormId, reference: FormId) {
-        if !self.has_role_in(quest, reference) {
-            self.requests.push(Request::Keep { quest, reference });
-        }
-    }
-
-    fn let_go(&mut self, quest: FormId, reference: FormId) {
-        if !self.has_role_in(quest, reference) {
-            self.requests.push(Request::LetGo { quest, reference });
+    fn let_go(&mut self, alias: AliasId, reference: FormId, forms: &Forms) {
+        if !self.is_shared(alias, reference, forms) {
+            self.requests.push(Request::LetGo { quest: alias.quest, reference });
         }
     }
 
@@ -332,7 +331,6 @@ impl Quests {
         let filled = &mut state.filled[found.place];
         filled.retain(|&reference| with.world.status(reference).is_some());
         for reference in filled.clone() {
-            self.keep(quest, reference);
             self.begin_role(AliasId { quest, number: found.record.number }, found, reference, with);
         }
     }
@@ -348,8 +346,11 @@ impl Quests {
             while !left.is_empty() {
                 // After the first, the original goes on from the last one back.
                 let reference = left.swap_remove(0);
-                self.end_role(AliasId { quest, number: alias.number }, &found, reference, with);
-                self.let_go(quest, reference);
+                let id = AliasId { quest, number: alias.number };
+                self.end_role(id, &found, reference, with);
+                if !left.contains(&reference) {
+                    self.let_go(id, reference, with.forms);
+                }
             }
         }
         if let Some(state) = self.states.get_mut(&quest) {

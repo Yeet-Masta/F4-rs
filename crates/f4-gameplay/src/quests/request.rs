@@ -7,7 +7,8 @@ use super::{AliasId, ObjectiveState};
 /// Something that quests want to happen, in the order in which the original does it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Request {
-    /// Load what the aliases of a quest stand for, then call [`Quests::loaded`](super::Quests::loaded).
+    /// Load what the aliases of a quest stand for and keep it in memory, then call
+    /// [`Quests::loaded`](super::Quests::loaded).
     Load(FormId),
     /// Its lines that are said only once can be said again.
     ForgetLines(FormId),
@@ -71,7 +72,7 @@ pub enum Request {
         /// The variable.
         experience: Option<FormId>,
     },
-    /// A reference that an alias stands for stays in memory, also if the player is far away.
+    /// A reference that an alias stands for from now on stays in memory, also if the player is far away.
     Keep {
         /// The quest that needs it.
         quest: FormId,
