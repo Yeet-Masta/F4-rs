@@ -261,6 +261,7 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Batch files that run themselves | Never end | End after 1,000 files | Whoever writes one | None |
 | Commands with arguments that no command can read | Say `Param type '55' (referenced object) unimplemented in Script::ParseParameters.` | Say nothing | Nobody | None |
 | Bones that hang on triangles of hair and clothes | Estimates the length of their axes, so that what hangs on them is up to 0.04 % too large or small, and moves them by what is rounded in files | Has the right length and place | Nobody | `bones_follow_any_triangle_as_in_the_game` and `all_cloth_follows_bones_as_in_the_game` in `crates/f4-oracle/tests/cloth_skin.rs` |
+| A stick that is moved without pointing somewhere new | Tells the movie each time that key 229 goes up and down, which no keyboard has | Tells it nothing | Nobody, as far as known | `the_same_keys_do_the_same` in `crates/f4-oracle/tests/ui_names/keys.rs` leaves that key out |
 
 ## Found, and not changed yet
 
@@ -331,6 +332,9 @@ Mistakes that mods may rely on:
 - A character with mods or in survival gets a new identity when the player confirms the same name again.
 - In scripts of the console, a declared reference within an `if` that is not true leaves out one line too many, and a sum of `&&` and `||` binds `||` stronger.
 - Commands for sounds want the markers of older games, and so never work with the sounds that one can type.
+- `iMapMarkerFadeStartDistance` and `iMapMarkerFullAlphaDistance` are used before any file with settings is read, so a mod that changes them changes nothing.
+- In menus, a gamepad's button without a meaning there counts as the key with the same number: `Back` is the space bar.
+- Pressing one of the six keys of the Pip-Boy and letting go of another opens the page of the second.
 - If `PlayerMoveToAndWait` gets the name of a place that does not exist, the script waits until the player comes into another cell for some other reason.
 - A world takes the height of its water from where its land comes from, and the kind of water from elsewhere. What the worlds of the game look like follows from it.
 - If a repeater of a radio station is found before its source, scripts are told that the source is not heard (`OnPipboyRadioDetection`).

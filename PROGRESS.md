@@ -333,6 +333,7 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Scripts and things** (`2-script-things`): the 52 functions with which scripts ask and change references: locks, doors, links, keywords, items, values.
 - **The console** (`2-console`): takes lines apart and runs them, with the table of all 1,339 commands from the owner's executable, macros, loops and batch files. What the commands do to the world is not there yet.
 - **From bones to cloth** (`2-cloth-skin`): all steps of hair and clothes but the falling itself, which is `2-cloth-solver`.
+- **Names, modes, markers and keys of menus** (`2-ui-names`): which parts of the HUD are shown when, the markers of the compass, who gets a key, and changing the keys. Nobody carries out yet what a key asks for.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting
