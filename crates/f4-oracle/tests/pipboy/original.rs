@@ -29,6 +29,16 @@ pub unsafe fn field<T: Copy>(object: usize, offset: usize) -> T {
     unsafe { ((object + offset) as *const T).read_unaligned() }
 }
 
+/// Changes a field of an object of the game.
+///
+/// # Safety
+///
+/// There must be one of this type, and nobody may refer to it.
+pub unsafe fn set_field<T>(object: usize, offset: usize, value: T) {
+    // SAFETY: the caller vouches for it.
+    unsafe { ((object + offset) as *mut T).write_unaligned(value) };
+}
+
 /// The text of the `BSFixedString` at an address, for functions that the game calls.
 ///
 /// # Safety
