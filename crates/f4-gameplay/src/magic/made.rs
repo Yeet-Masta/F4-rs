@@ -195,19 +195,19 @@ fn brewed(saved: &CreatedMagicItem, flags: u32, prefix: &str, forms: &Forms) -> 
 
 #[cfg(test)]
 mod tests {
-    use f4_forms::{Form, FormId, Forms, magic::MagicEffect as Record};
+    use f4_forms::{FormId, Forms, load_order::Slot};
     use f4_save::item::{CreatedMagic, CreatedMagicItem, MagicEffect};
 
     use super::{MadeMagic, Prefixes};
-    use crate::magic::{Costs, MagicItem};
+    use crate::{
+        dialogue::tests::{forms_in, record},
+        magic::{Costs, MagicItem},
+    };
 
     const HEALING: FormId = FormId(0x800);
 
     fn forms() -> Forms {
-        let mut forms = Forms::default();
-        let data = Record { title: Some("Healing".into()), ..Record::default() };
-        forms.magic_effects.insert(Form { id: HEALING, data, ..Form::default() });
-        forms
+        forms_in(Slot::Normal(0), &[record(*b"MGEF", 0, HEALING.0, &[(b"FULL", b"Healing\0".to_vec())])])
     }
 
     fn item(form: u32, uses: u32, effects: &[FormId]) -> CreatedMagicItem {

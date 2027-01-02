@@ -279,3 +279,32 @@ pub struct AtWork<'a, S> {
     rules: &'a Rules<'a>,
     scene: &'a mut S,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::SavedMagic;
+    use f4_forms::FormId;
+    use f4_world::{ActorKey, ReferenceKey};
+
+    use super::{Channel, Hand, Progress, Who};
+
+    #[test]
+    fn a_save_keeps_what_is_cast() {
+        let who = Who::Person(ActorKey::default(), Hand::Left);
+        let (magic, somebody) = (FormId(0x12345), FormId(0xff00_0800));
+        let saved =
+            SavedMagic { state: 4, spell: magic, timer: 1.5, cost: 20.0, target: somebody, projectile_timer: 0.25 };
+        // 4 is a bit of how it looks.
+        let find = |id| (id == somebody).then(ReferenceKey::default);
+        let channel = Channel::from_saved(who, &saved, (5.0, 1 | 2 | 4), find);
+        assert_eq!((channel.progress(), channel.magic(), channel.charged()), (Progress::Starting, Some(magic), 5.0));
+        assert_eq!((channel.saved(|_| somebody), channel.saved_flags()), (saved, 3));
+    }
+
+    #[test]
+    fn what_a_save_cannot_mean_is_nothing() {
+        let who = Who::Object { object: ReferenceKey::default(), blamed: None };
+        let saved = SavedMagic { state: 77, ..Channel::new(who).saved(|_| FormId(0)) };
+        assert_eq!(Channel::from_saved(who, &saved, (0.0, 0), |_| None), Channel::new(who));
+    }
+}

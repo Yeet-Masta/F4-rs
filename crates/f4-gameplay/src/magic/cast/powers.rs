@@ -70,3 +70,35 @@ impl Powers {
         powers
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::{FormId, magic::SpellKind};
+
+    use super::Powers;
+
+    const POWER: FormId = FormId(1);
+    const LESSER: FormId = FormId(2);
+
+    #[test]
+    fn powers_rest_for_a_day_of_the_game() {
+        // The clock of the game runs 20 times faster: 24 hours are 4,320 seconds.
+        assert_eq!(Powers::rest_of(SpellKind::Power, 20.0), 4320.0);
+        let mut powers = Powers::default();
+        powers.add(POWER, SpellKind::Power, true, 20.0);
+        powers.add(LESSER, SpellKind::LesserPower, true, 20.0);
+        powers.update(3.5);
+        assert!(powers.contains(LESSER));
+        powers.update(0.0);
+        assert_eq!((powers.contains(POWER), powers.contains(LESSER)), (true, false));
+    }
+
+    #[test]
+    fn a_save_keeps_every_power() {
+        let mut powers = Powers::default();
+        powers.add(POWER, SpellKind::Power, true, 20.0);
+        powers.add(LESSER, SpellKind::LesserPower, true, 20.0);
+        let again = Powers::from_saved(&powers.saved());
+        assert!(again.contains(POWER) && again.contains(LESSER));
+    }
+}
