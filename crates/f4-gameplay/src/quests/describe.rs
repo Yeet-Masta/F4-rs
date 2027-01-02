@@ -92,7 +92,7 @@ pub struct StoryLog {
 
 impl StoryLog {
     /// Whether an event is to be written down.
-    pub(super) fn is_about(&self, event: &Event) -> bool {
+    pub fn is_about(&self, event: &Event) -> bool {
         let StoryLogging { is_on, only } = self.settings;
         let place = || KINDS.iter().position(|kind| kind == event.kind);
         is_on && (only == -1 || place().is_some_and(|place| usize::try_from(only) == Ok(place)))

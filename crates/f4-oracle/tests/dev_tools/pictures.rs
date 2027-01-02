@@ -9,7 +9,7 @@ use f4_core::{
     debug::{Color, Drawing, Line},
     random::Random,
 };
-use f4_formats::visibility::{Tile, TreeNode, VisibilityMap};
+use f4_formats::visibility::{Bounds, Place, Target, Tile, TreeNode, VisibilityMap};
 use f4_oracle::{
     data::{archives, path_of},
     game::game,
@@ -384,4 +384,52 @@ fn text_looks_the_same() {
     // SAFETY: a setting with text has the address of that, which is there from the start.
     let font = unsafe { CStr::from_ptr(get::<*const c_char>(FONT, 0)) };
     assert_eq!(font.to_str(), Ok(DebugTextLook::FONT));
+}
+
+#[test]
+#[ignore = "needs the game and its files"]
+fn places_are_in_the_same_cell() {
+    const NEW_CONTEXT: usize = 0x1_4290_2930;
+    const CELL_AT: usize = 0x1_4290_3990;
+    let (mut known, mut cut) = (0, 0);
+    let mut random = Random::new(8);
+    look_around(9, 100, |original, map, _| {
+        let context = Box::new([0_u128; 0x40]);
+        let address = context.as_ptr() as usize;
+        call!(NEW_CONTEXT, address, original.query.start(), 0 => usize);
+        let tiles = map.tiles.iter().zip(&map.tree.nodes).filter(|(_, node)| matches!(node, TreeNode::Leaf(_)));
+        let tiles: Vec<_> = tiles.filter_map(|(tile, _)| tile.as_ref()).filter(|tile| !tile.cells.is_empty()).collect();
+        for _ in 0..200 {
+            let tile = tiles[random.below(tiles.len() as u32) as usize];
+            let Some((bounds, place)) = any_leaf(tile, &mut random) else { continue };
+            let part = Vec3::from_array([(); 3].map(|()| random.between(0.001, 0.999)));
+            let position = bounds.low + (bounds.high - bounds.low) * part;
+            let theirs = [u32::MAX; 2];
+            call!(CELL_AT, address, theirs.as_ptr(), position.to_array().as_ptr() => usize);
+            let theirs: [i32; 2] = get(theirs.as_ptr() as usize, 0);
+            let ours = debug::cell_at(map, position);
+            // The game says which tile it is also for a wall.
+            let theirs = (theirs[1] >= 0).then(|| Target { tile: theirs[0] as usize, cell: theirs[1] as usize });
+            assert_eq!(ours, theirs, "{position}");
+            known += usize::from(ours.is_some());
+            cut += usize::from(matches!(place, Place::Cut(_)));
+        }
+        true
+    });
+    assert!(known > 1000 && cut > 200, "{known} {cut}");
+}
+
+/// A leaf of the tree of a tile. Every other time it is one that planes cut, if there is any.
+fn any_leaf(tile: &Tile, random: &mut Random) -> Option<(Bounds, Place)> {
+    let mut waiting = vec![(0, tile.bounds)];
+    let mut leaves = Vec::new();
+    while let Some((node, bounds)) = waiting.pop() {
+        match tile.tree.nodes[node] {
+            TreeNode::Split { axis, at, children } => waiting.extend((children..).zip(bounds.split(axis, at))),
+            TreeNode::Leaf(leaf) => leaves.push((bounds, tile.places[leaf])),
+        }
+    }
+    let cut: Vec<_> = leaves.iter().copied().filter(|(_, place)| matches!(place, Place::Cut(_))).collect();
+    let chosen = if random.below(2) == 0 && !cut.is_empty() { cut } else { leaves };
+    chosen.get(random.below(chosen.len() as u32) as usize).copied()
 }

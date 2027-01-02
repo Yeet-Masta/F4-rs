@@ -140,13 +140,12 @@ impl Surface {
         /// As in the original, along each side of the square of all directions.
         const STEPS: u8 = 7;
         let solid = match rounding {
-            _ if radius <= 0.0 => Polyhedron::around(points),
-            Rounding::None => Polyhedron::around(points),
-            Rounding::Sharp => thickened(points, radius),
-            Rounding::Round => {
+            Rounding::Sharp if radius > 0.0 => thickened(points, radius),
+            Rounding::Round if radius > 0.0 => {
                 let around = |&point: &Vec3| directions(STEPS).map(move |direction| point + direction * radius);
                 Polyhedron::around(&points.iter().flat_map(around).collect::<Vec<_>>())
             }
+            Rounding::None | Rounding::Sharp | Rounding::Round => Polyhedron::around(points),
         };
         solid.map_or_else(|| Self::of_flat(points), |solid| Self::of_solid(&solid))
     }

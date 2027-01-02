@@ -10,7 +10,7 @@ use std::{
 use f4_core::random::Random;
 use f4_forms::FormId;
 use f4_gameplay::quests::{
-    describe::{Names, NodeOutcome, QuestOutcome, StoryLogging, StoryNote},
+    describe::{Names, NodeOutcome, QuestOutcome, StoryLog, StoryLogging, StoryNote},
     event::{Event, KINDS},
 };
 use f4_oracle::game::game;
@@ -92,6 +92,10 @@ fn the_story_says_the_same() {
     const ADD_ENTRY: usize = 0x1_407e_ebe0;
     /// The value of `bEnableStoryManagerLogging:General`.
     const IS_ON: usize = 0x1_4374_abd0;
+    /// The value of `iStoryManagerLoggingEvent:General`.
+    const ONLY: usize = 0x1_4374_abe8;
+    /// Where an event has the place of its kind among all.
+    const INDEX: usize = 4;
     /// Where a node has the one above it.
     const PARENT: usize = 0x28;
     /// Nodes above each other, and a quest.
@@ -162,5 +166,20 @@ fn the_story_says_the_same() {
             }
         }
     }
+    // Only some events may be wanted.
+    for (kind, only) in
+        (0..KINDS.len()).flat_map(|kind| [-1, -2, 0, kind as i32, kind as i32 + 1].map(|only| (kind, only)))
+    {
+        write(event, INDEX, kind as u32);
+        for is_on in [false, true] {
+            write(IS_ON, 0, is_on);
+            write(ONLY, 0, only);
+            call!(ADD_ENTRY, manager, 2, event, 0, 0, 0, 0, 0 => ());
+            let log = StoryLog { settings: StoryLogging { is_on, only }, ..StoryLog::default() };
+            let is_about = log.is_about(&Event { kind: &KINDS[kind], told: Vec::new() });
+            assert_eq!(LINES.take().len(), usize::from(is_about), "{kind} {only} {is_on}");
+        }
+    }
+    write(ONLY, 0, -1);
     write(IS_ON, 0, false);
 }
