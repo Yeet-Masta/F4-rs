@@ -55,7 +55,7 @@ const PLAY: usize = 0x1_4058_d1b0;
 const SET_ACTIVE: usize = 0x1_4058_da70;
 /// The seconds of a frame, and what the game knows of talks that begin on their own.
 const SECONDS: usize = 0x1_45b5_b6d0;
-const SMALL_TALK: [usize; 2] = [0x1_459d_a8b0, 0x1_459d_a8b4];
+pub const SMALL_TALK: [usize; 2] = [0x1_459d_a8b0, 0x1_459d_a8b4];
 
 type OnScene = unsafe extern "win64" fn(usize);
 type WithFlag = unsafe extern "win64" fn(usize, bool);

@@ -8,6 +8,7 @@ mod actors;
 mod backstage;
 mod made_up;
 mod original;
+mod remembered;
 #[expect(dead_code, reason = "the other tests of dialogue need more of it")]
 #[path = "../talking/stage.rs"]
 mod stage;
