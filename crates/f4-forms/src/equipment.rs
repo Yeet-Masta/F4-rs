@@ -673,8 +673,7 @@ pub struct WornModel {
 }
 
 impl Armor {
-    /// Takes what armor has that is made from `base`. Its names, magic, places for parts, kinds of damage and actor
-    /// values stay its own.
+    /// Takes what armor has that is made from `base`. Its name, magic and places for parts stay its own.
     pub(crate) fn copy(&mut self, base: &Self) {
         let Self {
             equipment,
@@ -697,11 +696,11 @@ impl Armor {
             enchantment: own.enchantment,
             enchantment_amount: own.enchantment_amount,
             attach_points: own.attach_points,
-            damage_types: own.damage_types,
-            properties: own.properties,
             ..equipment
         };
-        (self.models, self.constraint_model, self.race, self.body_parts) = (models, constraint_model, race, body_parts);
+        self.models.iter_mut().zip(&models).for_each(|(model, base)| model.copy(base));
+        self.constraint_model.copy(&constraint_model);
+        (self.race, self.body_parts) = (race, body_parts);
         (self.price, self.weight, self.health, self.rating) = (price, weight, health, rating);
         (self.index, self.stagger, self.worn) = (index, stagger, worn);
     }

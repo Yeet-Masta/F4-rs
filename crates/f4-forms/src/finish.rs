@@ -181,7 +181,12 @@ impl Forms {
             for id in ready {
                 let base =
                     self.armor.get(id).and_then(|armor| armor.data.base).and_then(|base| self.get(base)).cloned();
-                if let (Some(base), Some(armor)) = (base, self.armor.get_mut(id)) {
+                let Some(mut base) = base else { continue };
+                // Places for parts that do not exist are not copied.
+                for template in &mut base.templates {
+                    template.modifications.attachments.retain(|it| it.part.is_some_and(|part| self.has(part)));
+                }
+                if let Some(armor) = self.armor.get_mut(id) {
                     armor.data.copy(&base.data);
                     armor.templates = base.templates;
                 }

@@ -17,6 +17,7 @@ use f4_forms::{
     Any, Form, FormId, FormType, Forms, Link,
     answer::Answer,
     dialogue::Topic,
+    equipment::Armor,
     keyword::{Action, Keyword, LocationRefType},
     list::FormList,
     load_order::{ADD_ONS, Found, LoadOrder, MAIN, Plugin, Slot},
@@ -27,6 +28,8 @@ use f4_forms::{
     scene::Scene,
     sound::PlacedSound,
     store::Stored,
+    world::World,
+    world_location::WorldLocation,
 };
 use f4_oracle::{
     data,
@@ -34,7 +37,7 @@ use f4_oracle::{
     records::GameForm,
 };
 
-use crate::{dialogue::LAST_TOPIC, field, number_field};
+use crate::{dialogue::LAST_TOPIC, field, map_entries, number_field};
 
 /// A record as its plugin has it, without scripts, which need a machine.
 struct Raw {
@@ -48,6 +51,8 @@ struct Linked {
     plugins: Vec<Plugin>,
     /// The last whole record of each form, with the place of its plugin.
     records: BTreeMap<FormId, (usize, Tag, Raw)>,
+    /// All records of locations in the order of the plugins, and whether each only changes a part.
+    locations: Vec<(FormId, usize, bool, Raw)>,
     /// Forms of which a record changes only a part, or which one deletes. Other tests are about these.
     odd: HashSet<FormId>,
     /// The forms after [`Forms::finish`].
@@ -157,7 +162,13 @@ impl Linked {
         // The game takes texts as they are in the records here.
         let without_header = |plugin: &Plugin| Plugin { header: Header::default(), ..plugin.clone() };
         let plugins = order.plugins().iter().map(without_header).collect();
-        let mut new = Self { plugins, records: BTreeMap::new(), odd: HashSet::new(), forms: Forms::default() };
+        let mut new = Self {
+            plugins,
+            records: BTreeMap::new(),
+            locations: Vec::new(),
+            odd: HashSet::new(),
+            forms: Forms::default(),
+        };
         for place in 0..new.plugins.len() {
             let contents = contents.remove(&new.plugins[place].name).unwrap();
             new.forms.load(&new.plugins[place], &contents, None).unwrap();
@@ -197,6 +208,11 @@ impl Linked {
                 Item::Record(record) if record.flags & Record::IGNORED != 0 => {}
                 Item::Record(record) => {
                     let id = self.plugins[place].form_id(record.id);
+                    if record.tag == WorldLocation::TAG && record.flags & DELETED == 0 {
+                        let data = record.data().unwrap().into_owned();
+                        let raw = Raw { flags: record.flags, version: record.version, data };
+                        self.locations.push((id, place, record.flags & PARTIAL != 0, raw));
+                    }
                     if record.flags & (PARTIAL | DELETED) != 0 {
                         self.odd.insert(id);
                         continue;
@@ -254,6 +270,12 @@ impl Linked {
             slot: Slot::Normal(slot),
             masters: (0..slot).map(Slot::Normal).collect(),
         });
+        for (id, tag, Raw { flags, version, data }) in &records {
+            if *tag == WorldLocation::TAG {
+                let raw = Raw { flags: *flags, version: *version, data: data.clone() };
+                self.locations.push((*id, slot.into(), false, raw));
+            }
+        }
         self.records.extend(records.into_iter().map(|(id, tag, raw)| (id, (slot.into(), tag, raw))));
         self.forms.load(self.plugins.last().unwrap(), &contents, None).unwrap();
     }
@@ -288,8 +310,29 @@ impl MadeUp<'_> {
                 _ => None,
             }
         });
-        let data = with_odd_numbers(tag, &data, &mut self.random);
+        let mut data = with_odd_numbers(tag, &data, &mut self.random);
+        if tag == Armor::TAG {
+            data = self.with_base(&data);
+        }
         self.write(tag, Raw { flags: original.flags, version: original.version, data })
+    }
+
+    /// Makes armor from other armor, mostly made-up one, which can be made from other armor itself.
+    fn with_base(&mut self, data: &[u8]) -> Vec<u8> {
+        /// The field with the other armor.
+        const BASE: Tag = Tag(*b"TNAM");
+
+        let fields = Fields::new(data).map(Result::unwrap).filter(|part| part.tag != BASE);
+        let mut data: Vec<u8> = fields.flat_map(|part| field(part.tag, part.data)).collect();
+        let base = match self.random.below(4) {
+            0 => return data,
+            1 => self.any(&self.by_type[&Armor::TAG.0]).0,
+            // Armor with an even number can be made from one that follows, so that none is made from itself.
+            _ if self.next.is_multiple_of(2) => self.next + 1 + 2 * self.random.below(4),
+            _ => self.next.saturating_sub(2 + 2 * self.random.below(4)),
+        };
+        data.extend(number_field(&BASE.0, &[base]));
+        data
     }
 
     fn write(&mut self, tag: Tag, raw: Raw) -> Vec<u8> {
@@ -506,10 +549,12 @@ const READ: [Tag; 12] = [
     Tag(*b"SOUN"),
 ];
 
+/// Where a form has its number.
+const NUMBER: usize = 0x14;
+
 /// Lets the game read the record of a form, which may be one of the type that the test is about.
 fn load(game: &Game, id: FormId, tested: Tag) {
-    /// Where a form has its number and its flags.
-    const NUMBER: usize = 0x14;
+    /// Where a form has its flags.
     const FLAGS: usize = 0x10;
     /// The flag of a form of no plugin, which the game does not put among all others.
     const IS_TEMPORARY: u32 = 0x4000;
@@ -733,6 +778,62 @@ pub fn compare<T: Stored>(mut same: impl FnMut(&Form<T>, &GameForm)) {
     IS_LINKED.set(false);
     println!("{} {} linked", T::TAG, ids.len());
     assert_ne!(ids.len(), 0);
+}
+
+/// Lets the game read all records of locations in the order of the plugins, and compares which location the squares of
+/// land belong to in the end.
+pub fn compare_squares() {
+    /// The map of a world with the locations of its squares.
+    const SQUARES: usize = 0x118;
+    /// What reads records that only change a part of a location.
+    const LOAD_PART: usize = 0x1_4037_eb00;
+
+    let linked = &*LINKED;
+    let mut game = game();
+    let _replaced = Replaced::new(&mut game, WorldLocation::TAG);
+    let mut forms = GameForms::default();
+    for world in linked.forms.worlds.iter() {
+        let address = game.create_form(World::TAG).unwrap().address;
+        forms.addresses.insert(world.id.0, address);
+        forms.ids.insert(address, world.id.0);
+    }
+    GAME_FORMS.with_borrow_mut(|old| *old = forms);
+    for (id, place, is_part, raw) in &linked.locations {
+        let known = GAME_FORMS.with_borrow(|forms| forms.addresses.get(&id.0).copied());
+        let form = known.map_or_else(|| game.create_form(WorldLocation::TAG).unwrap(), |address| GameForm { address });
+        GAME_FORMS.with_borrow_mut(|forms| {
+            forms.addresses.insert(id.0, form.address);
+            forms.ids.insert(form.address, id.0);
+        });
+        // SAFETY: all forms have their number there.
+        unsafe { ((form.address + NUMBER) as *mut u32).write(id.0) };
+        PLUGIN.set(Some(&linked.plugins[*place]));
+        if *is_part {
+            // SAFETY: the signature is that of the original.
+            game.with_record(&Record::new(WorldLocation::TAG, id.0, raw.version, &raw.data), |plugin| unsafe {
+                let load = game.function::<unsafe extern "win64" fn(usize, *mut c_void) -> bool>(LOAD_PART);
+                assert!(load(form.address, plugin));
+            });
+        } else {
+            game.load_form_again(&form, WorldLocation::TAG, raw.version, &raw.data);
+        }
+        PLUGIN.set(None);
+    }
+    let ours: BTreeMap<_, _> =
+        linked.forms.squares.iter().map(|((world, square), location)| ((world.id.0, *square), location.id.0)).collect();
+    let mut theirs = BTreeMap::new();
+    GAME_FORMS.with_borrow(|forms| {
+        for world in linked.forms.worlds.iter() {
+            // SAFETY: the place and the types are those of the map of a world.
+            for entry in unsafe { map_entries(forms.addresses[&world.id.0] + SQUARES, 0x10) } {
+                let ([y, x], location): ([i16; 2], usize) = unsafe { (entry.get(0), entry.get(8)) };
+                theirs.insert((world.id.0, [x, y]), forms.ids[&location]);
+            }
+        }
+    });
+    println!("{} squares of {} worlds and {} records", theirs.len(), linked.forms.worlds.len(), linked.locations.len());
+    assert_eq!(ours, theirs);
+    assert_ne!(ours.len(), 0);
 }
 pub fn debug(id: u32) {
     let (_, _, raw) = &LINKED.records[&FormId(id)];
