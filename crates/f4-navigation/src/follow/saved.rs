@@ -83,7 +83,10 @@ impl Saved for Option<FaceTarget> {
     fn visit(&mut self, archive: &mut impl Archive) {
         let (mut heading, mut point) = (0.0, Vec3::ZERO);
         let mut kind = match self.map(|target| target.at) {
-            None => 0,
+            None => {
+                point = Vec3::MAX;
+                0
+            }
             Some(LookAt::Heading(there)) => {
                 heading = there;
                 1
@@ -97,7 +100,7 @@ impl Saved for Option<FaceTarget> {
                 3
             }
         };
-        let (mut left, mut right) = self.map_or((0.0, 0.0), |target| (target.left, target.right));
+        let (mut left, mut right) = self.map_or((f32::MAX, f32::MAX), |target| (target.left, target.right));
         archive.whole(&mut kind);
         archive.number(&mut heading);
         point.visit(archive);

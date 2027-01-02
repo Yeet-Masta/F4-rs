@@ -8,4 +8,6 @@
 pub mod agents;
 pub mod avoid;
 pub mod body;
+pub mod controller;
 pub mod speed;
+pub mod travel;

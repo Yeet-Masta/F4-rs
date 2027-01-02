@@ -9,7 +9,7 @@ use f4_core::maths;
 use f4_forms::movement::Speeds;
 use glam::Vec3;
 
-use super::angles::wrapped;
+use super::{Motion, angles::wrapped};
 
 /// Who is slower does not move.
 pub const SLOWEST: f32 = 5.0;
@@ -164,6 +164,41 @@ pub fn can_strafe(speeds: &Speeds) -> bool {
         let Gaits { walking, running, .. } = Gaits::of(speeds, way);
         walking >= SLOWEST && running >= SLOWEST
     })
+}
+
+/// Whether somebody can go backwards at all.
+pub fn can_go_back(speeds: &Speeds) -> bool {
+    let Gaits { walking, running, .. } = Gaits::of(speeds, Way::Back);
+    walking >= SLOWEST || running >= SLOWEST
+}
+
+/// How much somebody walks and how much they run, such as for animations that blend the two. `motion` is seen from the body,
+/// and of the four ways the closest one counts.
+///
+/// Who is slower than walking has less than 1 of that, and who is faster than running more than 1 of the other. Without a
+/// difference between the two, it is half of each.
+pub fn walking_and_running(speeds: &Speeds, motion: Motion) -> [f32; 2] {
+    use std::f32::consts::FRAC_PI_4;
+    let heading = wrapped(motion.direction.z);
+    let (way, part) = match heading {
+        heading if (-FRAC_PI_4..FRAC_PI_4).contains(&heading) => (Way::Forward, heading.cos()),
+        heading if (FRAC_PI_4..3.0 * FRAC_PI_4).contains(&heading) => (Way::Right, heading.sin()),
+        heading if (-3.0 * FRAC_PI_4..-FRAC_PI_4).contains(&heading) => (Way::Left, -heading.sin()),
+        heading => (Way::Back, -heading.cos()),
+    };
+    let speed = motion.speed * part;
+    let Gaits { walking, running, .. } = Gaits::of(speeds, way);
+    if walking >= running {
+        return [0.5; 2];
+    }
+    if speed < walking {
+        [speed / walking, 0.0]
+    } else if speed > running {
+        [0.0, speed / running]
+    } else {
+        let ran = (speed - walking) / (running - walking);
+        [1.0 - ran, ran]
+    }
 }
 
 /// The fastest that somebody turns around each axis at a pace.

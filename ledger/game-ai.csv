@@ -6510,7 +6510,7 @@ address,status,rust_path,note
 0x1409c2a40,ported,f4_ai::faces::lips::pronunciation::Pronunciation::new,crates/f4-oracle/tests/lips.rs::made_up_lines_have_the_same_strengths
 0x1409c2bd0,ported,f4_formats::face::read_emotions,crates/f4-oracle/tests/faces.rs::every_face_can_be_read
 0x1409c2d90,generated,,
-0x1409c2e90,todo,,
+0x1409c2e90,dropped,,signs up parts of early versions; they are `OldPart` here
 0x1409c3110,dropped,,nothing in the executable refers to it
 0x1409c3160,dropped,,nothing in the executable refers to it
 0x1409c31b0,dropped,,nothing in the executable refers to it
@@ -6533,14 +6533,14 @@ address,status,rust_path,note
 0x1409c3810,generated,,
 0x1409c3880,merged,,0x140011910
 0x1409c38a0,merged,,0x140011910
-0x1409c38c0,todo,,
-0x1409c38d0,todo,,
-0x1409c38e0,todo,,
-0x1409c3940,todo,,
-0x1409c39a0,todo,,
-0x1409c39b0,todo,,
-0x1409c39c0,todo,,
-0x1409c39d0,todo,,
+0x1409c38c0,dropped,,"only names the kind of a part, a stage or a message; the kinds are enums here"
+0x1409c38d0,dropped,,"only names the kind of a part, a stage or a message; the kinds are enums here"
+0x1409c38e0,dropped,,"only names the kind of a part, a stage or a message; the kinds are enums here"
+0x1409c3940,dropped,,"only names the kind of a part, a stage or a message; the kinds are enums here"
+0x1409c39a0,dropped,,"only names the kind of a part, a stage or a message; the kinds are enums here"
+0x1409c39b0,dropped,,"only names the kind of a part, a stage or a message; the kinds are enums here"
+0x1409c39c0,ported,f4_ai::movement::controller::saved::Ledger::old_part,untested: read in the C++; no save of this game has such a part any more
+0x1409c39d0,ported,f4_ai::movement::controller::saved::Ledger::old_part,untested: read in the C++; no save of this game has such a part any more
 0x1409c3a80,dropped,,nothing in the executable refers to it
 0x1409c3ae0,dropped,,nothing in the executable refers to it
 0x1409c3bb0,dropped,,nothing in the executable refers to it
@@ -7328,15 +7328,15 @@ address,status,rust_path,note
 0x140d719e0,dropped,,f4_ai::life::water::SwimTraits has it as a field
 0x140d71a00,ported,f4_ai::movement::body::Nature::from,crates/f4-oracle/tests/body_speeds/speeds.rs::races_have_the_same_traits
 0x140d71a20,ported,f4_ai::movement::body::Nature::from,crates/f4-oracle/tests/body_speeds/speeds.rs::races_have_the_same_traits
-0x140d71a40,todo,,
+0x140d71a40,dropped,,gives or sets a field
 0x140d71a60,todo,,
 0x140d71ad0,ported,f4_ai::life::water::SwimTraits::fights_in_water,crates/f4-oracle/tests/life/water.rs::the_same_may_swim
 0x140d71b00,ported,f4_ai::movement::body::Nature::crosses_water,crates/f4-oracle/tests/body_speeds/speeds.rs::races_have_the_same_traits
 0x140d71b30,ported,f4_ai::movement::body::Nature::from,crates/f4-oracle/tests/body_speeds/speeds.rs::races_have_the_same_traits
-0x140d71b50,todo,,
+0x140d71b50,dropped,,gives or sets a field
 0x140d71b70,todo,,
 0x140d71c30,todo,,
-0x140d71c70,todo,,
+0x140d71c70,ported,f4_ai::movement::travel::flight::Flying::can_fly,crates/f4-oracle/tests/actor_travel/flights.rs::people_can_fly_and_are_about_to_land_in_the_same_way
 0x140d71d10,todo,,
 0x140d71d40,todo,,
 0x140d71d80,todo,,
@@ -7368,7 +7368,7 @@ address,status,rust_path,note
 0x140d72c90,todo,,
 0x140d72f00,dropped,,a field of f4_ai::conversation::Person
 0x140d72f20,ported,f4_ai::conversation::parts::Talks::join_scene,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
-0x140d73430,todo,,
+0x140d73430,ported,f4_ai::movement::travel::facing::Head::looks_at,crates/f4-oracle/tests/actor_travel/news.rs::people_look_at_each_other_in_the_same_way
 0x140d73610,ported,f4_gameplay::crime::law::Law::does_favor,crates/f4-oracle/tests/factions.rs::people_have_the_same_opinion_of_the_player
 0x140d73660,ported,f4_gameplay::crime::law::Law::set_favor,crates/f4-oracle/tests/factions.rs::people_have_the_same_opinion_of_the_player
 0x140d736b0,ported,f4_gameplay::crime::law::Law::does_favor,crates/f4-oracle/tests/factions.rs::people_have_the_same_opinion_of_the_player
@@ -7380,7 +7380,7 @@ address,status,rust_path,note
 0x140d73b40,todo,,
 0x140d73b80,todo,,
 0x140d73bd0,dropped,,Gives or keeps a counted pointer to what keeps a ragdoll out of walls; whoever has the ragdoll owns that
-0x140d73bf0,todo,,
+0x140d73bf0,dropped,,does nothing in the original
 0x140d73c00,todo,,
 0x140d73d30,ported,f4_ai::levels::Mind::note_thought,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
 0x140d73d50,ported,f4_gameplay::talking::speaker::Speaker::is_talking,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
@@ -7435,8 +7435,8 @@ address,status,rust_path,note
 0x140d779b0,todo,,
 0x140d77bb0,todo,,
 0x140d77bf0,todo,,
-0x140d77c50,todo,,
-0x140d77fd0,todo,,
+0x140d77c50,ported,f4_ai::movement::travel::leap::Leap::apply,crates/f4-oracle/tests/actor_travel/leaps.rs::people_are_put_to_other_places_in_the_same_way
+0x140d77fd0,ported,f4_ai::movement::travel::on_mesh::Follows::tilt,crates/f4-oracle/tests/actor_travel/meshes.rs::people_far_away_walk_on_meshes_in_the_same_way
 0x140d78200,todo,,
 0x140d78330,ported,f4_ai::life::actor::ActorLife::ask_to_kill,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140d78420,ported,f4_ai::life::dying::ActorLife::finish_death,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
@@ -7570,8 +7570,8 @@ address,status,rust_path,note
 0x140d85e50,ported,f4_ai::packages::old::followers::line_length,crates/f4-oracle/tests/made_packages/followers.rs::the_same_people_come_along
 0x140d85f40,todo,,
 0x140d864d0,dropped,,"f4_ai::values::Sizes has it as a field, and f4_ai::values::Body works it out"
-0x140d86500,todo,,
-0x140d86550,todo,,
+0x140d86500,ported,f4_ai::movement::travel::goer::path_radius,crates/f4-oracle/tests/actor_travel/requests.rs::people_of_all_races_ask_for_the_same_ways
+0x140d86550,dropped,,a product of two fields; `Goer::flight_radius` gets it
 0x140d86590,dropped,,"f4_ai::values::Sizes has it as a field, and f4_ai::values::Body works it out"
 0x140d865d0,dropped,,"f4_ai::values::Sizes has it as a field, and f4_ai::values::Body works it out"
 0x140d86610,dropped,,only passes the call on
@@ -7767,7 +7767,7 @@ address,status,rust_path,note
 0x140d98da0,ported,f4_gameplay::wounds::change::Hurt::ask_for_change,crates/f4-oracle/tests/wounds/falls.rs::people_fall_and_get_up_the_same
 0x140d98de0,todo,,
 0x140d98f10,todo,,
-0x140d99110,todo,,
+0x140d99110,ported,f4_ai::movement::travel::safe_place::Lost::rescue,crates/f4-oracle/tests/actor_travel/places.rs::people_get_to_the_same_safe_places
 0x140d9a020,todo,,
 0x140d9a110,ported,f4_ai::packages::choose::errands::Errands,untested: only reads a field
 0x140d9a130,dropped,,nothing in the executable refers to it
@@ -7954,69 +7954,69 @@ address,status,rust_path,note
 0x140dac2e0,ported,f4_ai::detection::light::Lighting::for_scripts,crates/f4-oracle/tests/detection/others.rs::light
 0x140dac3b0,dropped,,nothing in the executable refers to it
 0x140dac410,ported,f4_gameplay::factions::is_too_close,crates/f4-oracle/tests/factions/possessions.rs::the_same_people_are_too_close
-0x140dac560,todo,,
-0x140dac6c0,todo,,
-0x140dac770,todo,,
-0x140dac8e0,todo,,
-0x140dacb70,todo,,
-0x140dacd80,todo,,
-0x140dacfa0,todo,,
-0x140dad120,todo,,
-0x140dad130,todo,,
-0x140dad140,todo,,
+0x140dac560,ported,f4_ai::movement::travel::flight::Journey::take_off,crates/f4-oracle/tests/actor_travel/requests.rs::people_ask_to_take_off_in_the_same_way
+0x140dac6c0,ported,f4_ai::movement::travel::flight::Journey::is_take_off,crates/f4-oracle/tests/actor_travel/requests.rs::people_ask_to_take_off_in_the_same_way
+0x140dac770,ported,f4_ai::movement::travel::flight::Flying::start,crates/f4-oracle/tests/actor_travel/flights.rs::people_fly_and_land_in_the_same_way
+0x140dac8e0,ported,f4_ai::movement::travel::flight::Flying::stop,crates/f4-oracle/tests/actor_travel/flights.rs::people_fly_and_land_in_the_same_way
+0x140dacb70,ported,f4_ai::movement::travel::flight::Act::perform,crates/f4-oracle/tests/actor_travel/flights.rs::people_act_in_the_air_in_the_same_way
+0x140dacd80,ported,f4_ai::movement::travel::flight::Act::hold,crates/f4-oracle/tests/actor_travel/flights.rs::people_act_in_the_air_in_the_same_way
+0x140dacfa0,ported,f4_ai::movement::travel::flight::Flying::start_hover,crates/f4-oracle/tests/actor_travel/flights.rs::people_fly_and_land_in_the_same_way
+0x140dad120,dropped,,only passes the call on
+0x140dad130,dropped,,only passes the call on
+0x140dad140,ported,f4_ai::movement::travel::flight::Flying::stop_hover,crates/f4-oracle/tests/actor_travel/flights.rs::people_fly_and_land_in_the_same_way
 0x140dad2a0,todo,,
-0x140dad340,todo,,
-0x140dad3c0,todo,,
+0x140dad340,ported,f4_ai::movement::travel::flight::Journey::landing,crates/f4-oracle/tests/actor_travel/flights.rs::people_can_fly_and_are_about_to_land_in_the_same_way
+0x140dad3c0,ported,f4_ai::movement::travel::crash::fall,crates/f4-oracle/tests/actor_travel/places.rs::people_fall_out_of_the_sky_in_the_same_way
 0x140dadae0,todo,,
-0x140dadbf0,todo,,
+0x140dadbf0,dropped,,gives or sets a field
 0x140dadc00,todo,,
-0x140dadd30,todo,,
-0x140dadd70,todo,,
-0x140dadd80,todo,,
+0x140dadd30,dropped,,"makes or frees what only hands orders on to the controller, or frees the controller; values are freed by themselves here"
+0x140dadd70,dropped,,only passes the call on
+0x140dadd80,dropped,,only passes the call on
 0x140dadd90,todo,,
 0x140dadf50,ported,f4_ai::looking::tracking::Tracking::turn_off,crates/f4-oracle/tests/head_tracking.rs::heads_follow_the_same_targets
 0x140dadfb0,todo,,
 0x140dae080,todo,,
-0x140dae240,todo,,
-0x140dae310,todo,,
-0x140dae3f0,todo,,
-0x140dae490,todo,,
+0x140dae240,dropped,,only says where a thing of the game is; a goal is a position and a `Place` here
+0x140dae310,dropped,,hands the question or the order on to the controller; who has that asks `Controller` and its `trip` or `gaze` themselves
+0x140dae3f0,ported,f4_ai::movement::travel::goer::Goer::errand,crates/f4-oracle/tests/actor_travel/requests.rs::people_ask_for_the_same_ways
+0x140dae490,dropped,,only says where a thing of the game is; a goal is a position and a `Place` here
 0x140dae520,dropped,,nothing in the executable refers to it
-0x140dae5e0,todo,,
-0x140dae680,todo,,
+0x140dae5e0,dropped,,only says where a thing of the game is; a goal is a position and a `Place` here
+0x140dae680,dropped,,hands the question or the order on to the controller; who has that asks `Controller` and its `trip` or `gaze` themselves
 0x140dae6b0,dropped,,nothing in the executable refers to it
 0x140dae6e0,dropped,,nothing in the executable refers to it
 0x140dae710,dropped,,nothing in the executable refers to it
 0x140dae740,todo,,
-0x140dae8e0,todo,,
-0x140dae910,todo,,
+0x140dae8e0,dropped,,hands the question or the order on to the controller; who has that asks `Controller` and its `trip` or `gaze` themselves
+0x140dae910,dropped,,hands the question or the order on to the controller; who has that asks `Controller` and its `trip` or `gaze` themselves
 0x140dae940,todo,,
 0x140daea10,todo,,
 0x140daeab0,dropped,,nothing in the executable refers to it
 0x140daeb70,dropped,,nothing in the executable refers to it
 0x140daec10,dropped,,nothing in the executable refers to it
 0x140daecd0,todo,,
-0x140daeda0,todo,,
-0x140daeec0,todo,,
+0x140daeda0,ported,f4_ai::movement::travel::goer::Stopping::of,crates/f4-oracle/tests/actor_travel/requests.rs::people_stop_at_the_same_time
+0x140daeec0,dropped,,hands the question or the order on to the controller; who has that asks `Controller` and its `trip` or `gaze` themselves
 0x140daef10,todo,,
-0x140daef70,todo,,
-0x140daf050,todo,,
-0x140daf160,todo,,
+0x140daef70,ported,f4_ai::movement::travel::goer::Goer::errand,crates/f4-oracle/tests/actor_travel/requests.rs::people_go_as_slowly_for_scripts
+0x140daf050,ported,f4_ai::movement::travel::goer::Goer::errand,crates/f4-oracle/tests/actor_travel/requests.rs::people_go_as_slowly_for_scripts
+0x140daf160,dropped,,only says where a thing of the game is; a goal is a position and a `Place` here
 0x140daf290,todo,,
-0x140daf390,todo,,
+0x140daf390,dropped,,only says where a thing of the game is; a goal is a position and a `Place` here
 0x140daf470,ported,f4_ai::movement::speed::pace::Quickness::of,crates/f4-oracle/tests/body_speeds/paces.rs::races_are_as_quick
 0x140daf5f0,ported,f4_ai::movement::speed::pace::Quickness::of,crates/f4-oracle/tests/body_speeds/paces.rs::races_are_as_quick
-0x140daf770,todo,,
-0x140daf7a0,todo,,
-0x140daf7c0,todo,,
-0x140daf7e0,todo,,
-0x140daf800,todo,,
-0x140daf820,todo,,
+0x140daf770,dropped,,only passes the call on
+0x140daf7a0,dropped,,hands the question or the order on to the controller; who has that asks `Controller` and its `trip` or `gaze` themselves
+0x140daf7c0,dropped,,hands the question or the order on to the controller; who has that asks `Controller` and its `trip` or `gaze` themselves
+0x140daf7e0,dropped,,hands the question or the order on to the controller; who has that asks `Controller` and its `trip` or `gaze` themselves
+0x140daf800,dropped,,hands the question or the order on to the controller; who has that asks `Controller` and its `trip` or `gaze` themselves
+0x140daf820,dropped,,hands the question or the order on to the controller; who has that asks `Controller` and its `trip` or `gaze` themselves
 0x140daf840,generated,,
-0x140daf860,todo,,
-0x140daf880,todo,,
-0x140daf8c0,todo,,
-0x140daf9c0,todo,,
+0x140daf860,dropped,,hands the question or the order on to the controller; who has that asks `Controller` and its `trip` or `gaze` themselves
+0x140daf880,dropped,,hands the question or the order on to the controller; who has that asks `Controller` and its `trip` or `gaze` themselves
+0x140daf8c0,ported,f4_ai::movement::travel::spot::is_over_water,crates/f4-oracle/tests/actor_travel/places.rs::people_are_on_the_same_kinds_of_triangles
+0x140daf9c0,ported,f4_ai::movement::travel::spot::is_too_narrow,crates/f4-oracle/tests/actor_travel/places.rs::people_are_on_the_same_kinds_of_triangles
 0x140dafad0,todo,,
 0x140dafb20,todo,,
 0x140dafb70,todo,,
@@ -8031,10 +8031,10 @@ address,status,rust_path,note
 0x140db01c0,ported,f4_ai::movement::speed::way,crates/f4-oracle/tests/body_speeds/speeds.rs::people_of_all_races_are_as_fast
 0x140db0240,todo,,
 0x140db02a0,dropped,,"does nothing, or always says no"
-0x140db02b0,todo,,
+0x140db02b0,dropped,,hands the question or the order on to the controller; who has that asks `Controller` and its `trip` or `gaze` themselves
 0x140db0320,dropped,,nothing in the executable refers to it
-0x140db03e0,todo,,
-0x140db0410,todo,,
+0x140db03e0,dropped,,hands the question or the order on to the controller; who has that asks `Controller` and its `trip` or `gaze` themselves
+0x140db0410,dropped,,hands the question or the order on to the controller; who has that asks `Controller` and its `trip` or `gaze` themselves
 0x140db0440,dropped,,nothing in the executable refers to it
 0x140db0490,generated,,
 0x140db04b0,dropped,,nothing in the executable refers to it
@@ -8052,26 +8052,26 @@ address,status,rust_path,note
 0x140db0da0,ported,f4_ai::movement::body::height::eye_level,crates/f4-oracle/tests/body_speeds/heights.rs::people_are_as_high
 0x140db0e90,todo,,
 0x140db0f00,todo,,
-0x140db0f40,todo,,
+0x140db0f40,dropped,,a table of what an actor does with each kind of message; whoever gets a `Message` matches the enum here
 0x140db0f70,generated,,
-0x140db0fc0,todo,,
-0x140db1240,todo,,
+0x140db0fc0,ported,f4_ai::movement::travel::leap::warp,crates/f4-oracle/tests/actor_travel/leaps.rs::people_warp_with_the_same_others
+0x140db1240,ported,f4_ai::movement::travel::doors::AtDoor::go_through,crates/f4-oracle/tests/actor_travel/news.rs::people_go_through_doors_in_the_same_way
 0x140db14b0,todo,,
 0x140db14e0,todo,,
-0x140db1730,todo,,
-0x140db1a00,todo,,
+0x140db1730,ported,f4_ai::movement::travel::news::Collision::stumble,crates/f4-oracle/tests/actor_travel/news.rs::people_run_into_each_other_in_the_same_way
+0x140db1a00,ported,f4_ai::movement::travel::news::NewPath::deeds,crates/f4-oracle/tests/actor_travel/news.rs::new_paths_have_the_same_consequences
 0x140db1d90,todo,,
-0x140db1db0,todo,,
-0x140db1f10,todo,,
-0x140db1f70,todo,,
-0x140db2280,todo,,
-0x140db22b0,todo,,
-0x140db22d0,todo,,
-0x140db2370,todo,,
+0x140db1db0,ported,f4_ai::movement::travel::flight::Flying::arrive,crates/f4-oracle/tests/actor_travel/flights.rs::people_arrive_in_the_same_way
+0x140db1f10,dropped,,hands the question or the order on to the controller; who has that asks `Controller` and its `trip` or `gaze` themselves
+0x140db1f70,ported,f4_ai::movement::travel::news::LegSignal::of,crates/f4-oracle/tests/actor_travel/news.rs::legs_change_their_direction_in_the_same_way
+0x140db2280,dropped,,hands the question or the order on to the controller; who has that asks `Controller` and its `trip` or `gaze` themselves
+0x140db22b0,dropped,,only passes the call on
+0x140db22d0,ported,f4_ai::movement::travel::doors::fades_before,crates/f4-oracle/tests/actor_travel/news.rs::people_go_through_doors_in_the_same_way
+0x140db2370,dropped,,"each `Message` is handled by itself, in their order"
 0x140db23d0,dropped,,nothing in the executable refers to it
 0x140db2430,dropped,,"a message to somebody, which is a call here"
-0x140db2460,todo,,
-0x140db2480,todo,,
+0x140db2460,dropped,,a table of what an actor does with each kind of message; whoever gets a `Message` matches the enum here
+0x140db2480,ported,f4_ai::movement::travel::goer::Goer::errand_at,crates/f4-oracle/tests/actor_travel/requests.rs::people_go_as_slowly_for_scripts
 0x140db2770,todo,,
 0x140db27b0,ported,f4_ai::life::killing::ActorLife::kill,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140db47e0,todo,,
@@ -8135,7 +8135,7 @@ address,status,rust_path,note
 0x140db7fa0,dropped,,nothing in the executable refers to it
 0x140db8000,ported,f4_ai::movement::speed::Hindrances::change,crates/f4-oracle/tests/body_speeds/speeds.rs::people_of_all_races_are_as_fast
 0x140db80d0,todo,,
-0x140db8230,todo,,
+0x140db8230,ported,f4_ai::movement::travel::flight::Flying::change,crates/f4-oracle/tests/actor_travel/flights.rs::people_fly_and_land_in_the_same_way
 0x140db8440,dropped,,reads or sets one variable of the animations
 0x140db8460,dropped,,reads or sets one variable of the animations
 0x140db84a0,todo,,
@@ -8143,7 +8143,7 @@ address,status,rust_path,note
 0x140db86a0,dropped,,reads or sets one variable of the animations
 0x140db86e0,todo,,
 0x140db8730,ported,f4_ai::movement::speed::pace::is_turning,crates/f4-oracle/tests/body_speeds/paces.rs::turning_begins_at_the_same_speed
-0x140db8790,todo,,
+0x140db8790,dropped,,hands the question or the order on to the controller; who has that asks `Controller` and its `trip` or `gaze` themselves
 0x140db87e0,todo,,
 0x140db8820,ported,f4_ai::movement::body::course::Course::own_speed,crates/f4-oracle/tests/body_speeds/courses.rs::courses_follow_from_the_same_ways
 0x140db8860,dropped,,f4_ai::movement::body::course::Course has it as a field
@@ -8167,7 +8167,7 @@ address,status,rust_path,note
 0x140db91f0,todo,,
 0x140db9230,dropped,,nothing in the executable refers to it
 0x140db9270,ported,f4_ai::movement::body::Nature::is_avoided,crates/f4-oracle/tests/body_speeds/falls.rs::people_fall_at_the_same_time
-0x140db92f0,todo,,
+0x140db92f0,ported,f4_ai::movement::travel::flight::Flying::is_in_the_way,crates/f4-oracle/tests/actor_travel/flights.rs::people_can_fly_and_are_about_to_land_in_the_same_way
 0x140db9360,todo,,
 0x140db93b0,todo,,
 0x140db94f0,ported,f4_ai::faces::archetype_emotions,crates/f4-oracle/tests/faces_move/faces.rs::emotions_fit_the_archetype
@@ -8226,8 +8226,8 @@ address,status,rust_path,note
 0x140dc15f0,ported,f4_ai::looking::tracking::Tracking::track,crates/f4-oracle/tests/head_tracking.rs::heads_follow_the_same_targets
 0x140dc2180,ported,f4_ai::looking::candidates::best_target,crates/f4-oracle/tests/faces_move/judging.rs::the_same_one_is_worth_most
 0x140dc2420,ported,f4_ai::looking::candidates::HeadTracking::reach,crates/f4-oracle/tests/faces_move/judging.rs::the_same_heads_turn
-0x140dc24e0,todo,,
-0x140dc2570,todo,,
+0x140dc24e0,dropped,,"makes or frees what only hands orders on to the controller, or frees the controller; values are freed by themselves here"
+0x140dc2570,dropped,,"makes or frees what only hands orders on to the controller, or frees the controller; values are freed by themselves here"
 0x140dc25b0,todo,,
 0x140dc2850,ported,f4_ai::combat::actor::status::Bumped::response,crates/f4-oracle/tests/fighters/status.rs::people_make_way_the_same
 0x140dc2980,todo,,
@@ -8248,7 +8248,7 @@ address,status,rust_path,note
 0x140dc33d0,todo,,
 0x140dc3410,dropped,,adds f4_ai::movement::body::height::Heights::looked_at to the place of the feet
 0x140dc3450,ported,f4_ai::movement::body::height::Heights::looked_at,crates/f4-oracle/tests/body_speeds/heights.rs::people_are_as_high
-0x140dc3530,todo,,
+0x140dc3530,ported,f4_ai::movement::travel::goer::path_radius,crates/f4-oracle/tests/actor_travel/requests.rs::people_of_all_races_ask_for_the_same_ways
 0x140dc3590,ported,f4_ai::movement::speed::pace::Quickness::of,crates/f4-oracle/tests/body_speeds/paces.rs::races_are_as_quick
 0x140dc36a0,dropped,,gives or sets a field
 0x140dc36b0,dropped,,"f4_ai::values::Sizes has it as a field, and f4_ai::values::Body works it out"
@@ -8259,12 +8259,12 @@ address,status,rust_path,note
 0x140dc3890,todo,,
 0x140dc38c0,todo,,
 0x140dc3910,ported,f4_ai::movement::body::angles::Steering::is_fixed,crates/f4-oracle/tests/body_speeds/angles.rs::people_stand_in_the_same_way
-0x140dc3990,todo,,
+0x140dc3990,ported,f4_ai::movement::travel::goer::renew,crates/f4-oracle/tests/actor_travel/requests.rs::people_ask_again_in_the_same_way
 0x140dc3a30,todo,,
 0x140dc3af0,todo,,
 0x140dc3b10,todo,,
 0x140dc3bf0,todo,,
-0x140dc3cb0,todo,,
+0x140dc3cb0,dropped,,gives or sets a field
 0x140dc3cd0,ported,f4_ai::movement::speed::Hindrances::change,crates/f4-oracle/tests/body_speeds/speeds.rs::people_of_all_races_are_as_fast
 0x140dc3e90,ported,f4_gameplay::factions::Member::factions,crates/f4-oracle/tests/factions.rs::people_are_in_the_same_factions
 0x140dc3ef0,todo,,
@@ -8291,12 +8291,12 @@ address,status,rust_path,note
 0x140dc4870,todo,,
 0x140dc48b0,todo,,
 0x140dc4940,todo,,
-0x140dc49b0,todo,,
+0x140dc49b0,dropped,,does nothing in the original
 0x140dc49c0,todo,,
 0x140dc4c10,todo,,
 0x140dc4f30,todo,,
-0x140dc5130,todo,,
-0x140dc5320,todo,,
+0x140dc5130,ported,f4_ai::movement::travel::goer::anew,crates/f4-oracle/tests/actor_travel/requests.rs::people_ask_again_in_the_same_way
+0x140dc5320,ported,f4_ai::movement::travel::flight::Flying::arrive,crates/f4-oracle/tests/actor_travel/flights.rs::people_arrive_in_the_same_way
 0x140dc55c0,dropped,,nothing in the executable refers to it
 0x140dc5620,todo,,
 0x140dc5780,todo,,
@@ -8380,7 +8380,7 @@ address,status,rust_path,note
 0x140dc82d0,ported,f4_ai::movement::body::place::way_in_world,crates/f4-oracle/tests/body_speeds/places.rs::ways_lead_in_the_same_direction
 0x140dc8410,todo,,
 0x140dc84f0,todo,,
-0x140dc85a0,todo,,
+0x140dc85a0,ported,f4_ai::movement::travel::on_mesh::step,crates/f4-oracle/tests/actor_travel/meshes.rs::people_far_away_walk_on_meshes_in_the_same_way
 0x140dc8e80,dropped,,nothing in the executable refers to it
 0x140dc8ed0,todo,,
 0x140dc8fe0,dropped,,nothing in the executable refers to it
@@ -8429,11 +8429,11 @@ address,status,rust_path,note
 0x140dcb850,dropped,,nothing in the executable refers to it
 0x140dcb920,ported,f4_ai::detection::survey::Surveyor::survey,crates/f4-oracle/tests/detection/people.rs::looks
 0x140dcc830,ported,f4_ai::detection::look::Looker::notice_projectiles,crates/f4-oracle/tests/detection/people.rs::looks
-0x140dccb90,todo,,
-0x140dccc50,todo,,
+0x140dccb90,ported,f4_ai::movement::travel::flight::Flying::arrive,crates/f4-oracle/tests/actor_travel/flights.rs::people_arrive_in_the_same_way
+0x140dccc50,ported,f4_ai::movement::travel::flight::Flying::arrive,crates/f4-oracle/tests/actor_travel/flights.rs::people_arrive_in_the_same_way
 0x140dccd10,dropped,,nothing in the executable refers to it
 0x140dccda0,dropped,,nothing in the executable refers to it
-0x140dcce40,todo,,
+0x140dcce40,ported,f4_ai::movement::travel::leap::warp,crates/f4-oracle/tests/actor_travel/leaps.rs::people_warp_with_the_same_others
 0x140dccf70,ported,f4_ai::movement::body::angles::quarter,crates/f4-oracle/tests/body_speeds/angles.rs::directions_are_in_the_same_quarter
 0x140dccfe0,ported,f4_ai::movement::body::fall::Falls::harm,crates/f4-oracle/tests/body_speeds/falls.rs::falls_cost_the_same
 0x140dcd0d0,dropped,,nothing that the game calls leads to it
@@ -8828,19 +8828,19 @@ address,status,rust_path,note
 0x140ddbe10,merged,,0x1408a5b50
 0x140ddc000,merged,,0x1408a5b50
 0x140ddc1f0,dropped,,events are told at once and not queued
-0x140ddc310,todo,,
-0x140ddc470,todo,,
+0x140ddc310,dropped,,a table of what an actor does with each kind of message; whoever gets a `Message` matches the enum here
+0x140ddc470,dropped,,a table of what an actor does with each kind of message; whoever gets a `Message` matches the enum here
 0x140ddc5a0,merged,,0x140ddc470
 0x140ddc6d0,merged,,0x140ddc470
 0x140ddc800,merged,,0x140ddc470
 0x140ddc930,merged,,0x140ddc470
 0x140ddca60,merged,,0x140ddc470
-0x140ddcb90,todo,,
-0x140ddcce0,todo,,
-0x140ddce30,todo,,
+0x140ddcb90,dropped,,a table of what an actor does with each kind of message; whoever gets a `Message` matches the enum here
+0x140ddcce0,dropped,,a table of what an actor does with each kind of message; whoever gets a `Message` matches the enum here
+0x140ddce30,dropped,,a table of what an actor does with each kind of message; whoever gets a `Message` matches the enum here
 0x140ddcf80,merged,,0x140ddc470
 0x140ddd0b0,merged,,0x140ddc470
-0x140ddd1e0,todo,,
+0x140ddd1e0,dropped,,a table of what an actor does with each kind of message; whoever gets a `Message` matches the enum here
 0x140ddd330,merged,,0x140ddc470
 0x140ddd460,merged,,0x140ddc470
 0x140ddd590,todo,,
@@ -8866,19 +8866,19 @@ address,status,rust_path,note
 0x140dde780,todo,,
 0x140dde860,todo,,
 0x140dde9b0,dropped,,nothing in the executable refers to it
-0x140ddea40,todo,,
-0x140ddeb90,todo,,
+0x140ddea40,dropped,,a table of what an actor does with each kind of message; whoever gets a `Message` matches the enum here
+0x140ddeb90,dropped,,a table of what an actor does with each kind of message; whoever gets a `Message` matches the enum here
 0x140ddecb0,merged,,0x140ddeb90
 0x140ddedd0,merged,,0x140ddeb90
 0x140ddeef0,merged,,0x140ddeb90
 0x140ddf010,merged,,0x140ddeb90
 0x140ddf130,merged,,0x140ddeb90
-0x140ddf250,todo,,
-0x140ddf390,todo,,
-0x140ddf4d0,todo,,
+0x140ddf250,dropped,,a table of what an actor does with each kind of message; whoever gets a `Message` matches the enum here
+0x140ddf390,dropped,,a table of what an actor does with each kind of message; whoever gets a `Message` matches the enum here
+0x140ddf4d0,dropped,,a table of what an actor does with each kind of message; whoever gets a `Message` matches the enum here
 0x140ddf610,merged,,0x140ddeb90
 0x140ddf730,merged,,0x140ddeb90
-0x140ddf850,todo,,
+0x140ddf850,dropped,,a table of what an actor does with each kind of message; whoever gets a `Message` matches the enum here
 0x140ddf990,merged,,0x140ddeb90
 0x140ddfab0,merged,,0x140ddeb90
 0x140ddfbd0,todo,,
@@ -8954,7 +8954,7 @@ address,status,rust_path,note
 0x140de1530,dropped,,nothing in the executable refers to it
 0x140de1590,dropped,,nothing in the executable refers to it
 0x140de1670,dropped,,nothing in the executable refers to it
-0x140de1700,todo,,
+0x140de1700,generated,,
 0x140de1790,dropped,,nothing in the executable refers to it
 0x140de17b0,dropped,,nothing in the executable refers to it
 0x140de17c0,dropped,,nothing in the executable refers to it
@@ -8971,7 +8971,7 @@ address,status,rust_path,note
 0x140de1d70,dropped,,nothing in the executable refers to it
 0x140de1db0,dropped,,nothing in the executable refers to it
 0x140de1eb0,generated,,
-0x140de1f80,todo,,
+0x140de1f80,dropped,,a table of what an actor does with each kind of message; whoever gets a `Message` matches the enum here
 0x140de2200,generated,,
 0x140de22e0,dropped,,nothing in the executable refers to it
 0x140de22f0,dropped,,nothing in the executable refers to it
@@ -9055,7 +9055,7 @@ address,status,rust_path,note
 0x140de4ff0,generated,,
 0x140de5030,dropped,,nothing in the executable refers to it
 0x140de5070,dropped,,nothing in the executable refers to it
-0x140de5890,todo,,
+0x140de5890,dropped,,a table of what an actor does with each kind of message; whoever gets a `Message` matches the enum here
 0x140de58b0,merged,,0x140de5890
 0x140de58d0,merged,,0x140de5890
 0x140de58f0,merged,,0x140de5890
@@ -9418,7 +9418,7 @@ address,status,rust_path,note
 0x140def140,todo,,
 0x140def180,merged,,0x140def140
 0x140def1c0,todo,,
-0x140def220,todo,,
+0x140def220,dropped,,a table of what an actor does with each kind of message; whoever gets a `Message` matches the enum here
 0x140def2e0,dropped,,nothing in the executable refers to it
 0x140def4f0,dropped,,nothing in the executable refers to it
 0x140def510,dropped,,nothing in the executable refers to it
@@ -11307,7 +11307,7 @@ address,status,rust_path,note
 0x140e48600,ported,f4_gameplay::wounds::state::Wounds::pass,crates/f4-oracle/tests/wounds/plain.rs::timers_run_out_the_same
 0x140e48620,ported,f4_gameplay::wounds::state::Wounds::pass,crates/f4-oracle/tests/wounds/plain.rs::timers_run_out_the_same
 0x140e48640,dropped,,nothing in the executable refers to it
-0x140e48660,todo,,
+0x140e48660,dropped,,gives or sets a field
 0x140e48680,dropped,,"a field of conversation::Talk, Near or Talks"
 0x140e486c0,dropped,,"a field of conversation::Talk, Near or Talks"
 0x140e486e0,todo,,
@@ -11319,18 +11319,18 @@ address,status,rust_path,note
 0x140e48940,todo,,
 0x140e48a50,todo,,
 0x140e48c30,todo,,
-0x140e48d90,todo,,
+0x140e48d90,dropped,,gives or sets a field
 0x140e48db0,dropped,,nothing in the executable refers to it
-0x140e48dd0,todo,,
-0x140e48df0,todo,,
-0x140e48e10,todo,,
+0x140e48dd0,dropped,,gives or sets a field
+0x140e48df0,dropped,,gives or sets a field
+0x140e48e10,dropped,,gives or sets a field
 0x140e48e30,dropped,,nothing in the executable refers to it
 0x140e48e50,todo,,
-0x140e48e90,todo,,
-0x140e48eb0,todo,,
-0x140e49230,todo,,
-0x140e492d0,todo,,
-0x140e492f0,todo,,
+0x140e48e90,dropped,,gives or sets a field
+0x140e48eb0,ported,f4_ai::movement::travel::spot::KnownSpot::get,crates/f4-oracle/tests/actor_travel/places.rs::people_stand_on_the_same_triangles
+0x140e49230,ported,f4_ai::movement::travel::spot::KnownSpot::forget,crates/f4-oracle/tests/actor_travel/places.rs::people_stand_on_the_same_triangles
+0x140e492d0,dropped,,gives or sets a field
+0x140e492f0,dropped,,gives or sets a field
 0x140e49310,dropped,,what was steered is given to animations by f4_ai::movement::body::course::Passed
 0x140e49390,dropped,,what was steered is given to animations by f4_ai::movement::body::course::Passed
 0x140e49400,todo,,
@@ -13028,7 +13028,7 @@ address,status,rust_path,note
 0x140ec1d50,todo,,
 0x140ec1e10,todo,,
 0x140ec1e50,todo,,
-0x140ec1e70,todo,,
+0x140ec1e70,ported,f4_ai::movement::travel::news::is_too_far_to_sit,crates/f4-oracle/tests/actor_travel/news.rs::the_player_gives_up_the_same_ways_to_furniture
 0x140ec1f40,ported,f4_gameplay::progress::level::Progress::experience_changed,crates/f4-oracle/tests/progress.rs::deeds_and_choices_lead_to_the_same_player
 0x140ec2130,todo,,
 0x140ec2180,todo,,
@@ -14747,7 +14747,7 @@ address,status,rust_path,note
 0x140f097d0,ported,f4_ai::levels::Levels::ask_for_change,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
 0x140f09940,ported,f4_ai::levels::Levels::stop_waiting,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
 0x140f09a60,dropped,,nothing in the executable refers to it
-0x140f09ad0,todo,,
+0x140f09ad0,ported,f4_ai::movement::travel::jail::Companion::order,crates/f4-oracle/tests/actor_travel/leaps.rs::companions_go_to_jail_in_the_same_way
 0x140f09e60,todo,,
 0x140f0a0e0,ported,f4_ai::extra::left_behind,crates/f4-oracle/tests/plugin_world/life.rs::people_around_the_player_do_the_same
 0x140f0a200,todo,,
@@ -14822,7 +14822,7 @@ address,status,rust_path,note
 0x140f10a20,ported,f4_ai::lists::nearby::closest,crates/f4-oracle/tests/levels/small.rs::the_same_people_are_near
 0x140f10a50,ported,f4_ai::lists::nearby::within,crates/f4-oracle/tests/levels/small.rs::the_same_people_are_near
 0x140f10af0,ported,f4_world::references::References::actor,crates/f4-oracle/tests/plugin_world/things.rs::people_are_found_by_the_same_number
-0x140f10b50,todo,,
+0x140f10b50,dropped,,finds the controller of an actor by their form and calls a helper with it; whoever has the key does it
 0x140f10bf0,dropped,,nothing in the executable refers to it
 0x140f10c20,todo,,
 0x140f10d10,todo,,
@@ -14949,7 +14949,7 @@ address,status,rust_path,note
 0x140f17d90,dropped,,nothing in the executable refers to it
 0x140f17e70,dropped,,nothing in the executable refers to it
 0x140f18070,dropped,,nothing in the executable refers to it
-0x140f18090,todo,,
+0x140f18090,dropped,,a queue for several threads without locks; whoever collects messages has a `Vec`
 0x140f18260,dropped,,nothing in the executable refers to it
 0x140f182b0,dropped,,nothing in the executable refers to it
 0x140f18400,ported,f4_ai::levels::turns::Levels::find_place_in_low,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
@@ -14976,7 +14976,7 @@ address,status,rust_path,note
 0x140f192b0,dropped,,nothing in the executable refers to it
 0x140f192f0,dropped,,nothing in the executable refers to it
 0x140f19350,dropped,,nothing in the executable refers to it
-0x140f193e0,todo,,
+0x140f193e0,dropped,,finds the controller of an actor by their form and calls a helper with it; whoever has the key does it
 0x140f193f0,dropped,,nothing in the executable refers to it
 0x140f19450,todo,,
 0x140f19540,dropped,,nothing in the executable refers to it
@@ -15028,7 +15028,7 @@ address,status,rust_path,note
 0x140f1aa10,generated,,
 0x140f1ab10,generated,,
 0x140f1abb0,todo,,
-0x140f1abe0,todo,,
+0x140f1abe0,dropped,,finds the controller of an actor by their form and calls a helper with it; whoever has the key does it
 0x140f1abf0,dropped,,nothing in the executable refers to it
 0x140f1ac00,dropped,,nothing in the executable refers to it
 0x140f1ac10,dropped,,nothing in the executable refers to it
@@ -15158,44 +15158,44 @@ address,status,rust_path,note
 0x140f1ecf0,merged,,0x140717620
 0x140f1ed30,todo,,
 0x140f1ed50,dropped,,nothing in the executable refers to it
-0x140f1ed70,todo,,
-0x140f1ee00,todo,,
-0x140f1f050,todo,,
-0x140f1f0d0,todo,,
-0x140f1f270,todo,,
+0x140f1ed70,dropped,,hands the question or the order on to the controller; who has that asks `Controller` and its `trip` or `gaze` themselves
+0x140f1ee00,ported,f4_ai::movement::travel::goer::Goer::errand,crates/f4-oracle/tests/actor_travel/requests.rs::people_ask_for_the_same_ways
+0x140f1f050,dropped,,only says where a thing of the game is; a goal is a position and a `Place` here
+0x140f1f0d0,ported,f4_ai::movement::travel::goer::Goer::errand,crates/f4-oracle/tests/actor_travel/requests.rs::people_ask_for_the_same_ways
+0x140f1f270,dropped,,only says where a thing of the game is; a goal is a position and a `Place` here
 0x140f1f300,todo,,
-0x140f1f3c0,todo,,
-0x140f1f460,todo,,
-0x140f1f820,todo,,
+0x140f1f3c0,dropped,,hands the question or the order on to the controller; who has that asks `Controller` and its `trip` or `gaze` themselves
+0x140f1f460,ported,f4_ai::movement::travel::goer::Goer::halt,crates/f4-oracle/tests/actor_travel/requests.rs::people_stop_in_the_same_way
+0x140f1f820,dropped,,hands the question or the order on to the controller; who has that asks `Controller` and its `trip` or `gaze` themselves
 0x140f1f890,todo,,
 0x140f1f920,todo,,
 0x140f1fa10,todo,,
-0x140f1fb40,todo,,
-0x140f1fbc0,todo,,
+0x140f1fb40,dropped,,hands the question or the order on to the controller; who has that asks `Controller` and its `trip` or `gaze` themselves
+0x140f1fbc0,dropped,,hands the question or the order on to the controller; who has that asks `Controller` and its `trip` or `gaze` themselves
 0x140f1fc80,todo,,
 0x140f1ff70,todo,,
 0x140f20350,todo,,
 0x140f20650,todo,,
-0x140f20970,todo,,
-0x140f209f0,todo,,
+0x140f20970,dropped,,hands the question or the order on to the controller; who has that asks `Controller` and its `trip` or `gaze` themselves
+0x140f209f0,dropped,,hands the question or the order on to the controller; who has that asks `Controller` and its `trip` or `gaze` themselves
 0x140f20a70,todo,,
 0x140f20ba0,todo,,
-0x140f20cf0,todo,,
-0x140f20d70,todo,,
+0x140f20cf0,dropped,,hands the question or the order on to the controller; who has that asks `Controller` and its `trip` or `gaze` themselves
+0x140f20d70,dropped,,hands the question or the order on to the controller; who has that asks `Controller` and its `trip` or `gaze` themselves
 0x140f20df0,todo,,
-0x140f20ee0,todo,,
-0x140f20f60,todo,,
-0x140f21050,todo,,
+0x140f20ee0,dropped,,hands the question or the order on to the controller; who has that asks `Controller` and its `trip` or `gaze` themselves
+0x140f20f60,dropped,,hands the question or the order on to the controller; who has that asks `Controller` and its `trip` or `gaze` themselves
+0x140f21050,dropped,,hands the question or the order on to the controller; who has that asks `Controller` and its `trip` or `gaze` themselves
 0x140f21130,todo,,
 0x140f21240,todo,,
 0x140f213a0,todo,,
 0x140f214a0,todo,,
-0x140f21660,todo,,
+0x140f21660,dropped,,hands the question or the order on to the controller; who has that asks `Controller` and its `trip` or `gaze` themselves
 0x140f21710,dropped,,nothing in the executable refers to it
 0x140f217c0,dropped,,nothing in the executable refers to it
 0x140f21870,dropped,,nothing in the executable refers to it
 0x140f21920,dropped,,nothing in the executable refers to it
-0x140f219a0,todo,,
+0x140f219a0,ported,f4_ai::movement::travel::goer::Goer::errand,crates/f4-oracle/tests/actor_travel/requests.rs::people_go_as_slowly_for_scripts
 0x140f21f20,todo,,
 0x140f22c70,dropped,,nothing in the executable refers to it
 0x140f22ca0,dropped,,nothing in the executable refers to it
@@ -15310,81 +15310,81 @@ address,status,rust_path,note
 0x140f27380,dropped,,nothing in the executable refers to it
 0x140f27460,merged,,0x140008400
 0x140f274b0,dropped,,nothing in the executable refers to it
-0x140f27500,todo,,
-0x140f27610,todo,,
-0x140f27850,todo,,
+0x140f27500,generated,,
+0x140f27610,generated,,
+0x140f27850,dropped,,gives the parts names by which they are found; each is a field here
 0x140f27aa0,todo,,
 0x140f27f00,todo,,
-0x140f28070,todo,,
+0x140f28070,ported,f4_ai::movement::controller::Controller::play,"untested: keeps what is to play, and posts it as a message; the message is compared in messages_are_saved_in_the_same_way"
 0x140f28150,todo,,
-0x140f28260,todo,,
-0x140f28300,todo,,
-0x140f28340,todo,,
+0x140f28260,ported,f4_ai::movement::controller::Controller::forget_idle,"untested: takes back a file that is still loaded, which is for whoever loads it, and forgets two fields"
+0x140f28300,dropped,,gives back whether an animation waits: `Controller::waits_for`
+0x140f28340,dropped,,asks the actor; that comes in as `plays_idle`
 0x140f28370,todo,,
-0x140f285a0,todo,,
-0x140f28620,todo,,
-0x140f28690,todo,,
-0x140f28710,todo,,
-0x140f287d0,todo,,
-0x140f28870,todo,,
-0x140f28a30,todo,,
-0x140f28aa0,todo,,
-0x140f28b50,todo,,
-0x140f28b70,todo,,
-0x140f28b90,todo,,
-0x140f28bb0,todo,,
+0x140f285a0,dropped,,"hands on to the part that sprints, which is a field here"
+0x140f28620,dropped,,"hands on to the part that sprints, which is a field here"
+0x140f28690,dropped,,"hands on to the part that sprints, which is a field here"
+0x140f28710,ported,f4_ai::movement::controller::Controller::come_near,crates/f4-oracle/tests/walker_parts/walks.rs::people_fly_and_travel_in_the_same_way
+0x140f287d0,ported,f4_ai::movement::controller::Controller::go_away,crates/f4-oracle/tests/walker_parts/walks.rs::people_fly_and_travel_in_the_same_way
+0x140f28870,ported,f4_ai::movement::controller::modes::Modes::drive,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f28a30,ported,f4_ai::movement::controller::modes::Modes::drive,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f28aa0,ported,f4_ai::movement::controller::modes::Modes::drive,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f28b50,dropped,,gives back who moves somebody; that is `Controller::modes` here
+0x140f28b70,dropped,,gives back who moves somebody; that is `Controller::modes` here
+0x140f28b90,dropped,,gives back who moves somebody; that is `Controller::modes` here
+0x140f28bb0,dropped,,gives back who moves somebody; that is `Controller::modes` here
 0x140f28be0,todo,,
 0x140f28c00,todo,,
-0x140f28c40,todo,,
-0x140f28ce0,todo,,
-0x140f28d80,todo,,
-0x140f28da0,todo,,
-0x140f28db0,todo,,
-0x140f28e20,todo,,
-0x140f28eb0,todo,,
-0x140f29510,todo,,
-0x140f29870,todo,,
-0x140f298f0,todo,,
+0x140f28c40,ported,f4_ai::movement::controller::modes::Modes::set_played,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f28ce0,ported,f4_ai::movement::controller::modes::Modes::set_played,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f28d80,dropped,,gives back who moves somebody; that is `Controller::modes` here
+0x140f28da0,dropped,,gives back who moves somebody; that is `Controller::modes` here
+0x140f28db0,ported,f4_ai::movement::controller::modes::Modes::drive,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f28e20,ported,f4_ai::movement::controller::Controller::set_flying,crates/f4-oracle/tests/walker_parts/walks.rs::people_fly_and_travel_in_the_same_way
+0x140f28eb0,ported,f4_ai::movement::controller::saved::Controller::save,crates/f4-oracle/tests/walker_parts/saves.rs::controllers_are_saved_in_the_same_way
+0x140f29510,ported,f4_ai::movement::controller::saved::Controller::load,crates/f4-oracle/tests/walker_parts/saves.rs::controllers_are_saved_in_the_same_way
+0x140f29870,ported,f4_ai::movement::controller::saved::Controller::load,crates/f4-oracle/tests/walker_parts/saves.rs::controllers_are_saved_in_the_same_way
+0x140f298f0,ported,f4_ai::movement::controller::messages::Mailbox::deliver,crates/f4-oracle/tests/walker_parts/saves.rs::messages_are_saved_in_the_same_way
 0x140f29c90,dropped,,nothing in the executable refers to it
 0x140f29d80,dropped,,nothing in the executable refers to it
-0x140f29e10,todo,,
-0x140f29e90,todo,,
-0x140f29f10,todo,,
-0x140f29f90,todo,,
-0x140f2a010,todo,,
-0x140f2a0a0,todo,,
-0x140f2a130,todo,,
-0x140f2a1c0,todo,,
-0x140f2a280,todo,,
-0x140f2a300,todo,,
-0x140f2a380,todo,,
-0x140f2a400,todo,,
-0x140f2a480,todo,,
-0x140f2a540,todo,,
-0x140f2a5d0,todo,,
-0x140f2a600,todo,,
-0x140f2a630,todo,,
-0x140f2a700,todo,,
-0x140f2a760,todo,,
+0x140f29e10,ported,f4_ai::movement::controller::Controller::set_forced,crates/f4-oracle/tests/walker_parts/walks.rs::others_move_people_in_the_same_way
+0x140f29e90,ported,f4_ai::movement::controller::Controller::set_forced,crates/f4-oracle/tests/walker_parts/walks.rs::others_move_people_in_the_same_way
+0x140f29f10,ported,f4_ai::movement::controller::Controller::set_forced,crates/f4-oracle/tests/walker_parts/walks.rs::others_move_people_in_the_same_way
+0x140f29f90,ported,f4_ai::movement::controller::Controller::set_forced,crates/f4-oracle/tests/walker_parts/walks.rs::others_move_people_in_the_same_way
+0x140f2a010,ported,f4_ai::movement::controller::Controller::set_forced,crates/f4-oracle/tests/walker_parts/walks.rs::others_move_people_in_the_same_way
+0x140f2a0a0,ported,f4_ai::movement::controller::Controller::set_forced,crates/f4-oracle/tests/walker_parts/walks.rs::others_move_people_in_the_same_way
+0x140f2a130,ported,f4_ai::movement::controller::Controller::set_forced,crates/f4-oracle/tests/walker_parts/walks.rs::others_move_people_in_the_same_way
+0x140f2a1c0,ported,f4_ai::movement::controller::Controller::set_forced,crates/f4-oracle/tests/walker_parts/walks.rs::others_move_people_in_the_same_way
+0x140f2a280,ported,f4_ai::movement::controller::Controller::set_ordered,crates/f4-oracle/tests/walker_parts/walks.rs::others_move_people_in_the_same_way
+0x140f2a300,ported,f4_ai::movement::controller::Controller::set_ordered,crates/f4-oracle/tests/walker_parts/walks.rs::others_move_people_in_the_same_way
+0x140f2a380,ported,f4_ai::movement::controller::Controller::set_ordered,crates/f4-oracle/tests/walker_parts/walks.rs::others_move_people_in_the_same_way
+0x140f2a400,ported,f4_ai::movement::controller::Controller::set_ordered,crates/f4-oracle/tests/walker_parts/walks.rs::others_move_people_in_the_same_way
+0x140f2a480,ported,f4_ai::movement::controller::Controller::set_ordered,crates/f4-oracle/tests/walker_parts/walks.rs::others_move_people_in_the_same_way
+0x140f2a540,ported,f4_ai::movement::controller::Controller::set_fixed_path,crates/f4-oracle/tests/walker_parts/walks.rs::others_move_people_in_the_same_way
+0x140f2a5d0,ported,f4_ai::movement::controller::modes::Modes::drive,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f2a600,ported,f4_ai::movement::controller::modes::Modes::drive,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f2a630,ported,f4_ai::movement::controller::modes::Modes::drive,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f2a700,ported,f4_ai::movement::controller::modes::Modes::drive,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f2a760,ported,f4_ai::movement::controller::modes::Modes::drive,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
 0x140f2a7c0,dropped,,nothing in the executable refers to it
-0x140f2a830,todo,,
-0x140f2a880,todo,,
-0x140f2a8d0,todo,,
-0x140f2a900,todo,,
-0x140f2a930,todo,,
-0x140f2a960,todo,,
-0x140f2a9a0,todo,,
-0x140f2a9d0,todo,,
-0x140f2aa00,todo,,
-0x140f2aa30,todo,,
+0x140f2a830,ported,f4_ai::movement::controller::modes::Modes::drive,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f2a880,ported,f4_ai::movement::controller::modes::Modes::drive,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f2a8d0,ported,f4_ai::movement::controller::modes::Modes::drive,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f2a900,ported,f4_ai::movement::controller::modes::Modes::drive,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f2a930,ported,f4_ai::movement::controller::modes::Modes::drive,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f2a960,ported,f4_ai::movement::controller::modes::Modes::drive,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f2a9a0,ported,f4_ai::movement::controller::modes::Modes::drive,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f2a9d0,ported,f4_ai::movement::controller::modes::Modes::drive,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f2aa00,ported,f4_ai::movement::controller::modes::Modes::drive,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f2aa30,ported,f4_ai::movement::controller::saved::Controller::load,crates/f4-oracle/tests/walker_parts/saves.rs::controllers_are_saved_in_the_same_way
 0x140f2abe0,dropped,,nothing in the executable refers to it
 0x140f2ac50,todo,,
 0x140f2ace0,dropped,,nothing in the executable refers to it
-0x140f2ad30,todo,,
-0x140f2ad40,todo,,
-0x140f2add0,todo,,
-0x140f2ae50,todo,,
-0x140f2af10,todo,,
+0x140f2ad30,ported,f4_ai::movement::controller::modes::Modes::begin_frame,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f2ad40,ported,f4_ai::movement::controller::modes::Modes::end_frame,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f2add0,ported,f4_ai::movement::controller::messages::Mailbox::post_warp,crates/f4-oracle/tests/walker_parts/walks.rs::people_fly_and_travel_in_the_same_way
+0x140f2ae50,ported,f4_ai::movement::controller::messages::Mailbox::post,crates/f4-oracle/tests/walker_parts/walks.rs::people_walk_in_the_same_way
+0x140f2af10,ported,f4_ai::movement::controller::company::Company::begin,untested: gives a message about a new path to the actor at once; `Guides::accept` does that here
 0x140f2af90,todo,,
 0x140f2afe0,todo,,
 0x140f2b1b0,todo,,
@@ -15410,15 +15410,15 @@ address,status,rust_path,note
 0x140f2baa0,generated,,
 0x140f2bb30,generated,,
 0x140f2bcb0,generated,,
-0x140f2be90,todo,,
-0x140f2bf40,todo,,
+0x140f2be90,crate,,std
+0x140f2bf40,crate,,std
 0x140f2bff0,dropped,,nothing that the game calls leads to it
-0x140f2c080,todo,,
-0x140f2c250,todo,,
+0x140f2c080,ported,f4_ai::movement::controller::saved::Controller::load,crates/f4-oracle/tests/walker_parts/saves.rs::controllers_are_saved_in_the_same_way
+0x140f2c250,ported,f4_ai::movement::controller::saved::Controller::load,crates/f4-oracle/tests/walker_parts/saves.rs::controllers_are_saved_in_the_same_way
 0x140f2c410,dropped,,nothing in the executable refers to it
 0x140f2c480,dropped,,nothing in the executable refers to it
 0x140f2c4f0,dropped,,nothing in the executable refers to it
-0x140f2c570,todo,,
+0x140f2c570,dropped,,a part gets what it needs as arguments; there is no list in which parts are found by name
 0x140f2c5d0,dropped,,nothing in the executable refers to it
 0x140f2c630,merged,,0x140f230b0
 0x140f2c6c0,merged,,0x1406b5990
@@ -15433,7 +15433,7 @@ address,status,rust_path,note
 0x140f2cae0,dropped,,nothing in the executable refers to it
 0x140f2cb10,dropped,,nothing in the executable refers to it
 0x140f2cc30,dropped,,nothing in the executable refers to it
-0x140f2ce80,todo,,
+0x140f2ce80,generated,,
 0x140f2cf60,dropped,,nothing in the executable refers to it
 0x140f2cfd0,dropped,,nothing in the executable refers to it
 0x140f2d010,dropped,,nothing in the executable refers to it
@@ -15443,7 +15443,7 @@ address,status,rust_path,note
 0x140f2d1c0,generated,,
 0x140f2d230,generated,,
 0x140f2d2a0,generated,,
-0x140f2d3c0,todo,,
+0x140f2d3c0,generated,,
 0x140f2d510,merged,,0x140f23850
 0x140f2d5a0,merged,,0x1406b9480
 0x140f2d7a0,dropped,,nothing in the executable refers to it
@@ -15484,8 +15484,8 @@ address,status,rust_path,note
 0x140f2e990,generated,,
 0x140f2ea10,generated,,
 0x140f2eb70,dropped,,nothing in the executable refers to it
-0x140f2ebd0,todo,,
-0x140f2ec60,todo,,
+0x140f2ebd0,crate,,std
+0x140f2ec60,crate,,std
 0x140f2ed50,dropped,,nothing in the executable refers to it
 0x140f2ed90,dropped,,nothing in the executable refers to it
 0x140f2edd0,merged,,0x1406c1740
@@ -15517,9 +15517,9 @@ address,status,rust_path,note
 0x140f2f640,dropped,,nothing in the executable refers to it
 0x140f2f650,dropped,,nothing in the executable refers to it
 0x140f2f660,dropped,,nothing in the executable refers to it
-0x140f2f870,todo,,
-0x140f2f950,todo,,
-0x140f2fae0,todo,,
+0x140f2f870,generated,,
+0x140f2f950,generated,,
+0x140f2fae0,ported,f4_ai::movement::controller::saved::Ledger::message,crates/f4-oracle/tests/walker_parts/saves.rs::messages_are_saved_in_the_same_way
 0x140f2fc00,dropped,,nothing in the executable refers to it
 0x140f2fc70,dropped,,nothing that the game calls leads to it
 0x140f2fd20,dropped,,nothing in the executable refers to it
@@ -15530,10 +15530,10 @@ address,status,rust_path,note
 0x140f300c0,dropped,,nothing in the executable refers to it
 0x140f30160,dropped,,nothing in the executable refers to it
 0x140f301a0,dropped,,nothing in the executable refers to it
-0x140f301e0,todo,,
-0x140f302d0,todo,,
-0x140f303c0,todo,,
-0x140f30510,todo,,
+0x140f301e0,crate,,std
+0x140f302d0,crate,,std
+0x140f303c0,crate,,std
+0x140f30510,crate,,std
 0x140f30650,dropped,,nothing in the executable refers to it
 0x140f306b0,dropped,,nothing in the executable refers to it
 0x140f30710,dropped,,nothing that the game calls leads to it
@@ -15542,37 +15542,37 @@ address,status,rust_path,note
 0x140f308f0,dropped,,nothing that the game calls leads to it
 0x140f30980,dropped,,nothing in the executable refers to it
 0x140f309e0,dropped,,nothing in the executable refers to it
-0x140f30bb0,todo,,
-0x140f30e30,todo,,
-0x140f310e0,todo,,
-0x140f31180,todo,,
-0x140f31230,todo,,
-0x140f31840,todo,,
-0x140f31c30,todo,,
-0x140f32110,todo,,
-0x140f325f0,todo,,
-0x140f32aa0,todo,,
-0x140f32e70,todo,,
-0x140f33090,todo,,
-0x140f33300,todo,,
-0x140f33750,todo,,
-0x140f33a60,todo,,
-0x140f33d90,todo,,
-0x140f343c0,todo,,
-0x140f349f0,todo,,
-0x140f34da0,todo,,
-0x140f35150,todo,,
-0x140f35460,todo,,
-0x140f35770,todo,,
-0x140f35830,todo,,
-0x140f358f0,todo,,
+0x140f30bb0,ported,f4_ai::movement::controller::sets::Set::parts,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f30e30,ported,f4_ai::movement::controller::sets::Set::parts,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f310e0,ported,f4_ai::movement::controller::sets::Set::parts,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f31180,ported,f4_ai::movement::controller::sets::Set::parts,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f31230,ported,f4_ai::movement::controller::sets::Set::parts,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f31840,ported,f4_ai::movement::controller::sets::Set::parts,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f31c30,ported,f4_ai::movement::controller::sets::Set::parts,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f32110,ported,f4_ai::movement::controller::sets::Set::parts,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f325f0,ported,f4_ai::movement::controller::sets::Set::parts,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f32aa0,ported,f4_ai::movement::controller::sets::Set::parts,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f32e70,ported,f4_ai::movement::controller::sets::Set::parts,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f33090,ported,f4_ai::movement::controller::sets::Set::parts,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f33300,ported,f4_ai::movement::controller::sets::Set::parts,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f33750,ported,f4_ai::movement::controller::sets::Set::parts,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f33a60,ported,f4_ai::movement::controller::sets::Set::parts,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f33d90,ported,f4_ai::movement::controller::sets::Set::parts,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f343c0,ported,f4_ai::movement::controller::sets::Set::parts,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f349f0,ported,f4_ai::movement::controller::sets::Set::parts,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f34da0,ported,f4_ai::movement::controller::sets::Set::parts,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f35150,ported,f4_ai::movement::controller::sets::Set::parts,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f35460,ported,f4_ai::movement::controller::sets::Set::parts,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f35770,ported,f4_ai::movement::controller::sets::Set::parts,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f35830,ported,f4_ai::movement::controller::sets::Set::parts,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
+0x140f358f0,ported,f4_ai::movement::controller::sets::Set::parts,crates/f4-oracle/tests/walker_parts/modes.rs::the_same_parts_run
 0x140f35ca0,dropped,,nothing in the executable refers to it
 0x140f35d10,dropped,,nothing in the executable refers to it
 0x140f35d80,dropped,,nothing in the executable refers to it
-0x140f35dd0,todo,,
-0x140f35ec0,todo,,
-0x140f35fb0,todo,,
-0x140f360a0,todo,,
+0x140f35dd0,dropped,,adds a part to a list; the lists are constants here
+0x140f35ec0,dropped,,adds a part to a list; the lists are constants here
+0x140f35fb0,dropped,,adds a part to a list; the lists are constants here
+0x140f360a0,dropped,,adds a part to a list; the lists are constants here
 0x140f36190,generated,,
 0x140f361f0,generated,,
 0x140f36250,generated,,
@@ -15615,7 +15615,7 @@ address,status,rust_path,note
 0x140f374b0,dropped,,nothing in the executable refers to it
 0x140f374f0,dropped,,nothing in the executable refers to it
 0x140f37530,dropped,,nothing in the executable refers to it
-0x140f37570,todo,,
+0x140f37570,crate,,std
 0x140f37580,dropped,,nothing in the executable refers to it
 0x140f37590,generated,,
 0x140f37610,generated,,
@@ -15624,7 +15624,7 @@ address,status,rust_path,note
 0x140f37720,generated,,
 0x140f37770,generated,,
 0x140f377c0,generated,,
-0x140f37840,todo,,
+0x140f37840,crate,,std
 0x140f37870,dropped,,nothing in the executable refers to it
 0x140f378a0,dropped,,nothing that the game calls leads to it
 0x140f37930,dropped,,nothing that the game calls leads to it
@@ -38405,7 +38405,7 @@ address,status,rust_path,note
 0x142aad2d0,generated,,
 0x142aad2f0,generated,,
 0x142aad300,generated,,
-0x142aad360,todo,,
+0x142aad360,dropped,,a queue for several threads without locks; whoever collects messages has a `Vec`
 0x142aad370,generated,,
 0x142aad3a0,generated,,
 0x142aad3b0,generated,,
