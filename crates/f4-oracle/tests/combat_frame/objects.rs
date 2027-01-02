@@ -9,7 +9,7 @@ use std::{
 
 use f4_ai::{
     combat::{
-        board::{CoverKey, SuppressionKey},
+        board::{CoverKey, SuppressionKey, keys},
         controller::{
             AimKey, AreaKey, Class, Entry, FightSettings, Fighter, GroupId, KeptKey, Loaded, Saved, SavedParts,
             SelectorKey, Stance, Thing, Things, ViewKey,
@@ -441,7 +441,7 @@ proptest! {
     /// A whole fighter, but for what belongs to other parts.
     #[test]
     #[ignore = "needs the game's executable"]
-    fn fighters_in_saves(seed: u32, counts in [0_usize..3, 0_usize..3, 0_usize..3, 0_usize..3, 0_usize..3]) {
+    fn fighters_in_saves(seed: u32, counts in [0_usize..3, 0_usize..3, 0_usize..3, 0_usize..3, 0_usize..3, 0_usize..2, 0_usize..2]) {
         type SaveFighter = unsafe extern "win64" fn(usize, *mut Saving);
         type LoadFighter = unsafe extern "win64" fn(usize, *mut Loading<'static>);
 
@@ -452,9 +452,9 @@ proptest! {
         let mut random = Random::new(seed);
         let _forms = Forms::new(&game);
 
-        // Aims, views, areas, selectors, and what else is kept.
+        // Aims, views, areas, selectors, what else is kept, and what the board can hold.
         let kinds: Vec<_> =
-            [0, 1, 2, 3, 5].into_iter().zip(counts).flat_map(|(kind, count)| vec![kind; count]).collect();
+            [0, 1, 2, 3, 5, 4, 6].into_iter().zip(counts).flat_map(|(kind, count)| vec![kind; count]).collect();
         let both = Both::new(&mut random, &kinds);
         let entry = Entry { stance: Stance::Crouched, is_ignoring_combat: seed % 2 == 0, can_tunnel: seed % 3 == 0 };
         let actor = Names.actor(FormId(0x101)).unwrap();
@@ -466,6 +466,8 @@ proptest! {
                 Thing::View(view) => fighter.views.add(view),
                 Thing::Area(area) => fighter.areas.add(area),
                 Thing::Selector(selector) => fighter.selectors.add(selector),
+                Thing::Cover(cover) => fighter.board.set(keys::COVER, Some(cover)),
+                Thing::Suppression(suppression) => fighter.board.set(keys::SUPPRESSION, Some(suppression)),
                 _ => {}
             }
             // Things that look around are in both lists.
@@ -519,10 +521,20 @@ proptest! {
         // Ours reads what the game wrote, and writes the same as at first. New things have new numbers in the same order.
         let mut arena = Arena::default();
         let mut reader = Reader::new(theirs.written(), &forms, NEWEST);
-        let again = Fighter::load(actor, &mut arena, &mut Loaded::default(), clock, &mut reader).unwrap();
+        let mut again = Fighter::load(actor, &mut arena, &mut Loaded::default(), clock, &mut reader).unwrap();
         reader.finish().unwrap();
         prop_assert_eq!(again.own_tree(Name::new("movement")), Some(tree));
         prop_assert_eq!(again.group, group);
+        // The game writes the values of the board in the order of its hash table.
+        let read = std::mem::take(&mut again.board);
+        again.board.flags = read.flags;
+        again.board.set(keys::SAY_TAUNT, read.value(keys::SAY_TAUNT));
+        if let Some(&cover) = read.get(keys::COVER) {
+            again.board.set(keys::COVER, cover);
+        }
+        if let Some(&suppression) = read.get(keys::SUPPRESSION) {
+            again.board.set(keys::SUPPRESSION, suppression);
+        }
         let mut writer = Writer::new(&mut forms);
         again.save(&arena, &mut Saved::default(), clock, &mut writer);
         prop_assert_eq!(writer.finish(), ours);

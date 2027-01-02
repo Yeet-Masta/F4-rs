@@ -9,7 +9,7 @@ use std::{
 
 use f4_ai::{
     combat::{
-        board::keys,
+        board::{Flags, keys},
         controller::{
             AimKey, AimManner, AreaKey, Condition, DangerReport, Entry, FightSettings, Fighter, GroupId, Line, LookAt,
             Mood, Parts, Readiness, SelectorKey, Stance, StanceStep, Tick, ViewKey,
@@ -1041,9 +1041,15 @@ enum Step {
         grows: bool,
     },
     Flee(bool),
+    Hide(bool),
     Hurt(f32),
     Shoot,
     Strike(usize),
+    /// Takes an aim (0), a view (1) or a selector (3) away, or puts it back.
+    Toggle {
+        kind: usize,
+        index: usize,
+    },
     /// Whether it leads to another place.
     Door(bool),
 }
@@ -1051,7 +1057,7 @@ enum Step {
 impl Step {
     fn new(random: &mut Random) -> Self {
         let coin = |random: &mut Random| random.below(2) == 0;
-        match random.below(26) {
+        match random.below(28) {
             0..8 => Self::Update,
             8 | 9 => Self::UpdateFar,
             10 | 11 => Self::UpdateTarget,
@@ -1081,9 +1087,19 @@ impl Step {
                 distance: random.below(4) as f32,
                 grows: coin(random),
             },
-            22 => Self::Flee(coin(random)),
+            22 => {
+                if coin(random) {
+                    Self::Flee(coin(random))
+                } else {
+                    Self::Hide(coin(random))
+                }
+            }
             23 => Self::Strike(1 + random.below(2) as usize),
             24 => Self::Door(coin(random)),
+            25 | 26 => Self::Toggle {
+                kind: [KIND_AIM, KIND_VIEW, KIND_SELECTOR][random.below(3) as usize],
+                index: random.below(PARTS as u32) as usize,
+            },
             _ => Self::Hurt(random.below(3) as f32),
         }
     }
@@ -1140,6 +1156,10 @@ fn theirs_do(game: &Game, step: Step, theirs: &mut Theirs) {
                 );
             }
             Step::Flee(flees) => theirs.state.set(0x6d, flees),
+            Step::Hide(hides) => {
+                let hiding: u32 = *game.global(0x1_45ad_94f8);
+                theirs.board.set(0x48, if hides { hiding } else { 0 });
+            }
             Step::Hurt(damage) => game.function::<unsafe extern "win64" fn(usize, usize, f32)>(0x1_4108_cdf0)(
                 theirs.state.address(),
                 people[1],
@@ -1147,6 +1167,18 @@ fn theirs_do(game: &Game, step: Step, theirs: &mut Theirs) {
             ),
             Step::Shoot => game.function::<Plain>(0x1_4108_cd30)(theirs.state.address()),
             Step::Strike(who) => game.function::<With>(0x1_4089_dcd0)(it, people[who]),
+            Step::Toggle { kind, index } => {
+                let part = theirs.parts[kind].address() + index * PART_SIZE;
+                let (list, add, remove) = match kind {
+                    KIND_AIM => (0x98, 0x1_408a_00c0, 0x1_408a_0170),
+                    KIND_VIEW => (0xc0, 0x1_408a_0a00, 0x1_408a_0a70),
+                    _ => (0x100, 0x1_4089_e960, 0x1_4089_e9d0),
+                };
+                let parts: *const usize = theirs.controller.get(list);
+                let count = theirs.controller.get::<u32>(list + 0x10) as usize;
+                let is_there = std::slice::from_raw_parts(parts, count).contains(&part);
+                game.function::<With>(if is_there { remove } else { add })(it, part);
+            }
             Step::Door(leads_on) => {
                 theirs.doors[1].set(0x1a, if leads_on { 0x20_u8 } else { 0x1f });
                 game.function::<With>(0x1_4108_ce70)(theirs.state.address(), theirs.doors[0].address());
@@ -1198,11 +1230,36 @@ fn ours_do(step: Step, fighter: &mut Fighter, settings: &FightSettings, tick: Ti
             fighter.cannot_reach(somebody(who), place, distance, grows, parts, clock);
         }
         Step::Flee(flees) => fighter.state.is_fleeing = flees,
+        Step::Hide(hides) => fighter.board.flags.set(Flags::HIDING, hides),
         Step::Hurt(damage) => fighter.state.past.be_attacked(damage, &settings.damage, clock),
         Step::Shoot => fighter.begin_shooting(parts, settings, clock),
         Step::Strike(who) => {
             let event = Event::MeleeAttack { attacker: actor(0), target: Some(actor(who)) };
             fighter.attack(&event, parts, clock);
+        }
+        Step::Toggle { kind: KIND_AIM, index } => {
+            if fighter.aims.all().contains(&key(index)) {
+                fighter.remove_aim(key(index), parts, &settings.turning, clock);
+            } else {
+                fighter.aims.add(key(index));
+            }
+        }
+        Step::Toggle { kind: KIND_VIEW, index } => {
+            if !fighter.views.all().contains(&key(index)) {
+                fighter.views.add(key(index));
+            } else if fighter.views.remove(key(index)) {
+                fighter.views.choose(|view| {
+                    let (flags, rank) = answers(|it| it.views[number(view)]);
+                    (flags & 3 == 1).then_some(rank)
+                });
+            }
+        }
+        Step::Toggle { index, .. } => {
+            if fighter.selectors.all().contains(&key(index)) {
+                fighter.selectors.remove(key(index));
+            } else {
+                fighter.selectors.add(key(index));
+            }
         }
         Step::Door(true) => fighter.use_door(key(0), clock),
         Step::Door(false) => {}
@@ -1384,6 +1441,18 @@ fn fight(seed: u32, steps: usize) -> Result<(), TestCaseError> {
         if matches!(step, Step::Disarmed) {
             prop_assert_eq!(fighter.board.value(keys::DISARMED), TimeStamp::now(clock));
         }
+        // SAFETY: `IsFighting` and `IsHiding` only read, and `GetUnreachableTargetDistance` looks somebody up.
+        let (asked, distance) = unsafe {
+            let ask = |address, it| game.function::<unsafe extern "win64" fn(usize) -> bool>(address)(it);
+            let who = theirs.people[1 + index % 2].address();
+            let state = theirs.state.address();
+            (
+                [ask(0x1_4089_e230, it.address()), ask(0x1_4108_e4b0, state)],
+                game.function::<unsafe extern "win64" fn(usize, usize) -> f32>(0x1_4108_e920)(state, who),
+            )
+        };
+        prop_assert_eq!([fighter.is_fighting(), fighter.is_hiding()], asked);
+        prop_assert_eq!(fighter.state.reach.distance(actor(1 + index % 2)), distance);
         prop_assert_eq!(fighter.board.get(keys::FLEE_DOOR).map(|door| door.used_at), theirs.door(&game));
     }
     end(&mut game, fighter, theirs, replacements)

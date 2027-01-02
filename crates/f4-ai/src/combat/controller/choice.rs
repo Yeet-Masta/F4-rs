@@ -35,7 +35,7 @@ impl<K: Copy + PartialEq> Choice<K> {
     }
 
     /// Takes one away. Says whether it was the one that counted, and then none does until the next
-    /// [`choose`](Self::choose).
+    /// [`choose`](Self::choose). For a view or an area that has to follow at once.
     pub fn remove(&mut self, key: K) -> bool {
         if let Some(index) = self.all.iter().position(|&other| other == key) {
             self.all.remove(index);
