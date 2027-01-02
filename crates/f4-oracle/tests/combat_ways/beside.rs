@@ -7,11 +7,12 @@ use std::{
 };
 
 use f4_ai::combat::ways::OffMeshes;
+use f4_forms::{Link, form::FormId, navmesh::Place};
 use f4_navigation::{Footing, Location, PathPoint, Stop};
 use f4_oracle::{game::Game, records::GameForm};
 use glam::Vec3;
 
-use crate::world::GameSpot;
+use crate::world::{GameSpot, place_at, spot};
 
 /// A number that looks like chance, but is always the same for the same place.
 fn chance(place: Vec3) -> u32 {
@@ -105,15 +106,16 @@ unsafe fn answer(place: [f32; 3], list: usize, find: impl FnOnce() -> Option<Vec
     FOUND
 }
 
-fn spots(like: GameSpot, places: &[Vec3]) -> Vec<GameSpot> {
-    let spot = |place: &Vec3| {
-        let mut spot = like;
-        spot.position = (*place).into();
-        (spot.mesh, spot.meshes, spot.triangle) = (0, 0, u16::MAX);
-        (spot.flags, spot.client_flags) = (0, 0);
-        spot
+/// Places in the same space as another one. As in the game, they do not say yet on which mesh they are.
+unsafe fn spots(like: GameSpot, places: &[Vec3]) -> Vec<GameSpot> {
+    // SAFETY: the game's place has a cell, which says what it is at 0x10.
+    let [world, number] = unsafe { GameForm { address: like.cell }.get::<[u32; 2]>(0x10) };
+    let link = |number| Link::new(FormId(number));
+    let space = match world {
+        0 => Place::Cell(Some(link(number))),
+        world => Place::World { world: Link::new(FormId(world)), x: 0, y: 0 },
     };
-    places.iter().map(spot).collect()
+    places.iter().map(|&place| spot(place, place_at(space, place))).collect()
 }
 
 /// Stands in for `BSPathManager::GetRayCastPath`.

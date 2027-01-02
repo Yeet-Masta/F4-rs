@@ -58,7 +58,9 @@ fn is_same_point(ground: &Ground, ours: &PathPoint, theirs: &GamePoint) -> bool 
         Footing::Mesh(mesh) => (mesh.id.0, u16::MAX),
         Footing::Unknown => (0, u16::MAX),
     };
-    let their_mesh = if theirs.info == 0 { 0 } else { Maps::id(theirs.info) };
+    // In a cell with one mesh only, the game says that one for each place, also for those beside it.
+    let is_known = theirs.info != 0 && !(ours.footing == Footing::Unknown && theirs.triangle == u16::MAX);
+    let their_mesh = if is_known { Maps::id(theirs.info) } else { 0 };
     (mesh, triangle) == (their_mesh, theirs.triangle)
         && bits(ours.position) == bits(theirs.position)
         && bits(ours.tangent) == bits(theirs.tangent)

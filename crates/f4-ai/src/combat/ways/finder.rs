@@ -242,7 +242,12 @@ impl<'a> Job<'a> {
         let route = search.short_route(self.start.position, from, position, mesh);
         let ends = self.end_stops();
         let mut stops = Vec::new();
-        let is_whole = self.finder.ground.add_stops(&route, ends, &mut stops);
+        // An edge close to the goal can be on the mesh of the start.
+        let is_here = from == mesh;
+        let is_whole = is_here || self.finder.ground.add_stops(&route, ends, &mut stops);
+        if is_here {
+            stops.extend(ends);
+        }
         if is_whole {
             self.path.stops = stops;
         }
