@@ -71,6 +71,8 @@ struct SunSight {
     glare: f32,
     /// What the graphics card is still to say about one of the last pictures.
     coming: Option<Copied>,
+    /// Room for the next answer.
+    room: Option<Copied>,
 }
 
 impl SunSight {
@@ -92,6 +94,7 @@ pub type SolidThing = Thing<Surface, SurfaceLook>;
 
 /// Makes things ready beside the picture.
 pub struct Preparer<'a> {
+    frame: FrameBuffer,
     geometry: GeometryPass<'a>,
     shadows: ShadowPass<'a>,
     effect: EffectPass<'a>,
@@ -125,7 +128,7 @@ impl Preparer<'_> {
     /// Makes the shaders ready that all other things need. These are prepared for each picture, but the first one that
     /// needs a shader would be late.
     pub fn prepare_shaders(&mut self, device: &Device, things: &Things<'_>, clouds: &Clouds, seen: (&View, &Lights)) {
-        let Self { effect, forward, targets, .. } = self;
+        let Self { frame, effect, forward, targets, .. } = self;
         // Whatever does not work is noted when it is drawn.
         for thing in &things.clear {
             _ = prepare_clear(forward, thing, &thing.place.in_world(), seen);
@@ -133,7 +136,7 @@ impl Preparer<'_> {
         for thing in &things.effects {
             _ = prepare_effect(effect, thing, &thing.place.in_world(), seen, &targets.depth);
         }
-        for (cloud, squares) in clouds.all(seen.0, device) {
+        for (cloud, squares) in clouds.all(seen.0, (device, frame)) {
             _ = prepare_squares(effect, cloud, &squares, seen, &targets.depth);
         }
     }
@@ -245,7 +248,7 @@ impl<'a> Canvas<'a> {
         let lit = LightTargets::new(device, width, height);
         Ok(Self {
             geometry: GeometryPass::new(device, queue, groups, frame)?,
-            marks: MarkPass::new(device, groups)?,
+            marks: MarkPass::new(device, groups)?.sharing(frame),
             ends: Ends::new(device, groups, frame)?,
             light: LightPass::new(device, groups, frame)?,
             effect: EffectPass::new(device, groups, frame)?,
@@ -274,6 +277,7 @@ impl<'a> Canvas<'a> {
     /// Somebody who makes things ready for this canvas beside it.
     pub fn preparer(&self) -> Preparer<'a> {
         Preparer {
+            frame: self.frame.clone(),
             geometry: self.geometry.beside(),
             shadows: self.light.shadows.clone(),
             effect: self.effect.clone(),
@@ -339,6 +343,8 @@ impl<'a> Canvas<'a> {
         let Downpour { wetness, rain, .. } = moment.downpour;
         let frame = Frame { wetness, rain, ..Frame::still(view, moment.fog) };
         self.frame.set(&self.queue, &frame);
+        // Whoever gets the commands submits them after this is gone.
+        let _written_at_the_end = self.frame.hold();
         let mut turning = Ready::default();
         let solid = scenery.iter().flat_map(|scenery| &scenery.things.solid).filter(|thing| thing.place.turns());
         for thing in solid.chain(mover.iter().flat_map(|mover| &mover.solid)) {
@@ -350,7 +356,7 @@ impl<'a> Canvas<'a> {
         for end in mover.iter().flat_map(|mover| &mover.ends) {
             turning.objects.extend(library.drawn(end.prepare(&mut self.ends, view)).into_iter().flatten());
         }
-        let squares = scenery.iter().flat_map(|scenery| scenery.clouds.seen_from(view, &self.device));
+        let squares = scenery.iter().flat_map(|scenery| scenery.clouds.seen_from(view, (&self.device, &self.frame)));
         let squares: Vec<_> = squares.filter(|(cloud, _)| hidden.shows_cloud(cloud)).collect();
         let mut layers = Vec::new();
         for things in scenery.iter().map(|scenery| &scenery.things).chain(mover) {
@@ -414,6 +420,7 @@ impl<'a> Canvas<'a> {
             if shot.is_first {
                 let image = self.sky.draw_visible_sun(&mut commands, sun, place, view, depth)?;
                 let next = self.device.create_command_encoder(&CommandEncoderDescriptor::default());
+                self.frame.write();
                 self.sun.take(&Picture::read(&self.device, &self.queue, replace(&mut commands, next), &image)?);
                 self.sun.coming = None;
             } else {
@@ -423,11 +430,14 @@ impl<'a> Canvas<'a> {
                     Some(None) => {}
                     Some(Some(seen)) => {
                         self.sun.take(&seen);
-                        self.sun.coming = None;
+                        self.sun.room = self.sun.coming.take();
                     }
                     None => {
                         let image = self.sky.draw_visible_sun(&mut commands, sun, place, view, depth)?;
-                        self.sun.coming = Some(Copied::new(&self.device, &mut commands, &image));
+                        self.sun.coming = Some(match self.sun.room.take() {
+                            Some(room) => room.again(&self.device, &mut commands, &image),
+                            None => Copied::new(&self.device, &mut commands, &image),
+                        });
                     }
                 }
             }

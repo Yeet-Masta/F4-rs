@@ -20,7 +20,7 @@ use crate::{
     geometry_pass::{Object, Stage, TARGET_FORMATS},
     layer::{Layer, bound, distance, near_lamps, seen_bound},
     light::{LIGHT_FORMAT, Lights},
-    mesh::{Drawing, Mesh, Pipeline, PipelineState, Pipelines, Pose, sampler},
+    mesh::{Drawing, Mesh, Pipeline, PipelineState, Pipelines, Pose},
     resources::{Resources, group},
     shader::{BONES, Error, Program, Result, translate_for_picture},
     surface::bone_matrices,
@@ -179,13 +179,13 @@ impl<'a> EffectPass<'a> {
         };
         let Pipeline { pipeline, layouts, translations } = self.pipeline(mesh.layout, parts, mode)?;
 
-        let tiled = sampler(&self.device, effect.tiling);
+        let tiled = self.frame.sampler(&self.device, effect.tiling);
         let sampler = |slot| match slot {
             0 => &tiled,
             slot if slot == Slot::Palette as u32 || slot == Slot::Environment as u32 => &self.clamped,
             _ => &self.repeated,
         };
-        let depth = depth_view(depth);
+        let depth = self.frame.depth_view(depth);
         let textures = effect.textures.iter().map(|&(slot, texture)| (slot as u32, texture));
         let textures: Vec<_> = textures.chain([(DEPTH_SLOT, &depth)]).collect();
         let resources = Resources { frame: &self.frame, constants: Vec::new(), textures: &textures, sampler: &sampler };

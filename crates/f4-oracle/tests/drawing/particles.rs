@@ -139,7 +139,7 @@ fn draw<const N: usize>(
         let sprites: Vec<_> = placed.iter().map(|placed| placed.sprite(camera.translation, system)).collect();
         // Any middle will do.
         let bound = Sphere { center: Vec3::new(20.0, 10.0, -5.0), radius: 100.0 };
-        (look, look.sprites.as_ref().unwrap().squares(&device, &sprites, bound, system, &view))
+        (look, look.sprites.as_ref().unwrap().squares((&device, &frame), &sprites, bound, system, &view))
     });
     let layers = squares.each_ref().map(|(look, Squares { mesh, place })| {
         let textures = &[(Slot::Base, &color)];
@@ -290,7 +290,8 @@ fn all_particles_have_their_shaders() {
     let (device, queue) = processor();
     let package = shaders();
     let groups = read_shaders(&package).unwrap();
-    let mut pass = EffectPass::new(&device, &groups, &FrameBuffer::new(&device)).unwrap();
+    let frame = FrameBuffer::new(&device);
+    let mut pass = EffectPass::new(&device, &groups, &frame).unwrap();
     let view = view_from(&Transform::IDENTITY);
     let lights = lights_of(NIGHT, Vec::new());
     let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
@@ -302,7 +303,7 @@ fn all_particles_have_their_shaders() {
     for look in used.values() {
         let sprites = look.sprites.as_ref().unwrap();
         let bound = Sphere { center: sprite.position, radius: HALF };
-        let Squares { mesh, place } = sprites.squares(&device, &[sprite], bound, &Transform::IDENTITY, &view);
+        let Squares { mesh, place } = sprites.squares((&device, &frame), &[sprite], bound, &Transform::IDENTITY, &view);
         let material = Material { look, textures, tiling: Tiling { u: true, v: true }, two_sided: false };
         let technique = Technique::new(look);
         match pass.prepare(&mesh, &material, (&place).into(), (&view, &lights), &targets.depth) {

@@ -11,7 +11,7 @@ use glam::{Quat, Vec3, Vec4};
 use half::f16;
 use wgpu::Device;
 
-use crate::{View, mesh::Mesh};
+use crate::{FrameBuffer, View, mesh::Mesh};
 
 /// A particle as one sees it.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -171,11 +171,11 @@ impl Sprites {
         }
     }
 
-    /// Puts particles on the graphics card as a camera sees them. `bound` is a sphere around them in the space of their
+    /// Puts particles on the graphics card as a camera sees them in a picture. `bound` is a sphere around them in the space of their
     /// system, and `place` is where that space is in the world.
     pub fn squares(
         &self,
-        device: &Device,
+        (device, frame): (&Device, &FrameBuffer),
         sprites: &[Sprite],
         bound: Sphere,
         place: &Transform,
@@ -190,7 +190,7 @@ impl Sprites {
         let around_middle = Sphere { center: Vec3::ZERO, ..bound };
         let middle = Transform { translation: bound.center, ..Transform::IDENTITY };
         Squares {
-            mesh: Arc::new(Mesh::from_corners(device, &corners, &triangles, Self::LAYOUT, around_middle)),
+            mesh: Arc::new(Mesh::for_picture((device, frame), &corners, &triangles, Self::LAYOUT, around_middle)),
             place: *place * middle,
         }
     }

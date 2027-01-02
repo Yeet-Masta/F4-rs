@@ -35,7 +35,7 @@ pub use camera::View;
 pub use features::Features;
 pub use frame::Frame;
 pub use layer::{Layer, draw_layers, is_seen};
-pub use resources::FrameBuffer;
+pub use resources::{FrameBuffer, Held, Made, new_buffer};
 
 /// What a graphics card must be able to do.
 pub const NEEDED: wgpu::Features = wgpu::Features::TEXTURE_COMPRESSION_BC

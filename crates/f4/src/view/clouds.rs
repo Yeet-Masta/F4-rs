@@ -8,7 +8,7 @@ use f4_formats::{
     nif::{Block, Link, Nif},
 };
 use f4_render::{
-    View,
+    FrameBuffer, View,
     effect_pass::{Look, Slot, Sprite, Squares},
     is_seen,
     mesh::Mesh,
@@ -89,25 +89,25 @@ impl Clouds {
     }
 
     /// What there is of them, turned to a camera.
-    pub fn all(&self, view: &View, device: &Device) -> impl Iterator<Item = (&Cloud, Squares)> {
-        self.clouds.iter().filter_map(|cloud| Some((cloud, cloud.squares(view, device)?)))
+    pub fn all(&self, view: &View, on: (&Device, &FrameBuffer)) -> impl Iterator<Item = (&Cloud, Squares)> {
+        self.clouds.iter().filter_map(move |cloud| Some((cloud, cloud.squares(view, on)?)))
     }
 
     /// What a camera sees of them.
-    pub fn seen_from(&self, view: &View, device: &Device) -> Vec<(&Cloud, Squares)> {
-        self.all(view, device).filter(|(_, Squares { mesh, place })| is_seen(view, mesh, place.into())).collect()
+    pub fn seen_from(&self, view: &View, on: (&Device, &FrameBuffer)) -> Vec<(&Cloud, Squares)> {
+        self.all(view, on).filter(|(_, Squares { mesh, place })| is_seen(view, mesh, place.into())).collect()
     }
 }
 
 impl Cloud {
     /// What there is to draw for a camera. Particles can all be gone.
-    fn squares(&self, view: &View, device: &Device) -> Option<Squares> {
+    fn squares(&self, view: &View, on: (&Device, &FrameBuffer)) -> Option<Squares> {
         match &self.shape {
             Shape::Particles { system, have_colors, .. } => {
                 let sprites: Vec<_> =
                     system.particles().iter().map(|particle| sprite(particle, *have_colors)).collect();
                 let look = self.look.sprites.as_ref().filter(|_| !sprites.is_empty())?;
-                Some(look.squares(device, &sprites, system.bound(), system.place(), view))
+                Some(look.squares(on, &sprites, system.bound(), system.place(), view))
             }
             Shape::Triangles { mesh, place } => Some(Squares { mesh: mesh.clone(), place: place.seen_from(view) }),
         }
