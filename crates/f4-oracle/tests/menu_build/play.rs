@@ -32,7 +32,10 @@ pub enum Step {
 }
 
 /// All actions that mean something to the menu, and one that does not.
-const ACTIONS: [&str; 36] = [
+const ACTIONS: [&str; 39] = [
+    "RShoulder",
+    "RShoulder",
+    "RShoulder",
     "YButton",
     "YButton",
     "Accept",

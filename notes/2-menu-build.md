@@ -53,7 +53,9 @@ The test found these in what was written from reading alone: `Update Buttons` ha
 
 ### Planted errors
 
-PLANTED
+18 were planted one by one, and the usual number of menus finds all of them: how long a key is held until a thing moves, how far the mouse moves it, forgetting a thing when going back, numbers from 10,000 on, the gray of what is missing, a second output of a gate, one place in the row, places that are not seen, from when on the settlement warns, the count behind a name, ingredients without names, two buttons the other way around, gaps for labels without pictures, the warning color, where a label comes from, the order of saving and its sound, what a thing without a name is called, and what is asked about somebody who moves.
+
+Three of them were missed at first. The test then got more gates and more ingredients without names, and labels without pictures. Those led to two real faults, which are in the list above.
 
 ## What was not tested
 
